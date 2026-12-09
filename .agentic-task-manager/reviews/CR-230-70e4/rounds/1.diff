@@ -1,0 +1,786 @@
+diff --git a/grammars/compmd-grammars/lezer/src/cel-parse.ts b/grammars/compmd-grammars/lezer/src/cel-parse.ts
+new file mode 100644
+index 0000000..2787bc8
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/cel-parse.ts
+@@ -0,0 +1,250 @@
++// A CEL expression (cel-spec, "Syntax"; CompMD's profile, spec §8.2) parsed into nodes: precedence climbing over the
++// tokens, recovering from errors so an expression being typed always gives a tree. What is wrong or missing is a
++// `CelInvalid` node, empty where something is missing.
++
++import { type Token, tokenize } from "./cel-tokens.ts";
++import type { CelNodeName } from "./nodes.ts";
++
++/** A node of a parsed expression, as offsets into its text. */
++export interface CelNode {
++  readonly type: CelNodeName;
++  readonly from: number;
++  readonly to: number;
++  readonly children: readonly CelNode[];
++}
++
++/** The binary operators by precedence, lowest first (`?:` is below them all). */
++const BINARY_LEVELS: readonly (readonly string[])[] = [
++  ["||"],
++  ["&&"],
++  ["<", "<=", ">=", ">", "==", "!=", "in"],
++  ["+", "-"],
++  ["*", "/", "%"],
++];
++
++/** The node of each operator's token. */
++function operatorNode(text: string): CelNodeName {
++  if (text === "in") return "CelIn";
++  if (["||", "&&", "!"].includes(text)) return "CelLogicOperator";
++  if (["<", "<=", ">=", ">", "==", "!="].includes(text)) return "CelCompareOperator";
++  return "CelArithmeticOperator";
++}
++
++const BRACKETS: Readonly<Record<string, CelNodeName>> = {
++  "(": "CelParen",
++  ")": "CelParen",
++  "[": "CelBracket",
++  "]": "CelBracket",
++  "{": "CelBrace",
++  "}": "CelBrace",
++};
++
++const LITERAL_NAMES: Readonly<Record<string, CelNodeName>> = { true: "CelBool", false: "CelBool", null: "CelNull" };
++
++/** Tokens an expression never starts at, other than operators: closers, separators and `in`. */
++const NEVER_START = new Set([")", "]", "}", ",", ":", "?", "in"]);
++
++function node(type: CelNodeName, from: number, to: number, children: readonly CelNode[] = []): CelNode {
++  return { type, from, to, children };
++}
++
++class ExpressionParser {
++  private next = 0;
++
++  constructor(
++    private readonly text: string,
++    private readonly tokens: readonly Token[],
++  ) {}
++
++  /** The whole text: an expression, then each thing after it that doesn't belong, marked. */
++  parse(): CelNode[] {
++    const nodes = [this.expression()];
++    while (this.peek()) {
++      const token = this.peek()!;
++      if (this.startsExpression(token)) {
++        nodes.push(node("CelInvalid", token.from, token.from), this.expression());
++      } else {
++        this.next++;
++        nodes.push(node("CelInvalid", token.from, token.to, [this.tokenNode(token)]));
++      }
++    }
++    return nodes;
++  }
++
++  private peek(): Token | undefined {
++    return this.tokens[this.next];
++  }
++
++  private textOf(token: Token | undefined): string | undefined {
++    return token && this.text.slice(token.from, token.to);
++  }
++
++  private at(text: string): boolean {
++    return this.textOf(this.peek()) === text;
++  }
++
++  /** Where a missing token would be: after the last one taken. */
++  private here(): number {
++    return this.tokens[this.next - 1]?.to ?? 0;
++  }
++
++  private startsExpression(token: Token): boolean {
++    const text = this.textOf(token)!;
++    if (token.type === "Operator") return text === "!" || text === "-";
++    return !NEVER_START.has(text);
++  }
++
++  /** The node of a token standing alone: punctuation, an operator, a literal, or what isn't a token. */
++  private tokenNode(token: Token): CelNode {
++    const text = this.textOf(token)!;
++    switch (token.type) {
++      case "Operator":
++        return node(operatorNode(text), token.from, token.to);
++      case "Punctuation":
++        return node(BRACKETS[text] ?? "CelPunctuation", token.from, token.to);
++      case "Number":
++        return node("CelNumber", token.from, token.to);
++      case "String":
++      case "Bytes":
++        return this.literal(token);
++      case "Name":
++        return node(text === "in" ? "CelIn" : (LITERAL_NAMES[text] ?? "CelVariable"), token.from, token.to);
++      case "Unknown":
++        return node("CelInvalid", token.from, token.to);
++    }
++  }
++
++  /** A string or bytes literal; one missing its closing quote is followed by an empty `CelInvalid`. */
++  private literal(token: Token): CelNode {
++    const type = token.type === "Bytes" ? "CelBytes" : "CelString";
++    if (!token.open) return node(type, token.from, token.to);
++    return node(type, token.from, token.to, [node("CelInvalid", token.to, token.to)]);
++  }
++
++  /** The token `text`, taken, or an empty `CelInvalid` where it should be. */
++  private expect(text: string): CelNode {
++    if (!this.at(text)) return node("CelInvalid", this.here(), this.here());
++    return this.tokenNode(this.tokens[this.next++]!);
++  }
++
++  /** `a ? b : c`, right to left. */
++  private expression(): CelNode {
++    const condition = this.binary(0);
++    if (!this.at("?")) return condition;
++    const question = this.expect("?");
++    const then = this.binary(0);
++    const colon = this.expect(":");
++    const otherwise = this.expression();
++    return node("CelConditional", condition.from, otherwise.to, [condition, question, then, colon, otherwise]);
++  }
++
++  private binary(level: number): CelNode {
++    if (level === BINARY_LEVELS.length) return this.unary();
++    let left = this.binary(level + 1);
++    while (BINARY_LEVELS[level]!.some((operator) => this.at(operator))) {
++      const operator = this.tokenNode(this.tokens[this.next++]!);
++      const right = this.binary(level + 1);
++      left = node("CelBinary", left.from, right.to, [left, operator, right]);
++    }
++    return left;
++  }
++
++  private unary(): CelNode {
++    if (!this.at("!") && !this.at("-")) return this.member();
++    const operator = this.tokenNode(this.tokens[this.next++]!);
++    const operand = this.unary();
++    return node("CelUnary", operator.from, operand.to, [operator, operand]);
++  }
++
++  /** A primary followed by its fields, calls and indexes: `md.doc.tags[0]`, `name.startsWith("A")`. */
++  private member(): CelNode {
++    let target = this.primary();
++    for (;;) {
++      if (this.at(".")) {
++        const dot = this.expect(".");
++        const name = this.peek()?.type === "Name" ? this.tokens[this.next++]! : undefined;
++        if (name && this.at("(")) {
++          const call = [target, dot, node("CelFunction", name.from, name.to), this.arguments()];
++          target = node("CelCall", target.from, call.at(-1)!.to, call);
++        } else {
++          const field = name ? node("CelField", name.from, name.to) : node("CelInvalid", dot.to, dot.to);
++          target = node("CelMember", target.from, field.to, [target, dot, field]);
++        }
++      } else if (this.at("[")) {
++        const open = this.expect("[");
++        const index = this.expression();
++        const close = this.expect("]");
++        target = node("CelIndex", target.from, close.to, [target, open, index, close]);
++      } else {
++        return target;
++      }
++    }
++  }
++
++  private primary(): CelNode {
++    const token = this.peek();
++    if (!token || !this.startsExpression(token)) return node("CelInvalid", this.here(), this.here());
++    if (token.type === "Name" && LITERAL_NAMES[this.textOf(token)!] === undefined) return this.nameOrCall();
++    if (this.at(".")) return this.nameOrCall();
++    if (this.at("(")) return this.parenthesized();
++    if (this.at("[")) return this.list("[", "]", "CelList", () => this.expression());
++    if (this.at("{")) return this.list("{", "}", "CelMap", () => this.mapEntry());
++    this.next++;
++    return this.tokenNode(token);
++  }
++
++  /** A variable, `.name` from the root, or a function call `size(x)`. */
++  private nameOrCall(): CelNode {
++    const dot = this.at(".") ? [this.expect(".")] : [];
++    const name = this.peek()?.type === "Name" ? this.tokens[this.next++]! : undefined;
++    if (!name) {
++      const from = dot[0]?.from ?? this.here();
++      return node("CelInvalid", from, this.here(), dot);
++    }
++    const from = dot[0]?.from ?? name.from;
++    if (!this.at("(")) return node("CelVariable", from, name.to, dot);
++    const call = [...dot, node("CelFunction", name.from, name.to), this.arguments()];
++    return node("CelCall", from, call.at(-1)!.to, call);
++  }
++
++  private arguments(): CelNode {
++    return this.list("(", ")", "CelArguments", () => this.expression());
++  }
++
++  private parenthesized(): CelNode {
++    const open = this.expect("(");
++    const inner = this.expression();
++    const close = this.expect(")");
++    return node("CelParenthesized", open.from, close.to, [open, inner, close]);
++  }
++
++  /** `open item, item, … close`, a trailing comma allowed. */
++  private list(open: string, close: string, type: CelNodeName, item: () => CelNode): CelNode {
++    const children = [this.expect(open)];
++    while (this.peek() && !this.at(close)) {
++      children.push(item());
++      if (!this.at(",")) break;
++      children.push(this.expect(","));
++    }
++    children.push(this.expect(close));
++    return node(type, children[0]!.from, children.at(-1)!.to, children);
++  }
++
++  private mapEntry(): CelNode {
++    const key = this.expression();
++    const colon = this.expect(":");
++    const value = this.expression();
++    return node("CelMapEntry", key.from, value.to, [key, colon, value]);
++  }
++}
++
++/**
++ * `text`, a CEL expression, as the nodes of its tree, in order: the expression, then anything after it that doesn't
++ * belong, marked `CelInvalid`. Never throws: what is wrong or missing is a `CelInvalid` node.
++ *
++ * @example
++ * parseCel("1 + 2"); // [CelBinary(CelNumber, CelArithmeticOperator, CelNumber)]
++ */
++export function parseCel(text: string): CelNode[] {
++  return new ExpressionParser(text, tokenize(text)).parse();
++}
+diff --git a/grammars/compmd-grammars/lezer/src/cel-parser.ts b/grammars/compmd-grammars/lezer/src/cel-parser.ts
+new file mode 100644
+index 0000000..c7db391
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/cel-parser.ts
+@@ -0,0 +1,71 @@
++// A Lezer parser for a text that is one CEL expression, as a formula is: the expression parser's nodes as a tree, with
++// the grammar's highlighting.
++
++import {
++  type Input,
++  NodeSet,
++  NodeType,
++  Parser,
++  type PartialParse,
++  Tree,
++  type TreeFragment,
++} from "@lezer/common";
++import { type CelNode, parseCel } from "./cel-parse.ts";
++import { compmdHighlighting } from "./highlighting.ts";
++import { CEL_NODES, type CelNodeName } from "./nodes.ts";
++
++/** The top node of a tree from {@link celParser}. */
++export const CEL_TOP = "CelText";
++
++/** Each node's type ID: the top node's is 0. */
++const ids = new Map<CelNodeName, number>(CEL_NODES.map((name, index) => [name, index + 1]));
++const nodeSet = new NodeSet([
++  NodeType.define({ id: 0, name: CEL_TOP, top: true }),
++  ...CEL_NODES.map((name) => NodeType.define({ id: ids.get(name)!, name, error: name === "CelInvalid" })),
++]).extend(compmdHighlighting);
++
++function subtree(node: CelNode): Tree {
++  return new Tree(
++    nodeSet.types[ids.get(node.type)!]!,
++    node.children.map(subtree),
++    node.children.map((child) => child.from - node.from),
++    node.to - node.from,
++  );
++}
++
++/** `text`'s tree: a `CelText` holding the expression's nodes. */
++function celTree(text: string): Tree {
++  const nodes = parseCel(text);
++  return new Tree(
++    nodeSet.types[0]!,
++    nodes.map(subtree),
++    nodes.map((node) => node.from),
++    text.length,
++  );
++}
++
++class CelParser extends Parser {
++  createParse(input: Input, _fragments: readonly TreeFragment[], ranges: readonly { from: number; to: number }[]): PartialParse {
++    const from = ranges[0]!.from;
++    const to = ranges.at(-1)!.to;
++    return {
++      parsedPos: from,
++      stoppedAt: null,
++      stopAt() {},
++      advance: () => celTree(input.read(from, to)),
++    };
++  }
++}
++
++/**
++ * A Lezer parser for a text that is one CEL expression in CompMD's profile (spec §8.2): a formula, not a document. It
++ * never fails: what is wrong or missing is a `CelInvalid` node, Lezer's error node. Its nodes carry the grammar's
++ * highlighting, so CodeMirror's `Language` can use it as it is.
++ *
++ * @example
++ * import { Language, defineLanguageFacet } from "@codemirror/language";
++ * import { celParser } from "@compmd/lezer";
++ *
++ * const cel = new Language(defineLanguageFacet(), celParser);
++ */
++export const celParser: Parser = new CelParser();
+diff --git a/grammars/compmd-grammars/lezer/src/cel-tokens.ts b/grammars/compmd-grammars/lezer/src/cel-tokens.ts
+new file mode 100644
+index 0000000..6ae4bba
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/cel-tokens.ts
+@@ -0,0 +1,89 @@
++// CEL's tokens (cel-spec, "Syntax"), for the expression parser: names, numbers, strings and bytes in each of their
++// forms, operators and punctuation. A character that starts no token is a token of its own, `Unknown`.
++
++/** The kind of a token. */
++export type TokenType = "Name" | "Number" | "String" | "Bytes" | "Operator" | "Punctuation" | "Unknown";
++
++/** One token, as offsets into the scanned text. A string or bytes literal missing its closing quote is `open`. */
++export interface Token {
++  readonly type: TokenType;
++  readonly from: number;
++  readonly to: number;
++  readonly open?: true;
++}
++
++const NAME = /[A-Za-z_][A-Za-z0-9_]*/y;
++const NUMBER = /0[xX][0-9A-Fa-f]+[uU]?|(?:[0-9]*\.[0-9]+|[0-9]+(?=[eE]))(?:[eE][+-]?[0-9]+)?|[0-9]+[uU]?/y;
++const OPERATOR = /\|\||&&|==|!=|<=|>=|[<>+\-*/%!]/y;
++const PUNCTUATION = /[()[\]{},:?.]/y;
++const SPACE = /[ \t\n\r\f]+/y;
++/** A string's or bytes literal's prefix: `r` (raw) and `b` (bytes), in either order and case. */
++const PREFIX = /(?:[rR][bB]?|[bB][rR]?)?(?='|")/y;
++
++function matchAt(pattern: RegExp, text: string, at: number): number | undefined {
++  pattern.lastIndex = at;
++  return pattern.test(text) ? pattern.lastIndex : undefined;
++}
++
++/**
++ * The end of a quoted literal whose quote starts at `at`, and whether it was closed. A single-quoted one ends at a
++ * line break; a raw one has no escapes.
++ */
++function quotedEnd(text: string, at: number, raw: boolean): { readonly end: number; readonly closed: boolean } {
++  const triple = text.startsWith(text[at]!.repeat(3), at);
++  const quote = triple ? text.slice(at, at + 3) : text[at]!;
++  for (let pos = at + quote.length; pos < text.length; pos++) {
++    if (!raw && text[pos] === "\\") pos++;
++    else if (text.startsWith(quote, pos)) return { end: pos + quote.length, closed: true };
++    else if (!triple && text[pos] === "\n") return { end: pos, closed: false };
++  }
++  return { end: text.length, closed: false };
++}
++
++/**
++ * A string or bytes literal at `at`, in any of CEL's forms (quoted, triple-quoted, raw, bytes), with its prefix, or
++ * `undefined` when there is none.
++ *
++ * @example
++ * literalAt(`r'''a)'''`, 0); // { type: "String", from: 0, to: 9 }
++ */
++export function literalAt(text: string, at: number): Token | undefined {
++  const quoteAt = matchAt(PREFIX, text, at);
++  if (quoteAt === undefined) return undefined;
++  const prefix = text.slice(at, quoteAt).toLowerCase();
++  const { end, closed } = quotedEnd(text, quoteAt, prefix.includes("r"));
++  const type = prefix.includes("b") ? "Bytes" : "String";
++  return closed ? { type, from: at, to: end } : { type, from: at, to: end, open: true };
++}
++
++function tokenAt(text: string, at: number): Token {
++  const literal = literalAt(text, at);
++  if (literal) return literal;
++  for (const [type, pattern] of [
++    ["Name", NAME],
++    ["Number", NUMBER],
++    ["Operator", OPERATOR],
++    ["Punctuation", PUNCTUATION],
++  ] as const) {
++    const end = matchAt(pattern, text, at);
++    if (end !== undefined) return { type, from: at, to: end };
++  }
++  return { type: "Unknown", from: at, to: at + 1 };
++}
++
++/**
++ * The tokens of `text`, a CEL expression, skipping white space.
++ *
++ * @example
++ * tokenize("md.doc.price * 2"); // Name, Punctuation, Name, Punctuation, Name, Operator, Number
++ */
++export function tokenize(text: string): Token[] {
++  const tokens: Token[] = [];
++  let at = matchAt(SPACE, text, 0) ?? 0;
++  while (at < text.length) {
++    const token = tokenAt(text, at);
++    tokens.push(token);
++    at = matchAt(SPACE, text, token.to) ?? token.to;
++  }
++  return tokens;
++}
+diff --git a/grammars/compmd-grammars/lezer/src/component-parts.ts b/grammars/compmd-grammars/lezer/src/component-parts.ts
+new file mode 100644
+index 0000000..113c34b
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/component-parts.ts
+@@ -0,0 +1,60 @@
++// The parts component lines and inline components share: a param list, and a fallback `[…]`.
++
++import type { Element } from "@lezer/markdown";
++import { type CelNode, parseCel } from "./cel-parse.ts";
++import type { ElementContext } from "./context.ts";
++import { interpolationsIn } from "./interpolation.ts";
++import type { Scanned, Span } from "./params.ts";
++
++/** A node of a parsed CEL expression as an element, its offsets from `base`. */
++function celElement(cx: ElementContext, node: CelNode, base: number): Element {
++  const children = node.children.map((child) => celElement(cx, child, base));
++  return cx.elt(node.type, base + node.from, base + node.to, children);
++}
++
++/**
++ * What a span holds besides its parts: a quoted string's interpolations, or an expression's CEL nodes, parsed from
++ * the text between its parentheses (which are its parts, `ParamExpressionMark`s).
++ */
++function spanContent(cx: ElementContext, span: Span, text: string, base: number): Element[] {
++  if (span.type === "ParamString") return interpolationsIn(cx, text.slice(span.from, span.to), base + span.from);
++  if (span.type !== "ParamExpression") return [];
++  const from = span.from + 1;
++  const to = span.parts?.length === 2 ? span.to - 1 : span.to;
++  return parseCel(text.slice(from, to)).map((node) => celElement(cx, node, base + from));
++}
++
++/** A span as an element, with its parts and what it holds, in document order. */
++function spanElement(cx: ElementContext, span: Span, text: string, base: number): Element {
++  const parts = (span.parts ?? []).map((part) => spanElement(cx, part, text, base));
++  const children = [...parts, ...spanContent(cx, span, text, base)].sort((a, b) => a.from - b.from);
++  return cx.elt(span.type, base + span.from, base + span.to, children);
++}
++
++/** The spans of `scanned` (offsets into `text`) as elements, `text` starting at document position `base`. */
++export function spanElements(cx: ElementContext, scanned: Scanned, text: string, base: number): Element[] {
++  return scanned.spans.map((span) => spanElement(cx, span, text, base));
++}
++
++/** A `ParamList` element for the list `{…}` from `from` (offsets into `text`, which starts at `base`). */
++export function paramListElement(cx: ElementContext, list: Scanned, text: string, from: number, base: number): Element {
++  return cx.elt("ParamList", base + from, base + list.end, [
++    cx.elt("ParamBrace", base + from, base + from + 1),
++    ...spanElements(cx, list, text, base),
++    cx.elt("ParamBrace", base + list.end - 1, base + list.end),
++  ]);
++}
++
++/** A `ParamInvalid` element: a param list that isn't closed, from its `{` at `from` to `to` (offsets into `text`). */
++export function invalidParamsElement(cx: ElementContext, from: number, to: number, base: number): Element {
++  return cx.elt("ParamInvalid", base + from, base + to);
++}
++
++/** A `ComponentFallback` element for `[…]` from `from` to `to` (offsets into `text`), its inside parsed as inline Markdown. */
++export function fallbackElement(cx: ElementContext, text: string, from: number, to: number, base: number): Element {
++  return cx.elt("ComponentFallback", base + from, base + to, [
++    cx.elt("ComponentFallbackMark", base + from, base + from + 1),
++    ...cx.parser.parseInline(text.slice(from + 1, to - 1), base + from + 1),
++    cx.elt("ComponentFallbackMark", base + to - 1, base + to),
++  ]);
++}
+diff --git a/grammars/compmd-grammars/lezer/src/highlighting.ts b/grammars/compmd-grammars/lezer/src/highlighting.ts
+new file mode 100644
+index 0000000..f25b971
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/highlighting.ts
+@@ -0,0 +1,89 @@
++// Highlighting tags for the grammar's nodes. A node that is one of CompMD's shared tokens takes the token's tag
++// (`syntax/tokens.json`, through `syntax.ts`), so a name has the same colour group as in every other editor; the rest
++// are the grammar's own.
++
++import { styleTags, Tag, tags as t } from "@lezer/highlight";
++import { TOKEN_TAGS, type Token } from "./syntax.ts";
++
++/** The token each of the grammar's nodes stands for. */
++export const NODE_TOKENS: Readonly<Record<string, Token>> = {
++  ComponentMark: "component-marker",
++  ComponentName: "component-name",
++  ComponentSlotName: "slot-name",
++  ComponentFallbackMark: "fallback-bracket",
++  ParamBrace: "param-brace",
++  ParamKey: "param-key",
++  ParamBreakpoint: "breakpoint",
++  ParamOperator: "param-operator",
++  ParamClassMark: "param-class",
++  ParamClassName: "param-class",
++  ParamIdMark: "param-id",
++  ParamIdName: "param-id",
++  ParamString: "param-string",
++  ParamEscape: "string-escape",
++  ParamBare: "param-bare",
++  ParamExpressionMark: "expression-paren",
++  InterpolationMark: "interpolation-brace",
++  InterpolationExpression: "interpolation-path",
++  WikiLinkTarget: "wiki-link-target",
++  WikiLinkLabel: "wiki-link-label",
++  InlineMath: "math",
++  MathBlock: "math",
++  FrontmatterKey: "frontmatter-key",
++  DefinitionSeparator: "definition-separator",
++};
++
++/** The nodes that are no token of their own: what is inside them is another language's, or a mark. */
++const OWN_TAGS: Readonly<Record<string, Tag>> = {
++  "WikiLinkMark InlineMathMark MathBlockMark FrontmatterMark": t.processingInstruction,
++  ParamExpression: t.special(t.variableName),
++  ParamJson: t.literal,
++  "ComponentMalformed ParamInvalid": t.invalid,
++  Frontmatter: t.meta,
++  // An expression's CEL, its own language (`tokens.json`), tagged as the tree-sitter `cel` grammar captures it.
++  CelVariable: t.variableName,
++  CelField: t.propertyName,
++  CelFunction: t.function(t.variableName),
++  CelNumber: t.number,
++  CelString: t.string,
++  CelBytes: t.special(t.string),
++  CelBool: t.bool,
++  CelNull: t.null,
++  CelLogicOperator: t.logicOperator,
++  CelCompareOperator: t.compareOperator,
++  CelArithmeticOperator: t.arithmeticOperator,
++  CelIn: t.operatorKeyword,
++  CelParen: t.paren,
++  CelBracket: t.squareBracket,
++  CelBrace: t.brace,
++  CelPunctuation: t.punctuation,
++  CelInvalid: t.invalid,
++};
++
++const MODIFIERS: Readonly<Record<string, (tag: Tag) => Tag>> = {
++  special: t.special,
++  definition: t.definition,
++  constant: t.constant,
++  function: t.function,
++  standard: t.standard,
++  local: t.local,
++};
++
++/**
++ * The tag a token's tag name stands for: a `@lezer/highlight` tag (`tagName`), or one modified (`special(string)`).
++ *
++ * @throws when the name isn't one: `tokens.json` names a tag `@lezer/highlight` doesn't have.
++ */
++export function tagNamed(name: string): Tag {
++  const modified = /^(\w+)\((\w+)\)$/.exec(name);
++  const modifier = modified ? MODIFIERS[modified[1]!] : undefined;
++  const base: unknown = (t as Record<string, unknown>)[modified ? modified[2]! : name];
++  if (!(base instanceof Tag) || (modified && !modifier)) throw new Error(`no Lezer tag ${name}`);
++  return modifier ? modifier(base) : base;
++}
++
++/** The `styleTags` prop for the grammar's nodes. */
++export const compmdHighlighting = styleTags({
++  ...Object.fromEntries(Object.entries(NODE_TOKENS).map(([node, token]) => [node, tagNamed(TOKEN_TAGS[token])])),
++  ...OWN_TAGS,
++});
+diff --git a/grammars/compmd-grammars/lezer/src/params.ts b/grammars/compmd-grammars/lezer/src/params.ts
+new file mode 100644
+index 0000000..907bc63
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/params.ts
+@@ -0,0 +1,191 @@
++// A CompMD param list (spec §3.1, §5.1), scanned into spans. Each value finds its own end from its first character,
++// so a broken quote or bracket damages only its own line (spec §5). The pieces every grammar shares (a name, a bare
++// value, an escape) are `syntax/patterns.js`'s.
++
++import { literalAt } from "./cel-tokens.ts";
++import { PATTERNS } from "./syntax.ts";
++
++/** The kind of a span inside a param list. */
++export type ParamPart =
++  | "ParamKey"
++  | "ParamBreakpoint"
++  | "ParamOperator"
++  | "ParamString"
++  | "ParamEscape"
++  | "ParamExpression"
++  | "ParamExpressionMark"
++  | "ParamJson"
++  | "ParamBare"
++  | "ParamClass"
++  | "ParamClassMark"
++  | "ParamClassName"
++  | "ParamId"
++  | "ParamIdMark"
++  | "ParamIdName";
++
++/** One span of a param list, as offsets into the scanned text, with the spans inside it. */
++export interface Span {
++  readonly type: ParamPart;
++  readonly from: number;
++  readonly to: number;
++  readonly parts?: readonly Span[];
++}
++
++/** Spans found, and the offset where scanning stopped. */
++export interface Scanned {
++  readonly spans: readonly Span[];
++  readonly end: number;
++}
++
++/** A component's, slot's or param key's name (spec §3.1). */
++const NAME = new RegExp(`^${PATTERNS.name}`);
++
++const BARE_VALUE = new RegExp(`^${PATTERNS.bareValue}`);
++const ESCAPE = new RegExp(PATTERNS.stringEscape, "g");
++
++const isSpace = (char: string | undefined): boolean => char === " " || char === "\t";
++
++/** After the `"` that closes a string starting at `from`, or the text's end. */
++function stringEnd(text: string, from: number): number {
++  for (let at = from + 1; at < text.length; at++) {
++    if (text[at] === "\\") at++;
++    else if (text[at] === '"') return at + 1;
++  }
++  return text.length;
++}
++
++/** Where a string that starts at `at` ends, or `undefined` when none starts there. */
++type LiteralEnd = (text: string, at: number) => number | undefined;
++
++/** A JSON value's strings: `"…"`, with escapes. */
++const jsonStringEnd: LiteralEnd = (text, at) => (text[at] === '"' ? stringEnd(text, at) : undefined);
++
++/** An expression's strings and bytes: CEL's, in every form (quoted, triple-quoted, raw, bytes). */
++const celLiteralEnd: LiteralEnd = (text, at) => literalAt(text, at)?.to;
++
++/** After the bracket matching the one at `from`, counting only outside the strings `literalEnd` finds, or the text's end. */
++function bracketedEnd(text: string, from: number, open: string, close: string, literalEnd: LiteralEnd): number {
++  let depth = 0;
++  for (let at = from; at < text.length; at++) {
++    const literal = literalEnd(text, at);
++    if (literal !== undefined) at = literal - 1;
++    else if (text[at] === open) depth++;
++    else if (text[at] === close && --depth === 0) return at + 1;
++  }
++  return text.length;
++}
++
++/** A quoted string from `from`, with its escapes. */
++function stringSpan(text: string, from: number): Span {
++  const to = stringEnd(text, from);
++  const parts = [...text.slice(from, to).matchAll(ESCAPE)].map(
++    (match): Span => ({ type: "ParamEscape", from: from + match.index, to: from + match.index + match[0].length }),
++  );
++  return { type: "ParamString", from, to, parts };
++}
++
++/** An expression `(…)` from `from`, with its parentheses when it is closed. */
++function expressionSpan(text: string, from: number): Span {
++  const to = bracketedEnd(text, from, "(", ")", celLiteralEnd);
++  const open: Span = { type: "ParamExpressionMark", from, to: from + 1 };
++  const closed = to - from > 1 && text[to - 1] === ")";
++  const parts = closed ? [open, { type: "ParamExpressionMark", from: to - 1, to } as const] : [open];
++  return { type: "ParamExpression", from, to, parts };
++}
++
++function valueSpan(text: string, from: number): Span {
++  switch (text[from]) {
++    case '"':
++      return stringSpan(text, from);
++    case "(":
++      return expressionSpan(text, from);
++    case "[":
++      return { type: "ParamJson", from, to: bracketedEnd(text, from, "[", "]", jsonStringEnd) };
++    case "{":
++      return { type: "ParamJson", from, to: bracketedEnd(text, from, "{", "}", jsonStringEnd) };
++    default:
++      return { type: "ParamBare", from, to: from + (BARE_VALUE.exec(text.slice(from))?.[0].length ?? 0) };
++  }
++}
++
++/** A class `.name` or an id `#name` at `from`, its mark and its name each a span of their own. */
++function shorthandAt(text: string, from: number): Scanned | undefined {
++  const name = NAME.exec(text.slice(from + 1));
++  if (!name) return undefined;
++  const to = from + 1 + name[0].length;
++  const [type, mark, named] =
++    text[from] === "." ? (["ParamClass", "ParamClassMark", "ParamClassName"] as const) : (["ParamId", "ParamIdMark", "ParamIdName"] as const);
++  const parts: Span[] = [
++    { type: mark, from, to: from + 1 },
++    { type: named, from: from + 1, to },
++  ];
++  return { spans: [{ type, from, to, parts }], end: to };
++}
++
++/** A key at `from`, with its breakpoint and the `:` after it when written `bp:key`. */
++function keyAt(text: string, from: number): Scanned | undefined {
++  const first = NAME.exec(text.slice(from));
++  if (!first) return undefined;
++  const afterFirst = from + first[0].length;
++  const key = text[afterFirst] === ":" ? NAME.exec(text.slice(afterFirst + 1)) : null;
++  if (!key) return { spans: [{ type: "ParamKey", from, to: afterFirst }], end: afterFirst };
++  const end = afterFirst + 1 + key[0].length;
++  return {
++    spans: [
++      { type: "ParamBreakpoint", from, to: afterFirst },
++      { type: "ParamOperator", from: afterFirst, to: afterFirst + 1 },
++      { type: "ParamKey", from: afterFirst + 1, to: end },
++    ],
++    end,
++  };
++}
++
++/** One param at `from`: `key=value`, `bp:key=value`, `.class`, `#id` or a lone `key`. */
++function paramAt(text: string, from: number): Scanned | undefined {
++  if (text[from] === "." || text[from] === "#") return shorthandAt(text, from);
++  const key = keyAt(text, from);
++  if (!key || text[key.end] !== "=") return key;
++  const operator: Span = { type: "ParamOperator", from: key.end, to: key.end + 1 };
++  const valueAt = key.end + 1;
++  if (valueAt >= text.length || isSpace(text[valueAt]) || text[valueAt] === "}") {
++    return { spans: [...key.spans, operator], end: valueAt };
++  }
++  const value = valueSpan(text, valueAt);
++  return { spans: [...key.spans, operator, value], end: value.to };
++}
++
++/**
++ * The params of a param body (no braces) from `from`, up to `stop` (a `}`) or the text's end.
++ *
++ * @returns the spans, and where the body ended: at `stop`, the text's end, or the first thing that isn't a param.
++ *
++ * @example
++ * scanParamBody('md:gap=l title="A"', 0); // spans ParamBreakpoint, ParamOperator, ParamKey, ParamOperator, ParamBare, …
++ */
++export function scanParamBody(text: string, from: number, stop?: string): Scanned {
++  const spans: Span[] = [];
++  let at = from;
++  for (;;) {
++    while (isSpace(text[at])) at++;
++    if (at >= text.length || text[at] === stop) return { spans, end: at };
++    const param = paramAt(text, at);
++    if (!param) return { spans, end: at };
++    spans.push(...param.spans);
++    at = param.end;
++  }
++}
++
++/**
++ * A param list `{…}` whose `{` is at `from`.
++ *
++ * @returns its spans and the offset after its `}`, or `undefined` when there is no `{` at `from` or the list isn't
++ * closed.
++ *
++ * @example
++ * scanParamList('{title="A" .wide}', 0); // spans ParamKey, ParamOperator, ParamString, ParamClass; end 17
++ */
++export function scanParamList(text: string, from: number): Scanned | undefined {
++  if (text[from] !== "{") return undefined;
++  const body = scanParamBody(text, from + 1, "}");
++  return text[body.end] === "}" ? { spans: body.spans, end: body.end + 1 } : undefined;
++}

@@ -1,0 +1,92 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "faaef4d342355d78362659b5cd94da3b1e5a445d",
+    "head": "46bdea3e9490129da3efd2ad0689802671dc6a33"
+  },
+  "files": [
+    {
+      "path": "conformance/expand/reading-and-showing-numbers/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/reading-and-showing-numbers/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/reading-and-showing-numbers/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/reading-and-showing-numbers/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/format.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/format/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/library.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/tests/profile.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/tests/profile/reading_and_showing.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/20-the-syntax-at-a-glance.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-28T02:46:12Z"
+}

@@ -1,0 +1,37 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b6ada601657457f90958d09f2a711e257e35541c",
+    "head": "e40fedb20332e38474ccf2a6af69d2fcb37a70a4"
+  },
+  "files": [
+    {
+      "path": "guides/authors/03-containers-and-params.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/image-box.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/styles.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/test/browser/images.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T09:45:50Z"
+}

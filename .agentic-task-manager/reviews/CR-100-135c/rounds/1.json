@@ -1,0 +1,87 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "1ce548c1ddc4c1c233db38f8c5d1fdd6438904ab",
+    "head": "bca6c83d77192d47448d899d3da70faeadac9106"
+  },
+  "files": [
+    {
+      "path": "npm-packages/devtools/src/Devtools.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/Panes.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/fake-worker.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/fragment.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/fragment.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/panes.view.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/session.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/session.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/views.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/views.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/worker-link.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T04:39:36Z"
+}

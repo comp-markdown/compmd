@@ -1,0 +1,100 @@
+diff --git a/guides/developers/11-the-sandbox-closer.md b/guides/developers/11-the-sandbox-closer.md
+index 7a640aa..3dfedcb 100644
+--- a/guides/developers/11-the-sandbox-closer.md
++++ b/guides/developers/11-the-sandbox-closer.md
+@@ -160,7 +160,7 @@ Besides the frames that render, each view makes one hidden `strict.html` frame,
+ | --- | --- |
+ | `Access-Control-Allow-Origin: *` | the frames' scripts are modules, which load cross-origin only with it |
+ | `Access-Control-Expose-Headers: *` | a host's check reads the headers its frames arrive with |
+-| `Content-Security-Policy: sandbox allow-scripts` | the frame documents stay sandboxed even when someone opens one on its own, outside a frame |
++| `Content-Security-Policy: sandbox allow-scripts` | the frame documents stay sandboxed even when someone opens one on its own, outside a frame. Where a host can't send it, as on GitHub Pages, the frame runtime's own check holds: it starts only in a sandboxed frame, so a frame document opened on its own runs nothing |
+ | `X-Content-Type-Options: nosniff` | each file is only what its type says |
+ | `Cache-Control: max-age=31536000, immutable` | a path names a build of the frames or a pack's version, so what it serves never changes |
+ 
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 5d81dee..ea279cf 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -69,7 +69,7 @@ const named = ({ name, version }) => ({ name, version });
+ request.policy = { ...request.policy, runtimes: definition.runtimes.map(named), libraries: definition.libraries.map(named) };
+ ```
+ 
+-`buildFrames` writes `strict.html` and `permissive.html`, each with its policy and the import map, next to the frame runtime and the runtimes of the spec's bindings (React 19, React DOM, Svelte 5). `buildLibraries` adds libraries the host offers its documents' components; without it they have the runtimes alone. What component code may import is spec §7.6: these runtimes and libraries, and nothing else. `buildFrames` gives the frames' **library definition**, each runtime and library with its version and import names, whose names and versions are the processor's `policy.runtimes` and `policy.libraries`. It writes it to `library-definition.json` there too, which `libraryDefinition` reads, for a host that builds its frames ahead and makes requests later. A pack's build leaves out `RUNTIMES`' import names. The documents work wherever they are served. A host SHOULD serve them with the header `Content-Security-Policy: sandbox allow-scripts`, so they are sandboxed even when opened outside a frame.
++`buildFrames` writes `strict.html` and `permissive.html`, each with its policy and the import map, next to the frame runtime and the runtimes of the spec's bindings (React 19, React DOM, Svelte 5). `buildLibraries` adds libraries the host offers its documents' components; without it they have the runtimes alone. What component code may import is spec §7.6: these runtimes and libraries, and nothing else. `buildFrames` gives the frames' **library definition**, each runtime and library with its version and import names, whose names and versions are the processor's `policy.runtimes` and `policy.libraries`. It writes it to `library-definition.json` there too, which `libraryDefinition` reads, for a host that builds its frames ahead and makes requests later. A pack's build leaves out `RUNTIMES`' import names. The documents work wherever they are served. Where a host can set headers, it MUST serve them with `Content-Security-Policy: sandbox allow-scripts`, so they are sandboxed even when opened outside a frame (`runCheck` fails a host that doesn't). The frame runtime also starts only in a sandboxed frame, whose origin is opaque: embedded without `sandbox`, or opened on its own, a frame document runs nothing and says why in the console. That is what holds on a host that can't set headers, such as GitHub Pages.
+ 
+ **On a scheme of the host's own** (a desktop app's, such as Tauri's custom URI schemes), a host names where it serves the frames: `buildFrames({ out, source: "app://localhost/frames/" })`. A frame is sandboxed, so its origin is opaque, and WebKit (Safari, macOS and Linux webviews) reads `'self'` in it as the frame document's origin only over http and https: on any other scheme `'self'` matches nothing, and the frame can't load its own runtime. With `source`, the frames' policies name it beside each `'self'` (scripts, styles and fonts), and a permissive frame's second policy does too. A host that serves packs' built modules on the same scheme names where too, `packs: "app://localhost/packs/"`, beside `source`, so a frame loads them by their URL; the bundle's build names both. It is a scheme, a host and a path, never a bare scheme, so the frames load nothing else the host serves on that scheme; `frameSource` checks one. Over http and https it isn't needed.
+ 
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index 72ed897..1c2fc4b 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -440,11 +440,24 @@ function start(port: MessagePort): void {
+   sizeNow = reportSize(parent);
+ }
+ 
+-/** The parent's hello, once: the frame's port, from the window that made it. */
+-addEventListener("message", function hello(event: MessageEvent<{ type?: unknown; version?: unknown }>) {
+-  const [port] = event.ports;
+-  if (event.source !== window.parent || event.data.type !== HELLO || !port) return;
+-  removeEventListener("message", hello);
+-  if (event.data.version !== SANDBOX_VERSION) return;
+-  start(port);
+-});
++/**
++ * Whether this document is in a sandboxed frame: its origin is opaque. Embedded without `sandbox`, or opened on its own,
++ * it would run what its parent sends in the origin that serves it, whatever headers that origin sends or doesn't
++ * (docs/running-components-in-the-sandbox.md, decision 10).
++ */
++const sandboxed = self.origin === "null";
++
++if (sandboxed) {
++  /** The parent's hello, once: the frame's port, from the window that made it. */
++  addEventListener("message", function hello(event: MessageEvent<{ type?: unknown; version?: unknown }>) {
++    const [port] = event.ports;
++    if (event.source !== window.parent || event.data.type !== HELLO || !port) return;
++    removeEventListener("message", hello);
++    if (event.data.version !== SANDBOX_VERSION) return;
++    start(port);
++  });
++} else {
++  console.error(
++    `CompMD: this frame document isn't in a sandboxed frame (its origin is ${self.origin}), so it runs nothing. Embed it in an iframe with sandbox="allow-scripts", and serve it with Content-Security-Policy: sandbox allow-scripts.`,
++  );
++}
+diff --git a/npm-packages/sandbox/test/strict.test.ts b/npm-packages/sandbox/test/strict.test.ts
+index 27bf73e..424516f 100644
+--- a/npm-packages/sandbox/test/strict.test.ts
++++ b/npm-packages/sandbox/test/strict.test.ts
+@@ -2,6 +2,7 @@
+ // outside its contract.
+ 
+ import { afterEach, describe, expect, it } from "vitest";
++import { SANDBOX_VERSION } from "../src/protocol/messages.ts";
+ import { ATTEMPT, denied, frames, hits, pause, probe, tagged, type Probe } from "./harness.ts";
+ 
+ let probes: Probe[] = [];
+@@ -104,6 +105,24 @@ describe("a strict frame", () => {
+     expect(await hits(denied, tag)).toEqual([]);
+   });
+ 
++  it("runs nothing when embedded without `sandbox`, whatever its parent sends (T14)", async () => {
++    // The test server sends the frame documents without the `sandbox` header, as GitHub Pages does: only the
++    // runtime's own check keeps this frame from running its parent's code in the frames' origin.
++    const frame = document.body.appendChild(Object.assign(document.createElement("iframe"), { src: `${frames}strict.html` }));
++    await new Promise((resolve) => {
++      frame.addEventListener("load", resolve, { once: true });
++    });
++    const { port1, port2 } = new MessageChannel();
++    const said: unknown[] = [];
++    port1.onmessage = ({ data }) => {
++      said.push(data);
++    };
++    frame.contentWindow?.postMessage({ type: "compmd-sandbox", version: SANDBOX_VERSION }, "*", [port2]);
++    await pause(1000);
++    expect(said, "no `ready`: it never took the port").toEqual([]);
++    frame.remove();
++  });
++
+   it("can't make frames, and a srcdoc frame it makes has no network (T5)", async () => {
+     const tag = tagged();
+     const result = await run(`async () => {

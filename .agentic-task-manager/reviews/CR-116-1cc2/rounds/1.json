@@ -1,0 +1,72 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "a738aeceee70c618af5b58233ef953a82fdaf606",
+    "head": "1d40434e6397ac675d84a6923ca42b5e1e8d6e75"
+  },
+  "files": [
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/ast.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/eval.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/parser.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/selections.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/value.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/evaluate.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expressions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/20-the-rust-crates.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T18:05:24Z"
+}

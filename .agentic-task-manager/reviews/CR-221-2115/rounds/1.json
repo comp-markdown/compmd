@@ -1,0 +1,397 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "7a6ae9d7158a9fe701c820f4fcc2e754a9539164",
+    "head": "4317778bb1c59eabe371d777576ebc05609ad32f"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/badge/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/compmd-tree.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/documented-signature/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/documented-signature/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/documented-signature/parse.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/signature-examples-W127/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/signature-examples-W127/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/signature-examples-W127/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions/signatures.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/completion.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/completion/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/hover.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/hover/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/markdown.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/signature_help.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/signature_help/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/analysis.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/diagnostic.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components/compmd.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/expression.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/invocation.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/signature.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/tests/signatures.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/definitions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/documentation.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/edit.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/definitions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree/definitions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree/shift.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate/params.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate/params/slots.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate/scope.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/signature_examples.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/component-docs.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/create-pack.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/writing-a-pack.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/24-the-diagnostics-and-their-fixes.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/14-signatures-and-params.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-5.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/src/create.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/template/leaf/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/template/renderer/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/components.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/components.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/hint.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/hint.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/document-check.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/parse-tree.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T17:59:47Z"
+}

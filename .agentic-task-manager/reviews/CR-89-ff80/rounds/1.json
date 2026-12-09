@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b54a55609cb5553995c214578b61a951d7863637",
+    "head": "41f5e71572370b755989aacdcee3397008dfdbc5"
+  },
+  "files": [
+    {
+      "path": "crates/processor/src/nearest.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T02:29:33Z"
+}

@@ -1,0 +1,2890 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 84fcd5ea..7de08a40 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -242,7 +242,7 @@ command = "node"
+ args = ["tools/packs/pack-placeholders.ts", "${@}"]
+ 
+ [tasks.release-placeholders]
+-description = "Create the implementation's new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to release.yml, staging only; for each named crate crates.io doesn't have, publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
++description = "Create the implementation's and the grammars' new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package or grammar's package (`tree-sitter-compmd`, `@compmd/lezer`) npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to its repository's release.yml, staging only; for each named crate crates.io doesn't have (`tree-sitter-compmd`'s too), publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
+ clear = true
+ command = "node"
+ args = ["tools/packs/release-placeholders.ts", "${@}"]
+diff --git a/RELEASING.md b/RELEASING.md
+index 21f0d07b..de88f920 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -227,6 +227,12 @@ Trusted publishing works only for a package that already exists on npm, so a new
+ cargo make release-placeholders @compmd/lsp @compmd/lsp-darwin-arm64 @compmd/lsp-darwin-x64 @compmd/lsp-linux-arm64 @compmd/lsp-linux-x64 @compmd/lsp-win32-arm64 @compmd/lsp-win32-x64 compmd-project compmd-components compmd-lsp
+ ```
+ 
++**The grammars' packages** are created the same way, by the same command, before the grammars' first release: `tree-sitter-compmd` on npm and on crates.io, and `@compmd/lezer` on npm. Their trusted publishers name the grammars' repository, `comp-markdown/compmd-grammars`, and its `release.yml` (on crates.io with its environment `crates-io`), and their placeholders its folders and its `LICENSE`; the grammars' README says how they are released.
++
++```sh
++cargo make release-placeholders tree-sitter-compmd @compmd/lezer
++```
++
+ ## What publishing 0.1.0 taught
+ 
+ - **npm needs two-factor authentication to publish.** Without it, `npm publish` fails with `403 … Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages`, and nothing is uploaded. Turn on 2FA for authorization and writes (a security key, a passkey or an authenticator app), rather than a token that bypasses it.
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index f6ce3df5..f56a591c 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -24,10 +24,10 @@ What an editor's renderer implements to draw a document in place ([a document dr
+ 
+ ### Capabilities
+ 
+-The client declares the drawing in `initialize`, in its capabilities' `experimental`: the primitives it draws, and whether it takes refreshes. A name that is no primitive is let go.
++The client declares the drawing in `initialize`, in its capabilities' `experimental`: the primitives it draws, whether it takes refreshes, and whether it hides Markdown's inline markup in a `.md` file (`concealsMarkdown`: `**`, a code span's backticks, a link's address, as Neovim's Markdown parser does at `conceallevel` 2), so a table's cells are padded to their widths as it shows them. A name that is no primitive is let go.
+ 
+ ```json
+-{ "capabilities": { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true } } } } }
++{ "capabilities": { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true, "concealsMarkdown": false } } } } }
+ ```
+ 
+ The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its capabilities. A client that declares nothing gets neither, is sent no drawing message, and a plan it asks for anyway has no marks.
+@@ -78,12 +78,9 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
+ 
+ ### What is wider than the window
+ 
+-For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
++For a client that draws `block` in a window that wraps, a table wider than the window is laid out to fit it, as render-markdown.nvim wraps one, as a `block` in place of the marks on its lines: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as *What is drawn* says.
+ 
+-- **a table**: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
+-- **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
+-
+-The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
++The rows show the drawing's own styles (borders, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines. A window that doesn't wrap has nothing laid out: a table's padded rows run on and scroll. Any other line wider than the window, a line in a container among them, wraps as the editor wraps it.
+ 
+ ### What is drawn
+ 
+@@ -98,8 +95,8 @@ The rows show the drawing's own styles (borders, gutters, inline code, params);
+ | task item | `[ ]` and `[x]` `replace`d by `checkbox.unchecked` and `checkbox.checked` | no `replace`: styled |
+ | block quote | each line's `>` `replace`d by `quote`, in `compmd.quote.N` by depth | no `replace`: styled |
+ | GitHub alert | `[!NOTE]` `replace`d by its icon and title (`ℹ Note`); its `>`s in its callout style | no `replace`: styled |
+-| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table; wider than the window, a `block` | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
+-| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, and a line wider than the window a `block` |
++| table | as render-markdown.nvim draws one, aligned or not: each `\|` `replace`d by `│`, each cell padded with `insert`ed spaces to its column's widest cell as shown (before its text in a column aligned right, around it centred), the delimiter row `replace`d by `├─┼─┤` at the columns' widths, a border `line` above and below (`table.borders`) where it is as wide as its row; each row's marks give way on its line; wider than a window that wraps, a `block` | no `line`: no borders; no `insert`: no padding; no `replace`: the pipes and the delimiter row styled |
++| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, a line wider than the window wrapping as the editor wraps it |
+ | leaf | its name in `compmd.component`, its params (with their continuation lines) set back | |
+ | frontmatter | its fences hidden whole, a `line` filled with `rule` in each one's place (`frontmatter`); its lines between them `style`d in `compmd.frontmatter`, set back; its `md` key set back (`param`); a fence gives way while the cursor is on it, the lines' style while the cursor is anywhere in the frontmatter | no `line`: the fences' text `replace`d by `rule` glyphs |
+ 
+diff --git a/crates/lsp/src/features/drawing.rs b/crates/lsp/src/features/drawing.rs
+index 6e055982..842ceb1c 100644
+--- a/crates/lsp/src/features/drawing.rs
++++ b/crates/lsp/src/features/drawing.rs
+@@ -33,12 +33,12 @@ mod primitive;
+ mod quote;
+ mod refresh;
+ mod rule;
++mod shown_width;
+ mod source;
+ mod style;
+ mod table;
+ mod viewport;
+ mod walk;
+-mod wide_line;
+ mod wide_table;
+ mod window;
+ mod word_wrap;
+@@ -118,7 +118,8 @@ fn marks(
+ ) -> Vec<Mark> {
+     let tokens = processor.tokens();
+     let source = Source::new(asked.text, asked.encoding);
+-    let mut planner = Planner::new(source, (planning, viewport.window), &tokens);
++    let mut planner = Planner::new(source, (planning, viewport.window), &tokens)
++        .concealing_markup(planning.conceals_markdown && asked.plain_markdown_file);
+     let lines = LineSpan::of_range(&viewport.range);
+     for node in &processor.tree().children {
+         if lines_of(node).is_none_or(|of| of.meets(lines)) {
+diff --git a/crates/lsp/src/features/drawing/client_drawing.rs b/crates/lsp/src/features/drawing/client_drawing.rs
+index f6ff05dc..26cd4356 100644
+--- a/crates/lsp/src/features/drawing/client_drawing.rs
++++ b/crates/lsp/src/features/drawing/client_drawing.rs
+@@ -1,6 +1,7 @@
+ //! What a client declares of the drawing in `initialize` ([a document drawn in the editor], decision 3), in its
+-//! capabilities' `experimental`: `compmd.drawing: { primitives, refreshSupport }`. A client that declares nothing is
+-//! never sent a drawing message.
++//! capabilities' `experimental`: `compmd.drawing: { primitives, refreshSupport, concealsMarkdown }`. A client that
++//! declares nothing is never sent a drawing message. `concealsMarkdown`: it hides Markdown's inline markup in a `.md`
++//! file (Neovim's Markdown parser at `conceallevel` 2), so a table's cells are padded to their widths as it shows them.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -16,6 +17,8 @@ pub(crate) struct ClientDrawing {
+     pub(crate) primitives: Primitives,
+     /// Whether it takes `compmd/drawing/refresh`.
+     pub(crate) refresh_support: bool,
++    /// Whether it conceals Markdown's inline markup in a `.md` file.
++    pub(crate) conceals_markdown: bool,
+ }
+ 
+ impl ClientDrawing {
+@@ -34,10 +37,11 @@ impl ClientDrawing {
+             .filter_map(Value::as_str)
+             .filter_map(Primitive::named)
+             .collect();
+-        let refresh_support = declared.get("refreshSupport").and_then(Value::as_bool) == Some(true);
++        let flag = |name: &str| declared.get(name).and_then(Value::as_bool) == Some(true);
+         Some(Self {
+             primitives,
+-            refresh_support,
++            refresh_support: flag("refreshSupport"),
++            conceals_markdown: flag("concealsMarkdown"),
+         })
+     }
+ }
+@@ -63,6 +67,13 @@ mod tests {
+         assert!(drawing.primitives.contains(Primitive::Line));
+         assert!(!drawing.primitives.contains(Primitive::Style));
+         assert!(drawing.refresh_support);
++        assert!(!drawing.conceals_markdown);
++        let concealing = declared(json!({ "compmd": { "drawing": { "concealsMarkdown": true } } }))
++            .expect("declared");
++        assert!(
++            concealing.conceals_markdown,
++            "it conceals Markdown's markup"
++        );
+         assert_eq!(
+             declared(json!({ "compmd": { "drawing": {} } })),
+             Some(ClientDrawing::default()),
+diff --git a/crates/lsp/src/features/drawing/container.rs b/crates/lsp/src/features/drawing/container.rs
+index b0e13a50..d7df7923 100644
+--- a/crates/lsp/src/features/drawing/container.rs
++++ b/crates/lsp/src/features/drawing/container.rs
+@@ -2,8 +2,8 @@
+ //! lines too; its opener, slots and closer left as written, their markers in the border's style, its name in the
+ //! component style, its params set back, each slot's name in the slot style. The gutter is a `prefix` for a container
+ //! at a line's start, an `insert` at its column for one further in (in a list, a quote) or for a client that draws no
+-//! `prefix`; a line with an `insert`ed gutter wider than the window is laid out (decision 15). Nothing is hidden, so
+-//! nothing gives way. A container recovery closed has its gutter to its last line.
++//! `prefix`; a line wider than the window wraps as the editor wraps it, as render-markdown.nvim's quote bar does.
++//! Nothing is hidden, so nothing gives way. A container recovery closed has its gutter to its last line.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -138,6 +138,5 @@ fn draw_gutter(planner: &mut Planner, (first, last): (usize, usize), column: usi
+             text: text.clone(),
+             style: style::CONTAINER_BORDER.to_owned(),
+         });
+-        planner.may_lay_out_line(line, column);
+     }
+ }
+diff --git a/crates/lsp/src/features/drawing/fit.rs b/crates/lsp/src/features/drawing/fit.rs
+index f3e1c887..4e0f006a 100644
+--- a/crates/lsp/src/features/drawing/fit.rs
++++ b/crates/lsp/src/features/drawing/fit.rs
+@@ -1,28 +1,23 @@
+-//! The plan's last step for a window that wraps ([a document drawn in the editor], decision 15): each table and each
+-//! line in a container that is wider than the window becomes a `block`, its rows laid out to fit, in place of the
+-//! marks on its lines. A table comes first; a line of a table is never laid out as a line. A line that a `line` of
+-//! its own is drawn on, or that is hidden whole, is left as it is.
++//! The plan's last step for a window that wraps ([a document drawn in the editor], decision 15): each table wider
++//! than the window becomes a `block`, its rows laid out to fit, in place of the marks on its lines. Any other line
++//! wider than the window wraps as the editor wraps it, as render-markdown.nvim leaves it.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+-use std::collections::BTreeMap;
+-
+ use super::line_span::LineSpan;
+ use super::mark::{Drawn, Mark, Segment};
+ use super::planner::Part;
+ use super::source::Source;
+-use super::wide_line;
+ use super::wide_table::{Fitting, WideTable};
+ use crate::settings::Reveal;
+ 
+-/// What may be laid out: the tables, and the lines in containers with the column of their innermost container.
++/// What may be laid out: the tables.
+ #[derive(Debug, Default)]
+ pub(crate) struct Wide {
+     pub(crate) tables: Vec<WideTable>,
+-    pub(crate) lines: BTreeMap<usize, usize>,
+ }
+ 
+-/// `marks` with what is wider than `fitting`'s window laid out as `block`s, which give way by `reveal`.
++/// `marks` with each table wider than `fitting`'s window laid out as a `block`, which gives way by `reveal`.
+ pub(crate) fn lay_out(
+     mut marks: Vec<Mark>,
+     wide: &Wide,
+@@ -38,24 +33,6 @@ pub(crate) fn lay_out(
+             blocks.push(block(lines, rows, revealed(table.part, reveal)));
+         }
+     }
+-    for (&line, &column) in &wide.lines {
+-        let lines = LineSpan::one(line);
+-        let in_table = wide
+-            .tables
+-            .iter()
+-            .any(|table| LineSpan::of(table.first, table.last).meets(lines));
+-        let fitted = {
+-            let marks_on = on(&marks, lines);
+-            let apart = marks_on.iter().any(|drawn| stands_apart(drawn));
+-            (!in_table && !apart)
+-                .then(|| wide_line::fit(source, (line, column), &marks_on, fitting.width))
+-                .flatten()
+-        };
+-        if let Some(rows) = fitted {
+-            marks.retain(|mark| mark.drawn.lines() != lines);
+-            blocks.push(block(lines, rows, lines));
+-        }
+-    }
+     marks.extend(blocks);
+     marks
+ }
+@@ -69,15 +46,6 @@ fn on(marks: &[Mark], lines: LineSpan) -> Vec<&Drawn> {
+         .collect()
+ }
+ 
+-/// Whether `drawn` keeps its line out of a layout: a line of its own, a hiding of whole lines, a block.
+-fn stands_apart(drawn: &Drawn) -> bool {
+-    match drawn {
+-        Drawn::Line { .. } | Drawn::Block { .. } => true,
+-        Drawn::Hide { range } => range.end.line > range.start.line,
+-        _ => false,
+-    }
+-}
+-
+ /// A table's block gives way as its marks would; with `render.reveal` off, on its own lines all the same, as its
+ /// text is hidden whole.
+ const fn revealed(part: Part, reveal: Reveal) -> LineSpan {
+diff --git a/crates/lsp/src/features/drawing/planner.rs b/crates/lsp/src/features/drawing/planner.rs
+index 3af89eee..2661720c 100644
+--- a/crates/lsp/src/features/drawing/planner.rs
++++ b/crates/lsp/src/features/drawing/planner.rs
+@@ -1,7 +1,8 @@
+ //! What an element's drawing writes its marks into: the document's lines, the primitives and settings the plan
+-//! follows, the processor's tokens, and the marks so far. It gives each mark its `reveal` lines by `render.reveal`
+-//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), what is wider than the
+-//! window laid out (decision 15), the marks on the lines asked for, sorted by where they start (decision 4).
++//! follows, the processor's tokens, whether the client conceals Markdown's markup, and the marks so far. It gives each
++//! mark its `reveal` lines by `render.reveal` (decision 5), and makes the plan: only the primitives the client declared
++//! (decision 3), a table wider than the window laid out (decision 15), the marks on the lines asked for, sorted by
++//! where they start (decision 4).
+ 
+ use compmd::tokens::SyntaxToken;
+ use lsp_types::{Position, Range};
+@@ -36,6 +37,8 @@ pub(crate) struct Planner<'a> {
+     /// The width what is wider is laid out to: `None` unless the client draws `block` in a window that wraps.
+     layout_width: Option<usize>,
+     wide: Wide,
++    /// Whether the client conceals Markdown's inline markup in this document (a `.md` file in Neovim).
++    conceals_markup: bool,
+ }
+ 
+ impl<'a> Planner<'a> {
+@@ -57,9 +60,21 @@ impl<'a> Planner<'a> {
+             marks: Vec::new(),
+             layout_width,
+             wide: Wide::default(),
++            conceals_markup: false,
+         }
+     }
+ 
++    /// The planner, for a document whose Markdown markup the client conceals when `concealed`.
++    pub(crate) const fn concealing_markup(mut self, concealed: bool) -> Self {
++        self.conceals_markup = concealed;
++        self
++    }
++
++    /// Whether the client conceals Markdown's inline markup in the document, so widths are as it shows them.
++    pub(crate) const fn conceals_markup(&self) -> bool {
++        self.conceals_markup
++    }
++
+     /// `table` is laid out if it is wider than the window (decision 15).
+     pub(crate) fn may_lay_out_table(&mut self, table: WideTable) {
+         if self.layout_width.is_some() {
+@@ -67,14 +82,6 @@ impl<'a> Planner<'a> {
+         }
+     }
+ 
+-    /// `line`, in a container at `column`, is laid out if it is wider than the window (decision 15).
+-    pub(crate) fn may_lay_out_line(&mut self, line: usize, column: usize) {
+-        if self.layout_width.is_some() {
+-            let innermost = self.wide.lines.entry(line).or_default();
+-            *innermost = (*innermost).max(column);
+-        }
+-    }
+-
+     /// The document's lines.
+     pub(crate) const fn source(&self) -> &Source<'a> {
+         &self.source
+diff --git a/crates/lsp/src/features/drawing/planning.rs b/crates/lsp/src/features/drawing/planning.rs
+index 91082896..8f884a52 100644
+--- a/crates/lsp/src/features/drawing/planning.rs
++++ b/crates/lsp/src/features/drawing/planning.rs
+@@ -1,5 +1,5 @@
+-//! What a plan is made with: the primitives the client draws and the drawing's settings, as they are when the client
+-//! asks, so a change of either applies at the next request.
++//! What a plan is made with: the primitives the client draws, whether it conceals Markdown's markup, and the drawing's
++//! settings, as they are when the client asks, so a change of the settings applies at the next request.
+ 
+ use super::primitive::Primitives;
+ use crate::settings::RenderSettings;
+@@ -11,4 +11,6 @@ pub(crate) struct Planning {
+     pub(crate) primitives: Primitives,
+     /// The `compmd.render` settings.
+     pub(crate) render: RenderSettings,
++    /// Whether the client conceals Markdown's inline markup in a `.md` file, as Neovim's Markdown parser does.
++    pub(crate) conceals_markdown: bool,
+ }
+diff --git a/crates/lsp/src/features/drawing/shown_width.rs b/crates/lsp/src/features/drawing/shown_width.rs
+new file mode 100644
+index 00000000..2c5a8927
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/shown_width.rs
+@@ -0,0 +1,78 @@
++//! How much of inline Markdown a client doesn't show when it conceals Markdown's inline markup in a `.md` file, as
++//! Neovim's Markdown parser does at `conceallevel` 2 (nvim-treesitter's `markdown_inline` highlights): emphasis and
++//! strikethrough delimiters, a code span's backticks, a link's brackets and destination, an image's `![` `](…)`, a
++//! reference's label, an escape's backslash, an entity's name. A table's cells are padded to their widths as shown
++//! ([a document drawn in the editor], decision 7).
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Node;
++use unicode_width::UnicodeWidthStr;
++
++use super::source::Source;
++
++/// How many display cells of `nodes`, as written, such a client doesn't show.
++pub(crate) fn concealed(nodes: &[Node], source: &Source) -> usize {
++    nodes
++        .iter()
++        .map(|node| written(node, source).saturating_sub(shown(node, source)))
++        .sum()
++}
++
++/// The width of `node` as written: what its position covers, on one line; 0 for one across lines or without one.
++fn written(node: &Node, source: &Source) -> usize {
++    let Some(at) = node.position() else {
++        return 0;
++    };
++    let ((line, from), (end_line, to)) = (Source::place(at.start), Source::place(at.end));
++    if line == end_line {
++        source.slice(line, from, to).width()
++    } else {
++        0
++    }
++}
++
++/// The width of `node` as shown: its text without the markup that is concealed.
++fn shown(node: &Node, source: &Source) -> usize {
++    let children = |nodes: &[Node]| nodes.iter().map(|node| shown(node, source)).sum();
++    match node {
++        Node::Text(literal) | Node::InlineCode(literal) => literal.value.width(),
++        Node::Strong(parent) | Node::Emphasis(parent) | Node::Delete(parent) => {
++            children(&parent.children)
++        }
++        Node::Link(link) => children(&link.children),
++        Node::LinkReference(reference) => children(&reference.children),
++        Node::Image(image) => image.alt.width(),
++        Node::ImageReference(image) => image.alt.width(),
++        _ => written(node, source),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::encoding::Encoding;
++    use crate::features::testing::processed;
++
++    /// What of the first paragraph of `text` is concealed.
++    fn concealed_in(text: &str) -> usize {
++        let processor = processed(text);
++        let Some(Node::Paragraph(paragraph)) = processor.tree().children.first() else {
++            panic!("a paragraph");
++        };
++        concealed(&paragraph.children, &Source::new(text, Encoding::Utf32))
++    }
++
++    #[test]
++    fn markups_delimiters_links_and_escapes_are_concealed() {
++        assert_eq!(concealed_in("plain text\n"), 0);
++        assert_eq!(concealed_in("**bold** and *it*\n"), 6);
++        assert_eq!(concealed_in("`code` ~~gone~~\n"), 6);
++        assert_eq!(
++            concealed_in("[the tide](https://example.org/tide)\n"),
++            "[](https://example.org/tide)".len()
++        );
++        assert_eq!(concealed_in("![a gull](gull.png)\n"), "![](gull.png)".len());
++        assert_eq!(concealed_in("a \\* star\n"), 1);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/table.rs b/crates/lsp/src/features/drawing/table.rs
+index 9bb96cbe..602fb2ad 100644
+--- a/crates/lsp/src/features/drawing/table.rs
++++ b/crates/lsp/src/features/drawing/table.rs
+@@ -1,17 +1,21 @@
+-//! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn over its text, which the formatter
+-//! aligns: each `|` replaced by `│`, the delimiter row by `├─┼─┤`, and, with `table.borders`, a border above it and
+-//! below it, each a `line`. Its marks give way on all its lines, so a cell is edited raw. Where the client draws no
+-//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders. A table
+-//! wider than the window is laid out to fit it (decision 15, [`WideTable`]).
++//! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn as render-markdown.nvim draws one: each
++//! `|` replaced by `│`, each cell padded with spaces to its column's widest cell as shown, whether its text is aligned
++//! or not, the delimiter row replaced by `├─┼─┤` at the columns' widths, and, with `table.borders`, a border above it
++//! and below it, each a `line`, where it is as wide as the row it is drawn on. Each row's marks give way on its line,
++//! so a cell is edited raw. Where the client draws no `replace`, the pipes and the delimiter row are styled; where it
++//! draws no `line`, there are no borders, and no `insert`, no padding. A table wider than a window that wraps is laid
++//! out to fit it (decision 15, [`WideTable`]).
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+-use compmd::tree::Table;
++use compmd::tree::{Align, Node, Table};
++use unicode_width::UnicodeWidthStr;
+ 
+ use super::line_span::LineSpan;
+ use super::mark::Segment;
+ use super::planner::{Part, Planner};
+ use super::primitive::Primitive;
++use super::shown_width;
+ use super::source::Source;
+ use super::style;
+ use super::wide_table::WideTable;
+@@ -26,28 +30,58 @@ pub(crate) const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
+ /// The bottom border's.
+ pub(crate) const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
+ 
++/// A row as written: whether it starts and ends with a pipe, and its cells.
++struct Row {
++    line: usize,
++    leading: bool,
++    trailing: bool,
++    cells: Vec<Cell>,
++}
++
++/// A cell: the columns between its pipes (or the row's edge), and its width as shown.
++struct Cell {
++    from: usize,
++    to: usize,
++    width: usize,
++}
++
+ /// Draws `table`.
+ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
+     let Some(at) = table.position else { return };
+     let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
+     let lines = LineSpan::of(first, last);
+-    let part = Part {
+-        own: lines,
++    let delimiter = first + 1;
++    let rows: Vec<Row> = (first..=last)
++        .map(|line| row(planner, table, (line, column)))
++        .collect();
++    let widths = widths(&rows, delimiter, table.align.len());
++    let part = |line: usize| Part {
++        own: LineSpan::one(line),
+         element: lines,
+     };
+     if planner.settings().table.options.borders {
+-        for (line, above, ends) in [(first, true, TOP), (last, false, BOTTOM)] {
+-            let border = rule_across(planner, (line, column), ends);
+-            let text = format!("{}{border}", " ".repeat(column));
++        let header = &rows[0];
++        let bottom = rows
++            .last()
++            .filter(|row| matches_header(row, header, widths.len()));
++        let borders = [(Some(header), true, TOP), (bottom, false, BOTTOM)];
++        for (row, above, ends) in borders {
++            let Some(row) = row else { continue };
++            let text = format!(
++                "{}{}",
++                " ".repeat(column),
++                rule(planner, row, &widths, ends)
++            );
+             let segments = vec![Segment::new(text, style::TABLE_BORDER)];
+-            planner.line((line, above), segments, None, part);
++            planner.line((row.line, above), segments, None, part(row.line));
+         }
+     }
+-    for line in first..=last {
+-        if line == first + 1 {
+-            draw_delimiter(planner, (line, column), part);
++    for row in &rows {
++        if row.line == delimiter {
++            draw_delimiter(planner, row, (column, &widths), part(row.line));
+         } else {
+-            draw_pipes(planner, (line, column), part);
++            pad(planner, row, (&widths, &table.align), part(row.line));
++            draw_pipes(planner, (row.line, column), part(row.line));
+         }
+     }
+     planner.may_lay_out_table(WideTable {
+@@ -55,10 +89,137 @@ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
+         last,
+         column,
+         align: table.align.clone(),
+-        part,
++        part: Part {
++            own: lines,
++            element: lines,
++        },
+     });
+ }
+ 
++/// The row on `line`, from `column`: its pipes and its cells, each as wide as a client shows it.
++fn row(planner: &Planner, table: &Table, (line, column): (usize, usize)) -> Row {
++    let source = planner.source();
++    let pipes = pipes(source, (line, column));
++    let end = source.trimmed_len(line);
++    let leading = pipes.first() == Some(&column);
++    let trailing = pipes.last().is_some_and(|&at| at + 1 == end);
++    let mut spans = Vec::new();
++    if !leading {
++        spans.push((column, pipes.first().copied().unwrap_or(end)));
++    }
++    spans.extend(pipes.windows(2).map(|pair| (pair[0] + 1, pair[1])));
++    if !trailing && let Some(&at) = pipes.last() {
++        spans.push((at + 1, end));
++    }
++    let concealed = concealed_cells(planner, table, line);
++    let cells = spans
++        .into_iter()
++        .enumerate()
++        .map(|(index, (from, to))| {
++            let written = source.slice(line, from, to).width();
++            let hidden = concealed.get(index).copied().unwrap_or(0);
++            Cell {
++                from,
++                to,
++                width: written.saturating_sub(hidden),
++            }
++        })
++        .collect();
++    Row {
++        line,
++        leading,
++        trailing,
++        cells,
++    }
++}
++
++/// For a client that conceals Markdown's markup in the document, what of each cell on `line` it doesn't show.
++fn concealed_cells(planner: &Planner, table: &Table, line: usize) -> Vec<usize> {
++    if !planner.conceals_markup() {
++        return Vec::new();
++    }
++    let row = table.children.iter().find_map(|node| match node {
++        Node::TableRow(row)
++            if row
++                .position
++                .is_some_and(|at| Source::place(at.start).0 == line) =>
++        {
++            Some(row)
++        }
++        _ => None,
++    });
++    row.map(|row| {
++        row.children
++            .iter()
++            .map(|cell| match cell {
++                Node::TableCell(cell) => shown_width::concealed(&cell.children, planner.source()),
++                _ => 0,
++            })
++            .collect()
++    })
++    .unwrap_or_default()
++}
++
++/// Each column's width: its widest cell's, the delimiter row's left out.
++fn widths(rows: &[Row], delimiter: usize, columns: usize) -> Vec<usize> {
++    let mut widths = vec![0; columns];
++    for row in rows.iter().filter(|row| row.line != delimiter) {
++        for (width, cell) in widths.iter_mut().zip(&row.cells) {
++            *width = (*width).max(cell.width);
++        }
++    }
++    widths
++}
++
++/// Whether `row` is as wide as `header` once padded, so a border drawn on it lines up: the same pipes at its ends,
++/// and a cell in every column.
++fn matches_header(row: &Row, header: &Row, columns: usize) -> bool {
++    row.leading == header.leading && row.trailing == header.trailing && row.cells.len() == columns
++}
++
++/// Pads each cell of `row` to its column's width with spaces, as its column is aligned: after its text, before it
++/// (right), or both (centre); spaces never at a pipe, so the pipe's glyph follows them.
++fn pad(
++    planner: &mut Planner,
++    row: &Row,
++    (widths, align): (&[usize], &[Option<Align>]),
++    part: Part,
++) {
++    for ((cell, &width), align) in row.cells.iter().zip(widths).zip(align) {
++        let extra = width.saturating_sub(cell.width);
++        if extra == 0 {
++            continue;
++        }
++        let (text_from, text_to) = text_of(planner.source(), row.line, cell);
++        let (before, after) = match align {
++            Some(Align::Right) => (extra, 0),
++            Some(Align::Center) => (extra / 2, extra - extra / 2),
++            _ => (0, extra),
++        };
++        for (at, spaces) in [(text_from, before), (text_to, after)] {
++            if spaces > 0 {
++                let position = planner.source().position(row.line, at);
++                planner.insert(position, " ".repeat(spaces), style::TEXT, part);
++            }
++        }
++    }
++}
++
++/// Where `cell`'s text starts and ends, its spaces left out; an empty cell's at its start.
++fn text_of(source: &Source, line: usize, cell: &Cell) -> (usize, usize) {
++    let text = source.slice(line, cell.from, cell.to);
++    let leading = text.chars().take_while(|c| matches!(c, ' ' | '\t')).count();
++    if leading == text.chars().count() {
++        return (cell.from, cell.from);
++    }
++    let trailing = text
++        .chars()
++        .rev()
++        .take_while(|c| matches!(c, ' ' | '\t'))
++        .count();
++    (cell.from + leading, cell.to - trailing)
++}
++
+ /// The columns of the pipes of `line` from `column` on, an escaped one (`\|`) left out.
+ pub(crate) fn pipes(source: &Source, (line, column): (usize, usize)) -> Vec<usize> {
+     let mut found = Vec::new();
+@@ -85,40 +246,38 @@ fn draw_pipes(planner: &mut Planner, (line, column): (usize, usize), part: Part)
+     }
+ }
+ 
+-/// Draws the delimiter row.
+-fn draw_delimiter(planner: &mut Planner, (line, column): (usize, usize), part: Part) {
++/// Draws the delimiter row, at the columns' `widths`.
++fn draw_delimiter(
++    planner: &mut Planner,
++    row: &Row,
++    (column, widths): (usize, &[usize]),
++    part: Part,
++) {
+     let source = planner.source();
+-    let range = source.range(line, column, source.trimmed_len(line));
++    let range = source.range(row.line, column, source.trimmed_len(row.line));
+     if planner.has(Primitive::Replace) {
+-        let rule = rule_across(planner, (line, column), DELIMITER);
++        let rule = rule(planner, row, widths, DELIMITER);
+         planner.replace(range, rule, style::TABLE_BORDER, part);
+     } else {
+         planner.style(range, style::TABLE_BORDER, false);
+     }
+ }
+ 
+-/// A rule across `line` from `column` to its last character that isn't a space: each pipe a crossing (or an end, at
+-/// either end), anything else the horizontal glyph.
+-fn rule_across(
+-    planner: &Planner,
+-    (line, column): (usize, usize),
+-    [left, cross, right]: Ends,
+-) -> String {
+-    let source = planner.source();
+-    let pipes = pipes(source, (line, column));
+-    let end = source.trimmed_len(line);
++/// A rule across a row shaped as `row` at the columns' `widths`: an end where it has a pipe, a crossing between two
++/// columns, the horizontal glyph across each.
++fn rule(planner: &Planner, row: &Row, widths: &[usize], [left, cross, right]: Ends) -> String {
+     let horizontal = planner.glyph("box.horizontal");
+-    (column..end)
+-        .map(|at| {
+-            if !pipes.contains(&at) {
+-                horizontal.clone()
+-            } else if at == column {
+-                planner.glyph(left)
+-            } else if at + 1 == end {
+-                planner.glyph(right)
+-            } else {
+-                planner.glyph(cross)
+-            }
+-        })
+-        .collect()
++    let spans: Vec<String> = widths
++        .iter()
++        .map(|&width| horizontal.repeat(width))
++        .collect();
++    let mut text = String::new();
++    if row.leading {
++        text.push_str(&planner.glyph(left));
++    }
++    text.push_str(&spans.join(&planner.glyph(cross)));
++    if row.trailing {
++        text.push_str(&planner.glyph(right));
++    }
++    text
+ }
+diff --git a/crates/lsp/src/features/drawing/tests.rs b/crates/lsp/src/features/drawing/tests.rs
+index 7594c346..3ea782b4 100644
+--- a/crates/lsp/src/features/drawing/tests.rs
++++ b/crates/lsp/src/features/drawing/tests.rs
+@@ -39,7 +39,12 @@ fn render(value: serde_json::Value) -> RenderSettings {
+ /// The whole of `text`'s plan with `primitives` and `render`.
+ fn plan_with(text: &str, primitives: Primitives, render: RenderSettings) -> Plan {
+     let everything = Range::new(Position::new(0, 0), Position::new(u32::MAX, 0));
+-    plan_of(text, everything, &Planning { primitives, render })
++    let planning = Planning {
++        primitives,
++        render,
++        ..Planning::default()
++    };
++    plan_of(text, everything, &planning)
+ }
+ 
+ /// The plan of `range` of `text`, made with `planning`.
+diff --git a/crates/lsp/src/features/drawing/tests/fallbacks.rs b/crates/lsp/src/features/drawing/tests/fallbacks.rs
+index e4313983..2166cd4a 100644
+--- a/crates/lsp/src/features/drawing/tests/fallbacks.rs
++++ b/crates/lsp/src/features/drawing/tests/fallbacks.rs
+@@ -65,10 +65,10 @@ fn without_line_a_table_has_no_borders_and_without_replace_its_pipes_are_styled(
+     assert_eq!(
+         drawn(text, without_lines()),
+         [
+-            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-1",
+-            "replace 0:4-0:5 \"│\" compmd.table.border reveal 0-1",
+-            "replace 0:8-0:9 \"│\" compmd.table.border reveal 0-1",
+-            "replace 1:0-1:9 \"├───┼───┤\" compmd.table.border reveal 0-1",
++            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0",
++            "replace 0:4-0:5 \"│\" compmd.table.border reveal 0",
++            "replace 0:8-0:9 \"│\" compmd.table.border reveal 0",
++            "replace 1:0-1:9 \"├───┼───┤\" compmd.table.border reveal 1",
+         ]
+     );
+     let styling = [Primitive::Style].into_iter().collect();
+diff --git a/crates/lsp/src/features/drawing/tests/markdown.rs b/crates/lsp/src/features/drawing/tests/markdown.rs
+index ffee3f6e..46624088 100644
+--- a/crates/lsp/src/features/drawing/tests/markdown.rs
++++ b/crates/lsp/src/features/drawing/tests/markdown.rs
+@@ -133,26 +133,62 @@ fn a_quotes_bars_are_by_depth_and_an_alerts_title_is_its_icon_and_name() {
+ }
+ 
+ #[test]
+-fn a_table_is_drawn_over_its_aligned_text() {
++fn an_aligned_table_is_drawn_over_its_text_each_row_giving_way_on_its_line() {
+     assert_eq!(
+         drawn(
+             "| Boat | Crew |\n| ---- | ---: |\n| A\\|B |    3 |\n",
+             all()
+         ),
+         [
+-            "line above 0 [\"┌──────┬──────┐\" compmd.table.border] reveal 0-2",
+-            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-2",
+-            "replace 0:7-0:8 \"│\" compmd.table.border reveal 0-2",
+-            "replace 0:14-0:15 \"│\" compmd.table.border reveal 0-2",
+-            "replace 1:0-1:15 \"├──────┼──────┤\" compmd.table.border reveal 0-2",
+-            "line below 2 [\"└──────┴──────┘\" compmd.table.border] reveal 0-2",
+-            "replace 2:0-2:1 \"│\" compmd.table.border reveal 0-2",
+-            "replace 2:7-2:8 \"│\" compmd.table.border reveal 0-2",
+-            "replace 2:14-2:15 \"│\" compmd.table.border reveal 0-2",
++            "line above 0 [\"┌──────┬──────┐\" compmd.table.border] reveal 0",
++            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0",
++            "replace 0:7-0:8 \"│\" compmd.table.border reveal 0",
++            "replace 0:14-0:15 \"│\" compmd.table.border reveal 0",
++            "replace 1:0-1:15 \"├──────┼──────┤\" compmd.table.border reveal 1",
++            "line below 2 [\"└──────┴──────┘\" compmd.table.border] reveal 2",
++            "replace 2:0-2:1 \"│\" compmd.table.border reveal 2",
++            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2",
++            "replace 2:14-2:15 \"│\" compmd.table.border reveal 2",
+         ]
+     );
+ }
+ 
++#[test]
++fn an_unaligned_tables_cells_are_padded_to_their_columns_as_each_column_is_aligned() {
++    let drawn_but_pipes: Vec<String> = drawn(
++        "| N | Where | Boat |\n|---:|:---:|---|\n| 12 | out past the bar | Ada |\n",
++        all(),
++    )
++    .into_iter()
++    .filter(|mark| !mark.contains("\"│\""))
++    .collect();
++    assert_eq!(
++        drawn_but_pipes,
++        [
++            "line above 0 [\"┌────┬──────────────────┬──────┐\" compmd.table.border] reveal 0",
++            "insert 0:2 \" \" compmd.text reveal 0",
++            "insert 0:6 \"     \" compmd.text reveal 0",
++            "insert 0:11 \"      \" compmd.text reveal 0",
++            "replace 1:0-1:16 \"├────┼──────────────────┼──────┤\" compmd.table.border reveal 1",
++            "line below 2 [\"└────┴──────────────────┴──────┘\" compmd.table.border] reveal 2",
++            "insert 2:29 \" \" compmd.text reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn a_border_is_drawn_only_on_a_row_as_wide_as_the_header() {
++    let drawn = drawn("| A | B |\n| - | - |\n| short |\n", all());
++    assert!(
++        drawn.iter().any(|mark| mark.starts_with("line above 0")),
++        "{drawn:?}"
++    );
++    assert!(
++        !drawn.iter().any(|mark| mark.starts_with("line below")),
++        "a last row with a cell missing has no border below it: {drawn:?}"
++    );
++}
++
+ #[test]
+ fn a_table_without_outer_pipes_and_in_a_list_is_drawn_where_it_is() {
+     assert_eq!(
+@@ -162,11 +198,12 @@ fn a_table_without_outer_pipes_and_in_a_list_is_drawn_where_it_is() {
+         ),
+         [
+             "replace 0:0-0:1 \"●\" compmd.bullet.1 reveal 0",
+-            "line above 2 [\"  ─────┬─────\" compmd.table.border] reveal 2-4",
+-            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2-4",
+-            "replace 3:2-3:13 \"─────┼─────\" compmd.table.border reveal 2-4",
+-            "line below 4 [\"  ─────┴──\" compmd.table.border] reveal 2-4",
+-            "replace 4:7-4:8 \"│\" compmd.table.border reveal 2-4",
++            "line above 2 [\"  ─────┬─────\" compmd.table.border] reveal 2",
++            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2",
++            "replace 3:2-3:13 \"─────┼─────\" compmd.table.border reveal 3",
++            "line below 4 [\"  ─────┴─────\" compmd.table.border] reveal 4",
++            "replace 4:7-4:8 \"│\" compmd.table.border reveal 4",
++            "insert 4:10 \"   \" compmd.text reveal 4",
+         ]
+     );
+ }
+diff --git a/crates/lsp/src/features/drawing/tests/plan.rs b/crates/lsp/src/features/drawing/tests/plan.rs
+index 2657f05e..05054762 100644
+--- a/crates/lsp/src/features/drawing/tests/plan.rs
++++ b/crates/lsp/src/features/drawing/tests/plan.rs
+@@ -15,7 +15,7 @@ fn only_the_lines_asked_for_are_planned() {
+     let lines = |first, last| Range::new(Position::new(first, 0), Position::new(last, 0));
+     let planning = Planning {
+         primitives: all(),
+-        render: RenderSettings::default(),
++        ..Planning::default()
+     };
+     assert_eq!(
+         described(&plan_of(NOTES, lines(4, 6), &planning)),
+@@ -250,7 +250,7 @@ fn positions_are_in_the_encoding_agreed() {
+     };
+     let planning = Planning {
+         primitives: all(),
+-        render: RenderSettings::default(),
++        ..Planning::default()
+     };
+     let range = Range::new(Position::new(0, 0), Position::new(3, 0));
+     let utf8 = described(&plan(Viewport::lines(range), &planning, &asked));
+@@ -266,6 +266,7 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
+         let planning = Planning {
+             primitives: all(),
+             render,
++            ..Planning::default()
+         };
+         crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
+             described(&plan(Viewport::lines(range), &planning, asked))
+@@ -288,3 +289,39 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
+     assert_eq!(drawn_in("notes.md", off.clone()), Vec::<String>::new());
+     assert_eq!(drawn_in("notes.comp.md", off), compmd, "only `.md` files");
+ }
++
++#[test]
++fn a_md_files_cells_are_padded_as_a_client_that_conceals_its_markup_shows_them() {
++    let text = "| A | B |\n| - | - |\n| **bold** | x |\n";
++    let range = Range::new(Position::new(0, 0), Position::new(3, 0));
++    let padding = |name: &str, conceals_markdown: bool| {
++        let processor = crate::features::testing::processed_file(name, text);
++        let planning = Planning {
++            primitives: all(),
++            conceals_markdown,
++            ..Planning::default()
++        };
++        crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
++            described(&plan(Viewport::lines(range), &planning, asked))
++                .into_iter()
++                .filter(|mark| mark.starts_with("insert"))
++                .collect::<Vec<_>>()
++        })
++    };
++    assert_eq!(
++        padding("notes.md", true),
++        ["insert 0:3 \"   \" compmd.text reveal 0"],
++        "`**` isn't shown, so the cell is 6 wide"
++    );
++    let as_written = ["insert 0:3 \"       \" compmd.text reveal 0"];
++    assert_eq!(
++        padding("notes.md", false),
++        as_written,
++        "a client that shows it"
++    );
++    assert_eq!(
++        padding("notes.comp.md", true),
++        as_written,
++        "a CompMD file, which CompMD's grammars show as written"
++    );
++}
+diff --git a/crates/lsp/src/features/drawing/tests/wide.rs b/crates/lsp/src/features/drawing/tests/wide.rs
+index 9114ca2f..7f69ff55 100644
+--- a/crates/lsp/src/features/drawing/tests/wide.rs
++++ b/crates/lsp/src/features/drawing/tests/wide.rs
+@@ -1,5 +1,5 @@
+-//! What is wider than the window, laid out to fit it (decision 15): a table's cells wrapped in narrowed columns, a
+-//! line in a container wrapped with its gutter on each row.
++//! What is wider than the window, laid out to fit it (decision 15): a table's cells wrapped in narrowed columns, as
++//! render-markdown.nvim wraps them; a line in a container left to wrap as the editor wraps it.
+ 
+ use super::*;
+ 
+@@ -12,6 +12,7 @@ fn plan_for(text: &str, window: Window, primitives: Primitives, value: serde_jso
+     let planning = Planning {
+         primitives,
+         render: render(value),
++        ..Planning::default()
+     };
+     plan_in(text, viewport, &planning)
+ }
+@@ -192,33 +193,18 @@ fn a_tables_block_gives_way_on_the_whole_table_whatever_render_reveal_says() {
+ const HARBOUR: &str = "::: box\nThe harbour wakes before the boats go out\nShort.\n::: /box\n";
+ 
+ #[test]
+-fn a_line_in_a_container_wider_than_the_window_is_wrapped_with_its_gutter() {
++fn a_line_in_a_container_wider_than_the_window_keeps_its_gutter_and_wraps_as_the_editor_wraps_it() {
+     let plan = neovim_plan(HARBOUR, 20);
+-    assert_eq!(
+-        rows(&plan),
+-        [["│ The harbour wakes", "│ before the boats", "│ go out"]]
+-    );
+-    let drawn = described(&plan);
+-    assert!(
+-        drawn.contains(&"block 1 3 rows reveal 1".to_owned()),
+-        "{drawn:?}"
+-    );
+     assert!(
+-        drawn.contains(&"insert 2:0 \"│ \" compmd.container.border".to_owned()),
+-        "a line that fits keeps its gutter: {drawn:?}"
++        rows(&plan).is_empty(),
++        "nothing laid out: {:?}",
++        described(&plan)
+     );
++    assert_eq!(described(&plan), drawn(HARBOUR, neovim()));
+     assert!(
+-        !drawn.iter().any(|mark| mark.starts_with("insert 1:")),
+-        "{drawn:?}"
+-    );
+-}
+-
+-#[test]
+-fn a_nested_containers_line_has_every_gutter_on_each_row() {
+-    let text = "::: box\n::: box\nThe harbour wakes early\n::: /box\n::: /box\n";
+-    assert_eq!(
+-        rows(&neovim_plan(text, 16)),
+-        [["│ │ The harbour", "│ │ wakes early"]]
++        described(&plan).contains(&"insert 1:0 \"│ \" compmd.container.border".to_owned()),
++        "{:?}",
++        described(&plan)
+     );
+ }
+ 
+@@ -244,27 +230,6 @@ fn a_gutter_in_the_margin_is_never_laid_out() {
+     assert!(rows(&plan).is_empty(), "{:?}", described(&plan));
+ }
+ 
+-#[test]
+-fn a_line_with_a_line_of_its_own_or_no_room_beside_its_gutter_is_left_as_it_is() {
+-    let fence = "::: box\n```rust the harbour wakes before the boats\nlet tide = \"the harbour wakes before the boats\";\n```\n::: /box\n";
+-    let above = plan_for(
+-        fence,
+-        wrapping(20),
+-        neovim(),
+-        json!({ "code": { "language": "above" } }),
+-    );
+-    assert_eq!(
+-        rows(&above),
+-        [[
+-            "│ let tide = \"the",
+-            "│ harbour wakes",
+-            "│ before the boats\";"
+-        ]],
+-        "the fence, hidden with a line of its own above it, is left; the code is laid out"
+-    );
+-    assert!(rows(&neovim_plan(HARBOUR, 2)).is_empty(), "no room");
+-}
+-
+ #[test]
+ fn a_block_is_its_lines_and_rows_in_json() {
+     let block = Drawn::Block {
+diff --git a/crates/lsp/src/features/drawing/wide_line.rs b/crates/lsp/src/features/drawing/wide_line.rs
+deleted file mode 100644
+index 49e09a05..00000000
+--- a/crates/lsp/src/features/drawing/wide_line.rs
++++ /dev/null
+@@ -1,37 +0,0 @@
+-//! A line in a container wider than the window with its gutters, laid out to fit it ([a document drawn in the
+-//! editor], decision 15): what is drawn before the container's column (the gutters, the indentation) on every row,
+-//! and the rest word-wrapped to the width left.
+-//!
+-//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+-
+-use super::drawn_line::{self, drawn_line, split_at};
+-use super::mark::{Drawn, Segment};
+-use super::source::Source;
+-use super::word_wrap::wrap;
+-
+-/// The rows of `line`, in a container at `column`, drawn by `marks` and laid out to `width`; `None` when it fits, or
+-/// its gutters leave no room.
+-pub(crate) fn fit(
+-    source: &Source,
+-    (line, column): (usize, usize),
+-    marks: &[&Drawn],
+-    width: usize,
+-) -> Option<Vec<Vec<Segment>>> {
+-    let drawn = drawn_line(source, line, marks.iter().copied());
+-    if drawn_line::width(&drawn) <= width {
+-        return None;
+-    }
+-    let (gutters, rest) = split_at(&drawn, column);
+-    let room = width
+-        .checked_sub(drawn_line::width(gutters))
+-        .filter(|room| *room > 0)?;
+-    let rows = wrap(rest, room)
+-        .into_iter()
+-        .map(|row| {
+-            let mut chars = gutters.to_vec();
+-            chars.extend(row);
+-            drawn_line::segments(&chars)
+-        })
+-        .collect();
+-    Some(rows)
+-}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index f15f7db9..57884113 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -347,8 +347,8 @@ impl Server {
+         }
+         if settings.render != self.planning.render {
+             self.planning = Arc::new(Planning {
+-                primitives: self.planning.primitives,
+                 render: settings.render.clone(),
++                ..Planning::clone(&self.planning)
+             });
+             if !self.documents.is_empty() {
+                 self.refresh_drawing();
+@@ -825,6 +825,7 @@ fn serve_with(
+                 .map(|drawing| drawing.primitives)
+                 .unwrap_or_default(),
+             render: settings.render.clone(),
++            conceals_markdown: drawing.is_some_and(|drawing| drawing.conceals_markdown),
+         }),
+         refreshes_inlay_hints: inlay_hints::takes_refreshes(&initialize.capabilities),
+         indexes: HashMap::new(),
+diff --git a/crates/lsp/src/server/tests/drawing.rs b/crates/lsp/src/server/tests/drawing.rs
+index 057f5a34..e2034a8e 100644
+--- a/crates/lsp/src/server/tests/drawing.rs
++++ b/crates/lsp/src/server/tests/drawing.rs
+@@ -159,7 +159,7 @@ fn a_change_that_moves_marks_beyond_its_lines_asks_the_client_to_ask_again() {
+ #[test]
+ fn a_renderer_that_draws_block_sends_its_window_and_gets_what_is_wider_laid_out() {
+     let capabilities = json!({ "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "style", "block"] } } } });
+-    let text = "::: box\nThe harbour wakes before the boats go out\n::: /box\n";
++    let text = "| Port | Notes |\n| ---- | ----- |\n| Hull | The harbour wakes before the boats go out |\n";
+     let (client, _, uri) = opened("window", &capabilities, text);
+     let mut asking = asking_plan(&uri);
+     asking["window"] = json!({ "width": 20, "wrap": true });
+diff --git a/docs/editor-rendering.md b/docs/editor-rendering.md
+index 91807143..3edb4107 100644
+--- a/docs/editor-rendering.md
++++ b/docs/editor-rendering.md
+@@ -1,7 +1,8 @@
+ # A document drawn in the editor
+ 
+ - **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below). Decision 15, layouts
+-  for what is wider than the window, added with CMD-462.
++  for what is wider than the window, added with CMD-462. Decision 7's padding and decision 15's container lines changed
++  with CMD-476, as render-markdown.nvim draws them.
+ 
+ This document designs how CompMD's language server and editor packages draw a document in place, in Markdown and
+ CompMD files alike, in every editor as far as the editor allows. Headings, code blocks, tables, lists, callouts, and
+@@ -51,9 +52,9 @@ too, which no tool today draws the same in two editors.
+    | `replace {range, text, style}` | the range shown as `text` | `conceal` + `virt_text_pos = "inline"`, or `overlay` when the widths match | `display` string | hidden range + `before` attachment |
+    | `insert {position, text, style}` | `text` at a position, shifting what follows | `virt_text_pos = "inline"` | `before-string` / `after-string` | `before` / `after` attachment |
+    | `line {line, above, segments, fill}` | a line of its own, above or below, optionally filled to the window's width with a character | `virt_lines` (`virt_lines_above`) | `before-string` / `after-string` ending in a newline | none in the stable API: falls back (decision 3) |
+-   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for it is laid out (decision 15; *settled with the user in CMD-462, 2026-11-27*) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
++   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for the window wraps as Neovim wraps it (decision 15; *settled with the user in CMD-462, 2026-11-27*, its layout dropped 2026-11-29) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
+    | `style {range, style, whole_line}` | the range in a style; to the window's edge when `whole_line` | `hl_group` (`hl_eol`, `line_hl_group`) | face (`:extend`) | decoration type (`isWholeLine`) |
+-   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | not yet: falls back | none: falls back |
++   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | a `display` string of the rows over the lines; each request sends the window's width and whether it wraps (added 2026-11-29: a wide table wrapped row by row in a window that wraps, as Doom's are) | none: falls back |
+ 
+    A mark's text is plain characters; the server picks them from a glyph set (decision 6). A width the server can't
+    know (the window's) is a `fill`, which the renderer draws to the edge.
+@@ -63,6 +64,7 @@ too, which no tool today draws the same in two editors.
+    development"): the client its primitives and whether it takes refreshes
+    (`capabilities.experimental.compmd.drawing: { primitives, refreshSupport }`), the server that it draws
+    (`ServerCapabilities.experimental.compmd.drawing`). A client that declares nothing is never sent a drawing message.
++   The client also says whether it hides Markdown's inline markup in a `.md` file (`concealsMarkdown`, decision 7).
+    Where a primitive is missing, the server draws the
+    element another way or leaves that part out: without `line`, a code block's language goes on its opening fence as
+    a `replace`, without `prefix` a container's gutter is an `insert` on each line, and without `block` nothing is laid
+@@ -118,14 +120,20 @@ too, which no tool today draws the same in two editors.
+    - **The rest:** `render.vscodeHiding` (decision 8), `render.values` (decision 9), `tables.alignOnType` and
+      `tables.alignOnFormat` (decision 7, both default `true`), and the links' (decision 14).
+ 
+-7. **Tables are aligned in the text, and drawn on top.** The formatter pads a table's cells to its columns' widths
+-   (`textDocument/formatting`, the formatter's rule for tables in the language server's design), and on-type
+-   formatting does it when a `|` or a newline is typed in a table, as markdown-mode, markdown-ts-mode and org-mode
+-   align theirs by editing the text. Aligned text reads the same in every editor, on GitHub and in a diff, and Helix
+-   and Zed, which can't draw, get it too. The drawing then only draws over it: the pipes as `│`, the delimiter row as
+-   `├─┼─┤`, a border above and below. render-markdown pads visually instead, which needs hiding and inline text in every
+-   cell; that is kept out. A table wider than the window is the one case the drawing pads and wraps itself: it is laid
+-   out (decision 15), and the text stays aligned as written.
++7. **Tables are aligned in the text, and padded in the drawing, as render-markdown.nvim pads them** (*the drawing's
++   padding asked by the user, 2026-11-29: an unaligned table in a window that doesn't wrap was drawn row by row at
++   each row's width*). The formatter pads a table's cells to its columns' widths (`textDocument/formatting`, the
++   formatter's rule for tables in the language server's design), and on-type formatting does it when a `|` or a
++   newline is typed in a table, as markdown-mode, markdown-ts-mode and org-mode align theirs by editing the text.
++   Aligned text reads the same in every editor, on GitHub and in a diff, and Helix and Zed, which can't draw, get it
++   too. The drawing doesn't wait for it: as render-markdown draws a table (its `cell = 'padded'`), each pipe is drawn
++   as `│`, each cell padded with `insert`ed spaces to its column's widest cell as shown (before its text when its
++   column is aligned right, around it when centred), the delimiter row as `├─┼─┤` at the columns' widths, and a border
++   above and below where it is as wide as the row it is drawn on. An aligned table needs no padding. Each row gives way
++   on its own line, as render-markdown's anti-conceal does. A client that hides Markdown's inline markup in a `.md` file
++   (Neovim's Markdown parser: `**`, a code span's backticks, a link's address, at `conceallevel` 2) says so
++   (`concealsMarkdown`, decision 3), and the widths leave that markup out. A table wider than a window that wraps is
++   laid out (decision 15); in one that doesn't, its padded rows run on and scroll.
+ 
+ 8. **VS Code hides text by CSS in a decoration's `textDecoration`, the one way it can.** Its API has no way to hide or
+    replace text; extensions that draw Markdown in place (Markless, Markdown Inline Editor) put `none; display: none`
+@@ -153,7 +161,7 @@ too, which no tool today draws the same in two editors.
+     | Editor | Draws | Level |
+     |---|---|---|
+     | Neovim 0.12, terminal or GUI (Neovide) | every primitive but `prefix`, by extmarks (decision 15) | full |
+-    | Emacs 30 and 31, terminal | all but `block`, by overlays and text properties | full |
++    | Emacs 30 and 31, terminal | every primitive, by overlays and text properties | full |
+     | Emacs GUI | the same, and its faces may be larger (a heading's `:height`), as markdown-mode's header scaling | full, richer |
+     | VS Code | `insert`, `prefix`, `style`; `hide` and `replace` by decision 8; no `line` | most |
+     | Zed | nothing: its extensions have no API to draw in a buffer, and it ignores a server's own notifications | plain LSP |
+@@ -172,8 +180,8 @@ too, which no tool today draws the same in two editors.
+       depth); GitHub alerts (`[!NOTE]` replaced by its icon and title); tables (decision 7); the frontmatter, its fences
+       as rules (each giving way on its own line) and its lines set back until the cursor is in it (*asked by the user in CR-186, 2026-11-27*).
+     - **CompMD**: a container as a gutter: the lines inside it, its slots' lines too, `prefix`ed with `│` (in
+-      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, and a line too wide
+-      for the window laid out, decision 15); its
++      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, a line too wide for
++      the window wrapping as Neovim wraps it, decision 15); its
+       opener, slots and closer left as written, their markers in the border's style, its name in the component style,
+       its params set back, a slot's name in the slot style. No borders: a box's top, bottom and right side broke on a
+       line longer than the window or wrapped (*settled with the user in CR-186, 2026-11-27*). A leaf component's line
+@@ -260,16 +268,15 @@ too, which no tool today draws the same in two editors.
+       all its lines: the top border, each row with its cells word-wrapped in their columns (as many rows as its
+       tallest cell needs, each cell aligned as its column is), the delimiter row and the bottom border, all at the new
+       widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says.
+-    - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
+-      is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
+-      the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.
++    - **A line in a container** isn't laid out (*changed 2026-11-29, asked by the user: as render-markdown.nvim leaves
++      a quote's bar*): its gutters are `insert`s, and a line wider than the window wraps as the editor wraps it, its
++      wrapped rows without the gutter, editable and highlighted as written.
+     - **The rows' styles** are the drawing's own: the element's marks (a border, a bullet, a checkbox, inline code, a
+       component's name, params set back) are applied to its text before it is wrapped, as segments. The editor's own
+       highlighting (tree-sitter's emphasis, a link) can't reach virtual text: those rows show it as text, and the
+       cursor's line shows it again as it reveals the raw text.
+-    - **Revealing**: a block gives way as its element's marks do (decision 5): a table's on all its lines, a line's on
+-      its line. As a block hides its lines whole, it gives way on them with `render.reveal: off` too, so they can be
+-      edited.
++    - **Revealing**: a table's block gives way on all its lines, as it hides them whole (decision 5), with
++      `render.reveal: off` too, so they can be edited.
+     - **Widths** are display cells (Unicode's East Asian width), as Neovim counts them.
+     - **A window that doesn't wrap** has nothing laid out: its long lines scroll, and the renderer scrolls the `line`
+       marks with them (Neovim's `virt_lines_overflow = 'scroll'`), so a table's borders stay with its rows.
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index bd50d997..411604a6 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -178,7 +178,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      repository. Published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate`
+      writes), and the TextMate grammar as `@compmd/textmate` on npm, for Shiki and the VS Code extension. The Lezer
+      grammar, `@compmd/lezer` for CodeMirror, is there too, in `lezer/` (moved from `comp-markdown/lezer-compmd`,
+-     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Its tests
++     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Both are released together by a
++     tag `v<version>` there, at one version of their own, CEL's grammar inside `tree-sitter-compmd` (added 2026-11-28,
++     CMD-478; [releases](releases.md), decision 10). Its tests
+      take the spec's examples and the conformance set from this repository at a release's tag, and the language
+      server's semantic tokens from its release.
+    - `comp-markdown/compmd`, this repository: the language server, `compmd-lsp`, released as decision 9 says.
+diff --git a/docs/releases.md b/docs/releases.md
+index 0b592850..ef31aa68 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -27,6 +27,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - **On npm, `@compmd/lsp`** with a package per platform as optional dependencies, as esbuild and Biome ship theirs: `@compmd/lsp-darwin-arm64`, `@compmd/lsp-darwin-x64`, `@compmd/lsp-linux-arm64`, `@compmd/lsp-linux-x64`, `@compmd/lsp-win32-arm64`, `@compmd/lsp-win32-x64`, each with its `os` and `cpu` and the binary, so npm installs only the one that runs. `@compmd/lsp` holds a `bin` script, `compmd-lsp`, which finds the platform's package and runs its binary with the same arguments and stdio. The platform packages are written by the `build` job from one template in `npm-packages/lsp/` and the `lsp` job's binaries, and staged with the others, before `@compmd/lsp` (`PACKAGES` lists `lsp`; the platform packages go before it). Each is created on npm by a placeholder `0.0.0`, with its trusted publisher (staging only), before the first release: the author's step, as `@compmd/devtools`' was, run with `cargo make release-placeholders` (added 2026-11-27), which creates the crates' placeholders too.
+    - **On crates.io, `compmd-lsp`** (`cargo install compmd-lsp`), with the crates it depends on: `compmd-project` and `compmd-components`, published from the same release in the `crates` job, after `compmd` and `compmd-host` and before `compmd-lsp`. Each is created by a placeholder `0.0.0`, as `tauri-plugin-compmd` was, with its trusted publisher.
+    - The build's version check covers the new crates and packages too, and RELEASING.md lists them in its table, its version list, its order and its checks.
++10. **The editors' grammars are released from their own repository**, `comp-markdown/compmd-grammars` (decided 2026-11-28, CMD-478; [editor support](editor-support.md), decision 10): `tree-sitter-compmd` on npm and crates.io, with CompMD's three tree-sitter grammars (`compmd`, `compmd-inline` and `cel`) and their queries, and `@compmd/lezer` on npm. **One tag `v<version>` there releases both, at one version** of their own, apart from the implementation's: they share `syntax/` and their tests, so a change to the syntax usually changes both. Its `release.yml` does what this repository's does: CI's checks, the packages packed by a job with no `id-token` and staged by one that runs nothing of the repository's, for the author to approve, then the crate published from the environment `crates-io` once the author approves it. CEL's grammar has no package of its own: it ships inside `tree-sitter-compmd`. **`tree-sitter-compmd`'s npm package holds its Node binding prebuilt** for macOS, Linux and Windows on x64 and arm64 (prebuildify, N-API), built on a runner per platform, and the three grammars' `.wasm` builds for `web-tree-sitter`: npm 11 no longer runs a package's install script unless the user allows it, so a binding compiled on install would fail on import. The placeholders are created by `cargo make release-placeholders tree-sitter-compmd @compmd/lezer`, their trusted publishers naming the grammars' repository (RELEASING.md). The grammars' README has the steps.
+ 
+ ## A release, step by step
+ 
+diff --git a/editors/emacs/README.md b/editors/emacs/README.md
+index ae98039f..5465fb62 100644
+--- a/editors/emacs/README.md
++++ b/editors/emacs/README.md
+@@ -90,10 +90,14 @@ with `markdown-hide-markup`; with both on, turn one off):
+ 
+ The server plans what is drawn and `compmd-ts-drawing-mode` draws it with overlays, in every buffer Eglot manages with
+ `compmd-lsp`: a heading's `#`s as its level (`H1`), a code block's fences set back and its language coloured, bullets
+-and checkboxes as glyphs, quotes and alerts with their bars and icons, a table's borders, a container's lines with a
+-gutter (`│`) before them, wrapped rows too, its opener and closer as written, a leaf's params set back, the
++and checkboxes as glyphs, quotes and alerts with their bars and icons, a table as a box, its cells padded to their
++columns' widths whether its text is aligned or not (as render-markdown.nvim draws one in Neovim), a container's lines
++with a gutter (`│`) before them, wrapped rows too, its opener and closer as written, a leaf's params set back, the
+ frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
+-line, or on its element. Lines wider than the window wrap as Emacs wraps them. Everything is a server setting, under
++line, or on its element. A table wider than a window that wraps (`visual-line-mode`, as Doom's text buffers have) is
++laid out to fit it, its columns narrowed and its cells wrapped in them, drawn in place of its lines, and shown as
++written while the cursor is in it; it is laid out again when the window is resized or starts or stops wrapping. Any
++other line wider than the window wraps as Emacs wraps it. Everything is a server setting, under
+ `render`:
+ 
+ ```elisp
+@@ -127,7 +131,8 @@ It checks the mode and the project, the faces of a container's name, a param, an
+ (`compmd-inline`), an expression's number (`cel`) and a definition's name; Imenu; the server through Eglot, its
+ diagnostics, *Open preview*, `compmd-ts-preview` and the page served; the drawing, by its overlays: the primitives the
+ client declares, a heading's level, a container's gutter and its opener as written, the faces, the sensors, a heading
+-giving way while the cursor is on its line, and a `markdown-mode` buffer drawn with its `:::` left as text; and the
++giving way while the cursor is on its line, and a `markdown-mode` buffer drawn with its `:::` left as text, an
++unaligned table padded and a table wider than the window laid out to fit it; and the
+ release binary's name and sum.
+ [`test/install-grammars.el`](test/install-grammars.el) installs the three grammars into a folder, as a writer does:
+ `emacs --batch -l test/install-grammars.el <folder>`.
+diff --git a/editors/emacs/compmd-ts-drawing.el b/editors/emacs/compmd-ts-drawing.el
+index eadc2e32..da7ddf79 100644
+--- a/editors/emacs/compmd-ts-drawing.el
++++ b/editors/emacs/compmd-ts-drawing.el
+@@ -3,6 +3,7 @@
+ ;; Copyright (C) 2026 The CompMD authors
+ 
+ ;; Author: The CompMD authors
++;; Assisted-by: Claude:claude-opus-5-5
+ ;; URL: https://github.com/comp-markdown/compmd-ts-mode
+ ;; SPDX-License-Identifier: MIT
+ 
+@@ -13,8 +14,10 @@
+ ;; The drawing (https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md, decisions 2 to 6): the
+ ;; language server's plan for the lines a window shows (`compmd/drawing'), drawn by overlays.  A `hide' is invisible,
+ ;; a `replace' a `display' string, an `insert' a `before-string', a `line' a string ending or starting in a newline, a
+-;; `prefix' a `line-prefix' and `wrap-prefix', so a wrapped line keeps its gutter, and a `style' a face.  It draws no
+-;; `block': long lines wrap as Emacs wraps them.  A mark gives way while the cursor is on one of its `reveal' lines,
++;; `prefix' a `line-prefix' and `wrap-prefix', so a wrapped line keeps its gutter, a `style' a face, and a `block' a
++;; `display' string of its rows over its lines: a table wider than a window that wraps, laid out by the server for the
++;; window's width, which each request sends.  Any other long line wraps as Emacs wraps it.  A mark gives way while the
++;; cursor is on one of its `reveal' lines,
+ ;; found by `cursor-sensor-functions'.  Each style is a face, `compmd-ts-heading-1' and the others, inheriting
+ ;; Emacs's own, so a theme or the writer restyles it; a heading is larger in a graphical frame.
+ ;;
+@@ -42,8 +45,8 @@
+   "Seconds without a change before the drawing is asked for again."
+   :type 'number)
+ 
+-(defconst compmd-ts-drawing-primitives ["hide" "replace" "insert" "line" "prefix" "style"]
+-  "The primitives this renderer draws: all but `block'.")
++(defconst compmd-ts-drawing-primitives ["hide" "replace" "insert" "line" "prefix" "style" "block"]
++  "The primitives this renderer draws: all seven.")
+ 
+ (defconst compmd-ts-drawing--margin 100
+   "How many lines around a window's are asked for.
+@@ -172,7 +175,8 @@ for an older version than the buffer's is dropped."
+       (jsonrpc-async-request
+        server :compmd/drawing
+        `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
+-         :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0)))
++         :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0))
++         :window ,(compmd-ts-drawing--window))
+        :deferred 'compmd/drawing
+        :success-fn (lambda (plan)
+                      (when (and plan (buffer-live-p buffer))
+@@ -238,6 +242,17 @@ It draws again when the cursor enters the span or leaves it."
+   (let ((window (get-buffer-window nil t)))
+     (if window (window-max-chars-per-line window) 80)))
+ 
++(defun compmd-ts-drawing--wraps-p ()
++  "Whether the buffer's window wraps long lines: it does without a window."
++  (let ((window (get-buffer-window nil t)))
++    (not (or truncate-lines
++             (and window (truncated-partial-width-window-p window))))))
++
++(defun compmd-ts-drawing--window ()
++  "The window the server lays the drawing out for.
++Its text's width, and whether it wraps."
++  (list :width (compmd-ts-drawing--width) :wrap (if (compmd-ts-drawing--wraps-p) t :json-false)))
++
+ (defun compmd-ts-drawing--text (text style)
+   "TEXT in the face of STYLE."
+   (propertize text 'face (compmd-ts-drawing-face style)))
+@@ -328,6 +343,18 @@ position it hides."
+            (compmd-ts-drawing--overlay start start 'before-string (concat text "\n")))
+           (t
+            (compmd-ts-drawing--overlay end end 'after-string (concat "\n" text))))))
++      ("block"
++       (let* ((lines (plist-get mark :lines))
++              (start (compmd-ts-drawing--line-start (plist-get lines :first)))
++              (end (compmd-ts-drawing--line-start (1+ (plist-get lines :last))))
++              (rows (mapconcat (lambda (row)
++                                 (mapconcat (lambda (segment)
++                                              (compmd-ts-drawing--text (plist-get segment :text) (plist-get segment :style)))
++                                            row ""))
++                               (plist-get mark :rows) "\n")))
++         ;; The rows in place of the lines, the last line's newline kept when it has one.
++         (compmd-ts-drawing--overlay start end
++                                     'display (if (eq (char-before end) ?\n) (concat rows "\n") rows))))
+       ("style"
+        (let* ((range (plist-get mark :range))
+               (region (eglot-range-region range))
+@@ -374,10 +401,22 @@ A mark whose reveal lines hold the cursor's is left out."
+           (compmd-ts-drawing--draw-prefixes shown))))))
+ 
+ (defun compmd-ts-drawing--resized (window)
+-  "Draw again when WINDOW, which shows the buffer, changed its size.
+-A line of the drawing fills the window's width."
++  "Ask for the plan again when WINDOW, which shows the buffer, changed its size.
++The server lays a wide table out for the window's width, and a line of
++the drawing fills it."
+   (with-current-buffer (window-buffer window)
+-    (compmd-ts-drawing-draw)))
++    (compmd-ts-drawing-request)))
++
++(defun compmd-ts-drawing--wrapping-changed (_symbol _value _operation where)
++  "Ask for the plan again when the buffer WHERE starts or stops wrapping lines.
++A watcher of `truncate-lines', called before it changes, so the plan is
++asked for once the buffer has been still for a moment."
++  (when (and (bufferp where) (buffer-live-p where))
++    (with-current-buffer where
++      (when compmd-ts-drawing-mode
++        (compmd-ts-drawing--after-change)))))
++
++(add-variable-watcher 'truncate-lines #'compmd-ts-drawing--wrapping-changed)
+ 
+ ;;; The mode
+ 
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index 81e5914d..67eefeee 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -3,6 +3,7 @@
+ ;; Copyright (C) 2026 The CompMD authors
+ 
+ ;; Author: The CompMD authors
++;; Assisted-by: Claude:claude-opus-5-5
+ ;; URL: https://github.com/comp-markdown/compmd-ts-mode
+ ;; Version: 0.11.0
+ ;; Package-Requires: ((emacs "30.1"))
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 994b80d7..7536768e 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -101,8 +101,8 @@
+   (let ((managed (compmd-check--wait #'eglot-current-server)))
+     (compmd-check managed "compmd-lsp starts through Eglot"))
+   (compmd-check (equal (plist-get (plist-get (plist-get (eglot-client-capabilities (eglot-current-server)) :experimental) :compmd) :drawing)
+-                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style"] :refreshSupport t))
+-                "the client says it draws every primitive but block, and takes refreshes")
++                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style" "block"] :refreshSupport t))
++                "the client says it draws all seven primitives, and takes refreshes")
+ 
+   ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
+   (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
+@@ -146,13 +146,31 @@
+                     "compmd.preview serves the page"))
+     ;; A Markdown file, which the same server serves and draws as plain Markdown: its ::: is text, not a container.
+     (let ((markdown (expand-file-name "notes.md" folder)))
+-      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n"))
++      (with-temp-file markdown
++        (insert "# Notes\n\n::: box\nText.\n::: /box\n\n| Tide | Time |\n| --- | ---: |\n| Low | 12:30 |\n\n"
++                ;; Wider than the 80 columns of a buffer with no window, which wraps.
++                "| Harbour | What to bring |\n| --- | --- |\n"
++                "| North pier | A long rope, two fenders, a tide table for the week and something warm to drink on the way back |\n"))
+       (find-file markdown)
+       (markdown-mode)
+       (compmd-check (eq (eglot-current-server) server) "a markdown-mode buffer has the same server")
+       (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 3) (compmd-check--drawn-p 0 'display "H1")))
+                     "a Markdown buffer is drawn too")
+-      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter"))
++      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter")
++      (compmd-check (and (compmd-check--drawn-p 6 'before-string " ") (compmd-check--drawn-p 8 'before-string " ")
++                         (compmd-check--drawn-p 7 'display "├──────┼───────┤"))
++                    "an unaligned table's cells are padded, and its delimiter row drawn at the columns' widths")
++      (let* ((block (seq-find (lambda (overlay) (overlay-get overlay 'display)) (compmd-check--drawn 10)))
++             (rows (and block (split-string (substring-no-properties (overlay-get block 'display)) "\n" t))))
++        (compmd-check (and block (= (overlay-start block) (save-excursion (goto-char (point-min)) (forward-line 10) (point)))
++                           (= (overlay-end block) (point-max)))
++                      "a table wider than the window is drawn as a block over its lines")
++        (compmd-check (and (> (length rows) 3) (seq-every-p (lambda (row) (<= (string-width row) 80)) rows)
++                           (string-search "fenders" (string-join rows "\n")))
++                      (format "laid out to fit the window's 80 columns, its long cell wrapped: %S" rows))
++        (compmd-check--at-line 11)
++        (compmd-check (not (seq-some (lambda (overlay) (overlay-get overlay 'display)) (compmd-check--drawn 10)))
++                      "and shown as written while the cursor is in it")))
+     (eglot-shutdown server))
+ 
+   (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"
+diff --git a/editors/emacs/test/terminal.ts b/editors/emacs/test/terminal.ts
+index c1a0bc1b..0733c9c6 100644
+--- a/editors/emacs/test/terminal.ts
++++ b/editors/emacs/test/terminal.ts
+@@ -23,7 +23,10 @@ function check(holds: boolean, what: string): void {
+ // A CompMD project with a heading and a container.
+ const folder = mkdtempSync(join(tmpdir(), "compmd-emacs-terminal-"));
+ writeFileSync(join(folder, "compmd.config.json"), "{}\n");
+-writeFileSync(join(folder, "tides.comp.md"), ["# Tides", "", "::: note", "The tide is in.", "::: /note", ""].join("\n"));
++writeFileSync(
++  join(folder, "tides.comp.md"),
++  ["# Tides", "", "::: note", "The tide is in.", "::: /note", "", "| Tide | Time |", "| --- | ---: |", "| Low | 12:30 |", ""].join("\n"),
++);
+ 
+ const tmux = (...args: string[]): string =>
+   execFileSync("tmux", ["-L", "compmd-emacs-check", "-f", "/dev/null", ...args], { encoding: "utf8", stdio: "pipe" });
+@@ -48,6 +51,9 @@ try {
+   const drawn = (rows: string[]) => /^.?H1 Tides/.test(heading(rows));
+   check(await until((rows) => rows.some((row) => /^.?│ The tide is in\./.test(row))), "the container's line has its gutter before it");
+   check(screen().some((row) => /^.?::: note$/.test(row.trimEnd())), "its opener is as written, with no gutter");
++  // An unaligned table, its cells padded in the drawing: each row's last pipe at the same column.
++  const table = screen().filter((row) => /[┌├└]|│ (Tide|Low)/.test(row)).map((row) => row.trimEnd().length);
++  check(table.length === 5 && table.every((width) => width === table[0]), `an unaligned table's box lines up: ${table.join(", ")}`);
+   // The cursor starts on the heading's line, which shows as written until it leaves.
+   check(/^.?# Tides/.test(heading(screen())), "the heading shows as written while the cursor is on its line");
+   keys("C-n", "C-n", "C-n");
+diff --git a/editors/neovim/.github/workflows/ci.yml b/editors/neovim/.github/workflows/ci.yml
+new file mode 100644
+index 00000000..e4dade9f
+--- /dev/null
++++ b/editors/neovim/.github/workflows/ci.yml
+@@ -0,0 +1,47 @@
++# CI: compmd.nvim in Neovim 0.12.0, the oldest it supports, and the latest release: test/check.lua with the plugin as a
++# writer installs it, nvim-treesitter's main branch building the grammars from comp-markdown/compmd-grammars, and the
++# language server from its npm package.
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++    branches: [main]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++# Only the latest commit's answer matters: a newer push to the same branch or pull request cancels the run going.
++concurrency:
++  group: ci-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  check:
++    runs-on: ubuntu-24.04
++    strategy:
++      fail-fast: false
++      matrix:
++        neovim: ['v0.12.0', 'stable']
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - name: Neovim, from its release
++        run: |
++          curl -sSfL -o "$RUNNER_TEMP/nvim.tar.gz" "https://github.com/neovim/neovim/releases/download/${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz"
++          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
++          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 24
++      # nvim-treesitter builds the grammars with the tree-sitter CLI and the runner's C compiler, as the README says.
++      - name: The tree-sitter CLI
++        run: npm install --global tree-sitter-cli@0.27.2
++      - name: nvim-treesitter's main branch
++        run: git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter "$RUNNER_TEMP/nvim-treesitter"
++      - name: The language server
++        run: npm install --global @compmd/lsp
++      # `''`: the grammars from comp-markdown/compmd-grammars, as the plugin names them.
++      - name: The plugin, the grammars and the server
++        run: nvim --headless -l test/check.lua "$RUNNER_TEMP/nvim-treesitter" '' "$RUNNER_TEMP/site" "$(command -v compmd-lsp)"
+diff --git a/editors/neovim/LICENSE b/editors/neovim/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/editors/neovim/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 69859dba..45a42be3 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -6,7 +6,21 @@ browser. Both `.comp.md` and `.md` files are drawn in place: headings, code bloc
+ containers with a gutter, the raw text back on the cursor's line ([Markdown files](#markdown-files)). It works with
+ any plugin manager, or none, and with or without a distribution such as LazyVim. Published as
+ [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) until its entries are upstream
+-([editor support](../../docs/editor-support.md), decision 6).
++([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 6).
++
++It is developed in [`comp-markdown/compmd`](https://github.com/comp-markdown/compmd), in its `editors/neovim/` folder,
++where changes are made; `comp-markdown/compmd.nvim` is that folder published as a repository of its own, which plugin
++managers install. A change there reaches it by the folder's history split out and pushed as its `main`, with the
++maintainer's go:
++
++```sh
++git subtree split --prefix=editors/neovim --branch compmd-nvim
++git push git@github.com:comp-markdown/compmd.nvim.git compmd-nvim:main
++```
++
++Its CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs [`test/check.lua`](test/check.lua) in Neovim
++0.12.0 and the latest release, with nvim-treesitter's `main`, the grammars from `comp-markdown/compmd-grammars` and the
++released `compmd-lsp`.
+ 
+ ## What it needs
+ 
+@@ -75,19 +89,25 @@ vim.lsp.config('compmd', { settings = { compmd = { render = { markdownFiles = fa
+ 
+ ## The drawing
+ 
+-The server plans what is drawn and the plugin draws it with extmarks: a heading's `#`s as its level (`H1`), a code
+-block's fences set back and its language coloured, its code left to Neovim's own highlighting of the language, bullets and checkboxes as glyphs, quotes and alerts with their bars and icons,
+-a table's borders, a container's lines with a gutter (`│`) before them, and its opener and closer as written, a leaf's params set back, the
+-frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
+-line, or on its element (the frontmatter's grey while the cursor is anywhere in it); the drawing's colours are drawn
+-over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command and terminal mode, and the
+-raw text shows in visual mode. A table, or a line in a container, wider than the window is laid out to fit it: the
+-table's columns narrowed and its cells wrapped in them, the line wrapped with the gutter on each row. The laid-out
+-rows are drawn as virtual lines in place of the text, so they show the drawing's colours but not tree-sitter's; the
+-cursor's line shows as written. It is laid out again when the window is resized; in a window with `nowrap`, nothing is
+-laid out and a table's borders scroll with its rows. A line that stands for one it hides (a rule, a frontmatter fence) is drawn over that line, as Neovim hides a hidden line's own virtual lines with it. A table is aligned as you type `|` (on-type formatting, which the plugin turns on), or
+-by formatting (`vim.lsp.buf.format()`); one that isn't aligned yet is drawn over its text as it is. Everything is a
+-server setting, under `render`:
++The server plans what is drawn and the plugin draws it with extmarks, as render-markdown.nvim draws, over the text that
++is there: a heading's `#`s as its level (`H1`), a code block's fences set back and its language coloured, its code
++left to Neovim's own highlighting of the language, bullets and checkboxes as glyphs, quotes and alerts with their bars
++and icons, a table as a box, a container's lines with a gutter (`│`) before them, and its opener and closer as written,
++a leaf's params set back, the frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text
++while the cursor is on its line, or on its element (the frontmatter's grey while the cursor is anywhere in it); the
++drawing's colours are drawn over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command
++and terminal mode, and the raw text shows in visual mode.
++
++A table is drawn as render-markdown draws one, whether its text is aligned or not: its cells padded to their columns'
++widths as they are shown (in a `.md` buffer, without the `**`, backticks and link addresses Neovim's Markdown parser
++hides), its borders where they line up, each row as written while the cursor is on it. Wider than a window that wraps,
++it is laid out to fit it: its columns narrowed and its cells wrapped in them, drawn as virtual lines in place of the
++text, so they show the drawing's colours but not tree-sitter's, and the whole table shows as written while the cursor
++is in it. It is laid out again when the window is resized; in a window with `nowrap`, as LazyVim's are, its padded
++rows run on and scroll. A long line in a container wraps as Neovim wraps it. A line that stands for one it hides (a
++rule, a frontmatter fence) is drawn over that line. A table is aligned in the text as you type `|` (on-type formatting,
++which the plugin turns on), or by formatting (`vim.lsp.buf.format()`). Everything is a server setting, under
++`render`:
+ 
+ ```lua
+ vim.lsp.config('compmd', {
+@@ -131,7 +151,7 @@ component and its params) go to nvim-treesitter-textobjects the same way.
+ 
+ ## Check
+ 
+-`cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
++In `comp-markdown/compmd`, `cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
+ [`test/check.lua`](test/check.lua) in a headless Neovim with the plugin on its runtime path and the grammars from this
+ checkout. It checks:
+ 
+@@ -145,7 +165,9 @@ checkout. It checks:
+   status column left as it is, the highlight groups, and a `.md` file drawn as Markdown, its `:::` left as text;
+ - tables, each line rebuilt as drawn from the text and the extmarks (a headless Neovim has no screen): an aligned
+   table's box lined up, and typing `|` aligning an unaligned one;
+-- a table and a line in a box wider than the window laid out to fit it, and the cursor's line shown as written;
++- an unaligned table drawn as a box, its cells padded, in a window that wraps and one that doesn't;
++- a table wider than the window laid out to fit it and shown as written while the cursor is in it, and a long line in
++  a box left to wrap with its gutter;
+ - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over
+   tree-sitter's colours and shown as written while the cursor is in it; the modes drawn in by default;
+ - a container whose opener goes on over a `::: +` line: the gutter on the lines inside only, its lines as written.
+@@ -154,7 +176,11 @@ It needs `nvim` 0.12, `git` and the tree-sitter CLI. It isn't part of `cargo mak
+ 
+ ## Try it
+ 
+-`cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
++In `comp-markdown/compmd`, `cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
+ ([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's
+ containers example in a temporary folder. Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers,
+ `gra` lists the code actions and `:LspCompmdPreview` opens the preview.
++
++## License
++
++[MIT](LICENSE).
+diff --git a/editors/neovim/lsp/compmd.lua b/editors/neovim/lsp/compmd.lua
+index 6082814e..b853f09e 100644
+--- a/editors/neovim/lsp/compmd.lua
++++ b/editors/neovim/lsp/compmd.lua
+@@ -22,7 +22,11 @@ return {
+   -- draws in), `markdown`, `tables`.
+   settings = { compmd = {} },
+   capabilities = {
+-    experimental = { compmd = { drawing = { primitives = drawing.primitives, refreshSupport = true } } },
++    -- `concealsMarkdown`: in a `markdown` buffer, Neovim's Markdown parser hides inline markup (`**`, a code span's
++    -- backticks, a link's address) at the drawing's `conceallevel`, so a table's cells are padded as they are shown.
++    experimental = {
++      compmd = { drawing = { primitives = drawing.primitives, refreshSupport = true, concealsMarkdown = true } },
++    },
+   },
+   handlers = {
+     ['compmd/drawing/refresh'] = function(_, _, context)
+diff --git a/editors/neovim/lua/compmd/drawing.lua b/editors/neovim/lua/compmd/drawing.lua
+index 19c98fb0..eb7e5ce5 100644
+--- a/editors/neovim/lua/compmd/drawing.lua
++++ b/editors/neovim/lua/compmd/drawing.lua
+@@ -1,7 +1,8 @@
+ -- The drawing ([a document drawn in the editor], decisions 2 to 6 and 15): the server's plan for the lines a window
+--- shows and the window's width (`compmd/drawing`), drawn by extmarks. It draws no `prefix`: the status column has one
+--- width for the whole window, so a container's gutter is an inline insert, and what is wider than the window comes
+--- laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
++-- shows and the window's width (`compmd/drawing`), drawn by extmarks, as render-markdown.nvim draws: over the text that
++-- is there. It draws no `prefix`: the status column has one width for the whole window, so a container's gutter is an
++-- inline insert, and a long line in a container wraps as Neovim wraps it. A table's cells are padded inline; one wider
++-- than a window that wraps comes laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
+ -- one of its `reveal` lines, in insert mode too, and the buffer is drawn only in the modes `compmd.render.modes` names
+ -- (normal, insert, command and terminal by default; visual shows the raw text). Each style is a highlight group linked
+ -- to the Markdown one, so a colour scheme or the writer restyles it.
+diff --git a/editors/neovim/test/check.lua b/editors/neovim/test/check.lua
+index 4e31505d..316eaad7 100644
+--- a/editors/neovim/test/check.lua
++++ b/editors/neovim/test/check.lua
+@@ -4,7 +4,8 @@
+ --
+ --   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp>
+ --
+--- It exits 0 when everything holds, else 1, saying what didn't.
++-- With `''` for <compmd-grammars>, the grammars come from comp-markdown/compmd-grammars, as a writer's do: the
++-- published plugin's CI runs it so. It exits 0 when everything holds, else 1, saying what didn't.
+ 
+ local treesitter, grammars, site, server = arg[1], arg[2], arg[3], arg[4]
+ local here = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
+@@ -249,6 +250,14 @@ end
+ check(vim.wait(20000, function()
+   return box(3, 7)
+ end, 50), "an aligned table's box lines up: " .. table.concat(drawn_lines(table_buffer), ' / '))
++-- An unaligned one is padded in the drawing, as render-markdown.nvim pads it, in a window that wraps or not.
++check(box(9, 13), "an unaligned table's box lines up, its cells padded: " .. table.concat(drawn_lines(table_buffer), ' / '))
++vim.wo.wrap = false
++drawing.request(table_buffer)
++check(vim.wait(20000, function()
++  return box(9, 13)
++end, 50), 'and in a window that doesn\'t wrap: ' .. table.concat(drawn_lines(table_buffer), ' / '))
++vim.wo.wrap = true
+ -- The last row's closing `|` deleted and typed again.
+ vim.api.nvim_win_set_cursor(0, { 9, 0 })
+ vim.api.nvim_feedkeys(vim.keycode('$xa|<Esc>'), 'xt', false)
+@@ -307,8 +316,9 @@ check(
+   'its lines as written, with no borders: ' .. boxed_lines()
+ )
+ 
+--- What is wider than the window, laid out to fit it: a table's cells wrapped in narrowed columns, a line in a box
+--- wrapped with the gutter on each row; the cursor's line shows as written.
++-- What is wider than the window: a table laid out to fit it, its cells wrapped in narrowed columns; a line in a box
++-- left to wrap as Neovim wraps it, its gutter before it, as render-markdown.nvim leaves a quote's; the cursor's line
++-- shows as written.
+ local wide = folder .. '/wide.comp.md'
+ local long = 'The harbour wakes before the boats go out, and the gulls follow the first of them past the bar.'
+ vim.fn.writefile({ 'Wide.', '', '| Port | Notes |', '| ---- | ----- |', '| Hull | ' .. long .. ' |', '', '::: box', long, '::: /box' }, wide)
+@@ -321,18 +331,21 @@ local function wide_lines()
+ end
+ local function laid_out()
+   local lines = drawn_lines(wide_buffer)
+-  local narrow = vim.iter(lines):all(function(line)
++  local bottom = vim.iter(ipairs(lines)):find(function(_, line)
++    return line:find('└', 1, true) == 1
++  end)
++  local narrow = bottom ~= nil and vim.iter({ unpack(lines, 3, bottom) }):all(function(line)
+     return vim.fn.strdisplaywidth(line) <= window_width
+   end)
+-  local boxed_rows = vim.iter(lines):filter(function(line)
+-    return line:find('│ ', 1, true) == 1
+-  end):totable()
+-  return narrow and lines[3] ~= nil and lines[3]:find('┌', 1, true) == 1 and #boxed_rows >= 2
++  return narrow and lines[3]:find('┌', 1, true) == 1 and vim.list_contains(lines, '│ ' .. long)
+ end
+ check(vim.wait(20000, laid_out, 50), 'what is wider than the window is laid out to fit it: ' .. wide_lines())
+-vim.api.nvim_win_set_cursor(0, { 8, 0 })
++vim.api.nvim_win_set_cursor(0, { 5, 0 })
+ drawing.redraw(wide_buffer)
+-check(vim.list_contains(drawn_lines(wide_buffer), long), "the cursor's line shows as written: " .. wide_lines())
++check(
++  vim.list_contains(drawn_lines(wide_buffer), '| Hull | ' .. long .. ' |'),
++  "the laid-out table shows as written while the cursor is in it: " .. wide_lines()
++)
+ 
+ -- A code block where it is written: its fence marks set back, its language coloured, its code left to Neovim.
+ local fenced = folder .. '/fenced.md'
+diff --git a/editors/neovim/test/setup.lua b/editors/neovim/test/setup.lua
+index e51b3a14..14551ac9 100644
+--- a/editors/neovim/test/setup.lua
++++ b/editors/neovim/test/setup.lua
+@@ -4,28 +4,32 @@
+ --
+ --   dofile('editors/neovim/test/setup.lua')(treesitter, grammars, site, server, settings)
+ --
+--- `treesitter` is an nvim-treesitter checkout (its `main` branch), `grammars` the compmd-grammars checkout, `site` the
+--- folder nvim-treesitter installs into, `server` the compmd-lsp binary, `settings` the server's `compmd` settings.
++-- `treesitter` is an nvim-treesitter checkout (its `main` branch), `grammars` the compmd-grammars checkout, or `''` for
++-- comp-markdown/compmd-grammars as the plugin names it (the published plugin's CI), `site` the folder nvim-treesitter
++-- installs into, `server` the compmd-lsp binary, `settings` the server's `compmd` settings.
+ 
+ local here = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2)))
+ 
+ return function(treesitter, grammars, site, server, settings)
+-  treesitter, grammars, site = vim.fs.abspath(treesitter), vim.fs.abspath(grammars), vim.fs.abspath(site)
++  treesitter, site = vim.fs.abspath(treesitter), vim.fs.abspath(site)
+   vim.opt.runtimepath:prepend(treesitter)
+   vim.opt.runtimepath:prepend(here)
+   -- A script run with `-l` loads no plugins and starts with file type detection off.
+   vim.cmd('filetype plugin on')
+   vim.cmd.runtime('plugin/compmd.lua')
+-  vim.api.nvim_create_autocmd('User', {
+-    pattern = 'TSUpdate',
+-    callback = function()
+-      local parsers = require('nvim-treesitter.parsers')
+-      for _, grammar in ipairs({ 'compmd', 'compmd_inline', 'cel' }) do
+-        parsers[grammar].install_info.url = nil
+-        parsers[grammar].install_info.path = grammars
+-      end
+-    end,
+-  })
++  if grammars ~= '' then
++    grammars = vim.fs.abspath(grammars)
++    vim.api.nvim_create_autocmd('User', {
++      pattern = 'TSUpdate',
++      callback = function()
++        local parsers = require('nvim-treesitter.parsers')
++        for _, grammar in ipairs({ 'compmd', 'compmd_inline', 'cel' }) do
++          parsers[grammar].install_info.url = nil
++          parsers[grammar].install_info.path = grammars
++        end
++      end,
++    })
++  end
+   -- Neovim caches the runtime path's folders: a `parser/` that the first install creates isn't seen until a restart.
+   vim.fn.mkdir(site .. '/parser', 'p')
+   vim.fn.mkdir(site .. '/queries', 'p')
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 04ebd60c..4ef2cc43 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 04ebd60cd01299d0d95dd13f4b911c496790566a
++Subproject commit 4ef2cc438db83639340c38d116059b7812182d8f
+diff --git a/guides/authors/01-a-first-document.md b/guides/authors/01-a-first-document.md
+index 39b89046..989188b8 100644
+--- a/guides/authors/01-a-first-document.md
++++ b/guides/authors/01-a-first-document.md
+@@ -100,6 +100,6 @@ F004 12:1  `::: box` isn't closed
+ 
+ Line 12, column 1 is where the box opens, counting the frontmatter's lines too; the playground marks the place in the text, so you needn't count. A mistake gives one diagnostic, not a cascade of them: the box that runs on doesn't add a diagnostic for everything after it.
+ 
+-Whatever goes wrong, CompMD shows your text rather than hide it: a component it can't show is replaced by its fallback (chapter 3), never by a blank. [Chapter 21](21-the-diagnostics-and-their-fixes.md) lists every code with its fix.
++Whatever goes wrong, CompMD shows your text rather than hide it: a component it can't show is replaced by its fallback (chapter 3), never by a blank. [Chapter 22](22-the-diagnostics-and-their-fixes.md) lists every code with its fix.
+ 
+ Next: [the Markdown you know](02-the-markdown-you-know.md), and what CompMD adds to it.
+diff --git a/guides/authors/19-a-blog.md b/guides/authors/19-a-blog.md
+index 7cb2d6ad..b8c16279 100644
+--- a/guides/authors/19-a-blog.md
++++ b/guides/authors/19-a-blog.md
+@@ -166,4 +166,4 @@ The blog comes with a plain, readable look, light or dark as the reader's device
+ 
+ The comments load only when a reader scrolls down to them.
+ 
+-Next: the appendices, starting with [the syntax at a glance](20-the-syntax-at-a-glance.md), everything a writer types in one place.
++Next: [writing in an editor](20-writing-in-an-editor.md), CompMD in Neovim, Emacs and Helix, drawn as you type.
+diff --git a/guides/authors/20-writing-in-an-editor.md b/guides/authors/20-writing-in-an-editor.md
+new file mode 100644
+index 00000000..44fdcf11
+--- /dev/null
++++ b/guides/authors/20-writing-in-an-editor.md
+@@ -0,0 +1,105 @@
++# 20. Writing in an editor
++
++A CompMD document is a text file, so any editor opens it. Some do more: they colour its components and params, say what is wrong as you type, complete a component's name and its params, show a value beside each `{{…}}`, and draw the document in place, its headings, lists, tables and boxes as they will look, while the text you type stays as written. This chapter sets up Neovim, Emacs or Helix for CompMD, and goes through what writing there looks like.
++
++## What each editor does
++
++| Editor | What you get |
++| --- | --- |
++| **Neovim** 0.12 or later | everything: the document drawn in place, in the terminal too |
++| **Emacs** 30 or later | everything, and in a window of its own, headings larger than the text |
++| **Helix** | the colours, the mistakes, completion, the preview, tables aligned when you format; nothing drawn in place, which Helix can't do |
++
++VS Code and Zed come next. In any editor, the playground at [compmd.dev/playground](https://compmd.dev/playground/) shows a document as it renders.
++
++## The language server
++
++What the three editors share is CompMD's *language server*, `compmd-lsp`: a program the editor starts beside it, which reads your document as a site does and tells the editor what it found. Install it once, with whichever you have:
++
++```sh
++npm install -g @compmd/lsp   # with Node.js
++cargo install compmd-lsp     # with Rust
++```
++
++or download its file for your computer from the [latest release](https://github.com/comp-markdown/compmd/releases/latest). Emacs offers to download it for you the first time it is needed.
++
++The server reads your document's folder as a site would: the `compmd.config.json` it finds above the document, the packs installed there, the data files beside it (chapter 6). What it says is what the published page will show.
++
++## Neovim
++
++Add the plugin, [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), with nvim-treesitter, which it builds CompMD's grammars with. With lazy.nvim:
++
++```lua
++{ 'comp-markdown/compmd.nvim', dependencies = { 'nvim-treesitter/nvim-treesitter' } }
++```
++
++or with Neovim's own `vim.pack`:
++
++```lua
++vim.pack.add({ 'https://github.com/nvim-treesitter/nvim-treesitter', 'https://github.com/comp-markdown/compmd.nvim' })
++```
++
++Then, once, install the grammars (it needs `git` and the `tree-sitter` command):
++
++```vim
++:TSInstall compmd
++```
++
++There is nothing else to set up: open a `.comp.md` file, and the server starts with it.
++
++## Emacs
++
++Install `compmd-ts-mode`:
++
++```
++M-x package-vc-install RET https://github.com/comp-markdown/compmd-ts-mode RET
++```
++
++then its grammars, `compmd`, `compmd-inline` and `cel`, each with `M-x treesit-install-language-grammar` (it needs `git` and a C compiler). The server starts with `M-x eglot` in a CompMD buffer; to start it with every one, add to your configuration:
++
++```elisp
++(add-hook 'compmd-ts-mode-hook #'eglot-ensure)
++```
++
++## Helix
++
++Helix needs no plugin: CompMD is an entry in its `languages.toml` and a few query files, which are on their way into Helix itself. Until then, copy them from [`editors/helix/`](https://github.com/comp-markdown/compmd/tree/main/editors/helix): `languages.toml`'s entries into `~/.config/helix/languages.toml`, and the `queries/` folders into `~/.config/helix/runtime/queries/`. Then build the grammars:
++
++```sh
++hx --grammar fetch
++hx --grammar build
++```
++
++## Writing
++
++With the server running, the editor follows the document as you write:
++
++- **Mistakes** are underlined where they are, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. A fix, when there is one, is a *code action* at the mistake (Neovim's `gra`, Emacs's `M-x eglot-code-actions`, Helix's `space a`): importing the pack that has a component, adding a registry. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md) has every code.
++- **Completion** offers what fits where you type: a component's name after `::`, with the import it needs added to the frontmatter for you; its params inside `{…}` and their values; `md.` paths in an expression; a link's file after `](`, and a heading after `#`.
++- **Hover** on a component shows its signature: the params it takes and their types (chapter 15). On a link, it shows the start of the section it goes to.
++- **Values** show beside each interpolation and expression, as the last render computed them: `# {{md.doc.title}}` with `= Harbour notes` after it. Emacs shows them by default; Neovim with `vim.lsp.inlay_hint.enable()` in your configuration, Helix with `display-inlay-hints = true` under `[editor.lsp]`.
++- **Links and headings** are followed: go to a link's file or heading (Neovim's `Ctrl-]`, Emacs's `M-.`, Helix's `gd`); rename a heading, and every link to it follows; a link to a file or heading that isn't there is warned about.
++- **Tables** align as you type: a `|` typed in a table pads its cells so the pipes line up, and so does formatting the document (Helix aligns them only when you format, with `:format`). Code actions on a table insert, delete or move a row or a column.
++- **The preview** opens the document in your browser, as a site renders it, and follows as you type: the code action *Open preview* in any of them, `:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs.
++
++## The document, drawn
++
++In Neovim and Emacs, the document is drawn in place: a heading's `#`s show as its level, `H1` to `H6`, and its line in its colour; a code block's fences are set back and its language coloured; bullets and checkboxes are symbols; quotes have a bar and alerts their icon; a table has borders; a container's lines have a bar, `│`, down their left side, and its opener and closer stay as written. The line the cursor is on shows its text as written, so you always edit what is there: move off it, and it is drawn again.
++
++Nothing is changed in the file: the drawing is only how the editor shows it. Each part can be turned off, or the whole drawing; the server's settings (the [Developer's Guide](../developers/21-editors-and-the-language-server.md) lists them) go where each editor puts a server's settings. To keep a table's pipes as written, for example:
++
++```lua
++vim.lsp.config('compmd', { settings = { compmd = { render = { table = false } } } }) -- Neovim
++```
++
++```elisp
++(setq-default eglot-workspace-configuration '(:compmd (:render (:table :json-false)))) ; Emacs
++```
++
++## Markdown files
++
++The server and the drawing serve your `.md` files too. A `.md` file is CompMD when its frontmatter has an `md` key (chapter 1); otherwise it is plain Markdown, and gets what Markdown has: the drawing, tables aligned as you type, links and headings, and the preview. Its `:::` stays text, as GitHub shows it. To make a plain Markdown file a CompMD one, the code action *Read as CompMD* adds the key.
++
++If you already draw Markdown with another plugin (render-markdown.nvim, markview.nvim, `markdown-mode`'s hidden markup), turn one of the two off, or the file is drawn twice. `markdown = { enabled = false }` leaves `.md` files to your other tools entirely, and `render = { markdownFiles = false }` keeps the rest of CompMD's help in them without the drawing.
++
++Next: the appendices, starting with [the syntax at a glance](21-the-syntax-at-a-glance.md), everything a writer types in one place.
+diff --git a/guides/authors/20-the-syntax-at-a-glance.md b/guides/authors/21-the-syntax-at-a-glance.md
+similarity index 99%
+rename from guides/authors/20-the-syntax-at-a-glance.md
+rename to guides/authors/21-the-syntax-at-a-glance.md
+index a3f0cff1..434740da 100644
+--- a/guides/authors/20-the-syntax-at-a-glance.md
++++ b/guides/authors/21-the-syntax-at-a-glance.md
+@@ -1,4 +1,4 @@
+-# 20. The syntax at a glance
++# 21. The syntax at a glance
+ 
+ Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
+ 
+@@ -194,4 +194,4 @@ md:
+ 
+ A code block's text is never filled in from values. Chapter 17 has the rest.
+ 
+-Next: [the diagnostics and their fixes](21-the-diagnostics-and-their-fixes.md).
++Next: [the diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md).
+diff --git a/guides/authors/21-the-diagnostics-and-their-fixes.md b/guides/authors/22-the-diagnostics-and-their-fixes.md
+similarity index 99%
+rename from guides/authors/21-the-diagnostics-and-their-fixes.md
+rename to guides/authors/22-the-diagnostics-and-their-fixes.md
+index 18a03727..6ec91b9f 100644
+--- a/guides/authors/21-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/22-the-diagnostics-and-their-fixes.md
+@@ -1,6 +1,6 @@
+-# 21. The diagnostics and their fixes
++# 22. The diagnostics and their fixes
+ 
+-When something in a document isn't right, CompMD says so with a *diagnostic*: a code, the place, and a message that says what it found. This appendix lists the diagnostics a writer meets, grouped by what you were doing when it came up, each with what it means and how to fix it. The [spec's catalogue](https://compmd.dev/spec/#102-catalog) has every code, and the [Developer's Guide's appendix](../developers/22-the-diagnostics.md) the ones only an app or a pack's author causes.
++When something in a document isn't right, CompMD says so with a *diagnostic*: a code, the place, and a message that says what it found. This appendix lists the diagnostics a writer meets, grouped by what you were doing when it came up, each with what it means and how to fix it. The [spec's catalogue](https://compmd.dev/spec/#102-catalog) has every code, and the [Developer's Guide's appendix](../developers/23-the-diagnostics.md) the ones only an app or a pack's author causes.
+ 
+ ## Reading a diagnostic
+ 
+diff --git a/guides/authors/README.md b/guides/authors/README.md
+index ed253ae7..588560a4 100644
+--- a/guides/authors/README.md
++++ b/guides/authors/README.md
+@@ -6,7 +6,7 @@ The playground's _Learn CompMD_ tour is the five-minute introduction, hands on;
+ 
+ ## Who it is for
+ 
+-People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, and publishing your documents as a blog.
++People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, publishing your documents as a blog, and writing them in an editor.
+ 
+ Components written in code, in React, Svelte or JavaScript, are [the Developer's Guide](../developers/README.md)'s subject. So are applications that show CompMD documents. This book says only what such a component looks like to the document that uses it.
+ 
+@@ -49,10 +49,14 @@ Components written in code, in React, Svelte or JavaScript, are [the Developer's
+ 
+ 19. [A blog](19-a-blog.md)
+ 
++**Part VII. Your editor**
++
++20. [Writing in an editor](20-writing-in-an-editor.md)
++
+ **Appendices**
+ 
+-20. [The syntax at a glance](20-the-syntax-at-a-glance.md)
+-21. [The diagnostics and their fixes](21-the-diagnostics-and-their-fixes.md)
++21. [The syntax at a glance](21-the-syntax-at-a-glance.md)
++22. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md)
+ 
+ ## The examples
+ 
+diff --git a/guides/developers/01-introduction.md b/guides/developers/01-introduction.md
+index 8fd6d0f3..9dff594e 100644
+--- a/guides/developers/01-introduction.md
++++ b/guides/developers/01-introduction.md
+@@ -83,7 +83,7 @@ The processor does no I/O of its own: your application gives it the document, th
+ | host | your application: what gives the processor its request and shows the page |
+ | trust level | how far a pack's code is trusted: strict, permissive or trusted, set by your configuration ([chapter 3](03-how-it-fits-together.md)) |
+ 
+-[The glossary](23-a-glossary.md) has the rest, linked to the spec.
++[The glossary](24-a-glossary.md) has the rest, linked to the spec.
+ 
+ ## How to read this guide
+ 
+diff --git a/guides/developers/03-how-it-fits-together.md b/guides/developers/03-how-it-fits-together.md
+index 83056d0a..a680d135 100644
+--- a/guides/developers/03-how-it-fits-together.md
++++ b/guides/developers/03-how-it-fits-together.md
+@@ -51,7 +51,7 @@ Every stage reports what it finds wrong with the document as diagnostics, and no
+ | `stage` | the stage that found it: `parse`, `resolve`, `validate`, `load` or `evaluate` |
+ | `fix` | when there is one, the edit that fixes it, for a quick fix |
+ 
+-The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](22-the-diagnostics.md) lists every code.
++The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](23-the-diagnostics.md) lists every code.
+ 
+ ## The expanded tree, and the components
+ 
+diff --git a/guides/developers/18-other-hosts.md b/guides/developers/18-other-hosts.md
+index 0a0040b7..b1a2766c 100644
+--- a/guides/developers/18-other-hosts.md
++++ b/guides/developers/18-other-hosts.md
+@@ -38,7 +38,7 @@ The same `compmd.config.json` a Vite app writes, here with one pack listed, only
+ 
+ `@compmd/vite/config` reads it without Vite or Node, so it works on a server, in a worker or in a page. It reads with `compmd-project`, in `@compmd/host`'s WebAssembly module: in Node the module loads the first time a function is used; in a page or a worker, load it first, with `await init()` from `@compmd/host`.
+ 
+-- **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](21-the-configurations-reference.md) has every key and every problem.
++- **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](22-the-configurations-reference.md) has every key and every problem.
+ - **`policyOf(config, nameOf, refused?)`** gives what the processor takes: `policy` (the packs with their trust, `imports`, `deny`, and `refused` when you give it) and `ambient`, the names of the ambient packs. `nameOf` turns a key into a pack name: a pack name is its own, and a folder pack (`./components`) is its `package.json`'s `name`. `refused` holds the packs you leave out, each with why; the plugin puts there the packs larger than `maxPackSize`.
+ 
+ The module also exports `isFolder(key)`, which tells a folder key from a pack name, and the types `Config`, `ReadConfig`, `PackOptions`, `EditorOptions`, `Library` and `TrustLevel`. A host on the bundle needs `policyOf` only for documents it processes before it has a bundle: the manifest carries the policy.
+diff --git a/guides/developers/19-a-tauri-app.md b/guides/developers/19-a-tauri-app.md
+index 47a2d289..c4e41f54 100644
+--- a/guides/developers/19-a-tauri-app.md
++++ b/guides/developers/19-a-tauri-app.md
+@@ -37,7 +37,7 @@ export default defineConfig({
+ - **`out`** is where the bundle goes, in place of the web output, with its `manifest.json`. The dev server then serves no bundle, since the plugin does, and writes it when it starts. `src-tauri/compmd/` is build output: list it in `.gitignore`.
+ - **`source`** is the scheme's form, `compmd://localhost/`. WebKit (macOS, Linux) reads `'self'` in a sandboxed frame as nothing on a scheme other than http and https, so the frames' policies name the scheme instead, and the manifest records it. The plugin serves the scheme the bundle was built for.
+ 
+-Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 21](21-the-configurations-reference.md)).
++Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 22](22-the-configurations-reference.md)).
+ 
+ ## The app's side
+ 
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index 3924ef7a..80746860 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -118,7 +118,7 @@ assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
+ - `message`, for people;
+ - `file`, the document it is in when it isn't the processed one; `range`, its `start` and maybe `end` (`Location { line, column }`, from 1, columns in code points); `related` places; `stage`, a `Stage`; and `fix`, an edit, when the message suggests one.
+ 
+-A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](22-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
++A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](23-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
+ 
+ ## Checking documents in CI
+ 
+@@ -175,7 +175,7 @@ What it leaves to you:
+ - **Remote and `host:` data.** None is given, so a remote import loads its `fallback` or is F026, and a URL's origin is F028 unless you list it in `validate`. A check that should reach the network fetches what `sources` lists first.
+ - **Warnings** are printed and pass. Fail on them too, if your documents should have none.
+ 
+-The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 21](21-the-configurations-reference.md#what-the-plugin-checks)).
++The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 22](22-the-configurations-reference.md#what-the-plugin-checks)).
+ 
+ ## Expressions outside a document
+ 
+@@ -239,4 +239,4 @@ let resolved = Processor::new("a.comp.md", "# A\n")
+ 
+ The Rust crate [`compmd-pack`](https://crates.io/crates/compmd-pack) has the names packs and their files are known by (spec §6.4), each checked when it is made, so `compmd` and `compmd-host` mean one thing by each: `PackName` (`@scope/name`, as npm names scoped packages), `ReleaseId` (a pack at one version), `FilePath` (a file's path in a pack, which can't leave it), `Place` (a release and a file's path in it, `@kit/mermaid@1.2.0/dist/mermaid.js`) and `Integrity`. The processor re-exports it as `compmd::pack`, so a host rarely adds it itself. In JSON each is what the spec writes: a name, a path and an integrity are strings, and a place is `{"pack", "version", "path"}`. It isn't `compmd-pack`, the command of [`@compmd/pack`](17-testing-and-publishing.md) that builds and tests a pack, which only shares its name.
+ 
+-Next: the appendices, starting with [the configuration's reference](21-the-configurations-reference.md).
++Next: [editors and the language server](21-editors-and-the-language-server.md), CompMD in a writer's editor.
+diff --git a/guides/developers/21-editors-and-the-language-server.md b/guides/developers/21-editors-and-the-language-server.md
+new file mode 100644
+index 00000000..9fbcd9e2
+--- /dev/null
++++ b/guides/developers/21-editors-and-the-language-server.md
+@@ -0,0 +1,83 @@
++# 21. Editors and the language server
++
++Writers edit CompMD in their own editors, and what an editor knows of CompMD comes from one program, the language server `compmd-lsp`: its diagnostics are the processor's, its project is read as your host reads it, and its drawing plan is what Neovim and Emacs draw in place. This chapter is the server for a developer: installing it, the project it reads, its settings in each editor, the packages that bring it to each, and the drawing protocol, for an editor that wants to draw. Writing in an editor is [the Author's Guide's chapter 20](../authors/20-writing-in-an-editor.md).
++
++## The server
++
++`compmd-lsp` is a Rust binary, released with the packages at the same version: on npm (`npm install -g @compmd/lsp`, which installs the binary for the platform through a package of its own), on crates.io (`cargo install compmd-lsp`), and as six binaries on each [GitHub release](https://github.com/comp-markdown/compmd/releases), with their `SHA256SUMS`. An editor starts it with `compmd-lsp --stdio` and speaks the Language Server Protocol with it.
++
++Each open document has a worker of its own, which keeps the document's processor and applies each edit to it incrementally, so the diagnostics follow the writer's typing. What it serves, besides the protocol's usual features (diagnostics, completion, hover, signature help, go to definition, references, rename, symbols, folding, semantic tokens, inlay hints, formatting): the preview in the browser (the command `compmd.preview`, and the code action *Open preview*), CompMD's own requests (`compmd/blocks`, `compmd/drawing`, below), and `.md` files read as the spec reads them, CompMD with an `md` key in their frontmatter and plain Markdown without.
++
++## The project it reads
++
++A document's *root* is the nearest folder above it with a `compmd.config.json`, or a `package.json` with a `compmd` object, as `@compmd/vite` finds a page's; else the workspace folder the editor gives (mostly a git repository's top); else the document's own folder. The server reads that root as `@compmd/vite` and the Tauri plugin do (`compmd-project`, chapter 20): the configuration (chapter 22), the installed packs and their signatures, the document's imports and data files, and the components in the folder, whose props it reads (W104). A change to any of them, on the disk, reloads the open documents. What the writer sees is what the app renders.
++
++A document that imports one of CompMD's own packs, which the site can't load, is warned about on its line, and the server asks once per project whether to add npm as their registry; *Add*, or the import's quick fix, writes it into the configuration.
++
++## Its settings
++
++The settings are the editor's, under `compmd`, sent as the protocol's `workspace/configuration` (or `initializationOptions`), and applied without a restart:
++
++| Setting | What it is |
++| --- | --- |
++| `packs.suggest`, `packs.network` | completing packs from the registries, and whether the server may fetch their lists |
++| `preview.browser` | the command the preview opens the page with, instead of the system's browser |
++| `render` | the drawing: `enabled`, a switch per element (`heading`, `code`, `table`, `list`, `checkbox`, `quote`, `callout`, `rule`, `container`, `component`, `param`, `frontmatter`), `glyphs` (`unicode`, `nerd`, `ascii`), `glyph`, `reveal` (`line`, `element`, `off`), `markdownFiles`, and `values` (values as inlay hints) |
++| `markdown.enabled`, `markdown.wikiLinks` | `.md` files served at all, and wiki links in them |
++| `tables.alignOnType`, `tables.alignOnFormat` | tables aligned as they are typed, and when the document is formatted |
++| `links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki` | links and headings, each part on or off |
++| `trace` | the server's log |
++
++Every switch defaults to on, but `markdown.wikiLinks`; [the server's README](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md) has each with its options. Each editor sets them where it sets any server's:
++
++```lua
++vim.lsp.config('compmd', { settings = { compmd = { render = { reveal = 'element' } } } }) -- Neovim
++```
++
++```elisp
++(setq-default eglot-workspace-configuration '(:compmd (:render (:reveal "element")))) ; Emacs
++```
++
++```toml
++# Helix: languages.toml, or a project's .helix/languages.toml
++[language-server.compmd-lsp]
++config = { render = { reveal = "element" } }
++```
++
++## The packages
++
++Each editor gets the server, CompMD's grammars and what it draws from a package of CompMD's own, developed in the repository's [`editors/`](https://github.com/comp-markdown/compmd/tree/main/editors) folder and published from it:
++
++| Editor | Package | What it adds |
++| --- | --- | --- |
++| Neovim 0.12 | [`compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) | the file type, the three grammars for nvim-treesitter (`:TSInstall compmd`), the server for `compmd` and `markdown` buffers (`lsp/compmd.lua`), `:LspCompmdPreview`, and the drawing by extmarks |
++| Emacs 30 | [`compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode) | a major mode on Emacs's tree-sitter, the server through Eglot for it and for `markdown-mode` and `markdown-ts-mode` buffers, downloaded on first use, `compmd-ts-preview`, and the drawing by overlays |
++| Helix | an entry in `languages.toml` and its queries ([`editors/helix/`](https://github.com/comp-markdown/compmd/tree/main/editors/helix)), on their way upstream | the languages, the grammars and the server, for `markdown` after Helix's own servers |
++
++Each package's README says how it is installed and what each of its files does. Each is checked in its real editor: `cargo make neovim-check` (a headless Neovim), `cargo make emacs-check` (a batch Emacs) and `cargo make emacs-terminal-check` (a terminal Emacs, its screen read through tmux), and `cargo make helix-check` (a real Helix in tmux), each against the repository's own server and grammars; the published Neovim and Emacs packages' own CI runs their checks against the released server.
++
++## Drawing in an editor
++
++The server plans what an editor draws in place of, or beside, the text; the editor's *renderer* only applies the plan, with no knowledge of Markdown or CompMD ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)). An editor that wants to draw:
++
++1. **Declares it** in `initialize`, in its capabilities' `experimental`, with the primitives it can draw and whether it takes refreshes:
++
++   ```json
++   { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true } } } }
++   ```
++
++   The server answers `"experimental": { "compmd": { "drawing": {} } }`, and plans only with the primitives declared: without `line`, a code block's language goes on its fence; without `prefix`, a container's gutter is an `insert` on each line.
++2. **Asks for the plan** of the lines it shows, with some around them, after each edit and on a scroll: `compmd/drawing`, with the document's versioned identifier and the range, and, from a renderer that draws `block`, its window's width and whether it wraps. The answer is `{ version, marks }`; a plan for an older version than the buffer's is dropped.
++3. **Draws each mark** with its own API. A mark is one of seven primitives: `hide` (a range not shown), `replace` (a range shown as a text), `insert` (a text at a position), `line` (a line of its own, above or below, filled to the window's edge), `prefix` (a text before each of some lines, wrapped ones too), `style` (a range in a style), and `block` (lines not shown, and rows in their place, for what is wider than the window). A style is a name, `compmd.heading.2`, never a colour: the renderer maps it to its highlight group or face, so a colour scheme restyles it.
++4. **Reveals**: each mark carries `reveal`, the lines it gives way on; while the cursor is on one of them, the renderer leaves the mark out, so the writer edits the text as written.
++5. **Asks again** when the server sends `compmd/drawing/refresh`: a change of the settings, or an edit that moved marks beyond the lines it changed (a closer typed, a table's column widened).
++
++Neovim's renderer draws every primitive but `prefix` (`lua/compmd/drawing.lua`), Emacs's all seven (`compmd-ts-drawing.el`); each is a few hundred lines, and a good start for another editor's. The server's README has the request's and each mark's JSON, the table of what is drawn for each element with and without each primitive, and the styles.
++
++## The rest of CompMD's own
++
++- **`compmd/blocks`**: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
++- **`compmd.preview`**, through `workspace/executeCommand` with the document's URI: the server serves the document's page on `127.0.0.1` under a random token, the frames on a port of their own, sends it each change, and opens the browser at it; its answer is the page's address.
++- **`compmd.addRegistry`**: writes npm as the registry of CompMD's own packs into the configuration.
++
++Next: the appendices, starting with [the configuration's reference](22-the-configurations-reference.md).
+diff --git a/guides/developers/21-the-configurations-reference.md b/guides/developers/22-the-configurations-reference.md
+similarity index 99%
+rename from guides/developers/21-the-configurations-reference.md
+rename to guides/developers/22-the-configurations-reference.md
+index a30578b3..a5c2d88d 100644
+--- a/guides/developers/21-the-configurations-reference.md
++++ b/guides/developers/22-the-configurations-reference.md
+@@ -1,4 +1,4 @@
+-# 21. The configuration's reference
++# 22. The configuration's reference
+ 
+ Every key of `compmd.config.json` and every option of `@compmd/vite`'s plugin: its type, its default, an example, and what is checked. Then what the plugin checks when the app builds, and the errors it gives. [Chapter 9](09-packs-from-npm.md) teaches the configuration; this is the list to look things up in.
+ 
+@@ -264,4 +264,4 @@ In a build, a problem stops it. On the dev server, a change that brings one is l
+ 
+ The plugin finds installed packs among the app's `dependencies` and `devDependencies`: each scoped one whose `package.json` has a `compmd` field or whose folder has `index.comp.md`. Each one's integrity comes from the nearest lock file above the app, `pnpm-lock.yaml` or `package-lock.json`; without one, a document that pins a pack's integrity gets F035.
+ 
+-Next: [the diagnostics](22-the-diagnostics.md).
++Next: [the diagnostics](23-the-diagnostics.md).
+diff --git a/guides/developers/22-the-diagnostics.md b/guides/developers/23-the-diagnostics.md
+similarity index 99%
+rename from guides/developers/22-the-diagnostics.md
+rename to guides/developers/23-the-diagnostics.md
+index 33c4d767..03a4ccbe 100644
+--- a/guides/developers/22-the-diagnostics.md
++++ b/guides/developers/23-the-diagnostics.md
+@@ -1,6 +1,6 @@
+-# 22. The diagnostics
++# 23. The diagnostics
+ 
+-Every diagnostic in the spec's [catalogue](https://compmd.dev/spec/#102-catalog), as the packages report it: its code, its severity, the stage that finds it, what causes it, who causes it, and what fixes it. Writers have their own appendix, with an example of each: [the diagnostics and their fixes](../authors/21-the-diagnostics-and-their-fixes.md) in the Author's Guide. This one is for the developer whose app shows them, or whose pack causes them.
++Every diagnostic in the spec's [catalogue](https://compmd.dev/spec/#102-catalog), as the packages report it: its code, its severity, the stage that finds it, what causes it, who causes it, and what fixes it. Writers have their own appendix, with an example of each: [the diagnostics and their fixes](../authors/22-the-diagnostics-and-their-fixes.md) in the Author's Guide. This one is for the developer whose app shows them, or whose pack causes them.
+ 
+ ## Reading a diagnostic
+ 
+@@ -154,4 +154,4 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ 
+ W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+ 
+-Next: [a glossary](23-a-glossary.md).
++Next: [a glossary](24-a-glossary.md).
+diff --git a/guides/developers/23-a-glossary.md b/guides/developers/24-a-glossary.md
+similarity index 98%
+rename from guides/developers/23-a-glossary.md
+rename to guides/developers/24-a-glossary.md
+index a939ba66..26173ef9 100644
+--- a/guides/developers/23-a-glossary.md
++++ b/guides/developers/24-a-glossary.md
+@@ -1,16 +1,16 @@
+-# 23. A glossary
++# 24. A glossary
+ 
+ The terms a developer meets in this guide and the packages, each in a sentence or two, with where the spec defines it and the chapter that teaches it. The spec's own list is its [section 1.1](https://compmd.dev/spec/#11-terms); where a term here is one of those, this is the same meaning, said for building.
+ 
+ | Term | What it is | Spec | Taught in |
+ |---|---|---|---|
+-| **Ambient pack** | A pack every document gets the names of without importing it, at the lowest priority, so a document's own names win. Its names aren't portable: another host doesn't have them (W113 when the host asks). | [§6.3](https://compmd.dev/spec/#63-resolution) | [9](09-packs-from-npm.md), [21](21-the-configurations-reference.md#packsambient) |
++| **Ambient pack** | A pack every document gets the names of without importing it, at the lowest priority, so a document's own names win. Its names aren't portable: another host doesn't have them (W113 when the host asks). | [§6.3](https://compmd.dev/spec/#63-resolution) | [9](09-packs-from-npm.md), [22](22-the-configurations-reference.md#packsambient) |
+ | **Binding** | How the host contract maps to one framework: plain JavaScript, React or Svelte 5. `@compmd/render` has `react` and `svelte`; a plain module's default export is `mount` itself. | [§7.6](https://compmd.dev/spec/#76-bindings) | [15](15-react-svelte-and-libraries.md) |
+ | **Built module** | A component file in a pack that is a built ES module, `.js`, one file with its libraries bundled in but its runtime and its `peerDependencies`. The sandbox loads it by its place, checked against its file's hash. | [§6.4](https://compmd.dev/spec/#64-packages-and-the-registry) | [17](17-testing-and-publishing.md), [18](18-other-hosts.md) |
+ | **Bundle** | Everything a host builds before anyone reads, in one folder: the frames under a hash of their files (`frames/<hash>/`), each pack's files with its source components compiled beside them (`packs/<name>@<version>/`), and `manifest.json`, its one description. `@compmd/vite` writes it, and `buildBundle` for a host without Vite; `compmd-host` reads it in Rust. | | [11](11-the-sandbox-closer.md), [18](18-other-hosts.md), [19](19-a-tauri-app.md) |
+ | **Code renderer** | A leaf whose signature `renders` a language, so it draws that language's code blocks, the block's text as its `code` param, and is still a leaf. | [§7.7](https://compmd.dev/spec/#77-code-renderers) | [16](16-code-renderers.md) |
+-| **Configuration** | `compmd.config.json`, or `package.json`'s `compmd` key: the app's policy for packs, which only the app sets, never a document or a pack. | | [9](09-packs-from-npm.md), [21](21-the-configurations-reference.md) |
+-| **Diagnostic** | What the processor, or a renderer, found wrong, by a code from the spec's catalogue: `F…` an error, `W…` a warning, with where it is and the stage that found it. | [§10](https://compmd.dev/spec/#10-errors-diagnostics-and-recovery) | [4](04-processing-documents.md), [22](22-the-diagnostics.md) |
++| **Configuration** | `compmd.config.json`, or `package.json`'s `compmd` key: the app's policy for packs, which only the app sets, never a document or a pack. | | [9](09-packs-from-npm.md), [22](22-the-configurations-reference.md) |
++| **Diagnostic** | What the processor, or a renderer, found wrong, by a code from the spec's catalogue: `F…` an error, `W…` a warning, with where it is and the stage that found it. | [§10](https://compmd.dev/spec/#10-errors-diagnostics-and-recovery) | [4](04-processing-documents.md), [23](23-the-diagnostics.md) |
+ | **Expanded tree** | What the processor gives a renderer: the document's content only, every definition, `if`, `each`, `value` and interpolation replaced by what it gives, for one render context. It names host components but holds no code. | [§12.3](https://compmd.dev/spec/#123-the-expanded-tree) | [3](03-how-it-fits-together.md), [7](07-rendering-and-styling.md) |
+ | **Fallback** | What shows where a component can't render: a leaf's or inline component's text in `[…]`, a container's slots as plain Markdown, a rendered code block's code. A component gets it as `fallback`, as its text alternative. | [§4.5](https://compmd.dev/spec/#45-fallback-rendering) | [8](08-components-and-trust.md) |
+ | **Frame documents** | `strict.html` and `permissive.html`, with the frame runtime and the runtimes' modules: the bundle's `frames/<hash>/`, which a host serves for the sandbox's frames with the serving contract's headers. The bundle's build writes them, and `buildFrames` for a host that builds its frames itself. | | [11](11-the-sandbox-closer.md), [18](18-other-hosts.md) |
+diff --git a/guides/developers/README.md b/guides/developers/README.md
+index 5c064291..d847e89f 100644
+--- a/guides/developers/README.md
++++ b/guides/developers/README.md
+@@ -47,11 +47,15 @@ If you write documents rather than code, [the Author's Guide](../authors/README.
+ 19. [A Tauri app](19-a-tauri-app.md)
+ 20. [The Rust crates](20-the-rust-crates.md)
+ 
++**Part VI. Editors**
++
++21. [Editors and the language server](21-editors-and-the-language-server.md)
++
+ **Appendices**
+ 
+-21. [The configuration's reference](21-the-configurations-reference.md)
+-22. [The diagnostics](22-the-diagnostics.md)
+-23. [A glossary](23-a-glossary.md)
++22. [The configuration's reference](22-the-configurations-reference.md)
++23. [The diagnostics](23-the-diagnostics.md)
++24. [A glossary](24-a-glossary.md)
+ 
+ ## The examples
+ 
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index 7697d23e..6f4d9592 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -159,7 +159,7 @@ describe("chapter 18, other hosts", () => {
+ });
+ 
+ describe("chapter 21, the configuration's reference", () => {
+-  const text = chapter("21-the-configurations-reference.md");
++  const text = chapter("22-the-configurations-reference.md");
+   const schema = JSON.parse(readFileSync(join(GUIDES, "node_modules/@compmd/vite/compmd.config.schema.json"), "utf8")) as {
+     properties: Record<string, unknown>;
+     $defs: { pack: { properties: Record<string, unknown> } };
+@@ -276,7 +276,7 @@ const TRIGGERS: Record<string, Trigger> = {
+ };
+ 
+ describe("chapter 22, the diagnostics", () => {
+-  const text = chapter("22-the-diagnostics.md");
++  const text = chapter("23-the-diagnostics.md");
+   /** Each code in the appendix's tables, with the severity and the stage it is listed with. */
+   const listed: { code: string; severity: string; stage: string | undefined }[] = [];
+   let stage: string | undefined;
+diff --git a/tools/packs/crate-placeholder.test.ts b/tools/packs/crate-placeholder.test.ts
+index 64ecac81..3f295b74 100644
+--- a/tools/packs/crate-placeholder.test.ts
++++ b/tools/packs/crate-placeholder.test.ts
+@@ -4,7 +4,7 @@ import { crateDirectory, crateFiles, crateIndexUrl, hasCrate, isCrateName } from
+ import type { Fetch } from "./registry.ts";
+ 
+ describe("a crate's placeholder", () => {
+-  const files = crateFiles("compmd-lsp", "MIT License\n");
++  const files = crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, "MIT License\n");
+ 
+   it("is 0.0.0 of the crate, with an empty library", () => {
+     assert.deepEqual(Object.keys(files).sort(), ["Cargo.toml", "LICENSE", "README.md", "src/lib.rs"]);
+@@ -15,7 +15,13 @@ describe("a crate's placeholder", () => {
+   it("is MIT, names the repository, and points to the crate's folder", () => {
+     assert.match(files["Cargo.toml"] ?? "", /\nlicense = "MIT"\nrepository = "https:\/\/github.com\/comp-markdown\/compmd"\n/);
+     assert.equal(files.LICENSE, "MIT License\n");
+-    assert.match(files["README.md"] ?? "", /tree\/main\/crates\/lsp\)/);
++    assert.match(files["README.md"] ?? "", /\[its folder in comp-markdown\/compmd\]\(https:\/\/github.com\/comp-markdown\/compmd\/tree\/main\/crates\/lsp\)/);
++  });
++
++  it("names the repository it is given", () => {
++    const grammar = crateFiles({ name: "tree-sitter-compmd", repository: "comp-markdown/compmd-grammars", directory: "tree-sitter" }, "MIT");
++    assert.match(grammar["Cargo.toml"] ?? "", /\nrepository = "https:\/\/github.com\/comp-markdown\/compmd-grammars"\n/);
++    assert.match(grammar["README.md"] ?? "", /compmd-grammars\/tree\/main\/tree-sitter\)/);
+   });
+ 
+   it("knows each crate's folder", () => {
+diff --git a/tools/packs/crate-placeholder.ts b/tools/packs/crate-placeholder.ts
+index 3fe33b40..c3016f78 100644
+--- a/tools/packs/crate-placeholder.ts
++++ b/tools/packs/crate-placeholder.ts
+@@ -3,7 +3,13 @@
+ // version. crates.io is asked through its sparse index, which needs no account and no user agent.
+ 
+ import type { Fetch } from "./registry.ts";
+-import { REPOSITORY } from "./placeholder.ts";
++
++/** What a crate's placeholder is of: its name, the repository it is released from, and its folder there. */
++export interface CrateOf {
++  name: string;
++  repository: string;
++  directory: string;
++}
+ 
+ /** Where the sparse index keeps the crates' records. */
+ export const CRATES_INDEX = "https://index.crates.io";
+@@ -37,23 +43,24 @@ export const crateDirectory = (name: string): string => `crates/${name === "comp
+  * to the real versions, and `license`, the MIT licence the crate's code is under.
+  *
+  * @example
+- * crateFiles("compmd-lsp", mit)["Cargo.toml"]; // [package] name = "compmd-lsp", version = "0.0.0", …
++ * crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, mit)["Cargo.toml"];
++ * // [package] name = "compmd-lsp", version = "0.0.0", …
+  */
+-export function crateFiles(name: string, license: string): Record<string, string> {
+-  const folder = `https://github.com/${REPOSITORY}/tree/main/${crateDirectory(name)}`;
++export function crateFiles({ name, repository, directory }: CrateOf, license: string): Record<string, string> {
++  const folder = `https://github.com/${repository}/tree/main/${directory}`;
+   const manifest = `[package]
+ name = "${name}"
+ version = "0.0.0"
+ edition = "2024"
+ description = "A placeholder with no code, which created ${name} on crates.io: use a later version."
+ license = "MIT"
+-repository = "https://github.com/${REPOSITORY}"
++repository = "https://github.com/${repository}"
+ homepage = "https://compmd.dev/"
+ readme = "README.md"
+ `;
+   const readme = `# ${name}
+ 
+-A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing.
++A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing.
+ 
+ Use a later version: \`cargo add ${name}\`.
+ `;
+diff --git a/tools/packs/pack-placeholders.ts b/tools/packs/pack-placeholders.ts
+index 4513e4c7..6bb1ae43 100644
+--- a/tools/packs/pack-placeholders.ts
++++ b/tools/packs/pack-placeholders.ts
+@@ -29,8 +29,18 @@ export interface Steps {
+ /** npm's arguments that publish a placeholder written to `folder`. */
+ export const publishArgs = (folder: string): string[] => ["publish", folder, "--access", "public"];
+ 
+-/** npm's arguments that set `name`'s trusted publisher: this repository's `workflow` (`release-packs.yml`), staging only. */
+-export const trustArgs = (name: string, workflow = WORKFLOW): string[] => ["trust", "github", name, "--file", workflow, "--repository", REPOSITORY, "--allow-stage-publish", "--yes"];
++/** npm's arguments that set `name`'s trusted publisher: `repository`'s `workflow` (this one's `release-packs.yml`), staging only. */
++export const trustArgs = (name: string, workflow = WORKFLOW, repository = REPOSITORY): string[] => [
++  "trust",
++  "github",
++  name,
++  "--file",
++  workflow,
++  "--repository",
++  repository,
++  "--allow-stage-publish",
++  "--yes",
++];
+ 
+ /**
+  * Publishes a placeholder for each of `packs` npm doesn't have, and sets its trusted publisher.
+diff --git a/tools/packs/placeholder.test.ts b/tools/packs/placeholder.test.ts
+index 4aaf3c38..0f282aac 100644
+--- a/tools/packs/placeholder.test.ts
++++ b/tools/packs/placeholder.test.ts
+@@ -28,11 +28,11 @@ describe("a pack's placeholder", () => {
+   });
+ 
+   it("is any package's, in its folder, with its keywords", () => {
+-    const lsp = placeholderFiles({ name: "@compmd/lsp", directory: "npm-packages/lsp", keywords: ["compmd"] }, "MIT");
+-    const written = JSON.parse(lsp["package.json"] ?? "") as Record<string, unknown>;
+-    assert.equal(written.name, "@compmd/lsp");
+-    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "npm-packages/lsp" });
+-    assert.match(lsp["README.md"] ?? "", /tree\/main\/npm-packages\/lsp\)/);
++    const lezer = placeholderFiles({ name: "@compmd/lezer", repository: "comp-markdown/compmd-grammars", directory: "lezer", keywords: ["compmd"] }, "MIT");
++    const written = JSON.parse(lezer["package.json"] ?? "") as Record<string, unknown>;
++    assert.equal(written.name, "@compmd/lezer");
++    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd-grammars.git", directory: "lezer" });
++    assert.match(lezer["README.md"] ?? "", /\[its folder in comp-markdown\/compmd-grammars\]\(https:\/\/github.com\/comp-markdown\/compmd-grammars\/tree\/main\/lezer\)/);
+   });
+ });
+ 
+diff --git a/tools/packs/placeholder.ts b/tools/packs/placeholder.ts
+index a98bcf26..bbfda0fa 100644
+--- a/tools/packs/placeholder.ts
++++ b/tools/packs/placeholder.ts
+@@ -15,9 +15,10 @@ export const isPackName = (pack: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$
+ /** The npm package of `pack`: `@comp-markdown/card`. */
+ export const packageOf = (pack: string): string => `${SCOPE}/${pack}`;
+ 
+-/** What a placeholder is of: the package's name, its folder in the repository, and its keywords. */
++/** What a placeholder is of: the package's name, the repository it is released from, its folder there, and its keywords. */
+ export interface PlaceholderOf {
+   name: string;
++  repository: string;
+   directory: string;
+   keywords: readonly string[];
+ }
+@@ -25,6 +26,7 @@ export interface PlaceholderOf {
+ /** What a pack's placeholder is of: its package, in `compmd-packs/<pack>`. */
+ export const packPlaceholder = (pack: string): PlaceholderOf => ({
+   name: packageOf(pack),
++  repository: REPOSITORY,
+   directory: `compmd-packs/${pack}`,
+   keywords: ["compmd", "compmd-pack"],
+ });
+@@ -36,8 +38,8 @@ export const packPlaceholder = (pack: string): PlaceholderOf => ({
+  * @example
+  * placeholderFiles(packPlaceholder("card"), mit)["package.json"]; // {"name": "@comp-markdown/card", "version": "0.0.0", …}
+  */
+-export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
+-  const folder = `https://github.com/${REPOSITORY}/tree/main/${directory}`;
++export function placeholderFiles({ name, repository, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
++  const folder = `https://github.com/${repository}/tree/main/${directory}`;
+   // The repository is the one the trusted publisher names: npm's provenance checks the two match.
+   const manifest = {
+     name,
+@@ -45,13 +47,13 @@ export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, l
+     description: `A placeholder with no code, which created ${name} on npm: install a later version.`,
+     keywords,
+     homepage: "https://compmd.dev/",
+-    repository: { type: "git", url: `git+https://github.com/${REPOSITORY}.git`, directory },
++    repository: { type: "git", url: `git+https://github.com/${repository}.git`, directory },
+     license: "MIT",
+     files: ["README.md", "LICENSE"],
+   };
+   const readme = `# ${name}
+ 
+-A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing, with their provenance.
++A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing, with their provenance.
+ 
+ Install a later version: \`npm install ${name}@latest\`.
+ `;
+diff --git a/tools/packs/release-origin.test.ts b/tools/packs/release-origin.test.ts
+new file mode 100644
+index 00000000..cce97c91
+--- /dev/null
++++ b/tools/packs/release-origin.test.ts
+@@ -0,0 +1,48 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { isImplementationPackage, originsOf } from "./release-origin.ts";
++
++describe("where a package is released from", () => {
++  it("is this repository for an @compmd/ package, in its folder, the language server's platform packages in its", () => {
++    assert.deepEqual(originsOf("@compmd/lsp-win32-arm64"), [
++      {
++        registry: "npm",
++        name: "@compmd/lsp-win32-arm64",
++        repository: "comp-markdown/compmd",
++        workflow: "release.yml",
++        directory: "npm-packages/lsp",
++        keywords: ["compmd"],
++        license: "LICENSE-CODE",
++      },
++    ]);
++    assert.equal(originsOf("@compmd/blog")[0]?.directory, "npm-packages/blog");
++  });
++
++  it("is this repository for a compmd crate, in its folder", () => {
++    assert.deepEqual(
++      originsOf("compmd").map(({ registry, repository, directory }) => ({ registry, repository, directory })),
++      [{ registry: "crates.io", repository: "comp-markdown/compmd", directory: "crates/processor" }],
++    );
++  });
++
++  it("is the grammars' repository for tree-sitter-compmd, on npm and crates.io, and @compmd/lezer", () => {
++    const grammar = (name: string) => originsOf(name).map(({ registry, repository, workflow, directory, license }) => ({ registry, repository, workflow, directory, license }));
++    const grammars = { repository: "comp-markdown/compmd-grammars", workflow: "release.yml", license: "grammars/compmd-grammars/LICENSE" };
++    assert.deepEqual(grammar("tree-sitter-compmd"), [
++      { registry: "npm", directory: "tree-sitter", ...grammars },
++      { registry: "crates.io", directory: "tree-sitter", ...grammars },
++    ]);
++    assert.deepEqual(grammar("@compmd/lezer"), [{ registry: "npm", directory: "lezer", ...grammars }]);
++  });
++
++  it("is nowhere for any other name", () => {
++    for (const name of ["@comp-markdown/card", "lsp", "tree-sitter-cel", ""]) assert.deepEqual(originsOf(name), [], name);
++  });
++});
++
++describe("an implementation package's name", () => {
++  it("is @compmd/ and lowercase words", () => {
++    assert.equal(isImplementationPackage("@compmd/lsp-darwin-x64"), true);
++    for (const name of ["@comp-markdown/card", "@compmd/", "@compmd/Lsp", "compmd-lsp"]) assert.equal(isImplementationPackage(name), false, name);
++  });
++});
+diff --git a/tools/packs/release-origin.ts b/tools/packs/release-origin.ts
+new file mode 100644
+index 00000000..1d9ff4ba
+--- /dev/null
++++ b/tools/packs/release-origin.ts
+@@ -0,0 +1,64 @@
++// Where a package released by trusted publishing comes from: the repository and the workflow its trusted publisher
++// names, its folder there, and its licence. The implementation's packages and crates are this repository's; the
++// grammars' are `comp-markdown/compmd-grammars`'s, released by its own workflow (docs/releases.md, *The grammars*).
++
++import { crateDirectory, isCrateName } from "./crate-placeholder.ts";
++import { REPOSITORY } from "./placeholder.ts";
++
++/** The workflow, in each repository, that stages its npm releases and publishes its crates. */
++export const RELEASE_WORKFLOW = "release.yml";
++/** The GitHub environment each release workflow's crates job waits in. */
++export const CRATES_ENVIRONMENT = "crates-io";
++/** The grammars' repository. */
++export const GRAMMARS_REPOSITORY = "comp-markdown/compmd-grammars";
++
++/** One package or crate, on its registry, and where it is released from. */
++export interface ReleaseOrigin {
++  registry: "npm" | "crates.io";
++  name: string;
++  /** The repository its trusted publisher names, `owner/name`. */
++  repository: string;
++  /** The workflow there that releases it. */
++  workflow: string;
++  /** Its folder in the repository. */
++  directory: string;
++  /** Its keywords on npm. */
++  keywords: readonly string[];
++  /** The licence it is under: a file of this checkout. */
++  license: string;
++}
++
++/** Whether `name` is one of the implementation's npm packages: `@compmd/` and lowercase words joined by `-`. */
++export const isImplementationPackage = (name: string): boolean => /^@compmd\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
++
++/** The grammars' licence, in the submodule's checkout. */
++const GRAMMARS_LICENSE = "grammars/compmd-grammars/LICENSE";
++
++/** The grammars' packages: tree-sitter's on npm and crates.io, Lezer's on npm. */
++const GRAMMARS: readonly ReleaseOrigin[] = (
++  [
++    { registry: "npm", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: ["compmd", "tree-sitter", "parser"] },
++    { registry: "crates.io", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: [] },
++    { registry: "npm", name: "@compmd/lezer", directory: "lezer", keywords: ["compmd", "lezer", "codemirror"] },
++  ] as const
++).map((origin) => ({ ...origin, repository: GRAMMARS_REPOSITORY, workflow: RELEASE_WORKFLOW, license: GRAMMARS_LICENSE }));
++
++/**
++ * Where `name` is released from, on each registry that has it: a grammar's package from the grammars' repository, an
++ * `@compmd/` package and a `compmd` crate from this one. None for a name that is none of these.
++ *
++ * @example
++ * originsOf("tree-sitter-compmd").map((origin) => origin.registry); // ["npm", "crates.io"]
++ */
++export function originsOf(name: string): ReleaseOrigin[] {
++  const grammar = GRAMMARS.filter((origin) => origin.name === name);
++  if (grammar.length > 0) return grammar;
++  const own = { name, repository: REPOSITORY, workflow: RELEASE_WORKFLOW, license: "LICENSE-CODE" };
++  if (isImplementationPackage(name)) {
++    const bare = name.replace(/^@compmd\//, "");
++    // The language server's platform packages are written from `npm-packages/lsp`.
++    return [{ ...own, registry: "npm", directory: `npm-packages/${bare.startsWith("lsp-") ? "lsp" : bare}`, keywords: ["compmd"] }];
++  }
++  if (isCrateName(name)) return [{ ...own, registry: "crates.io", directory: crateDirectory(name), keywords: [] }];
++  return [];
++}
+diff --git a/tools/packs/release-placeholders.test.ts b/tools/packs/release-placeholders.test.ts
+index a5dec646..7b651238 100644
+--- a/tools/packs/release-placeholders.test.ts
++++ b/tools/packs/release-placeholders.test.ts
+@@ -1,7 +1,7 @@
+ import assert from "node:assert/strict";
+ import { describe, it } from "node:test";
+ import { publishArgs, trustArgs } from "./pack-placeholders.ts";
+-import { cargoPublishArgs, implementationPlaceholder, isImplementationPackage, releasePlaceholders, type Steps } from "./release-placeholders.ts";
++import { cargoPublishArgs, releasePlaceholders, type Steps } from "./release-placeholders.ts";
+ 
+ /** Steps that record what they were asked, with the registries having `published`. */
+ function stubs(published: readonly string[]) {
+@@ -11,6 +11,7 @@ function stubs(published: readonly string[]) {
+   const steps: Steps = {
+     hasPackage: (name) => Promise.resolve(published.includes(name)),
+     hasCrate: (name) => Promise.resolve(published.includes(name)),
++    license: (path) => `the licence in ${path}\n`,
+     write(files) {
+       written.push(files);
+       return `/tmp/placeholder-${String(written.length)}`;
+@@ -36,7 +37,7 @@ describe("cargo make release-placeholders", () => {
+   it("publishes an npm package's placeholder and sets its publisher to release.yml, and a crate's with cargo", async () => {
+     const { steps, done, log, written } = stubs(["@compmd/lsp-linux-x64", "compmd-project"]);
+     const names = ["@compmd/lsp", "@compmd/lsp-linux-x64", "@compmd/lsp-darwin-arm64", "compmd-project", "compmd-lsp"];
+-    assert.equal(await releasePlaceholders(names, "MIT", { dryRun: false }, steps), 0);
++    assert.equal(await releasePlaceholders(names, { dryRun: false }, steps), 0);
+     assert.deepEqual(done, [
+       `npm ${publishArgs("/tmp/placeholder-1").join(" ")}`,
+       "pause",
+@@ -48,10 +49,11 @@ describe("cargo make release-placeholders", () => {
+       `cargo ${cargoPublishArgs.join(" ")} in /tmp/placeholder-3`,
+     ]);
+     assert.equal(written[2]?.["src/lib.rs"]?.startsWith("//!"), true, "the crate's files");
++    assert.equal(written[0]?.LICENSE, "the licence in LICENSE-CODE\n");
+     assert.deepEqual(
+       log.filter((line) => line.startsWith("compmd-lsp: ")),
+       [
+-        "compmd-lsp: 0.0.0 published",
++        "compmd-lsp: 0.0.0 published on crates.io",
+         "compmd-lsp: set its trusted publisher on https://crates.io/crates/compmd-lsp/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow release.yml, the environment crates-io",
+       ],
+     );
+@@ -60,30 +62,54 @@ describe("cargo make release-placeholders", () => {
+     assert.match(log.at(-1) ?? "", /within 2 days/);
+   });
+ 
++  it("publishes the grammars' placeholders, their publisher the grammars' repository's release.yml", async () => {
++    const { steps, done, log, written } = stubs([]);
++    assert.equal(await releasePlaceholders(["tree-sitter-compmd", "@compmd/lezer"], { dryRun: false }, steps), 0);
++    assert.deepEqual(done, [
++      `npm ${publishArgs("/tmp/placeholder-1").join(" ")}`,
++      "pause",
++      `npm ${trustArgs("tree-sitter-compmd", "release.yml", "comp-markdown/compmd-grammars").join(" ")}`,
++      `cargo ${cargoPublishArgs.join(" ")} in /tmp/placeholder-2`,
++      "pause",
++      `npm ${publishArgs("/tmp/placeholder-3").join(" ")}`,
++      "pause",
++      `npm ${trustArgs("@compmd/lezer", "release.yml", "comp-markdown/compmd-grammars").join(" ")}`,
++    ]);
++    const manifest = JSON.parse(written[0]?.["package.json"] ?? "") as Record<string, unknown>;
++    assert.deepEqual(manifest.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd-grammars.git", directory: "tree-sitter" });
++    assert.equal(written[0]?.LICENSE, "the licence in grammars/compmd-grammars/LICENSE\n");
++    assert.match(written[1]?.["Cargo.toml"] ?? "", /\nrepository = "https:\/\/github.com\/comp-markdown\/compmd-grammars"\n/);
++    assert.ok(
++      log.includes(
++        "tree-sitter-compmd: set its trusted publisher on https://crates.io/crates/tree-sitter-compmd/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd-grammars, the workflow release.yml, the environment crates-io",
++      ),
++    );
++  });
++
+   it("with --dry-run, says what it would run, and does nothing", async () => {
+     const { steps, done, log, written } = stubs([]);
+-    assert.equal(await releasePlaceholders(["@compmd/lsp", "compmd-lsp"], "MIT", { dryRun: true }, steps), 0);
++    assert.equal(await releasePlaceholders(["@compmd/lsp", "compmd-lsp"], { dryRun: true }, steps), 0);
+     assert.deepEqual(done, []);
+     assert.deepEqual(written, []);
+     assert.deepEqual(log, [
+-      "@compmd/lsp: would publish 0.0.0 (package.json, README.md, LICENSE), then set its trusted publisher:",
++      "@compmd/lsp: would publish 0.0.0 on npm (package.json, README.md, LICENSE), then set its trusted publisher:",
+       "  npx --yes npm@11.21.1 publish <a new folder> --access public",
+       "  npx --yes npm@11.21.1 trust github @compmd/lsp --file release.yml --repository comp-markdown/compmd --allow-stage-publish --yes",
+-      "compmd-lsp: would publish 0.0.0 (Cargo.toml, src/lib.rs, README.md, LICENSE) from a new folder: cargo publish --allow-dirty",
++      "compmd-lsp: would publish 0.0.0 on crates.io (Cargo.toml, src/lib.rs, README.md, LICENSE) from a new folder: cargo publish --allow-dirty",
+       "  then set its trusted publisher on https://crates.io/crates/compmd-lsp/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow release.yml, the environment crates-io",
+     ]);
+   });
+ 
+   it("says nothing of 2 days when the registries had them all", async () => {
+     const { steps, log } = stubs(["@compmd/lsp"]);
+-    assert.equal(await releasePlaceholders(["@compmd/lsp"], "MIT", { dryRun: false }, steps), 0);
++    assert.equal(await releasePlaceholders(["@compmd/lsp"], { dryRun: false }, steps), 0);
+     assert.doesNotMatch(log.join("\n"), /2 days/);
+   });
+ 
+-  it("does nothing for a name that is neither an @compmd/ package nor a compmd crate, or none", async () => {
+-    for (const names of [["@compmd/lsp", "@comp-markdown/card"], ["lsp"], []]) {
++  it("does nothing for a name that is no package of the implementation's or the grammars', or none", async () => {
++    for (const names of [["@compmd/lsp", "@comp-markdown/card"], ["lsp"], ["tree-sitter-cel"], []]) {
+       const { steps, done } = stubs([]);
+-      assert.equal(await releasePlaceholders(names, "MIT", { dryRun: false }, steps), 2);
++      assert.equal(await releasePlaceholders(names, { dryRun: false }, steps), 2);
+       assert.deepEqual(done, []);
+     }
+   });
+@@ -93,20 +119,7 @@ describe("cargo make release-placeholders", () => {
+     steps.cargo = () => {
+       throw new Error("cargo failed");
+     };
+-    await assert.rejects(releasePlaceholders(["@compmd/lsp", "compmd-lsp", "compmd-project"], "MIT", { dryRun: false }, steps), /cargo failed/);
++    await assert.rejects(releasePlaceholders(["@compmd/lsp", "compmd-lsp", "compmd-project"], { dryRun: false }, steps), /cargo failed/);
+     assert.equal(done.length, 3, "the npm package's publish, pause and trust");
+   });
+ });
+-
+-describe("an implementation package's placeholder", () => {
+-  it("is in the package's folder, the language server's platform packages in its", () => {
+-    assert.deepEqual(implementationPlaceholder("@compmd/lsp-win32-arm64"), { name: "@compmd/lsp-win32-arm64", directory: "npm-packages/lsp", keywords: ["compmd"] });
+-    assert.equal(implementationPlaceholder("@compmd/lsp").directory, "npm-packages/lsp");
+-    assert.equal(implementationPlaceholder("@compmd/blog").directory, "npm-packages/blog");
+-  });
+-
+-  it("is of an @compmd/ name only", () => {
+-    assert.equal(isImplementationPackage("@compmd/lsp-darwin-x64"), true);
+-    for (const name of ["@comp-markdown/card", "@compmd/", "@compmd/Lsp", "compmd-lsp"]) assert.equal(isImplementationPackage(name), false, name);
+-  });
+-});
+diff --git a/tools/packs/release-placeholders.ts b/tools/packs/release-placeholders.ts
+index 283a2ee0..41a71258 100644
+--- a/tools/packs/release-placeholders.ts
++++ b/tools/packs/release-placeholders.ts
+@@ -1,9 +1,9 @@
+-// `cargo make release-placeholders <name>...` (RELEASING.md, *A placeholder first*): creates the implementation's new
+-// packages before the first release that publishes them. For an `@compmd/` package npm doesn't have, it publishes the
+-// placeholder (`placeholder.ts`), then sets its trusted publisher, the repository and `release.yml`, staging only. For a
+-// crate crates.io doesn't have, it publishes the placeholder crate (`crate-placeholder.ts`) with the author's `cargo
+-// login`, and says how to set its trusted publisher on crates.io, which is the author's step on the website. With
+-// `--dry-run` it says what it would do, and does nothing.
++// `cargo make release-placeholders <name>...` (RELEASING.md, *A placeholder first*): creates new packages before the
++// first release that publishes them, the implementation's and the grammars' (`release-origin.ts` says where each is
++// released from). For an npm package npm doesn't have, it publishes the placeholder (`placeholder.ts`), then sets its
++// trusted publisher, its repository's `release.yml`, staging only. For a crate crates.io doesn't have, it publishes the
++// placeholder crate (`crate-placeholder.ts`) with the author's `cargo login`, and says how to set its trusted publisher
++// on crates.io, which is the author's step on the website. With `--dry-run` it says what it would do, and does nothing.
+ //
+ //   node tools/packs/release-placeholders.ts [--dry-run] <name>...
+ 
+@@ -12,16 +12,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { setTimeout as sleep } from "node:timers/promises";
+-import { crateFiles, hasCrate, isCrateName } from "./crate-placeholder.ts";
++import { crateFiles, hasCrate } from "./crate-placeholder.ts";
+ import { npmCommand, runNpm, type RunNpm } from "./npm.ts";
+ import { publishArgs, trustArgs } from "./pack-placeholders.ts";
+-import { placeholderFiles, type PlaceholderOf } from "./placeholder.ts";
++import { placeholderFiles } from "./placeholder.ts";
+ import { versionsOf } from "./registry.ts";
+-
+-/** The workflow that stages the implementation's releases and publishes its crates. */
+-export const RELEASE_WORKFLOW = "release.yml";
+-/** The GitHub environment the release workflow's `crates` job waits in. */
+-export const CRATES_ENVIRONMENT = "crates-io";
++import { CRATES_ENVIRONMENT, originsOf, type ReleaseOrigin } from "./release-origin.ts";
+ 
+ /** npm asks for a pause between packages set up one after the other. */
+ const PAUSE_MS = 2000;
+@@ -35,6 +31,8 @@ export interface Steps {
+   hasPackage(name: string): Promise<boolean>;
+   /** Whether crates.io has the crate. */
+   hasCrate(name: string): Promise<boolean>;
++  /** The text of a licence file of this checkout. */
++  license(path: string): string;
+   /** Writes `files` (by path) to a new folder outside the repository, and gives its path. */
+   write(files: Record<string, string>): string;
+   npm: RunNpm;
+@@ -43,94 +41,84 @@ export interface Steps {
+   log(line: string): void;
+ }
+ 
+-/** Whether `name` is one of the implementation's npm packages: `@compmd/` and lowercase words joined by `-`. */
+-export const isImplementationPackage = (name: string): boolean => /^@compmd\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
+-
+-/** What the placeholder of `name`, an `@compmd/` package, is of: the language server's platform packages are written from `npm-packages/lsp`. */
+-export function implementationPlaceholder(name: string): PlaceholderOf {
+-  const bare = name.replace(/^@compmd\//, "");
+-  return { name, directory: `npm-packages/${bare.startsWith("lsp-") ? "lsp" : bare}`, keywords: ["compmd"] };
+-}
+-
+ /** cargo's arguments that publish the placeholder crate in the folder it runs in. */
+ export const cargoPublishArgs: readonly string[] = ["publish", "--allow-dirty"];
+ 
+-/** What the author does on crates.io for the crate `name`'s trusted publisher, which no command sets. */
+-export const crateTrustStep = (name: string): string =>
+-  `set its trusted publisher on https://crates.io/crates/${name}/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow ${RELEASE_WORKFLOW}, the environment ${CRATES_ENVIRONMENT}`;
++/** What the author does on crates.io for a crate's trusted publisher, which no command sets. */
++export function crateTrustStep({ name, repository, workflow }: ReleaseOrigin): string {
++  const [owner, project] = repository.split("/");
++  return `set its trusted publisher on https://crates.io/crates/${name}/settings, Trusted Publishing, GitHub: the owner ${String(owner)}, the repository ${String(project)}, the workflow ${workflow}, the environment ${CRATES_ENVIRONMENT}`;
++}
+ 
+ /**
+- * Publishes a placeholder of each of `names` its registry doesn't have: an `@compmd/` package on npm, with its trusted
+- * publisher set; a crate on crates.io, its trusted publisher's steps said.
++ * Publishes a placeholder of each of `names` on each registry that should have it and doesn't: an npm package, with
++ * its trusted publisher set; a crate, its trusted publisher's steps said.
+  *
+- * @returns The exit code: 0, or 2 for a name that is neither (nothing done then).
++ * @returns The exit code: 0, or 2 for a name that is no package of the implementation's or the grammars' (nothing done then).
+  * @throws Error when npm, cargo or a registry fails, after the names before it are done.
+  */
+-export async function releasePlaceholders(names: readonly string[], license: string, options: { dryRun: boolean }, steps: Steps): Promise<number> {
+-  const wrong = names.filter((name) => !isImplementationPackage(name) && !isCrateName(name));
++export async function releasePlaceholders(names: readonly string[], options: { dryRun: boolean }, steps: Steps): Promise<number> {
++  const wrong = names.filter((name) => originsOf(name).length === 0);
+   if (names.length === 0 || wrong.length > 0) {
+     steps.log(
+       names.length === 0
+         ? "name the packages and crates: cargo make release-placeholders @compmd/lsp compmd-lsp"
+-        : `neither an @compmd/ package nor a compmd crate: ${wrong.join(", ")}`,
++        : `neither an @compmd/ package, a compmd crate nor a grammar's package: ${wrong.join(", ")}`,
+     );
+     return 2;
+   }
+-  const created: string[] = [];
+-  const crates: string[] = [];
+-  for (const name of names) {
+-    const npm = isImplementationPackage(name);
+-    if (npm ? await steps.hasPackage(name) : await steps.hasCrate(name)) {
+-      steps.log(`${name}: ${npm ? "npm" : "crates.io"} has it already, left as it is`);
++  const created: ReleaseOrigin[] = [];
++  for (const origin of names.flatMap(originsOf)) {
++    const npm = origin.registry === "npm";
++    if (npm ? await steps.hasPackage(origin.name) : await steps.hasCrate(origin.name)) {
++      steps.log(`${origin.name}: ${origin.registry} has it already, left as it is`);
+       continue;
+     }
+-    if (npm) {
+-      await placePackage(name, license, options, steps, created.length > 0);
+-    } else {
+-      placeCrate(name, license, options, steps);
+-      crates.push(name);
+-    }
+-    created.push(name);
++    if (npm) await placePackage(origin, options, steps, created.some((done) => done.registry === "npm"));
++    else placeCrate(origin, options, steps);
++    created.push(origin);
+   }
+   if (options.dryRun || created.length === 0) return 0;
+-  for (const name of crates) steps.log(`${name}: ${crateTrustStep(name)}`);
++  for (const origin of created) if (origin.registry === "crates.io") steps.log(`${origin.name}: ${crateTrustStep(origin)}`);
+   // A trusted publisher that hasn't published in 2 days expires (RELEASING.md).
+   steps.log(`Release within 2 days, or the trusted publishers expire: the tag v<version> (RELEASING.md). Deprecate the npm placeholders and yank the crates' once the first versions are out.`);
+   return 0;
+ }
+ 
+-/** The placeholder of `name` on npm, then its trusted publisher; after a pause when one came before it. */
+-async function placePackage(name: string, license: string, options: { dryRun: boolean }, steps: Steps, after: boolean): Promise<void> {
+-  const files = placeholderFiles(implementationPlaceholder(name), license);
++/** The placeholder of an npm package, then its trusted publisher; after a pause when one came before it. */
++async function placePackage(origin: ReleaseOrigin, options: { dryRun: boolean }, steps: Steps, after: boolean): Promise<void> {
++  const files = placeholderFiles(origin, steps.license(origin.license));
++  const trust = trustArgs(origin.name, origin.workflow, origin.repository);
+   if (options.dryRun) {
+-    steps.log(`${name}: would publish 0.0.0 (${Object.keys(files).join(", ")}), then set its trusted publisher:`);
++    steps.log(`${origin.name}: would publish 0.0.0 on npm (${Object.keys(files).join(", ")}), then set its trusted publisher:`);
+     steps.log(`  ${npmCommand(publishArgs("<a new folder>")).join(" ")}`);
+-    steps.log(`  ${npmCommand(trustArgs(name, RELEASE_WORKFLOW)).join(" ")}`);
++    steps.log(`  ${npmCommand(trust).join(" ")}`);
+     return;
+   }
+   if (after) await steps.pause();
+   steps.npm(publishArgs(steps.write(files)));
+   await steps.pause();
+-  steps.npm(trustArgs(name, RELEASE_WORKFLOW));
+-  steps.log(`${name}: 0.0.0 published, its trusted publisher set (${RELEASE_WORKFLOW}, staging only)`);
++  steps.npm(trust);
++  steps.log(`${origin.name}: 0.0.0 published on npm, its trusted publisher set (${origin.repository}, ${origin.workflow}, staging only)`);
+ }
+ 
+-/** The placeholder crate `name` on crates.io. */
+-function placeCrate(name: string, license: string, options: { dryRun: boolean }, steps: Steps): void {
+-  const files = crateFiles(name, license);
++/** The placeholder of a crate on crates.io. */
++function placeCrate(origin: ReleaseOrigin, options: { dryRun: boolean }, steps: Steps): void {
++  const files = crateFiles(origin, steps.license(origin.license));
+   if (options.dryRun) {
+-    steps.log(`${name}: would publish 0.0.0 (${Object.keys(files).join(", ")}) from a new folder: cargo ${cargoPublishArgs.join(" ")}`);
+-    steps.log(`  then ${crateTrustStep(name)}`);
++    steps.log(`${origin.name}: would publish 0.0.0 on crates.io (${Object.keys(files).join(", ")}) from a new folder: cargo ${cargoPublishArgs.join(" ")}`);
++    steps.log(`  then ${crateTrustStep(origin)}`);
+     return;
+   }
+   steps.cargo(cargoPublishArgs, steps.write(files));
+-  steps.log(`${name}: 0.0.0 published`);
++  steps.log(`${origin.name}: 0.0.0 published on crates.io`);
+ }
+ 
+ /** The steps as they run: the registries over HTTP, npm and cargo in the terminal, folders in the system's temporary one. */
+ const realSteps: Steps = {
+   hasPackage: async (name) => (await versionsOf(name)).length > 0,
+   hasCrate: (name) => hasCrate(name),
++  license: (path) => readFileSync(join(import.meta.dirname, "../..", path), "utf8"),
+   write(files) {
+     const folder = mkdtempSync(join(tmpdir(), "compmd-placeholder-"));
+     for (const [file, text] of Object.entries(files)) {
+@@ -152,11 +140,9 @@ const realSteps: Steps = {
+ 
+ if (import.meta.main) {
+   const args = process.argv.slice(2);
+-  const license = readFileSync(join(import.meta.dirname, "../../LICENSE-CODE"), "utf8");
+   try {
+     process.exitCode = await releasePlaceholders(
+       args.filter((arg) => arg !== "--dry-run"),
+-      license,
+       { dryRun: args.includes("--dry-run") },
+       realSteps,
+     );

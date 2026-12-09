@@ -1,0 +1,542 @@
+diff --git a/spikes/highlight-perf/README.md b/spikes/highlight-perf/README.md
+index 66cf0487..3ce18a75 100644
+--- a/spikes/highlight-perf/README.md
++++ b/spikes/highlight-perf/README.md
+@@ -121,6 +121,25 @@ The same two variants, with the renderer asking for one block's tokens at a time
+ 
+ `?frames=12` (`frames-js`, `frames-wasm`): twelve frames, one after the other, each a `srcdoc` document that imports `frame.js` (`src/frame.ts`), makes the sandbox's highlighter, and highlights one TypeScript run, with the JavaScript engine or with Oniguruma (`&wasm=1`); the time is from importing to the first tokens. Three runs each, medians; `results-frames.json` has every run. The numbers and what they mean are in [WebAssembly in the frames](../../docs/webassembly-in-the-frames.md#open-points): Oniguruma costs about 85 ms a frame, compiled again in each, where the JavaScript engine's frames after the first take about 30 ms. The first frame is what frame mode's page frame pays for its first block, before CMD-260 and after: 660 ms with the JavaScript engine in WebKit, 56 ms with Oniguruma. These frames have no policy of their own, as `strict.html` has; the work is the same. Since CMD-260 the sandbox's highlighter runs the JavaScript engine in Chromium, so `frames-wasm` there measures it too.
+ 
++### The first block, measured again (CMD-249)
++
++CMD-249 asked for the first TypeScript block in WebKit to block the page for under 100 ms (it was 1.3 to 1.5 s). The
++same variants, measured again on 2026-12-03 with the sandbox as it is now: three runs each, `results-cmd-249.json` has
++every run.
++
++| | WebKit | Chromium |
++|---|---|---|
++| The host's page, Oniguruma (`sandbox-shared-wasm`): opening blocked / longest frame | 3–5 ms / 53–55 ms | 0 / 33–50 ms |
++| A frame with a Shiki of its own, its first block (`frames-wasm`) | 50–55 ms | 42–44 ms |
++
++- **It is met wherever the host's page compiles WebAssembly,** which it does when its policy has `'wasm-unsafe-eval'`
++  (`cspFor` adds it, CMD-257). Since `@compmd/sandbox` 0.9.0 the host's page tokenizes for its frames too
++  ([the host's code highlighter](../../docs/host-highlighter.md)), so its row is what both page modes pay; the
++  frame row is kept for comparison with CMD-260's. The opening is lower than CMD-259's 84 ms, which was before the
++  later changes to the renderer.
++- **A host page that refuses WebAssembly** keeps the JavaScript engine and its second-long first block in WebKit
++  (above): that is the host's choice, which the sandbox's README states.
++
+ ### A page of frames: each frame's Shiki, or the page's for all (CMD-267)
+ 
+ `?framepage=N` (`framepage-frame-1`, `-10`, `-40`; `framepage-host-1`, `-10`, `-40`): `N` frames live at once, each a
+diff --git a/spikes/highlight-perf/results-cmd-249.json b/spikes/highlight-perf/results-cmd-249.json
+new file mode 100644
+index 00000000..ec5d9ae4
+--- /dev/null
++++ b/spikes/highlight-perf/results-cmd-249.json
+@@ -0,0 +1,506 @@
++[
++  {
++    "browser": "webkit",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 0,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 85,
++    "open": {
++      "blockedMs": 5,
++      "longestMs": 55,
++      "longFrames": 1,
++      "runs": 6,
++      "medianWaitMs": 166,
++      "p95WaitMs": 189,
++      "loadToHighlightedMs": 333
++    },
++    "skim": {
++      "blockedMs": 16,
++      "longestMs": 66,
++      "longFrames": 1,
++      "runs": 435,
++      "medianWaitMs": 15,
++      "p95WaitMs": 32,
++      "toAllHighlightedMs": 11022
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 38,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 17,
++      "p95WaitMs": 32
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "webkit",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 1,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 31,
++    "open": {
++      "blockedMs": 4,
++      "longestMs": 54,
++      "longFrames": 1,
++      "runs": 6,
++      "medianWaitMs": 132,
++      "p95WaitMs": 154,
++      "loadToHighlightedMs": 200
++    },
++    "skim": {
++      "blockedMs": 0,
++      "longestMs": 38,
++      "longFrames": 0,
++      "runs": 435,
++      "medianWaitMs": 16,
++      "p95WaitMs": 35,
++      "toAllHighlightedMs": 11019
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 34,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 16,
++      "p95WaitMs": 32
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "webkit",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 2,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 31,
++    "open": {
++      "blockedMs": 3,
++      "longestMs": 53,
++      "longFrames": 1,
++      "runs": 6,
++      "medianWaitMs": 128,
++      "p95WaitMs": 150,
++      "loadToHighlightedMs": 196
++    },
++    "skim": {
++      "blockedMs": 17,
++      "longestMs": 67,
++      "longFrames": 1,
++      "runs": 435,
++      "medianWaitMs": 16,
++      "p95WaitMs": 32,
++      "toAllHighlightedMs": 11021
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 39,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 16,
++      "p95WaitMs": 33
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "webkit",
++    "variant": "frames-wasm",
++    "repeat": 0,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 50,
++    "medianFrameMs": 87,
++    "longestFrameMs": 100,
++    "blockedMs": 216,
++    "longestMs": 91,
++    "longFrames": 9
++  },
++  {
++    "browser": "webkit",
++    "variant": "frames-wasm",
++    "repeat": 1,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 55,
++    "medianFrameMs": 86,
++    "longestFrameMs": 99,
++    "blockedMs": 269,
++    "longestMs": 97,
++    "longFrames": 8
++  },
++  {
++    "browser": "webkit",
++    "variant": "frames-wasm",
++    "repeat": 2,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 52,
++    "medianFrameMs": 87,
++    "longestFrameMs": 104,
++    "blockedMs": 282,
++    "longestMs": 105,
++    "longFrames": 8
++  },
++  {
++    "browser": "chromium",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 0,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 45,
++    "open": {
++      "blockedMs": 0,
++      "longestMs": 50,
++      "longFrames": 0,
++      "runs": 6,
++      "medianWaitMs": 119,
++      "p95WaitMs": 139,
++      "loadToHighlightedMs": 209
++    },
++    "skim": {
++      "blockedMs": 50,
++      "longestMs": 100,
++      "longFrames": 1,
++      "runs": 434,
++      "medianWaitMs": 8,
++      "p95WaitMs": 29,
++      "toAllHighlightedMs": 10472
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 17,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 8,
++      "p95WaitMs": 29
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "chromium",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 1,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 26,
++    "open": {
++      "blockedMs": 0,
++      "longestMs": 33,
++      "longFrames": 0,
++      "runs": 6,
++      "medianWaitMs": 101,
++      "p95WaitMs": 120,
++      "loadToHighlightedMs": 171
++    },
++    "skim": {
++      "blockedMs": 67,
++      "longestMs": 117,
++      "longFrames": 1,
++      "runs": 434,
++      "medianWaitMs": 8,
++      "p95WaitMs": 27,
++      "toAllHighlightedMs": 10468
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 17,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 8,
++      "p95WaitMs": 28
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "chromium",
++    "variant": "sandbox-shared-wasm",
++    "repeat": 2,
++    "config": {
++      "shiki": "per-view",
++      "engine": "js",
++      "where": "main",
++      "schedule": "eager",
++      "cache": false
++    },
++    "runs": 440,
++    "openedAtMs": 22,
++    "open": {
++      "blockedMs": 0,
++      "longestMs": 33,
++      "longFrames": 0,
++      "runs": 6,
++      "medianWaitMs": 102,
++      "p95WaitMs": 121,
++      "loadToHighlightedMs": 174
++    },
++    "skim": {
++      "blockedMs": 67,
++      "longestMs": 117,
++      "longFrames": 1,
++      "runs": 434,
++      "medianWaitMs": 8,
++      "p95WaitMs": 29,
++      "toAllHighlightedMs": 10474
++    },
++    "revisit": {
++      "blockedMs": 0,
++      "longestMs": 17,
++      "longFrames": 0,
++      "runs": 434,
++      "medianWaitMs": 7,
++      "p95WaitMs": 27
++    },
++    "costs": {
++      "afterOpen": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "afterSkim": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      },
++      "total": {
++        "setups": [],
++        "firstTokenizeMs": 0,
++        "tokenizeMs": 0,
++        "tokenized": 0,
++        "medianTokenizeMs": 0,
++        "drawMs": 0,
++        "cacheHits": 0
++      }
++    }
++  },
++  {
++    "browser": "chromium",
++    "variant": "frames-wasm",
++    "repeat": 0,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 42,
++    "medianFrameMs": 28,
++    "longestFrameMs": 54,
++    "blockedMs": 0,
++    "longestMs": 33,
++    "longFrames": 0
++  },
++  {
++    "browser": "chromium",
++    "variant": "frames-wasm",
++    "repeat": 1,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 44,
++    "medianFrameMs": 28,
++    "longestFrameMs": 55,
++    "blockedMs": 0,
++    "longestMs": 33,
++    "longFrames": 0
++  },
++  {
++    "browser": "chromium",
++    "variant": "frames-wasm",
++    "repeat": 2,
++    "config": {
++      "frames": 12,
++      "wasm": true
++    },
++    "firstFrameMs": 43,
++    "medianFrameMs": 27,
++    "longestFrameMs": 55,
++    "blockedMs": 0,
++    "longestMs": 33,
++    "longFrames": 0
++  }
++]

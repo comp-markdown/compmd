@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "79a99421e9e5f4cb413b0ae1040a1af71e5ca42b",
+    "head": "4e6816ba17cc6a91034539f62c684d2871766e0e"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T05:19:42Z"
+}

@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "3c64319fe8e513d4902267ebde6504863b670058",
+    "head": "38000d885b8c87ccfc2c3a8b51712de5c6c99c46"
+  },
+  "files": [
+    {
+      "path": "website/playground/test/search-key.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/src/search.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/src/search.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T05:38:33Z"
+}

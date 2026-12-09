@@ -1,0 +1,156 @@
+diff --git a/.github/actions/setup/action.yml b/.github/actions/setup/action.yml
+index 7f59fd7..b376495 100644
+--- a/.github/actions/setup/action.yml
++++ b/.github/actions/setup/action.yml
+@@ -1,11 +1,20 @@
+-# The tools this repository's checks need, at the versions a contributor's machine has (the README's commands
+-# section names them): the Rust toolchain of rust-toolchain.toml with coverage's LLVM tools, the cargo tools and the
+-# wasm-bindgen CLI, Node and pnpm; with the Rust build and pnpm's store cached. Shared by the CI and site workflows.
++# The tools this repository's checks need, at the versions a contributor's machine has: the Rust toolchain of
++# rust-toolchain.toml with coverage's LLVM tools, the cargo tools and the wasm-bindgen CLI at tools/versions.yml's
++# versions, Node and pnpm at package.json's devEngines'; with the Rust build and pnpm's store cached. Shared by the CI
++# and site workflows.
+ name: Set up
+ description: The Rust toolchain, the cargo tools, Node and pnpm, with caches.
+ runs:
+   using: composite
+   steps:
++    - name: Tool versions (tools/versions.yml, package.json's devEngines)
++      id: versions
++      shell: bash
++      run: |
++        # `name: "version"` lines, as install-action takes them: `name@version`, comma-separated.
++        echo "tools=$(sed -nE 's/^([a-z0-9-]+): "([^"]+)"$/\1@\2/p' tools/versions.yml | paste -sd, -)" >> "$GITHUB_OUTPUT"
++        echo "pnpm=$(jq -r .devEngines.packageManager.version package.json)" >> "$GITHUB_OUTPUT"
++        echo "node=$(jq -r .devEngines.runtime.version package.json)" >> "$GITHUB_OUTPUT"
+     - name: Rust toolchain (rust-toolchain.toml)
+       shell: bash
+       run: |
+@@ -14,15 +23,15 @@ runs:
+     - name: cargo-make, cargo-deny, cargo-llvm-cov, wasm-bindgen
+       uses: taiki-e/install-action@b80e2bb2635f28eb98b9fce1e2f0887e1535c6b2 # v2.90.0
+       with:
+-        tool: cargo-make@0.37.24,cargo-deny@0.20.2,cargo-llvm-cov@0.8.4,wasm-bindgen@0.2.129
++        tool: ${{ steps.versions.outputs.tools }}
+     - name: Rust build cache
+       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+     - name: pnpm (package.json's devEngines)
+       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+       with:
+-        version: 12.14.0
++        version: ${{ steps.versions.outputs.pnpm }}
+     - name: Node (package.json's devEngines), with pnpm's store cached
+       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+       with:
+-        node-version: 24
++        node-version: ${{ steps.versions.outputs.node }}
+         cache: pnpm
+diff --git a/Makefile.toml b/Makefile.toml
+index 0f684a1..318a7dc 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -84,7 +84,7 @@ clear = true
+ # The repository's git folder, also when the checkout is a submodule or a worktree, so the container checks out its
+ # commits and tags; the caches in named volumes, so a later run reuses the build.
+ script = '''
+-docker build --platform linux/amd64 --tag compmd-linux tools/linux-ci
++docker build --platform linux/amd64 --tag compmd-linux --file tools/linux-ci/Dockerfile .
+ docker run --rm --platform linux/amd64 \
+   --volume "$(git rev-parse --path-format=absolute --git-common-dir):/git:ro" \
+   --volume compmd-linux-target:/work/target \
+diff --git a/README.md b/README.md
+index 3498ef3..69dde52 100644
+--- a/README.md
++++ b/README.md
+@@ -130,7 +130,7 @@ AI models know MDX, Markdoc and MDC far better than CompMD, so [llms.txt](spec/l
+ 
+ `cargo make ci` runs every check of the repository: formatting, clippy with warnings as errors, the tests with the conformance set, the crates' API docs with no broken intra-doc link, the WebAssembly build, cargo-deny, line coverage of at least 99%, and every TypeScript package built, linted and tested. CI on GitHub runs the same command on every push to `main` and every pull request ([how](docs/ci.md)); the browser benches stay local.
+ 
+-It needs the tools at the versions CI uses: the Rust toolchain `rust-toolchain.toml` names, with `llvm-tools-preview`; [cargo-make](https://github.com/sagiegurari/cargo-make) 0.37.24, [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) 0.20.2, [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) 0.8.4 and `wasm-bindgen-cli` 0.2.129; Node 24 and pnpm 12.14.0.
++It needs the tools at the versions CI uses: the Rust toolchain `rust-toolchain.toml` names, with `llvm-tools-preview`; [cargo-make](https://github.com/sagiegurari/cargo-make), [cargo-deny](https://github.com/EmbarkStudios/cargo-deny), [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and `wasm-bindgen-cli` at the versions [`tools/versions.yml`](tools/versions.yml) names; Node and pnpm at those `package.json`'s `devEngines` names.
+ 
+ ```sh
+ git submodule update --init
+diff --git a/docs/ci.md b/docs/ci.md
+index 928140e..a810389 100644
+--- a/docs/ci.md
++++ b/docs/ci.md
+@@ -9,7 +9,7 @@ Every check of this repository runs only on a contributor's machine: `cargo make
+ 1. **CI runs `cargo make ci`, the command a contributor runs.** One local command checks what CI checks: formatting, clippy with warnings as errors, the tests with the conformance set, the crates' API docs with no broken intra-doc link (`docs`), the WebAssembly build, cargo-deny, line coverage of at least 99%, and every TypeScript package built, linted and tested. Clippy, coverage, the docs and the WebAssembly builds run `--locked`, so a `Cargo.lock` that doesn't match the manifests fails them instead of being rewritten (added 2026-11-24, audit S30). The workflow sets up the tools and calls it; it holds no check of its own, so the two can't drift. Coverage runs the tests, the conformance set's among them, so `ci` doesn't run them a second time; the documentation examples, which coverage leaves out, run on their own (`doctest`). The packages' lint and tests keep their dependency order too: in any order (`--no-sort`) they gained 6 s on the runner's four cores, and tests sensitive to timing failed under the extra load.
+ 2. **One job, on one runner.** `ubuntu-24.04`, named rather than `ubuntu-latest`, so a new image doesn't change the run unannounced. The checks run one after another, as they do locally; splitting them over parallel jobs would give an answer sooner, but each job would build the workspace again, and the workflow would have to repeat `Makefile.toml`'s list. Measured again (2026-11-06, *Speed* below): with the checks themselves faster, a second job would save less than its own setup costs.
+ 3. **When it runs:** on every push to `main`, on every pull request to `main`, and by hand (`workflow_dispatch`). A newer push to the same branch or pull request cancels the run still going for it (`concurrency`), since only the latest commit's answer matters.
+-4. **The tools are pinned, as locally.** The Rust toolchain from `rust-toolchain.toml`, with `llvm-tools-preview` for coverage; `wasm-bindgen-cli` at the version the workspace's `Cargo.toml` pins in `[workspace.dependencies]` (`0.2.129`); cargo-make, cargo-deny and cargo-llvm-cov at named versions, installed as prebuilt binaries (`taiki-e/install-action`); Node 24 and pnpm 12.14.0, as `package.json`'s `devEngines` names them. The README's commands section names the same versions, so a contributor's machine matches CI.
++4. **The tools are pinned, as locally.** The Rust toolchain from `rust-toolchain.toml`, with `llvm-tools-preview` for coverage; `wasm-bindgen-cli` at the version the workspace's `Cargo.toml` pins in `[workspace.dependencies]` (`0.2.129`); cargo-make, cargo-deny and cargo-llvm-cov at named versions, installed as prebuilt binaries (`taiki-e/install-action`); Node and pnpm as `package.json`'s `devEngines` names them. The cargo tools' and the wasm-bindgen CLI's versions are written once, in `tools/versions.yml` (added 2026-11-24, audit I8): the setup action's first step reads it and `devEngines`, the Linux container (decision 12) copies and reads both, and the README points to them, so a contributor's machine matches CI.
+ 5. **Every action is pinned by its commit**, not a tag, with the tag in a comment, so an action's later release can't change what runs here; the workflow's token can only read the repository (`permissions: contents: read`), and the workflow uses no secrets. Pull requests from forks run with the same read-only token.
+ 6. **Caches:** the Rust build (`target/`, the registry and git checkouts) by the `Cargo.lock` and the toolchain (`Swatinem/rust-cache`), and pnpm's store by `pnpm-lock.yaml` (`actions/setup-node`). A cold run builds everything; a warm one rebuilds only what changed. Playwright's WebKit and the system libraries it needs are cached too (`.github/actions/webkit`), by Playwright's version and the runner image's: their download from apt's mirrors took 11 to 41 s, and once hung for over 15 minutes. While GitHub rolls out an image, runners have either version, so a runner without its own image's cache restores one another image saved with the same Playwright (added 2026-11-18, after a runner on the other version missed the cache and the mirror timed out twice). A download comes from Ubuntu's own archive, not the runner's regional mirror, which the image lists first: on 2026-11-18 the regional one served packages at under 100 KB/s, so 125 MB couldn't come in 10 minutes and no cache was ever saved. On a hit, the libraries are installed from their saved packages with nothing downloaded; on a miss, Playwright installs them with apt, whose downloads are saved, and apt retries a mirror that doesn't answer within 30 s. The step stops after 10 minutes, so a download that still hangs fails the run instead of holding it.
+ 7. **The submodule:** the checkout fetches submodules recursively, so the fork of markdown-rs is at the commit this repository points to. It is public, so no token is needed.
+diff --git a/tools/linux-ci/Dockerfile b/tools/linux-ci/Dockerfile
+index 60fc1c1..85b6587 100644
+--- a/tools/linux-ci/Dockerfile
++++ b/tools/linux-ci/Dockerfile
+@@ -1,16 +1,12 @@
+ # A machine like CI's runner (docs/ci.md, decision 12): Ubuntu 24.04 on x86-64, with the runner image's Chrome and
+-# fonts, and the repository's tools at the versions CI sets up (README, commands). `cargo make linux` builds and runs it,
+-# for linux/amd64.
++# fonts, and the repository's tools at the versions CI sets up. `cargo make linux` builds it from the repository's root,
++# of which it copies only `tools/versions.yml` and `package.json`, and runs it, for linux/amd64.
+ FROM ubuntu:24.04
+ 
+-# The versions CI's setup names (.github/actions/setup), and the Node release the runner had.
++# The Rust of rust-toolchain.toml, and the release of `package.json`'s Node 24 the runner had. The cargo tools are
++# tools/versions.yml's, and pnpm is `package.json`'s `devEngines`', as CI's setup reads them.
+ ARG RUST=1.99.0
+ ARG NODE=24.22.1
+-ARG PNPM=12.14.0
+-ARG CARGO_MAKE=0.37.24
+-ARG CARGO_DENY=0.20.2
+-ARG CARGO_LLVM_COV=0.8.4
+-ARG WASM_BINDGEN=0.2.129
+ 
+ ENV DEBIAN_FRONTEND=noninteractive
+ 
+@@ -25,15 +21,20 @@ RUN apt-get update \
+  && apt-get install -y --no-install-recommends google-chrome-stable \
+  && rm -rf /var/lib/apt/lists/*
+ 
++# After the system's packages, so a version change doesn't install them again.
++COPY tools/versions.yml package.json /versions/
+ RUN curl -fsSL "https://nodejs.org/dist/v${NODE}/node-v${NODE}-linux-x64.tar.xz" | tar -xJ -C /usr/local --strip-components=1 \
+- && npm install --global "pnpm@${PNPM}"
++ && npm install --global "pnpm@$(node -p 'require("/versions/package.json").devEngines.packageManager.version')"
+ 
+ ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo PATH=/usr/local/cargo/bin:$PATH
+ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain "${RUST}" \
+       --component rustfmt,clippy,llvm-tools-preview --target wasm32-unknown-unknown
+ 
+-# The cargo tools as their releases' prebuilt binaries, as CI installs them.
+-RUN cd /usr/local/cargo/bin \
++# The cargo tools as their releases' prebuilt binaries, as CI installs them, at tools/versions.yml's versions.
++RUN version() { sed -nE "s/^$1: \"([^\"]+)\"$/\1/p" /versions/versions.yml; } \
++ && CARGO_MAKE="$(version cargo-make)" CARGO_DENY="$(version cargo-deny)" \
++ && CARGO_LLVM_COV="$(version cargo-llvm-cov)" WASM_BINDGEN="$(version wasm-bindgen)" \
++ && cd /usr/local/cargo/bin \
+  && curl -fsSL -o cargo-make.zip "https://github.com/sagiegurari/cargo-make/releases/download/${CARGO_MAKE}/cargo-make-v${CARGO_MAKE}-x86_64-unknown-linux-musl.zip" \
+  && unzip -jq cargo-make.zip '*/cargo-make' && rm cargo-make.zip \
+  && curl -fsSL "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY}/cargo-deny-${CARGO_DENY}-x86_64-unknown-linux-musl.tar.gz" | tar -xz --strip-components=1 --wildcards '*/cargo-deny' \
+@@ -44,5 +45,5 @@ RUN cd /usr/local/cargo/bin \
+ # one at /work/target, so a later run reuses them.
+ ENV PLAYWRIGHT_BROWSERS_PATH=/cache/playwright
+ 
+-COPY --chmod=755 run.sh /usr/local/bin/compmd-linux
++COPY --chmod=755 tools/linux-ci/run.sh /usr/local/bin/compmd-linux
+ ENTRYPOINT ["compmd-linux"]
+diff --git a/tools/versions.yml b/tools/versions.yml
+new file mode 100644
+index 0000000..f26d085
+--- /dev/null
++++ b/tools/versions.yml
+@@ -0,0 +1,8 @@
++# The cargo tools' versions, the one place they are written, by the names they are installed by: CI's setup action
++# (.github/actions/setup) and the Linux container (tools/linux-ci/Dockerfile) read them, and the README points here.
++# pnpm and Node are `package.json`'s `devEngines`, which both read too. One `name: "version"` a line.
++cargo-make: "0.37.24"
++cargo-deny: "0.20.2"
++cargo-llvm-cov: "0.8.4"
++# The CLI must match the `wasm-bindgen` crate, which the workspace's `Cargo.toml` pins at this version.
++wasm-bindgen: "0.2.129"

@@ -1,0 +1,1685 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index e12e069..565bd57 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -6,6 +6,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser` and `trace`.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
++- Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ 
+ ## Status
+@@ -13,4 +14,4 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
+-- **0.11.0:** the first version: documents, their diagnostics, settings and watched files.
++- **0.11.0:** the first version: documents, their diagnostics, settings, watched files and semantic tokens.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+new file mode 100644
+index 0000000..dfc8a78
+--- /dev/null
++++ b/crates/lsp/src/features.rs
+@@ -0,0 +1,37 @@
++//! What a client asks about a document ([the language server], *The features*): each a lookup in the document's
++//! processor, answered by the document's worker, never another run.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-features
++
++pub(crate) mod semantic_tokens;
++
++use compmd::Processor;
++use compmd::processor::Expanded;
++use lsp_types::Range;
++use serde_json::Value;
++
++use crate::encoding::Encoding;
++
++/// A request about one document.
++#[derive(Debug, PartialEq)]
++pub(crate) enum DocumentRequest {
++    /// Its semantic tokens: all of them, or those in a range.
++    SemanticTokens(Option<Range>),
++}
++
++/// The answer to `request` about the document whose text is `text`, from its `processor`; `None` when the document
++/// couldn't be processed (its project can't be read), which answers as nothing.
++pub(crate) fn answer(
++    request: &DocumentRequest,
++    processor: Option<&Processor<Expanded>>,
++    text: &str,
++    encoding: Encoding,
++) -> Value {
++    match request {
++        DocumentRequest::SemanticTokens(range) => {
++            let tokens = processor.map(Processor::tokens).unwrap_or_default();
++            serde_json::to_value(semantic_tokens::encode(&tokens, text, encoding, *range))
++                .unwrap_or(Value::Null)
++        }
++    }
++}
+diff --git a/crates/lsp/src/features/semantic_tokens.rs b/crates/lsp/src/features/semantic_tokens.rs
+new file mode 100644
+index 0000000..13ec9ea
+--- /dev/null
++++ b/crates/lsp/src/features/semantic_tokens.rs
+@@ -0,0 +1,109 @@
++//! Semantic tokens ([the language server], *Semantic tokens*): the processor's syntax tokens by the shared token names'
++//! LSP types (`compmd-grammars`' `syntax/tokens.json`), a name that stands for no component with the modifier
++//! `unknown` (Q6).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#semantic-tokens
++
++use compmd::tokens::{SyntaxToken, TokenKind};
++use lsp_types::{
++    Position, Range, SemanticToken, SemanticTokenModifier, SemanticTokenType, SemanticTokens,
++    SemanticTokensLegend,
++};
++
++use crate::encoding::Encoding;
++
++/// The types the tokens are given, in the legend's order.
++const TYPES: [SemanticTokenType; 8] = [
++    SemanticTokenType::OPERATOR,
++    SemanticTokenType::TYPE,
++    SemanticTokenType::PARAMETER,
++    SemanticTokenType::PROPERTY,
++    SemanticTokenType::MODIFIER,
++    SemanticTokenType::STRING,
++    SemanticTokenType::VARIABLE,
++    SemanticTokenType::NAMESPACE,
++];
++
++/// A name that stands for no component (F002), which themes can dim or underline.
++const UNKNOWN: &str = "unknown";
++
++/// The legend the server's capabilities give.
++pub(crate) fn legend() -> SemanticTokensLegend {
++    SemanticTokensLegend {
++        token_types: TYPES.to_vec(),
++        token_modifiers: vec![SemanticTokenModifier::new(UNKNOWN)],
++    }
++}
++
++/// The LSP type of `kind`, as `syntax/tokens.json`'s `semantic` names it.
++pub(crate) fn type_of(kind: TokenKind) -> SemanticTokenType {
++    match kind {
++        TokenKind::ComponentMarker | TokenKind::ExpressionParen | TokenKind::InterpolationBrace => {
++            SemanticTokenType::OPERATOR
++        }
++        TokenKind::ComponentName => SemanticTokenType::TYPE,
++        TokenKind::SlotName => SemanticTokenType::PARAMETER,
++        TokenKind::ParamKey | TokenKind::ParamClass | TokenKind::ParamId => {
++            SemanticTokenType::PROPERTY
++        }
++        TokenKind::Breakpoint => SemanticTokenType::MODIFIER,
++        TokenKind::ParamString | TokenKind::ParamBare => SemanticTokenType::STRING,
++        TokenKind::InterpolationPath => SemanticTokenType::VARIABLE,
++        TokenKind::FrontmatterKey => SemanticTokenType::NAMESPACE,
++    }
++}
++
++/// The index of `kind`'s type in the legend.
++fn index_of(kind: TokenKind) -> u32 {
++    let token_type = type_of(kind);
++    TYPES
++        .iter()
++        .position(|known| *known == token_type)
++        .and_then(|index| u32::try_from(index).ok())
++        .unwrap_or(0)
++}
++
++/// `tokens` of the document whose text is `text`, those starting in `range` when one is given, as LSP encodes them:
++/// each relative to the one before, in `encoding`'s units.
++pub(crate) fn encode(
++    tokens: &[SyntaxToken],
++    text: &str,
++    encoding: Encoding,
++    range: Option<Range>,
++) -> SemanticTokens {
++    let mut data = Vec::new();
++    let mut previous = Position {
++        line: 0,
++        character: 0,
++    };
++    for token in tokens {
++        let start = encoding.position(text, token.range.start.line, token.range.start.column);
++        let end = token
++            .range
++            .end
++            .map_or(start, |end| encoding.position(text, end.line, end.column));
++        if range.is_some_and(|range| start < range.start || start >= range.end) {
++            continue;
++        }
++        let delta_line = start.line - previous.line;
++        data.push(SemanticToken {
++            delta_line,
++            delta_start: if delta_line == 0 {
++                start.character - previous.character
++            } else {
++                start.character
++            },
++            length: end.character - start.character,
++            token_type: index_of(token.kind),
++            token_modifiers_bitset: u32::from(token.unknown),
++        });
++        previous = start;
++    }
++    SemanticTokens {
++        result_id: None,
++        data,
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/semantic_tokens/tests.rs b/crates/lsp/src/features/semantic_tokens/tests.rs
+new file mode 100644
+index 0000000..cbc95e8
+--- /dev/null
++++ b/crates/lsp/src/features/semantic_tokens/tests.rs
+@@ -0,0 +1,205 @@
++use std::fs;
++use std::path::{Path, PathBuf};
++use std::rc::Rc;
++
++use compmd::context::RenderContext;
++use compmd::{Ambient, ParseOptions, Processor};
++use serde_json::Value;
++
++use super::*;
++
++/// `compmd-grammars`, the submodule with the shared token names and test set.
++fn grammars() -> PathBuf {
++    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../grammars/compmd-grammars")
++}
++
++fn json(path: &Path) -> Value {
++    serde_json::from_str(&fs::read_to_string(path).expect("the file")).expect("JSON")
++}
++
++/// The tokens of `text`, processed as the server processes a document without a project.
++fn tokens_of(text: &str) -> Vec<SyntaxToken> {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&compmd::expand::Options::default())
++        .tokens()
++}
++
++/// Each encoded token with where it is: its line, its first character, its length, its type and its modifiers.
++fn decoded(tokens: &SemanticTokens) -> Vec<(u32, u32, u32, SemanticTokenType, u32)> {
++    let (mut line, mut character) = (0, 0);
++    tokens
++        .data
++        .iter()
++        .map(|token| {
++            if token.delta_line > 0 {
++                character = 0;
++            }
++            line += token.delta_line;
++            character += token.delta_start;
++            (
++                line,
++                character,
++                token.length,
++                TYPES[token.token_type as usize].clone(),
++                token.token_modifiers_bitset,
++            )
++        })
++        .collect()
++}
++
++#[test]
++fn each_kind_has_the_type_the_shared_names_give_it() {
++    let names = json(&grammars().join("syntax/tokens.json"));
++    let names = names["tokens"].as_object().expect("the tokens");
++    for kind in TokenKind::ALL {
++        assert_eq!(
++            names[kind.name()]["semantic"].as_str(),
++            Some(type_of(kind).as_str()),
++            "{}",
++            kind.name()
++        );
++    }
++    // An escape is in its string's token, which has its type.
++    assert_eq!(
++        names["string-escape"]["semantic"],
++        names["param-string"]["semantic"]
++    );
++    for (name, token) in names.iter().filter(|(name, _)| *name != "string-escape") {
++        let typed = token["semantic"].is_string();
++        assert_eq!(
++            typed,
++            TokenKind::ALL.iter().any(|kind| kind.name() == name),
++            "`{name}` is a kind when it has a type"
++        );
++    }
++}
++
++/// Where the UTF-16 index `index` of `units` is: its line and its character.
++fn position_of(units: &[u16], index: usize) -> (u32, u32) {
++    let before = &units[..index];
++    let line = before
++        .iter()
++        .filter(|unit| **unit == u16::from(b'\n'))
++        .count();
++    let character = before
++        .iter()
++        .rev()
++        .take_while(|unit| **unit != u16::from(b'\n'))
++        .count();
++    (
++        u32::try_from(line).expect("a line"),
++        u32::try_from(character).expect("a character"),
++    )
++}
++
++/// Where each span of a case starts, as `compmd-grammars`' `tests/cases.js` finds it: the next occurrence of its text
++/// after the previous span's start, in UTF-16 units.
++fn starts_of(units: &[u16], spans: &[Value]) -> Vec<usize> {
++    let mut from = 0;
++    spans
++        .iter()
++        .map(|span| {
++            let needle: Vec<u16> = span[0].as_str().expect("its text").encode_utf16().collect();
++            let start = (from..=units.len() - needle.len())
++                .find(|&at| units[at..at + needle.len()] == needle[..])
++                .expect("the span");
++            from = start + 1;
++            start
++        })
++        .collect()
++}
++
++#[test]
++fn the_shared_test_set_holds_for_the_servers_tokens() {
++    let names = json(&grammars().join("syntax/tokens.json"));
++    let folder = grammars().join("tests/cases");
++    let mut files: Vec<PathBuf> = fs::read_dir(&folder)
++        .expect("the cases")
++        .map(|entry| entry.expect("a case").path())
++        .collect();
++    files.sort();
++    let mut checked = 0;
++    for file in files {
++        for case in json(&file).as_array().expect("cases") {
++            let (name, document) = (
++                &case["name"],
++                case["document"].as_str().expect("a document"),
++            );
++            let encoded = decoded(&encode(
++                &tokens_of(document),
++                document,
++                Encoding::Utf16,
++                None,
++            ));
++            let units: Vec<u16> = document.encode_utf16().collect();
++            let spans = case["tokens"].as_array().expect("spans");
++            for (span, start) in spans.iter().zip(starts_of(&units, spans)) {
++                let (text, token) = (
++                    span[0].as_str().expect("its text"),
++                    span[1].as_str().expect("its token"),
++                );
++                let Some(expected) = names["tokens"][token]["semantic"].as_str() else {
++                    continue;
++                };
++                let (line, character) = position_of(&units, start);
++                let covering = encoded.iter().find(|(at, first, length, ..)| {
++                    *at == line && *first <= character && character < first + length
++                });
++                assert_eq!(
++                    covering.map(|token| token.3.as_str()),
++                    Some(expected),
++                    "{name}: {text} ({token})"
++                );
++                checked += 1;
++            }
++        }
++    }
++    assert!(checked > 50, "the set was read: {checked} spans");
++}
++
++#[test]
++fn tokens_are_relative_in_the_encodings_units_and_a_range_takes_those_starting_in_it() {
++    let text = "Été :x[a] {{ md.doc.name }}\n::: box\n";
++    let tokens = tokens_of(text);
++    let all = decoded(&encode(&tokens, text, Encoding::Utf16, None));
++    assert_eq!(all[0], (0, 4, 1, SemanticTokenType::OPERATOR, 0));
++    assert_eq!(
++        all[1],
++        (0, 5, 1, SemanticTokenType::TYPE, 1),
++        "`x` stands for no component"
++    );
++    let utf8 = decoded(&encode(&tokens, text, Encoding::Utf8, None));
++    assert_eq!(utf8[0].1, 6, "`É` and `é` are two bytes each");
++    let second = Range {
++        start: Position {
++            line: 1,
++            character: 0,
++        },
++        end: Position {
++            line: 2,
++            character: 0,
++        },
++    };
++    let ranged = decoded(&encode(&tokens, text, Encoding::Utf16, Some(second)));
++    assert_eq!(
++        ranged,
++        [
++            (1, 0, 3, SemanticTokenType::OPERATOR, 0),
++            (1, 4, 3, SemanticTokenType::TYPE, 0)
++        ]
++    );
++    assert_eq!(
++        legend().token_modifiers,
++        [SemanticTokenModifier::new("unknown")]
++    );
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 1662dad..e24e38e 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -11,6 +11,7 @@
+ mod diagnostics;
+ mod encoding;
+ mod error;
++mod features;
+ mod files;
+ mod server;
+ mod settings;
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 7192d75..2a4b029 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -10,24 +10,30 @@ use std::thread;
+ 
+ use compmd_project::{DiskFiles, root_of};
+ use crossbeam_channel::{Receiver, Sender, select, unbounded};
++use lsp_server::ErrorCode;
+ use lsp_server::{Connection, Message, Notification, Request, RequestId, Response};
+ use lsp_types::notification::{
+     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
+     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+ };
+-use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
++use lsp_types::request::{
++    RegisterCapability, Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest,
++    WorkspaceConfiguration,
++};
+ use lsp_types::{
+     ClientCapabilities, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+     InitializeParams, InitializeResult, LogMessageParams, MessageType, PublishDiagnosticsParams,
+-    RegistrationParams, ServerCapabilities, ServerInfo, TextDocumentSyncCapability,
+-    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensParams,
++    SemanticTokensRangeParams, SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo,
++    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+ 
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
++use crate::features::{DocumentRequest, semantic_tokens};
+ use crate::files::OpenTexts;
+ use crate::settings::{Settings, Trace};
+ use crate::watched_files;
+@@ -76,6 +82,14 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+                 ..TextDocumentSyncOptions::default()
+             },
+         )),
++        semantic_tokens_provider: Some(SemanticTokensServerCapabilities::SemanticTokensOptions(
++            SemanticTokensOptions {
++                legend: semantic_tokens::legend(),
++                range: Some(true),
++                full: Some(SemanticTokensFullOptions::Bool(true)),
++                ..SemanticTokensOptions::default()
++            },
++        )),
+         ..ServerCapabilities::default()
+     }
+ }
+@@ -165,9 +179,60 @@ impl Server {
+                 });
+             }
+             Output::Log(message) => self.log(message),
++            Output::Response(response) => self.respond(response),
++        }
++    }
++
++    /// The client's request: one about a document goes to its worker, which answers it; one about a document that
++    /// isn't open is answered with nothing; one the server doesn't know, with an error.
++    fn requested(&self, request: Request) {
++        let Request { id, method, params } = request;
++        let asked = match method.as_str() {
++            SemanticTokensFullRequest::METHOD => serde_json::from_value(params).map(
++                |SemanticTokensParams { text_document, .. }| {
++                    (text_document.uri, DocumentRequest::SemanticTokens(None))
++                },
++            ),
++            SemanticTokensRangeRequest::METHOD => serde_json::from_value(params).map(
++                |SemanticTokensRangeParams {
++                     text_document,
++                     range,
++                     ..
++                 }| {
++                    (
++                        text_document.uri,
++                        DocumentRequest::SemanticTokens(Some(range)),
++                    )
++                },
++            ),
++            _ => {
++                let message = format!("`{method}` isn't a request this server answers");
++                return self.respond(Response::new_err(
++                    id,
++                    ErrorCode::MethodNotFound as i32,
++                    message,
++                ));
++            }
++        };
++        match asked {
++            Ok((uri, request)) => match self.documents.get(uri.as_str()) {
++                Some(open) => {
++                    let _ = open.jobs.send(Job::Request { id, request });
++                }
++                None => self.respond(Response::new_ok(id, Value::Null)),
++            },
++            Err(error) => self.respond(Response::new_err(
++                id,
++                ErrorCode::InvalidParams as i32,
++                error.to_string(),
++            )),
+         }
+     }
+ 
++    fn respond(&self, response: Response) {
++        let _ = self.sender.send(Message::Response(response));
++    }
++
+     fn handle(&mut self, notification: Notification) {
+         match notification.method.as_str() {
+             DidOpenTextDocument::METHOD => {
+@@ -301,6 +366,7 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+                     if connection.handle_shutdown(&request)? {
+                         return Ok(());
+                     }
++                    server.requested(request);
+                 }
+                 Ok(Message::Notification(notification)) => server.handle(notification),
+                 Ok(Message::Response(response)) => server.answered(response),
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 6d88fde..9520954 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -55,6 +55,20 @@ impl Client {
+             .expect("a message")
+     }
+ 
++    /// The answer to the request `method` with `params`, as request `id`, skipping the notifications before it.
++    fn ask(&self, id: i32, method: &str, params: Value) -> Response {
++        self.send(Message::Request(Request::new(
++            id.into(),
++            method.into(),
++            params,
++        )));
++        loop {
++            if let Message::Response(response) = self.next() {
++                return response;
++            }
++        }
++    }
++
+     /// The next notification of `method`, skipping the others.
+     fn next_of(&self, method: &str) -> Value {
+         loop {
+@@ -220,6 +234,70 @@ fn the_server_registers_the_files_it_watches_and_pulls_its_settings_where_the_cl
+     client.stop();
+ }
+ 
++#[test]
++fn a_documents_semantic_tokens_come_from_its_worker_all_or_in_a_range() {
++    let dir = folder("tokens");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let (client, initialized) = Client::start(json!({ "capabilities": {} }));
++    let provider = &initialized["capabilities"]["semanticTokensProvider"];
++    assert_eq!(
++        (&provider["full"], &provider["range"]),
++        (&json!(true), &json!(true))
++    );
++    assert_eq!(provider["legend"]["tokenModifiers"], json!(["unknown"]));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "::: box\nText.\n::: /box\n" } }));
++    let full = client.ask(
++        3,
++        "textDocument/semanticTokens/full",
++        json!({ "textDocument": { "uri": uri } }),
++    );
++    // `:::` and `box`, twice, with `/` between.
++    assert_eq!(
++        full.result.expect("tokens")["data"]
++            .as_array()
++            .map(Vec::len),
++        Some(5 * 5)
++    );
++    let second =
++        json!({ "start": { "line": 2, "character": 0 }, "end": { "line": 3, "character": 0 } });
++    let ranged = client.ask(
++        4,
++        "textDocument/semanticTokens/range",
++        json!({ "textDocument": { "uri": uri }, "range": second }),
++    );
++    assert_eq!(
++        ranged.result.expect("tokens")["data"]
++            .as_array()
++            .map(Vec::len),
++        Some(3 * 5)
++    );
++    let elsewhere = client.ask(
++        5,
++        "textDocument/semanticTokens/full",
++        json!({ "textDocument": { "uri": "file:///nowhere.comp.md" } }),
++    );
++    assert_eq!(
++        elsewhere.result,
++        Some(Value::Null),
++        "a document that isn't open"
++    );
++    let wrong = client.ask(
++        6,
++        "textDocument/semanticTokens/range",
++        json!({ "textDocument": { "uri": uri } }),
++    );
++    assert_eq!(
++        wrong.error.map(|error| error.code),
++        Some(ErrorCode::InvalidParams as i32)
++    );
++    let unknown = client.ask(7, "compmd/unknown", json!({}));
++    assert_eq!(
++        unknown.error.map(|error| error.code),
++        Some(ErrorCode::MethodNotFound as i32)
++    );
++    client.stop();
++}
++
+ #[test]
+ fn what_isnt_a_file_or_isnt_understood_changes_nothing() {
+     let (client, _) = Client::start(json!({ "capabilities": {} }));
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 7747981..8e46fa4 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -18,10 +18,12 @@ use compmd_components::ComponentReader;
+ use compmd_host::ChainedPacks;
+ use compmd_project::{DiskFiles, Origins, PackFolders, config_of, integrities};
+ use crossbeam_channel::{Receiver, Sender};
++use lsp_server::{RequestId, Response};
+ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri};
+ 
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::encoding::Encoding;
++use crate::features::{self, DocumentRequest};
+ use crate::files::{EditorFiles, OpenTexts};
+ 
+ /// What a worker is asked to do.
+@@ -34,12 +36,17 @@ pub(crate) enum Job {
+     },
+     /// What the document reads changed (its configuration, its packs, a file it imports): process it again.
+     Reload,
++    /// The client asks `request` about the document, as its request `id`.
++    Request {
++        id: RequestId,
++        request: DocumentRequest,
++    },
+     /// The document closed.
+     Close,
+ }
+ 
+ /// What a worker posts.
+-#[derive(Debug, PartialEq)]
++#[derive(Debug)]
+ pub(crate) enum Output {
+     /// The document's diagnostics at `version`.
+     Diagnostics {
+@@ -49,6 +56,8 @@ pub(crate) enum Output {
+     },
+     /// Something for the editor's log.
+     Log(String),
++    /// The answer to a request.
++    Response(Response),
+ }
+ 
+ /// A document as its worker knows it.
+@@ -262,6 +271,17 @@ pub(crate) fn run(
+         match job {
+             Job::Change { version, changes } => worker.change(version, changes),
+             Job::Reload => worker.process_whole(),
++            Job::Request { id, request } => {
++                let answer = features::answer(
++                    &request,
++                    worker.processor.as_ref(),
++                    &worker.document.text,
++                    worker.encoding,
++                );
++                let _ = worker
++                    .output
++                    .send(Output::Response(Response::new_ok(id, answer)));
++            }
+             Job::Close => break,
+         }
+     }
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index 39da94f..7883764 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -67,7 +67,7 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+                     .collect();
+                 return (version, codes);
+             }
+-            Output::Log(_) => {}
++            Output::Log(_) | Output::Response(_) => {}
+         }
+     }
+ }
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index a369eb3..184739e 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -41,6 +41,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `components`, from the expanded state: the components the document can name (`components::Components`), grouped by the file that defines them, each with its kind, its signature, the range of every use and, for its own, of its definition; and the names it uses that stand for none, for a tool that lists them.
+ - `rendered_blocks`, from the expanded state: each code block a code renderer renders (`rendered_blocks::RenderedBlock`), with its language, its renderer and where its text is, so an editor hands the requests inside it to the writer's language server for that language.
+ - `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, a frontmatter key or a type name; with what may be written there and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
++- `tokens`, from the expanded state: where each span of CompMD's syntax is and what it is (`tokens::SyntaxToken`, by the token names every grammar and the language server share: a component's marker and name, a slot's name, a param's breakpoint, key and value, an expression's parentheses, an interpolation's braces and path, the frontmatter's `md` key), a name that stands for no component marked `unknown`. A lookup that reads each line again, as `hint_at` does.
+ - `evaluate`, from the expanded state: a CEL expression's value in the scope the document's body sees at its top level (`md.doc`, `md.data`, `md.input` with this render's values, the `md.` functions at its time), as JSON, or its F024 placed in the expression. It is checked against the document's types and evaluated within the work budget, as an expression in the document is, and changes nothing: for a developer's console.
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 0c6b543..16e2e12 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -17,9 +17,10 @@ use crate::parse::CODE;
+ use crate::render::Render;
+ use crate::resolve::{Component, Document, Resolved};
+ use crate::settings::Input;
++use crate::surrounding::{Surrounding, surrounding};
+ use crate::tree::{
+-    Code, Declaration, DeclaredType, DefaultValue, Node, ParamValue, Signature, SlotDeclaration,
+-    StringPart, TypeName,
++    Declaration, DeclaredType, DefaultValue, ParamValue, Signature, SlotDeclaration, StringPart,
++    TypeName,
+ };
+ use crate::validate::params::binds;
+ use crate::validate::universal::Universal;
+@@ -266,7 +267,8 @@ pub(crate) fn at(
+         Surrounding::Text => expression::interpolation(&place).or_else(|| invocation::hint(&place)),
+         Surrounding::Frontmatter => frontmatter::hint(&place),
+         Surrounding::Code(code) => invocation::code_block(&place, code),
+-        Surrounding::Opaque => None,
++        // The frontmatter's hints are YAML's: a TOML frontmatter has none.
++        Surrounding::Toml | Surrounding::Opaque => None,
+     };
+     let caret = Location::new(place.line, place.at + 1);
+     let diagnostics: Vec<Diagnostic> = diagnostics
+@@ -473,68 +475,5 @@ struct Found {
+     completions: Vec<Completion>,
+ }
+ 
+-/// Whether a place is in text whose component syntax counts, in the frontmatter, or in a block that holds other
+-/// text: code, math, raw HTML, a signature, a definition's header or host-language code.
+-#[derive(Debug, PartialEq)]
+-enum Surrounding<'a> {
+-    Text,
+-    Frontmatter,
+-    /// A code block, which a code renderer may render (spec §7.7).
+-    Code(&'a Code),
+-    Opaque,
+-}
+-
+-/// What surrounds code point `offset` of the blocks `nodes`. The blocks are in order, so the one a place is in is the
+-/// last that starts before it.
+-fn surrounding(nodes: &[Node], offset: usize) -> Surrounding<'_> {
+-    let starts_before = nodes.partition_point(|node| {
+-        node.position()
+-            .is_none_or(|position| position.start.offset <= offset)
+-    });
+-    let Some(block) = starts_before.checked_sub(1).map(|index| &nodes[index]) else {
+-        return Surrounding::Text;
+-    };
+-    let inside = block
+-        .position()
+-        .is_some_and(|position| position.start.offset <= offset && offset <= position.end.offset);
+-    match block {
+-        Node::Yaml(_) if inside => Surrounding::Frontmatter,
+-        Node::Code(code) if inside => Surrounding::Code(code),
+-        // The frontmatter's hints are YAML's: a TOML frontmatter has none.
+-        Node::Toml(_)
+-        | Node::Math(_)
+-        | Node::Html(_)
+-        | Node::InlineCode(_)
+-        | Node::InlineMath(_)
+-        | Node::ComponentSignature(_)
+-            if inside =>
+-        {
+-            Surrounding::Opaque
+-        }
+-        Node::ComponentDefinition(definition) if inside => match &definition.body {
+-            crate::tree::DefinitionBody::Compmd { children }
+-                if children
+-                    .first()
+-                    .and_then(Node::position)
+-                    .is_some_and(|first| first.start.offset <= offset) =>
+-            {
+-                surrounding(children, offset)
+-            }
+-            _ => Surrounding::Opaque,
+-        },
+-        Node::ComponentContainer(container) => {
+-            let in_slot = container.slots.iter().rev().find(|slot| {
+-                slot.position
+-                    .is_some_and(|position| position.start.offset <= offset)
+-            });
+-            match in_slot {
+-                Some(slot) => surrounding(&slot.children, offset),
+-                None => surrounding(&container.children, offset),
+-            }
+-        }
+-        _ => surrounding(block.children(), offset),
+-    }
+-}
+-
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/processor/src/hints/invocation.rs b/crates/processor/src/hints/invocation.rs
+index 7e72aaf..f7656a5 100644
+--- a/crates/processor/src/hints/invocation.rs
++++ b/crates/processor/src/hints/invocation.rs
+@@ -6,6 +6,7 @@ use super::{Completion, Found, ParameterHint, Place, Subject, expression};
+ use crate::parse::line::{Form, classify, matching_bracket};
+ use crate::parse::params::{self, List, Written, name_len};
+ use crate::resolve::Renderer;
++use crate::surrounding::indent;
+ use crate::tree::{Code, Container, Node, ParamValue, SlotDeclaration};
+ 
+ /// The hint at the caret of `place`, on a component line or in an inline component.
+@@ -65,31 +66,6 @@ pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
+     params_taking(place, &place.text, place.at, name, &list, brace + 1, params)
+ }
+ 
+-/// How many code points of `line` come before what a component line starts with: indentation, and the markers of
+-/// block quotes and list items.
+-fn indent(line: &[char]) -> usize {
+-    let space = |c: Option<&char>| matches!(c, Some(' ' | '\t'));
+-    let mut at = 0;
+-    loop {
+-        while space(line.get(at)) {
+-            at += 1;
+-        }
+-        let digits = line[at..].iter().take_while(|c| c.is_ascii_digit()).count();
+-        match line.get(at) {
+-            Some('>') => at += 1,
+-            Some('-' | '*' | '+') if space(line.get(at + 1)) => at += 1,
+-            Some(_)
+-                if digits > 0
+-                    && matches!(line.get(at + digits), Some('.' | ')'))
+-                    && space(line.get(at + digits + 1)) =>
+-            {
+-                at += digits + 1;
+-            }
+-            _ => return at,
+-        }
+-    }
+-}
+-
+ /// The hint on a line that starts with `::`, whose caret is at `place.at - indent` of `line`; its indexes are the
+ /// line's past `indent`.
+ fn component_line(place: &Place, indent: usize) -> Option<Found> {
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 0245471..5c6d2a4 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -50,6 +50,8 @@ pub mod rendered_blocks;
+ mod reserved;
+ mod resolve;
+ mod settings;
++mod surrounding;
++pub mod tokens;
+ pub mod tree;
+ mod validate;
+ pub mod values;
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 0578d41..2d604b0 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -125,6 +125,34 @@ impl Processor<Expanded> {
+         crate::hints::at(&self.state.validated.resolved, &self.diagnostics, offset)
+     }
+ 
++    /// The document's syntax tokens ([`crate::tokens`]): where each span of CompMD's syntax is and what it is, in the
++    /// order they start, a name standing for no component marked `unknown`. A lookup, as [`Self::hint_at`] is: each
++    /// line is read again, so a line being typed has its tokens too.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::tokens::TokenKind;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", ":: carx[A card] {title=\"Hi\"}\n")
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let tokens = processor.tokens();
++    /// let kinds: Vec<TokenKind> = tokens.iter().map(|token| token.kind).collect();
++    /// assert_eq!(kinds, [TokenKind::ComponentMarker, TokenKind::ComponentName, TokenKind::ParamKey, TokenKind::ParamString]);
++    /// assert!(tokens[1].unknown, "`carx` stands for no component");
++    /// ```
++    #[must_use]
++    pub fn tokens(&self) -> Vec<crate::tokens::SyntaxToken> {
++        let resolved = &self.state.validated.resolved;
++        crate::tokens::of(resolved.document(resolved.main))
++    }
++
+     /// The processed document's tree (spec §12.1).
+     #[must_use]
+     pub fn tree(&self) -> &tree::Root {
+diff --git a/crates/processor/src/surrounding.rs b/crates/processor/src/surrounding.rs
+new file mode 100644
+index 0000000..3b91b65
+--- /dev/null
++++ b/crates/processor/src/surrounding.rs
+@@ -0,0 +1,95 @@
++//! What holds a place of a document's text: text whose component syntax counts, the frontmatter, or a block that holds
++//! other text. Positional hints and syntax tokens both read a line again as the parser reads it, once they know it is
++//! text.
++
++use crate::tree::{Code, DefinitionBody, Node};
++
++/// Whether a place is in text whose component syntax counts, in the frontmatter, or in a block that holds other
++/// text: code, math, raw HTML, a signature, a definition's header or host-language code.
++#[derive(Debug, PartialEq)]
++pub(crate) enum Surrounding<'a> {
++    Text,
++    /// A YAML frontmatter.
++    Frontmatter,
++    /// A TOML frontmatter.
++    Toml,
++    /// A code block, which a code renderer may render (spec §7.7).
++    Code(&'a Code),
++    Opaque,
++}
++
++/// What surrounds code point `offset` of the blocks `nodes`. The blocks are in order, so the one a place is in is the
++/// last that starts before it.
++pub(crate) fn surrounding(nodes: &[Node], offset: usize) -> Surrounding<'_> {
++    let starts_before = nodes.partition_point(|node| {
++        node.position()
++            .is_none_or(|position| position.start.offset <= offset)
++    });
++    let Some(block) = starts_before.checked_sub(1).map(|index| &nodes[index]) else {
++        return Surrounding::Text;
++    };
++    let inside = block
++        .position()
++        .is_some_and(|position| position.start.offset <= offset && offset <= position.end.offset);
++    match block {
++        Node::Yaml(_) if inside => Surrounding::Frontmatter,
++        Node::Toml(_) if inside => Surrounding::Toml,
++        Node::Code(code) if inside => Surrounding::Code(code),
++        Node::Math(_)
++        | Node::Html(_)
++        | Node::InlineCode(_)
++        | Node::InlineMath(_)
++        | Node::ComponentSignature(_)
++            if inside =>
++        {
++            Surrounding::Opaque
++        }
++        Node::ComponentDefinition(definition) if inside => match &definition.body {
++            DefinitionBody::Compmd { children }
++                if children
++                    .first()
++                    .and_then(Node::position)
++                    .is_some_and(|first| first.start.offset <= offset) =>
++            {
++                surrounding(children, offset)
++            }
++            _ => Surrounding::Opaque,
++        },
++        Node::ComponentContainer(container) => {
++            let in_slot = container.slots.iter().rev().find(|slot| {
++                slot.position
++                    .is_some_and(|position| position.start.offset <= offset)
++            });
++            match in_slot {
++                Some(slot) => surrounding(&slot.children, offset),
++                None => surrounding(&container.children, offset),
++            }
++        }
++        _ => surrounding(block.children(), offset),
++    }
++}
++
++/// How many code points of `line` come before what a component line starts with: indentation, and the markers of
++/// block quotes and list items.
++pub(crate) fn indent(line: &[char]) -> usize {
++    let space = |c: Option<&char>| matches!(c, Some(' ' | '\t'));
++    let mut at = 0;
++    loop {
++        while space(line.get(at)) {
++            at += 1;
++        }
++        let digits = line[at..].iter().take_while(|c| c.is_ascii_digit()).count();
++        match line.get(at) {
++            Some('>') => at += 1,
++            Some('-' | '*' | '+') if space(line.get(at + 1)) => at += 1,
++            Some(_)
++                if digits > 0
++                    && matches!(line.get(at + digits), Some('.' | ')'))
++                    && space(line.get(at + digits + 1)) =>
++            {
++                at += digits + 1;
++            }
++            _ => return at,
++        }
++    }
++}
+diff --git a/crates/processor/src/tokens.rs b/crates/processor/src/tokens.rs
+new file mode 100644
+index 0000000..aa0020b
+--- /dev/null
++++ b/crates/processor/src/tokens.rs
+@@ -0,0 +1,104 @@
++//! Syntax tokens: where each span of CompMD's own syntax is in a processed document, and what it is, by the names
++//! every grammar and the language server share (`compmd-grammars`' `syntax/tokens.json`). A language server gives them
++//! as semantic tokens, which know more than a grammar can: whether a name stands for a component the document can use.
++//!
++//! Like positional hints, the tokens are a lookup, not a pass: each line is read again as the parser reads it, once
++//! the tree says it is text, so a line being typed, or one whose param list broke, has its tokens too.
++
++mod reader;
++
++use crate::diagnostic::Range;
++use serde::Serialize;
++
++/// What a span is: a token of `syntax/tokens.json` that a language server colours. Markdown's own spans, and the
++/// punctuation a grammar's colours are enough for (brackets, braces, `=`), aren't tokens.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
++#[serde(rename_all = "kebab-case")]
++pub enum TokenKind {
++    /// A component line's marker and its form's sign: `:::`, `::`, an inline component's `:`, a closer's `/`, a
++    /// continuation's `+`, a slot's `#`.
++    ComponentMarker,
++    /// A component's name, where it is used, closed or defined (`component=card`).
++    ComponentName,
++    /// A slot's name on its slot line.
++    SlotName,
++    /// A param's key, and a flag.
++    ParamKey,
++    /// A breakpoint before a param's key (`md` of `md:gap`).
++    Breakpoint,
++    /// A class param, `.wide`, with its dot.
++    ParamClass,
++    /// An id param, `#intro`, with its `#`.
++    ParamId,
++    /// A quoted param value, with its quotes; the interpolations in it are tokens of their own.
++    ParamString,
++    /// A bare param value.
++    ParamBare,
++    /// The parentheses around an expression param.
++    ExpressionParen,
++    /// An interpolation's `{{` and `}}`.
++    InterpolationBrace,
++    /// An interpolation's path, `md.doc.title`.
++    InterpolationPath,
++    /// The frontmatter's `md` key.
++    FrontmatterKey,
++}
++
++impl TokenKind {
++    /// Every kind.
++    pub const ALL: [Self; 13] = [
++        Self::ComponentMarker,
++        Self::ComponentName,
++        Self::SlotName,
++        Self::ParamKey,
++        Self::Breakpoint,
++        Self::ParamClass,
++        Self::ParamId,
++        Self::ParamString,
++        Self::ParamBare,
++        Self::ExpressionParen,
++        Self::InterpolationBrace,
++        Self::InterpolationPath,
++        Self::FrontmatterKey,
++    ];
++
++    /// Its name in `syntax/tokens.json`, `component-name`.
++    #[must_use]
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::ComponentMarker => "component-marker",
++            Self::ComponentName => "component-name",
++            Self::SlotName => "slot-name",
++            Self::ParamKey => "param-key",
++            Self::Breakpoint => "breakpoint",
++            Self::ParamClass => "param-class",
++            Self::ParamId => "param-id",
++            Self::ParamString => "param-string",
++            Self::ParamBare => "param-bare",
++            Self::ExpressionParen => "expression-paren",
++            Self::InterpolationBrace => "interpolation-brace",
++            Self::InterpolationPath => "interpolation-path",
++            Self::FrontmatterKey => "frontmatter-key",
++        }
++    }
++}
++
++/// A span of CompMD's syntax: what it is and where. A token is on one line; its range's columns count code points, its
++/// end is past its last code point.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct SyntaxToken {
++    /// What it is.
++    pub kind: TokenKind,
++    /// Where it is.
++    pub range: Range,
++    /// For a component's name, that it stands for no component the document can use (F002).
++    pub unknown: bool,
++}
++
++/// The tokens of `document`, in the order they start.
++pub(crate) fn of(document: &crate::resolve::Document) -> Vec<SyntaxToken> {
++    reader::read(document)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/tokens/reader.rs b/crates/processor/src/tokens/reader.rs
+new file mode 100644
+index 0000000..91e0d64
+--- /dev/null
++++ b/crates/processor/src/tokens/reader.rs
+@@ -0,0 +1,378 @@
++//! Each line of a document read again for its tokens, as the parser reads it: a component line by its form, text for
++//! its inline components and interpolations, the frontmatter for its `md` key, a definition's fence for its name and
++//! params.
++
++use std::collections::BTreeSet;
++
++use super::{SyntaxToken, TokenKind};
++use crate::diagnostic::{Location, Range};
++use crate::parse::line::{Form, classify, matching_bracket};
++use crate::parse::params::{self, List, Written, interpolation_at, is_space, name_len};
++use crate::resolve::Document;
++use crate::surrounding::{Surrounding, indent, surrounding};
++use crate::tree::{Node, ParamValue};
++
++/// The tokens of `document`, in the order they start.
++pub(super) fn read(document: &Document) -> Vec<SyntaxToken> {
++    let mut fences = BTreeSet::new();
++    fence_lines(&document.root.children, &mut fences);
++    let lines = document.lines();
++    let mut tokens = Vec::new();
++    for number in 1..=document.line_starts.count() {
++        let (Some(text), Some(start)) = (lines.line(number), document.line_starts.start(number))
++        else {
++            continue;
++        };
++        let mut line = Line {
++            document,
++            number,
++            start,
++            text: text.chars().collect(),
++            tokens: &mut tokens,
++        };
++        if fences.contains(&number) {
++            line.fence();
++        } else {
++            line.read();
++        }
++    }
++    tokens.sort_by_key(|token| token.range.start);
++    tokens
++}
++
++/// The lines of `nodes` on which a definition or signature fence opens.
++fn fence_lines(nodes: &[Node], lines: &mut BTreeSet<usize>) {
++    for node in nodes {
++        match node {
++            Node::ComponentDefinition(_) | Node::ComponentSignature(_) => {
++                if let Some(position) = node.position() {
++                    lines.insert(position.start.line);
++                }
++            }
++            Node::ComponentContainer(container) => {
++                for slot in &container.slots {
++                    fence_lines(&slot.children, lines);
++                }
++            }
++            _ => {}
++        }
++        fence_lines(node.children(), lines);
++    }
++}
++
++/// One line being read.
++struct Line<'d, 't> {
++    document: &'d Document,
++    number: usize,
++    /// The document's code point the line starts at.
++    start: usize,
++    text: Vec<char>,
++    tokens: &'t mut Vec<SyntaxToken>,
++}
++
++impl<'d> Line<'d, '_> {
++    /// The line's tokens, by what holds it.
++    fn read(&mut self) {
++        let indent = indent(&self.text);
++        match self.surrounding(indent) {
++            Surrounding::Text if self.text[indent..].starts_with(&[':', ':']) => {
++                self.component_line(indent);
++            }
++            Surrounding::Text => self.inline(0, self.text.len()),
++            Surrounding::Frontmatter => self.yaml_key(),
++            Surrounding::Toml => self.toml_key(),
++            Surrounding::Code(_) | Surrounding::Opaque => {}
++        }
++    }
++
++    fn surrounding(&self, at: usize) -> Surrounding<'d> {
++        surrounding(&self.document.root.children, self.start + at)
++    }
++
++    /// The code points `start..end` as a token of `kind`.
++    fn token(&mut self, start: usize, end: usize, kind: TokenKind) {
++        self.push(start, end, kind, false);
++    }
++
++    fn push(&mut self, start: usize, end: usize, kind: TokenKind, unknown: bool) {
++        if end > start {
++            self.tokens.push(SyntaxToken {
++                kind,
++                range: Range {
++                    start: Location::new(self.number, start + 1),
++                    end: Some(Location::new(self.number, end + 1)),
++                },
++                unknown,
++            });
++        }
++    }
++
++    /// The component name at `start`, known to the document or not.
++    fn name(&mut self, start: usize, name: &str) {
++        let unknown = self.document.names.get(name).is_none();
++        self.push(
++            start,
++            start + name.chars().count(),
++            TokenKind::ComponentName,
++            unknown,
++        );
++    }
++
++    /// A line that starts with `::` past its `indent`.
++    fn component_line(&mut self, indent: usize) {
++        let line = self.text[indent..].to_vec();
++        let colons = line.iter().take_while(|c| **c == ':').count();
++        let name_start = indent
++            + colons
++            + line[colons..]
++                .iter()
++                .take_while(|c| is_space(Some(c)))
++                .count();
++        self.token(indent, indent + colons, TokenKind::ComponentMarker);
++        match classify(&line) {
++            Form::Opener { name, params } => {
++                self.name(name_start, &name);
++                self.params(&params, indent);
++            }
++            Form::Leaf {
++                name,
++                fallback,
++                params,
++            } => {
++                self.name(name_start, &name);
++                if let Some((start, end)) = fallback {
++                    self.inline(indent + start, indent + end);
++                }
++                self.params(&params, indent);
++            }
++            Form::Closer { name } => {
++                self.token(name_start, name_start + 1, TokenKind::ComponentMarker);
++                self.name(name_start + 1, &name);
++            }
++            Form::Continuation { params } => {
++                self.token(name_start, name_start + 1, TokenKind::ComponentMarker);
++                self.params(&params, indent);
++            }
++            Form::Slot { name } => {
++                self.token(name_start, name_start + 1, TokenKind::ComponentMarker);
++                self.token(
++                    name_start + 1,
++                    name_start + 1 + name.chars().count(),
++                    TokenKind::SlotName,
++                );
++            }
++            Form::Malformed { .. } => {
++                if let Some(len) = name_len(&self.text, name_start) {
++                    let name: String = self.text[name_start..name_start + len].iter().collect();
++                    self.name(name_start, &name);
++                }
++            }
++        }
++    }
++
++    /// The params of `list`, whose indexes are the line's past `shift`.
++    fn params(&mut self, list: &List, shift: usize) {
++        for param in &list.params {
++            self.param(param, shift);
++        }
++    }
++
++    fn param(&mut self, param: &Written, shift: usize) {
++        let (start, end) = (param.start + shift, param.end + shift);
++        let mut key_start = start;
++        match &param.value {
++            ParamValue::Class(_) => return self.token(start, end, TokenKind::ParamClass),
++            ParamValue::Id(_) => return self.token(start, end, TokenKind::ParamId),
++            _ => {}
++        }
++        if let Some(breakpoint) = &param.breakpoint {
++            let breakpoint_end = start + breakpoint.chars().count();
++            self.token(start, breakpoint_end, TokenKind::Breakpoint);
++            key_start = breakpoint_end + 1;
++        }
++        let key_end = key_start + param.key.as_deref().map_or(0, |key| key.chars().count());
++        self.token(key_start, key_end, TokenKind::ParamKey);
++        let value_start = key_end + 1;
++        match &param.value {
++            ParamValue::Bare(_) => self.token(value_start, end, TokenKind::ParamBare),
++            ParamValue::String(_) => self.string(value_start, end),
++            ParamValue::Expr(_) => {
++                self.token(value_start, value_start + 1, TokenKind::ExpressionParen);
++                self.token(end - 1, end, TokenKind::ExpressionParen);
++            }
++            // A flag has no value; JSON is its own language.
++            _ => {}
++        }
++    }
++
++    /// The quoted string at `start..end`: its text as strings, its interpolations as their own tokens.
++    fn string(&mut self, start: usize, end: usize) {
++        let mut piece = start;
++        let mut at = start + 1;
++        while at + 1 < end {
++            if self.text[at] == '\\' && self.text[at + 1].is_ascii_punctuation() {
++                at += 2;
++            } else if let Some((_, len)) = interpolation_at(&self.text, at) {
++                self.token(piece, at, TokenKind::ParamString);
++                self.interpolation(at, len);
++                at += len;
++                piece = at;
++            } else {
++                at += 1;
++            }
++        }
++        self.token(piece, end, TokenKind::ParamString);
++    }
++
++    /// The interpolation of `len` code points at `at`.
++    fn interpolation(&mut self, at: usize, len: usize) {
++        let path_start = at
++            + 2
++            + self.text[at + 2..]
++                .iter()
++                .take_while(|c| is_space(Some(c)))
++                .count();
++        let path_len = self.text[path_start..]
++            .iter()
++            .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
++            .count();
++        self.token(at, at + 2, TokenKind::InterpolationBrace);
++        self.token(
++            path_start,
++            path_start + path_len,
++            TokenKind::InterpolationPath,
++        );
++        self.token(at + len - 2, at + len, TokenKind::InterpolationBrace);
++    }
++
++    /// The inline components and interpolations of the text at `from..to`, outside code spans and math.
++    fn inline(&mut self, from: usize, to: usize) {
++        // The param lists already read, which aren't text.
++        let mut lists: Vec<(usize, usize)> = Vec::new();
++        let mut at = from;
++        while at < to {
++            if let Some(&(_, end)) = lists.iter().find(|(start, _)| *start == at) {
++                at = end;
++                continue;
++            }
++            if self.text[at] == '\\' {
++                at += 2;
++                continue;
++            }
++            if let Some((_, len)) = interpolation_at(&self.text, at)
++                && self.is_text(at)
++            {
++                self.interpolation(at, len);
++                at += len;
++                continue;
++            }
++            if let Some(end) = self.inline_component(at, &mut lists) {
++                at = end;
++                continue;
++            }
++            at += 1;
++        }
++    }
++
++    /// The inline component `:name[fallback]{params}` whose `:` is at `colon`: its marker, its name and its params,
++    /// the list added to `lists`; the index past its name, where its fallback starts.
++    fn inline_component(&mut self, colon: usize, lists: &mut Vec<(usize, usize)>) -> Option<usize> {
++        let text = &self.text;
++        let after_word = colon
++            .checked_sub(1)
++            .is_some_and(|before| text[before] == ':' || text[before].is_alphanumeric());
++        if text[colon] != ':' || after_word || text.get(colon + 1) == Some(&':') {
++            return None;
++        }
++        let len = name_len(text, colon + 1)?;
++        let end = colon + 1 + len;
++        if text.get(end) != Some(&'[') || !self.is_text(colon) {
++            return None;
++        }
++        let name: String = text[colon + 1..end].iter().collect();
++        let list = matching_bracket(text, end)
++            .map(|close| close + 1)
++            .filter(|brace| {
++                text.get(*brace) == Some(&'{') && interpolation_at(text, *brace).is_none()
++            })
++            .map(|brace| (brace, params::braced(text, brace)));
++        self.token(colon, colon + 1, TokenKind::ComponentMarker);
++        self.name(colon + 1, &name);
++        if let Some((brace, list)) = list {
++            self.params(&list, 0);
++            lists.push((brace, list.end));
++        }
++        Some(end)
++    }
++
++    fn is_text(&self, at: usize) -> bool {
++        self.surrounding(at) == Surrounding::Text
++    }
++
++    /// A YAML frontmatter's `md` key, at the start of its line.
++    fn yaml_key(&mut self) {
++        if self.text.starts_with(&['m', 'd', ':']) {
++            self.token(0, 2, TokenKind::FrontmatterKey);
++        }
++    }
++
++    /// A TOML frontmatter's `md` key: `md.version = 1`, `md = {…}`, `[md]`, `[[md.data]]`.
++    fn toml_key(&mut self) {
++        let mut at = self.text.iter().take_while(|c| is_space(Some(c))).count();
++        at += self.text[at..]
++            .iter()
++            .take_while(|c| **c == '[')
++            .count()
++            .min(2);
++        let key = self.text.get(at..at + 2) == Some(&['m', 'd'][..]);
++        if key && matches!(self.text.get(at + 2), Some('.' | ']' | '=' | ' ' | '\t')) {
++            self.token(at, at + 2, TokenKind::FrontmatterKey);
++        }
++    }
++
++    /// A definition or signature fence's info: `component=name`, its flags (`signature`) and keys (`runtime=…`), then
++    /// the param list that styles the component's box.
++    fn fence(&mut self) {
++        let brace = self
++            .text
++            .iter()
++            .position(|c| *c == '{')
++            .unwrap_or(self.text.len());
++        // Past the indentation, the fence and the language.
++        let fence = self.text.iter().take_while(|c| is_space(Some(c))).count();
++        let mut at = fence
++            + self.text[fence..]
++                .iter()
++                .take_while(|c| !is_space(Some(c)))
++                .count();
++        while at < brace {
++            if is_space(self.text.get(at)) {
++                at += 1;
++                continue;
++            }
++            let word_end = at
++                + self.text[at..brace]
++                    .iter()
++                    .take_while(|c| !is_space(Some(c)))
++                    .count();
++            let word: String = self.text[at..word_end].iter().collect();
++            match word.split_once('=') {
++                Some((key, value)) => {
++                    let equals = at + key.chars().count();
++                    self.token(at, equals, TokenKind::ParamKey);
++                    if key == "component" {
++                        self.name(equals + 1, value);
++                    } else {
++                        self.token(equals + 1, word_end, TokenKind::ParamBare);
++                    }
++                }
++                None => self.token(at, word_end, TokenKind::ParamKey),
++            }
++            at = word_end;
++        }
++        if brace < self.text.len() {
++            let list = params::braced(&self.text, brace);
++            self.params(&list, 0);
++        }
++    }
++}
+diff --git a/crates/processor/src/tokens/tests.rs b/crates/processor/src/tokens/tests.rs
+new file mode 100644
+index 0000000..ad9e3b4
+--- /dev/null
++++ b/crates/processor/src/tokens/tests.rs
+@@ -0,0 +1,187 @@
++use std::rc::Rc;
++
++use super::*;
++use crate::context::RenderContext;
++use crate::{Ambient, ParseOptions, Processor};
++
++/// The tokens of `text`, each as its text and its kind's name, with `?` after an unknown name.
++fn tokens(text: &str) -> Vec<String> {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    let processor = Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&crate::expand::Options::default());
++    let lines: Vec<Vec<char>> = text.lines().map(|line| line.chars().collect()).collect();
++    processor
++        .tokens()
++        .iter()
++        .map(|token| {
++            let line = &lines[token.range.start.line - 1];
++            let end = token.range.end.map_or(line.len() + 1, |end| end.column);
++            let spanned: String = line[token.range.start.column - 1..end - 1].iter().collect();
++            format!(
++                "{spanned} {}{}",
++                token.kind.name(),
++                if token.unknown { "?" } else { "" }
++            )
++        })
++        .collect()
++}
++
++#[test]
++fn a_container_its_params_and_its_closer() {
++    assert_eq!(
++        tokens(
++            "::: box {md:gap=s .wide #top title=\"A {{md.doc.name}} b\" n=(1 + 2) open data=[1]}\nText.\n::: /box\n"
++        ),
++        [
++            "::: component-marker",
++            "box component-name",
++            "md breakpoint",
++            "gap param-key",
++            "s param-bare",
++            ".wide param-class",
++            "#top param-id",
++            "title param-key",
++            "\"A  param-string",
++            "{{ interpolation-brace",
++            "md.doc.name interpolation-path",
++            "}} interpolation-brace",
++            " b\" param-string",
++            "n param-key",
++            "( expression-paren",
++            ") expression-paren",
++            "open param-key",
++            "data param-key",
++            "::: component-marker",
++            "/ component-marker",
++            "box component-name",
++        ]
++    );
++}
++
++#[test]
++fn a_name_that_stands_for_no_component_is_unknown() {
++    assert_eq!(
++        tokens(":: carx[A card]\n"),
++        [":: component-marker", "carx component-name?"]
++    );
++}
++
++#[test]
++fn continuations_slots_and_a_broken_line() {
++    assert_eq!(
++        tokens("::: grid {title=\"x}\n::: + lg:gap=l\n\n:: #footer\nEnd.\n::: /grid\n")[..6],
++        [
++            "::: component-marker",
++            "grid component-name",
++            "::: component-marker",
++            "+ component-marker",
++            "lg breakpoint",
++            "gap param-key",
++        ]
++    );
++    assert_eq!(
++        tokens("::: 1box\n"),
++        ["::: component-marker"],
++        "a line with no form and no name"
++    );
++    assert_eq!(
++        tokens("::: box x\n"),
++        ["::: component-marker", "box component-name"],
++        "a malformed line keeps its name"
++    );
++}
++
++#[test]
++fn inline_components_interpolations_and_what_isnt_text() {
++    assert_eq!(
++        tokens(
++            "A :badge[new :mark[x]]{tone=info}{{md.doc.name}}, `:not[this]` and \\:no[t] {{ a.b }}.\n"
++        ),
++        [
++            ": component-marker",
++            "badge component-name?",
++            ": component-marker",
++            "mark component-name?",
++            "tone param-key",
++            "info param-bare",
++            "{{ interpolation-brace",
++            "md.doc.name interpolation-path",
++            "}} interpolation-brace",
++            "{{ interpolation-brace",
++            "a.b interpolation-path",
++            "}} interpolation-brace",
++        ]
++    );
++    assert_eq!(tokens("a::b[c] x:y[z]\n"), Vec::<String>::new());
++    assert_eq!(
++        tokens(":: figure[A :mark[sky]] {src=a.jpg}\n")[2..4],
++        [": component-marker", "mark component-name?"]
++    );
++}
++
++#[test]
++fn the_frontmatters_md_key_in_yaml_and_toml() {
++    assert_eq!(
++        tokens("---\nmd:\n  lang: en\ntitle: x\n---\n"),
++        ["md frontmatter-key"]
++    );
++    assert_eq!(
++        tokens(
++            "+++\nmd.version = 1\n[md]\nlang = \"en\"\n[[md.data]]\nfrom = \"a.csv\"\nmdx = 1\n+++\n"
++        ),
++        [
++            "md frontmatter-key",
++            "md frontmatter-key",
++            "md frontmatter-key"
++        ]
++    );
++}
++
++#[test]
++fn a_definitions_fence_and_body_and_a_signature_fence() {
++    assert_eq!(
++        tokens(
++            "```compmd component=card {gap=s}\nparams:\n  title: string\n---\n# {{title}}\n```\n\n```compmd component=card signature\n---\n```\n\n```js component=chart runtime=react\nexport default () => null;\n```\n"
++        ),
++        [
++            "component param-key",
++            "card component-name",
++            "gap param-key",
++            "s param-bare",
++            "{{ interpolation-brace",
++            "title interpolation-path",
++            "}} interpolation-brace",
++            "component param-key",
++            "card component-name",
++            "signature param-key",
++            "component param-key",
++            "chart component-name",
++            "runtime param-key",
++            "react param-bare",
++        ]
++    );
++    assert_eq!(
++        tokens("```js\n:: box\n```\n$$\n:: box\n$$\n"),
++        Vec::<String>::new(),
++        "code and math"
++    );
++}
++
++#[test]
++fn kinds_have_the_shared_names() {
++    let names: Vec<&str> = TokenKind::ALL.iter().map(|kind| kind.name()).collect();
++    assert_eq!(names.len(), 13);
++    assert_eq!(
++        serde_json::to_value(TokenKind::ParamKey).expect("a name"),
++        "param-key"
++    );
++}

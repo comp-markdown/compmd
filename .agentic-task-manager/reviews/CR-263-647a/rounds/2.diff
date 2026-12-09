@@ -1,0 +1,2963 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index 957d3233..0ef7debf 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,16 +16,16 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, and a signature's examples, whose diagnostics are at their places in the signature: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+-| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, and a bounded evaluation |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
+ 
+-**A pure expression's case** is `pure/<case>/case.json` alone (§13.2): `expression`, `variables` (each name with its type, `{"value": "number"}`), and either `refused` (`{code, line, column}` in the expression) or `evaluations` (`[{values, result}]`, or `error` in place of `result` for one that fails).
++**A pure expression's case** is `pure/<case>/case.json` alone (§13.2): `expression`, `variables` (each name with its type, `{"value": "number"}`), with `types` and `objects` when a variable is a host's object (as `context.json` has them, below), and either `refused` (`{code, line, column}` in the expression) or `evaluations` (`[{values, result}]`, or `error` in place of `result` for one that fails).
+ 
+ **The tree schema.** [`compmd-tree.schema.json`](compmd-tree.schema.json) (JSON Schema 2020-12) defines the parse tree (`#/$defs/parseRoot`) and the expanded tree (`#/$defs/expandedRoot`) of §12.4. Every `parse.json` and `expanded.json` here fits it, and a runner SHOULD check that it does.
+ 
+-A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3; or to `null`, for a `@compmd/` pack the processor builds in, §6.4) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed), `definitionExamples` (`true` when the host asks for the examples of the document's own definitions, §12.3) and `componentExamples` (`true` when it asks for the examples of the components the document uses, §12.3). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
++A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3; or to `null`, for a `@compmd/` pack the processor builds in, §6.4) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed), `definitionExamples` (`true` when the host asks for the examples of the document's own definitions, §12.3) and `componentExamples` (`true` when it asks for the examples of the components the document uses, §12.3). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources. `types` and `objects` are a host's objects (§8.6): its declarations, and each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`.
+ 
+ Licensed [MIT](https://opensource.org/license/mit).
+diff --git a/conformance/expand/host-objects-F024/book.json b/conformance/expand/host-objects-F024/book.json
+new file mode 100644
+index 00000000..32d36eb3
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/book.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-17" }
+diff --git a/conformance/expand/host-objects-F024/broken.json b/conformance/expand/host-objects-F024/broken.json
+new file mode 100644
+index 00000000..714385a0
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/broken.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-9" }
+diff --git a/conformance/expand/host-objects-F024/case.json b/conformance/expand/host-objects-F024/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-F024/context.json b/conformance/expand/host-objects-F024/context.json
+new file mode 100644
+index 00000000..99222c16
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/context.json
+@@ -0,0 +1,19 @@
++{
++  "host": { "book": "book.json", "broken": "broken.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "book-17": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" } },
++      "book-9": { "title": "Lost", "author": { "$readError": "the library is offline" } }
++    },
++    "Author": {
++      "author-3": { "name": "Frank" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-F024/diagnostics.json b/conformance/expand/host-objects-F024/diagnostics.json
+new file mode 100644
+index 00000000..72936787
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  { "code": "F024", "line": 10, "column": 28 },
++  { "code": "F024", "line": 12, "column": 3 },
++  { "code": "F024", "line": 14, "column": 15 },
++  { "code": "F024", "line": 16, "column": 30 },
++  { "code": "F024", "line": 18, "column": 55 }
++]
+diff --git a/conformance/expand/host-objects-F024/expanded.json b/conformance/expand/host-objects-F024/expanded.json
+new file mode 100644
+index 00000000..64d56ae5
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/expanded.json
+@@ -0,0 +1,10 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "{{md.data.book.author}}" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Lost x" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-F024/input.comp.md b/conformance/expand/host-objects-F024/input.comp.md
+new file mode 100644
+index 00000000..b78b15b9
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/input.comp.md
+@@ -0,0 +1,18 @@
++---
++md:
++  data:
++    - from: host:book
++      as: book
++    - from: host:broken
++      as: broken
++---
++
++:value[x]{of=(md.data.book.autor)}
++
++{{md.data.book.author}}
++
++:value[x]{of=(md.data.book == "book-17" ? "a" : "b")}
++
++:value[x]{of=(md.data.broken.author.name)}
++
++{{md.data.broken.title}} :value[x]{of=(md.data.broken.author.name)}
+diff --git a/conformance/expand/host-objects-W128-F026/bad.json b/conformance/expand/host-objects-W128-F026/bad.json
+new file mode 100644
+index 00000000..898b3971
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/bad.json
+@@ -0,0 +1 @@
++{ "$object": "Magazine", "id": "m1" }
+diff --git a/conformance/expand/host-objects-W128-F026/books.json b/conformance/expand/host-objects-W128-F026/books.json
+new file mode 100644
+index 00000000..ec785b56
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/books.json
+@@ -0,0 +1 @@
++[{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b2" }, { "$object": "Book", "id": "b3" }]
+diff --git a/conformance/expand/host-objects-W128-F026/case.json b/conformance/expand/host-objects-W128-F026/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-W128-F026/context.json b/conformance/expand/host-objects-W128-F026/context.json
+new file mode 100644
+index 00000000..9e27ed87
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/context.json
+@@ -0,0 +1,15 @@
++{
++  "host": { "books": "books.json", "bad": "bad.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "b1": { "title": "Dune", "rating": "great" },
++      "b2": { "title": "Emma", "rating": "fine" },
++      "b3": { "title": 7, "rating": 3 }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-W128-F026/diagnostics.json b/conformance/expand/host-objects-W128-F026/diagnostics.json
+new file mode 100644
+index 00000000..239435be
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/diagnostics.json
+@@ -0,0 +1,5 @@
++[
++  { "code": "W128", "line": 4, "column": 13 },
++  { "code": "W128", "line": 4, "column": 13 },
++  { "code": "F026", "line": 6, "column": 13 }
++]
+diff --git a/conformance/expand/host-objects-W128-F026/expanded.json b/conformance/expand/host-objects-W128-F026/expanded.json
+new file mode 100644
+index 00000000..8b473608
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/expanded.json
+@@ -0,0 +1,7 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune []; Emma [];  [3]" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "[]" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-W128-F026/input.comp.md b/conformance/expand/host-objects-W128-F026/input.comp.md
+new file mode 100644
+index 00000000..1d757f3d
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/input.comp.md
+@@ -0,0 +1,14 @@
++---
++md:
++  data:
++    - from: host:books
++      as: books
++    - from: host:bad
++      as: bad
++---
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.rating}}]
++::: /each
++
++[{{md.data.bad}}]
+diff --git a/conformance/expand/host-objects-identity/case.json b/conformance/expand/host-objects-identity/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-identity/context.json b/conformance/expand/host-objects-identity/context.json
+new file mode 100644
+index 00000000..0ae5660e
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/context.json
+@@ -0,0 +1,16 @@
++{
++  "host": { "tasks": "tasks.json", "task": "task.json", "none": "none.json" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "parent", "label": "Parent", "type": "Task" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "name": "Garden", "parent": { "$object": "Task", "id": "t2" } },
++      "t2": { "name": "Shed", "parent": { "$object": "Task", "id": "t1" } },
++      "t3": { "name": "Fence" },
++      "t4": { "name": "Gate" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-identity/expanded.json b/conformance/expand/host-objects-identity/expanded.json
+new file mode 100644
+index 00000000..4bb7dd8c
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/expanded.json
+@@ -0,0 +1,14 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "The task's parent's parent is Garden. Its siblings: Garden. Siblings of a top-level task: 0. An unset parent equals itself: false. Around the cycle: true, true. No record: false []."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/host-objects-identity/input.comp.md b/conformance/expand/host-objects-identity/input.comp.md
+new file mode 100644
+index 00000000..e2b82fc0
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/input.comp.md
+@@ -0,0 +1,12 @@
++---
++md:
++  data:
++    - from: host:tasks
++      as: tasks
++    - from: host:task
++      as: task
++    - from: host:none
++      as: none
++---
++
++The task's parent's parent is :value[x]{of=(md.data.task.parent.parent.name)}. Its siblings: :value[x]{of=(md.list(md.data.tasks.filter(t, t.parent == md.data.task.parent).map(t, t.name)))}. Siblings of a top-level task: :value[x]{of=(string(size(md.data.tasks.filter(t, t.parent == md.data.tasks[2].parent))))}. An unset parent equals itself: :value[x]{of=(string(md.data.tasks[2].parent == md.data.tasks[2].parent))}. Around the cycle: :value[x]{of=(string(md.data.task.parent.parent == md.data.task))}, :value[x]{of=(string(md.data.task in md.data.tasks))}. No record: :value[x]{of=(string(has(md.data.none.name)))} [{{md.data.none.name}}].
+diff --git a/conformance/expand/host-objects-identity/none.json b/conformance/expand/host-objects-identity/none.json
+new file mode 100644
+index 00000000..9355c89e
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/none.json
+@@ -0,0 +1 @@
++{ "$object": "Task" }
+diff --git a/conformance/expand/host-objects-identity/task.json b/conformance/expand/host-objects-identity/task.json
+new file mode 100644
+index 00000000..95138d44
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/task.json
+@@ -0,0 +1 @@
++{ "$object": "Task", "id": "t1" }
+diff --git a/conformance/expand/host-objects-identity/tasks.json b/conformance/expand/host-objects-identity/tasks.json
+new file mode 100644
+index 00000000..c204bc3d
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/tasks.json
+@@ -0,0 +1,6 @@
++[
++  { "$object": "Task", "id": "t1" },
++  { "$object": "Task", "id": "t2" },
++  { "$object": "Task", "id": "t3" },
++  { "$object": "Task", "id": "t4" }
++]
+diff --git a/conformance/expand/host-objects-reads/author.json b/conformance/expand/host-objects-reads/author.json
+new file mode 100644
+index 00000000..cfd546d1
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/author.json
+@@ -0,0 +1 @@
++{ "$object": "Author", "id": "author-3" }
+diff --git a/conformance/expand/host-objects-reads/books.json b/conformance/expand/host-objects-reads/books.json
+new file mode 100644
+index 00000000..99f3593c
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/books.json
+@@ -0,0 +1 @@
++[{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b4" }, { "$object": "Book", "id": "b3" }]
+diff --git a/conformance/expand/host-objects-reads/case.json b/conformance/expand/host-objects-reads/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-reads/context.json b/conformance/expand/host-objects-reads/context.json
+new file mode 100644
+index 00000000..0ecdea0f
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/context.json
+@@ -0,0 +1,34 @@
++{
++  "host": { "books": "books.json", "other": "other.json", "author": "author.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "country", "label": "Country", "type": "Country" },
++      { "id": "books", "label": "Books", "type": "list<Book>" } ] },
++    { "id": "Country", "label": "Country", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "b1": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" }, "rating": 4.5 },
++      "b2": { "title": "Children of Dune", "author": { "$object": "Author", "id": "author-3" } },
++      "b3": { "title": "Anonymous verses" },
++      "b4": { "title": "The Dispossessed", "author": { "$object": "Author", "id": "author-5" }, "rating": 4 }
++    },
++    "Author": {
++      "author-3": {
++        "name": "Frank",
++        "country": { "$object": "Country", "id": "usa" },
++        "books": [{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b2" }]
++      },
++      "author-5": { "name": "Ursula", "books": [{ "$object": "Book", "id": "b4" }] }
++    },
++    "Country": {
++      "usa": { "name": "USA" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-reads/expanded.json b/conformance/expand/host-objects-reads/expanded.json
+new file mode 100644
+index 00000000..3f2c4150
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/expanded.json
+@@ -0,0 +1,13 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [Frank]; The Dispossessed [Ursula]; Anonymous verses []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [USA]; The Dispossessed []; Anonymous verses []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true/true; The Dispossessed true/false; Anonymous verses false/false" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true; The Dispossessed false; Anonymous verses false" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune 4.5 [4.5]; The Dispossessed 4 [4]; Anonymous verses 0 []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune Frank [Frank]; The Dispossessed Ursula [Ursula]; Anonymous verses none []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and Children of Dune, true, 2, true." }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and The Dispossessed, 1." }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-reads/input.comp.md b/conformance/expand/host-objects-reads/input.comp.md
+new file mode 100644
+index 00000000..28959156
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/input.comp.md
+@@ -0,0 +1,38 @@
++---
++md:
++  data:
++    - from: host:books
++      as: books
++    - from: host:other
++      as: other
++    - from: host:author
++      as: author
++---
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.author.name}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.author.country.name}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(has(b.author)) + "/" + string(has(b.author.country)))}
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(b.author == md.data.other.author))}
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(b.rating.orValue(0.0)))} [{{b.rating}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(b.?author.optMap(a, a.name).orValue("none"))} [:value[x]{of=(b.?author.optMap(a, a.name))}]
++::: /each
++
++:value[x]{of=(md.list(md.data.author.books.map(x, x.title)))}, :value[x]{of=(string(md.data.author.books.exists(x, has(x.rating) && x.rating.value() > 4.0)))}, :value[x]{of=(string(size(md.data.author.books.filter(x, has(x.author)))))}, :value[x]{of=(string(md.data.books[0] in md.data.author.books))}.
++
++:value[x]{of=(md.list(md.data.books.map(b, {"title": b.title, ?"rating": b.rating}).filter(r, "rating" in r).map(r, r.title)))}, :value[x]{of=(string(size([?md.data.books[2].rating, ?md.data.books[0].rating])))}.
+diff --git a/conformance/expand/host-objects-reads/other.json b/conformance/expand/host-objects-reads/other.json
+new file mode 100644
+index 00000000..6ffb8633
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/other.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "b2" }
+diff --git a/conformance/pure/host-objects-unknown-field/case.json b/conformance/pure/host-objects-unknown-field/case.json
+new file mode 100644
+index 00000000..8554927f
+--- /dev/null
++++ b/conformance/pure/host-objects-unknown-field/case.json
+@@ -0,0 +1,12 @@
++{
++  "requires": ["processor"],
++  "expression": "row.autor",
++  "variables": { "row": "Book" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "string" } ] }
++  ],
++  "objects": {},
++  "refused": { "code": "F024", "line": 1, "column": 5 }
++}
+diff --git a/conformance/pure/host-objects/case.json b/conformance/pure/host-objects/case.json
+new file mode 100644
+index 00000000..92063373
+--- /dev/null
++++ b/conformance/pure/host-objects/case.json
+@@ -0,0 +1,30 @@
++{
++  "requires": ["processor"],
++  "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
++  "variables": { "row": "Task" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "project", "label": "Project", "type": "Project" },
++      { "id": "start", "label": "Start", "type": "date", "default": "2026-01-01" },
++      { "id": "due_date", "label": "Due date", "type": "date?" } ] },
++    { "id": "Project", "label": "Project", "fields": [
++      { "id": "owner", "label": "Owner", "type": "User" } ] },
++    { "id": "User", "label": "User", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "name": "Paint", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-10-21" },
++      "t2": { "name": "Sand", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-09-01" },
++      "t3": { "name": "Sweep" }
++    },
++    "Project": { "p1": { "owner": { "$object": "User", "id": "u1" } } },
++    "User": { "u1": { "name": "Ana" } }
++  },
++  "evaluations": [
++    { "values": { "row": { "$object": "Task", "id": "t1" } }, "result": "Ana true" },
++    { "values": { "row": { "$object": "Task", "id": "t2" } }, "result": "Ana false" },
++    { "values": { "row": { "$object": "Task", "id": "t3" } }, "result": " true" }
++  ]
++}
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 0ff3f569..0679bafd 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -3,7 +3,8 @@
+ //! reuse an implementation, such as a pack store or a time zone database, in another host. `()` implements each as
+ //! "none", and maps implement the data traits for what a host holds in memory: `HashMap<String, String>` for files,
+ //! `HashMap<String, Vec<LoadedRelease>>` for packs, `HashMap<String, Fetched>` for remote data by URL and
+-//! `HashMap<String, Json>` for host data by source.
++//! `HashMap<String, Json>` for host data by source. A host's object types ([`ObjectTypes`]) and its objects
++//! ([`Objects`]) are its graph of linked records (spec §8.6).
+ //!
+ //! ```
+ //! use compmd::host::{Packs, Release};
+@@ -26,6 +27,16 @@
+ //! }
+ //! ```
+ 
++mod declaration_error;
++mod field_type;
++mod object_types;
++mod objects;
++
++pub use declaration_error::DeclarationError;
++pub use field_type::{FieldType, WrittenType};
++pub use object_types::{Field, FieldDeclaration, ObjectType, ObjectTypes, TypeDeclaration};
++pub use objects::{Objects, ReadError};
++
+ use compmd_pack::{Integrity, PackName, Place, ReleaseId};
+ use semver::Version;
+ use serde::{Deserialize, Serialize};
+diff --git a/crates/processor/src/host/declaration_error.rs b/crates/processor/src/host/declaration_error.rs
+new file mode 100644
+index 00000000..ddbdb460
+--- /dev/null
++++ b/crates/processor/src/host/declaration_error.rs
+@@ -0,0 +1,20 @@
++//! What the check of a host's declarations of object types refuses (spec §8.6).
++
++use std::fmt;
++
++/// A mistake in a host's declarations of object types: the host's, not a document's, so the processing refuses them.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DeclarationError {
++    /// Where it is: a type, `Book`, or a field, `Book.rating`, as declared.
++    pub place: String,
++    /// What is wrong.
++    pub reason: String,
++}
++
++impl fmt::Display for DeclarationError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(f, "`{}`: {}", self.place, self.reason)
++    }
++}
++
++impl std::error::Error for DeclarationError {}
+diff --git a/crates/processor/src/host/field_type.rs b/crates/processor/src/host/field_type.rs
+new file mode 100644
+index 00000000..7e69ffd8
+--- /dev/null
++++ b/crates/processor/src/host/field_type.rs
+@@ -0,0 +1,236 @@
++//! A field's type in a host's declaration of an object type (spec §8.6), read from its text.
++
++use crate::tree::TypeName;
++use crate::values::forms::is_identifier;
++use serde_json::Value as Json;
++use std::fmt;
++
++/// The type of a field of a host's object type, without its `?`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum FieldType {
++    /// Text.
++    String,
++    /// A number, a CEL `double`.
++    Number,
++    /// `true` or `false`.
++    Boolean,
++    /// A `date`, or a grammar type (spec §9.4), a string its grammar takes.
++    Grammar(TypeName),
++    /// `list<T>`.
++    List(Box<FieldType>),
++    /// `map<T>`, with string keys.
++    Map(Box<FieldType>),
++    /// An object type, by its identifier.
++    Object(String),
++}
++
++/// A field's type as written, `number?` or `list<Book>`, read.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct WrittenType {
++    /// The type.
++    pub field_type: FieldType,
++    /// Whether it ends in `?`.
++    pub optional: bool,
++}
++
++impl WrittenType {
++    /// Reads `text`, or says why it isn't a field's type: a list or map of optionals, or a name that is no
++    /// identifier. An identifier that is no type name is read as an object type's, which the declarations check.
++    pub(crate) fn read(text: &str) -> Result<Self, String> {
++        let text = text.trim();
++        let (inner, optional) = text
++            .strip_suffix('?')
++            .map_or((text, false), |inner| (inner.trim_end(), true));
++        Ok(Self {
++            field_type: FieldType::read(inner)?,
++            optional,
++        })
++    }
++}
++
++impl FieldType {
++    /// Reads a type without its `?`.
++    fn read(text: &str) -> Result<Self, String> {
++        if let Some(element) = generic(text, "list") {
++            return Ok(Self::List(Box::new(Self::element(element)?)));
++        }
++        if let Some(value) = generic(text, "map") {
++            return Ok(Self::Map(Box::new(Self::element(value)?)));
++        }
++        match TypeName::from_name(text) {
++            Some(TypeName::String) => Ok(Self::String),
++            Some(TypeName::Number) => Ok(Self::Number),
++            Some(TypeName::Boolean) => Ok(Self::Boolean),
++            Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
++                Err(format!(
++                    "`{text}` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type"
++                ))
++            }
++            Some(name) => Ok(Self::Grammar(name)),
++            None if is_identifier(text) => Ok(Self::Object(text.to_string())),
++            None => Err(format!("`{text}` isn't a type")),
++        }
++    }
++
++    /// Reads the type of a list's elements or a map's values, which can't be optional.
++    fn element(text: &str) -> Result<Self, String> {
++        let text = text.trim();
++        if text.ends_with('?') {
++            return Err(format!(
++                "a list or a map holds values, so `{text}` can't be optional: one that may be missing is empty when unset"
++            ));
++        }
++        Self::read(text)
++    }
++
++    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `[]` or
++    /// `{}`; `None` for a `date` or a grammar type, which have none, and for an object type, whose unset field is its
++    /// empty object.
++    #[must_use]
++    pub fn zero(&self) -> Option<Json> {
++        match self {
++            Self::String => Some(Json::from("")),
++            Self::Number => Some(Json::from(0.0)),
++            Self::Boolean => Some(Json::Bool(false)),
++            Self::List(_) => Some(Json::Array(Vec::new())),
++            Self::Map(_) => Some(Json::Object(serde_json::Map::new())),
++            Self::Grammar(_) | Self::Object(_) => None,
++        }
++    }
++
++    /// The object type it names, as itself or as its elements' or values' type.
++    pub(crate) fn object_type(&self) -> Option<&str> {
++        match self {
++            Self::Object(id) => Some(id),
++            Self::List(inner) | Self::Map(inner) => inner.object_type(),
++            Self::String | Self::Number | Self::Boolean | Self::Grammar(_) => None,
++        }
++    }
++
++    /// Whether `value`, as JSON, is of this type. An object never is: its value is the host's, never written.
++    #[must_use]
++    pub fn fits(&self, value: &Json) -> bool {
++        match (self, value) {
++            (Self::String, Json::String(_))
++            | (Self::Number, Json::Number(_))
++            | (Self::Boolean, Json::Bool(_)) => true,
++            (Self::Grammar(name), Json::String(text)) => name.kind().accepts_text(text),
++            (Self::List(element), Json::Array(items)) => {
++                items.iter().all(|item| element.fits(item))
++            }
++            (Self::Map(value), Json::Object(entries)) => {
++                entries.values().all(|entry| value.fits(entry))
++            }
++            _ => false,
++        }
++    }
++}
++
++/// What is between `name<` and `>` in `text`.
++fn generic<'a>(text: &'a str, name: &str) -> Option<&'a str> {
++    text.strip_prefix(name)?
++        .trim_start()
++        .strip_prefix('<')?
++        .strip_suffix('>')
++}
++
++impl fmt::Display for FieldType {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::String => f.write_str("string"),
++            Self::Number => f.write_str("number"),
++            Self::Boolean => f.write_str("boolean"),
++            Self::Grammar(name) => f.write_str(name.name()),
++            Self::List(element) => write!(f, "list<{element}>"),
++            Self::Map(value) => write!(f, "map<{value}>"),
++            Self::Object(id) => f.write_str(id),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn read(text: &str) -> Result<WrittenType, String> {
++        WrittenType::read(text)
++    }
++
++    fn field(text: &str) -> FieldType {
++        read(text).expect("a field's type").field_type
++    }
++
++    #[test]
++    fn types_are_read_with_their_question_mark() {
++        assert_eq!(
++            read("number?"),
++            Ok(WrittenType {
++                field_type: FieldType::Number,
++                optional: true
++            })
++        );
++        assert_eq!(field("string"), FieldType::String);
++        assert_eq!(field("boolean"), FieldType::Boolean);
++        assert_eq!(field("date"), FieldType::Grammar(TypeName::Date));
++        assert_eq!(field("color"), FieldType::Grammar(TypeName::Color));
++        assert_eq!(
++            field("list<Book>"),
++            FieldType::List(Box::new(FieldType::Object("Book".into())))
++        );
++        assert_eq!(
++            field("map< list<number> >"),
++            FieldType::Map(Box::new(FieldType::List(Box::new(FieldType::Number))))
++        );
++        assert_eq!(field("Book"), FieldType::Object("Book".into()));
++    }
++
++    #[test]
++    fn optionals_in_lists_and_other_types_are_refused() {
++        assert!(read("list<number?>").is_err());
++        assert!(read("map<date?>?").is_err());
++        assert!(read("array").is_err());
++        assert!(read("object").is_err());
++        assert!(read("a b").is_err());
++        assert!(read("list<a b>").is_err());
++    }
++
++    #[test]
++    fn a_type_is_written_as_read() {
++        for text in ["string", "number", "boolean", "date", "list<map<Book>>"] {
++            assert_eq!(field(text).to_string(), text);
++        }
++    }
++
++    #[test]
++    fn zero_values_are_for_types_that_have_one() {
++        assert_eq!(field("string").zero(), Some(json!("")));
++        assert_eq!(field("number").zero(), Some(json!(0.0)));
++        assert_eq!(field("boolean").zero(), Some(json!(false)));
++        assert_eq!(field("list<string>").zero(), Some(json!([])));
++        assert_eq!(field("map<string>").zero(), Some(json!({})));
++        assert_eq!(field("date").zero(), None);
++        assert_eq!(field("Book").zero(), None);
++    }
++
++    #[test]
++    fn values_fit_by_their_type() {
++        assert!(field("string").fits(&json!("a")));
++        assert!(field("number").fits(&json!(4.5)));
++        assert!(field("boolean").fits(&json!(true)));
++        assert!(field("date").fits(&json!("2026-10-21")));
++        assert!(!field("date").fits(&json!("soon")));
++        assert!(field("list<number>").fits(&json!([1, 2])));
++        assert!(!field("list<number>").fits(&json!([1, "2"])));
++        assert!(field("map<boolean>").fits(&json!({"a": true})));
++        assert!(!field("map<boolean>").fits(&json!({"a": 1})));
++        assert!(!field("Book").fits(&json!({})));
++        assert!(!field("string").fits(&json!(7)));
++    }
++
++    #[test]
++    fn the_object_type_named_is_found_inside_lists_and_maps() {
++        assert_eq!(field("map<list<Book>>").object_type(), Some("Book"));
++        assert_eq!(field("list<string>").object_type(), None);
++    }
++}
+diff --git a/crates/processor/src/host/object_types.rs b/crates/processor/src/host/object_types.rs
+new file mode 100644
+index 00000000..b0ed2e0d
+--- /dev/null
++++ b/crates/processor/src/host/object_types.rs
+@@ -0,0 +1,380 @@
++//! A host's object types (spec §8.6): its declarations as it gives them, and the checked set the processor types
++//! objects by.
++//!
++//! ```
++//! use compmd::host::{FieldType, ObjectTypes, TypeDeclaration};
++//! use serde_json::json;
++//!
++//! let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++//!     { "id": "Book", "label": "Book", "fields": [
++//!         { "id": "title", "label": "Title", "type": "string" },
++//!         { "id": "author", "label": "Author", "type": "Author" },
++//!         { "id": "rating", "label": "Rating", "type": "number?" } ] },
++//!     { "id": "Author", "label": "Author", "fields": [{ "id": "name", "label": "Name", "type": "string" }] }
++//! ]))?;
++//! let types = ObjectTypes::new(&declared).expect("well declared");
++//! let rating = types.get("Book").and_then(|book| book.field("rating")).expect("a field");
++//! assert_eq!((&rating.field_type, rating.optional), (&FieldType::Number, true));
++//! # Ok::<(), serde_json::Error>(())
++//! ```
++
++use super::declaration_error::DeclarationError;
++use super::field_type::{FieldType, WrittenType};
++use crate::reserved;
++use crate::values::forms::is_identifier;
++use serde::Deserialize;
++use serde_json::Value as Json;
++use std::collections::HashSet;
++
++/// An object type as a host declares it.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++pub struct TypeDeclaration {
++    /// Its identifier, what expressions and `$object` write: `Book`.
++    pub id: String,
++    /// What people read: `Book`, `Reading list`.
++    pub label: String,
++    /// Its fields.
++    pub fields: Vec<FieldDeclaration>,
++}
++
++/// A field of an object type as a host declares it.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++pub struct FieldDeclaration {
++    /// Its identifier, what expressions write: `due_date`.
++    pub id: String,
++    /// What people read: `Due date`.
++    pub label: String,
++    /// Its type as written: `string`, `number?`, `list<Book>`, `Author`.
++    #[serde(rename = "type")]
++    pub written_type: String,
++    /// A description for editors and tools, in Markdown.
++    #[serde(default)]
++    pub doc: Option<String>,
++    /// What it reads as when the record has no value for it.
++    #[serde(default)]
++    pub default: Option<Json>,
++}
++
++/// A host's object types, checked.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct ObjectTypes {
++    types: Vec<ObjectType>,
++}
++
++/// A checked object type.
++#[derive(Clone, Debug, PartialEq)]
++pub struct ObjectType {
++    /// Its identifier.
++    pub id: String,
++    /// Its label.
++    pub label: String,
++    /// Its fields, in declared order.
++    pub fields: Vec<Field>,
++}
++
++/// A checked field.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Field {
++    /// Its identifier.
++    pub id: String,
++    /// Its label.
++    pub label: String,
++    /// Its type.
++    pub field_type: FieldType,
++    /// Whether it is optional, read as `optional(T)`.
++    pub optional: bool,
++    /// Its description.
++    pub doc: Option<String>,
++    /// What it reads as when unset: its `default`, else its type's zero value; `None` for an optional field or a
++    /// link, which read as none and as the empty object.
++    pub unset: Option<Json>,
++}
++
++impl ObjectTypes {
++    /// Checks `declared`, or gives every mistake in it: an identifier that isn't one, a name given twice, a type
++    /// named as another type is, a field's type that isn't one or names no declared type, a `default` of another
++    /// type, and a field of a type with no zero value that is neither optional nor given a `default`.
++    ///
++    /// # Errors
++    ///
++    /// The mistakes, in declared order.
++    pub fn new(declared: &[TypeDeclaration]) -> Result<Self, Vec<DeclarationError>> {
++        let mut errors = Vec::new();
++        let ids: HashSet<&str> = declared.iter().map(|ty| ty.id.as_str()).collect();
++        let mut seen = HashSet::new();
++        for ty in declared {
++            let refused = type_refusal(&ty.id).or_else(|| {
++                (!seen.insert(ty.id.as_str())).then(|| "two types have this identifier".into())
++            });
++            if let Some(reason) = refused {
++                errors.push(DeclarationError {
++                    place: ty.id.clone(),
++                    reason,
++                });
++            }
++        }
++        let types = declared
++            .iter()
++            .map(|ty| ObjectType {
++                id: ty.id.clone(),
++                label: ty.label.clone(),
++                fields: fields(ty, &ids, &mut errors),
++            })
++            .collect();
++        if errors.is_empty() {
++            Ok(Self { types })
++        } else {
++            Err(errors)
++        }
++    }
++
++    /// The type `id`.
++    #[must_use]
++    pub fn get(&self, id: &str) -> Option<&ObjectType> {
++        self.types.iter().find(|ty| ty.id == id)
++    }
++
++    /// Every type, in declared order.
++    #[must_use]
++    pub fn types(&self) -> &[ObjectType] {
++        &self.types
++    }
++}
++
++impl ObjectType {
++    /// Its field `id`.
++    #[must_use]
++    pub fn field(&self, id: &str) -> Option<&Field> {
++        self.fields.iter().find(|field| field.id == id)
++    }
++}
++
++/// Why `id` can't be a type's identifier, or `None` when it can.
++fn type_refusal(id: &str) -> Option<String> {
++    if is_identifier(id) {
++        reserved::as_object_type(id)
++    } else {
++        Some("an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`".into())
++    }
++}
++
++/// `ty`'s fields checked, `ids` being every declared type's; its mistakes added to `errors`.
++fn fields(
++    ty: &TypeDeclaration,
++    ids: &HashSet<&str>,
++    errors: &mut Vec<DeclarationError>,
++) -> Vec<Field> {
++    let mut seen = HashSet::new();
++    let mut fields = Vec::new();
++    for declared in &ty.fields {
++        let place = format!("{}.{}", ty.id, declared.id);
++        let duplicate = !seen.insert(declared.id.as_str());
++        match field(declared, ids, duplicate) {
++            Ok(field) => fields.push(field),
++            Err(reason) => errors.push(DeclarationError { place, reason }),
++        }
++    }
++    fields
++}
++
++/// `declared` checked, or why it can't be: `duplicate` when its type has another field of its identifier.
++fn field(
++    declared: &FieldDeclaration,
++    ids: &HashSet<&str>,
++    duplicate: bool,
++) -> Result<Field, String> {
++    if !is_identifier(&declared.id) {
++        return Err("an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`".into());
++    }
++    if let Some(reason) = reserved::as_field(&declared.id) {
++        return Err(reason);
++    }
++    if duplicate {
++        return Err("two fields of the type have this identifier".into());
++    }
++    let WrittenType {
++        field_type,
++        optional,
++    } = WrittenType::read(&declared.written_type)?;
++    if let Some(named) = field_type.object_type().filter(|id| !ids.contains(id)) {
++        return Err(format!("`{named}` names no declared type"));
++    }
++    let unset = unset_value(declared, &field_type, optional)?;
++    Ok(Field {
++        id: declared.id.clone(),
++        label: declared.label.clone(),
++        field_type,
++        optional,
++        doc: declared.doc.clone(),
++        unset,
++    })
++}
++
++/// What a field of `field_type` reads as when unset, or why it has nothing to read as.
++fn unset_value(
++    declared: &FieldDeclaration,
++    field_type: &FieldType,
++    optional: bool,
++) -> Result<Option<Json>, String> {
++    match &declared.default {
++        Some(_) if matches!(field_type, FieldType::Object(_)) => Err(
++            "a link takes no `default`: unset, it reads as its type's empty object".into(),
++        ),
++        Some(default) if !field_type.fits(default) => {
++            Err(format!("its `default` isn't a `{field_type}`"))
++        }
++        Some(default) => Ok(Some(default.clone())),
++        None if optional || matches!(field_type, FieldType::Object(_)) => Ok(None),
++        None => field_type.zero().map(Some).ok_or_else(|| {
++            format!("a `{field_type}` has no zero value, so the field must be optional or have a `default`")
++        }),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn check(declared: Json) -> Result<ObjectTypes, Vec<DeclarationError>> {
++        let declared: Vec<TypeDeclaration> =
++            serde_json::from_value(declared).expect("declarations");
++        ObjectTypes::new(&declared)
++    }
++
++    /// The places and reasons `declared` is refused with.
++    fn refused(declared: Json) -> Vec<String> {
++        check(declared)
++            .expect_err("refused")
++            .iter()
++            .map(ToString::to_string)
++            .collect()
++    }
++
++    fn book(fields: &Json) -> Json {
++        json!([{ "id": "Book", "label": "Book", "fields": fields }])
++    }
++
++    #[test]
++    fn well_declared_types_are_kept_with_what_unset_fields_read_as() {
++        let types = check(json!([
++            { "id": "Task", "label": "Task", "fields": [
++                { "id": "name", "label": "Name", "type": "string", "doc": "What to do." },
++                { "id": "parent", "label": "Parent", "type": "Task" },
++                { "id": "start", "label": "Start", "type": "date", "default": "2026-01-01" },
++                { "id": "due_date", "label": "Due date", "type": "date?" },
++                { "id": "tags", "label": "Tags", "type": "list<string>" } ] }
++        ]))
++        .expect("well declared");
++        let task = types.get("Task").expect("Task");
++        let unset: Vec<Option<Json>> = task
++            .fields
++            .iter()
++            .map(|field| field.unset.clone())
++            .collect();
++        assert_eq!(
++            unset,
++            [
++                Some(json!("")),
++                None,
++                Some(json!("2026-01-01")),
++                None,
++                Some(json!([]))
++            ]
++        );
++        assert_eq!(
++            task.field("name").and_then(|name| name.doc.as_deref()),
++            Some("What to do.")
++        );
++        assert_eq!(task.label, "Task");
++        assert_eq!(types.types().len(), 1);
++        assert_eq!(types.get("Book"), None);
++        assert_eq!(task.field("owner"), None);
++    }
++
++    #[test]
++    fn type_identifiers_are_identifiers_unique_and_no_types_name() {
++        assert_eq!(
++            refused(json!([
++                { "id": "Reading list", "label": "Reading list", "fields": [] },
++                { "id": "map", "label": "Map", "fields": [] },
++                { "id": "number", "label": "Number", "fields": [] },
++                { "id": "Book", "label": "Book", "fields": [] },
++                { "id": "Book", "label": "Another book", "fields": [] }
++            ])),
++            [
++                "`Reading list`: an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`",
++                "`map`: `map` is a type's name already, so no object type may be named it",
++                "`number`: `number` is a type's name already, so no object type may be named it",
++                "`Book`: two types have this identifier",
++            ]
++        );
++    }
++
++    #[test]
++    fn field_identifiers_are_identifiers_unique_and_no_cel_words() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "Due date", "label": "Due date", "type": "date?" },
++                { "id": "in", "label": "In", "type": "string" },
++                { "id": "title", "label": "Title", "type": "string" },
++                { "id": "title", "label": "Title again", "type": "string" }
++            ]))),
++            [
++                "`Book.Due date`: an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`",
++                "`Book.in`: `in` is a reserved word or type name of CEL, so expressions can't read a field named it",
++                "`Book.title`: two fields of the type have this identifier",
++            ]
++        );
++    }
++
++    #[test]
++    fn field_types_are_types_of_declared_objects() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "author", "label": "Author", "type": "Author" },
++                { "id": "shelves", "label": "Shelves", "type": "list<Shelf>" },
++                { "id": "ratings", "label": "Ratings", "type": "list<number?>" },
++                { "id": "meta", "label": "Meta", "type": "object" }
++            ]))),
++            [
++                "`Book.author`: `Author` names no declared type",
++                "`Book.shelves`: `Shelf` names no declared type",
++                "`Book.ratings`: a list or a map holds values, so `number?` can't be optional: one that may be missing is empty when unset",
++                "`Book.meta`: `object` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type",
++            ]
++        );
++    }
++
++    #[test]
++    fn defaults_fit_their_field_and_types_without_a_zero_need_one() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "pages", "label": "Pages", "type": "number", "default": "many" },
++                { "id": "next", "label": "Next", "type": "Book", "default": {} },
++                { "id": "due", "label": "Due", "type": "date" },
++                { "id": "tint", "label": "Tint", "type": "color" },
++                { "id": "lent", "label": "Lent", "type": "date", "default": "2026-10-21" },
++                { "id": "read", "label": "Read", "type": "boolean?", "default": true }
++            ]))),
++            [
++                "`Book.pages`: its `default` isn't a `number`",
++                "`Book.next`: a link takes no `default`: unset, it reads as its type's empty object",
++                "`Book.due`: a `date` has no zero value, so the field must be optional or have a `default`",
++                "`Book.tint`: a `color` has no zero value, so the field must be optional or have a `default`",
++            ]
++        );
++    }
++
++    #[test]
++    fn an_error_says_where_and_what() {
++        let error = DeclarationError {
++            place: "Book.rating".into(),
++            reason: "its `default` isn't a `number`".into(),
++        };
++        assert_eq!(
++            error.to_string(),
++            "`Book.rating`: its `default` isn't a `number`"
++        );
++    }
++}
+diff --git a/crates/processor/src/host/objects.rs b/crates/processor/src/host/objects.rs
+new file mode 100644
+index 00000000..dd325f50
+--- /dev/null
++++ b/crates/processor/src/host/objects.rs
+@@ -0,0 +1,108 @@
++//! A host's objects (spec §8.6): each one's fields, read when an expression reads them.
++//!
++//! ```
++//! use compmd::host::{Objects, ReadError};
++//! use serde_json::{Value, json};
++//!
++//! /// One book, whose author the library can't read while it is offline.
++//! struct Library;
++//!
++//! impl Objects for Library {
++//!     fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Value>, ReadError> {
++//!         match (ty, id, field) {
++//!             ("Book", "book-17", "title") => Ok(Some(json!("Dune"))),
++//!             ("Book", "book-17", "author") => Err(ReadError("the library is offline".into())),
++//!             _ => Ok(None),
++//!         }
++//!     }
++//! }
++//!
++//! assert_eq!(Library.field("Book", "book-17", "title"), Ok(Some(json!("Dune"))));
++//! assert_eq!(Library.field("Book", "book-17", "rating"), Ok(None), "unset");
++//! ```
++
++use serde_json::{Map, Value as Json};
++use std::collections::HashMap;
++use std::fmt;
++use std::hash::BuildHasher;
++use std::rc::Rc;
++
++/// A host's objects: each one's fields, read when an expression reads them, once per processing.
++pub trait Objects {
++    /// The field `field` of the object `id` of type `ty`: `Ok(Some(_))` when set, `Ok(None)` when unset, `Err` when
++    /// the host couldn't read it (its database is down, the record is gone). A value is JSON, an object in it written
++    /// `{"$object": "Author", "id": "author-3"}`.
++    ///
++    /// # Errors
++    ///
++    /// When the host couldn't read the field: the expression reading it fails with the error's message, never
++    /// reading it as unset.
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError>;
++}
++
++/// Why a host couldn't read a field, in its own words.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ReadError(pub String);
++
++impl fmt::Display for ReadError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.write_str(&self.0)
++    }
++}
++
++impl std::error::Error for ReadError {}
++
++/// No objects: every field is unset.
++impl Objects for () {
++    fn field(&self, _ty: &str, _id: &str, _field: &str) -> Result<Option<Json>, ReadError> {
++        Ok(None)
++    }
++}
++
++/// Objects held in memory: each one's fields, by type, then id.
++impl<S: BuildHasher, T: BuildHasher> Objects
++    for HashMap<String, HashMap<String, Map<String, Json>, T>, S>
++{
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError> {
++        Ok(self
++            .get(ty)
++            .and_then(|objects| objects.get(id))
++            .and_then(|fields| fields.get(field))
++            .cloned())
++    }
++}
++
++/// Objects a host shares with the processor.
++impl<O: Objects + ?Sized> Objects for Rc<O> {
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError> {
++        (**self).field(ty, id, field)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn no_objects_have_no_fields_set() {
++        assert_eq!(().field("Book", "b1", "title"), Ok(None));
++    }
++
++    #[test]
++    fn objects_in_memory_give_their_fields_by_type_and_id() {
++        let objects: HashMap<String, HashMap<String, Map<String, Json>>> =
++            serde_json::from_value(json!({ "Book": { "b1": { "title": "Dune" } } }))
++                .expect("objects");
++        let shared = Rc::new(objects);
++        assert_eq!(shared.field("Book", "b1", "title"), Ok(Some(json!("Dune"))));
++        assert_eq!(shared.field("Book", "b1", "rating"), Ok(None));
++        assert_eq!(shared.field("Book", "b2", "title"), Ok(None));
++        assert_eq!(shared.field("Author", "b1", "title"), Ok(None));
++    }
++
++    #[test]
++    fn a_read_error_is_the_hosts_message() {
++        assert_eq!(ReadError("offline".into()).to_string(), "offline");
++    }
++}
+diff --git a/crates/processor/src/reserved.rs b/crates/processor/src/reserved.rs
+index 02f314ed..99b2fc15 100644
+--- a/crates/processor/src/reserved.rs
++++ b/crates/processor/src/reserved.rs
+@@ -14,6 +14,9 @@ named! {
+     }
+ }
+ 
++/// How many of [`CEL_NAMES`], at its end, are CEL's type names.
++const CEL_TYPE_NAMES: usize = 13;
++
+ /// CEL's reserved words and type names: a definition's param, an `as` name or an input can't be one of them.
+ const CEL_NAMES: [&str; 34] = [
+     "as",
+@@ -89,6 +92,28 @@ pub(crate) fn as_font(name: &str) -> Option<String> {
+     })
+ }
+ 
++/// Why `name` can't name a host's object type (spec §8.6), or `None` when it can: a CEL type's name, `optional`, or a
++/// type name of a declaration (spec §7.3), which a field's type would read as that type instead.
++pub(crate) fn as_object_type(name: &str) -> Option<String> {
++    let cel_type =
++        CEL_NAMES[CEL_NAMES.len() - CEL_TYPE_NAMES..].contains(&name) || name == "optional";
++    if cel_type || crate::tree::TypeName::from_name(name).is_some() {
++        Some(format!(
++            "`{name}` is a type's name already, so no object type may be named it"
++        ))
++    } else {
++        None
++    }
++}
++
++/// Why `name` can't name a field of a host's object type, or `None` when it can: a CEL reserved word or type name,
++/// which `x.name` can't select.
++pub(crate) fn as_field(name: &str) -> Option<String> {
++    CEL_NAMES.contains(&name).then(|| {
++        format!("`{name}` is a reserved word or type name of CEL, so expressions can't read a field named it")
++    })
++}
++
+ /// Why `name` can't be an `as` name, which binds a variable of the template and may not be a keyword either.
+ pub(crate) fn as_binding(name: &str) -> Option<String> {
+     as_variable(name).or_else(|| as_component(name))
+@@ -111,5 +136,23 @@ mod tests {
+         assert_eq!(as_binding("t"), None);
+         assert!(as_font("mono").is_some());
+         assert_eq!(as_font("harbour-serif"), None);
++        assert!(
++            as_object_type("bool").is_some(),
++            "the first of CEL's type names"
++        );
++        assert!(as_object_type("uint").is_some());
++        assert!(as_object_type("optional").is_some());
++        assert!(
++            as_object_type("date").is_some(),
++            "a declaration's type name"
++        );
++        assert_eq!(
++            as_object_type("while"),
++            None,
++            "a reserved word that is no type"
++        );
++        assert_eq!(as_object_type("Book"), None);
++        assert!(as_field("in").is_some());
++        assert_eq!(as_field("title"), None);
+     }
+ }
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index fad6cb0a..4dfdf25b 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -17,6 +17,23 @@ use std::path::Path;
+ /// The features this processor claims besides being one (spec §13.1): all but the host languages.
+ const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
+ 
++/// Cases of the spec that this processor doesn't build yet, by folder: host object types (CMD-514), which CMD-518
++/// and CMD-519 build, each taking its cases off this list.
++const NOT_YET_BUILT: [&str; 6] = [
++    "expand/host-objects-reads",
++    "expand/host-objects-identity",
++    "expand/host-objects-F024",
++    "expand/host-objects-W128-F026",
++    "pure/host-objects",
++    "pure/host-objects-unknown-field",
++];
++
++/// Whether the case in `dir` is one this processor doesn't build yet.
++fn not_yet_built(dir: &Path) -> bool {
++    dir.strip_prefix(conformance())
++        .is_ok_and(|id| NOT_YET_BUILT.iter().any(|case| id == Path::new(case)))
++}
++
+ /// The host languages, whose components a renderer runs: the crate expands their invocations to nodes.
+ const HOST_LANGUAGES: [&str; 5] = ["jsx", "tsx", "svelte", "js", "ts"];
+ 
+@@ -244,7 +261,7 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
+     let mut ran = 0;
+     for dir in &dirs {
+         let case = read_json(&dir.join("case.json")).expect("case.json");
+-        if !chosen(&case, dir) {
++        if !chosen(&case, dir) || not_yet_built(dir) {
+             continue;
+         }
+         ran += 1;
+@@ -330,6 +347,7 @@ fn pure_cases_pass() {
+         .expect("the pure cases")
+         .flatten()
+         .map(|entry| entry.path())
++        .filter(|folder| !not_yet_built(folder))
+         .collect();
+     folders.sort();
+     let failures: Vec<String> = folders
+diff --git a/docs/devtools.md b/docs/devtools.md
+index ac49e9af..bbc3f609 100644
+--- a/docs/devtools.md
++++ b/docs/devtools.md
+@@ -19,7 +19,7 @@
+    - **Console**: a history of what went wrong, newest last: the diagnostics as each change left them, component fallbacks with why, refused `set`s, frames stopped, packs that couldn't be fetched. The diagnostics stay under the text as they are; the console is their history, with the rest.
+    - **Sandbox**: the frame tree, down to the uses in each frame, each frame's level and network, each fallback where it happened, and how long each frame and component took to render and update; what a frame reported is marked so.
+    - **Messages**: the protocol on a timeline, a lane per frame, each message expandable as the trees are.
+-8. **Tabs, in order** (Q4; revised 2026-11-03, since nine tabs in one row were crowded, and 2026-11-06, with the inputs moved into the drawer and the text added): the editor has two, **Page** and **CompMD Inspector**. The Inspector holds the views as tabs of its own, the first open when it opens: **Parse tree**, **Expanded tree**, **Data**, **Components**, **Sandbox**, **Messages**, **Plain Text** (the document's text as written, read-only) and **Plain Markdown**. Under them, whichever shows, a drawer that hides (Esc) and resizes, as a browser's developer tools have it, with two tabs: the **Console**, and **Inputs**, the document's inputs, each with a control by its type, which the editor sets; Inputs shows when the document declares any. The page has nothing over it. The inspector alone, which has no page, shows the Inspector, without Inputs: the inputs are the host's. A layout of panes, as a browser's developer tools have, may later take their place.
++8. **Tabs, in order** (Q4; revised 2026-11-03, since nine tabs in one row were crowded, and 2026-11-06, with the inputs moved into the drawer and the text added): the editor has two, **Page** and **CompMD Inspector**, and a third, **Packs**, when its host gives a pack index ([the pack index](pack-index.md), I13; settled with the user 2026-12-01: the playground's tools only, not the editors' preview): the index's packs by category with a filter, each with its demo, which the host opens, and its import to copy. The Inspector holds the views as tabs of its own, the first open when it opens: **Parse tree**, **Expanded tree**, **Data**, **Components**, **Sandbox**, **Messages**, **Plain Text** (the document's text as written, read-only) and **Plain Markdown**. Under them, whichever shows, a drawer that hides (Esc) and resizes, as a browser's developer tools have it, with two tabs: the **Console**, and **Inputs**, the document's inputs, each with a control by its type, which the editor sets; Inputs shows when the document declares any. The page has nothing over it. The inspector alone, which has no page, shows the Inspector, without Inputs: the inputs are the host's. A layout of panes, as a browser's developer tools have, may later take their place.
+ 
+ ## The observer's threat model
+ 
+diff --git a/docs/host-object-types.md b/docs/host-object-types.md
+index 89ee03d9..e6af6ef5 100644
+--- a/docs/host-object-types.md
++++ b/docs/host-object-types.md
+@@ -1,6 +1,6 @@
+ # Host object types in the CEL profile
+ 
+-**Status: approved** (CMD-490, from the inbox's IN-9; CR-261, 2026-12-01). Built in CMD-514.
++**Status: approved** (CMD-490, from the inbox's IN-9; CR-261, 2026-12-01). Built in CMD-514 (the spec) to CMD-519.
+ 
+ A host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another; a task whose `parent` is a task, sometimes in a cycle. Today a host gives CEL such data only as maps (`Data::data` returns JSON, which `load` turns into `Value::Map`s before anything is evaluated), and no way of writing a missing link works:
+ 
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 22db612c..534fca2e 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -152,7 +152,8 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
++| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none | host | the host's data, or its declaration |
+ 
+-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W128 is for a host's object types (spec §8.6), which the processor doesn't take yet.
+ 
+ Next: [a glossary](27-a-glossary.md).
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 6535854a..37fcf99e 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -5,7 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
+ **Status: in development,** as the processor is; first released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
+ 
+ **Versions:**
+-- **0.15.0:** host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. On the sandbox's 0.15.0.
++- **0.15.0:** host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. Given `packIndex`, a pack index's root and how the host opens a pack's demo, the editor has a third tab, **Packs**: the index's packs by category with a filter, each with its picture, **Open demo** and **Copy import**. On the sandbox's 0.15.0.
+ - **0.14.0:** a signature's documentation shown: the hint line gives a component's `doc`, its first sentence; the editor and the preview draw each example of the document's own definitions under its definition, its source then what it draws; the **Components** tab draws the examples of each component the document uses under it, the built-ins' among them (a host-language component there shows its fallback). On the sandbox's 0.14.0.
+ - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.
+ - **0.12.0:** the preview (`mountPreview`), the page of a document the writer edits in another editor, full window, with the CompMD Inspector behind a tab: a language server serves it and sends each change, and it scrolls to the block being edited. The editor's worker reports W104 for a document's own components, with the processor's component reader. The hint line names a code block's language and the component that draws it, or says that none does, and gives an expression function's first example with its result. On the sandbox's 0.12.0.
+@@ -29,6 +29,7 @@ const tools = mountDevtools(element, {
+   registries: { registries: { "*": "https://registry.npmjs.org/" }, fetch: "direct" },   // for packs the request lacks
+   stylesheets: ["/sandbox/docs.css"],                 // the host's stylesheets for the page
+   shareLink: (select) => `${location.pathname}?select=${select}`,   // offers to copy a link to the selected text
++  packIndex: { root: "https://index.compmd.dev/v1/", openDemo: (name) => location.assign(`?pack=${name}`) },   // the Packs tab
+ });
+ tools.open(other);                                    // another document, in a new page
+ tools.styles(urls);
+@@ -107,7 +108,7 @@ The first change opens the document with the request the server gives; each one
+ 
+ ## The tabs
+ 
+-The editor has two tabs (decision 8): **Page**, the document rendered, which stays mounted under the other, with its state; and **CompMD Inspector**, which holds the views as tabs of its own, in this order (`src/tabs.ts`), with the Console docked under them. The inspector alone, with no page, shows the Inspector.
++The editor has two tabs (decision 8): **Page**, the document rendered, which stays mounted under the other, with its state; and **CompMD Inspector**, which holds the views as tabs of its own, in this order (`src/tabs.ts`), with the Console docked under them. Given a `packIndex`, a third, **Packs**, lists [a pack index](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)'s packs by category, with a filter: each with its picture (or its first components' names), its summary, **Open demo**, which the host opens (the playground goes to the demo's `?pack=`), and **Copy import**, the frontmatter that imports its components; a built-in pack has neither (`src/PacksView.svelte`). The inspector alone, with no page, shows the Inspector.
+ 
+ - **Plain Markdown:** what a plain CommonMark and GFM renderer shows (spec §14), in a frame without scripts.
+ - **Parse tree** and **Expanded tree** (spec §12): JSON that folds, two levels open. A second worker makes these views from the current text while one of their tabs is open (`src/views.ts`).
+diff --git a/npm-packages/devtools/src/Devtools.svelte b/npm-packages/devtools/src/Devtools.svelte
+index 06bbb36b..9b21a776 100644
+--- a/npm-packages/devtools/src/Devtools.svelte
++++ b/npm-packages/devtools/src/Devtools.svelte
+@@ -15,6 +15,8 @@
+   import { Editor, type EditorState, type Replaced } from "./editor.ts";
+   import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment, type Passage } from "./fragment.ts";
+   import { lineOf } from "./hint.ts";
++  import type { PackIndex } from "./pack-index.ts";
++  import PacksView from "./PacksView.svelte";
+   import Panes from "./Panes.svelte";
+   import type { Registries, RegistryConfig } from "./protocol.ts";
+   import { onceAFrame } from "./schedule.ts";
+@@ -27,9 +29,10 @@
+     stylesheets?: readonly string[];
+     select?: string;
+     shareLink?: (select: string) => string;
++    packIndex?: PackIndex;
+   }
+ 
+-  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink }: Props = $props();
++  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink, packIndex }: Props = $props();
+ 
+   /** The document open, and how many have been: a new one opens a new page. */
+   let opened = $state.raw(untrack(() => first));
+@@ -354,6 +357,7 @@
+     {entries}
+     onselect={(range) => void select(range)}
+     page={pageFrame}
++    packs={packIndex && packList}
+     {status}
+     {text}
+     inputs={shown?.inputs}
+@@ -361,6 +365,12 @@
+   />
+ {/snippet}
+ 
++{#snippet packList()}
++  {#if packIndex}
++    <PacksView root={packIndex.root} openDemo={packIndex.openDemo} />
++  {/if}
++{/snippet}
++
+ {#snippet pageFrame()}
+   {#key generation}
+     <div class="page-frame" {@attach (container) => untrack(() => start(container))}></div>
+diff --git a/npm-packages/devtools/src/PacksView.svelte b/npm-packages/devtools/src/PacksView.svelte
+new file mode 100644
+index 00000000..7a06d783
+--- /dev/null
++++ b/npm-packages/devtools/src/PacksView.svelte
+@@ -0,0 +1,84 @@
++<!-- The packs a pack index lists (docs/pack-index.md, I13): its `packs.json`, by category in the registry companion's
++     order, with a filter; each pack its picture, name and summary, a button that opens its demo (the host decides how)
++     and one that copies the frontmatter that imports it. A built-in pack has neither: a document never imports it from
++     npm. -->
++<script lang="ts">
++  import { groupListed, importYaml, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
++
++  interface Props {
++    /** The pack index's root, ending in `/`. */
++    root: string;
++    /** Opens `name`'s demo. */
++    openDemo: (name: string) => void;
++  }
++
++  let { root, openDemo }: Props = $props();
++
++  /** The listed packs, once the index answers; or why it didn't. */
++  let packs: Listed[] | undefined = $state.raw();
++  let failure: string | undefined = $state();
++  let filter = $state("");
++  /** The pack whose import was just copied, for a moment. */
++  let copied: string | undefined = $state();
++
++  $effect(() => {
++    readLists(root, (url) => fetch(url)).then(
++      (listed) => (packs = listed),
++      (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
++    );
++  });
++
++  const groups = $derived(groupListed(packs ?? [], filter));
++
++  /** Copies the frontmatter that imports every component of `pack`, or shows it when it can't. */
++  async function copyImport(pack: Listed): Promise<void> {
++    const text = importYaml(pack.name, pack.versions[0] ?? "0.0.0", pack.components);
++    try {
++      await navigator.clipboard.writeText(text);
++      copied = pack.name;
++      setTimeout(() => (copied = copied === pack.name ? undefined : copied), 1500);
++    } catch {
++      prompt("Copy this import into the frontmatter:", text);
++    }
++  }
++</script>
++
++<div class="data packs">
++  {#if failure}
++    <p class="note error" role="alert">The pack index couldn't be read ({failure}). Its files are at {root}.</p>
++  {:else if !packs}
++    <p class="note" aria-live="polite">Reading the pack index…</p>
++  {:else}
++    <label class="pack-filter">
++      <span>Filter</span>
++      <input type="search" placeholder="chart, tabs, data…" bind:value={filter} />
++    </label>
++    {#each groups as group (group.category)}
++      <section aria-labelledby="packs-{group.category}">
++        <h2 id="packs-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
++        <ul class="pack-cards">
++          {#each group.packs as pack (pack.name)}
++            <li class="pack-card">
++              {#if pack.preview}
++                <img src="{root}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
++              {:else}
++                <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
++              {/if}
++              <strong>{pack.name}</strong>
++              {#if pack.summary}<span class="summary">{pack.summary}</span>{/if}
++              <small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
++              {#if !pack.builtIn}
++                <span class="pack-actions">
++                  <button type="button" onclick={() => openDemo(pack.name)}>Open demo</button>
++                  <button type="button" aria-label="Copy the import of {pack.name}" onclick={() => void copyImport(pack)}>{copied === pack.name ? "Copied" : "Copy import"}</button>
++                </span>
++              {/if}
++            </li>
++          {/each}
++        </ul>
++      </section>
++    {:else}
++      <p class="note">No pack matches “{filter}”.</p>
++    {/each}
++  {/if}
++</div>
+diff --git a/npm-packages/devtools/src/Panes.svelte b/npm-packages/devtools/src/Panes.svelte
+index b898908d..6c5a8b6f 100644
+--- a/npm-packages/devtools/src/Panes.svelte
++++ b/npm-packages/devtools/src/Panes.svelte
+@@ -1,5 +1,6 @@
+ <!-- The tools' tabs and what each shows, for the editor and the inspector alike. With a page (the editor's), two tabs:
+-     the page, and the CompMD Inspector; the inspector alone shows the Inspector's own. The Inspector's tabs: what a
++     the page, and the CompMD Inspector, and a third, Packs, when the host gives a pack index; the inspector alone shows
++     the Inspector's own. The Inspector's tabs: what a
+      plain Markdown renderer shows, the trees, the data, the components, the sandbox's frames and the messages; under
+      them, the Console, in a drawer that hides and resizes. The views' worker makes the document's views, from the document as it is now, while their tab is open,
+      and evaluates the Console's expressions in it; the observer's tabs read what the sandbox's observer kept. -->
+@@ -34,6 +35,8 @@
+     ondiagnostics?: (diagnostics: Diagnostic[]) => void;
+     /** The page tab's content; given, the tabs are the page and the CompMD Inspector. */
+     page?: Snippet;
++    /** The Packs tab's content, beside the page's: the packs of an index. */
++    packs?: Snippet | undefined;
+     /** Beside the tabs: how fast the last change reached the page. */
+     status?: Snippet;
+     /** The document's text as written, for Plain Text. */
+@@ -43,7 +46,7 @@
+     onset?: ((name: string, value: unknown) => void) | undefined;
+   }
+ 
+-  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, status, text, inputs, onset }: Props = $props();
++  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, packs, status, text, inputs, onset }: Props = $props();
+ 
+   /** The drawer's tab: the Console, or the document's inputs when the tools can set any. */
+   let drawerTab = $state<"console" | "inputs">("console");
+@@ -156,6 +159,9 @@
+       <div class="tabs" role="tablist" aria-label="The page and the CompMD Inspector">
+         <button type="button" role="tab" id="tab-page" aria-selected={section === "page"} aria-controls="view-page" onclick={() => (section = "page")}>Page</button>
+         <button type="button" role="tab" id="tab-inspector" aria-selected={section === "inspector"} aria-controls="view-inspector" onclick={() => (section = "inspector")}>CompMD Inspector</button>
++        {#if packs}
++          <button type="button" role="tab" id="tab-packs" aria-selected={section === "packs"} aria-controls="view-packs" onclick={() => (section = "packs")}>Packs</button>
++        {/if}
+       </div>
+       {@render status?.()}
+     </div>
+@@ -163,6 +169,11 @@
+     <div class="view page-view" id="view-page" role="tabpanel" aria-labelledby="tab-page" hidden={section !== "page"}>
+       {@render page()}
+     </div>
++    {#if packs && section === "packs"}
++      <div class="view packs-view" id="view-packs" role="tabpanel" aria-labelledby="tab-packs">
++        {@render packs()}
++      </div>
++    {/if}
+   {/if}
+   {#if section === "inspector"}
+     <!-- Esc shows or hides the Console, as in a browser's developer tools. -->
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 6bf4a54b..93f762cf 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -713,7 +713,8 @@ textarea::selection {
+   backdrop-filter: blur(4px);
+ }
+ 
+-.tree-tools button {
++.tree-tools button,
++.pack-actions button {
+   padding: 3px 10px;
+   border: 1px solid var(--rule);
+   border-radius: 999px;
+@@ -722,7 +723,8 @@ textarea::selection {
+   cursor: pointer;
+ }
+ 
+-.tree-tools button:hover {
++.tree-tools button:hover,
++.pack-actions button:hover {
+   border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+   color: var(--ink);
+ }
+@@ -999,6 +1001,85 @@ textarea::selection {
+   overflow-wrap: anywhere;
+ }
+ 
++/* The Packs tab: an index's packs, by category, each a card with its picture and what it can do. */
++
++.packs-view {
++  overflow: auto;
++}
++
++.pack-filter {
++  display: flex;
++  gap: 10px;
++  align-items: center;
++  margin-bottom: 12px;
++}
++
++.pack-filter input {
++  flex: 1;
++  max-width: 22em;
++  padding: 4px 8px;
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  background: var(--sheet);
++  color: var(--ink);
++  font: inherit;
++}
++
++.pack-cards {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
++  gap: 12px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++
++.pack-card {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  padding: 10px;
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  background: var(--sheet);
++}
++
++.pack-card img,
++.pack-card .no-picture {
++  width: 100%;
++  height: auto;
++  aspect-ratio: 16 / 9;
++  border: 1px solid var(--rule);
++  border-radius: calc(var(--radius) - 2px);
++  object-fit: cover;
++  object-position: top;
++}
++
++.pack-card .no-picture {
++  display: grid;
++  place-items: center;
++  background: var(--desk);
++  color: var(--ink-secondary);
++  font: 12px var(--mono);
++}
++
++.pack-card strong {
++  overflow-wrap: anywhere;
++}
++
++.pack-card .summary,
++.pack-card small {
++  color: var(--ink-secondary);
++}
++
++.pack-actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 6px;
++  margin-top: auto;
++  padding-top: 6px;
++}
++
+ /* The console: what went wrong, newest last, each line marked on its start edge by how serious it is. */
+ 
+ .console {
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index dde2093e..1bd8b395 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -12,6 +12,7 @@ import css from "./devtools.css?inline";
+ import type { DevtoolsDocument } from "./document.ts";
+ import type { EditorState } from "./editor.ts";
+ import Inspector from "./Inspector.svelte";
++import type { PackIndex } from "./pack-index.ts";
+ import Preview from "./Preview.svelte";
+ import type { Registries } from "./protocol.ts";
+ 
+@@ -19,6 +20,7 @@ export type { DevtoolsDocument, SupportingFile } from "./document.ts";
+ export type { EditorState } from "./editor.ts";
+ export type { WriterChange } from "./follow.ts";
+ export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
++export type { PackIndex } from "./pack-index.ts";
+ export type { Registries } from "./protocol.ts";
+ export type { Timings } from "./timings.ts";
+ 
+@@ -45,6 +47,11 @@ export interface EditorOptions {
+    * offer to copy a link to the selected text.
+    */
+   shareLink?: (select: string) => string;
++  /**
++   * A pack index to list in a third tab, Packs, beside the page and the CompMD Inspector: its packs by category, each
++   * with its demo to open (`openDemo`) and its import to copy. Without it, there is no such tab.
++   */
++  packIndex?: PackIndex;
+ }
+ 
+ /** The inspector: attached to a sandbox view a host app already renders, with the document it renders. */
+diff --git a/npm-packages/devtools/src/pack-index.ts b/npm-packages/devtools/src/pack-index.ts
+new file mode 100644
+index 00000000..b2681d75
+--- /dev/null
++++ b/npm-packages/devtools/src/pack-index.ts
+@@ -0,0 +1,9 @@
++// The pack index the editor's Packs tab lists (docs/pack-index.md, I13), as its host gives it.
++
++/** A pack index for the editor's Packs tab, and how its host opens a pack's demo. */
++export interface PackIndex {
++  /** The index's root, ending in `/`: `https://index.compmd.dev/v1/` for CompMD's own (`PACK_INDEX` of `@compmd/registry`). */
++  root: string;
++  /** Opens the demo of the listed pack `name`, `@scope/name`: the playground goes to its `?pack=`. */
++  openDemo: (name: string) => void;
++}
+diff --git a/npm-packages/devtools/src/packs.view.test.ts b/npm-packages/devtools/src/packs.view.test.ts
+new file mode 100644
+index 00000000..34a38521
+--- /dev/null
++++ b/npm-packages/devtools/src/packs.view.test.ts
+@@ -0,0 +1,91 @@
++// The Packs tab: a pack index's packs by category, with a filter; each its picture or component names, its demo to
++// open and its import to copy; the index unreachable said with its root.
++
++import type { Listed } from "@compmd/registry";
++import { flushSync, mount, tick, unmount } from "svelte";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import PacksView from "./PacksView.svelte";
++
++const ROOT = "https://index.example/v1/";
++
++const PACKS: Listed[] = [
++  { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], preview: "packs/@acme/chart/1.2.0/preview.png", versions: ["1.2.0"] },
++  { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab", "foldable", "steps"], versions: ["0.15.0"] },
++  { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] },
++];
++
++const targets: HTMLElement[] = [];
++const mounted: ReturnType<typeof mount>[] = [];
++afterEach(() => {
++  for (const component of mounted.splice(0)) void unmount(component);
++  for (const target of targets.splice(0)) target.remove();
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++});
++
++/** The tab, over an index whose `packs.json` is `answer`, opening demos into `opened`; once it has read the index. */
++async function packsView(answer: Response, opened: string[] = []): Promise<HTMLElement> {
++  vi.stubGlobal("fetch", (url: string) => Promise.resolve(url === `${ROOT}packs.json` ? answer : new Response("", { status: 404 })));
++  const target = document.body.appendChild(document.createElement("div"));
++  targets.push(target);
++  mounted.push(mount(PacksView, { target, props: { root: ROOT, openDemo: (name: string) => opened.push(name) } }));
++  flushSync();
++  await vi.waitFor(() => {
++    expect(target.querySelector("[aria-live]")).toBeNull();
++  });
++  return target;
++}
++
++const listed = () => JSON.stringify({ packs: PACKS });
++const headings = (target: HTMLElement) => [...target.querySelectorAll("h2")].map((heading) => heading.textContent);
++const names = (target: HTMLElement) => [...target.querySelectorAll(".pack-card strong")].map((name) => name.textContent);
++
++describe("the Packs tab", () => {
++  it("lists the index's packs by category in the companion's order, an unknown one under Other", async () => {
++    const target = await packsView(new Response(listed()));
++    expect(headings(target)).toEqual(["Layout", "Data", "Other"]);
++    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd"]);
++    expect(target.querySelector<HTMLImageElement>(".pack-card img")?.getAttribute("src")).toBe(`${ROOT}packs/@acme/chart/1.2.0/preview.png`);
++    expect(target.querySelector(".pack-card .no-picture")?.textContent).toBe("tabs · tab · foldable");
++  });
++
++  it("keeps the packs every word of the filter finds", async () => {
++    const target = await packsView(new Response(listed()));
++    const filter = target.querySelector<HTMLInputElement>("input[type=search]");
++    if (!filter) throw new Error("no filter");
++    filter.value = "legend ROWS";
++    filter.dispatchEvent(new Event("input", { bubbles: true }));
++    flushSync();
++    expect(names(target)).toEqual(["@acme/chart"]);
++    filter.value = "nothing";
++    filter.dispatchEvent(new Event("input", { bubbles: true }));
++    flushSync();
++    expect(target.querySelector(".note")?.textContent).toBe("No pack matches “nothing”.");
++  });
++
++  it("opens a pack's demo through the host, and copies its import; a built-in pack has neither", async () => {
++    const opened: string[] = [];
++    const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
++    const target = await packsView(new Response(listed()), opened);
++    const chart = [...target.querySelectorAll<HTMLElement>(".pack-card")].find((card) => card.querySelector("strong")?.textContent === "@acme/chart");
++    const button = (label: string) => [...(chart?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent === label);
++    button("Open demo")?.click();
++    expect(opened).toEqual(["@acme/chart"]);
++    button("Copy import")?.click();
++    await tick();
++    expect(copied).toHaveBeenCalledWith('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
++    await vi.waitFor(() => {
++      expect(button("Copied")).toBeDefined();
++    });
++    const basics = target.querySelector(".pack-card");
++    expect(basics?.querySelector("strong")?.textContent).toBe("@compmd/basics");
++    expect(basics?.querySelectorAll("button")).toHaveLength(0);
++  });
++
++  it("says when the index can't be read, with its root", async () => {
++    const target = await packsView(new Response("", { status: 503, statusText: "Service Unavailable" }));
++    expect(target.querySelector("[role=alert]")?.textContent).toBe(
++      `The pack index couldn't be read (${ROOT}packs.json: 503 Service Unavailable). Its files are at ${ROOT}.`,
++    );
++  });
++});
+diff --git a/npm-packages/devtools/src/panes.view.test.ts b/npm-packages/devtools/src/panes.view.test.ts
+index 7c38f6e7..9869536c 100644
+--- a/npm-packages/devtools/src/panes.view.test.ts
++++ b/npm-packages/devtools/src/panes.view.test.ts
+@@ -1,4 +1,5 @@
+-// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own; without one,
++// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own, and Packs
++// when the host gives a pack index; without one,
+ // as the inspector alone is, the Inspector's tabs only. Under the Inspector's views, the drawer: the Console, and the
+ // document's inputs when the tools can set them.
+ 
+@@ -17,19 +18,21 @@ const INSPECTOR = ["Parse tree", "Expanded tree", "Data", "Components", "Sandbox
+ 
+ interface Options {
+   withPage?: boolean;
++  withPacks?: boolean;
+   text?: string;
+   inputs?: Record<string, { type: string; value: unknown }>;
+   onset?: (name: string, value: unknown) => void;
+ }
+ 
+ /**
+- * The tools' panes, with a page when `withPage`, the document `text` when given, and `inputs` with `onset` when given.
+- * No view is asked for: the views' worker isn't there.
++ * The tools' panes, with a page when `withPage`, packs when `withPacks`, the document `text` when given, and `inputs`
++ * with `onset` when given. No view is asked for: the views' worker isn't there.
+  */
+-function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
++function panes(withPage: boolean, { withPacks, text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
+   const target = document.body.appendChild(document.createElement("div"));
+   targets.push(target);
+   const page = createRawSnippet(() => ({ render: () => '<p class="the-page">The page</p>' }));
++  const packs = createRawSnippet(() => ({ render: () => '<p class="the-packs">The packs</p>' }));
+   const props = {
+     document: undefined,
+     revision: 0,
+@@ -37,6 +40,7 @@ function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPa
+     dropped: {},
+     entries: [],
+     ...(withPage ? { page } : {}),
++    ...(withPacks ? { packs } : {}),
+     ...(text === undefined ? {} : { text }),
+     ...(inputs ? { inputs, onset: onset ?? (() => undefined) } : {}),
+   };
+@@ -76,6 +80,19 @@ describe("the tools' tabs", () => {
+     expect(selected(target)).toEqual(["Sandbox", "Console"]);
+   });
+ 
++  it("have a third, Packs, when the host gives a pack index, the page kept mounted under it", () => {
++    const target = panes(true, { withPacks: true });
++    expect(tabs(target, "The page and the CompMD Inspector")).toEqual(["Page", "CompMD Inspector", "Packs"]);
++    expect(target.querySelector(".the-packs")).toBeNull();
++    click(target, "#tab-packs");
++    expect(selected(target)).toEqual(["Packs"]);
++    expect(target.querySelector("#view-packs .the-packs")).not.toBeNull();
++    expect(target.querySelector<HTMLElement>("#view-page")?.hidden).toBe(true);
++    expect(target.querySelector(".the-page")).not.toBeNull();
++    click(target, "#tab-page");
++    expect(target.querySelector(".the-packs")).toBeNull();
++  });
++
+   it("show the document's text as written in Plain Text", () => {
+     const target = panes(false, { text: "---\ntitle: Notes\n---\n\n:: box[Hi]\n" });
+     click(target, "#tab-text");
+diff --git a/npm-packages/devtools/src/tabs.ts b/npm-packages/devtools/src/tabs.ts
+index 39912c77..eed1a812 100644
+--- a/npm-packages/devtools/src/tabs.ts
++++ b/npm-packages/devtools/src/tabs.ts
+@@ -1,12 +1,12 @@
+ // The tools' tabs (docs/devtools.md, decision 8): the editor has two, the page and the CompMD Inspector, which holds the
+-// views as tabs of its own. The inspector alone has only these, since the page is the host's own. The Console is none of
++// views as tabs of its own, and a third, Packs, when its host gives a pack index (docs/pack-index.md, I13). The inspector alone has only these, since the page is the host's own. The Console is none of
+ // them: it is a drawer under the Inspector's views, with the document's inputs beside it, as a browser's developer
+ // tools have it.
+ 
+ import type { ViewKind } from "./views.ts";
+ 
+-/** The editor's two tabs: the page, and the CompMD Inspector with the views. */
+-export type Section = "page" | "inspector";
++/** The editor's tabs: the page, the CompMD Inspector with the views, and the packs of an index when the host gives one. */
++export type Section = "page" | "inspector" | "packs";
+ 
+ /** The Inspector's tabs, in order: the first shows when it opens. */
+ export const TABS = [
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 2283ac9c..02c7b21e 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.25** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none. Nothing else changed.
++- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
+ - **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
+@@ -45,6 +45,22 @@ const { expanded, diagnostics } = process(ready);
+ - **Every tarball is checked** against `dist.integrity` (SHA-512), and against the import's pinned `integrity`. One that doesn't match is added as `broken`, and the processor gives F035. `package.json` is the tarball's, never the metadata's. A release keeps the tarball's text files under `package/`; links, binary files and paths that would leave the package are dropped.
+ - **Every tarball is bounded:** fetched only from its registry's origin, downloaded and gunzipped up to the size cap, and read as a tar whose entries' sizes are whole numbers and whose files take no more than the unpacked size its registry declares. One that isn't is in `problems`, with what refused it, and the processor gives F026.
+ 
++## A pack index
++
++A pack index ([the companion, section 6](https://compmd.dev/spec/#registry); [the design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)) describes listed packs as JSON files under one root, `PACK_INDEX` for CompMD's own. Each function takes the root and a `fetch`, so a page reads it from the reader's browser:
++
++```ts
++import { groupListed, importYaml, PACK_INDEX, readDemo, readEntry, readLists } from "@compmd/registry";
++
++const packs = await readLists(PACK_INDEX, fetch);                    // packs.json
++const groups = groupListed(packs, "chart");                         // by category, filtered
++const entry = await readEntry(PACK_INDEX, "@comp-markdown/chart", packs[0].versions[0], fetch);
++const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, files }, the demo's own first
++importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
++```
++
++`isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
++
+ ## Registries
+ 
+ `new NpmRegistry({ url, fetch?, headers? })` speaks npm's protocol at any URL: npm's own, a mirror, a private registry, a proxy. Registries go by scope, as `.npmrc` has them: `{ "@kit": kit, "*": npm }`. A pack whose scope has none, with no `*`, isn't fetched. `Registry` is the interface, for a host's own: `versions(name)` and `tarball(version, maxBytes)`, which reads no more than `maxBytes`; the resolver checks and unpacks.
+diff --git a/npm-packages/registry/src/category.test.ts b/npm-packages/registry/src/category.test.ts
+index 19cd9c2b..0950b43c 100644
+--- a/npm-packages/registry/src/category.test.ts
++++ b/npm-packages/registry/src/category.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { categoryOf, isPackCategory, PACK_CATEGORIES } from "./category.ts";
++import { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS } from "./category.ts";
+ 
+ describe("a pack's category", () => {
+   it("is one of the companion's eight, in the order a list shows them", () => {
+@@ -7,6 +7,7 @@ describe("a pack's category", () => {
+     expect(isPackCategory("data")).toBe(true);
+     expect(isPackCategory("Data")).toBe(false);
+     expect(isPackCategory(3)).toBe(false);
++    expect(PACK_CATEGORIES.map((category) => PACK_CATEGORY_LABELS[category])).toEqual(["Text", "Layout", "Media", "Data", "Diagrams", "Music", "Embeds", "Other"]);
+   });
+ 
+   it("is read from the `compmd` object, `other` for a value it doesn't name, and none when not given", () => {
+diff --git a/npm-packages/registry/src/category.ts b/npm-packages/registry/src/category.ts
+index 5117d9ff..b1abe804 100644
+--- a/npm-packages/registry/src/category.ts
++++ b/npm-packages/registry/src/category.ts
+@@ -6,6 +6,18 @@ export const PACK_CATEGORIES = ["text", "layout", "media", "data", "diagrams", "
+ /** One of {@link PACK_CATEGORIES}. */
+ export type PackCategory = (typeof PACK_CATEGORIES)[number];
+ 
++/** Each category's name as a list's heading writes it. */
++export const PACK_CATEGORY_LABELS: Readonly<Record<PackCategory, string>> = {
++  text: "Text",
++  layout: "Layout",
++  media: "Media",
++  data: "Data",
++  diagrams: "Diagrams",
++  music: "Music",
++  embeds: "Embeds",
++  other: "Other",
++};
++
+ /** Whether `value` is one of {@link PACK_CATEGORIES}. */
+ export const isPackCategory = (value: unknown): value is PackCategory => (PACK_CATEGORIES as readonly unknown[]).includes(value);
+ 
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index c29fbaa9..14b4f12a 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -1,8 +1,29 @@
+ // `@compmd/registry`: packs from an npm registry, resolved, fetched and checked for the processor
+-// (docs/resolving-registry-packs.md).
++// (docs/resolving-registry-packs.md); and a pack index, read (the registry companion, section 6).
+ 
+ export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./cache.ts";
+-export { categoryOf, isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
++export { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
++export {
++  fileUrl,
++  groupListed,
++  importOf,
++  importYaml,
++  inPack,
++  isListedName,
++  isListedVersion,
++  listedCategory,
++  newestVersion,
++  PACK_INDEX,
++  readDemo,
++  readEntry,
++  readLists,
++  type DeclaredParam,
++  type Entry,
++  type EntryComponent,
++  type FetchText,
++  type Listed,
++  type ListedGroup,
++} from "./pack-index.ts";
+ export { releaseKey, type ReleaseId } from "./release-id.ts";
+ export { registryProxy, type ProxyOptions } from "./proxy.ts";
+ export { isPackName, NpmRegistry, type NpmRegistryOptions, type Registry, type VersionInfo, type Versions } from "./registry.ts";
+diff --git a/npm-packages/registry/src/pack-index.test.ts b/npm-packages/registry/src/pack-index.test.ts
+new file mode 100644
+index 00000000..1245ce91
+--- /dev/null
++++ b/npm-packages/registry/src/pack-index.test.ts
+@@ -0,0 +1,77 @@
++import { describe, expect, it } from "vitest";
++import { fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type Listed } from "./pack-index.ts";
++
++const INDEX = "https://index.example/v1/";
++
++/** An index served from `files`, by path under the root; any other path is a 404. */
++const served =
++  (files: Record<string, string>): FetchText =>
++  (url) => {
++    const text = files[url.slice(INDEX.length)];
++    return Promise.resolve(text === undefined ? new Response("", { status: 404, statusText: "Not Found" }) : new Response(text));
++  };
++
++const chart: Listed = { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], versions: ["1.2.0", "1.1.0"] };
++const tabs: Listed = { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab"], versions: ["0.15.0"] };
++const odd: Listed = { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] };
++
++describe("a pack index", () => {
++  it("lists its packs, and the newest version of one", async () => {
++    const index = served({ "packs.json": JSON.stringify({ packs: [chart, tabs] }) });
++    expect(await readLists(INDEX, index)).toEqual([chart, tabs]);
++    expect(await newestVersion(INDEX, "@acme/chart", index)).toBe("1.2.0");
++    await expect(newestVersion(INDEX, "@acme/maps", index)).rejects.toThrow("the pack index doesn't list @acme/maps");
++    await expect(readLists(INDEX, served({}))).rejects.toThrow(`${INDEX}packs.json: 404 Not Found`);
++  });
++
++  it("gives a version's entry, and its demo's files, the demo first", async () => {
++    const entry: Entry = { name: "@acme/chart", version: "1.2.0", components: [], demo: { path: "demo.comp.md", files: ["data/rows.csv", "demo.comp.md"] } };
++    const index = served({
++      "packs/@acme/chart/1.2.0.json": JSON.stringify(entry),
++      "packs/@acme/chart/1.2.0/demo.comp.md": "# Charts",
++      "packs/@acme/chart/1.2.0/data/rows.csv": "a\n1\n",
++    });
++    expect(await readEntry(INDEX, "@acme/chart", "1.2.0", index)).toEqual(entry);
++    const demo = await readDemo(INDEX, entry, index);
++    expect(demo).toEqual({ path: "demo.comp.md", files: { "demo.comp.md": "# Charts", "data/rows.csv": "a\n1\n" } });
++    expect(Object.keys(demo.files)[0]).toBe("demo.comp.md");
++  });
++
++  it("refuses a demo it can't read from the pack", async () => {
++    const entry: Entry = { name: "@acme/chart", version: "1.2.0", components: [] };
++    await expect(readDemo(INDEX, entry, served({}))).rejects.toThrow("@acme/chart 1.2.0 names no demo");
++    const outside = { ...entry, demo: { path: "demo.comp.md", files: ["../secret"] } };
++    await expect(readDemo(INDEX, outside, served({}))).rejects.toThrow("names ../secret, which isn't a path in the pack");
++  });
++
++  it("checks names, versions and paths before putting them in a URL", () => {
++    expect(isListedName("@acme/chart")).toBe(true);
++    expect(isListedName("chart")).toBe(false);
++    expect(isListedName("@acme/../x")).toBe(false);
++    expect(isListedVersion("1.2.0-beta.1")).toBe(true);
++    expect(isListedVersion("1.2.0/x")).toBe(false);
++    for (const path of ["", "/etc", "a//b", "a/./b", "a/../b"]) expect(inPack(path), path).toBe(false);
++    expect(inPack("data/rows.csv")).toBe(true);
++    expect(fileUrl(INDEX, "@acme/chart", "1.2.0", "preview.png")).toBe(`${INDEX}packs/@acme/chart/1.2.0/preview.png`);
++  });
++
++  it("writes an import of the major version, or the minor one below 1.0.0", () => {
++    expect(importOf("@acme/chart", "1.2.0")).toBe("@acme/chart@1");
++    expect(importOf("@acme/odd", "0.3.1")).toBe("@acme/odd@0.3");
++    expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
++  });
++
++  it("groups packs by category in the companion's order, kept by every word of a filter", () => {
++    expect(listedCategory(odd)).toBe("other");
++    expect(listedCategory({ name: "@acme/plain", components: [], versions: ["1.0.0"] })).toBe("other");
++    const all = [odd, chart, tabs];
++    expect(groupListed(all, "")).toEqual([
++      { category: "layout", packs: [tabs] },
++      { category: "data", packs: [chart] },
++      { category: "other", packs: [odd] },
++    ]);
++    expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
++    expect(groupListed(all, "other")).toEqual([{ category: "other", packs: [odd] }]);
++    expect(groupListed(all, "nothing")).toEqual([]);
++  });
++});
+diff --git a/website/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+similarity index 70%
+rename from website/src/pack-index.ts
+rename to npm-packages/registry/src/pack-index.ts
+index baa55d37..8f4ac05e 100644
+--- a/website/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -1,9 +1,11 @@
+-// The pack index as the site reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
+-// entry, and the files of a version's demo. The Components page and the playground's `?pack=` read it in the reader's
+-// browser, from `index.compmd.dev`.
++// A pack index, as a client reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
++// entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
++// Tools' Packs read it in the reader's browser.
++
++import { isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
+ 
+ /** CompMD's pack index, its root (the registry companion, section 6.1). */
+-export const INDEX = "https://index.compmd.dev/v1/";
++export const PACK_INDEX = "https://index.compmd.dev/v1/";
+ 
+ /** How the index's files are fetched: the page's `fetch`, or a test's. */
+ export type FetchText = (url: string) => Promise<Response>;
+@@ -114,3 +116,36 @@ export function importOf(name: string, version: string): string {
+   const [major = "0", minor = "0"] = version.split(".");
+   return major === "0" ? `${name}@0.${minor}` : `${name}@${major}`;
+ }
++
++/**
++ * The frontmatter's `md` key that imports `components` of `name` at `version`, for a writer to copy.
++ *
++ * @example
++ * importYaml("@comp-markdown/chart", "1.2.0", ["chart"]);
++ * // 'md:\n  import:\n    - from: "@comp-markdown/chart@1"\n      names: [chart]'
++ */
++export function importYaml(name: string, version: string, components: readonly string[]): string {
++  return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
++}
++
++/** The category a list shows `listed` under: its own, or `other` for another value or none (the companion). */
++export const listedCategory = (listed: Listed): PackCategory => (isPackCategory(listed.category) ? listed.category : "other");
++
++/** A category's packs, as a list shows them. */
++export interface ListedGroup {
++  category: PackCategory;
++  packs: Listed[];
++}
++
++/**
++ * The packs a filter keeps, by category in the companion's order, a category with none left out. A pack is kept
++ * when each of `filter`'s words is in its name, summary, components or category, ignoring case.
++ */
++export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
++  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
++  const kept = packs.filter((pack) => {
++    const text = [pack.name, pack.summary ?? "", listedCategory(pack), ...pack.components].join(" ").toLowerCase();
++    return words.every((word) => text.includes(word));
++  });
++  return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) })).filter((group) => group.packs.length > 0);
++}
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index fdda5ada..d1ba5e01 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,12 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. The checker types an object by its type (an unknown field is F024 with the nearest one); an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
++
++- **Optional entries, and showing an optional (§8.1, §8.2, §8.4).** A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`, left out when the optional is none. Interpolation and `:value` show an optional's value, or nothing when it is none. Before, an optional entry was a syntax error, and no `{{…}}` path could end at an optional, while an optional given to `:value` was F024. Not breaking: no document that rendered changes. Conformance: `expand/host-objects-reads`.
++
+ ### 1.0-draft.25, 2026-12-01
+ 
+ - **The pack index (companion §6, new; §1).** A new section of the companion says what a pack index is: JSON files under one root that describe registry packs, an entry for each version generated from its files (its `package.json`, its document's components and signatures, its README, demo and picture), never changed after but to mark it withdrawn, with `packs.json` and `names.json` for tools that list packs or look a component's name up, and a JSON Schema for each file. A builder SHOULD run no pack code; listing grants no trust; a client suggests a pack for a name nothing gives and never imports it without the writer. Before, a tool had nothing to list packs from but a registry's search. Not breaking: no document or host changes.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 5a719fa3..50c87297 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -837,6 +837,8 @@ Everything CompMD provides, variables and functions, is under the `md.` namespac
+   | timestamp   | RFC 3339 in UTC: `2026-10-21T10:00:00Z`                            |
+   | map with a string `name` | its `name`: a record that stands for something (a person, a linked record) reads as its name, `{{md.doc.author}}` as `Ursula K. Le Guin` |
+   | list, other map | not written: F024. Use `each`, or `:value` with `join`         |
++  | optional    | its value, written by this table, or nothing when it is none (section 8.2) |
++  | a host's object | not written: F024. Show one of its fields (section 8.6)         |
+ - In link and image URLs, characters not allowed in a URL are percent-encoded; `/`, `?` and `#` are kept. Interpolation never produces a URL's scheme: when an interpolation comes before the URL's first `:`, `/`, `?` or `#` as written (`{{md.doc.site}}/about`, `java{{md.input.s}}`), the result MUST be a relative URL or use `https:`, `http:` or `mailto:`. Otherwise the link's text is rendered without the link, with W109. A scheme written before the interpolation (`app:notes/{{id}}`) is the author's, and is checked as any written URL is (section 15).
+ - In quoted params, the value as text inside the string.
+ - A heading's anchor is made from its expanded text (section 12.3).
+@@ -881,6 +883,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ | `array`                     | `list`                                             |                                                      |
+ | `object`                    | `map(string, dyn)`                                 |                                                      |
+ | `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border`, `radius`, `shadow`, `angle` | `string` | only `==`, `!=` and string concatenation are allowed; grammars in section 9.4 |
++| a host's object type        | that type, by its identifier, with its fields      | declared by the host, never by a document (*Host objects*, section 8.6) |
+ 
+ **Numbers.** Every number from frontmatter, data, params and inputs is a CEL `double`. Integer literals, `size()`, `md.loop` fields, `md.daysBetween` and list indexes are `int`, as in CEL. The profile adds arithmetic and comparison between `int` and `double`, which gives a `double`: `p.price * 12` and `md.input.rate * 100 > 5` need no conversion. Everything else follows CEL: dividing two `int`s truncates (`size(rows) / 2` with 3 rows is `1`; write `double(size(rows)) / 2`), and a list index must be an `int` (`rows[int(md.input.page)]`). `string()` writes a `double` as interpolation does (section 8.1): `string(1e21)` is `"1e+21"`. Map keys of different number types match by value, as in CEL: `{1: "a"}[1u]` and `{1: "a"}[1.0]` are `"a"`, so `md.groupBy` on a field of whole numbers from data gives `int` keys.
+ 
+@@ -890,11 +893,11 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ 
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+ - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`; and `format`, locale-free, with the verbs `%s` (a value as interpolation writes it, section 8.1), `%d` (an `int`), `%f` and `%.Nf` (a number with 6 or `N` decimals, rounded half to even), and `%%`: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`. The list holds one value for each verb; any other verb, or a value of another type, is F024.
+-- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
++- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024. A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`: the entry is left out when the optional is none and holds its value otherwise, so `{"title": b.title, ?"rating": b.rating}` has no `rating` key for an unrated book. Interpolation and `:value` show an optional's value, or nothing when it is none (sections 8.1, 8.4).
+ - **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+ - **The CompMD functions** in the tables below.
+ 
+-It excludes protocol buffer messages and every other extension.
++It excludes protocol buffer messages and every other extension. A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
+ 
+ | Function                    | Example                                         | Result                |
+ | --------------------------- | ----------------------------------------------- | --------------------- |
+@@ -943,7 +946,7 @@ It excludes protocol buffer messages and every other extension.
+ 
+ **Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+ 
+-**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
++**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, or one of the host's object types with an object as its value (*Host objects*, section 8.6, whose rules hold for it as for a document), and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
+ 
+ ### 8.3 Control flow
+ 
+@@ -1030,7 +1033,7 @@ When a component must decide where each record's template goes (grouping, a cale
+ 
+ | Param | Type       | Meaning                    |
+ | ----- | ---------- | -------------------------- |
+-| `of`  | `string`   | required; rendered as text. Numbers and dates go through `string()` or a formatting function: `of=(string(size(rows)))` |
++| `of`  | `string`   | required; rendered as text. Numbers and dates go through `string()` or a formatting function: `of=(string(size(rows)))`. An `optional(string)` is taken too, and renders its value, or nothing when it is none |
+ 
+ ```md
+ The annual plan is :value[$120/year]{of=(md.currency(md.doc.price * 10, "USD") + "/year")},
+@@ -1145,6 +1148,38 @@ md:
+ - A processor that doesn't provide the source reports F026 and uses `fallback`, or `null` (an `each` over it renders its `empty` slot). A processor MAY report W113 for each `host:` source, for portable documents.
+ - Access is the host's: the document carries no credentials. When the host's data changes, the processor renders again (section 8.5). Changing host data is not a data import; it belongs in a host-language component.
+ 
++**Host objects.** A host's data is often a graph of linked records: a book whose `author` is another record, a task whose `parent` is a task. A host MAY declare **object types** and give a `host:` source as an **object** of one, or a list of them. An object is known by its type and its **id**, the host's own string for the record; the processor reads its fields from the host as expressions read them. A document declares no object type, and the host adds no variable: such a source has the host's type, and everything linked from it is reachable from there. A `schema` on it is ignored, the host's type winning.
++
++```yaml
++md:
++  data:
++    - from: "host:current-book"
++      as: book
++```
++
++`{{md.data.book.author.name}}` reads the book's author's name, asking the host for `author`, then for `name`.
++
++- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is `string`, `number`, `boolean`, `date`, a grammar type (section 9.4), `list<T>`, `map<T>` (string keys), or an object type's identifier, its own type's included; a `?` makes it optional. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it.
++
++  ```json
++  [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "books", "label": "Books", "type": "list<Book>" } ] }
++  ]
++  ```
++- **Values.** An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026.
++- **Checking.** An object is typed by its type (section 8.2). `x.f`, `has(x.f)` and `x.?f` on a field the type lacks are F024, where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. `==` and `!=` take two values of one object type, and nothing else. An object isn't a map: `in`, `size()` and the macros don't take one, while a field that is a `list<Book>` is a list they take. `each` binds its `as` name to each object of a list as a macro does. An object is never shown or passed whole: `{{md.data.book}}`, an object in `:value`, or an object anywhere in a component's param value is F024, `` `Book` can't be shown; show one of its fields ``. A document gives a component records as JSON, built with `map` and optional entries: `md.data.books.map(b, {"title": b.title, ?"rating": b.rating})`.
++- **Unset fields.** No read is an error for being unset. A field of an object type reads as that type's empty object, so `book.author.country.name` reads through unset links. An optional field reads as `optional(T)`, none when unset, and `.?` on one doesn't nest. Any other field reads as its `default`, or else as its type's zero value: `""`, `0.0`, `false`, `[]`, `{}`.
++- **`has()` and `.?`.** `has(x.f)` is whether the record has a value for `f`; on the empty object every field is unset. `x.?f` is the field when set, and none otherwise.
++- **Identity.** Two objects are equal when they have one type and one id, however deep each was read; comparing them asks the host nothing and ends on any cycle. The empty object equals nothing, itself included, so two tasks with no parent have `a.parent == b.parent` false. Objects of different types reached through `dyn` are unequal. `in` on a list of objects uses the same rule.
++- **Reads.** A field is read from the host the first time an expression reads it, and kept for the rest of that processing, so one processing sees one value of each field (section 8.5); the next processing reads again. A read the host fails is an error, never "unset": the expression is F024, where the field is written, with the host's message, `` the host couldn't read `Book.author` of `book-17`: … ``, and a second read of that field in the processing fails the same way. A field read costs one step of an evaluation's bound (section 8.2), and the first, which asks the host, also the size of what it gives. A value that doesn't fit its field's type reads as the field's `default` or zero value, or as none when it is optional, with one W128 for each type and field, counting the values that didn't fit: `` 12 values of `Book.rating` aren't numbers ``.
++- A field's type names one object type: a link that may point at a record of any of several types is given as one field for each.
++
+ **Values in `from`.** A `from` string MAY interpolate inputs and frontmatter, so the reader's choices pick what is loaded:
+ 
+ ```yaml
+@@ -1503,7 +1538,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | F021 | Imported name, or font, not exported by its source                                                                                    | the `names` or `fonts` entry                                         |
+ | F022 | `export.pack` or `export.version` disagrees with the registry manifest                                                                | the `export` key                                                     |
+ | F023 | Name provided by two wildcard imports, by a wildcard import and `@compmd/core`, or by two ambient packs, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3) | the use, naming both sources                                         |
+-| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text                               | the column inside the expression, or the interpolation               |
++| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text; for a host's objects (section 8.6), a field its type lacks, an object shown or passed whole, or a field the host failed to read | the column inside the expression, or the interpolation               |
+ | F025 | each iteration does not match the shape its join mode requires                                                                        | the each opener, naming the first offending line                     |
+ | F026 | Data or import source missing, unreachable, unparseable or not provided (`host:`), a relative path leaving its root (a font's file's too, section 9.4), a bad CSV header, a pack the processor's configuration doesn't allow or that exceeds its size cap, or a release whose `package.json` isn't the imported pack's name and version (section 6.4); never for a source the host says is pending (sections 6.4, 8.6) | the data entry or the import's `from`, and the position inside the data file when available |
+ | F027 | Data record violates its schema                                                                                                       | the record and field                                                 |
+@@ -1545,6 +1580,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
+ | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
+ | W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
++| W128 | Values a host gave for a field of its object type that don't fit the field's type (section 8.6); they read as the field's default, or none; one for each type and field, with their count | the data entry whose source the first such value was read through   |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+@@ -1721,8 +1757,7 @@ Optional features are claimed separately, each with its own test cases:
+ | ------------------ | ------------------------------------------------------------------------------- |
+ | a host language    | running components defined in that language (`js`, `ts`, `jsx`, `tsx`, `svelte`), one per claim; a component that throws while rendering is W118 |
+ | component analysis | checking each host-language component against its signature fence (W104, section 7.1) |
+-| remote data        | loading `https://` data (section 8.6)                                           |
+-| interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
++| remote data        | loading `https://` data (section 8.6)                                           || interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
+ | origins            | `origin` on every expanded node, for editors (section 12.3)                     |
+ 
+ A claim names the class and its features, for example "compmd/1 processor with jsx and remote data".
+@@ -1747,7 +1782,8 @@ conformance/<area>/<case>/
+ 
+ - Trees are compared without their `position` and `closePosition` fields, unless `case.json` sets `"positions": true`, and without `origin`, unless the case requires `origins`. Diagnostics are always compared by code and position; messages are not compared, and order doesn't matter. A diagnostic in another document of the case (an import, a pack) names it in `file`, relative to the case folder, or as `@scope/pack@version/path` for a pack (section 10.4).
+ - `context.json` maps remote URLs to local files, so remote-data cases run without a network.
+-- A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
++- A case with a host's objects (section 8.6) gives in `context.json` the host's `types`, its declarations, and its `objects`, each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`; a runner gives them to the processor as the host's.
++- A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3, or of the case's `types`, which it holds with `objects` as `context.json` does) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
+ - A case for interactive inputs MAY list several contexts in order, each with its expected expanded tree; each must equal a fresh render with that context (section 8.5).
+ - Every example in this spec is also a case.
+ - Every MUST in this spec belongs to exactly one class or feature, and every diagnostic code and every section has at least one case. A case for a host language may expect W118, found when rendering: a processor that claims the language runs the component to report it. A test runner reports what is not covered.
+diff --git a/website/README.md b/website/README.md
+index 96aa5ab2..e05be3cd 100644
+--- a/website/README.md
++++ b/website/README.md
+@@ -23,7 +23,7 @@ The landing page, with the playground and the spec, assembled into one static si
+ - **The snippets** of "Use it in your app" are the files in `snippets/`, which tests run as they are written.
+ - **Visits are counted** with [GoatCounter](https://www.goatcounter.com), without cookies (`src/count.ts`). Its script loads once a page has loaded, on the landing page and the spec page, never in the playground's frame. It counts only on the published site: served from this machine, as by `pnpm dev` and `pnpm check`, it doesn't load.
+ 
+-- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (`src/pack-index.ts`, which the playground's `?pack=` reads too): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
++- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (read with `@compmd/registry`'s pack index functions, as the playground's `?pack=` and the Developer Tools' Packs tab read it): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
+ - **The playground** (`playground/`) is a page of this site's build, with a configuration of its own (`playground/compmd.config.json`): readers write its documents, so the site's own pack (`app/`) is strict there and runs in frames, where the landing page trusts it ([pack settings by page](../docs/vite-per-page-config.md)). Its `packs/minimermaid` is a package of its own, which `pnpm packs` builds first.
+ 
+ `pnpm build` runs:
+diff --git a/website/components/index.html b/website/components/index.html
+index 92b0169a..581ade35 100644
+--- a/website/components/index.html
++++ b/website/components/index.html
+@@ -14,12 +14,14 @@
+   </head>
+   <body>
+     <div id="app">
+-      <main class="components">
+-        <div class="wrap">
+-          <h1>Components</h1>
+-          <noscript>
+-            <p>This page is drawn by its script from the pack index, which lists every pack of components a document can import. Without the script, the index's files are at <a href="https://index.compmd.dev/">index.compmd.dev</a>.</p>
+-          </noscript>
++      <main class="wrap reading shelf">
++        <div class="text">
++          <article class="spec">
++            <h1>Components</h1>
++            <noscript>
++              <p>This page is drawn by its script from the pack index, which lists every pack of components a document can import. Without the script, the index's files are at <a href="https://index.compmd.dev/">index.compmd.dev</a>.</p>
++            </noscript>
++          </article>
+         </div>
+       </main>
+     </div>
+diff --git a/website/components/src/App.svelte b/website/components/src/App.svelte
+index 56b141a5..8f2531aa 100644
+--- a/website/components/src/App.svelte
++++ b/website/components/src/App.svelte
+@@ -4,7 +4,7 @@
+ <script lang="ts">
+   import Footer from "../../src/Footer.svelte";
+   import Header from "../../src/Header.svelte";
+-  import { INDEX, isListedName, isListedVersion } from "../../src/pack-index.ts";
++  import { PACK_INDEX as INDEX, isListedName, isListedVersion } from "@compmd/registry";
+   import PackList from "./PackList.svelte";
+   import PackPage from "./PackPage.svelte";
+ 
+@@ -17,20 +17,17 @@
+ 
+ <Header root="../" current="components" />
+ 
+-<main class="components">
+-  <div class="wrap">
+-    {#if pack}
+-      <PackPage index={INDEX} name={pack.name} version={pack.version} />
+-    {:else}
+-      <PackList index={INDEX} />
+-    {/if}
++<!-- The guides' shelf: a column of text, no contents beside it, its cards across it. -->
++<main class="wrap reading shelf">
++  <div class="text">
++    <article class="spec">
++      {#if pack}
++        <PackPage index={INDEX} name={pack.name} version={pack.version} />
++      {:else}
++        <PackList index={INDEX} />
++      {/if}
++    </article>
+   </div>
+ </main>
+ 
+ <Footer />
+-
+-<style>
+-  .components {
+-    padding-block: 2rem 4rem;
+-  }
+-</style>
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 55a0a9aa..3514c92b 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -1,8 +1,8 @@
+ <!-- The list of packs (docs/pack-index.md, decision 17): the index's `packs.json`, grouped by category in the registry
+-     companion's order, each card a pack's picture, name, summary and category, with a filter. The list draws no demo. -->
++     companion's order, each card a pack's picture, name, summary and category, with a filter. The list draws no demo.
++     Its look is the site's: the guides' shelf (`spec.css`), with no styles of its own. -->
+ <script lang="ts">
+-  import { PACK_CATEGORIES } from "@compmd/registry";
+-  import { readLists, type Listed } from "../../src/pack-index.ts";
++  import { groupListed, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root. */
+@@ -23,130 +23,41 @@
+     );
+   });
+ 
+-  /** A pack's category: one of the companion's, `other` for any other or none. */
+-  const categoryOf = (pack: Listed): string => (PACK_CATEGORIES as readonly string[]).includes(pack.category ?? "") ? (pack.category ?? "other") : "other";
+-
+-  /** Whether `pack` is one the filter's words all find in its name, summary, components or category. */
+-  const matches = (pack: Listed, words: string[]): boolean => {
+-    const text = [pack.name, pack.summary ?? "", categoryOf(pack), ...pack.components].join(" ").toLowerCase();
+-    return words.every((word) => text.includes(word));
+-  };
+-
+-  /** The packs the filter keeps, by category in the companion's order, a category without one left out. */
+-  const groups = $derived.by(() => {
+-    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+-    const kept = (packs ?? []).filter((pack) => matches(pack, words));
+-    return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => categoryOf(pack) === category) })).filter((group) => group.packs.length > 0);
+-  });
+-
+-  const LABELS: Record<string, string> = { text: "Text", layout: "Layout", media: "Media", data: "Data", diagrams: "Diagrams", music: "Music", embeds: "Embeds", other: "Other" };
++  /** The packs the filter keeps, by category in the companion's order. */
++  const groups = $derived(groupListed(packs ?? [], filter));
+ </script>
+ 
+ <h1>Components</h1>
+-<p class="lede">
++<p>
+   The packs of components a document can import: CompMD's own and anyone's, each listed in the <a href={index.replace(/v1\/$/, "")}>pack index</a> and published on npm. Open one for its components, its demo and how to import it.
+ </p>
+ 
+ {#if failure}
+-  <p class="notice" role="alert">The pack index couldn't be read ({failure}). Its files are at <a href={index}>{index}</a>.</p>
++  <p role="alert">The pack index couldn't be read ({failure}). Its files are at <a href={index}>{index}</a>.</p>
+ {:else if !packs}
+-  <p class="notice" aria-live="polite">Reading the pack index…</p>
++  <p aria-live="polite">Reading the pack index…</p>
+ {:else}
+-  <label class="filter">
+-    <span>Filter</span>
+-    <input type="search" placeholder="chart, tabs, data…" bind:value={filter} />
+-  </label>
++  <p>
++    <label>Filter <input type="search" placeholder="chart, tabs, data…" bind:value={filter} /></label>
++  </p>
++  <!-- Each category's cards are the text's own list, so they are the guides' shelf's cards. -->
+   {#each groups as group (group.category)}
+-    <section aria-labelledby="category-{group.category}">
+-      <h2 id="category-{group.category}">{LABELS[group.category] ?? group.category}</h2>
+-      <ul class="cards">
+-        {#each group.packs as pack (pack.name)}
+-          <li>
+-            <a class="card" href="?pack={pack.name}">
+-              {#if pack.preview}
+-                <img src="{index}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
+-              {:else}
+-                <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
+-              {/if}
+-              <strong>{pack.name}</strong>
+-              {#if pack.summary}<span>{pack.summary}</span>{/if}
+-              <small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
+-            </a>
+-          </li>
+-        {/each}
+-      </ul>
+-    </section>
++    <h2 id="category-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
++    <ul class="pictured">
++      {#each group.packs as pack (pack.name)}
++        <li class="card">
++          {#if pack.preview}
++            <img src="{index}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
++          {:else}
++            <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
++          {/if}
++          <strong><a href="?pack={pack.name}">{pack.name}</a></strong>
++          {#if pack.summary}<br />{pack.summary}{/if}
++          <br /><small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
++        </li>
++      {/each}
++    </ul>
+   {:else}
+-    <p class="notice">No pack matches “{filter}”.</p>
++    <p>No pack matches “{filter}”.</p>
+   {/each}
+ {/if}
+-
+-<style>
+-  .filter {
+-    display: flex;
+-    gap: 0.75rem;
+-    align-items: center;
+-    margin: 1.5rem 0;
+-  }
+-  .filter input {
+-    flex: 1;
+-    max-width: 24rem;
+-    font: inherit;
+-    padding: 0.4rem 0.6rem;
+-    border: 1px solid var(--rule);
+-    border-radius: var(--radius);
+-    background: var(--sheet);
+-    color: var(--ink);
+-  }
+-  .cards {
+-    list-style: none;
+-    padding: 0;
+-    display: grid;
+-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+-    gap: 1rem;
+-  }
+-  .card {
+-    display: flex;
+-    flex-direction: column;
+-    gap: 0.35rem;
+-    height: 100%;
+-    padding: 0.75rem;
+-    border: 1px solid var(--rule);
+-    border-radius: var(--radius);
+-    background: var(--sheet);
+-    color: var(--ink);
+-    text-decoration: none;
+-  }
+-  .card:hover,
+-  .card:focus-visible {
+-    border-color: var(--accent);
+-  }
+-  .card img,
+-  .no-picture {
+-    width: 100%;
+-    aspect-ratio: 16 / 9;
+-    height: auto;
+-    border-radius: calc(var(--radius) - 2px);
+-    border: 1px solid var(--rule);
+-    object-fit: cover;
+-    object-position: top;
+-  }
+-  .no-picture {
+-    display: grid;
+-    place-items: center;
+-    background: var(--desk);
+-    color: var(--ink-secondary);
+-    font-family: var(--mono);
+-    font-size: 0.85rem;
+-  }
+-  .card span {
+-    color: var(--ink-secondary);
+-  }
+-  .card small {
+-    margin-top: auto;
+-    color: var(--ink-secondary);
+-  }
+-  .notice {
+-    color: var(--ink-secondary);
+-  }
+-</style>
+diff --git a/website/components/src/PackPage.svelte b/website/components/src/PackPage.svelte
+index 90bf131a..9a8a2c17 100644
+--- a/website/components/src/PackPage.svelte
++++ b/website/components/src/PackPage.svelte
+@@ -3,7 +3,7 @@
+      so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
+ <script lang="ts">
+   import { init, plainHtml } from "@compmd/processor";
+-  import { importOf, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "../../src/pack-index.ts";
++  import { importYaml, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "@compmd/registry";
+   import { drawDemo, type DrawnDemo } from "./demo.ts";
+ 
+   interface Props {
+@@ -70,25 +70,29 @@
+ 
+   /** The frontmatter that imports every component of `shown`. */
+   const importText = (shown: Entry): string =>
+-    `md:\n  import:\n    - from: "${importOf(shown.name, shown.version)}"\n      names: [${shown.components.map((component) => component.name).join(", ")}]`;
++    importYaml(
++      shown.name,
++      shown.version,
++      shown.components.map((component) => component.name),
++    );
+ </script>
+ 
+ <p class="back"><a href="./">All components</a></p>
+ 
+ {#if failure}
+   <h1>{name}</h1>
+-  <p class="notice" role="alert">This pack couldn't be read from the pack index ({failure}). Its files are at <a href={index}>{index}</a>.</p>
++  <p role="alert">This pack couldn't be read from the pack index ({failure}). Its files are at <a href={index}>{index}</a>.</p>
+ {:else if !entry}
+   <h1>{name}</h1>
+-  <p class="notice" aria-live="polite">Reading the pack index…</p>
++  <p aria-live="polite">Reading the pack index…</p>
+ {:else}
+-  <h1>{entry.name} <small>{entry.version}</small></h1>
+-  {#if entry.description}<p class="lede">{entry.description}</p>{/if}
++  <h1>{entry.name}</h1>
++  {#if entry.description}<p>{entry.description}</p>{/if}
+   <p class="facts">
+-    {#if entry.license}<span>{entry.license}</span>{/if}
+-    {#if entry.repository}<a href={entry.repository}>Source</a>{/if}
+-    {#if entry.homepage}<a href={entry.homepage}>Home page</a>{/if}
+-    <a href="https://www.npmjs.com/package/{entry.name}/v/{entry.version}">npm</a>
++    Version {entry.version}{#if entry.license}, {entry.license}{/if}.
++    {#if entry.repository}<a href={entry.repository}>Source</a> ·{/if}
++    {#if entry.homepage}<a href={entry.homepage}>Home page</a> ·{/if}
++    <a href="https://www.npmjs.com/package/{entry.name}/v/{entry.version}">npm</a> ·
+     <a href="{index}packs/{entry.name}/{entry.version}.json">Its entry in the index</a>
+   </p>
+ 
+@@ -97,11 +101,11 @@
+ 
+   {#if entry.demo}
+     <h2>Its demo</h2>
+-    <p class="actions"><a class="button" href="../playground/?pack={entry.name}&version={entry.version}">Try it in the playground</a></p>
++    <p><a href="../playground/?pack={entry.name}&version={entry.version}">Try it in the playground</a></p>
+     {#if demo && "failed" in demo}
+-      <p class="notice" role="alert">The demo couldn't be drawn ({demo.failed}).</p>
++      <p role="alert">The demo couldn't be drawn ({demo.failed}).</p>
+     {:else if demo && demo.problems.length > 0}
+-      <p class="notice" role="alert">Some of what the demo imports couldn't be had: {demo.problems.join("; ")}.</p>
++      <p role="alert">Some of what the demo imports couldn't be had: {demo.problems.join("; ")}.</p>
+     {/if}
+     <div class="demo" {@attach demoIn}></div>
+   {/if}
+@@ -141,33 +145,14 @@
+ {/if}
+ 
+ <style>
++  /* The text's styles are the site's (`spec.css`); these are what only this page has. */
+   /* A pack's name is one long word, `@comp-markdown/mermaid`, which breaks where it must on a phone. */
+-  h1,
+-  h3 {
+-    overflow-wrap: anywhere;
+-  }
+   h1 {
+-    font-size: clamp(2rem, 6vw, 3rem);
+-  }
+-  h1 small {
+-    color: var(--ink-secondary);
+-    font-size: 0.6em;
+-    font-weight: normal;
++    overflow-wrap: anywhere;
+   }
+   .facts {
+-    display: flex;
+-    flex-wrap: wrap;
+-    gap: 0.5rem 1.25rem;
+     color: var(--ink-secondary);
+   }
+-  .import {
+-    overflow-x: auto;
+-    padding: 0.75rem 1rem;
+-    border: 1px solid var(--rule);
+-    background: var(--sheet);
+-    border-radius: var(--radius);
+-    font-family: var(--mono);
+-  }
+   /* The demo's page fills its frame, which scrolls in this box: a window onto it, as the playground's page is. */
+   .demo {
+     height: min(40rem, 75vh);
+@@ -176,33 +161,14 @@
+     border-radius: var(--radius);
+     background: var(--sheet);
+   }
+-  /* The README's own headings come under its section's. */
++  /* The README is a document inside the page: its headings come under the page's own. */
+   .readme :global(h1) {
+-    font-size: 1.5rem;
++    font-size: 1.3rem;
+   }
+   .readme :global(h2) {
+-    font-size: 1.25rem;
+-  }
+-  .component {
+-    margin-block: 1.5rem;
+-  }
+-  table {
+-    width: 100%;
+-    border-collapse: collapse;
+-    overflow-x: auto;
+-    display: block;
+-  }
+-  th,
+-  td {
+-    text-align: start;
+-    vertical-align: top;
+-    padding: 0.4rem 0.75rem 0.4rem 0;
+-    border-bottom: 1px solid var(--rule);
++    font-size: 1.1rem;
+   }
+   td :global(p) {
+     margin: 0;
+   }
+-  .notice {
+-    color: var(--ink-secondary);
+-  }
+ </style>
+diff --git a/website/components/src/main.ts b/website/components/src/main.ts
+index 6a1f2d8e..c02bc5fd 100644
+--- a/website/components/src/main.ts
++++ b/website/components/src/main.ts
+@@ -1,6 +1,7 @@
+ import { mount } from "svelte";
++// The guides' and the blog's styles, which the page's text and its cards share (the guides' shelf).
+ import "../../src/base.css";
+-import "../../src/site.css";
++import "../../src/spec.css";
+ import { attachSearch } from "../../src/search.ts";
+ import App from "./App.svelte";
+ 
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index ddc2393e..8be15054 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -137,17 +137,27 @@ afterAll(async () => {
+   await site.close();
+ });
+ 
++describe("the page's look", () => {
++  it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
++    const page = await opened("");
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
++    expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
++    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(2);
++    await page.close();
++  });
++});
++
+ describe("the list of packs", () => {
+   it("groups the packs by category in the companion's order, each a card with its picture, and filters them", async () => {
+     const page = await opened("");
+     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
+-    expect(await page.locator("section h2").allTextContents()).toEqual(["Text", "Diagrams"]);
++    expect(await page.locator("article h2").allTextContents()).toEqual(["Text", "Diagrams"]);
+     const card = page.locator(".card", { hasText: NAME });
+-    expect(await card.getAttribute("href")).toBe(`?pack=${NAME}`);
++    expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}`);
+     await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+-    await page.locator(".filter input").fill("diagram");
++    await page.locator("input[type=search]").fill("diagram");
+     await expect.poll(() => page.locator(".card").count()).toBe(1);
+-    await page.locator(".filter input").fill("nothing at all");
++    await page.locator("input[type=search]").fill("nothing at all");
+     await expect.poll(() => page.locator("text=No pack matches").count()).toBe(1);
+     await page.close();
+   });
+@@ -165,7 +175,8 @@ describe("the list of packs", () => {
+ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
+   it("shows its components, how to import it and its README, and draws its demo with the pack from npm", async () => {
+     const page = await opened(`?pack=${NAME}`, { scheme });
+-    await expect.poll(() => page.locator("main > .wrap > h1").textContent(), { timeout: 10_000 }).toBe(`${NAME} ${version}`);
++    await expect.poll(() => page.locator("article > h1").textContent(), { timeout: 10_000 }).toBe(NAME);
++    expect(await page.locator(".facts").textContent()).toContain(`Version ${version}`);
+     expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@0.${version.split(".")[1] ?? ""}"`);
+     expect(await page.locator(".component table").textContent()).toContain("The diagram's Mermaid code.");
+     expect(await page.locator(".component .doc").textContent()).toContain("Draws a Mermaid diagram.");
+diff --git a/website/playground/src/App.svelte b/website/playground/src/App.svelte
+index 50954802..ba8216a2 100644
+--- a/website/playground/src/App.svelte
++++ b/website/playground/src/App.svelte
+@@ -7,7 +7,7 @@
+   import { untrack } from "svelte";
+   import { registry, sandbox } from "virtual:compmd";
+   import { EXAMPLES, exampleIndex, type Example } from "./documents.ts";
+-  import { INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
++  import { addressOf as packAddressOf, INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
+   import { keep, recall } from "./stored.ts";
+   // The site's own header and footer, so the playground is one of its pages.
+   import Footer from "../../src/Footer.svelte";
+@@ -58,6 +58,8 @@
+       stylesheets: stylesheetOf(hostStyle),
+       ...(select === undefined ? {} : { select }),
+       shareLink: (passage) => `${location.origin}${location.pathname}${addressOf(example)}&select=${passage}`,
++      // The tools' Packs tab: a pack's demo opens as the Components page's Try it does, at its `?pack=`.
++      packIndex: { root: INDEX, openDemo: (name) => location.assign(packAddressOf({ name })) },
+     });
+     // For the bench, which reads the editor's timings.
+     (window as { compmdEditor?: DevtoolsHandle }).compmdEditor = tools;
+diff --git a/website/playground/src/listed-pack.ts b/website/playground/src/listed-pack.ts
+index 5385a40a..f1a2e604 100644
+--- a/website/playground/src/listed-pack.ts
++++ b/website/playground/src/listed-pack.ts
+@@ -1,8 +1,8 @@
+ // A listed pack's demo, which `?pack=@scope/name` opens (docs/pack-index.md, I11; the Components page's Try it): read
+-// from the pack index (`src/pack-index.ts`), its entry and the files its demo reads, as the document's own. The demo
+-// imports its pack by name, so the tools fetch the pack from npm, as for any document.
++// from the pack index (`@compmd/registry`'s reader), its entry and the files its demo reads, as the document's own. The
++// demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
+ 
+-import { INDEX, isListedName, isListedVersion, newestVersion, readDemo, readEntry, type FetchText } from "../../src/pack-index.ts";
++import { isListedName, isListedVersion, newestVersion, PACK_INDEX as INDEX, readDemo, readEntry, type FetchText } from "@compmd/registry";
+ import { example, type Example } from "./documents.ts";
+ 
+ export { INDEX, type FetchText };
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index 3182b891..406e89dd 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -187,6 +187,20 @@ describe("a listed pack's demo, `?pack=`", () => {
+     await page.close();
+   });
+ 
++  it("opens from the tools' Packs tab, which lists the index's packs", async () => {
++    const page = await browser.newPage();
++    const listed = { name: NAME, category: "diagrams", summary: "Diagrams from text", components: ["mermaid"], versions: ["0.3.0"] };
++    await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [listed] }) }));
++    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/`);
++    await page.getByRole("tab", { name: "Packs" }).click();
++    const card = page.locator(".pack-card", { hasText: NAME });
++    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
++    expect(await page.locator(".packs h2").allTextContents()).toEqual(["Diagrams"]);
++    await card.getByRole("button", { name: "Open demo" }).click();
++    await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe(`?pack=${NAME}`);
++    await page.close();
++  });
++
+   it("that the index doesn't list opens a page saying so", async () => {
+     const page = await browser.newPage();
+     await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));
+diff --git a/website/src/spec.css b/website/src/spec.css
+index c7988117..50f7f6c1 100644
+--- a/website/src/spec.css
++++ b/website/src/spec.css
+@@ -176,6 +176,45 @@
+   font-size: 1.3rem;
+ }
+ 
++/* Cards with pictures keep their size however few there are in a row (the Components page's packs). */
++.shelf .spec > ul.pictured {
++  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
++}
++
++/* A card's picture, at 16:9, or, without one, words in its place. */
++.shelf .spec > ul > li > :is(img, .no-picture) {
++  display: grid;
++  place-items: center;
++  inline-size: 100%;
++  block-size: auto;
++  aspect-ratio: 16 / 9;
++  margin-block-end: 12px;
++  border: 1px solid var(--rule);
++  border-radius: calc(var(--radius) - 2px);
++  background: var(--desk);
++  color: var(--ink-secondary);
++  font-family: var(--mono);
++  font-size: 0.85rem;
++  object-fit: cover;
++  object-position: top;
++}
++
++.shelf .spec > ul > li small {
++  color: var(--ink-secondary);
++}
++
++/* A field in the text, such as a list's filter. */
++.spec input[type="search"] {
++  inline-size: min(100%, 24rem);
++  margin-inline-start: 0.5em;
++  padding: 6px 10px;
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  background: var(--sheet);
++  color: var(--ink);
++  font: inherit;
++}
++
+ .toc {
+   position: sticky;
+   inset-block-start: calc(var(--header) + 16px);

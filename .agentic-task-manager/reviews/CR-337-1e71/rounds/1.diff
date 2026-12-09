@@ -1,0 +1,545 @@
+diff --git a/compmd-packs/graphviz/README.md b/compmd-packs/graphviz/README.md
+index 3b2f184e..87338433 100644
+--- a/compmd-packs/graphviz/README.md
++++ b/compmd-packs/graphviz/README.md
+@@ -27,7 +27,7 @@ digraph {
+ - **A leaf** takes the graph's source as its `code` param, for a graph made from data or inputs: a code block is never interpolated.
+ - **`engine`**: Graphviz's layout, `dot` (the default) for a graph with a direction; `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` and `patchwork` as Graphviz has them: ```` ```dot {engine=neato} ````.
+ - **Colours and font** follow the page: lines and labels in the page's text colour, on no background, in light and dark, and labels in the box's font. A graph's own attributes (`color`, `fontcolor`, `bgcolor`, `fontname`) win over them.
+-- **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its box shrinks to fit it.
++- **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its column keeps its size, the box scrolling it, so its labels stay readable; in a box the author sized (`width`, `height`), it shrinks to fit the box.
+ - **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
+ 
+ The pack ships DOT's grammars, so an editor or a highlighter that reads a pack's content languages (`compmd.languages` in `package.json`) colours a ```` ```dot ```` block as DOT: a TextMate grammar (`grammars/dot.tmLanguage.json`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-dot.wasm`) for Neovim, Helix and Zed. They also name the language as editors know it: `gv` and `graphviz`, and the files `.dot` and `.gv`.
+diff --git a/compmd-packs/mermaid/demo.comp.md b/compmd-packs/mermaid/demo.comp.md
+index 03cb1913..451f818b 100644
+--- a/compmd-packs/mermaid/demo.comp.md
++++ b/compmd-packs/mermaid/demo.comp.md
+@@ -104,7 +104,7 @@ graph LR
+ 
+ # A size
+ 
+-Fitted in a box 6rem tall, and at the start of a box.
++Fitted in a box 6rem tall, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
+ 
+ ````compmd {render=both}
+ ---
+@@ -123,6 +123,11 @@ graph LR
+ graph LR
+   Idea --> Plan
+ ```
++
++```mermaid {alt="A newsletter's long road, from an idea to the archive, in eleven steps"}
++graph LR
++  Idea --> Outline --> Draft --> Edit --> Check["Fact check"] --> Copy["Copy edit"] --> Layout --> Proof --> Schedule --> Send --> Archive
++```
+ ````
+ 
+ # A diagram Mermaid can't read
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index 7b0548ba..c25e550c 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -23,6 +23,7 @@ const LABELS = [
+   "The steps: draft, review, published",
+   "A request goes through the cache, then the server",
+   "Idea, then plan",
++  "A newsletter's long road, from an idea to the archive, in eleven steps",
+ ];
+ 
+ let server: ViteDevServer;
+@@ -103,6 +104,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
++  it("keeps a diagram wider than its column at its natural size, and scrolls it", async () => {
++    const { page } = await lightPage();
++    const label = LABELS[5] ?? "";
++    const frame = await frameWith(page, drawing(label));
++    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
++      const scroller = svg.parentElement as HTMLElement;
++      return { svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth), box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
++    });
++    expect(sizes.natural).toBeGreaterThan(sizes.box);
++    expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
++    expect(sizes.scrolls).toBe(true);
++    // A diagram that fits is placed as before: no wider than its box.
++    const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
++    if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
++  }, 60_000);
++
+   // That each frame is its content's height is `@compmd/sandbox`'s test, and create-pack's for the test page.
+   it("shows the code of a diagram Mermaid can't read, and reports what Mermaid found as W118", async () => {
+     const { page } = await lightPage();
+diff --git a/docs/writing-a-pack.md b/docs/writing-a-pack.md
+index 433c13ba..1b3b672f 100644
+--- a/docs/writing-a-pack.md
++++ b/docs/writing-a-pack.md
+@@ -15,7 +15,7 @@
+    - **`context.lang`** (added 2026-11-30, CMD-488): the box's language, a BCP 47 tag, so a component writes dates and numbers in the document's language. `@compmd/render` reads it as HTML gives the box its language (the use's `lang`, the document's `md.lang`, the host page's; `en` when none says), with the box's type; in a frame, the sandbox gives the frame's root the box's language (`lang {lang}`, protocol version 5), as it gives it its type.
+ 6. **Helpers for what remains** (`@compmd/pack/component`, B), bundled into the module (a few KB): `draw(render, options)` runs an asynchronous `render(params, { scheme, fit, signal })` that returns an element or SVG/HTML text, and fits a drawing that is one SVG, `img` or `canvas` in the box (decision 8). It drops a draw that a newer one overtakes, optionally runs one draw at a time per frame (for libraries with a global configuration, as Mermaid has), sets the text alternative from `fallback.text`, empties `target` on `destroy`, and calls `context.fail` when `render` throws. A component that draws synchronously writes plain `mount`, as today.
+ 7. **A testing kit** (`@compmd/pack/testing`): `mountForTest(component, { params, fallback, scheme, fit })` runs a component through the contract in happy-dom, and returns `update`, `setScheme`, `setFit`, `settled()` (waits for its draws), what it `set` and what it `fail`ed. Tests need no stubs for `matchMedia` or the frame's document.
+-8. **A component fits its box, which an author sizes with the common params** (proposed 2026-11-20, CR-29): [sizing a component in its box](sizing-components.md). It takes the box's width, and its height when the box has one; `object-fit` and `object-position` on the use say how a drawing with an aspect ratio sits in it (`context.fit`); it has no size params of its own; a pack's signature fence gives its box defaults (`{width=12rem}`). `draw()` fits its box, `fitBox()` and `fillBox()` do it for plain `mount`, and the test page's **Show boxes** outlines every box. Built in CMD-353 to CMD-356. `fitBox` keeps a `max-width` the drawing has (Mermaid's SVG says its largest size that way), and places the drawing in the box's width by the fit, so a diagram narrower than its column is centred by default.
++8. **A component fits its box, which an author sizes with the common params** (proposed 2026-11-20, CR-29): [sizing a component in its box](sizing-components.md). It takes the box's width, and its height when the box has one; `object-fit` and `object-position` on the use say how a drawing with an aspect ratio sits in it (`context.fit`); it has no size params of its own; a pack's signature fence gives its box defaults (`{width=12rem}`). `draw()` fits its box, `fitBox()` and `fillBox()` do it for plain `mount`, and the test page's **Show boxes** outlines every box. Built in CMD-353 to CMD-356. `fitBox` keeps a `max-width` the drawing has (Mermaid's SVG says its largest size that way), and places the drawing in the box's width by the fit, so a diagram narrower than its column is centred by default. *Changed 2026-12-05 (CMD-363):* in a box the author didn't size (`fit.sized`, spec §7.4), `fitBox` never shrinks a drawing below its natural width (an SVG's `max-width` or `width`, an image's own), so a diagram wider than its column keeps its size and `draw`'s box scrolls it; a sized box still fits it by `object-fit`.
+ 9. **A component is documented in its signature** ([component docs](component-docs.md), spec §7.3): `doc`, what it is and when to use it, `doc` on each long-form param and on each slot (`slots` as a mapping), and `examples`, CompMD that uses it, each written as a literal block (`- |`). An editor shows them where the component is used: its hover, completion and signature help. An example's paths are the pack document's, so a file it names (an image) is one the pack publishes. The prose around the definition stays: it is the pack's page.
+ 
+ ## Scenarios
+diff --git a/guides/authors/17-code-blocks-a-pack-draws.md b/guides/authors/17-code-blocks-a-pack-draws.md
+index cb5a42d3..5232c3ae 100644
+--- a/guides/authors/17-code-blocks-a-pack-draws.md
++++ b/guides/authors/17-code-blocks-a-pack-draws.md
+@@ -63,6 +63,8 @@ Params go on the block's first line, in braces after the language, written as a
+ 
+ The block's text is the component's `code` param, so `code` can't also be given in the braces: `code=…` there is `F017`, and ignored. A value the param doesn't take is `F009`, which says what it does take: write `theme=frest`, and the playground offers `forest`.
+ 
++A diagram keeps the size its pack lays it out at. One wider than the column stays that wide, and its box scrolls sideways, so its words stay readable; give its block a `width` or a `height`, and it shrinks to fit that box instead.
++
+ CompMD reads the braces only when a code renderer draws the block. On a block nothing draws, such as a ` ```sh ` block, the line stays as you wrote it, so what other tools put there is left alone.
+ 
+ ## `alt`, the text alternative
+diff --git a/guides/developers/13-your-first-pack.md b/guides/developers/13-your-first-pack.md
+index 63417d1b..8c528024 100644
+--- a/guides/developers/13-your-first-pack.md
++++ b/guides/developers/13-your-first-pack.md
+@@ -193,7 +193,7 @@ The second argument is the host contract's context (spec [§7.4](https://compmd.
+ | `fallback` | the use's fallback, `{ text, element }`: as plain text, the component's text alternative, and rendered |
+ | `headingLevel` | the level the component's top heading should have, so the page's outline stays right wherever it is used |
+ | `scheme` | `"light"` or `"dark"`: the colour scheme the page shows the component in |
+-| `fit` | `{ mode, x, y }`: how a drawing with an aspect ratio of its own sits in the box, from the use's `object-fit` and `object-position`; `fitBox` applies it |
++| `fit` | `{ mode, x, y, sized }`: how a drawing with an aspect ratio of its own sits in the box, from the use's `object-fit` and `object-position`, and whether the author sized the box; `fitBox` applies it |
+ | `type` | the box's type as values (`family`, `size`, `weight`, `color`, …), for text a component sets itself, as on a `<canvas>` |
+ | `lang` | the box's language, a BCP 47 tag: the use's `lang`, the document's `md.lang`, or where it is shown; `en` when none says. Write dates and numbers in it: `new Intl.DateTimeFormat(lang)` |
+ | `fail(message)` | the component can't draw what it was given, found after `mount` or `update` returned |
+diff --git a/guides/developers/14-signatures-and-params.md b/guides/developers/14-signatures-and-params.md
+index dab39884..39629cd8 100644
+--- a/guides/developers/14-signatures-and-params.md
++++ b/guides/developers/14-signatures-and-params.md
+@@ -44,7 +44,7 @@ slots:
+ ```
+ ````
+ 
+-A component draws in its box, which the document sizes with the common params: `:: rating[3 of 5 stars] {value=stars width=8rem}`. It fits that box: it takes the box's width, and its height when the box has one, and a drawing with an aspect ratio of its own sits in it as `object-fit` and `object-position` say, which the component gets as `fit` (`contain`, `cover` or `fill`, and where it sits). So a component has no size params of its own, and a signature can't declare a common param, `class`, `id`, `lang` or `dir` (F013). A signature fence may end with a param list, which gives the box its defaults as a definition fence's does, the caller's params over them: ```` ```compmd component=rating signature {width=10rem max-width=100%} ````. A built module has no definition fence, so a pack's signature fence is where its box's defaults go. `@compmd/pack/component` has the two helpers for it: `fitBox(drawing, context.fit)` gives an SVG, an `img` or a `canvas` its box's size, scaled and placed as the fit says, and `fillBox(element)` makes a drawing with no ratio of its own, which a script sizes from its box (a chart, a map), fill the box without what it drew last counting as its size. `draw` fits a drawing that is one SVG itself. `renders`, for code renderers, is [chapter 16](16-code-renderers.md)'s.
++A component draws in its box, which the document sizes with the common params: `:: rating[3 of 5 stars] {value=stars width=8rem}`. It fits that box: it takes the box's width, and its height when the box has one, and a drawing with an aspect ratio of its own sits in it as `object-fit` and `object-position` say, which the component gets as `fit` (`contain`, `cover` or `fill`, and where it sits). So a component has no size params of its own, and a signature can't declare a common param, `class`, `id`, `lang` or `dir` (F013). A signature fence may end with a param list, which gives the box its defaults as a definition fence's does, the caller's params over them: ```` ```compmd component=rating signature {width=10rem max-width=100%} ````. A built module has no definition fence, so a pack's signature fence is where its box's defaults go. `@compmd/pack/component` has the two helpers for it: `fitBox(drawing, context.fit)` gives an SVG, an `img` or a `canvas` its box's size, scaled and placed as the fit says (in a box the author didn't size, `fit.sized` false, never below the drawing's natural width, so a wide diagram keeps its size and its box scrolls it), and `fillBox(element)` makes a drawing with no ratio of its own, which a script sizes from its box (a chart, a map), fill the box without what it drew last counting as its size. `draw` fits a drawing that is one SVG itself. `renders`, for code renderers, is [chapter 16](16-code-renderers.md)'s.
+ 
+ The build makes one module for each `./dist/<name>.js` the document imports, `dist/rating.js` from `src/rating.ts` and `dist/lanes.js` from `src/lanes.ts`. The rest of the pack is the template's, with its own name:
+ 
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index d5864402..2d8e82fd 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -12,7 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
+ `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
+ 
+ **Versions:**
+-- **0.17.0:** `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
++- **0.17.0:** a drawing wider than its column keeps its size: in a box the author didn't size (the renderer's `fit.sized`), `fitBox` never shrinks a drawing below its natural width (`naturalWidth`: an SVG's `max-width` or `width`, an image's own), and `draw`'s box scrolls it. `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
+ - **0.16.0:** `@compmd/pack/test-page`'s `problemsOn(page)`, every error the browser logs on a page and its frames and every error nothing caught, for a pack's browser tests, where the test page's Console can't see a frame's; its `reported` lists what a component threw after it drew (W118). The test page has an icon of its own, so the browser asks for no `favicon.ico`. On the sandbox's 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). `compmd-pack dev` serves the Developer Tools' preview (`@compmd/devtools`, now a dependency), in host mode: the CompMD Inspector behind a tab, its Console listing the diagnostics and failures, **Host style** to see the demo in the host styles, data from the web once the reader allows its origin; saving the demo shows the change, and saving a data file opens it again. `@compmd/pack/test-page`'s `reported`, what the test page's Console says went wrong, for a pack's browser tests. `compmd-pack build` and `check` check `package.json`'s `compmd` object (the registry companion): its `category` one the companion names; its `demo` a published CompMD document of the pack, processed with the pack and the files it publishes, F028 left to the reader; its `preview` a published PNG, WebP or JPEG file of at most 200 KB (`MAX_PREVIEW_SIZE`). A component's box's language: `context.lang`, `draw()`'s render gets `lang` and draws again when it changes, and `mountForTest` takes `lang` and gives `setLang`. `DrawingSheet` is exported from `@compmd/pack/component`, for a plain component whose library writes `<style>` elements. On the sandbox's 0.15.0.
+ - **0.14.0:** `compmd-pack build` and `check` process the pack's document as a host would, its definitions' examples with it (spec §7.3): an error in an example fails the build, and a warning is reported. On the sandbox's 0.14.0.
+@@ -71,7 +71,7 @@ export default component<{ value: string }>((target, { params }) => {
+ 
+ `component<Params>` types a plain component's params as its signature declares them. `context.scheme` is the colour scheme the page shows it in, and a change of scheme comes as an update; `context.lang` is its box's language, a BCP 47 tag, to write dates and numbers in (`draw()`'s render gets it as `lang`, and `mountForTest` takes `lang` and `setLang`); `context.fail(message)` is for a drawing that can't be made, found after `mount` returned (spec §7.4).
+ 
+-A component fits its box, and has no size params of its own. `fitBox(drawing, context.fit)` gives a drawing with an aspect ratio of its own (an SVG, an `img`, a `canvas`) the box's size, scaled and placed as the use's `object-fit` and `object-position` say. `fillBox(element)` is for a drawing with no ratio, sized in script from its box (a chart, a map): it fills the box, and what it drew last never counts as its size.
++A component fits its box, and has no size params of its own. `fitBox(drawing, context.fit)` gives a drawing with an aspect ratio of its own (an SVG, an `img`, a `canvas`) the box's size, scaled and placed as the use's `object-fit` and `object-position` say; in a box the author didn't size (`fit.sized` false), never below its natural width, so a wide diagram overflows its box rather than shrink, text and all, and the box around it scrolls it. `fillBox(element)` is for a drawing with no ratio, sized in script from its box (a chart, a map): it fills the box, and what it drew last never counts as its size.
+ 
+ A library that writes `<style>` elements into what it draws (Observable Plot, Mermaid) is refused them in a strict frame. `draw()` keeps them for a drawing given as markup; a plain component takes them out of its drawing before inserting it, and gives their CSS to a `DrawingSheet`, which the page adopts: `const sheet = new DrawingSheet(target); sheet.replace(css, drawing)`, and `sheet.drop()` on `destroy`.
+ 
+diff --git a/npm-packages/pack/src/component.test.ts b/npm-packages/pack/src/component.test.ts
+index c41c317f..db87380e 100644
+--- a/npm-packages/pack/src/component.test.ts
++++ b/npm-packages/pack/src/component.test.ts
+@@ -99,13 +99,13 @@ describe("draw", () => {
+         fits.push(fit.mode);
+         return `<svg viewBox="0 0 8 8"></svg>`;
+       }),
+-      { fit: { mode: "cover", x: 0, y: 1 } },
++      { fit: { mode: "cover", x: 0, y: 1, sized: false } },
+     );
+     await code.settled();
+     const holder = code.target.firstElementChild as HTMLElement;
+     expect([holder.style.width, holder.style.height]).toEqual(["100%", "100%"]);
+     expect(code.target.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMinYMax slice");
+-    code.setFit({ mode: "fill", x: 0.5, y: 0.5 });
++    code.setFit({ mode: "fill", x: 0.5, y: 0.5, sized: false });
+     await code.settled();
+     expect(code.target.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("none");
+     expect(fits).toEqual(["cover", "fill"]);
+@@ -148,7 +148,7 @@ describe("draw", () => {
+     const mount = draw(() => slow.promise);
+     const target = document.createElement("div");
+     const fallback = { text: "", element: document.createElement("span") };
+-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5 }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work) });
++    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work) });
+     const ended: number[] = [];
+     void busy[0]?.then(() => ended.push(1));
+     mounted?.update?.({ n: 2 }, {});
+diff --git a/npm-packages/pack/src/component.ts b/npm-packages/pack/src/component.ts
+index 11a6c260..e2582267 100644
+--- a/npm-packages/pack/src/component.ts
++++ b/npm-packages/pack/src/component.ts
+@@ -94,8 +94,9 @@ let queue: Promise<unknown> = Promise.resolve();
+ export function draw<P = Params>(render: (params: P, context: DrawContext) => Drawing | Promise<Drawing>, options: DrawOptions = {}): Mount {
+   return (target, context): MountedDrawing => {
+     const drawing = target.ownerDocument.createElement("div");
+-    // The box's size, so a drawing fitted in it has the box's inside to fit.
+-    drawing.style.cssText = "width: 100%; height: 100%; min-width: 0;";
++    // The box's size, so a drawing fitted in it has the box's inside to fit; it scrolls a drawing that keeps a natural
++    // size larger than the box (`fitBox`, `fit.sized`).
++    drawing.style.cssText = "width: 100%; height: 100%; min-width: 0; overflow-x: auto;";
+     if (options.role !== undefined) drawing.setAttribute("role", options.role);
+     // A renderer before `fit` has none: as large as fits, centred.
+     const fitNow = () => (context as Partial<MountContext>).fit ?? CONTAIN;
+diff --git a/npm-packages/pack/src/fit.test.ts b/npm-packages/pack/src/fit.test.ts
+index d57caaed..114d51c8 100644
+--- a/npm-packages/pack/src/fit.test.ts
++++ b/npm-packages/pack/src/fit.test.ts
+@@ -1,7 +1,7 @@
+ // @vitest-environment happy-dom
+ import type { Fit } from "@compmd/render";
+ import { describe, expect, it } from "vitest";
+-import { fillBox, fitBox } from "./fit.ts";
++import { fillBox, fitBox, naturalWidth } from "./fit.ts";
+ 
+ const svg = (attributes: Record<string, string> = {}) => {
+   const element = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+@@ -11,10 +11,10 @@ const svg = (attributes: Record<string, string> = {}) => {
+ 
+ describe("fitBox", () => {
+   it.each<[Fit, string]>([
+-    [{ mode: "contain", x: 0.5, y: 0.5 }, "xMidYMid meet"],
+-    [{ mode: "contain", x: 0, y: 1 }, "xMinYMax meet"],
+-    [{ mode: "cover", x: 1, y: 0 }, "xMaxYMin slice"],
+-    [{ mode: "fill", x: 0, y: 0 }, "none"],
++    [{ mode: "contain", x: 0.5, y: 0.5, sized: false }, "xMidYMid meet"],
++    [{ mode: "contain", x: 0, y: 1, sized: false }, "xMinYMax meet"],
++    [{ mode: "cover", x: 1, y: 0, sized: false }, "xMaxYMin slice"],
++    [{ mode: "fill", x: 0, y: 0, sized: false }, "none"],
+   ])("gives an SVG the box's size, scaled as %o says", (fit, aspect) => {
+     const drawing = fitBox(svg({ viewBox: "0 0 8 8" }), fit);
+     expect(drawing.getAttribute("preserveAspectRatio")).toBe(aspect);
+@@ -35,19 +35,39 @@ describe("fitBox", () => {
+     const drawing = svg({ viewBox: "0 0 8 8", style: "max-width: 400px" });
+     expect(fitBox(drawing).style.maxWidth).toBe("400px");
+     const margins = (x: Fit["x"]) => {
+-      const { style } = fitBox(svg({ viewBox: "0 0 8 8" }), { mode: "contain", x, y: 0.5 });
++      const { style } = fitBox(svg({ viewBox: "0 0 8 8" }), { mode: "contain", x, y: 0.5, sized: false });
+       return [style.marginLeft, style.marginRight];
+     };
+     expect([margins(0), margins(0.5), margins(1)]).toEqual([["0px", "auto"], ["auto", "auto"], ["auto", "0px"]]);
+   });
+ 
+   it.each(["img", "canvas", "video"])("fits an %s by CSS's object-fit and object-position", (name) => {
+-    const drawing = fitBox(document.createElement(name), { mode: "cover", x: 1, y: 0.5 });
++    const drawing = fitBox(document.createElement(name), { mode: "cover", x: 1, y: 0.5, sized: false });
+     expect([drawing.style.width, drawing.style.height, drawing.style.objectFit, drawing.style.objectPosition]).toEqual(["100%", "100%", "cover", "100% 50%"]);
+   });
+ 
++  it("keeps a drawing's natural width as its least in a box the author didn't size, and fits it in one they did", () => {
++    const unsized: Fit = { mode: "contain", x: 0.5, y: 0.5, sized: false };
++    const mermaid = fitBox(svg({ viewBox: "0 0 812 200", width: "100%", style: "max-width: 812.5px" }), unsized);
++    expect(mermaid.style.minWidth).toBe("812.5px");
++    const graphviz = fitBox(svg({ viewBox: "0 0 300 100", width: "300pt" }), unsized);
++    expect(graphviz.style.minWidth).toBe("400px");
++    expect(fitBox(svg({ viewBox: "0 0 8 8" }), unsized).style.minWidth).toBe("");
++    const sized = fitBox(svg({ viewBox: "0 0 812 200", style: "max-width: 812.5px" }), { ...unsized, sized: true });
++    expect(sized.style.minWidth).toBe("");
++  });
++
++  it("reads a drawing's natural width from its max-width or its width, in pixels or points", () => {
++    expect(naturalWidth(svg({ style: "max-width: 640px" }))).toBe(640);
++    expect(naturalWidth(svg({ width: "90pt" }))).toBe(120);
++    expect(naturalWidth(svg({ width: "90" }))).toBe(90);
++    expect(naturalWidth(svg({ width: "100%" }))).toBeUndefined();
++    expect(naturalWidth(document.createElement("img"))).toBeUndefined();
++    expect(naturalWidth(document.createElement("p"))).toBeUndefined();
++  });
++
+   it("leaves content that flows as it is", () => {
+-    const text = fitBox(document.createElement("p"), { mode: "cover", x: 0, y: 0 });
++    const text = fitBox(document.createElement("p"), { mode: "cover", x: 0, y: 0, sized: false });
+     expect(text.getAttribute("style")).toBeNull();
+   });
+ });
+diff --git a/npm-packages/pack/src/fit.ts b/npm-packages/pack/src/fit.ts
+index 09eb3ad8..3831fb21 100644
+--- a/npm-packages/pack/src/fit.ts
++++ b/npm-packages/pack/src/fit.ts
+@@ -4,7 +4,7 @@
+ import type { Fit } from "@compmd/render";
+ 
+ /** A box with no `object-fit` or `object-position`: as large as fits, centred. */
+-export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5 };
++export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5, sized: false };
+ 
+ const ALIGN = ["Min", "Mid", "Max"] as const;
+ 
+@@ -13,6 +13,30 @@ const aspectOf = (fit: Fit): string => (fit.mode === "fill" ? "none" : `x${ALIGN
+ 
+ const styleOf = (element: Element): CSSStyleDeclaration | undefined => (element as Partial<ElementCSSInlineStyle>).style;
+ 
++/** A CSS length in pixels, from `px`, `pt` or a bare number; `undefined` for any other (a percentage, `auto`). */
++function pixels(length: string | null | undefined): number | undefined {
++  const match = /^\s*([\d.]+)\s*(px|pt)?\s*$/.exec(length ?? "");
++  if (!match) return undefined;
++  const value = Number(match[1]) * (match[2] === "pt" ? 4 / 3 : 1);
++  return value > 0 ? value : undefined;
++}
++
++/**
++ * A drawing's natural width in CSS pixels, when it says one: an SVG's `max-width` or `width` (Mermaid writes the one,
++ * Graphviz the other, in points), or an image's own once loaded. `undefined` for a drawing that gives none.
++ *
++ * @example
++ * naturalWidth(mermaidSvg); // 812.5, from `style="max-width: 812.5px"`
++ */
++export function naturalWidth(element: Element): number | undefined {
++  if (element.localName === "img") {
++    const width = (element as HTMLImageElement).naturalWidth;
++    return width > 0 ? width : undefined;
++  }
++  if (element.localName !== "svg") return undefined;
++  return pixels(styleOf(element)?.getPropertyValue("max-width")) ?? pixels(element.getAttribute("width"));
++}
++
+ /** An SVG's `viewBox` from its `width` and `height`, when it has none: without one it can't scale. */
+ function giveViewBox(svg: Element): void {
+   if (svg.hasAttribute("viewBox")) return;
+@@ -25,7 +49,9 @@ function giveViewBox(svg: Element): void {
+  * size, and an SVG scales by its `preserveAspectRatio`, an `img`, a `canvas` or a `video` by CSS's `object-fit` and
+  * `object-position`. In a box with no height, it is as tall as its ratio makes it at the box's width. A `max-width` it
+  * has is kept, so a drawing that says its largest size stays within it, placed in the box's width as the fit says
+- * (centred by default). Any other element is left as it is: content that flows fits no box.
++ * (centred by default). In a box the author didn't size (`fit.sized` false), a drawing with a natural width never
++ * shrinks below it: one larger than its box overflows it, and the box around it scrolls it (spec §7.4), so a wide
++ * diagram's text stays readable. Any other element is left as it is: content that flows fits no box.
+  *
+  * @example
+  * export default component((target, { fit }) => { target.append(fitBox(qrCode(), fit)); });
+@@ -40,6 +66,9 @@ export function fitBox<E extends Element>(element: E, fit: Fit = CONTAIN): E {
+   // Narrower than the box (its `max-width`), it sits where the fit says: the free space before it, from the left.
+   style.setProperty("margin-left", fit.x === 0 ? "0px" : "auto");
+   style.setProperty("margin-right", fit.x === 1 ? "0px" : "auto");
++  const natural = fit.sized ? undefined : naturalWidth(element);
++  if (natural === undefined) style.removeProperty("min-width");
++  else style.setProperty("min-width", `${String(natural)}px`);
+   if (name === "svg") {
+     giveViewBox(element);
+     element.setAttribute("preserveAspectRatio", aspectOf(fit));
+diff --git a/npm-packages/pack/src/testing.test.ts b/npm-packages/pack/src/testing.test.ts
+index 17d96834..94b58793 100644
+--- a/npm-packages/pack/src/testing.test.ts
++++ b/npm-packages/pack/src/testing.test.ts
+@@ -35,9 +35,9 @@ describe("mountForTest", () => {
+       return { update: (params) => seen.push(`${JSON.stringify(context.fit)} ${JSON.stringify(params)}`) };
+     };
+     const plain = mountForTest(fitted);
+-    const shown = mountForTest(fitted, { params: { n: 1 }, fit: { mode: "cover", x: 0, y: 1 } });
+-    shown.setFit({ mode: "fill", x: 1, y: 0.5 });
+-    expect(seen).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5 }), JSON.stringify({ mode: "cover", x: 0, y: 1 }), `${JSON.stringify({ mode: "fill", x: 1, y: 0.5 })} {"n":1}`]);
++    const shown = mountForTest(fitted, { params: { n: 1 }, fit: { mode: "cover", x: 0, y: 1, sized: false } });
++    shown.setFit({ mode: "fill", x: 1, y: 0.5, sized: false });
++    expect(seen).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5, sized: false }), JSON.stringify({ mode: "cover", x: 0, y: 1, sized: false }), `${JSON.stringify({ mode: "fill", x: 1, y: 0.5, sized: false })} {"n":1}`]);
+     plain.destroy();
+     shown.destroy();
+   });
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 536c13aa..5eef9d38 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,7 +18,7 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
++- **0.17.0:** the host contract's `fit` has `sized` (spec §7.4, unreleased), whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`), so a drawing in a box they didn't size keeps its natural size rather than shrinking to the column. `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
+ - **0.16.0:** the spec's draft `1.0-draft.27`; nothing else changed.
+ - **0.15.0:** the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before): a component's box's language (spec §7.4), `MountContext.lang`, a BCP 47 tag, the nearest `lang` around the box (`languageOf`, `DEFAULT_LANG` when none says), read with the box's type, at mount, after an update of its params and at `page.restyle()`, a change coming with an `update`. A page rendered in a shadow root works as in the document: its rules are adopted in the root (`styleRootOf`, `StyleRoot`, which `Stylesheet` takes), a code frame's buttons work, and an input keeps what the reader types. `applySplices(page, splices, change, replace)` applies a frame's `splices` to a page anywhere, a reopened document replacing the page. `nodesMountOf` is exported, for a wrapper of mounts. A code block whose view is gone (its page or region destroyed, the block removed) isn't highlighted, and the `CodeHighlighter` gets a `signal`, aborted then. An example's components are read at each mount, so a component a host gives once its registry pack is fetched draws in a rendered example. Breaking, for TypeScript code that builds a `MountContext`: it has `lang`.
+ - **0.14.0:** the spec's drafts `1.0-draft.23` and `1.0-draft.24`: a tree's `componentExamples`, the examples of the components a document uses, for a tool that asks for them (`Root.componentExamples`, `ComponentExample`); a definition's examples a tool asks for are example nodes, which the page draws as it draws any, the source and then the example. Nothing else changed.
+diff --git a/npm-packages/render/src/component.test.ts b/npm-packages/render/src/component.test.ts
+index e589abd3..bc17fa59 100644
+--- a/npm-packages/render/src/component.test.ts
++++ b/npm-packages/render/src/component.test.ts
+@@ -214,7 +214,7 @@ describe("the fit (spec §7.4)", () => {
+       return { update: (params) => fits.push(`${JSON.stringify(context.fit)} ${Object.keys(params).join()}`) };
+     });
+     handle.update(fitted("cover", "end start"), { slots: {} });
+-    expect(fits).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5 }), `${JSON.stringify({ mode: "cover", x: 0, y: 1 })} rows`]);
++    expect(fits).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5, sized: false }), `${JSON.stringify({ mode: "cover", x: 0, y: 1, sized: false })} rows`]);
+     stylesheet.remove();
+   });
+ 
+@@ -244,7 +244,7 @@ describe("the fit (spec §7.4)", () => {
+       later: (mount) => (run = mount),
+     });
+     run();
+-    expect(fits).toEqual([{ mode: "contain", x: 1, y: 0 }]);
++    expect(fits).toEqual([{ mode: "contain", x: 1, y: 0, sized: false }]);
+     page.remove();
+     stylesheet.remove();
+   });
+diff --git a/npm-packages/render/src/contract.ts b/npm-packages/render/src/contract.ts
+index d3f5b2e0..8f5dbe9b 100644
+--- a/npm-packages/render/src/contract.ts
++++ b/npm-packages/render/src/contract.ts
+@@ -41,6 +41,11 @@ export interface Fit {
+   mode: "contain" | "cover" | "fill";
+   x: 0 | 0.5 | 1;
+   y: 0 | 0.5 | 1;
++  /**
++   * Whether the author sized the box (`width`, `height`, `aspect-ratio` or `fill`, from the use or its fence): without
++   * it, a drawing with a natural size keeps it when it is larger than the box, which scrolls it (spec §7.4).
++   */
++  sized: boolean;
+ }
+ 
+ /**
+diff --git a/npm-packages/render/src/fit.test.ts b/npm-packages/render/src/fit.test.ts
+index 0549c53a..2af5df66 100644
+--- a/npm-packages/render/src/fit.test.ts
++++ b/npm-packages/render/src/fit.test.ts
+@@ -6,7 +6,7 @@ const params = (given: Record<string, unknown>): ExpandedParam[] => Object.entri
+ 
+ describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
+   it("is contain, centred, for a box with neither param", () => {
+-    expect(fitOf([], false)).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
++    expect(fitOf([], false)).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
+   });
+ 
+   it("takes each mode as written", () => {
+@@ -14,20 +14,20 @@ describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
+   });
+ 
+   it("reads two positions as the block one, then the inline one", () => {
+-    expect(fitOf(params({ "object-position": "end start" }), false)).toMatchObject({ x: 0, y: 1 });
+-    expect(fitOf(params({ "object-position": "start end" }), false)).toMatchObject({ x: 1, y: 0 });
+-    expect(fitOf(params({ "object-position": "center end" }), false)).toMatchObject({ x: 1, y: 0.5 });
++    expect(fitOf(params({ "object-position": "end start" }), false)).toMatchObject({ x: 0, y: 1, sized: false });
++    expect(fitOf(params({ "object-position": "start end" }), false)).toMatchObject({ x: 1, y: 0, sized: false });
++    expect(fitOf(params({ "object-position": "center end" }), false)).toMatchObject({ x: 1, y: 0.5, sized: false });
+   });
+ 
+   it("reads one position as both", () => {
+-    expect(fitOf(params({ "object-position": "start" }), false)).toMatchObject({ x: 0, y: 0 });
+-    expect(fitOf(params({ "object-position": "end" }), false)).toMatchObject({ x: 1, y: 1 });
++    expect(fitOf(params({ "object-position": "start" }), false)).toMatchObject({ x: 0, y: 0, sized: false });
++    expect(fitOf(params({ "object-position": "end" }), false)).toMatchObject({ x: 1, y: 1, sized: false });
+   });
+ 
+   it("counts the inline position from the right in a right-to-left box, the block one from the top still", () => {
+-    expect(fitOf(params({ "object-position": "center start" }), true)).toMatchObject({ x: 1, y: 0.5 });
+-    expect(fitOf(params({ "object-position": "start end" }), true)).toMatchObject({ x: 0, y: 0 });
+-    expect(fitOf([], true)).toMatchObject({ x: 0.5, y: 0.5 });
++    expect(fitOf(params({ "object-position": "center start" }), true)).toMatchObject({ x: 1, y: 0.5, sized: false });
++    expect(fitOf(params({ "object-position": "start end" }), true)).toMatchObject({ x: 0, y: 0, sized: false });
++    expect(fitOf([], true)).toMatchObject({ x: 0.5, y: 0.5, sized: false });
+   });
+ 
+   it("takes the value written without a breakpoint, the only one a processor passes", () => {
+@@ -38,8 +38,16 @@ describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
+     expect(fitOf(given, false).mode).toBe("cover");
+   });
+ 
++  it("is sized when the box has a width, a height, an aspect ratio or fill, at any breakpoint", () => {
++    for (const [key, value] of [["width", "20rem"], ["height", "10rem"], ["aspect-ratio", "16/9"], ["fill", true]] as const) {
++      expect(fitOf(params({ [key]: value }), false).sized, key).toBe(true);
++    }
++    expect(fitOf([{ key: "width", breakpoint: "md", value: "50%" }], false).sized).toBe(true);
++    expect(fitOf(params({ fill: false, width: "auto", "aspect-ratio": "none", padding: "m" }), false).sized).toBe(false);
++  });
++
+   it("counts a value the processor wouldn't have passed as the default", () => {
+-    expect(fitOf(params({ "object-fit": "none", "object-position": "left top" }), false)).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
+-    expect(fitOf(params({ "object-position": 3 }), false)).toMatchObject({ x: 0.5, y: 0.5 });
++    expect(fitOf(params({ "object-fit": "none", "object-position": "left top" }), false)).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
++    expect(fitOf(params({ "object-position": 3 }), false)).toMatchObject({ x: 0.5, y: 0.5, sized: false });
+   });
+ });
+diff --git a/npm-packages/render/src/fit.ts b/npm-packages/render/src/fit.ts
+index cb1cf1f5..2f8866dc 100644
+--- a/npm-packages/render/src/fit.ts
++++ b/npm-packages/render/src/fit.ts
+@@ -10,8 +10,11 @@ const MODES: readonly Fit["mode"][] = ["contain", "cover", "fill"];
+ 
+ const PLACES: Readonly<Record<string, Place>> = { start: 0, center: 0.5, end: 1 };
+ 
+-/** The fit of a box with no `object-fit` or `object-position`: as large as fits, centred. */
+-export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5 };
++/** The fit of a box with no `object-fit` or `object-position` and no size of the author's: as large as fits, centred. */
++export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5, sized: false };
++
++/** The params that size a box (spec §7.4, `fit.sized`), at any breakpoint. */
++const SIZES = new Set(["width", "height", "aspect-ratio", "fill"]);
+ 
+ const base = (params: readonly ExpandedParam[], key: string): unknown => params.find((param) => param.key === key && param.breakpoint === null)?.value;
+ 
+@@ -22,7 +25,7 @@ const base = (params: readonly ExpandedParam[], key: string): unknown => params.
+  *
+  * @example
+  * fitOf([{ key: "object-fit", breakpoint: null, value: "cover" }, { key: "object-position", breakpoint: null, value: "end start" }], true);
+- * // { mode: "cover", x: 1, y: 1 }
++ * // { mode: "cover", x: 1, y: 1, sized: false }
+  */
+ export function fitOf(params: readonly ExpandedParam[], rtl: boolean): Fit {
+   const written = base(params, "object-fit");
+@@ -31,7 +34,9 @@ export function fitOf(params: readonly ExpandedParam[], rtl: boolean): Fit {
+   const [block = "center", inline = block] = typeof position === "string" ? position.trim().split(/\s+/) : [];
+   const y = PLACES[block] ?? CONTAIN.y;
+   const start = PLACES[inline] ?? CONTAIN.x;
+-  return { mode, x: rtl ? ((1 - start) as Place) : start, y };
++  // `fill=false` and `width=auto` size nothing.
++  const sized = params.some((param) => SIZES.has(param.key) && param.value !== false && param.value !== "auto" && param.value !== "none");
++  return { mode, x: rtl ? ((1 - start) as Place) : start, y, sized };
+ }
+ 
+ /** Whether `element` runs right to left: its `dir`, or the nearest one above it, `auto` read from its text. */
+@@ -46,4 +51,4 @@ export function isRtl(element: Element): boolean {
+ }
+ 
+ /** Whether two fits are the same. */
+-export const sameFit = (one: Fit, other: Fit): boolean => one.mode === other.mode && one.x === other.x && one.y === other.y;
++export const sameFit = (one: Fit, other: Fit): boolean => one.mode === other.mode && one.x === other.x && one.y === other.y && one.sized === other.sized;
+diff --git a/npm-packages/render/test/bindings.test.ts b/npm-packages/render/test/bindings.test.ts
+index 67cbc794..9563829f 100644
+--- a/npm-packages/render/test/bindings.test.ts
++++ b/npm-packages/render/test/bindings.test.ts
+@@ -129,11 +129,11 @@ describe.each([
+     root = document.body.appendChild(document.createElement("main"));
+     const page = createPage(root, { components: { plots: mount } });
+     page.render(plots({ number: 1 }));
+-    expect(latest.compmd?.fit).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
++    expect(latest.compmd?.fit).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
+     const [leaf] = plots({ number: 1 }).children as ExpandedComponent[];
+     const params = [...(leaf?.params ?? []), { key: "object-fit", breakpoint: null, value: "cover" }, { key: "object-position", breakpoint: null, value: "end" }];
+     page.render({ type: "root", children: [{ type: "componentLeaf", name: "plots", params, fallback: [] }] });
+-    expect(latest.compmd?.fit).toEqual({ mode: "cover", x: 1, y: 1 });
++    expect(latest.compmd?.fit).toEqual({ mode: "cover", x: 1, y: 1, sized: false });
+     page.destroy();
+   });
+ });
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index c949a17b..d63e99c4 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A drawing larger than its column keeps its size (§7.4).** The host contract's `fit` gains `sized`, whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`, from the invocation or the fence). A drawing with a natural size of its own, in a box the author didn't size, keeps that size when it is larger than its box, which scrolls it, rather than shrinking to the column's width, text and all; a sized box still fits it as `object-fit` says. Before, a wide diagram in a narrow column shrank until it couldn't be read. Not breaking: no document changes, and a component that ignores `sized` draws as it did. Conformance: the renderer's, since it is the renderer's to tell (`npm-packages/render`, `fit.test.ts`); no processor case, as the processor's tree already holds the box's params.
++
+ - **A host's object fields take any type of the profile (§8.6).** A field's type is any value type of the expressions' profile, by its CEL name or its CompMD one, so `int`, `uint`, `timestamp` and `duration` join `string`, `number`, `boolean`, `date`, the grammar types, lists, maps and object types; `double` and `bool` are `number` and `boolean`. Each value crosses as CEL's JSON mapping writes it: RFC 3339 text for a `timestamp`, `"5400s"` for a `duration`, a whole number for an `int` or a `uint`. A value that doesn't fit reads as unset with W128, as before; a `timestamp` has no zero value, so its field is optional or has a `default`, and a `default` that doesn't fit is refused with the declarations; an `int` or a `uint` reads as `0` when unset, a `duration` as `duration("0s")`. Before, a host gave an instant or a length of time as text, which expressions can't compute with, or as a number, which has no getters. A type an app has that CEL has none for stays an object type of the app's. Not breaking: every declaration that was valid still is, and reads the same. Conformance: `pure/host-objects-cel-types`, `pure/host-objects-timestamp-F024`, `expand/host-objects-cel-types-W128`.
+ 
+ - **How tools list a component (§7.3, §10.2, §12.1).** A signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`, `event` in `timeline`), `category`, its own when it differs from its pack's, a label as a pack's is, and `keywords`, words a search finds it by. A list of components names a component with a parent on its parent's entry, an editor offers it only inside its parent, and a use of it outside a use of its parent, in the document's body, is W129 (new); it renders as it would anywhere. A value of the wrong kind is W127, and the key is ignored. The parse tree writes the three keys when a signature gives them. Before, a tool had no way to know that `tab` belongs in `tabs`, and listed every component apart. Not breaking: no document's rendering changes. Conformance: `definitions/listed-signature`, `validate/signature-parent-W129`, `validate/signature-listing-W127`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index cbc3fa70..fd48a59c 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -629,7 +629,7 @@ type SlotInstance = { value: unknown; items: SlotItem[] }   // a template slot:
+ ```
+ 
+ - **The outer box is the processor's.** It creates `target`, applies the common params and `class`, `id`, `lang` and `dir` to it (the definition fence's or the signature fence's, overridden by the invocation's), and lays it out (section 9.2). The component owns what is inside `target` and doesn't receive those params, but for `object-fit` and `object-position`, which it receives as `fit`.
+-- **A component fits its box.** It takes the inside of its box (the box less its border and padding): its width, and its height when the box has one (from `height`, `aspect-ratio`, `fill`, or a layout that stretches it, as a grid row does); a box with no height is as tall as the component's natural height at that width. A drawing with an aspect ratio of its own (a QR code, an image, an SVG with a `viewBox`) sits in the box as `fit.mode` says: `contain`, as large as fits, its ratio kept; `cover`, the box filled, its ratio kept, the rest cropped; `fill`, stretched to the box. Where a drawing smaller or larger than the box sits is `fit.x` and `fit.y`, fractions of the space left over, from the left and from the top: the processor resolves `object-position`'s logical values with the box's direction, so `start` is `0` in a left-to-right box and `1` in a right-to-left one. A drawing with no aspect ratio (a chart, a map) fills its box whatever `fit` says, and content that flows (text, controls) ignores it. When `fit` changes, the processor sets it and calls `update`. A component SHOULD fit its box so, and SHOULD have no size or placement params of its own: an author sizes and places every component the same way, with the common params.
++- **A component fits its box.** It takes the inside of its box (the box less its border and padding): its width, and its height when the box has one (from `height`, `aspect-ratio`, `fill`, or a layout that stretches it, as a grid row does); a box with no height is as tall as the component's natural height at that width. A drawing with an aspect ratio of its own (a QR code, an image, an SVG with a `viewBox`) sits in the box as `fit.mode` says: `contain`, as large as fits, its ratio kept; `cover`, the box filled, its ratio kept, the rest cropped; `fill`, stretched to the box. Where a drawing smaller or larger than the box sits is `fit.x` and `fit.y`, fractions of the space left over, from the left and from the top: the processor resolves `object-position`'s logical values with the box's direction, so `start` is `0` in a left-to-right box and `1` in a right-to-left one. A drawing with no aspect ratio (a chart, a map) fills its box whatever `fit` says, and content that flows (text, controls) ignores it. `fit.sized` is whether the author sized the box: `true` when the invocation or the fence gives the box `width`, `height`, `aspect-ratio` or `fill`, `false` when its size comes only from where it is (a column, a grid's cell). A drawing with a natural size of its own (a diagram laid out at a size, an image) SHOULD then keep it when it is larger than its box, which scrolls it, as `scroll` does (section 9.2), rather than shrink to its box's width, text and all; with `fit.sized`, it fits the box as `fit.mode` says. When `fit` changes, the processor sets it and calls `update`. A component SHOULD fit its box so, and SHOULD have no size or placement params of its own: an author sizes and places every component the same way, with the common params.
+ - **A component's text is in its box's type.** The type params (section 9.2), the box's own and those it inherits, reach the component two ways, both defaults it may ignore. What it draws with CSS inherits them from `target`; a processor that runs the component elsewhere than the page (a sandbox's frame) gives the frame's root the type the box shows, so what it draws there inherits it as it would in the page. And the context has it as values, `type`: `family`, `size` (in pixels), `weight`, `style`, `color`, `lineHeight` and `letterSpacing`, as CSS computes them, for a component that sets its text's type itself, as one that draws on a `<canvas>` does. When the box's type changes, the processor sets `type` and calls `update`.
+ - **A component writes in its box's language.** `lang` is the box's language, a BCP 47 tag, as HTML gives an element one: the use's `lang` param (section 5.1), or the document's `md.lang` (section 2.1), which the processor sets where it renders the document (section 12.3), or the language of where the document is shown; `en`, `md.lang`'s default, when none says. A component writes dates, numbers and names in it (`Intl.DateTimeFormat(context.lang)`), as the formatting functions write the document's (section 8.2). A processor that runs the component elsewhere than the page (a sandbox's frame) gives the frame's root the box's language, as it gives it the box's type. When the box's language changes, the processor sets `lang` and calls `update`.
+ - **A component's natural size** is its size when its box gives it none, as CSS sizes content: a drawing with an aspect ratio takes the width it is given and its height from the ratio, and is 300 pixels wide where nothing gives it a width either (in a row laid out by content, inline); a drawing with no aspect ratio is 300 by 150 pixels, as an HTML `iframe` or `canvas` is; content that flows is as tall as its lines. A drawing sized in script from its box SHOULD contain its size (CSS `contain: size`), so that what it drew last never counts as its natural size: otherwise a box stretched once never shrinks again.

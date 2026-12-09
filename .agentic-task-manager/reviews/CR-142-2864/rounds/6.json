@@ -1,0 +1,15 @@
+{
+  "number": 6,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "docs/language-server.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T17:11:38Z"
+}

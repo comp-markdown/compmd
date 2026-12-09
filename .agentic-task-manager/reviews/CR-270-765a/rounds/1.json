@@ -1,0 +1,697 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "13e61e7201517135f089ab815d5b4a324d29ec93",
+    "head": "d36fe08c912137b34806e1d27e77432f99923a63"
+  },
+  "files": [
+    {
+      "path": "CLA.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "LICENSE-CODE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "NOTICE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/badge/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/badge/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/badge/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/existing-specs-comparison.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-drawing.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/upstream/mason/package.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/13-your-first-pack.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/14-signatures-and-params.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/15-react-svelte-and-libraries.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/16-code-renderers.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/17-testing-and-publishing.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/counter-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/csv-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/first-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/progress-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/rating-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/examples/sparkline-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/template/common/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/template/library/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/write-platforms.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/LICENSE",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spikes/wrap-npm-package/layerchart/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spikes/wrap-npm-package/qrcode/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spikes/wrap-npm-package/react-qr-code/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/docs/design.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/src/Footer.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/src/Spec.svelte",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T20:58:33Z"
+}

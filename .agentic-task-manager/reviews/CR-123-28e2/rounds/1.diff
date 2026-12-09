@@ -1,0 +1,469 @@
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index adb8dc4..2d2aae4 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -233,6 +233,10 @@ pub struct HostComponent {
+     pub place: Option<Place>,
+     /// How far its code is trusted: its pack's level in the host's policy (spec §15).
+     pub trust: Trust,
++    /// The pack it comes from; `None` for a document's own. A permissive pack's code runs in that pack's frames only,
++    /// so the network and `host` one pack is given reach no other code (spec §15).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub pack: Option<PackName>,
+     /// For a component of a pack, the library packs its pack names in `peerDependencies`, by the name its code
+     /// imports, with the module chosen for the document (the companion, section 5); empty for any other.
+     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+@@ -326,6 +330,7 @@ impl Component {
+             module,
+             place,
+             trust,
++            pack: None,
+             libraries,
+             print: self
+                 .signature
+@@ -456,16 +461,17 @@ impl Resolved {
+                     continue;
+                 }
+                 let component = self.component(component);
+-                let (trust, libraries) = match &self.document(component.document).origin {
++                let (trust, libraries, pack) = match &self.document(component.document).origin {
+                     Origin::Pack(place) => (
+                         self.policy.trust(&place.release.pack),
+                         self.libraries.of(&place.release),
++                        Some(place.release.pack.clone()),
+                     ),
+-                    Origin::File(_) | Origin::Unplaced(_) => (Trust::Strict, BTreeMap::new()),
++                    Origin::File(_) | Origin::Unplaced(_) => (Trust::Strict, BTreeMap::new(), None),
+                 };
+                 if let Some(host) = component.host_code(name, store, &self.policy, trust, libraries)
+                 {
+-                    found.insert(name, host);
++                    found.insert(name, HostComponent { pack, ..host });
+                 }
+             }
+         }
+diff --git a/crates/processor/tests/expand/host_components.rs b/crates/processor/tests/expand/host_components.rs
+index 44d0ad6..e81ebae 100644
+--- a/crates/processor/tests/expand/host_components.rs
++++ b/crates/processor/tests/expand/host_components.rs
+@@ -109,6 +109,11 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
+         "the document's own"
+     );
+     assert_eq!(map.place, None, "a built module's place is its module's");
++    assert_eq!(
++        (map.pack.as_ref().map(ToString::to_string), &own.pack),
++        (Some("@acme/maps".to_string()), &None),
++        "a pack's component names its pack, the document's own none"
++    );
+     assert_eq!(
+         serde_json::to_value([map, own, pin]).expect("serializes"),
+         json!([
+@@ -116,12 +121,14 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
+                 "name": "map", "language": "js", "code": "",
+                 "module": { "pack": "@acme/maps", "version": "1.2.0", "path": "map.js", "integrity": "sha512-KIT" },
+                 "trust": { "level": "permissive", "network": ["https://tiles.example.com"], "host": true },
++                "pack": "@acme/maps",
+             },
+             { "name": "own", "language": "jsx", "code": "export default () => null;", "trust": { "level": "strict" } },
+             {
+                 "name": "pin", "language": "jsx", "code": "export default () => null;",
+                 "place": { "pack": "@acme/maps", "version": "1.2.0", "path": "Pin.jsx" },
+                 "trust": { "level": "permissive", "network": ["https://tiles.example.com"], "host": true },
++                "pack": "@acme/maps",
+             },
+         ]),
+         "the JSON a renderer reads, leaving out what is empty"
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index f804924..e9c8f65 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -158,7 +158,7 @@ view.destroy();
+ | The document's images | fetched by the host's page and shown from `blob:` URLs; alt text until then, and for one it can't have | loaded as any image of the host's page |
+ | For | hosts of others' documents with strict packs | an app with components of its own, or permissive packs |
+ 
+-**Each component's level** comes from the processor (`HostComponent.trust`, set by the host's configuration, spec §6.4), and so does a built module's place (`module`), which `modules` turns into a URL and the file's hash: the frame loads it with `<script integrity>`, so a file that doesn't match never runs. A host whose page holds the file, already checked, as a resolver of registry packs does, gives it instead: `modules: (module) => ({ code: blob })`. The frames load it as a `blob:` module, sharing the `Blob`'s bytes, and with no network; the module must be one file ([packs from a registry](https://github.com/comp-markdown/compmd/blob/main/docs/packs-from-a-registry.md), R2). The library packs a pack's components import (`HostComponent.libraries`) are asked of `modules` the same way, and must be given as code: each frame loads each library once, as a `blob:` module, and writes the components' imports of it as its URL, so the packs in a frame share one copy ([sharing library packs](https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md)). A built module given by its URL can't import them. Source (JSX, TSX, Svelte, TypeScript) is compiled in a hidden compile frame that runs no components, and the output kept by SHA-256 over the language, the runtime, the compiler's version and the source, in `compiled` (the page's Cache Storage by default): the same source in another document or view isn't compiled again, nor is a compile frame started for it, and an upgraded compiler misses what the old one kept. Kept output is still code from a sandbox: it runs where its source would. A host compiles ahead instead: for a pack's source component the processor gives its `place` too, and `modules` is asked for it first, so a module `@compmd/vite` compiled at build (`<path>.js`, a Svelte component's styles in its `css` export) loads by its URL, checked, and mounts through the component's binding. One that imports library packs is always compiled from its code.
++**Each component's level** comes from the processor (`HostComponent.trust`, set by the host's configuration, spec §6.4), and so does its pack (`HostComponent.pack`): a permissive pack's frame gets that pack's permissive code and strict code only, so the network and `host` one pack is given reach no other code, and another permissive pack's use in its slot shows its fallback (`not-here`). So does a built module's place (`module`), which `modules` turns into a URL and the file's hash: the frame loads it with `<script integrity>`, so a file that doesn't match never runs. A host whose page holds the file, already checked, as a resolver of registry packs does, gives it instead: `modules: (module) => ({ code: blob })`. The frames load it as a `blob:` module, sharing the `Blob`'s bytes, and with no network; the module must be one file ([packs from a registry](https://github.com/comp-markdown/compmd/blob/main/docs/packs-from-a-registry.md), R2). The library packs a pack's components import (`HostComponent.libraries`) are asked of `modules` the same way, and must be given as code: each frame loads each library once, as a `blob:` module, and writes the components' imports of it as its URL, so the packs in a frame share one copy ([sharing library packs](https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md)). A built module given by its URL can't import them. Source (JSX, TSX, Svelte, TypeScript) is compiled in a hidden compile frame that runs no components, and the output kept by SHA-256 over the language, the runtime, the compiler's version and the source, in `compiled` (the page's Cache Storage by default): the same source in another document or view isn't compiled again, nor is a compile frame started for it, and an upgraded compiler misses what the old one kept. Kept output is still code from a sandbox: it runs where its source would. A host compiles ahead instead: for a pack's source component the processor gives its `place` too, and `modules` is asked for it first, so a module `@compmd/vite` compiled at build (`<path>.js`, a Svelte component's styles in its `css` export) loads by its URL, checked, and mounts through the component's binding. One that imports library packs is always compiled from its code.
+ 
+ **A document's images in frame mode.** The page's frame has no network, so its own Markdown and raw HTML images can't load there. The host's page fetches each image of the trees and splices it sent the frame, a relative `src` against its own address as in host mode, without credentials or a `Referer`, and gives the frame the file, which it shows from a `blob:` URL; the frame's policy stays as it is, so component code in it still loads nothing. Code in the frame could ask for an image too, so the host's page gives only those of the trees it sent. The alt text shows while an image loads, and stays when it can't be had: missing, not an image, or from another origin whose server doesn't allow the host's page to read it (no `Access-Control-Allow-Origin`), which an image element would still have shown. Remote images load without asking the reader, as in host mode.
+ 
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index f0d6693..06bd30f 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -47,6 +47,8 @@
+     },
+     "componentLevel": { "description": "A component's trust level.", "enum": ["strict", "permissive", "trusted"] },
+     "print": { "description": "Each use of the component prints its fallback (spec §7.3, §14); absent when it prints as drawn.", "const": "fallback" },
++    "pack": { "description": "The pack the component comes from; absent for a document's own. A permissive frame runs only its own pack's permissive code (spec §15).", "type": "string" },
++    "example": { "description": "The number of the example the component is a component of (spec §7.8); absent for the document's own.", "type": "integer", "minimum": 1 },
+     "level": {
+       "description": "The frame's level, first and once; for a permissive frame, the network directives of its second policy (connect-src, img-src, font-src, media-src), which it adds before anything else; the host's own URL schemes, which the links and images it renders may use (spec §15); where the host serves the packs' files, ending in `/`, which a link or an image from a pack's definition is under by its place (spec §12.3); and how long it waits for an answer to its `highlight`, in ms (5000 without it).",
+       "type": "object",
+@@ -76,6 +78,8 @@
+                   "name": { "type": "string" },
+                   "level": { "$ref": "#/$defs/componentLevel" },
+                   "print": { "$ref": "#/$defs/print" },
++                  "pack": { "$ref": "#/$defs/pack" },
++                  "example": { "$ref": "#/$defs/example" },
+                   "binding": { "enum": ["react", "svelte", "plain"] },
+                   "code": { "type": "string" },
+                   "css": { "type": "string" },
+@@ -90,6 +94,8 @@
+                   "name": { "type": "string" },
+                   "level": { "$ref": "#/$defs/componentLevel" },
+                   "print": { "$ref": "#/$defs/print" },
++                  "pack": { "$ref": "#/$defs/pack" },
++                  "example": { "$ref": "#/$defs/example" },
+                   "binding": { "const": "plain" },
+                   "code": { "description": "The module's file, a Blob the host's page has checked, which JSON can't hold." },
+                   "place": { "description": "The module's place, `pack@version/path`, by which a frame knows it has it already.", "type": "string" },
+@@ -104,6 +110,8 @@
+                   "name": { "type": "string" },
+                   "level": { "$ref": "#/$defs/componentLevel" },
+                   "print": { "$ref": "#/$defs/print" },
++                  "pack": { "$ref": "#/$defs/pack" },
++                  "example": { "$ref": "#/$defs/example" },
+                   "module": {
+                     "type": "object",
+                     "properties": { "url": { "type": "string" }, "integrity": { "type": "string" } },
+@@ -120,7 +128,7 @@
+               },
+               {
+                 "type": "object",
+-                "properties": { "name": { "type": "string" }, "level": { "$ref": "#/$defs/componentLevel" }, "print": { "$ref": "#/$defs/print" } },
++                "properties": { "name": { "type": "string" }, "level": { "$ref": "#/$defs/componentLevel" }, "print": { "$ref": "#/$defs/print" }, "pack": { "$ref": "#/$defs/pack" }, "example": { "$ref": "#/$defs/example" } },
+                 "required": ["name", "level"],
+                 "additionalProperties": false
+               }
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index ac7566e..e014265 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -21,7 +21,7 @@ import type { Observer } from "../observer.ts";
+ import { cacheStorage, compiledWith, type CompiledCache } from "../compiled-cache.ts";
+ import { connectCompiler, type Compiler } from "../protocol/compiler.ts";
+ import { failureText } from "../protocol/parent-end.ts";
+-import { bindingOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
++import { bindingOf, entryOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
+ import { frameUse } from "../use.ts";
+ 
+ type Place = NonNullable<HostComponent["module"]>;
+@@ -123,12 +123,14 @@ function watched(trusted: Readonly<Record<string, Mount>>, refused: RefusedStyle
+ 
+ 
+ /**
+- * `code` with its component's `print`, which the frames read to print its uses' fallbacks (spec §7.3), and its
+- * example's number, which the renderers find an example's components by (spec §7.8).
++ * `code` with what its component is beside its code: its pack, by which a permissive frame runs only its own pack's
++ * code (spec §15); its `print`, which the frames read to print its uses' fallbacks (spec §7.3); and its example's
++ * number, which the renderers find an example's components by (spec §7.8).
+  */
+-const withPrint = (code: ComponentCode | undefined, component: HostComponent): ComponentCode | undefined =>
++const withIdentity = (code: ComponentCode | undefined, component: HostComponent): ComponentCode | undefined =>
+   code && {
+     ...code,
++    ...(component.pack === undefined ? {} : { pack: component.pack }),
+     ...(component.print === "fallback" ? { print: "fallback" as const } : {}),
+     ...(component.example === undefined ? {} : { example: component.example }),
+   };
+@@ -222,9 +224,11 @@ export class HostRuntime {
+ 
+   /** The document's components are now `components`: resolves once each is compiled, or has failed. */
+   async set(components: readonly HostComponent[]): Promise<void> {
+-    this.#trust = new Map(components.map((component) => [component.name, component.trust]));
++    // Trust by entry, as the code is: a document's `chart` and an example's are two components, each of its own trust
++    // (B7). Print stays by name, as the renderer asks it; one printed as its fallback in error is only on paper.
++    this.#trust = new Map(components.map((component) => [entryOf(component), component.trust]));
+     this.#printing = new Set(components.filter((component) => component.print === "fallback").map((component) => component.name));
+-    const code = await Promise.all(components.map(async (component) => withPrint(await this.#codeOf(component), component)));
++    const code = await Promise.all(components.map(async (component) => withIdentity(await this.#codeOf(component), component)));
+     // A component whose code didn't compile or has no URL is left out: its uses show their fallbacks, as missing.
+     this.#code = code.filter((component) => component !== undefined);
+     this.#mounts.set(this.#code);
+@@ -412,7 +416,7 @@ export class HostRuntime {
+ 
+   #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element) {
+     const level = component.level === "permissive" ? "permissive" : "strict";
+-    const trust = this.#trust.get(component.name);
++    const trust = this.#trust.get(entryOf(component));
+     const permissive = trust?.level === "permissive" ? trust : undefined;
+     const api = this.#options.host;
+     /** The port this frame's `host` is served on, and what sends it the host's events: one at a time, its last load's. */
+@@ -428,7 +432,7 @@ export class HostRuntime {
+     const frame = frameUse(target, {
+       url,
+       level,
+-      code: codeFor(this.#code, level),
++      code: codeFor(this.#code, level, component.pack),
+       node,
+       inputs,
+       fallback,
+@@ -483,7 +487,7 @@ export class HostRuntime {
+         frame.destroy();
+       },
+       code: (next: readonly ComponentCode[]) => {
+-        frame.code(codeFor(next, level));
++        frame.code(codeFor(next, level, component.pack));
+       },
+       theme: (tokens: Readonly<Record<string, string>>) => {
+         frame.theme(tokens);
+diff --git a/npm-packages/sandbox/src/mounts.test.ts b/npm-packages/sandbox/src/mounts.test.ts
+index 7d323c3..d5de019 100644
+--- a/npm-packages/sandbox/src/mounts.test.ts
++++ b/npm-packages/sandbox/src/mounts.test.ts
+@@ -23,6 +23,12 @@ describe("codeFor: what a frame of a level is sent", () => {
+   it("a permissive frame gets its own and its strict children's code, never trusted code", () => {
+     expect(codeFor([strict, permissive, trusted], "permissive")).toEqual([strict, permissive, { name: "stars", level: "trusted" }]);
+   });
++
++  it("a permissive frame gets only its own pack's permissive code: another pack's comes by name (S2)", () => {
++    const maps = { ...permissive, pack: "@acme/maps" };
++    const charts: ComponentCode = { name: "chart3d", level: "permissive", pack: "@acme/charts", binding: "plain", code: "export default () => {}" };
++    expect(codeFor([strict, maps, charts], "permissive", "@acme/maps")).toEqual([strict, maps, { name: "chart3d", level: "permissive", pack: "@acme/charts" }]);
++  });
+ });
+ 
+ /**
+@@ -105,6 +111,16 @@ describe("Mounts: where each use runs", () => {
+     expect(reports).toEqual([["stars", "not-here", "`stars` is trusted and can't be in a permissive frame: only the host's page runs trusted code"]]);
+   });
+ 
++  it("shows the fallback of another permissive pack's use in a permissive frame, which got it without code (S2)", () => {
++    const { mounts, reports, framed } = setup("permissive");
++    mounts.set([{ name: "chart3d", level: "permissive", pack: "@acme/charts" }]);
++    expect(use(mounts, "chart3d").textContent).toBe("chart3d's fallback");
++    expect(framed).toEqual([]);
++    expect(reports).toEqual([
++      ["chart3d", "not-here", "`chart3d` is permissive and can't be in a permissive frame: a permissive frame runs only its own pack's code, and only the host's page holds permissive frames"],
++    ]);
++  });
++
+   it("has no mount for a component of the part's level it wasn't given: the renderer shows it as missing", () => {
+     const { mounts } = setup("host", {});
+     mounts.set([trusted]);
+diff --git a/npm-packages/sandbox/src/mounts.ts b/npm-packages/sandbox/src/mounts.ts
+index 16cffb1..bd21999 100644
+--- a/npm-packages/sandbox/src/mounts.ts
++++ b/npm-packages/sandbox/src/mounts.ts
+@@ -5,7 +5,7 @@
+ import { rendersSlots, type ExpandedInput, type ExpandedUse, type Mount, type NodesMounted } from "@compmd/render";
+ import { MountSet } from "./mount-set.ts";
+ import type { Observer } from "./observer.ts";
+-import type { ComponentCode, ErrorReason, Level, Scheme } from "./protocol/messages.ts";
++import { hasCode, type ComponentCode, type ErrorReason, type Level, type Scheme } from "./protocol/messages.ts";
+ import { timed } from "./timed.ts";
+ 
+ /** Where a part renders: in a frame of a level, or in the host's page, where trusted code runs. */
+@@ -50,22 +50,34 @@ export interface MountsOptions {
+   observer?: Observer;
+ }
+ 
++/** Whether a frame of `level`, a permissive one made for `pack`, runs `component` or frames it below it. */
++const runsIn = (component: ComponentCode, level: Level, pack: string | undefined): boolean =>
++  RANK[component.level] < RANK[level] || (component.level === level && (level === "strict" || component.pack === pack));
++
+ /**
+  * What a frame of `level` gets of `components`: the code of those it runs or frames below it, and only the name and
+- * level of the rest, so it never holds code it can't run.
++ * level of the rest, so it never holds code it can't run. A permissive frame is `pack`'s, and runs that pack's
++ * permissive code only: the network and `host` one pack is given reach no other code (spec §15).
+  */
+-export function codeFor(components: readonly ComponentCode[], level: Level): ComponentCode[] {
++export function codeFor(components: readonly ComponentCode[], level: Level, pack?: string): ComponentCode[] {
+   return components.map((component) =>
+-    RANK[component.level] <= RANK[level]
++    runsIn(component, level, pack)
+       ? component
+-      : { name: component.name, level: component.level, ...(component.print ? { print: component.print } : {}), ...(component.example === undefined ? {} : { example: component.example }) },
++      : {
++          name: component.name,
++          level: component.level,
++          ...(component.pack === undefined ? {} : { pack: component.pack }),
++          ...(component.print ? { print: component.print } : {}),
++          ...(component.example === undefined ? {} : { example: component.example }),
++        },
+   );
+ }
+ 
+ /** Why a component of `level` can't be in a part rendered `here`. */
+ function notHereMessage(name: string, level: ComponentCode["level"], here: Here): string {
+   const where = here === "host" ? "the host's page" : `a ${here} frame`;
+-  const fix = level === "trusted" ? "only the host's page runs trusted code" : "only the host's page holds permissive frames";
++  const fix =
++    level === "trusted" ? "only the host's page runs trusted code" : here === "permissive" ? "a permissive frame runs only its own pack's code, and only the host's page holds permissive frames" : "only the host's page holds permissive frames";
+   return `\`${name}\` is ${level} and can't be in ${where}: ${fix}`;
+ }
+ 
+@@ -128,6 +140,8 @@ export class Mounts {
+   #mountOf(component: ComponentCode): Mount | undefined {
+     const { here, inline, observer } = this.#options;
+     const rank = RANK[component.level];
++    // Another permissive pack's component in a permissive frame comes without its code: it is never run here (Q2).
++    if (here === "permissive" && component.level === "permissive" && !hasCode(component)) return this.#notHere(component);
+     if (rank === RANK[here]) {
+       const mount = inline.get(component);
+       return mount && observer ? timed(component.name, mount, observer) : mount;
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index a59726f..d716e1a 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -36,6 +36,8 @@ export type ComponentCode = Runnable | Named;
+ export interface Named {
+   name: string;
+   level: Level | "trusted";
++  /** The pack it comes from; absent for a document's own. A permissive frame runs only its own pack's permissive code. */
++  pack?: string;
+   print?: "fallback";
+   /** The number of the example it is a component of (spec §7.8); absent for the document's own. */
+   example?: number;
+diff --git a/npm-packages/sandbox/src/protocol/schema.test.ts b/npm-packages/sandbox/src/protocol/schema.test.ts
+index a3c83fe..10e80c0 100644
+--- a/npm-packages/sandbox/src/protocol/schema.test.ts
++++ b/npm-packages/sandbox/src/protocol/schema.test.ts
+@@ -30,6 +30,10 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+       },
+       { name: "mermaid", level: "strict", module: { url: "/packs/m.js", integrity: "sha384-x" } },
+       { name: "stars", level: "trusted" },
++      // Another pack's permissive component, by name, and an example's: what a permissive frame is sent of them.
++      { name: "map", level: "permissive", pack: "@kit/maps", binding: "plain", code: "export default () => undefined" },
++      { name: "chart3d", level: "permissive", pack: "@kit/charts" },
++      { name: "card", level: "strict", example: 2, binding: "plain", code: "export default () => undefined" },
+     ],
+   },
+   { type: "part", part: { node: { type: "componentLeaf", name: "map", params: [] }, inputs: {} } },
+diff --git a/npm-packages/sandbox/test/packs-apart.test.ts b/npm-packages/sandbox/test/packs-apart.test.ts
+new file mode 100644
+index 0000000..c3a6c45
+--- /dev/null
++++ b/npm-packages/sandbox/test/packs-apart.test.ts
+@@ -0,0 +1,85 @@
++// Two permissive packs in one document (docs/running-components-in-the-sandbox.md, decision 10, T12): each pack's
++// frame runs its own pack's code only, so the network and `host` one pack is given reach no other code (spec §15).
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedComponent } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { createSandbox, type View } from "../src/index.ts";
++import { allowed, frames, tagged } from "./harness.ts";
++
++const views: View[] = [];
++const areas: HTMLElement[] = [];
++afterEach(() => {
++  for (const view of views.splice(0)) view.destroy();
++  for (const area of areas.splice(0)) area.remove();
++});
++
++/**
++ * A permissive pack's component whose module records, as it loads, that it ran in this frame; its use then sets its
++ * param `seen`, bound to an input, to everything that ran there.
++ */
++function recording(name: string, pack: string): HostComponent {
++  const code = `globalThis.__ran = [...(globalThis.__ran ?? []), ${JSON.stringify(name)}];
++export default function mount(target, context) {
++  setTimeout(() => context.set("seen", JSON.stringify(globalThis.__ran)), 50);
++}`;
++  return { name, language: "js", code, trust: { level: "permissive", network: [], host: false }, pack };
++}
++
++/** A use of `name` that binds `input`. */
++const use = (name: string, input: string, children: ExpandedComponent[] = []): ExpandedComponent =>
++  children.length === 0
++    ? { type: "componentLeaf", name, params: [{ key: "seen", breakpoint: null, value: "", input }], fallback: [{ type: "text", value: `${name}'s fallback` }] }
++    : { type: "componentContainer", name, params: [{ key: "seen", breakpoint: null, value: "", input }], children };
++
++describe("two permissive packs", () => {
++  it("run each in their own frames, and one's use in the other's slot shows its fallback (S2)", async () => {
++    const area = document.body.appendChild(document.createElement("div"));
++    areas.push(area);
++    const components = [recording("alpha", "@kit/alpha"), recording("beta", "@kit/beta")];
++    const view = createSandbox({ base: frames, page: "host" }).open(area, { components });
++    views.push(view);
++    const seen: Record<string, unknown> = {};
++    const errors: [string, string][] = [];
++    view.on("set", ({ input, value }) => {
++      seen[input] = JSON.parse(value as string) as unknown;
++    });
++    view.on("error", ({ component, reason }) => errors.push([component, reason]));
++    view.render({
++      type: "root",
++      children: [use("alpha", "alphaSaw", [use("beta", "inAlpha")]), use("beta", "betaSaw")],
++      inputs: { alphaSaw: { type: "string", value: "" }, betaSaw: { type: "string", value: "" }, inAlpha: { type: "string", value: "" } },
++    });
++    await expect.poll(() => ({ seen, errors }), { timeout: 10_000 }).toEqual({ seen: { alphaSaw: ["alpha"], betaSaw: ["beta"] }, errors: [["beta", "not-here"]] });
++  });
++});
++
++describe("a document's component and an example's of the same name", () => {
++  it("keep each its own trust (B7)", async () => {
++    const area = document.body.appendChild(document.createElement("div"));
++    areas.push(area);
++    // Each tries the allowed origin, which only a permissive frame given it reaches.
++    const code = `export default function mount(target, context) {
++  fetch(${JSON.stringify(`${allowed}attempt?${tagged()}`)}, { mode: "no-cors" }).then(() => "reached", () => "refused").then((r) => context.set("seen", JSON.stringify(r)));
++}`;
++    const example: HostComponent = { name: "chart", language: "js", code, trust: { level: "permissive", network: [new URL(allowed).origin], host: false }, pack: "@kit/charts", example: 1 };
++    // The document's last, as a map by name kept only the last.
++    const own: HostComponent = { name: "chart", language: "js", code, trust: { level: "strict" } };
++    const view = createSandbox({ base: frames, page: "host" }).open(area, { components: [example, own] });
++    views.push(view);
++    const seen: Record<string, unknown> = {};
++    view.on("set", ({ value }) => {
++      seen.document = JSON.parse(value as string) as unknown;
++    });
++    view.on("exampleSet", ({ value }) => {
++      seen.example = JSON.parse(value as string) as unknown;
++    });
++    const inputs = { saw: { type: "string" as const, value: "" } };
++    view.render({
++      type: "root",
++      children: [use("chart", "saw"), { type: "code", lang: "compmd", meta: null, value: ":: chart[x]", render: "output", document: { type: "root", children: [use("chart", "saw")], inputs, example: 1 } }],
++      inputs,
++    });
++    await expect.poll(() => seen, { timeout: 10_000 }).toEqual({ document: "refused", example: "reached" });
++  });
++});
+diff --git a/npm-packages/wasm/src/document.rs b/npm-packages/wasm/src/document.rs
+index 298e094..06e1917 100644
+--- a/npm-packages/wasm/src/document.rs
++++ b/npm-packages/wasm/src/document.rs
+@@ -371,7 +371,8 @@ mod tests {
+             json!([{
+                 "name": "map", "language": "js", "code": "",
+                 "module": { "pack": "@acme/maps", "version": "1.2.0", "path": "map.js", "integrity": "sha512-KIT" },
+-                "trust": { "level": "permissive", "network": ["https://tiles.example.com"], "host": false }
++                "trust": { "level": "permissive", "network": ["https://tiles.example.com"], "host": false },
++                "pack": "@acme/maps"
+             }])
+         );
+     }
+diff --git a/npm-packages/wasm/src/index.test.ts b/npm-packages/wasm/src/index.test.ts
+index 75d8c4c..fbe1e13 100644
+--- a/npm-packages/wasm/src/index.test.ts
++++ b/npm-packages/wasm/src/index.test.ts
+@@ -205,8 +205,8 @@ describe("a request's options, each as a host gives it", () => {
+       policy: { packs: { "@acme/maps": { level: "permissive", network: ["https://tiles.example.com"] } } },
+     });
+     expect(new OpenDocument(request).components).toEqual([
+-      { name: "chart", language: "js", code: "", module: { pack: "@acme/charts", version: "1.0.0", path: "dist/chart.js", integrity: "sha512-chart" }, trust: { level: "strict" } },
+-      { name: "map", language: "js", code: "", module: { pack: "@acme/maps", version: "1.0.0", path: "dist/map.js", integrity: "sha512-map" }, trust: { level: "permissive", network: ["https://tiles.example.com"], host: false } },
++      { name: "chart", language: "js", code: "", module: { pack: "@acme/charts", version: "1.0.0", path: "dist/chart.js", integrity: "sha512-chart" }, trust: { level: "strict" }, pack: "@acme/charts" },
++      { name: "map", language: "js", code: "", module: { pack: "@acme/maps", version: "1.0.0", path: "dist/map.js", integrity: "sha512-map" }, trust: { level: "permissive", network: ["https://tiles.example.com"], host: false }, pack: "@acme/maps" },
+     ]);
+   });
+ 
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index f67ebd0..932cb29 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -427,6 +427,11 @@ export interface HostComponent {
+   place?: { pack: string; version: string; path: string };
+   /** How far its code is trusted: its pack's level in the request's `policy` (spec §15). */
+   trust: Trust;
++  /**
++   * The pack it comes from; absent for a document's own. A permissive pack's code runs in that pack's frames only, so
++   * the network and `host` one pack is given reach no other code (spec §15).
++   */
++  pack?: string;
+   /**
+    * For a component of a pack, the library packs its pack names in `peerDependencies`, by the name its code imports,
+    * each with the module chosen for the document; absent when there are none.

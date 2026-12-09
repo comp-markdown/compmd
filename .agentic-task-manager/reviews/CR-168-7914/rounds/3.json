@@ -1,0 +1,32 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "504e800f8f06f19f477b052c0a73f196e8768f95",
+    "head": "3d592c39d8e45d3a1e84118963c6d03368392bf0"
+  },
+  "files": [
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/interactive.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T08:04:06Z"
+}

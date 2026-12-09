@@ -1,0 +1,158 @@
+diff --git a/editors/emacs/compmd-ts-drawing.el b/editors/emacs/compmd-ts-drawing.el
+index cedae9c3..63fa544e 100644
+--- a/editors/emacs/compmd-ts-drawing.el
++++ b/editors/emacs/compmd-ts-drawing.el
+@@ -138,11 +138,16 @@ of its own is `default'."
+ 
+ ;;; The plan
+ 
++;; A plan covers the lines it was asked for: those the buffer's windows show, with a margin.  It is asked for again
++;; when the buffer changes, when a window is resized or starts or stops wrapping, and when a window shows a line the
++;; drawn plan doesn't cover.  What a plan covers is recorded with it, once it is drawn: a request that fails, times
++;; out or answers for an older version leaves the drawn plan and its lines as they were, so the next look asks again.
++
+ (defvar-local compmd-ts-drawing--plan nil
+-  "The last plan's marks, a vector of plists.")
++  "The drawn plan's marks, a vector of plists.")
+ 
+-(defvar-local compmd-ts-drawing--asked nil
+-  "The lines the last plan was asked for, (FIRST . LAST).")
++(defvar-local compmd-ts-drawing--covered nil
++  "The lines the drawn plan covers, (FIRST . LAST), counted from 0.")
+ 
+ (defvar-local compmd-ts-drawing--timer nil
+   "The timer that asks for the plan after a change.")
+@@ -154,26 +159,33 @@ of its own is `default'."
+     (forward-line line)
+     (point)))
+ 
+-(defun compmd-ts-drawing--wanted-lines ()
+-  "The lines to ask for, (FIRST . LAST).
+-The window's, with a margin; every line when there is no window.  Its
+-end is worked out anew: while a scroll's hooks run, the window's last
+-known end is still the one before the scroll."
+-  (let ((window (get-buffer-window nil t)))
+-    (if (not window)
++(defun compmd-ts-drawing--shown-lines ()
++  "The lines the buffer's windows show, (FIRST . LAST), counted from 0.
++Every line when no window shows it.  A window's end is worked out anew:
++while a scroll's hooks run, its last known end is the one before."
++  (let ((windows (get-buffer-window-list nil nil t)))
++    (if (null windows)
+         (cons 0 (count-lines (point-min) (point-max)))
+-      (cons (max 0 (- (1- (line-number-at-pos (window-start window) t)) compmd-ts-drawing--margin))
+-            (+ (line-number-at-pos (window-end window t) t) compmd-ts-drawing--margin)))))
++      (cons (apply #'min (mapcar (lambda (window) (1- (line-number-at-pos (window-start window) t))) windows))
++            (apply #'max (mapcar (lambda (window) (1- (line-number-at-pos (window-end window t) t))) windows))))))
++
++(defun compmd-ts-drawing--covered-p ()
++  "Whether the drawn plan covers every line the buffer's windows show."
++  (let ((shown (compmd-ts-drawing--shown-lines))
++        (covered compmd-ts-drawing--covered))
++    (and covered (<= (car covered) (car shown)) (<= (cdr shown) (cdr covered)))))
+ 
+ (defun compmd-ts-drawing-request ()
+-  "Ask for the plan of the lines the window shows, and draw it.
+-The request waits for Eglot to send the buffer's changes, and a plan
+-for an older version than the buffer's is dropped."
+-  (let ((server (eglot-current-server))
+-        (buffer (current-buffer))
+-        (lines (compmd-ts-drawing--wanted-lines)))
++  "Ask for the plan of the lines the windows show, with a margin; draw it.
++The request waits for Eglot to send the buffer's changes.  A plan for an
++older version than the buffer's is dropped: the change that made the
++newer one asks again."
++  (let* ((server (eglot-current-server))
++         (buffer (current-buffer))
++         (shown (compmd-ts-drawing--shown-lines))
++         (lines (cons (max 0 (- (car shown) compmd-ts-drawing--margin))
++                      (+ (cdr shown) compmd-ts-drawing--margin))))
+     (when server
+-      (setq compmd-ts-drawing--asked lines)
+       (jsonrpc-async-request
+        server :compmd/drawing
+        `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
+@@ -184,7 +196,8 @@ for an older version than the buffer's is dropped."
+                      (when (and plan (buffer-live-p buffer))
+                        (with-current-buffer buffer
+                          (when (and compmd-ts-drawing-mode (>= (plist-get plan :version) eglot--docver))
+-                           (setq compmd-ts-drawing--plan (plist-get plan :marks))
++                           (setq compmd-ts-drawing--plan (plist-get plan :marks)
++                                 compmd-ts-drawing--covered lines)
+                            (compmd-ts-drawing--sense)
+                            (compmd-ts-drawing-draw)))))
+        :error-fn #'ignore
+@@ -203,14 +216,10 @@ for an older version than the buffer's is dropped."
+                                      (compmd-ts-drawing-request))))))))
+ 
+ (defun compmd-ts-drawing--after-scroll (window _start)
+-  "Ask for the plan again when WINDOW shows lines outside the last one's."
++  "Ask for the plan again when WINDOW shows a line the drawn one doesn't cover."
+   (with-current-buffer (window-buffer window)
+-    (let ((wanted (compmd-ts-drawing--wanted-lines))
+-          (asked compmd-ts-drawing--asked))
+-      (when (or (null asked)
+-                (< (+ (car wanted) compmd-ts-drawing--margin) (car asked))
+-                (> (- (cdr wanted) compmd-ts-drawing--margin) (cdr asked)))
+-        (compmd-ts-drawing-request)))))
++    (unless (compmd-ts-drawing--covered-p)
++      (compmd-ts-drawing-request))))
+ 
+ ;;; Revealing
+ 
+@@ -445,7 +454,7 @@ written; the raw text comes back on the cursor's line."
+       (cancel-timer compmd-ts-drawing--timer))
+     (cursor-sensor-mode -1)
+     (setq compmd-ts-drawing--plan nil
+-          compmd-ts-drawing--asked nil)
++          compmd-ts-drawing--covered nil)
+     (remove-overlays (point-min) (point-max) 'compmd-ts-sensor t)
+     (remove-overlays (point-min) (point-max) 'compmd-ts-drawing t)))
+ 
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 7536768e..494363a7 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -106,6 +106,17 @@
+ 
+   ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
+   (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
++  (compmd-check (compmd-check--wait #'compmd-ts-drawing--covered-p)
++                "the drawn plan covers the lines shown: with no window, every line")
++  ;; A request that never answers: what the drawn plan covers stays as it was, so the next look asks again.
++  (let ((covered compmd-ts-drawing--covered))
++    (cl-letf (((symbol-function 'jsonrpc-async-request) #'ignore))
++      (setq compmd-ts-drawing--covered nil)
++      (compmd-ts-drawing-request))
++    (compmd-check (null compmd-ts-drawing--covered) "a request that doesn't answer covers nothing")
++    (compmd-ts-drawing-request)
++    (compmd-check (compmd-check--wait (lambda () (equal compmd-ts-drawing--covered covered)))
++                  "and the next one that answers covers the lines again"))
+   (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 7) (compmd-check--drawn-p 4 'display "H1")))
+                 "a heading's # is shown as its level, H1")
+   (compmd-check (eq (compmd-check--face-of 4 'display) 'compmd-ts-heading-marker) "set back, in compmd-ts-heading-marker")
+diff --git a/editors/emacs/test/terminal.ts b/editors/emacs/test/terminal.ts
+index 0decc9f8..7bd4d17e 100644
+--- a/editors/emacs/test/terminal.ts
++++ b/editors/emacs/test/terminal.ts
+@@ -27,8 +27,9 @@ writeFileSync(
+   join(folder, "tides.comp.md"),
+   [
+     "# Tides", "", "::: note", "The tide is in.", "::: /note", "", "| Tide | Time |", "| --- | ---: |", "| Low | 12:30 |", "",
+-    // Far below the first screen and the lines planned around it, a heading a jump to the end shows.
+-    ...Array.from({ length: 400 }, (_, index) => `Line ${index + 1} of the log.\n`),
++    // Below the first screen and the lines planned around it, a heading a jump to the end shows; short enough that the
++    // lines planned around the end start within the margin's length of the top, but below the table.
++    ...Array.from({ length: 70 }, (_, index) => `Line ${index + 1} of the log.\n`),
+     "## Far out", "", "The end.", "",
+   ].join("\n"),
+ );
+@@ -65,7 +66,7 @@ try {
+   check(await until(drawn), "and is drawn when the cursor leaves: its # as its level, H1");
+   keys("M-<");
+   check(await until((rows) => /^.?# Tides/.test(heading(rows))), "and gives way again when the cursor comes back");
+-  // A jump to the end, 800 lines down: the lines shown there are planned and drawn.
++  // A jump to the end, 150 lines down: the lines shown there are planned and drawn, and so are the top's again after.
+   keys("M->");
+   check(await until((rows) => rows.some((row) => /^.?H2 Far out/.test(row))), "a jump to the end draws what it shows: a heading as H2");
+   keys("M-<");

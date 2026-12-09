@@ -1,0 +1,15 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "docs/host-object-types.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T08:24:17Z"
+}

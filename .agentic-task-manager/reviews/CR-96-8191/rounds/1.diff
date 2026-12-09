@@ -1,0 +1,885 @@
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index cd43b7e..7012402 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -32,6 +32,7 @@ pub mod expanded;
+ pub mod frontmatter;
+ pub mod hints;
+ pub mod host;
++mod line_index;
+ mod lines;
+ mod load;
+ mod md;
+diff --git a/crates/processor/src/line_index.rs b/crates/processor/src/line_index.rs
+new file mode 100644
+index 0000000..250ddb3
+--- /dev/null
++++ b/crates/processor/src/line_index.rs
+@@ -0,0 +1,199 @@
++//! Where each line of a text starts, in bytes and in code points (audit B4, R1, A8): the one count of lines, for every
++//! line ending, LF, CRLF and CR alone, as CommonMark counts them and as the fork of markdown-rs places nodes. A document
++//! keeps one with its text, an edit updates it without reading the rest of the text, and the parser, the frontmatter
++//! and the data readers count lines with it too.
++
++use crate::diagnostic::Location;
++
++/// Where each line of a text starts.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct LineIndex(Vec<Place>);
++
++/// A place in a text, in bytes and in code points.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Place {
++    pub(crate) byte: usize,
++    pub(crate) offset: usize,
++}
++
++/// The start of a text.
++const START: Place = Place { byte: 0, offset: 0 };
++
++impl LineIndex {
++    /// The lines of a document's `text`, after its byte order mark.
++    pub(crate) fn new(text: &str) -> Self {
++        Self::of(text.strip_prefix('\u{feff}').unwrap_or(text))
++    }
++
++    /// The lines of `text` as it is, a byte order mark and all.
++    pub(crate) fn of(text: &str) -> Self {
++        let mut starts = vec![START];
++        starts.extend(line_ends(text, START));
++        Self(starts)
++    }
++
++    /// How many lines the text has: one more than its line endings.
++    pub(crate) fn count(&self) -> usize {
++        self.0.len()
++    }
++
++    /// Where line `line`, counted from 1, starts; `None` past the last line.
++    pub(crate) fn line_start(&self, line: usize) -> Option<Place> {
++        self.0.get(line.checked_sub(1)?).copied()
++    }
++
++    /// The line, counted from 1, that byte `byte` is on.
++    pub(crate) fn line_of_byte(&self, byte: usize) -> usize {
++        self.0.partition_point(|start| start.byte <= byte)
++    }
++
++    /// Where code point `offset` of `text` (the text the index was made of) is; its end past the end.
++    pub(crate) fn place(&self, text: &str, offset: usize) -> Place {
++        let line = self.0[self.0.partition_point(|start| start.offset <= offset) - 1];
++        text[line.byte..]
++            .char_indices()
++            .nth(offset - line.offset)
++            .map_or_else(
++                || Place {
++                    byte: text.len(),
++                    offset: line.offset + text[line.byte..].chars().count(),
++                },
++                |(index, _)| Place {
++                    byte: line.byte + index,
++                    offset,
++                },
++            )
++    }
++
++    /// The code point line `line`, counted from 1, starts at; `None` past the last line.
++    pub(crate) fn start(&self, line: usize) -> Option<usize> {
++        self.line_start(line).map(|start| start.offset)
++    }
++
++    /// The line and column of code point `offset`; past the end of the text, a column past its last line.
++    pub(crate) fn location(&self, offset: usize) -> Location {
++        let line = self.0.partition_point(|start| start.offset <= offset);
++        Location::new(line, offset - self.0[line - 1].offset + 1)
++    }
++
++    /// The starts after the text from `start` to `end` became `inserted`; `text` is the new text, which the index was
++    /// made of. A CR next to the edit may join a line ending with the text beside it, or part one (`\r` and `\n`
++    /// becoming CRLF, or the other way round): then the index is made again, which is rare.
++    pub(crate) fn edit(&mut self, text: &str, start: Place, end: Place, inserted: &str) {
++        let before = text[..start.byte].ends_with('\r');
++        let after = text[start.byte + inserted.len()..].starts_with('\n');
++        if before || (after && inserted.ends_with('\r')) {
++            *self = Self::of(text);
++            return;
++        }
++        let kept = self.0.partition_point(|line| line.byte <= start.byte);
++        let moved = self.0.partition_point(|line| line.byte <= end.byte);
++        let count = self.0.len() - moved;
++        self.0.splice(kept..moved, line_ends(inserted, start));
++        let tail = self.0.len() - count;
++        let added = inserted.chars().count();
++        for line in &mut self.0[tail..] {
++            line.byte = line.byte + inserted.len() - (end.byte - start.byte);
++            line.offset = line.offset + added - (end.offset - start.offset);
++        }
++    }
++}
++
++/// Where the lines after each line ending of `text`, which starts at `at`, start: after an LF, a CRLF, or a CR alone.
++fn line_ends(text: &str, at: Place) -> Vec<Place> {
++    let mut ends = Vec::new();
++    let mut chars = text.char_indices().enumerate().peekable();
++    while let Some((count, (index, c))) = chars.next() {
++        let ends_line =
++            c == '\n' || (c == '\r' && chars.peek().is_none_or(|(_, (_, next))| *next != '\n'));
++        if ends_line {
++            ends.push(Place {
++                byte: at.byte + index + 1,
++                offset: at.offset + count + 1,
++            });
++        }
++    }
++    ends
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_place_is_found_in_its_line() {
++        let text = "aé\n😀b\n";
++        let index = LineIndex::new(text);
++        let place = |offset| index.place(text, offset);
++        assert_eq!(place(1), Place { byte: 1, offset: 1 });
++        assert_eq!(place(3), Place { byte: 4, offset: 3 });
++        assert_eq!(place(4), Place { byte: 8, offset: 4 });
++        assert_eq!(
++            place(6),
++            Place {
++                byte: 10,
++                offset: 6
++            },
++            "the end"
++        );
++        assert_eq!(
++            place(99),
++            Place {
++                byte: 10,
++                offset: 6
++            },
++            "past the end"
++        );
++    }
++
++    #[test]
++    fn an_offset_has_its_line_and_column() {
++        let index = LineIndex::new("\u{feff}aé\n😀b\n");
++        assert_eq!(index.location(0), Location::new(1, 1));
++        assert_eq!(index.location(2), Location::new(1, 3), "the line's end");
++        assert_eq!(index.location(4), Location::new(2, 2));
++        assert_eq!(index.location(6), Location::new(3, 1));
++        assert_eq!(index.location(9), Location::new(3, 4), "past the end");
++    }
++
++    #[test]
++    fn every_line_ending_ends_a_line() {
++        let index = LineIndex::of("a\r\nb\rc\nd\r");
++        assert_eq!(index.count(), 5);
++        let starts: Vec<usize> = (1..=5).filter_map(|line| index.start(line)).collect();
++        assert_eq!(starts, [0, 3, 5, 7, 9]);
++        assert_eq!(index.line_of_byte(4), 2);
++        assert_eq!(index.line_of_byte(9), 5);
++        assert_eq!(index.line_start(6), None);
++        assert_eq!(index.line_start(0), None);
++    }
++
++    #[test]
++    fn an_edit_moves_the_starts_after_it() {
++        for text in ["one\ntwé\nthree\n", "one\r\ntwé\rthree\r\n"] {
++            let length = text.chars().count();
++            for (start, end, inserted) in [
++                (0, 0, "x\n"),
++                (4, 8, ""),
++                (5, 6, "\n😀\r\n"),
++                (3, 4, " "),
++                (length, length, "four\r"),
++                (0, length, "all"),
++                (3, 3, "\r"),
++                (4, 4, "\n"),
++                (4, 5, ""),
++                (2, 3, "e\r"),
++            ] {
++                let mut index = LineIndex::new(text);
++                let (from, to) = (index.place(text, start), index.place(text, end));
++                let new = [&text[..from.byte], inserted, &text[to.byte..]].concat();
++                index.edit(&new, from, to, inserted);
++                assert_eq!(
++                    index,
++                    LineIndex::new(&new),
++                    "{text:?} {start}..{end} {inserted:?}"
++                );
++            }
++        }
++    }
++}
+diff --git a/crates/processor/src/lines.rs b/crates/processor/src/lines.rs
+index a6903f4..62514ef 100644
+--- a/crates/processor/src/lines.rs
++++ b/crates/processor/src/lines.rs
+@@ -1,110 +1,34 @@
+ //! A document's lines, to find where a part of a line is: a component's name, a param's value, a path in a string.
+ 
+ use crate::diagnostic::Location;
++use crate::line_index::LineIndex;
+ use crate::parse::params::interpolations;
+ use crate::tree::{Point, Position};
+ 
+-/// Where each line of a text starts, in bytes and in code points after its byte order mark. A document keeps them with
+-/// its text, and an edit updates them without reading the rest of the text.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub(crate) struct LineStarts(Vec<Place>);
+-
+-/// A place in a text, in bytes and in code points.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub(crate) struct Place {
+-    pub(crate) byte: usize,
+-    pub(crate) offset: usize,
+-}
+-
+-impl LineStarts {
+-    pub(crate) fn new(text: &str) -> Self {
+-        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+-        let mut starts = vec![Place { byte: 0, offset: 0 }];
+-        starts.extend(line_ends(text, Place { byte: 0, offset: 0 }));
+-        Self(starts)
+-    }
+-
+-    /// Where code point `offset` of `text`, the text after its byte order mark, is; its end past the end.
+-    pub(crate) fn place(&self, text: &str, offset: usize) -> Place {
+-        let line = self.0[self.0.partition_point(|start| start.offset <= offset) - 1];
+-        text[line.byte..]
+-            .char_indices()
+-            .nth(offset - line.offset)
+-            .map_or_else(
+-                || Place {
+-                    byte: text.len(),
+-                    offset: line.offset + text[line.byte..].chars().count(),
+-                },
+-                |(index, _)| Place {
+-                    byte: line.byte + index,
+-                    offset,
+-                },
+-            )
+-    }
+-
+-    /// The code point line `line`, counted from 1, starts at; `None` past the last line.
+-    pub(crate) fn start(&self, line: usize) -> Option<usize> {
+-        self.0.get(line.checked_sub(1)?).map(|start| start.offset)
+-    }
+-
+-    /// The line and column of code point `offset`; past the end of the text, a column past its last line.
+-    pub(crate) fn location(&self, offset: usize) -> Location {
+-        let line = self.0.partition_point(|start| start.offset <= offset);
+-        Location::new(line, offset - self.0[line - 1].offset + 1)
+-    }
+-
+-    /// The starts after the text from `start` to `end` became `inserted`; `text` is the new text, after its byte order
+-    /// mark.
+-    pub(crate) fn edit(&mut self, start: Place, end: Place, inserted: &str) {
+-        let kept = self.0.partition_point(|line| line.byte <= start.byte);
+-        let moved = self.0.partition_point(|line| line.byte <= end.byte);
+-        let count = self.0.len() - moved;
+-        self.0.splice(kept..moved, line_ends(inserted, start));
+-        let tail = self.0.len() - count;
+-        let added = inserted.chars().count();
+-        for line in &mut self.0[tail..] {
+-            line.byte = line.byte + inserted.len() - (end.byte - start.byte);
+-            line.offset = line.offset + added - (end.offset - start.offset);
+-        }
+-    }
+-}
+-
+-/// Where the lines after each line ending of `text`, which starts at `at`, start.
+-fn line_ends(text: &str, at: Place) -> impl Iterator<Item = Place> + '_ {
+-    text.char_indices()
+-        .enumerate()
+-        .filter(|(_, (_, c))| *c == '\n')
+-        .map(move |(count, (index, _))| Place {
+-            byte: at.byte + index + 1,
+-            offset: at.offset + count + 1,
+-        })
+-}
+-
+ /// The lines of a document, without their line endings.
+ pub(crate) struct Lines<'a> {
+     text: &'a str,
+-    starts: &'a LineStarts,
++    starts: &'a LineIndex,
+ }
+ 
+ impl<'a> Lines<'a> {
+     /// The lines of `text`, which start at `starts`.
+-    pub(crate) fn new(text: &'a str, starts: &'a LineStarts) -> Self {
++    pub(crate) fn new(text: &'a str, starts: &'a LineIndex) -> Self {
+         Self {
+             text: text.strip_prefix('\u{feff}').unwrap_or(text),
+             starts,
+         }
+     }
+ 
+-    /// Line `number`, counted from 1.
++    /// Line `number`, counted from 1, without its line ending: LF, CRLF or CR.
+     pub(crate) fn line(&self, number: usize) -> Option<&'a str> {
+-        let index = number.checked_sub(1)?;
+-        let start = self.starts.0.get(index)?.byte;
++        let start = self.starts.line_start(number)?.byte;
+         let end = self
+             .starts
+-            .0
+-            .get(index + 1)
+-            .map_or(self.text.len(), |next| next.byte - 1);
++            .line_start(number + 1)
++            .map_or(self.text.len(), |next| next.byte);
+         let line = &self.text[start..end];
++        let line = line.strip_suffix('\n').unwrap_or(line);
+         Some(line.strip_suffix('\r').unwrap_or(line))
+     }
+ 
+@@ -187,7 +111,7 @@ mod tests {
+     #[test]
+     fn names_follow_the_colons_and_white_space() {
+         let text = "\u{feff}::: grid\r\n  ::  chip[x]\nText :badge[b]";
+-        let starts = LineStarts::new(text);
++        let starts = LineIndex::new(text);
+         let lines = Lines::new(text, &starts);
+         assert_eq!(lines.name_at(point(1, 1)), Location::new(1, 5));
+         assert_eq!(lines.name_at(point(2, 3)), Location::new(2, 7));
+@@ -199,7 +123,7 @@ mod tests {
+     #[test]
+     fn a_code_blocks_language_follows_its_fence() {
+         let text = "```mermaid\n  ~~~~ dot {a=1}";
+-        let starts = LineStarts::new(text);
++        let starts = LineIndex::new(text);
+         let lines = Lines::new(text, &starts);
+         assert_eq!(lines.language_at(point(1, 1)), Location::new(1, 4));
+         assert_eq!(lines.language_at(point(2, 3)), Location::new(2, 8));
+@@ -208,7 +132,7 @@ mod tests {
+     #[test]
+     fn paths_are_past_their_braces() {
+         let text = "x {t=\"a {{ b }} {{c}}\"}\nnone";
+-        let starts = LineStarts::new(text);
++        let starts = LineIndex::new(text);
+         let lines = Lines::new(text, &starts);
+         assert_eq!(
+             lines.paths_from(point(1, 6)),
+@@ -221,7 +145,7 @@ mod tests {
+     #[test]
+     fn a_span_runs_across_lines() {
+         let text = "ab [x\ny](u) z";
+-        let starts = LineStarts::new(text);
++        let starts = LineIndex::new(text);
+         let lines = Lines::new(text, &starts);
+         let span = lines.span(Position {
+             start: point(1, 4),
+@@ -233,57 +157,12 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn a_place_is_found_in_its_line() {
+-        let text = "aé\n😀b\n";
+-        let starts = LineStarts::new(text);
+-        let place = |offset| starts.place(text, offset);
+-        assert_eq!(place(1), Place { byte: 1, offset: 1 });
+-        assert_eq!(place(3), Place { byte: 4, offset: 3 });
+-        assert_eq!(place(4), Place { byte: 8, offset: 4 });
+-        assert_eq!(
+-            place(6),
+-            Place {
+-                byte: 10,
+-                offset: 6
+-            },
+-            "the end"
+-        );
+-        assert_eq!(
+-            place(99),
+-            Place {
+-                byte: 10,
+-                offset: 6
+-            },
+-            "past the end"
+-        );
+-    }
+-
+-    #[test]
+-    fn an_offset_has_its_line_and_column() {
+-        let starts = LineStarts::new("\u{feff}aé\n😀b\n");
+-        assert_eq!(starts.location(0), Location::new(1, 1));
+-        assert_eq!(starts.location(2), Location::new(1, 3), "the line's end");
+-        assert_eq!(starts.location(4), Location::new(2, 2));
+-        assert_eq!(starts.location(6), Location::new(3, 1));
+-        assert_eq!(starts.location(9), Location::new(3, 4), "past the end");
+-    }
+-
+-    #[test]
+-    fn an_edit_moves_the_starts_after_it() {
+-        let text = "one\ntwé\nthree\n";
+-        for (start, end, inserted) in [
+-            (0, 0, "x\n"),
+-            (4, 8, ""),
+-            (5, 6, "\n😀\n"),
+-            (3, 4, " "),
+-            (14, 14, "four\n"),
+-            (0, 14, "all"),
+-        ] {
+-            let mut starts = LineStarts::new(text);
+-            let (from, to) = (starts.place(text, start), starts.place(text, end));
+-            let new = [&text[..from.byte], inserted, &text[to.byte..]].concat();
+-            starts.edit(from, to, inserted);
+-            assert_eq!(starts, LineStarts::new(&new), "{start}..{end} {inserted:?}");
+-        }
++    fn a_line_is_without_its_line_ending_of_any_kind() {
++        let text = "a\r\nb\rc\nd";
++        let starts = LineIndex::new(text);
++        let lines = Lines::new(text, &starts);
++        let all: Vec<Option<&str>> = (1..=5).map(|line| lines.line(line)).collect();
++        assert_eq!(all, [Some("a"), Some("b"), Some("c"), Some("d"), None]);
++        assert_eq!(lines.name_at(point(3, 1)), Location::new(3, 1));
+     }
+ }
+diff --git a/crates/processor/src/load/format.rs b/crates/processor/src/load/format.rs
+index 2fd5c8b..aef4260 100644
+--- a/crates/processor/src/load/format.rs
++++ b/crates/processor/src/load/format.rs
+@@ -4,6 +4,7 @@
+ 
+ use super::{Failure, Violation};
+ use crate::diagnostic::Location;
++use crate::line_index::LineIndex;
+ use crate::parse::{ParseOptions, parse, yaml};
+ use csv::ReaderBuilder;
+ use serde_json::{Map, Value};
+@@ -142,11 +143,12 @@ fn table(name: &str, text: &str, delimiter: u8) -> Result<Parsed, Failure> {
+     };
+     let mut records = Vec::new();
+     let mut lines = Vec::new();
++    let index = LineIndex::of(text);
+     for record in reader.records().flatten() {
+         let line = record
+             .position()
+             .and_then(|position| usize::try_from(position.byte()).ok())
+-            .map_or(1, |byte| line_at(text, byte));
++            .map_or(1, |byte| line_at(text, &index, byte));
+         if record.len() != header.len() {
+             parsed.dropped.push(Violation {
+                 message: format!(
+@@ -171,13 +173,13 @@ fn table(name: &str, text: &str, delimiter: u8) -> Result<Parsed, Failure> {
+     Ok(parsed)
+ }
+ 
+-/// The line, from 1, of the record the `csv` crate places at `byte`. The crate's own line count falls behind after a
+-/// blank line or a CRLF, and it places a record at the line ending before it, so the line is counted from the
+-/// record's first byte after line endings.
+-fn line_at(text: &str, byte: usize) -> usize {
++/// The line, from 1, of the record the `csv` crate places at `byte`, with `lines` the file's line index, made once for
++/// all its records. The crate's own line count falls behind after a blank line or a CRLF, and it places a record at the
++/// line ending before it, so the line is that of the record's first byte after line endings.
++fn line_at(text: &str, lines: &LineIndex, byte: usize) -> usize {
+     let rest = text.get(byte..).unwrap_or_default();
+     let start = byte + (rest.len() - rest.trim_start_matches(['\r', '\n']).len());
+-    1 + text[..start].matches('\n').count()
++    lines.line_of_byte(start)
+ }
+ 
+ #[cfg(test)]
+@@ -298,6 +300,29 @@ mod tests {
+             .map(|(_, lines)| lines.iter().map(|at| at.line).collect())
+             .unwrap_or_default();
+         assert_eq!(lines, [2, 4]);
+-        assert_eq!(line_at("a\n\n\nb", 1), 4);
++        let text = "a\n\n\nb";
++        assert_eq!(line_at(text, &LineIndex::of(text), 1), 4);
++    }
++
++    #[test]
++    fn a_long_csvs_records_are_on_their_lines_and_read_in_one_pass() {
++        let rows: Vec<String> = (0..100_000).map(|n| n.to_string()).collect();
++        let text = format!("n\r\n{}\r\n", rows.join("\r\n"));
++        let started = std::time::Instant::now();
++        let parsed = Format::Delimited(b',')
++            .parse("rows.csv", &text)
++            .expect("CSV");
++        assert!(
++            started.elapsed().as_secs() < 5,
++            "reading each record's line from the file's start is quadratic"
++        );
++        let lines: Vec<usize> = parsed
++            .records
++            .map(|(_, lines)| lines.iter().map(|at| at.line).collect())
++            .unwrap_or_default();
++        assert_eq!(
++            (lines.len(), lines[0], lines[99_999]),
++            (100_000, 2, 100_001)
++        );
+     }
+ }
+diff --git a/crates/processor/src/parse/edit.rs b/crates/processor/src/parse/edit.rs
+index 48e8bf4..ec5b4ef 100644
+--- a/crates/processor/src/parse/edit.rs
++++ b/crates/processor/src/parse/edit.rs
+@@ -10,7 +10,7 @@ use super::blocks::Marks;
+ use super::source::START;
+ use super::{Converter, Labels, ParseOptions, Parsed, Source, frontmatter, parse};
+ use crate::diagnostic::Diagnostic;
+-use crate::lines::{LineStarts, Place};
++use crate::line_index::{LineIndex, Place};
+ use crate::tree::{Move, Moved, Node, Point, Root, Shift};
+ use std::collections::BTreeSet;
+ use std::ops;
+@@ -169,7 +169,7 @@ pub(crate) struct Spliced {
+ pub(crate) fn reparse(
+     previous: Parsed,
+     text: &str,
+-    lines: &mut LineStarts,
++    lines: &mut LineIndex,
+     edit: &TextEdit,
+     options: &ParseOptions,
+ ) -> (String, Parsed, Change) {
+@@ -184,6 +184,7 @@ pub(crate) fn reparse(
+     }
+     .parse(None);
+     lines.edit(
++        new,
+         edit.from,
+         edit.to,
+         &new[edit.from.byte..edit.from.byte + edit.written],
+@@ -308,7 +309,7 @@ fn change(
+ 
+ /// `text` after `edit`, the length of its byte order mark, and the edit in the text after it; `lines` are the line
+ /// starts of `text`.
+-fn apply(text: &str, lines: &LineStarts, edit: &TextEdit) -> (String, usize, Edit) {
++fn apply(text: &str, lines: &LineIndex, edit: &TextEdit) -> (String, usize, Edit) {
+     let bom = if text.starts_with('\u{feff}') {
+         "\u{feff}"
+     } else {
+@@ -366,7 +367,7 @@ struct Slicer<'a> {
+     old: &'a str,
+     new: &'a str,
+     /// The line starts of the old text.
+-    lines: &'a LineStarts,
++    lines: &'a LineIndex,
+     edit: Edit,
+ }
+ 
+@@ -555,9 +556,9 @@ impl Slice {
+     }
+ }
+ 
+-/// How many line endings `text` has: LF, CR or CRLF.
++/// How many line endings `text` has: LF, CR or CRLF, as the line index counts them.
+ fn line_endings(text: &str) -> usize {
+-    text.matches('\n').count() + text.matches('\r').count() - text.matches("\r\n").count()
++    LineIndex::of(text).count() - 1
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/processor/src/parse/edit/tests.rs b/crates/processor/src/parse/edit/tests.rs
+index 808cc29..571691b 100644
+--- a/crates/processor/src/parse/edit/tests.rs
++++ b/crates/processor/src/parse/edit/tests.rs
+@@ -118,16 +118,16 @@ fn reparsed(
+     edit: &TextEdit,
+     options: &ParseOptions,
+ ) -> (String, Parsed, Change) {
+-    let mut lines = LineStarts::new(text);
++    let mut lines = LineIndex::new(text);
+     let reparsed = reparse(previous, text, &mut lines, edit, options);
+-    assert_eq!(lines, LineStarts::new(&reparsed.0), "the line starts");
++    assert_eq!(lines, LineIndex::new(&reparsed.0), "the line starts");
+     reparsed
+ }
+ 
+ /// How `edit` of `text`, parsed as `previous`, parses incrementally: the units before, each slice it tried and
+ /// what came of it, and the units a parse of the whole new text gives.
+ fn explain(previous: &Parsed, text: &str, edit: &TextEdit, options: &ParseOptions) -> String {
+-    let lines = LineStarts::new(text);
++    let lines = LineIndex::new(text);
+     let (new_text, bom, applied) = apply(text, &lines, edit);
+     let mut tried = Vec::new();
+     let outcome = Slicer {
+diff --git a/crates/processor/src/parse/frontmatter.rs b/crates/processor/src/parse/frontmatter.rs
+index 54a0e6e..c130f59 100644
+--- a/crates/processor/src/parse/frontmatter.rs
++++ b/crates/processor/src/parse/frontmatter.rs
+@@ -6,6 +6,7 @@ use super::params::string_parts;
+ use super::toml;
+ use super::yaml::{self, Mark, Refused};
+ use crate::diagnostic::{Code, Diagnostic, Location};
++use crate::line_index::LineIndex;
+ use crate::nearest::nearest;
+ use serde_json::{Map, Value};
+ 
+@@ -118,24 +119,20 @@ fn is_fence(line: &str, format: Format) -> bool {
+         .is_some_and(|rest| rest.bytes().all(|b| b == b' ' || b == b'\t'))
+ }
+ 
+-/// Each line of `text` with the byte index where it starts, without its line ending.
++/// Each line of `text` with the byte index where it starts, without its line ending; none for the empty line after a
++/// last line ending.
+ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> + Clone {
+-    let mut start = 0;
+-    std::iter::from_fn(move || {
+-        if start >= text.len() {
+-            return None;
+-        }
+-        let rest = &text[start..];
+-        let end = rest.find(['\n', '\r']).unwrap_or(rest.len());
+-        let ending = match &rest.as_bytes()[end..] {
+-            [b'\r', b'\n', ..] => 2,
+-            [] => 0,
+-            _ => 1,
+-        };
+-        let line = (start, &rest[..end]);
+-        start += end + ending;
+-        Some(line)
+-    })
++    let index = LineIndex::of(text);
++    let starts: Vec<usize> = (1..=index.count())
++        .filter_map(|line| index.line_start(line))
++        .map(|start| start.byte)
++        .filter(|start| *start < text.len())
++        .collect();
++    let ends: Vec<usize> = starts.iter().skip(1).copied().chain([text.len()]).collect();
++    starts
++        .into_iter()
++        .zip(ends)
++        .map(|(start, end)| (start, text[start..end].trim_end_matches(['\n', '\r'])))
+ }
+ 
+ /// Reads the frontmatter, YAML or TOML, with where each key and value is; `None` when CompMD processing doesn't
+diff --git a/crates/processor/src/parse/source.rs b/crates/processor/src/parse/source.rs
+index 269f25e..37a80f8 100644
+--- a/crates/processor/src/parse/source.rs
++++ b/crates/processor/src/parse/source.rs
+@@ -1,5 +1,6 @@
+ //! Positions in code points (spec §10.5) for text the fork of markdown-rs parsed, whose positions count bytes.
+ 
++use crate::line_index::LineIndex;
+ use crate::tree::{Point, Position};
+ 
+ /// Text being parsed, and where it starts in its document: a fallback or a definition's body is parsed on its own
+@@ -7,33 +8,17 @@ use crate::tree::{Point, Position};
+ pub(crate) struct Source<'a> {
+     text: &'a str,
+     origin: Point,
+-    /// The byte index where each line starts.
+-    line_starts: Vec<usize>,
+-    /// The code points before each line.
+-    line_offsets: Vec<usize>,
++    /// Where each of its lines starts.
++    lines: LineIndex,
+ }
+ 
+ impl<'a> Source<'a> {
+     /// `text` placed at `origin`: its first line starts at `origin`, later lines at column 1.
+     pub(crate) fn new(text: &'a str, origin: Point) -> Self {
+-        let mut line_starts = vec![0];
+-        let mut line_offsets = vec![0];
+-        let mut chars = text.char_indices().enumerate().peekable();
+-        while let Some((offset, (index, c))) = chars.next() {
+-            let crlf = c == '\r' && chars.peek().is_some_and(|(_, (_, next))| *next == '\n');
+-            if crlf {
+-                chars.next();
+-            }
+-            if c == '\n' || c == '\r' {
+-                line_starts.push(index + if crlf { 2 } else { 1 });
+-                line_offsets.push(offset + if crlf { 2 } else { 1 });
+-            }
+-        }
+         Self {
+             text,
+             origin,
+-            line_starts,
+-            line_offsets,
++            lines: LineIndex::of(text),
+         }
+     }
+ 
+@@ -44,17 +29,20 @@ impl<'a> Source<'a> {
+ 
+     /// The point at byte `index` of the text.
+     pub(crate) fn point(&self, index: usize) -> Point {
+-        let line = self.line_starts.partition_point(|start| *start <= index) - 1;
+-        let line_start = self.line_starts[line];
+-        let column = self.text[line_start..index].chars().count();
++        let line = self.lines.line_of_byte(index);
++        let start = self
++            .lines
++            .line_start(line)
++            .unwrap_or_else(|| unreachable!("a byte is on a line"));
++        let column = self.text[start.byte..index].chars().count();
+         Point {
+-            line: self.origin.line + line,
+-            column: if line == 0 {
++            line: self.origin.line + line - 1,
++            column: if line == 1 {
+                 self.origin.column + column
+             } else {
+                 1 + column
+             },
+-            offset: self.origin.offset + self.line_offsets[line] + column,
++            offset: self.origin.offset + start.offset + column,
+         }
+     }
+ 
+@@ -72,13 +60,12 @@ impl<'a> Source<'a> {
+     /// Line `line` of the document, without its line ending, and the point where it starts; `None` if the text
+     /// doesn't hold it.
+     pub(crate) fn line(&self, line: usize) -> Option<(&'a str, Point)> {
+-        let index = line.checked_sub(self.origin.line)?;
+-        let start = *self.line_starts.get(index)?;
++        let index = line.checked_sub(self.origin.line)? + 1;
++        let start = self.lines.line_start(index)?.byte;
+         let end = self
+-            .line_starts
+-            .get(index + 1)
+-            .copied()
+-            .unwrap_or(self.text.len());
++            .lines
++            .line_start(index + 1)
++            .map_or(self.text.len(), |next| next.byte);
+         let text = self.text[start..end].trim_end_matches(['\n', '\r']);
+         Some((text, self.point(start)))
+     }
+diff --git a/crates/processor/src/processor/evaluate.rs b/crates/processor/src/processor/evaluate.rs
+index 7cb327d..a3ddd6a 100644
+--- a/crates/processor/src/processor/evaluate.rs
++++ b/crates/processor/src/processor/evaluate.rs
+@@ -4,7 +4,7 @@
+ use super::{Expanded, Processor};
+ use crate::cel::{self, Program, Values};
+ use crate::diagnostic::{Code, Diagnostic};
+-use crate::lines::LineStarts;
++use crate::line_index::LineIndex;
+ use crate::md::Signatures;
+ use crate::validate::scope::Scope;
+ 
+@@ -45,7 +45,7 @@ impl Processor<Expanded> {
+         let context = &self.state.render.context;
+         // F024 at the error's line and column in the expression, found by the stage that finds it in a document.
+         let failed = |error: cel::Error| {
+-            let at = LineStarts::new(expression).location(error.at());
++            let at = LineIndex::new(expression).location(error.at());
+             Box::new(Diagnostic::new(Code::F024, at, error.message()).in_stage(error.stage()))
+         };
+         let program = Program::parse(expression).map_err(failed)?;
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index 5d3e6d0..5b93f9f 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -9,7 +9,7 @@ use crate::AllowedOrigins;
+ use crate::diagnostic::{Code, Diagnostic, Location, Range};
+ use crate::expanded::{self, Root};
+ use crate::host::{Needed, Pending};
+-use crate::lines::LineStarts;
++use crate::line_index::LineIndex;
+ use crate::load;
+ use crate::resolve::{self, HostComponent, Resolved};
+ use crate::tree::{self, Node, Point};
+@@ -76,7 +76,7 @@ struct Place {
+ }
+ 
+ impl Place {
+-    fn new(fence: Point, lines: usize, starts: &LineStarts) -> Self {
++    fn new(fence: Point, lines: usize, starts: &LineIndex) -> Self {
+         Self {
+             fence_line: fence.line,
+             indent: fence.column - 1,
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index cbf1201..857b90b 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -24,7 +24,8 @@ pub(crate) use uses::{code_blocks, invocations};
+ 
+ use crate::diagnostic::Diagnostic;
+ use crate::host::{Files, NeededPack, Packs, Release};
+-use crate::lines::{LineStarts, Lines};
++use crate::line_index::LineIndex;
++use crate::lines::Lines;
+ use crate::parse::{Parsed, Spliced};
+ use crate::policy::{Policy, Trust};
+ use crate::reserved::Keyword;
+@@ -104,7 +105,7 @@ pub(crate) struct Document {
+     /// Its text.
+     pub(crate) text: String,
+     /// Where the lines of its text start.
+-    pub(crate) line_starts: LineStarts,
++    pub(crate) line_starts: LineIndex,
+     /// Its tree.
+     pub(crate) root: Rc<Root>,
+     /// What each component name in it stands for.
+@@ -430,10 +431,10 @@ impl Resolved {
+ 
+     /// The processed document's text and line starts, taken for an edit. Its tree is let go too, so that the parse,
+     /// which holds the only other reference to it, changes it in place.
+-    pub(crate) fn take_text(&mut self) -> (String, LineStarts) {
++    pub(crate) fn take_text(&mut self) -> (String, LineIndex) {
+         let main = &mut self.documents[self.main.0];
+         main.root = Rc::default();
+-        let lines = std::mem::replace(&mut main.line_starts, LineStarts::new(""));
++        let lines = std::mem::replace(&mut main.line_starts, LineIndex::new(""));
+         (std::mem::take(&mut main.text), lines)
+     }
+ 
+@@ -481,7 +482,7 @@ impl Resolved {
+     /// after them moves. The edit changed no definition or signature fence, so no name stands for anything else.
+     pub(crate) fn splice(
+         &mut self,
+-        (text, lines): (String, LineStarts),
++        (text, lines): (String, LineIndex),
+         root: Rc<Root>,
+         spliced: &Spliced,
+         report_ambient: bool,
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 0cd59f1..23a1cdd 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -18,7 +18,7 @@ use super::{
+ };
+ use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
+ use crate::host::NeededPack;
+-use crate::lines::LineStarts;
++use crate::line_index::LineIndex;
+ use crate::parse::{ParseOptions, Parsed, parse};
+ use crate::policy::Policy;
+ use crate::reserved;
+@@ -156,7 +156,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+         );
+         self.documents.push(Document {
+             origin: origin.clone(),
+-            line_starts: LineStarts::new(&text),
++            line_starts: LineIndex::new(&text),
+             text,
+             settings: parsed.settings,
+             root: parsed.root,
+diff --git a/crates/processor/tests/host/diagnostics_and_their_stages.rs b/crates/processor/tests/host/diagnostics_and_their_stages.rs
+index 7da1904..245ec94 100644
+--- a/crates/processor/tests/host/diagnostics_and_their_stages.rs
++++ b/crates/processor/tests/host/diagnostics_and_their_stages.rs
+@@ -31,6 +31,24 @@ fn each_diagnostic_says_which_stage_found_it() {
+     );
+ }
+ 
++#[test]
++fn a_document_s_diagnostics_are_where_they_are_whatever_its_line_endings() {
++    // Mistakes whose places the processor finds in the document's lines: a name, a param's value, a path.
++    let text = "---\nmd:\n  data:\n    - from: ./missing.json\n      as: missing\n---\n\nIntro.\n\n:: nope[N]\n\n::: box {border=wiggly}\nX\n::: /box\n\nA {{md.nothing}} here.\n";
++    let places = |text: &str| -> Vec<String> {
++        Host::default()
++            .process(text)
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| format!("{} {:?}", diagnostic.code, diagnostic.range))
++            .collect()
++    };
++    let lf = places(text);
++    assert!(lf.len() >= 3, "{lf:?}");
++    assert_eq!(places(&text.replace('\n', "\r")), lf, "CR alone");
++    assert_eq!(places(&text.replace('\n', "\r\n")), lf, "CRLF");
++}
++
+ #[test]
+ fn a_hosts_metadata_is_a_document_without_frontmatter_s_frontmatter() {
+     let host = Host {

@@ -1,0 +1,62 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "2053673522808ddf65d3dd869a67c457dc603983",
+    "head": "42620adc9ced9e99b101483ec7e42f54bca825df"
+  },
+  "files": [
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/example/readers/compmd.config.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/example/readers/notes/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/example/readers/notes/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/example.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/src/minimermaid.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/App.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/address.test.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T18:06:26Z"
+}

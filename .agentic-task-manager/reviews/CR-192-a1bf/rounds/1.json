@@ -1,0 +1,197 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "a2833bbd1a8b650ec60365a56618d88ac9f49663",
+    "head": "ab855f9f2c9860bf7ff8038da6ba91b70a5b1831"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/broken_links.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/broken_links/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/file_renames.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/file_renames/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/link_completion.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/link_definition.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/link_targets.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/link_targets/wiki_tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/references.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/rename.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/rename/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/testing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/wiki_completion.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/wiki_completion/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/workspace_symbols.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/document_links.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/link_parts.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/passage.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/target.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/typed_link.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/wiki_links.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/wiki_target.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/plain_markdown_file.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/project_index.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/project_index/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/links.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/settings.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/settings/links.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/markdown-rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/outputs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T17:43:27Z"
+}

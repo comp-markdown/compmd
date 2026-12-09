@@ -1,0 +1,87 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5a362e507e5bfff66f31b2e9f6aa51fe074af7d5",
+    "head": "56868f2dd841fe415b433cf7b34f25fd7627f62b"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/src/features.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/completion.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/file_param_completion.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/file_param_completion/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/file_types.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/links/relative_path.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/project_index.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/project_walk.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/docs/positional-hints.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/file_hint.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/tests/params.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/index.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-08T00:15:17Z"
+}

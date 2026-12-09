@@ -1,0 +1,22 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "81796b1db3ed9188f0934047aa20634f76dfce6e",
+    "head": "49a085c8ff005ace399ed2bd05b2cac1d6ef6953"
+  },
+  "files": [
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T02:34:37Z"
+}

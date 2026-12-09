@@ -1,0 +1,137 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "bf6165da9af4cad8d32cfdd0bdcbee415f3b6549",
+    "head": "129618a1a6a404735042b55dfa7d68bf8e58ccba"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/file_types.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/integrity.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/metadata.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/options.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolved.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/step.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/tar.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/tar/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/src/range.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/libraries.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/source.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/hosting.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/registry-rules.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T20:10:09Z"
+}

@@ -1,0 +1,36 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "60f7423257e532c56bf48824ef07f5553f264aa2",
+    "head": "7591f039e44d805cbff047e82ed4af2a2e45d3ef",
+    "commits": [
+      "b0e80aeefcbb2e80e5207c0e20225f1ade92c01d",
+      "7591f039e44d805cbff047e82ed4af2a2e45d3ef"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/before-after/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/src/before-after.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/src/before-after.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T09:46:06Z"
+}

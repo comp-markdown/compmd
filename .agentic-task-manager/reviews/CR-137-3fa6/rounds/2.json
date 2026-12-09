@@ -1,0 +1,15 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "docs/vite-per-page-config.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T14:47:52Z"
+}

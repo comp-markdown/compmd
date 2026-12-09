@@ -1,0 +1,157 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "e75bb6f951652689175eec8f87a23040c6fd94f0",
+    "head": "5f5b4ee00c76b3ee5e3564ec086280cacffb692f"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/folder_store.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/folder_store/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/client.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/folder_cache.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/folder_cache/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/local_registry.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolve.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolve/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/step.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/tar/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/fetched_packs.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/fetched_packs/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/project.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/registry_packs.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/registry.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "deny.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T01:06:51Z"
+}

@@ -1,0 +1,535 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0143841a..f3b40078 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -487,6 +487,8 @@ dependencies = [
+  "icu",
+  "icu_experimental",
+  "indexmap",
++ "jiff",
++ "jiff-tzdb",
+  "jsonschema",
+  "proptest",
+  "regex",
+@@ -1618,6 +1620,46 @@ version = "0.6.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4754a1731458af0443709c9667302793d3f63cc90ec4ba4c8259f2b9515478e5"
+ 
++[[package]]
++name = "jiff"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
++dependencies = [
++ "jiff-core",
++ "jiff-static",
++ "portable-atomic",
++ "portable-atomic-util",
++ "serde_core",
++]
++
++[[package]]
++name = "jiff-core"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
++dependencies = [
++ "log",
++]
++
++[[package]]
++name = "jiff-static"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
++dependencies = [
++ "jiff-core",
++ "proc-macro2",
++ "quote",
++ "syn 3.0.9",
++]
++
++[[package]]
++name = "jiff-tzdb"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
++
+ [[package]]
+ name = "js-sys"
+ version = "0.3.106"
+@@ -2218,6 +2260,21 @@ version = "0.2.17"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+ 
++[[package]]
++name = "portable-atomic"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
++
++[[package]]
++name = "portable-atomic-util"
++version = "0.2.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
++dependencies = [
++ "portable-atomic",
++]
++
+ [[package]]
+ name = "potential_utf"
+ version = "0.1.6"
+diff --git a/conformance/pure/time-zone-daylight-saving/case.json b/conformance/pure/time-zone-daylight-saving/case.json
+new file mode 100644
+index 00000000..91d94488
+--- /dev/null
++++ b/conformance/pure/time-zone-daylight-saving/case.json
+@@ -0,0 +1,11 @@
++{
++  "requires": ["processor"],
++  "expression": "timestamp(text).getHours('America/New_York')",
++  "variables": { "text": "string" },
++  "evaluations": [
++    { "values": { "text": "2026-03-08T06:30:00Z" }, "result": 1 },
++    { "values": { "text": "2026-03-08T07:30:00Z" }, "result": 3 },
++    { "values": { "text": "2026-11-01T05:30:00Z" }, "result": 1 },
++    { "values": { "text": "2026-11-01T06:30:00Z" }, "result": 1 }
++  ]
++}
+diff --git a/conformance/pure/time-zone/case.json b/conformance/pure/time-zone/case.json
+index 419fb7af..4aeb4611 100644
+--- a/conformance/pure/time-zone/case.json
++++ b/conformance/pure/time-zone/case.json
+@@ -4,6 +4,8 @@
+   "variables": { "text": "string", "zone": "string" },
+   "evaluations": [
+     { "values": { "text": "2026-10-21T23:30:00Z", "zone": "+02:00" }, "result": 1 },
+-    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "Europe/Berlin" }, "error": { "code": "F024", "line": 1, "column": 17 } }
++    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "Europe/Berlin" }, "result": 1 },
++    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "europe/berlin" }, "result": 1 },
++    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "Europe/Atlantis" }, "error": { "code": "F024", "line": 1, "column": 17 } }
+   ]
+ }
+diff --git a/crates/processor/Cargo.toml b/crates/processor/Cargo.toml
+index 31cb33f4..0ec78ccc 100644
+--- a/crates/processor/Cargo.toml
++++ b/crates/processor/Cargo.toml
+@@ -39,6 +39,8 @@ toml = { workspace = true, features = ["parse"] }
+ # A span for each stage, for a host that installs a subscriber.
+ tracing.workspace = true
+ yaml-rust2.workspace = true
++jiff-tzdb = "1"
++jiff = { version = "1", default-features = false, features = ["alloc"] }
+ 
+ [dev-dependencies]
+ # An oracle for the CEL profile, where it and CEL agree.
+diff --git a/crates/processor/docs/pure-expressions.md b/crates/processor/docs/pure-expressions.md
+index 90701304..350a2427 100644
+--- a/crates/processor/docs/pure-expressions.md
++++ b/crates/processor/docs/pure-expressions.md
+@@ -9,7 +9,7 @@
+    - **`md`**, in any read (`md.doc`, `md.lang`, `md.tz`): "a pure expression reads only its own variables, not `md`". A scope that names a variable `md` is refused too.
+    - **An `md.` function that reads the render or the locale**: `md.now`, `md.today`, `md.dateOf`, `md.startOf`, and `md.currency`, `md.number`, `md.date`, `md.plural`, `md.list` without a locale. The others are pure: `md.addDays`, `md.daysBetween`, `md.parseNumber`, `md.parseDate` and the list functions. Each `md.` function is in one of two lists in `pure/functions.rs`, and a test fails for one in neither, so a new function is a decision; the checker takes those of the pure list, and of the other a call whose overload takes a `locale`, its last param (`md::takes_locale`, from the overload the arguments' types select). *CMD-493, settled with the user 2026-12-01:* a call given a locale is pure: the same result for the same values and the same locale data (ICU4X's compiled CLDR); a literal locale that isn't a BCP 47 tag is refused when compiled (`md::check_locale`), and one from a variable fails when evaluated. Reading by a locale (`md.parseNumber(text, locale)`, `md.parseDate(text, locale)`) is `src/md/reading.rs`: each shape is learned from how the locale writes a known value, in Latin digits and the Gregorian calendar.
+    - **A timestamp's getter without a time zone** (`t.getHours()`), which reads `md.tz`: "name its time zone, an offset such as `"+00:00"`". The checker knows the receiver's type, so the check is the checker's: it takes a `Profile`, `Document` or `Pure`, and in `Pure` the getters' overloads without a time zone are refused for a `timestamp`. A `duration`'s getters take no zone and are pure.
+-3. **What the checker can't tell fails when evaluated.** A getter without a zone on a `dyn` receiver that turns out to be a timestamp, and a time zone given by its IANA name, are F024 when evaluated: a pure evaluation has no `md.tz` and no host time zone data, so it knows only offsets. (Open: whether a pure expression may name an IANA zone, read from the host's data as a render does. Proposed: no, so a pure expression's result never depends on a host's data.)
++3. **What the checker can't tell fails when evaluated.** A getter without a zone on a `dyn` receiver that turns out to be a timestamp, and a time zone that is neither an offset nor a name the processor's own tzdb has, are F024 when evaluated: a pure evaluation has no `md.tz` and reads no host's zone data. *CMD-495, settled with the user 2026-12-01:* an IANA name is read from the processor's own copy of the tzdb (`jiff-tzdb`, read with `jiff`, `src/cel/zones.rs`), never the host's, so a getter naming a zone gives the same result for the same tzdb release; the release is `compmd::tzdb_version()`, `md.tzdb` in a render, and `tzdbVersion()` in `@compmd/processor`. A render's zones stay the host's (`host::Time`). It adds about 230 KB to the WebAssembly module, and is updated by updating `jiff-tzdb` with a release.
+ 4. **Variables have the types of spec §7.3.** In Rust, the host gives a `Scope` of CEL `Type`s, `Type::declared` of a type name included; the WebAssembly binding takes type names (`{"text": "string", "value": "number"}`) and converts each value from JSON as a param of that type is (a `number` is a `double`).
+ 5. **The WebAssembly binding**, `PureExpression` in `@compmd/processor`: `new PureExpression(source, variables)` throws a `PureExpressionError`, whose `diagnostic` is the F024 with its line and column, when it isn't pure; `.resultType` is its type as a string (`optional(double)`); `.evaluate(values)` gives `{value}` (as JSON: an optional none is `null`) or `{error}`, the `Evaluated` an open document's `evaluate` gives.
+ 6. **Conformance has a third kind of case**, `conformance/pure/<name>/case.json`: `{"requires": ["processor"], "expression": "…", "variables": {"value": "number"}, "evaluations": [{"values": {"value": 65}, "result": "1:05"}]}`, an evaluation's `error` (`{code, line, column}`) in place of its `result`, or `"refused": {"code": "F024", "line": 1, "column": 12}` for one that isn't pure. The runner (`tests/conformance.rs`) runs it, and `conformance/README.md` and spec §13.2 describe it.
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 9e7c0e3e..95d6769d 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -27,6 +27,7 @@ pub(crate) mod time;
+ mod types;
+ mod value;
+ mod variables;
++pub(crate) mod zones;
+ 
+ pub use eval::BUDGET;
+ pub use parser::MAX_DEPTH;
+diff --git a/crates/processor/src/cel/pure/functions.rs b/crates/processor/src/cel/pure/functions.rs
+index 44ee0397..bb33dc6e 100644
+--- a/crates/processor/src/cel/pure/functions.rs
++++ b/crates/processor/src/cel/pure/functions.rs
+@@ -1,8 +1,8 @@
+ //! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
+ //! the locale's functions given a locale.
+ 
+-use crate::cel::time;
+ use crate::cel::{FunctionTypes, Functions, Type, Value, library};
++use crate::cel::{time, zones};
+ use crate::md::{self, Md, MdFunction};
+ 
+ /// The `md.` functions that read nothing of a render: they give the same result for the same arguments, and the same
+@@ -62,7 +62,7 @@ impl FunctionTypes for PureSignatures {
+ }
+ 
+ /// What a pure evaluation calls: the pure `md.` functions, which read nothing of the render they are given, and time
+-/// zones written as offsets.
++/// zones written as offsets or named by the processor's own tzdb.
+ pub(super) struct PureRender(Md<'static>);
+ 
+ impl PureRender {
+@@ -84,13 +84,18 @@ impl Functions for PureRender {
+         self.0.result_size(name, args)
+     }
+ 
+-    /// Only an offset: a pure expression has no `md.tz`, and reads no host's time zone data.
+-    fn offset(&self, zone: Option<&str>, _: i64) -> Result<i32, String> {
++    /// An offset, or a zone the processor's own tzdb names: a pure expression has no `md.tz`, and reads no host's
++    /// time zone data.
++    fn offset(&self, zone: Option<&str>, at: i64) -> Result<i32, String> {
+         let zone = zone.ok_or(
+             "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
+         )?;
+-        time::parse_offset(zone).ok_or_else(|| {
+-            format!("a pure expression names a time zone by its offset, such as \"+02:00\", not '{zone}'")
+-        })
++        time::parse_offset(zone)
++            .or_else(|| zones::offset(zone, at))
++            .ok_or_else(|| {
++                format!(
++                    "the time zone '{zone}' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\""
++                )
++            })
+     }
+ }
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+index c9eb7fb0..3671e40e 100644
+--- a/crates/processor/src/cel/pure/tests.rs
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -263,8 +263,8 @@ fn what_the_checker_can_t_tell_fails_when_evaluated() {
+             "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
+         ),
+         (
+-            r#"t.getHours("Europe/Berlin")"#,
+-            "a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'",
++            r#"t.getHours("Europe/Atlantis")"#,
++            "the time zone 'Europe/Atlantis' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\"",
+         ),
+     ] {
+         let error = compiled(source, &scope)
+@@ -274,6 +274,25 @@ fn what_the_checker_can_t_tell_fails_when_evaluated() {
+     }
+ }
+ 
++#[test]
++fn a_time_zone_is_named_from_the_processors_own_tzdb() {
++    let hours = compiled(r#"timestamp(text).getHours("Europe/Istanbul")"#, &text());
++    let at = |text: &str| evaluated(&hours, &Values::default().with("text", Value::string(text)));
++    assert_eq!(at("2026-10-21T10:00:00Z"), json!(13));
++    // New York's clocks go forward at 07:00Z on 8 March 2026: each side of it, its offset is the zone's then.
++    let new_york = compiled(r#"timestamp(text).getHours("America/New_York")"#, &text());
++    let at = |text: &str| {
++        evaluated(
++            &new_york,
++            &Values::default().with("text", Value::string(text)),
++        )
++    };
++    assert_eq!(
++        (at("2026-03-08T06:30:00Z"), at("2026-03-08T07:30:00Z")),
++        (json!(1), json!(3))
++    );
++}
++
+ #[test]
+ fn an_evaluation_is_bounded() {
+     let scope = Scope::default().with("digits", Type::list(Type::Double));
+diff --git a/crates/processor/src/cel/zones.rs b/crates/processor/src/cel/zones.rs
+new file mode 100644
+index 00000000..ebb906cf
+--- /dev/null
++++ b/crates/processor/src/cel/zones.rs
+@@ -0,0 +1,29 @@
++//! Time zones a pure expression names (spec §8.2): an IANA name, read from the processor's own copy of the tzdb, so
++//! its offset at a moment is the same on every host, whatever the system's zone data. A render's zones are the
++//! host's (`crate::host::Time`), not these.
++
++#[cfg(test)]
++mod tests;
++
++use jiff::Timestamp;
++use jiff::tz::TimeZone;
++
++/// The release of the tzdb the processor carries, such as `2026f`: a pure expression that names a zone gives the
++/// same result for the same values and the same release. It is `md.tzdb` in a render.
++///
++/// ```
++/// assert!(compmd::tzdb_version().starts_with("20"));
++/// ```
++#[must_use]
++pub fn tzdb_version() -> &'static str {
++    jiff_tzdb::VERSION
++}
++
++/// The offset from UTC, in seconds, of the zone the tzdb names `name` (ASCII case ignored) at `at`, seconds since
++/// 1970-01-01T00:00:00Z; `None` for a name the tzdb doesn't have.
++pub(crate) fn offset(name: &str, at: i64) -> Option<i32> {
++    let (canonical, data) = jiff_tzdb::get(name)?;
++    let zone = TimeZone::tzif(canonical, data).ok()?;
++    let at = Timestamp::from_second(at).ok()?;
++    Some(zone.to_offset(at).seconds())
++}
+diff --git a/crates/processor/src/cel/zones/tests.rs b/crates/processor/src/cel/zones/tests.rs
+new file mode 100644
+index 00000000..25231d10
+--- /dev/null
++++ b/crates/processor/src/cel/zones/tests.rs
+@@ -0,0 +1,38 @@
++use super::{offset, tzdb_version};
++
++/// 2026-03-08T06:30:00Z and an hour later: New York's clocks go forward at 07:00Z.
++const BEFORE: i64 = 1_772_951_400;
++const AFTER: i64 = BEFORE + 3600;
++
++#[test]
++fn a_zones_offset_follows_its_daylight_saving_change() {
++    assert_eq!(offset("America/New_York", BEFORE), Some(-5 * 3600));
++    assert_eq!(offset("America/New_York", AFTER), Some(-4 * 3600));
++}
++
++#[test]
++fn a_zone_without_daylight_saving_keeps_its_offset() {
++    assert_eq!(offset("Europe/Istanbul", BEFORE), Some(3 * 3600));
++    assert_eq!(offset("Europe/Istanbul", AFTER), Some(3 * 3600));
++}
++
++#[test]
++fn a_name_is_read_whatever_its_case() {
++    assert_eq!(offset("america/new_york", AFTER), Some(-4 * 3600));
++}
++
++#[test]
++fn a_name_the_tzdb_lacks_has_no_offset() {
++    assert_eq!(offset("Europe/Atlantis", BEFORE), None);
++    assert_eq!(offset("+02:00", BEFORE), None);
++}
++
++#[test]
++fn the_release_is_named() {
++    let release = tzdb_version();
++    assert_eq!(release.len(), 5, "{release}");
++    assert!(
++        release[..4].bytes().all(|b| b.is_ascii_digit()),
++        "{release}"
++    );
++}
+diff --git a/crates/processor/src/context.rs b/crates/processor/src/context.rs
+index 90288f1c..8f369da1 100644
+--- a/crates/processor/src/context.rs
++++ b/crates/processor/src/context.rs
+@@ -56,8 +56,9 @@ impl RenderContext {
+         )
+     }
+ 
+-    /// `md` of a document with `settings`, as far as the document alone gives it: `doc`, `version`, `lang` and `tz`
+-    /// (spec §8.1). A render adds `data` and `input` to it, and templates `loop`.
++    /// `md` of a document with `settings`, as far as the document alone gives it: `doc`, `version`, `lang`, `tz` and
++    /// `tzdb`, the release of the processor's own tzdb (spec §8.1, §8.2). A render adds `data` and `input` to it, and
++    /// templates `loop`.
+     pub(crate) fn md(&self, settings: &Settings) -> MdValue {
+         MdValue(IndexMap::from([
+             (
+@@ -73,6 +74,7 @@ impl RenderContext {
+                 Value::string(settings.lang.as_deref().unwrap_or(DEFAULT_LANG)),
+             ),
+             (key("tz"), Value::string(self.tz(settings))),
++            (key("tzdb"), Value::string(crate::tzdb_version())),
+         ]))
+     }
+ 
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index a3ddb445..a99132d4 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -465,6 +465,9 @@ fn about(
+         ["md", "version"] => "the CompMD version the document is written in".to_string(),
+         ["md", "lang"] => "the document's language, a BCP 47 tag".to_string(),
+         ["md", "tz"] => "the render's time zone".to_string(),
++        ["md", "tzdb"] => {
++            "the release of the processor's own tzdb, which a pure expression's named time zones come from".to_string()
++        }
+         [name] => {
+             if let Some((_, _, range)) = locals.iter().rev().find(|(local, ..)| local == name) {
+                 format!("each element of `{range}`")
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 4e467596..6b28676f 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -62,6 +62,7 @@ mod written_expressions;
+ 
+ /// The names packs and their files are known by: `PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`.
+ pub use allowed_origins::AllowedOrigins;
++pub use cel::zones::tzdb_version;
+ pub use compmd_pack as pack;
+ pub use parse::{ParseOptions, TextEdit};
+ pub use processor::Processor;
+diff --git a/crates/processor/src/validate/scope.rs b/crates/processor/src/validate/scope.rs
+index 7b413283..06c02f17 100644
+--- a/crates/processor/src/validate/scope.rs
++++ b/crates/processor/src/validate/scope.rs
+@@ -102,7 +102,7 @@ impl<'r> Scope<'r> {
+     pub(crate) fn knows(&self, path: &str) -> bool {
+         let segments: Vec<&str> = path.split('.').collect();
+         match segments[..] {
+-            ["md"] | ["md", "version" | "lang" | "tz" | "data"] => true,
++            ["md"] | ["md", "version" | "lang" | "tz" | "tzdb" | "data"] => true,
+             ["md", "doc", ref keys @ ..] => has_keys(&self.settings.doc, keys),
+             ["md", "data", name, ..] => self.settings.data.iter().any(|data| data.name == name),
+             ["md", "input"] => self.sees_inputs(),
+@@ -203,6 +203,7 @@ impl<'r> Scope<'r> {
+             ("version".to_string(), Type::String),
+             ("lang".to_string(), Type::String),
+             ("tz".to_string(), Type::String),
++            ("tzdb".to_string(), Type::String),
+         ]);
+         if let Some(inputs) = self.inputs {
+             let fields = inputs
+diff --git a/guides/authors/23-the-syntax-at-a-glance.md b/guides/authors/23-the-syntax-at-a-glance.md
+index b9cea7ea..3f942462 100644
+--- a/guides/authors/23-the-syntax-at-a-glance.md
++++ b/guides/authors/23-the-syntax-at-a-glance.md
+@@ -98,6 +98,7 @@ A slot line starts at the container's own level, never indented under a list ite
+ | `{{md.doc.issue}}` | a value from the frontmatter, inserted as text | 4 |
+ | `{{md.data.fees.small}}`, `{{md.input.size}}` | a value from data, and an input's value | 6, 7 |
+ | `{{md.lang}}`, `{{md.version}}`, `{{md.tz}}` | the document's language, version and time zone | 4 |
++| `{{md.tzdb}}` | the release of the time zone data the processor carries, such as *2026f* | 4 |
+ | `{{job}}`, `{{md.loop.number}}` | inside `each`: the item, and where the list is | 5 |
+ | `{{title}}` | inside a definition: a param | 12 |
+ | `\{{` | two braces as text | 4 |
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 265298ce..a67c4cd3 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -94,11 +94,11 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
+ - **`plainHtml(text)`** gives what a plain CommonMark and GFM renderer shows of a document (spec §14), as HTML, for a view of how it degrades.
+ - **`functions()`** gives the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params named and typed), a description and examples with their results, for an editor's completion and hover.
+ 
+-Time zone offsets come from the page's `Intl`, so the module carries no zone data. Formatting has all of ICU4X's locales.
++A render's time zone offsets come from the page's `Intl`. The module carries its own copy of the tzdb for pure expressions only (spec §8.2), whose release `tzdbVersion()` gives, such as `"2026f"`; it adds about 230 KB. Formatting has all of ICU4X's locales.
+ 
+ ## Pure expressions
+ 
+-A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number(value, 1)`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. The formatting functions given a locale are pure (`md.number(value, 1, "de-DE")`), as are reading by one, `md.parseNumber(text, "de-DE")` and `md.parseDate(text, "de-DE")`: their result is the same for the same locale data. A time zone is an offset: a pure expression reads no host's zone data.
++A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number(value, 1)`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. The formatting functions given a locale are pure (`md.number(value, 1, "de-DE")`), as are reading by one, `md.parseNumber(text, "de-DE")` and `md.parseDate(text, "de-DE")`: their result is the same for the same locale data. A time zone is an offset or an IANA name (`t.getHours("Europe/Istanbul")`), read from the module's own copy of the tzdb, never the host's, so a getter naming a zone gives the same result for the same tzdb release, which `tzdbVersion()` gives.
+ 
+ ```ts
+ import { init, PureExpression, PureExpressionError } from "@compmd/processor";
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 7fb910b9..31935614 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -15,6 +15,12 @@ import type { ParseRoot, Signature } from "./parse-tree.ts";
+ import { readerJson } from "./reader-json.ts";
+ 
+ export { default as init, initSync } from "../pkg/compmd_wasm.js";
++/**
++ * The release of the tzdb the processor carries, such as `"2026f"` (spec §8.2): a pure expression's named time zones
++ * (`t.getHours("Europe/Istanbul")`) come from it, the same on every host, and a render reads it as `md.tzdb`. Beside
++ * {@link SPEC_VERSION}, what a pure expression's result depends on. Call it once the module is initialized.
++ */
++export { tzdbVersion } from "../pkg/compmd_wasm.js";
+ export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
+ export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
+ export type * from "./parse-tree.ts";
+diff --git a/npm-packages/wasm/src/lib.rs b/npm-packages/wasm/src/lib.rs
+index 2300100d..7c4c2f57 100644
+--- a/npm-packages/wasm/src/lib.rs
++++ b/npm-packages/wasm/src/lib.rs
+@@ -111,6 +111,14 @@ pub fn functions() -> Result<String, JsError> {
+     Ok(serde_json::to_string(&compmd::functions::all())?)
+ }
+ 
++/// The release of the tzdb the processor carries, such as `2026f` (spec §8.2): a pure expression's named time zones
++/// come from it, and a render reads it as `md.tzdb`.
++#[wasm_bindgen(js_name = tzdbVersion)]
++#[must_use]
++pub fn tzdb_version() -> String {
++    compmd::tzdb_version().to_string()
++}
++
+ /// What a plain CommonMark and GFM renderer shows of `text` (spec §14), as HTML.
+ #[wasm_bindgen]
+ #[must_use]
+diff --git a/npm-packages/wasm/src/pure-expression.test.ts b/npm-packages/wasm/src/pure-expression.test.ts
+index cb089211..10669151 100644
+--- a/npm-packages/wasm/src/pure-expression.test.ts
++++ b/npm-packages/wasm/src/pure-expression.test.ts
+@@ -1,7 +1,7 @@
+ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { beforeAll, describe, expect, it } from "vitest";
+-import { initSync, PureExpression, PureExpressionError } from "./index.ts";
++import { initSync, PureExpression, PureExpressionError, tzdbVersion } from "./index.ts";
+ 
+ beforeAll(() => {
+   initSync({ module: readFileSync(join(import.meta.dirname, "../pkg/compmd_wasm_bg.wasm")) });
+@@ -35,12 +35,21 @@ describe("PureExpression", () => {
+   });
+ 
+   it("gives an evaluation's error as its F024", () => {
+-    const hours = new PureExpression('timestamp(text).getHours("Europe/Berlin")', { text: "string" });
++    const hours = new PureExpression('timestamp(text).getHours("Europe/Atlantis")', { text: "string" });
+     const evaluated = hours.evaluate({ text: "2026-10-21T10:00:00Z" });
+-    expect("error" in evaluated && evaluated.error.message).toBe("a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'");
++    expect("error" in evaluated && evaluated.error.message).toBe(
++      "the time zone 'Europe/Atlantis' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\"",
++    );
+     hours.free();
+   });
+ 
++  it("names a time zone from the processor's own tzdb, whose release it states", () => {
++    const hours = new PureExpression('timestamp(text).getHours("Europe/Istanbul")', { text: "string" });
++    expect(hours.evaluate({ text: "2026-10-21T10:00:00Z" })).toEqual({ value: 13 });
++    hours.free();
++    expect(tzdbVersion()).toMatch(/^\d{4}[a-z]$/);
++  });
++
+   it("refuses a variable's type that isn't one", () => {
+     expect(() => new PureExpression("value", { value: "decimal" as "number" })).toThrow("`decimal` isn't a type of spec §7.3");
+   });
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 034d0e41..ebc7b470 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Named time zones in pure expressions, from the processor's own tzdb (§8.1, §8.2).** A pure expression's timestamp getter may name an IANA zone (`t.getHours("Europe/Istanbul")`, ASCII case ignored), read from a copy of the tzdb the processor carries, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the release it carries beside the spec version it implements, and a render reads it as `md.tzdb` (new), such as `"2026f"`; a getter naming a zone gives the same result for the same tzdb release. A render's own zones (`md.tz`, a getter in a document) are the host's, as before. Before, a pure expression named a zone by its offset only, so a value read or shown in a named zone was an hour off for part of the year. Not breaking: an offset works as before. Conformance: `pure/time-zone` (a name now read, an unknown one F024) and `pure/time-zone-daylight-saving`.
++
+ - **`optional.none()`'s type (§8.2).** It takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements: `c ? optional.of(1.5) : optional.none()` is an `optional(double)`, and on its own it is `optional(dyn)`. Before, the spec didn't say, and a checker could type such a conditional `optional(dyn)`, so a branch giving an optional of the wrong type passed the check and failed only when it ran. Not breaking for a correct expression; one with that mistake is now F024 when checked. Conformance: `pure/optional-none-joined`.
+ 
+ - **Formatting by a locale given, and reading by one (§8.2).** Each formatting function takes a locale as its last argument, a BCP 47 tag, and then writes by it instead of `md.lang`: `md.currency(n, code, locale)`, `md.number(n, digits, locale)`, `md.date(d, style, locale)` for a `date`, `md.plural(…, locale)` in both forms, and `md.list(list, kind, locale)`. Such a call reads nothing of the render, so a pure expression may make it; it gives the same result for the same values and the same locale data. `md.parseNumber(text, locale)` reads a number as the locale writes it (its decimal and group separators, groups where it puts them or none, its minus sign), and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short date style (day, month and year in its order, a year of four digits or of two for 2000 to 2099); each gives an optional, none for anything else. A locale that isn't a BCP 47 tag is F024, when the expression is checked for a literal. Before, a pure expression couldn't write or read a value by a language at all, so a value type's `show` and `read` were in English only. Not breaking: the forms without a locale are as before. Conformance: `pure/locale-given`, `pure/locale-read-number`, `pure/locale-read-date`, `pure/locale-not-a-tag`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 37946c72..18d10f06 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -800,6 +800,7 @@ Rated :value[4 of 5]{of=(string(md.doc.rating) + " of 5")}.
+ | --------------- | ----------------------- | -------------------------------------------- |
+ | `md.doc.<key>`    | everywhere              | an author's frontmatter key (section 2.1)    |
+ | `md.version`, `md.lang`, `md.tz` | everywhere | the document's version, language and time zone (section 2.1) |
++| `md.tzdb`         | everywhere              | the release of the tzdb the processor carries, such as `"2026f"`, which a pure expression's named time zones are read from (section 8.2) |
+ | `md.data.<name>`  | everywhere              | a data import (section 8.6)                  |
+ | `md.input.<name>` | document bodies         | an input's current value (section 8.7)       |
+ | `<param>`       | `compmd` definition bodies | the invocation's param value or its default  |
+@@ -867,7 +868,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ 
+ **Grammar.** The `value` rule in section 3.1 gains `expr = "(" cel-expression ")"`. The expression ends at the matching `)`, counting parentheses outside CEL string literals, and MUST fit on one line.
+ 
+-**Variables.** An expression sees the component's params (inside a `compmd` definition body), `md.doc` (the author's frontmatter of the document the expression is written in), `md.version`, `md.lang` and `md.tz` (section 2.1), `md.data` (section 8.6), `md.input` (section 8.7), and inside `each` the `as` name and `md.loop`. Nothing else exists: there are no environment, device or network variables. `md.doc`, `md.data`, `md.input` and `md.loop` are qualified CEL identifiers, declared to the CEL environment as variables next to the `md.` functions.
++**Variables.** An expression sees the component's params (inside a `compmd` definition body), `md.doc` (the author's frontmatter of the document the expression is written in), `md.version`, `md.lang` and `md.tz` (section 2.1), `md.tzdb` (section 8.2), `md.data` (section 8.6), `md.input` (section 8.7), and inside `each` the `as` name and `md.loop`. Nothing else exists: there are no environment, device or network variables. `md.doc`, `md.data`, `md.input` and `md.loop` are qualified CEL identifiers, declared to the CEL environment as variables next to the `md.` functions.
+ 
+ **Types.** CompMD types map to CEL types as follows; expressions are type-checked against the declared param type.
+ 
+@@ -942,7 +943,7 @@ It excludes protocol buffer messages and every other extension.
+ 
+ **Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+ 
+-**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone, an offset such as `"+02:00"`. It gives the same result for the same values wherever it runs, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
++**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
+ 
+ ### 8.3 Control flow
+ 

@@ -1,0 +1,672 @@
+diff --git a/npm-packages/devtools/src/Devtools.svelte b/npm-packages/devtools/src/Devtools.svelte
+index 4844cfa..06bbb36 100644
+--- a/npm-packages/devtools/src/Devtools.svelte
++++ b/npm-packages/devtools/src/Devtools.svelte
+@@ -13,7 +13,7 @@
+   import type { DevtoolsDocument, SupportingFile } from "./document.ts";
+   import { offsetOf } from "./edit.ts";
+   import { Editor, type EditorState, type Replaced } from "./editor.ts";
+-  import { directiveFor, findPassage, fragmentOf, parseFragment, type Passage } from "./fragment.ts";
++  import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment, type Passage } from "./fragment.ts";
+   import { lineOf } from "./hint.ts";
+   import Panes from "./Panes.svelte";
+   import type { Registries, RegistryConfig } from "./protocol.ts";
+@@ -201,7 +201,7 @@
+     history = new EditorHistory();
+     view.styles(stylesheets);
+     view.on("link", ({ url }) => {
+-      if (url.includes(":~:text=")) void showPassage(url);
++      if (isOwnPassage(url)) void showPassage(url);
+       // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
+       else if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
+     });
+@@ -227,6 +227,9 @@
+     return () => {
+       observation?.stop();
+       view.destroy();
++      // The editor's worker ends with its page (audit B9).
++      worker?.terminate();
++      worker = undefined;
+     };
+   }
+ 
+diff --git a/npm-packages/devtools/src/Panes.svelte b/npm-packages/devtools/src/Panes.svelte
+index bb291bd..414f862 100644
+--- a/npm-packages/devtools/src/Panes.svelte
++++ b/npm-packages/devtools/src/Panes.svelte
+@@ -77,6 +77,12 @@
+       else if ("diagnostics" in answer) ondiagnostics?.(answer.diagnostics);
+     }));
+ 
++  // The views' worker ends with the panes (audit B9).
++  $effect(() => () => {
++    views?.close();
++    views = undefined;
++  });
++
+   // Without the origins the editor's keys need, which would make the expanded tree three times as long.
+   const asked = (request: Request): Request => ({ ...request, origins: false });
+ 
+@@ -119,12 +125,15 @@
+     const move = (moved: PointerEvent) => {
+       setDrawer(height - (moved.clientY - from));
+     };
++    // A drag the browser takes back (`pointercancel`, a touch turned into a scroll) ends it too.
+     const end = () => {
+       handle.removeEventListener("pointermove", move);
+       handle.removeEventListener("pointerup", end);
++      handle.removeEventListener("pointercancel", end);
+     };
+     handle.addEventListener("pointermove", move);
+     handle.addEventListener("pointerup", end);
++    handle.addEventListener("pointercancel", end);
+   }
+ 
+   function resizeByKey(event: KeyboardEvent): void {
+diff --git a/npm-packages/devtools/src/editor.test.ts b/npm-packages/devtools/src/editor.test.ts
+index 2370809..7a370c6 100644
+--- a/npm-packages/devtools/src/editor.test.ts
++++ b/npm-packages/devtools/src/editor.test.ts
+@@ -4,22 +4,10 @@ import type { ConfiguredOrigins, ViewEvents, ViewSpliceOptions } from "@compmd/s
+ import { describe, expect, it } from "vitest";
+ import type { DevtoolsDocument } from "./document.ts";
+ import { Editor, type Frame } from "./editor.ts";
++import { FakeWorker as AnyFakeWorker } from "./fake-worker.ts";
+ import type { FromWorker, ToWorker } from "./protocol.ts";
+-import type { WorkerPort } from "./session.ts";
+ 
+-class FakeWorker implements WorkerPort {
+-  readonly received: ToWorker[] = [];
+-  #listener: ((event: { data: FromWorker }) => void) | undefined;
+-  postMessage(message: ToWorker): void {
+-    this.received.push(message);
+-  }
+-  addEventListener(_type: "message", listener: (event: { data: FromWorker }) => void): void {
+-    this.#listener = listener;
+-  }
+-  answer(data: FromWorker): void {
+-    this.#listener?.({ data });
+-  }
+-}
++class FakeWorker extends AnyFakeWorker<ToWorker, FromWorker> {}
+ 
+ type Listener = (event: unknown) => void;
+ 
+diff --git a/npm-packages/devtools/src/editor.ts b/npm-packages/devtools/src/editor.ts
+index 9302f21..e4bd14b 100644
+--- a/npm-packages/devtools/src/editor.ts
++++ b/npm-packages/devtools/src/editor.ts
+@@ -8,7 +8,7 @@ import { codePointOffset, type Change } from "@compmd/render";
+ import { loadData, type ConfiguredOrigins, type View } from "@compmd/sandbox";
+ import type { DevtoolsDocument } from "./document.ts";
+ import { editOf, fixOf, type Selection } from "./edit.ts";
+-import { Session, type Hinted, type Update, type WorkerPort } from "./session.ts";
++import { Session, type Hinted, type SessionPort, type Update } from "./session.ts";
+ import { Timings } from "./timings.ts";
+ 
+ /** What the editor shows besides the page. */
+@@ -75,7 +75,7 @@ export class Editor {
+    * registry go in `modules`, where the page's sandbox finds them. `load` asks the reader about the remote data's new
+    * origins and fetches it (`loadData` by default).
+    */
+-  constructor(worker: WorkerPort, frame: Frame, onChange: () => void, modules = new Map<string, Blob>(), load: typeof loadData = loadData) {
++  constructor(worker: SessionPort, frame: Frame, onChange: () => void, modules = new Map<string, Blob>(), load: typeof loadData = loadData) {
+     this.#frame = frame;
+     this.#onChange = onChange;
+     this.#modules = modules;
+diff --git a/npm-packages/devtools/src/fake-worker.ts b/npm-packages/devtools/src/fake-worker.ts
+new file mode 100644
+index 0000000..ccd66f3
+--- /dev/null
++++ b/npm-packages/devtools/src/fake-worker.ts
+@@ -0,0 +1,36 @@
++// A worker the tests answer by hand, as the session's, the editor's and the views' clients use one.
++
++import type { WorkerPort } from "./worker-link.ts";
++
++/** A worker that records what it is sent; the test answers, fails or ends it. */
++export class FakeWorker<Sent, Received> implements WorkerPort<Sent, Received> {
++  readonly received: Sent[] = [];
++  terminated = false;
++  #onMessage: ((event: { data: Received }) => void) | undefined;
++  #onError: ((event: { message?: string }) => void) | undefined;
++
++  postMessage(message: Sent): void {
++    this.received.push(message);
++  }
++
++  addEventListener(type: "message", listener: (event: { data: Received }) => void): void;
++  addEventListener(type: "error", listener: (event: { message?: string }) => void): void;
++  addEventListener(type: "message" | "error", listener: ((event: { data: Received }) => void) | ((event: { message?: string }) => void)): void {
++    if (type === "message") this.#onMessage = listener as (event: { data: Received }) => void;
++    else this.#onError = listener as (event: { message?: string }) => void;
++  }
++
++  terminate(): void {
++    this.terminated = true;
++  }
++
++  /** The worker answers with `data`. */
++  answer(data: Received): void {
++    this.#onMessage?.({ data });
++  }
++
++  /** The worker's script throws `message`. */
++  fail(message: string): void {
++    this.#onError?.({ message });
++  }
++}
+diff --git a/npm-packages/devtools/src/fragment.test.ts b/npm-packages/devtools/src/fragment.test.ts
+index 00a5fb5..0ac99b8 100644
+--- a/npm-packages/devtools/src/fragment.test.ts
++++ b/npm-packages/devtools/src/fragment.test.ts
+@@ -1,5 +1,14 @@
+ import { describe, expect, it } from "vitest";
+-import { directiveFor, findPassage, fragmentOf, parseFragment } from "./fragment.ts";
++import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment } from "./fragment.ts";
++
++describe("isOwnPassage", () => {
++  it("is a fragment alone, never another page's text fragment", () => {
++    expect(isOwnPassage("#:~:text=harbour")).toBe(true);
++    expect(isOwnPassage("https://news.example/#:~:text=harbour")).toBe(false);
++    expect(isOwnPassage("./other.comp.md#:~:text=harbour")).toBe(false);
++    expect(isOwnPassage("#top")).toBe(false);
++  });
++});
+ 
+ describe("parseFragment", () => {
+   it("reads a text directive's parts, percent-decoded", () => {
+diff --git a/npm-packages/devtools/src/fragment.ts b/npm-packages/devtools/src/fragment.ts
+index c4e2296..dcfe360 100644
+--- a/npm-packages/devtools/src/fragment.ts
++++ b/npm-packages/devtools/src/fragment.ts
+@@ -16,6 +16,12 @@ export interface Passage {
+   end: number;
+ }
+ 
++/**
++ * Whether a link the document's page follows is to a passage of the document itself: a fragment alone,
++ * `#:~:text=…`. A link to another page with a text fragment is to that page.
++ */
++export const isOwnPassage = (link: string): boolean => link.startsWith("#:~:text=");
++
+ /** What a text fragment's directive says, from a link (`#:~:text=…`, `:~:text=…`); `undefined` for any other link. */
+ export function parseFragment(link: string): TextDirective | undefined {
+   const at = link.indexOf(":~:text=");
+diff --git a/npm-packages/devtools/src/panes.view.test.ts b/npm-packages/devtools/src/panes.view.test.ts
+index c01939a..7c38f6e 100644
+--- a/npm-packages/devtools/src/panes.view.test.ts
++++ b/npm-packages/devtools/src/panes.view.test.ts
+@@ -135,6 +135,26 @@ describe("the Console's drawer", () => {
+     expect(target.querySelector(".drawer .console")).not.toBeNull();
+   });
+ 
++  it("follows a drag of its handle, and stops when the browser takes the pointer back", () => {
++    const target = panes(false);
++    const handle = target.querySelector<HTMLElement>(".drawer-handle");
++    if (!handle) throw new Error("no handle");
++    handle.setPointerCapture = () => undefined;
++    const height = () => Number(handle.getAttribute("aria-valuenow"));
++    const pointer = (type: string, clientY: number) => {
++      handle.dispatchEvent(new PointerEvent(type, { clientY, pointerId: 1, bubbles: true }));
++      flushSync();
++    };
++    const before = height();
++    pointer("pointerdown", 500);
++    pointer("pointermove", 460);
++    const dragged = height();
++    expect(dragged).toBeGreaterThan(before);
++    pointer("pointercancel", 460);
++    pointer("pointermove", 400);
++    expect(height(), "a cancelled drag leaves nothing listening").toBe(dragged);
++  });
++
+   it("grows and shrinks with the arrow keys on its handle", () => {
+     const target = panes(false);
+     const handle = target.querySelector<HTMLElement>(".drawer-handle");
+diff --git a/npm-packages/devtools/src/processing.registry.test.ts b/npm-packages/devtools/src/processing.registry.test.ts
+index 88f8de2..325789f 100644
+--- a/npm-packages/devtools/src/processing.registry.test.ts
++++ b/npm-packages/devtools/src/processing.registry.test.ts
+@@ -82,23 +82,27 @@ describe("Processing, with a registry", () => {
+     expect(asked[1]?.files?.["a.comp.md"]).toContain('from: "@kit/hello@1"');
+   });
+ 
+-  it("says what it couldn't fetch, and asks for it only once", async () => {
++  it("says what it couldn't fetch, and asks for it again only after the next edit, never as the document opens again", async () => {
+     const asked: Request[] = [];
+     const fetched: Fetched[] = [];
+     const resolve = (given: Request): Promise<Resolution> => {
+       asked.push(given);
+-      return Promise.resolve({ request: given, modules: () => undefined, problems: [{ pack: "@kit/hello", message: "the registry has no version 1" }] });
++      return Promise.resolve({ request: given, modules: () => undefined, problems: [{ pack: "@kit/hello", message: "the registry didn't answer" }] });
+     };
+     const processing = new Processing(open, { resolve, onFetched: (each) => fetched.push(each), pause: 5 });
+     processing.handle({ type: "open", request: request(), caret: 0 });
+     await vi.waitFor(() => {
+-      expect(fetched).toEqual([{ again: true, problems: ["@kit/hello: the registry has no version 1"] }]);
++      expect(fetched).toEqual([{ again: true, problems: ["@kit/hello: the registry didn't answer"] }]);
+     });
+-    // Opened again, as the editor does: no longer pending, so F026.
++    // Opened again, as the editor does: no longer pending, so F026, and not asked again for it.
+     expect(codes(processing.handle({ type: "open", request: request(), caret: 0 }))).toEqual(["F026"]);
+-    processing.handle({ type: "edits", edits: [{ start: DOCUMENT.length, end: DOCUMENT.length, text: "\nMore.\n" }], caret: 0 });
+     await new Promise((resolved) => setTimeout(resolved, 20));
+     expect(asked).toHaveLength(1);
++    // An edit: the registry may answer now.
++    processing.handle({ type: "edits", edits: [{ start: DOCUMENT.length, end: DOCUMENT.length, text: "\nMore.\n" }], caret: 0 });
++    await vi.waitFor(() => {
++      expect(asked).toHaveLength(2);
++    });
+   });
+ 
+   it("fetches nothing without a registry", async () => {
+diff --git a/npm-packages/devtools/src/processing.ts b/npm-packages/devtools/src/processing.ts
+index 9748b5e..b5d43f7 100644
+--- a/npm-packages/devtools/src/processing.ts
++++ b/npm-packages/devtools/src/processing.ts
+@@ -53,6 +53,11 @@ export class Processing {
+   #text = "";
+   /** The imports asked for already, so each is fetched once. */
+   readonly #asked = new Set<string>();
++  /**
++   * The imports whose fetch failed (a registry that didn't answer), asked for again after the next edit (audit): not
++   * at once, since the failure opens the document again, which would ask again in a loop.
++   */
++  readonly #failed = new Set<string>();
+   /** The remote URLs reported already, so each is reported once. */
+   readonly #reported = new Set<string>();
+   /** The releases fetched, and the packs the registry's size cap refused, which every request opened gets. */
+@@ -129,6 +134,8 @@ export class Processing {
+   #edited(edits: readonly { start: number; end: number; text: string }[]): ChangesJson[] {
+     const document = this.#document;
+     if (!document) return [];
++    for (const key of this.#failed) this.#asked.delete(key);
++    this.#failed.clear();
+     return edits.map(({ start, end, text }) => {
+       this.#text = this.#text.slice(0, start) + text + this.#text.slice(end);
+       return document.edit(start, end, text);
+@@ -188,10 +195,13 @@ export class Processing {
+       for (const [pack, releases] of Object.entries(resolution.request.packs ?? {})) if (!request.packs?.[pack]) this.#fetched[pack] = releases;
+       this.#refused = { ...this.#refused, ...resolution.request.policy?.refused };
+       const problems = resolution.problems.map(({ pack, message }) => `${pack}: ${message}`);
++      const failed = new Set(resolution.problems.map(({ pack }) => pack));
++      for (const needed of missing) if (failed.has(needed.pack)) this.#failed.add(keyOf(needed));
+       for (const { pack } of missing) this.#pending.delete(pack);
+       // Arrived, or given up on: either way the document opens again, without them pending.
+       this.#options.onFetched?.({ again: true, problems });
+     } catch (error) {
++      for (const needed of missing) this.#failed.add(keyOf(needed));
+       for (const { pack } of missing) this.#pending.delete(pack);
+       this.#options.onFetched?.({ again: true, problems: [messageOf(error)] });
+     }
+diff --git a/npm-packages/devtools/src/session.test.ts b/npm-packages/devtools/src/session.test.ts
+index 71b2936..c52f013 100644
+--- a/npm-packages/devtools/src/session.test.ts
++++ b/npm-packages/devtools/src/session.test.ts
+@@ -1,24 +1,10 @@
+ import { describe, expect, it } from "vitest";
++import { FakeWorker as AnyFakeWorker } from "./fake-worker.ts";
+ import type { FromWorker, ToWorker } from "./protocol.ts";
+-import { Session, type Hinted, type Update, type WorkerPort } from "./session.ts";
++import { Session, type Hinted, type Update } from "./session.ts";
+ 
+ /** A worker the test answers by hand. */
+-class FakeWorker implements WorkerPort {
+-  readonly received: ToWorker[] = [];
+-  #listener: ((event: { data: FromWorker }) => void) | undefined;
+-
+-  postMessage(message: ToWorker): void {
+-    this.received.push(message);
+-  }
+-
+-  addEventListener(_type: "message", listener: (event: { data: FromWorker }) => void): void {
+-    this.#listener = listener;
+-  }
+-
+-  answer(data: FromWorker): void {
+-    this.#listener?.({ data });
+-  }
+-}
++class FakeWorker extends AnyFakeWorker<ToWorker, FromWorker> {}
+ 
+ const processed = (marker: string, opened = false): Extract<FromWorker, { type: "processed" }> => ({ type: "processed", splices: [marker], opened, diagnostics: [], inputs: {}, ms: 1 });
+ const request = { path: "a.comp.md", files: { "a.comp.md": "ab" }, now: "2026-10-22T09:00:00Z" };
+@@ -94,6 +80,24 @@ describe("Session", () => {
+     expect(worker.received.map((message) => message.type)).toEqual(["open", "edits", "open"]);
+   });
+ 
++  it("reports a worker that died, and sends the next edit rather than waiting for its answer for good", () => {
++    const { worker, failures, session } = setup();
++    session.open(request, "ab");
++    worker.fail("out of memory");
++    expect(failures).toEqual(["the worker stopped: out of memory"]);
++    session.edit({ start: 2, end: 2, text: "c" }, "abc", 3);
++    expect(worker.received).toHaveLength(2);
++  });
++
++  it("ends its worker when it closes, and hears nothing after", () => {
++    const { worker, updates, session } = setup();
++    session.open(request, "ab");
++    session.close();
++    expect(worker.terminated).toBe(true);
++    worker.answer(processed("late", true));
++    expect(updates).toEqual([]);
++  });
++
+   it("reports what the worker couldn't do", () => {
+     const { worker, failures, session } = setup();
+     session.open(request, "ab");
+diff --git a/npm-packages/devtools/src/session.ts b/npm-packages/devtools/src/session.ts
+index 762dfca..9cd0477 100644
+--- a/npm-packages/devtools/src/session.ts
++++ b/npm-packages/devtools/src/session.ts
+@@ -7,12 +7,10 @@ import type { Diagnostic, ExpandedInput, HostComponent, PositionalHint, Request
+ import type { Edit } from "./edit.ts";
+ import type { Fetched } from "./processing.ts";
+ import type { FromWorker, ToWorker } from "./protocol.ts";
++import { WorkerLink, type WorkerPort } from "./worker-link.ts";
+ 
+ /** What the session needs of a worker: a `Worker` is one. */
+-export interface WorkerPort {
+-  postMessage(message: ToWorker): void;
+-  addEventListener(type: "message", listener: (event: { data: FromWorker }) => void): void;
+-}
++export type SessionPort = WorkerPort<ToWorker, FromWorker>;
+ 
+ /** A processed state of the document, for the frame. */
+ export interface Update {
+@@ -59,7 +57,7 @@ interface Waiting {
+ }
+ 
+ export class Session {
+-  readonly #worker: WorkerPort;
++  readonly #worker: WorkerLink<ToWorker, FromWorker>;
+   readonly #onUpdate: (update: Update) => void;
+   readonly #onFailure: (message: string) => void;
+   readonly #onHint: (hinted: Hinted) => void;
+@@ -76,27 +74,38 @@ export class Session {
+ 
+   /**
+    * `onFetched` hears of packs the worker fetched from the registry, and `onRemote` of the remote URLs the document
+-   * needs, neither of which answers a message.
++   * needs, neither of which answers a message. A worker that dies is `onFailure`, and what was sent is let go.
+    */
+   constructor(
+-    worker: WorkerPort,
++    worker: SessionPort,
+     onUpdate: (update: Update) => void,
+     onFailure: (message: string) => void,
+     onHint: (hinted: Hinted) => void,
+     onFetched: (fetched: Fetched) => void = () => undefined,
+     onRemote: (urls: string[]) => void = () => undefined,
+   ) {
+-    this.#worker = worker;
+     this.#onUpdate = onUpdate;
+     this.#onFailure = onFailure;
+     this.#onHint = onHint;
+     this.#onFetched = onFetched;
+     this.#onRemote = onRemote;
+-    worker.addEventListener("message", ({ data }) => {
+-      if (data.type === "fetched") this.#onFetched({ again: data.again, problems: data.problems });
+-      else if (data.type === "remote") this.#onRemote(data.urls);
+-      else this.#answered(data);
+-    });
++    this.#worker = new WorkerLink(
++      worker,
++      (data) => {
++        if (data.type === "fetched") this.#onFetched({ again: data.again, problems: data.problems });
++        else if (data.type === "remote") this.#onRemote(data.urls);
++        else this.#answered(data);
++      },
++      (message) => {
++        this.#sent.length = 0;
++        this.#onFailure(message);
++      },
++    );
++  }
++
++  /** Ends the worker, as the Developer Tools close. */
++  close(): void {
++    this.#worker.close();
+   }
+ 
+   /** Opens `request`, whose document's text is `text`, in place of the one before; edits not sent yet are dropped. */
+@@ -136,7 +145,7 @@ export class Session {
+   #send(message: ToWorker, sent: Sent): void {
+     this.#sent.push(sent);
+     this.#asked = message.caret;
+-    this.#worker.postMessage(message);
++    this.#worker.post(message);
+   }
+ 
+   #answered(answer: Exclude<FromWorker, { type: "fetched" | "remote" }>): void {
+diff --git a/npm-packages/devtools/src/views.test.ts b/npm-packages/devtools/src/views.test.ts
+index 7e705ca..81d2c24 100644
+--- a/npm-packages/devtools/src/views.test.ts
++++ b/npm-packages/devtools/src/views.test.ts
+@@ -2,7 +2,8 @@ import { initSync, type Request } from "@compmd/processor";
+ import { readFileSync } from "node:fs";
+ import { createRequire } from "node:module";
+ import { beforeAll, describe, expect, it } from "vitest";
+-import { viewOf, ViewsClient, type View, type ViewRequest, type ViewsPort } from "./views.ts";
++import { FakeWorker as AnyFakeWorker } from "./fake-worker.ts";
++import { plainPage, PLAIN_POLICY, viewOf, ViewsClient, type View, type ViewRequest } from "./views.ts";
+ 
+ beforeAll(() => {
+   initSync({ module: readFileSync(createRequire(import.meta.url).resolve("@compmd/processor/compmd_wasm_bg.wasm")) });
+@@ -46,24 +47,17 @@ describe("viewOf", () => {
+     expect(viewOf({ request: { path: "a", now: "never" }, view: "evaluate", id: 9, expression: "1" })).toMatchObject({ view: "evaluate", id: 9, failed: expect.any(String) as string });
+   });
+ 
++  it("gives the plain view a page that loads nothing from the network", () => {
++    expect(PLAIN_POLICY).toBe("default-src 'none'; style-src 'unsafe-inline'; img-src data:");
++    expect(plainPage('<img src="https://tracker.example/p.png">')).toContain(`<meta http-equiv="Content-Security-Policy" content="${PLAIN_POLICY}">`);
++  });
++
+   it("says why a request can't be processed", () => {
+     expect(viewOf({ request: { path: "a", now: "never" }, view: "trees" })).toMatchObject({ view: "trees", failed: expect.any(String) as string });
+   });
+ });
+ 
+-class FakeWorker implements ViewsPort {
+-  readonly received: ViewRequest[] = [];
+-  #listener: ((event: { data: View }) => void) | undefined;
+-  postMessage(message: ViewRequest): void {
+-    this.received.push(message);
+-  }
+-  addEventListener(_type: "message", listener: (event: { data: View }) => void): void {
+-    this.#listener = listener;
+-  }
+-  answer(data: View): void {
+-    this.#listener?.({ data });
+-  }
+-}
++class FakeWorker extends AnyFakeWorker<ViewRequest, View> {}
+ 
+ describe("ViewsClient", () => {
+   it("asks once at a time, and only for the latest document and view", () => {
+@@ -99,6 +93,19 @@ describe("ViewsClient", () => {
+     ]);
+   });
+ 
++  it("answers the view a dead worker was making as failed, asks for the next, and ends the worker when it closes", () => {
++    const worker = new FakeWorker();
++    const answers: View[] = [];
++    const client = new ViewsClient(worker, (view) => answers.push(view));
++    client.request(request("a"), "trees");
++    worker.fail("out of memory");
++    expect(answers).toEqual([{ view: "trees", failed: "the worker stopped: out of memory" }]);
++    client.request(request("b"), "plain");
++    expect(worker.received).toHaveLength(2);
++    client.close();
++    expect(worker.terminated).toBe(true);
++  });
++
+   it("sends every expression, in order, before the views that wait", () => {
+     const worker = new FakeWorker();
+     const client = new ViewsClient(worker, () => undefined);
+diff --git a/npm-packages/devtools/src/views.ts b/npm-packages/devtools/src/views.ts
+index f10d4aa..c8c8d8d 100644
+--- a/npm-packages/devtools/src/views.ts
++++ b/npm-packages/devtools/src/views.ts
+@@ -5,6 +5,7 @@
+ // document from scratch, and only while a tab shows one.
+ 
+ import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
++import { WorkerLink, type WorkerPort } from "./worker-link.ts";
+ 
+ /** A view the second worker makes: a tab's, or the diagnostics, for the inspector, which has no editor's. */
+ export type ViewKind = "trees" | "plain" | "data" | "components" | "diagnostics";
+@@ -62,7 +63,16 @@ function documentView(request: Request, view: ViewKind): View {
+   }
+ }
+ 
+-/** A plain renderer's HTML as a page of its own, with plain styles, light or dark as the reader's system is. */
++/**
++ * What the plain view's page may load: its own styles and inline images, nothing from the network, so a remote image
++ * the document names isn't fetched without the reader being asked (spec §15), and no script runs.
++ */
++export const PLAIN_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
++
++/**
++ * A plain renderer's HTML as a page of its own, with plain styles, light or dark as the reader's system is, under
++ * {@link PLAIN_POLICY}.
++ */
+ export function plainPage(html: string): string {
+   const style = [
+     ":root { color-scheme: light dark; font: 15px/1.6 system-ui, sans-serif; }",
+@@ -72,14 +82,11 @@ export function plainPage(html: string): string {
+     "table { border-collapse: collapse; } th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 4px 10px; }",
+     "blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 3px solid color-mix(in srgb, currentColor 25%, transparent); }",
+   ].join("\n");
+-  return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body>${html}</body></html>`;
++  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PLAIN_POLICY}"><style>${style}</style></head><body>${html}</body></html>`;
+ }
+ 
+ /** What the editor needs of the views' worker: a `Worker` is one. */
+-export interface ViewsPort {
+-  postMessage(message: ViewRequest): void;
+-  addEventListener(type: "message", listener: (event: { data: View }) => void): void;
+-}
++export type ViewsPort = WorkerPort<ViewRequest, View>;
+ 
+ /**
+  * Asks the views' worker for a view, one request at a time: a request made while it is busy waits, and a later one
+@@ -87,38 +94,54 @@ export interface ViewsPort {
+  * for one never drops the other. Expressions to evaluate wait in order, and go first: each gets its answer.
+  */
+ export class ViewsClient {
+-  readonly #worker: ViewsPort;
+-  #busy = false;
++  readonly #worker: WorkerLink<ViewRequest, View>;
++  /** The request the worker is making a view of; none while it waits. */
++  #asked: ViewRequest | undefined;
+   readonly #waiting = new Map<"tab" | "diagnostics", ViewRequest>();
+   readonly #evaluations: ViewRequest[] = [];
+ 
+-  /** Asks `worker`, and calls `onView` with each answer. */
++  /**
++   * Asks `worker`, and calls `onView` with each answer. A worker that dies answers the request it was making with why,
++   * as a view that failed, so nothing waits for it.
++   */
+   constructor(worker: ViewsPort, onView: (view: View) => void) {
+-    this.#worker = worker;
+-    worker.addEventListener("message", ({ data }) => {
+-      this.#busy = false;
+-      onView(data);
+-      this.#send();
+-    });
++    this.#worker = new WorkerLink(
++      worker,
++      (view) => {
++        this.#asked = undefined;
++        onView(view);
++        this.#send();
++      },
++      (message) => {
++        const asked = this.#asked;
++        this.#asked = undefined;
++        if (asked) onView({ view: asked.view, ...(asked.view === "evaluate" ? { id: asked.id } : {}), failed: message });
++      },
++    );
++  }
++
++  /** Ends the worker, as the Developer Tools close. */
++  close(): void {
++    this.#worker.close();
+   }
+ 
+   /** Asks for `view` of `request`'s document. */
+   request(request: Request, view: ViewKind): void {
+     this.#waiting.set(view === "diagnostics" ? "diagnostics" : "tab", { request, view });
+-    if (!this.#busy) this.#send();
++    if (!this.#asked) this.#send();
+   }
+ 
+   /** Asks for `expression`'s value in `request`'s document; its answer has `id`. */
+   evaluate(request: Request, id: number, expression: string): void {
+     this.#evaluations.push({ request, view: "evaluate", id, expression });
+-    if (!this.#busy) this.#send();
++    if (!this.#asked) this.#send();
+   }
+ 
+   #send(): void {
+     const next = this.#evaluations.shift() ?? this.#nextView();
+     if (!next) return;
+-    this.#busy = true;
+-    this.#worker.postMessage(next);
++    this.#asked = next;
++    this.#worker.post(next);
+   }
+ 
+   /** The view that waits longest, taken from the waiting ones. */
+diff --git a/npm-packages/devtools/src/worker-link.ts b/npm-packages/devtools/src/worker-link.ts
+new file mode 100644
+index 0000000..e74cd0c
+--- /dev/null
++++ b/npm-packages/devtools/src/worker-link.ts
+@@ -0,0 +1,43 @@
++// The editor's link to one of its workers (audit B9, A2): the editor's worker, which keeps the document open, and the
++// views' worker. Both clients send one message at a time and wait for its answer; the link hears that the worker died,
++// so a client never waits for good ("Processing…"), and ends the worker when the Developer Tools close.
++
++/** What a client needs of a worker: a `Worker` is one. */
++export interface WorkerPort<Sent, Received> {
++  postMessage(message: Sent): void;
++  addEventListener(type: "message", listener: (event: { data: Received }) => void): void;
++  addEventListener(type: "error", listener: (event: { message?: string }) => void): void;
++  terminate(): void;
++}
++
++/** A worker as a client uses it: messages sent, answers and its failure heard, and ended once. */
++export class WorkerLink<Sent, Received> {
++  readonly #port: WorkerPort<Sent, Received>;
++  #closed = false;
++
++  /**
++   * Links `port`: `onMessage` hears each answer, and `onFailure` that the worker failed (its script threw, or it
++   * couldn't start), with why.
++   */
++  constructor(port: WorkerPort<Sent, Received>, onMessage: (data: Received) => void, onFailure: (message: string) => void) {
++    this.#port = port;
++    port.addEventListener("message", ({ data }) => {
++      if (!this.#closed) onMessage(data);
++    });
++    port.addEventListener("error", (event) => {
++      if (!this.#closed) onFailure(`the worker stopped: ${event.message ?? "it failed to start or threw"}`);
++    });
++  }
++
++  /** Sends `message`, unless the link is closed. */
++  post(message: Sent): void {
++    if (!this.#closed) this.#port.postMessage(message);
++  }
++
++  /** Ends the worker; nothing more is sent or heard. */
++  close(): void {
++    if (this.#closed) return;
++    this.#closed = true;
++    this.#port.terminate();
++  }
++}

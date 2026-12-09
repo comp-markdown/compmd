@@ -1,0 +1,491 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index 9116cd89..4e2291c5 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -124,6 +124,72 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
+   }, 60_000);
+ 
++  // The box's controls on a framed diagram (docs/box-controls.md, decisions 4 and 5): the frame is scaled from outside,
++  // its document told nothing, scrolling over it pans the box's view, the hand tool's layer lies over it, and expanding
++  // the box doesn't load it again. A page of its own, since the test zooms and scrolls.
++  it("zooms a diagram wider than its column, pans it by scrolling and by the hand tool, and expands it, its frame told nothing", async () => {
++    const { page } = await open("light");
++    const label = LABELS[5] ?? "";
++    const frame = await frameWith(page, drawing(label));
++    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
++    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
++    const button = (name: string) => box.getByRole("button", { name, exact: true });
++    const view = box.locator(".compmd-view");
++    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
++    const scrollLeft = () => view.evaluate((element) => element.scrollLeft);
++    // What the frame's window is, and a mark on its document, which a document loaded again wouldn't have.
++    await frame.evaluate(() => {
++      const marked = globalThis as unknown as { resizes: number; marked: boolean };
++      marked.resizes = 0;
++      marked.marked = true;
++      addEventListener("resize", () => (marked.resizes += 1));
++    });
++    const frameWindow = () =>
++      frame.evaluate(() => {
++        const { resizes, marked } = globalThis as unknown as { resizes: number; marked: boolean };
++        return { width: innerWidth, ratio: devicePixelRatio, resizes, marked };
++      });
++    const before = await frameWindow();
++    const natural = await shownWidth();
++
++    await box.hover();
++    await button(`Zoom in on ${label}`).click();
++    await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
++    expect(await frameWindow()).toEqual(before);
++
++    // A wheel over the frame scrolls the box's view, which the frame's document chains to.
++    await view.evaluate((element) => (element.scrollLeft = 0));
++    const at = (await frameElement.boundingBox()) as { x: number; y: number; height: number };
++    const middle = { x: at.x + 100, y: at.y + at.height / 2 };
++    await page.mouse.move(middle.x, middle.y);
++    await page.mouse.wheel(200, 0);
++    await expect.poll(scrollLeft).toBeGreaterThan(0);
++
++    // The hand tool's layer is over the frame, and dragging it pans the view.
++    await button(`Pan ${label} by dragging`).click();
++    const left = await scrollLeft();
++    const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
++    const start = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
++    // The page may be in a shadow root, which a point in the document finds only the host of.
++    expect(await view.evaluate((element, { x, y }) => (element.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y)?.className, start)).toBe("compmd-hand");
++    await page.mouse.move(start.x + 150, start.y);
++    await page.mouse.down();
++    await page.mouse.move(start.x, start.y, { steps: 5 });
++    await page.mouse.up();
++    await expect.poll(scrollLeft).toBeCloseTo(left + 150, 0);
++
++    // Expanded over the window, the diagram fits it, in the same document.
++    await button(`Expand ${label}`).click();
++    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
++    await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
++    // Escape turns the hand tool off, then closes the box.
++    await page.keyboard.press("Escape");
++    await page.keyboard.press("Escape");
++    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
++    expect(await frameWindow()).toMatchObject({ width: before.width, ratio: before.ratio, marked: true });
++    await page.close();
++  }, 60_000);
++
+   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
+     const { page } = await lightPage();
+     const label = "Draft, then review, then published, in a short box";
+diff --git a/docs/box-controls.md b/docs/box-controls.md
+index ef6f1f60..bca83f02 100644
+--- a/docs/box-controls.md
++++ b/docs/box-controls.md
+@@ -44,7 +44,11 @@ holds them.
+    width, *Zoom in* and *Zoom out* by steps of 1.25, from fitting to 4 times the natural size. The box scrolls a view
+    larger than it, so a reader pans it as they scroll anything: a trackpad, a wheel, a finger, the scroll bars, or the
+    arrow keys once the box has focus. A framed drawing is scaled from outside its frame (a CSS transform on the frame),
+-   so the frame is told nothing and the protocol doesn't change for zooming; vector drawings stay sharp.
++   so the frame is told nothing and the protocol doesn't change for zooming; vector drawings stay sharp. The view's
++   scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
++   zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
++   The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
++   a moment while the controls measure it; on paper, where no observer runs, it falls back to the sizer's percentages.
+    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
+      it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
+      (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging
+diff --git a/npm-packages/render/src/control-rules.ts b/npm-packages/render/src/control-rules.ts
+index 1178fa25..55572922 100644
+--- a/npm-packages/render/src/control-rules.ts
++++ b/npm-packages/render/src/control-rules.ts
+@@ -10,6 +10,13 @@ export const HAS_CONTROLS = "compmd-has-controls";
+ export const VIEW = "compmd-view";
+ /** The inside: where the drawing is, scaled by the view's zoom. */
+ export const INSIDE = "compmd-inside";
++/**
++ * The custom property on the inside that holds the view's scale while it isn't 1, which inherits down to the drawing.
++ * A frame in the inside cancels the inside's `zoom` with it and is scaled by a transform instead, so the frame's
++ * document is told nothing (docs/box-controls.md, decision 4): a browser zooms a frame's document with its element,
++ * and WebKit narrows its viewport too.
++ */
++export const VIEW_SCALE = "--compmd-view-scale";
+ /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
+ export const COMPONENT_INSIDE = "compmd-component-inside";
+ export const TOOLBAR = "compmd-toolbar";
+@@ -62,6 +69,6 @@ export const CONTROL_RULES = `
+ @media print {
+   .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
+   .${VIEW} { overflow: visible !important; }
+-  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; block-size: 100% !important; }
++  .${INSIDE} { zoom: 1 !important; ${VIEW_SCALE}: 1 !important; inline-size: auto !important; block-size: 100% !important; }
+ }
+ `;
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index c6c58fa9..da5f697b 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -13,6 +13,7 @@ export { Keys, codePointOffset, utf16Offset, type EditRange, type KeyOf, type Bl
+ export { reveal, REVEALED_MS, type Source } from "./source.ts";
+ export type { Line, Rect } from "./lines.ts";
+ export { BUSY_MS } from "./busy.ts";
++export { VIEW_SCALE } from "./control-rules.ts";
+ export type { Change, Diagnostic } from "./stable.ts";
+ export { footnotesOf, definitionsOf, plainText, type Footnotes, type LinkDefinition } from "./document.ts";
+ export type { CodeRenderer, MathRenderer } from "./render.ts";
+diff --git a/npm-packages/render/src/zoom-view.test.ts b/npm-packages/render/src/zoom-view.test.ts
+index ba048678..3d8b27cb 100644
+--- a/npm-packages/render/src/zoom-view.test.ts
++++ b/npm-packages/render/src/zoom-view.test.ts
+@@ -1,4 +1,5 @@
+ import { afterEach, describe, expect, it, vi } from "vitest";
++import { VIEW_SCALE } from "./control-rules.ts";
+ import { MAX_SCALE, naturalSizeOf, ZoomView } from "./zoom-view.ts";
+ 
+ /** Gives `element` the layout sizes a browser would. */
+@@ -34,16 +35,18 @@ describe("naturalSizeOf", () => {
+     const tooDeep = deep.appendChild(document.createElement("div")).appendChild(document.createElement("div"));
+     sized(tooDeep, { scrollWidth: 5000 });
+     inside.style.zoom = "2";
++    inside.style.setProperty(VIEW_SCALE, "2");
+     inside.style.inlineSize = "900px";
+     inside.style.blockSize = "48px";
+     const heights: string[] = [];
+     inside.getBoundingClientRect = () => {
+-      heights.push(inside.style.zoom + inside.style.blockSize);
++      heights.push(inside.style.zoom + inside.style.getPropertyValue(VIEW_SCALE) + inside.style.blockSize);
+       return new DOMRect(0, 0, 400, 48);
+     };
+     expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90, layoutHeight: 48 });
+     expect(heights).toEqual([""]);
+     expect(inside.style.zoom).toBe("2");
++    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("2");
+     expect(inside.style.inlineSize).toBe("900px");
+     expect(inside.style.blockSize).toBe("48px");
+   });
+@@ -58,6 +61,16 @@ describe("ZoomView", () => {
+     expect(inside.style.inlineSize).toBe("800px");
+   });
+ 
++  it("gives the inside its scale as a custom property, for a frame in it, while it isn't 1", () => {
++    const { inside, zoom } = setup();
++    zoom.start("natural");
++    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("");
++    zoom.zoomIn();
++    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("1.25");
++    zoom.zoomOut();
++    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("");
++  });
++
+   it("starts fitting the box's width, and keeps fitting as the box resizes", () => {
+     const { view, inside, zoom } = setup();
+     zoom.start("fit");
+diff --git a/npm-packages/render/src/zoom-view.ts b/npm-packages/render/src/zoom-view.ts
+index 824d55ce..ddc7b4b7 100644
+--- a/npm-packages/render/src/zoom-view.ts
++++ b/npm-packages/render/src/zoom-view.ts
+@@ -1,8 +1,10 @@
+ // The view of a box with controls (docs/box-controls.md, decision 4): the inside, scaled by CSS `zoom`, in the view,
+ // which scrolls it. The drawing keeps its natural size: the inside is as wide as the drawing, or as the view where the
+ // drawing is narrower, so at 1 a drawing wider than the box scrolls, and below 1 it is laid out at its size and shown
+-// smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height.
++// smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height. The
++// scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
+ import type { ZoomStart } from "./control-params.ts";
++import { VIEW_SCALE } from "./control-rules.ts";
+ 
+ /** The largest scale, 4 times the natural size. */
+ export const MAX_SCALE = 4;
+@@ -49,7 +51,9 @@ function measuredIn(inside: Element): Element[] {
+  */
+ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
+   const { zoom, inlineSize, blockSize } = inside.style;
++  const scale = inside.style.getPropertyValue(VIEW_SCALE);
+   inside.style.zoom = "";
++  inside.style.removeProperty(VIEW_SCALE);
+   inside.style.inlineSize = "";
+   inside.style.blockSize = "";
+   const elements = measuredIn(inside);
+@@ -59,6 +63,7 @@ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
+     layoutHeight: inside.getBoundingClientRect().height,
+   };
+   inside.style.zoom = zoom;
++  if (scale !== "") inside.style.setProperty(VIEW_SCALE, scale);
+   inside.style.inlineSize = inlineSize;
+   inside.style.blockSize = blockSize;
+   return size;
+@@ -200,6 +205,8 @@ export class ZoomView {
+     const { width, layoutHeight } = this.#natural;
+     const across = this.#view.clientWidth;
+     this.#inside.style.zoom = this.#scale === 1 ? "" : String(this.#scale);
++    if (this.#scale === 1) this.#inside.style.removeProperty(VIEW_SCALE);
++    else this.#inside.style.setProperty(VIEW_SCALE, String(this.#scale));
+     const sized = width > 0 && (this.#scale !== 1 || width > across);
+     // `zoom` scales the inside's own width too: at a scale above 1 it is the view's width over the scale, so the
+     // drawing doesn't scroll in the window where it fits.
+diff --git a/npm-packages/sandbox/src/frame-placement.ts b/npm-packages/sandbox/src/frame-placement.ts
+new file mode 100644
+index 00000000..8e606f69
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame-placement.ts
+@@ -0,0 +1,63 @@
++// A use frame's place over its sizer (docs/sizing-components.md, *The mechanism*; docs/box-controls.md, decision 4).
++// The frame covers the sizer and adds nothing to its size. It takes the sizer's size from the page's observer of the
++// sizer, not from CSS percentages: a renderer that lays the box out at another size for a moment, to measure it, as a
++// box's controls do, would otherwise resize the frame's document each time, and a browser that draws the frame in a
++// process of its own draws it at that size. In a box whose controls zoom it, the frame cancels the inside's `zoom`
++// and is scaled by a transform instead, so its document keeps its size and its pixel ratio: a browser zooms a frame's
++// document with its element, and WebKit narrows its viewport too.
++import { VIEW_SCALE } from "@compmd/render";
++
++/** The view's scale where a box's controls zoom the frame, and 1 elsewhere. */
++const SCALE = `var(${VIEW_SCALE}, 1)`;
++
++/** The frame's style but its size: over the sizer from its top left corner, its zoom always 1, scaled up to the sizer. */
++const FRAME_STYLE = `position: absolute; left: 0; top: 0; zoom: calc(1 / ${SCALE}); transform: scale(${SCALE}); transform-origin: 0 0; border: 0; display: block;`;
++
++/**
++ * The frame's size until the observer gives it the sizer's, and on paper, where no observer runs as the browser lays
++ * the page out: the sizer's, in the frame's own pixels.
++ */
++const SIZER_SIZE = `calc(100% / ${SCALE})`;
++
++export interface FramePlacement {
++  /** Stops following the sizer; the frame keeps its style. */
++  stop(): void;
++}
++
++/**
++ * Places `iframe` over `sizer` and keeps it at the sizer's size, calling `resized` with the sizer's width each time
++ * the page's observer gives it.
++ *
++ * @example
++ * const placement = placeFrame(iframe, sizer, (width) => {
++ *   child?.box(width);
++ * });
++ * placement.stop();
++ */
++export function placeFrame(iframe: HTMLIFrameElement, sizer: HTMLElement, resized: (width: number) => void): FramePlacement {
++  iframe.style.cssText = FRAME_STYLE;
++  const paper = sizer.ownerDocument.defaultView?.matchMedia("print");
++  let size: { width: number; height: number } | undefined;
++  const apply = () => {
++    const pixels = paper?.matches ? undefined : size;
++    iframe.style.width = pixels ? `${String(pixels.width)}px` : SIZER_SIZE;
++    iframe.style.height = pixels ? `${String(pixels.height)}px` : SIZER_SIZE;
++  };
++  apply();
++  // The page's observer of the sizer is never paused, unlike the frame's own off screen, and it runs once layout is
++  // done, never for a size the page had only while it measured.
++  const sizes = new ResizeObserver(([entry]) => {
++    if (!entry) return;
++    size = { width: entry.contentRect.width, height: entry.contentRect.height };
++    apply();
++    resized(size.width);
++  });
++  sizes.observe(sizer);
++  paper?.addEventListener("change", apply);
++  return {
++    stop: () => {
++      sizes.disconnect();
++      paper?.removeEventListener("change", apply);
++    },
++  };
++}
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index 9ad5564d..d5f03f28 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -6,6 +6,7 @@ import { BUSY_MS, languageOf, sameType, typeStyleOf, type ExpandedInput, type Ex
+ import { fontFilesOf, namesFonts } from "./box-fonts.ts";
+ import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
+ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
++import { placeFrame } from "./frame-placement.ts";
+ import { framedNode } from "./framed-node.ts";
+ import { networkPolicy } from "./frame/narrow.ts";
+ import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
+@@ -84,9 +85,6 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   const document = target.ownerDocument;
+   const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
+   iframe.className = "compmd-frame";
+-  // The frame is over the sizer, the box's inside, and adds nothing to its size (docs/sizing-components.md, *The
+-  // mechanism*).
+-  iframe.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
+   const placed = sizerIn(target, options.node.type === "componentInline");
+   const { sizer, natural } = placed;
+   const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
+@@ -206,13 +204,11 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+     child = end;
+     connected();
+   };
+-  // The page's observer of the sizer is never paused, unlike the frame's own off screen, and a message always arrives,
+-  // with the width, which a frame off screen may not have been given yet: so a box below the fold has its size before
+-  // it is scrolled to.
+-  const boxes = new ResizeObserver(([entry]) => {
+-    if (entry) child?.box(entry.contentRect.width);
++  // A message always arrives with the sizer's width, which a frame off screen may not have been given yet: so a box
++  // below the fold has its size before it is scrolled to.
++  const placement = placeFrame(iframe, sizer, (width) => {
++    child?.box(width);
+   });
+-  boxes.observe(sizer);
+   const loads = followLoads(iframe, options.url, {
+     started: connect,
+     other: () => {
+@@ -270,7 +266,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+     destroy: () => {
+       loads.stop();
+       drawn();
+-      boxes.disconnect();
++      placement.stop();
+       connected();
+       child?.close();
+       placed.remove();
+diff --git a/npm-packages/sandbox/test/box-controls.test.ts b/npm-packages/sandbox/test/box-controls.test.ts
+new file mode 100644
+index 00000000..3ce682de
+--- /dev/null
++++ b/npm-packages/sandbox/test/box-controls.test.ts
+@@ -0,0 +1,145 @@
++// A framed drawing under its box's controls (docs/box-controls.md, decision 4), in host mode: zooming scales the frame
++// from outside, by a transform, and the frame's document is told nothing, its size and pixel ratio the same and never
++// resized; expanded, the frame isn't loaded again; the hand tool's layer lies over the frame; on paper the frame is
++// its box's size. The component reports what its window is through `set`, since a test can't look into a frame.
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedRoot } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { commands, userEvent } from "vitest/browser";
++import { createSandbox, type View } from "../src/index.ts";
++import { frames } from "./harness.ts";
++
++declare module "vitest/browser" {
++  interface BrowserCommands {
++    /** The page as it prints, or as it shows (`vitest.config.ts`). */
++    emulateMedia: (media: "print" | "screen") => Promise<void>;
++  }
++}
++
++/** The drawing's natural size, wider than the column. */
++const DRAWING = { width: 1600, height: 64 };
++/** Narrower than the test page, so the whole box is in sight. */
++const COLUMN = 360;
++
++/** What the frame's window is: its width, its pixel ratio and how many times it resized. */
++interface FrameWindow {
++  width: number;
++  ratio: number;
++  resizes: number;
++}
++
++/** An SVG at its natural size, as `@compmd/pack`'s `fitBox` keeps a drawing wider than its box; reports its window every 100 ms. */
++const WIDE = `export default function (target, context) {
++  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
++  svg.setAttribute("viewBox", "0 0 ${String(DRAWING.width)} ${String(DRAWING.height)}");
++  svg.style.cssText = "display: block; width: 100%; height: 100%; min-width: ${String(DRAWING.width)}px; max-width: ${String(DRAWING.width)}px";
++  target.append(svg);
++  let resizes = 0;
++  addEventListener("resize", () => { resizes += 1; });
++  setInterval(() => context.set("result", JSON.stringify({ width: innerWidth, ratio: devicePixelRatio, resizes })), 100);
++}`;
++
++const TREE: ExpandedRoot = {
++  type: "root",
++  inputs: { result: { type: "string", value: "" } },
++  children: [
++    {
++      type: "componentLeaf",
++      name: "wide",
++      params: [
++        { key: "controls", breakpoint: null, value: ["zoom", "expand"] },
++        { key: "result", breakpoint: null, value: "", input: "result" },
++      ],
++      fallback: [{ type: "text", value: "A wide drawing" }],
++    },
++  ],
++};
++
++const views: View[] = [];
++const areas: HTMLElement[] = [];
++afterEach(async () => {
++  for (const view of views.splice(0)) view.destroy();
++  for (const area of areas.splice(0)) area.remove();
++  await commands.emulateMedia("screen");
++});
++
++/** The wide drawing framed strict in a column `COLUMN` pixels wide, once its frame has reported its natural width. */
++async function open() {
++  const area = document.body.appendChild(document.createElement("div"));
++  area.style.width = `${String(COLUMN)}px`;
++  areas.push(area);
++  const host: HostComponent[] = [{ name: "wide", language: "js", code: WIDE, trust: { level: "strict" } }];
++  const view = createSandbox({ base: frames, page: "host" }).open(area, { components: host });
++  views.push(view);
++  let reported: FrameWindow | undefined;
++  view.on("set", ({ value }) => (reported = JSON.parse(value as string) as FrameWindow));
++  view.render(TREE);
++  await expect.poll(() => reported, { timeout: 20_000 }).toMatchObject({ width: DRAWING.width, ratio: 1 });
++  const iframe = area.querySelector<HTMLIFrameElement>("iframe.compmd-frame") as HTMLIFrameElement;
++  const viewport = area.querySelector<HTMLElement>(".compmd-view") as HTMLElement;
++  await expect.poll(() => viewport.scrollWidth).toBe(DRAWING.width);
++  // What the frame says from here on is after it was laid out.
++  await afterReports();
++  let loads = 0;
++  iframe.addEventListener("load", () => (loads += 1));
++  const button = (name: string) => area.querySelector<HTMLButtonElement>(`.compmd-toolbar button[aria-label^="${name}"]`) as HTMLButtonElement;
++  return { area, iframe, viewport, button, frameWindow: () => reported as FrameWindow, loads: () => loads };
++}
++
++/** Until the frame has reported twice more, so what it says is after what the test did. */
++const afterReports = () =>
++  new Promise((resolve) => {
++    setTimeout(resolve, 300);
++  });
++
++/** `element`'s shown width, in whole CSS pixels. */
++const shownWidth = (element: Element) => Math.round(element.getBoundingClientRect().width);
++
++describe("a framed drawing under its box's controls", () => {
++  it("is zoomed by a transform on its frame, its document told nothing", async () => {
++    const { iframe, viewport, button, frameWindow } = await open();
++    const before = frameWindow();
++    await userEvent.click(button("Zoom in"));
++    await expect.poll(() => viewport.scrollWidth).toBe(DRAWING.width * 1.25);
++    expect(shownWidth(iframe)).toBe(DRAWING.width * 1.25);
++    expect(viewport.scrollHeight).toBe(DRAWING.height * 1.25);
++    await userEvent.click(button("Fit"));
++    await expect.poll(() => shownWidth(iframe)).toBe(viewport.clientWidth);
++    await afterReports();
++    expect(frameWindow()).toEqual(before);
++  });
++
++  it("is shown over the window without its frame loading again, its zoom still not told", async () => {
++    const { iframe, viewport, button, frameWindow, loads } = await open();
++    // The box is the window's height there, and its frame with it: that resizes the frame, as any box's height would.
++    const { width, ratio } = frameWindow();
++    await userEvent.click(button("Expand"));
++    // The drawing fits the window's width.
++    await expect.poll(() => shownWidth(iframe)).toBe(viewport.clientWidth);
++    await userEvent.click(button("Zoom in"));
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => shownWidth(iframe)).toBe(DRAWING.width);
++    await afterReports();
++    expect(loads()).toBe(0);
++    expect(frameWindow()).toMatchObject({ width, ratio });
++  });
++
++  it("is covered by the hand tool's layer while it is on", async () => {
++    const { area, iframe, button } = await open();
++    await userEvent.click(button("Pan"));
++    const shown = iframe.getBoundingClientRect();
++    expect(document.elementFromPoint(shown.left + COLUMN / 2, shown.top + shown.height / 2)).toBe(area.querySelector(".compmd-hand"));
++  });
++
++  it("is its box's size on paper, wherever the reader zoomed it", async () => {
++    const { area, iframe, button } = await open();
++    await userEvent.click(button("Zoom in"));
++    await commands.emulateMedia("print");
++    const sizer = area.querySelector(".compmd-sizer") as HTMLElement;
++    await expect.poll(() => shownWidth(iframe)).toBe(COLUMN);
++    expect(shownWidth(sizer)).toBe(COLUMN);
++    // And back on screen, at the scale the reader left it at.
++    await commands.emulateMedia("screen");
++    await expect.poll(() => shownWidth(iframe)).toBe(DRAWING.width * 1.25);
++  });
++});

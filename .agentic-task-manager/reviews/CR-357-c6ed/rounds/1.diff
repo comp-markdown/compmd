@@ -1,0 +1,493 @@
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+index 748276ff..b6e624dd 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
++++ b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+@@ -356,7 +356,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.15.0"
++version = "0.17.0"
+ dependencies = [
+  "compmd-macros",
+  "compmd-markdown",
+@@ -381,7 +381,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.15.0"
++version = "0.17.0"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -400,7 +400,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.15.0"
++version = "0.17.0"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -416,7 +416,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.15.0"
++version = "0.17.0"
+ dependencies = [
+  "semver",
+  "serde",
+@@ -3768,7 +3768,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "tauri-plugin-compmd"
+-version = "0.15.0"
++version = "0.17.0"
+ dependencies = [
+  "compmd-host",
+  "serde_json",
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index 9f0a31aa..643a5b11 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -132,7 +132,10 @@
+    :feature 'definition
+    :override t
+    '(((info_string (param key: (param_key name: (param_name) @_key) value: (bare_value) @font-lock-type-face))
+-      (:equal @_key "component")))
++      (:equal @_key "component"))
++     ;; A function's name, `slug' of `function=slug' (spec §7.9), the same way.
++     ((info_string (param key: (param_key name: (param_name) @_key) value: (bare_value) @font-lock-function-name-face))
++      (:equal @_key "function")))
+ 
+    :language 'compmd-inline
+    :feature 'markdown
+@@ -196,11 +199,17 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
+    :local t
+    '((expression_code) @cel)
+ 
++   ;; A function definition's body, one CEL expression (spec §7.9).
++   :embed 'cel
++   :host 'compmd
++   :local t
++   '((function_body) @cel)
++
+    :embed 'cel
+    :host 'compmd-inline
+    :local t
+    '((expression_code) @cel))
+-  "The grammars' injections: each block's inlines, and each expression's CEL.")
++  "The grammars' injections: each block's inlines, and each expression's and function body's CEL.")
+ 
+ ;;; Navigation
+ 
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index f386edc6..6ffdb30b 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -76,7 +76,8 @@
+   (with-temp-file document
+     (insert "---\ntitle: Harbour notes\n---\n\n# {{md.doc.title}}\n\n"
+             "::: nowhere {wide=(1 + 2)}\nThe tide is :mark[in].\n::: /nowhere\n\n"
+-            "```compmd component=tide\nparams:\n  level: number\n---\nThe tide is {{level}} metres.\n```\n"))
++            "```compmd component=tide\nparams:\n  level: number\n---\nThe tide is {{level}} metres.\n```\n\n"
++            "```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```\n"))
+   (find-file document)
+   (compmd-check (eq major-mode 'compmd-ts-mode) "a .comp.md file is in compmd-ts-mode")
+   (compmd-check (treesit-parser-list) "the compmd parser is made")
+@@ -94,7 +95,9 @@
+     (face-at "md.doc.title" 0 'font-lock-variable-use-face "an interpolation's path (compmd-inline, embedded)")
+     (face-at "mark[" 0 'font-lock-type-face "an inline component's name (compmd-inline, embedded)")
+     (face-at "1 + 2" 0 'font-lock-number-face "an expression's number (cel, embedded)")
+-    (face-at "tide\n" 0 'font-lock-type-face "a definition's name"))
++    (face-at "tide\n" 0 'font-lock-type-face "a definition's name")
++    (face-at "depth\n" 0 'font-lock-function-name-face "a function's name")
++    (face-at "2.0\n" 0 'font-lock-number-face "a function body's number (cel, embedded)"))
+   (let ((index (imenu--make-index-alist t)))
+     (compmd-check (assoc "Container" index) "Imenu lists the containers")
+     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))
+diff --git a/editors/helix/README.md b/editors/helix/README.md
+index c5883176..e5b2300f 100644
+--- a/editors/helix/README.md
++++ b/editors/helix/README.md
+@@ -1,7 +1,7 @@
+ # CompMD in Helix
+ 
+ Helix needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through an
+-entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.4.1. They
++entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.5.0. They
+ are opened as a pull request to Helix with the maintainer's go (CMD-433). Helix's documents set no bar of age or use
+ for a language; its maintainers ask for a grammar repository with a LICENSE file (compmd-grammars has one), a `rev`
+ that is a commit, queries that pass `cargo xtask query-check`, the docs written again with `cargo xtask docgen`, and the
+@@ -55,7 +55,8 @@ in a temporary folder, read from its screen. It checks:
+ 
+ - the languages, their parsers and queries, with every query compiled (Helix's log says which it couldn't);
+ - the highlights of a container's name and a param, an interpolation and an inline component (`compmd-inline`,
+-  injected), an expression's number (`cel`, injected), a definition's name;
++  injected), an expression's number (`cel`, injected), a definition's name and its body's interpolation (`compmd`,
++  injected), a function's name and its body's number (`cel`, injected);
+ - the server's diagnostics, *Open preview* among the code actions, the browser opened at the page, and the page served.
+ 
+ It needs `hx`, `tmux` and the tree-sitter CLI. It isn't part of `cargo make ci`.
+diff --git a/editors/helix/languages.toml b/editors/helix/languages.toml
+index 040eb4d4..d60f0fa9 100644
+--- a/editors/helix/languages.toml
++++ b/editors/helix/languages.toml
+@@ -1,6 +1,6 @@
+ # CompMD's entries in Helix's languages.toml: the language, its inline grammar's language, the language server and the
+ # grammars. An expression's CEL is injected as `cel`, Helix's own CEL language. Markdown files get the server too,
+-# after Helix's own Markdown servers. The grammars are at their release v0.4.1 (`rev` a commit, as Helix asks).
++# after Helix's own Markdown servers. The grammars are at their release v0.5.0 (`rev` a commit, as Helix asks).
+ 
+ [[language]]
+ name = "compmd"
+@@ -30,8 +30,8 @@ args = ["--stdio"]
+ 
+ [[grammar]]
+ name = "compmd"
+-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd" }
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3088eab1ac955371774ead5f6490a5c1768613ae", subpath = "tree-sitter/compmd" }
+ 
+ [[grammar]]
+ name = "compmd_inline"
+-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd-inline" }
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3088eab1ac955371774ead5f6490a5c1768613ae", subpath = "tree-sitter/compmd-inline" }
+diff --git a/editors/helix/queries/compmd/highlights.scm b/editors/helix/queries/compmd/highlights.scm
+index 2be86c12..5903cb27 100644
+--- a/editors/helix/queries/compmd/highlights.scm
++++ b/editors/helix/queries/compmd/highlights.scm
+@@ -68,6 +68,14 @@
+     value: (bare_value) @tag))
+   (#eq? @_key "component"))
+ 
++; A function's name, `slug` of `function=slug` (spec §7.9), the same way.
++((info_string
++  (param
++    key: (param_key
++      name: (param_name) @_key)
++    value: (bare_value) @function))
++  (#eq? @_key "function"))
++
+ (expression
+   [
+     "("
+diff --git a/editors/helix/queries/compmd/injections.scm b/editors/helix/queries/compmd/injections.scm
+index db75fb17..785a14d9 100644
+--- a/editors/helix/queries/compmd/injections.scm
++++ b/editors/helix/queries/compmd/injections.scm
+@@ -25,7 +25,12 @@
+   (#set! injection.language "yaml"))
+ 
+ ((definition_body) @injection.content
+-  (#set! injection.language "compmd"))
++  (#set! injection.language "compmd")
++  (#set! injection.include-children))
++
++((function_body) @injection.content
++  (#set! injection.language "cel")
++  (#set! injection.include-children))
+ 
+ (fenced_code_block
+   (info_string
+diff --git a/editors/helix/test/check.ts b/editors/helix/test/check.ts
+index c8bd174c..0c4f843e 100644
+--- a/editors/helix/test/check.ts
++++ b/editors/helix/test/check.ts
+@@ -28,7 +28,7 @@ const browser = join(recorder, "browser");
+ writeFileSync(browser, `#!/bin/sh\necho "$1" > '${opened}'\n`);
+ chmodSync(browser, 0o755);
+ const { root, work, environment } = helixSetup(grammars, server, browser, '[editor]\nend-of-line-diagnostics = "hint"\n');
+-// A component its project doesn't have (F002), an interpolation, an expression and a definition.
++// A component its project doesn't have (F002), an interpolation, an expression, a definition and a function.
+ writeFileSync(
+   join(work, "notes.comp.md"),
+   [
+@@ -49,6 +49,14 @@ writeFileSync(
+     "The tide is {{level}} metres.",
+     "```",
+     "",
++    "```compmd function=depth",
++    "params:",
++    "  level: number",
++    "returns: number",
++    "---",
++    "level * 2.0",
++    "```",
++    "",
+   ].join("\n"),
+ );
+ 
+@@ -103,6 +111,9 @@ try {
+     [8, 13, "tag", "an inline component's name (compmd-inline, injected)"],
+     [7, 19, "constant.numeric", "an expression's number (cel, injected)"],
+     [11, 20, "tag", "a definition's name"],
++    [15, 14, "variable", "a definition body's interpolation (compmd, injected)"],
++    [18, 19, "function", "a function's name"],
++    [23, 8, "constant.numeric", "a function body's number (cel, injected)"],
+   ] as const) {
+     const status = await highlightAt(line, column);
+     check(status.includes(name), `${what} is ${name}${status.includes(name) ? "" : `; the popup's line: ${status.trim()}`}`);
+diff --git a/editors/neovim/upstream/parsers.lua b/editors/neovim/upstream/parsers.lua
+index 37a7a7ad..07537861 100644
+--- a/editors/neovim/upstream/parsers.lua
++++ b/editors/neovim/upstream/parsers.lua
+@@ -1,13 +1,13 @@
+ -- CompMD's entries in nvim-treesitter's `lua/nvim-treesitter/parsers.lua` (upstream): the three grammars of
+ -- comp-markdown/compmd-grammars, each from its folder, at the revision of a release. nvim-treesitter keeps their
+ -- queries in `runtime/queries/<grammar>/`: the grammar repository's `queries/` folders, whose captures are
+--- nvim-treesitter's own names already. The revision is the grammars' release v0.4.1.
++-- nvim-treesitter's own names already. The revision is the grammars' release v0.5.0.
+ return {
+   compmd = {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/compmd',
+-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
++      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
+     },
+     maintainers = { '@hakanserce' },
+     requires = { 'compmd_inline', 'cel' },
+@@ -17,7 +17,7 @@ return {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/compmd-inline',
+-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
++      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
+     },
+     maintainers = { '@hakanserce' },
+     readme_note = 'used by compmd',
+@@ -27,7 +27,7 @@ return {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/cel',
+-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
++      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
+     },
+     maintainers = { '@hakanserce' },
+     readme_note = "CompMD's expressions",
+diff --git a/editors/vscode/test/in-vscode.cjs b/editors/vscode/test/in-vscode.cjs
+index 8e13132b..89c8fa0b 100644
+--- a/editors/vscode/test/in-vscode.cjs
++++ b/editors/vscode/test/in-vscode.cjs
+@@ -81,6 +81,7 @@ async function check(folder) {
+   const typeAt = ({ line, character }) => legend.tokenTypes[tokens.find((token) => token.line === line && token.character === character)?.type];
+   assert.equal(typeAt(card), "type", "the server's token for a component's name");
+   assert.equal(typeAt(graph), "keyword", "the Mermaid pack's grammar's token for `graph`");
++  assert.equal(typeAt(at("depth")), "function", "the server's token for a function's name");
+ 
+   // The drawing: the cursor on the first line, so nothing below gives way.
+   const heading = at("# Harbour").line;
+diff --git a/editors/vscode/test/workspace.ts b/editors/vscode/test/workspace.ts
+index 76504076..fff8b83e 100644
+--- a/editors/vscode/test/workspace.ts
++++ b/editors/vscode/test/workspace.ts
+@@ -23,9 +23,12 @@ export function codeOf(given: string | undefined): string {
+   return code;
+ }
+ 
+-/** A sample document: a heading, a list, a container, a table not aligned, and a Mermaid block of the Mermaid pack. */
++/**
++ * A sample document: a heading, a list, a container, a table not aligned, a Mermaid block of the Mermaid pack, and a
++ * function.
++ */
+ const DOCUMENT =
+-  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n| Name | Tide |\n|---|---|\n| Low water | 06:10 |\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
++  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n| Name | Tide |\n|---|---|\n| Low water | 06:10 |\n\n```mermaid\ngraph LR\n  A --> B\n```\n\n```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```\n';
+ 
+ /** A temporary folder holding a workspace (`work`) with the Mermaid pack, `notes.comp.md`, and `server` as compmd-lsp. */
+ export function workspace(server: string): { root: string; work: string } {
+diff --git a/editors/zed/README.md b/editors/zed/README.md
+index 98fc8d4e..bad7f891 100644
+--- a/editors/zed/README.md
++++ b/editors/zed/README.md
+@@ -6,7 +6,7 @@ server into Zed, and adds nothing of its own:
+ 
+ - **The languages**: *CompMD* for `.comp.md` files, its inline grammar (*CompMD-Inline*) and *CEL* for the
+   expressions, both hidden and only injected into CompMD, each a grammar of
+-  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.1`
++  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.5.0`
+   (`extension.toml`).
+ - **Highlights, injections, brackets and the outline** (`languages/`): the grammars' own queries with Zed's capture
+   names. YAML and TOML frontmatter, JSON params, HTML and a fenced block's language are injected as Zed's languages,
+diff --git a/editors/zed/extension.toml b/editors/zed/extension.toml
+index 2c6628af..abffc63a 100644
+--- a/editors/zed/extension.toml
++++ b/editors/zed/extension.toml
+@@ -6,20 +6,20 @@ schema_version = 1
+ authors = ["The CompMD authors <support@compmd.dev>"]
+ repository = "https://github.com/comp-markdown/zed-compmd"
+ 
+-# The grammars of comp-markdown/compmd-grammars, at its release v0.4.1.
++# The grammars of comp-markdown/compmd-grammars, at its release v0.5.0.
+ [grammars.compmd]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
++rev = "3088eab1ac955371774ead5f6490a5c1768613ae"
+ path = "tree-sitter/compmd"
+ 
+ [grammars.compmd_inline]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
++rev = "3088eab1ac955371774ead5f6490a5c1768613ae"
+ path = "tree-sitter/compmd-inline"
+ 
+ [grammars.cel]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
++rev = "3088eab1ac955371774ead5f6490a5c1768613ae"
+ path = "tree-sitter/cel"
+ 
+ # Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one
+diff --git a/editors/zed/languages/compmd/highlights.scm b/editors/zed/languages/compmd/highlights.scm
+index c8b4ba17..81db27e6 100644
+--- a/editors/zed/languages/compmd/highlights.scm
++++ b/editors/zed/languages/compmd/highlights.scm
+@@ -116,6 +116,14 @@
+     value: (bare_value) @tag))
+   (#eq? @_key "component"))
+ 
++; A function's name, `slug` of `function=slug` (spec §7.9), the same way.
++((info_string
++  (param
++    key: (param_key
++      name: (param_name) @_key)
++    value: (bare_value) @function))
++  (#eq? @_key "function"))
++
+ (expression
+   [
+     "("
+diff --git a/editors/zed/languages/compmd/injections.scm b/editors/zed/languages/compmd/injections.scm
+index b5cdcb72..6fb0f69e 100644
+--- a/editors/zed/languages/compmd/injections.scm
++++ b/editors/zed/languages/compmd/injections.scm
+@@ -24,6 +24,9 @@
+ ((definition_body) @injection.content
+   (#set! injection.language "compmd"))
+ 
++((function_body) @injection.content
++  (#set! injection.language "cel"))
++
+ (fenced_code_block
+   (info_string
+     (language) @injection.language)
+diff --git a/editors/zed/test/check.ts b/editors/zed/test/check.ts
+index b6ad739f..2a720db7 100644
+--- a/editors/zed/test/check.ts
++++ b/editors/zed/test/check.ts
+@@ -31,12 +31,12 @@ console.log("✓ the WebAssembly build, as Zed builds it");
+ const sample = join(mkdtempSync(join(tmpdir(), "compmd-zed-")), "notes.comp.md");
+ writeFileSync(
+   sample,
+-  '---\nmd:\n  version: 1\n---\n\n# Harbour notes\n\n::: card {title="Setup {{md.doc.title}}" .wide md:gap=l tone=(1 + 2)}\nRun :badge[beta]{tone=info} and see [[Home|start]].\n::: /card\n\n```compmd component=card signature\nparams:\n  title: string\n---\n```\n',
++  '---\nmd:\n  version: 1\n---\n\n# Harbour notes\n\n::: card {title="Setup {{md.doc.title}}" .wide md:gap=l tone=(1 + 2)}\nRun :badge[beta]{tone=info} and see [[Home|start]].\n::: /card\n\n```compmd component=card signature\nparams:\n  title: string\n---\n```\n\n```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```\n',
+ );
+ 
+ /** Each query, its grammar, and captures it must give: a span's text and its capture. */
+ const QUERIES: [query: string, grammar: string, wanted: [text: string, capture: string][]][] = [
+-  ["compmd/highlights.scm", "compmd", [["card", "tag"], ["title", "attribute"], ["md.doc.title", "variable"], [":::", "punctuation.special"]]],
++  ["compmd/highlights.scm", "compmd", [["card", "tag"], ["title", "attribute"], ["md.doc.title", "variable"], [":::", "punctuation.special"], ["depth", "function"]]],
+   ["compmd/injections.scm", "compmd", [["1 + 2", "injection.content"]]],
+   ["compmd/outline.scm", "compmd", [["Harbour notes", "name"], ["card", "name"]]],
+   ["compmd/brackets.scm", "compmd", [["{", "open"]]],
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 8b4e62d6..3088eab1 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 8b4e62d6a5beb098f846ad3439a44a78d8045df1
++Subproject commit 3088eab1ac955371774ead5f6490a5c1768613ae
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 769396d0..c80d1a65 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.28** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** on the spec's draft `1.0-draft.28`. A framed drawing in a box with controls is zoomed and panned from outside its frame (a transform on the frame, which takes its size from the page's observer of its box), so the frame's document is told nothing and keeps its pixel ratio; on paper, a framed drawing wider than its box prints whole, scaled to the box's width by CSS alone. A frame told its box was sized by the author (`fit.sized`) fits its drawing to the box; one not sized keeps the drawing's natural size. The frames' policy allows WebAssembly compiled from bytes (`'wasm-unsafe-eval'`), for the packs that are WebAssembly (graphviz, jq), which reaches only what the frame's scripts reach. Breaking: types are named for what their data is: `Observed` is `ObserverEntry`, `Compiled` `CompiledModule` (also from `@compmd/sandbox/build`).
++- **0.17.0:** on the spec's draft `1.0-draft.28`. A framed drawing in a box with controls is zoomed and panned from outside its frame (a transform on the frame, which takes its size from the page's observer of its box), so the frame's document is told nothing and keeps its pixel ratio; on paper, a framed drawing wider than its box prints whole, scaled to the box's width by CSS alone. A frame told its box was sized by the author (`fit.sized`) fits its drawing to the box; one not sized keeps the drawing's natural size. The frames' policy allows WebAssembly compiled from bytes (`'wasm-unsafe-eval'`), for the packs that are WebAssembly (graphviz, jq), which reaches only what the frame's scripts reach. A function fence (`compmd function=…`) is highlighted, its name as a function's, its signature as YAML and its body as CEL (`@compmd/textmate` 0.5.0). Breaking: types are named for what their data is: `Observed` is `ObserverEntry`, `Compiled` `CompiledModule` (also from `@compmd/sandbox/build`).
+ - **0.16.0:** on the spec's draft `1.0-draft.27`. A framed component that throws after its `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 with what it threw, its drawing kept, once for each message until it updates: the view's `uncaught` event. A component in the host's page, or in a page frame with others, isn't told apart, and its errors reach only the browser's console. Markdown and CompMD blocks are highlighted by CompMD's own TextMate grammar, as the editors colour them, its frontmatter, params and expressions in their languages (`@compmd/textmate` 0.4.0, a dependency); `@compmd/sandbox/grammar` gives it to a host's own Shiki: `COMPMD`, the grammars it embeds (`EMBEDDED`), GitHub's themes with its interpolation coloured (`githubThemes`, `withInterpolation`), and a definition's inside as written (`asWritten`). Breaking: the protocol's version is 6 (`uncaught`), so a host's page and its frames are upgraded together; `highlightWith` takes one Shiki, which loads each language's grammar as a block needs it, in place of two (`Shikis` is gone), and `@compmd/sandbox/grammar`'s `splitYaml` is gone.
+ - **0.15.0:** on the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before). The basics, `@compmd/basics` (`BASICS`, `basics`), the sandbox's own components, which the processor serves when the host lists the pack as ambient: `foldable`, a section the reader folds and unfolds; `steps`, an ordered list drawn as numbered steps; and `tabs` and `tab`, one tab shown at a time, a code group among them, `selected` binding the chosen label to an input. They run wherever a use of them is, in the host's page and in every frame. Which component calls through `host` (spec §7.4): a host gives `host` as a function of a `Caller` (the component, its pack and version, its level and the use's `element`), and each caller gets the API it returns (`HostSource`). A component's box's language reaches its frame, whose root takes it, and the component gets `context.lang`, with an update when it changes. In host mode, `view.scheme()` also has each use read its box's type again, for a host that switches its theme with a stylesheet, and a document opened again replaces the page, as in frame mode. A view destroyed meanwhile highlights nothing more, and Shiki doesn't tokenize a block once its grammar loads. In frame mode, a registry pack's component draws in a rendered example, and a module given as code is imported once per place in a pack in a frame, so an example's uses share it with the document's. Breaking: the protocol's version is 5 (`lang`), so a host's page and its frames are upgraded together.
+ - **0.14.0:** on the spec's draft `1.0-draft.24`. The highlighter tokenizes each line of a block whole, with no time limit: Shiki's default stopped a line after half a second and gave the rest of it the last token's colour, in each theme on its own, so on a slow or busy machine a line came out half highlighted, its light and dark colours disagreeing.
+diff --git a/npm-packages/sandbox/package.json b/npm-packages/sandbox/package.json
+index f598df15..4a545751 100644
+--- a/npm-packages/sandbox/package.json
++++ b/npm-packages/sandbox/package.json
+@@ -55,7 +55,7 @@
+   },
+   "dependencies": {
+     "@compmd/render": "workspace:*",
+-    "@compmd/textmate": "0.4.0",
++    "@compmd/textmate": "0.5.0",
+     "@shikijs/core": "4.5.0",
+     "@shikijs/engine-javascript": "4.5.0",
+     "@shikijs/engine-oniguruma": "4.5.0",
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index c985eb41..476edcb0 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -46,6 +46,17 @@ describe("shikiHighlight", () => {
+     expect(interpolation?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
+   });
+ 
++  it("shows a function fence's name as a function's, its signature as YAML, and its body as CEL", TEST, async () => {
++    const markdown = "```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```";
++    const md = await shikiHighlight()(markdown, "md");
++    expect(textOf(md)).toBe(markdown);
++    expect(texts(md)).toEqual(expect.arrayContaining(["depth", "params", "returns", "2.0"]));
++    const tokens = md?.flat() ?? [];
++    // In GitHub's colours of a function's name and of a number.
++    expect(tokens.find(({ text }) => text === "depth")?.color).toEqual({ light: "#6F42C1", dark: "#B392F0" });
++    expect(tokens.find(({ text }) => text === "2.0")?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
++  });
++
+   it("gives none for a language it doesn't highlight, or for none", () => {
+     const highlight = shikiHighlight();
+     expect([highlight("DISPLAY 'HI'.", "cobol"), highlight("plain", "")]).toEqual([undefined, undefined]);
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 281bb9e1..eb7a3791 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1221,8 +1221,8 @@ importers:
+         specifier: workspace:*
+         version: link:../render
+       '@compmd/textmate':
+-        specifier: 0.4.0
+-        version: 0.4.0
++        specifier: 0.5.0
++        version: 0.5.0
+       '@shikijs/core':
+         specifier: 4.5.0
+         version: 4.5.0
+@@ -1798,8 +1798,8 @@ packages:
+   '@chevrotain/utils@13.2.0':
+     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
+ 
+-  '@compmd/textmate@0.4.0':
+-    resolution: {integrity: sha512-YVadKfE3465IWW+Hl2OL1t/rdh56Ih3mwy43qBSICPYfEa0Qxb1GlForJP2XFYgX0oZRmoz81lFw1Q7wvk7R2w==}
++  '@compmd/textmate@0.5.0':
++    resolution: {integrity: sha512-6c1cC/FuQhGJYk1lYAMuwsF+vxHCz4LykXDv1jvPhELEdi/20lREWR/fcLA8eyZ5w1oLB08TJP+cZMoawAjjRQ==}
+ 
+   '@dagrejs/dagre@2.0.4':
+     resolution: {integrity: sha512-J6vCWTNpicHF4zFlZG1cS5DkGzMr9941gddYkakjrg3ZNev4bbqEgLHFTWiFrcJm7UCRu7olO3K6IRDd9gSGhA==}
+@@ -4200,7 +4200,7 @@ snapshots:
+ 
+   '@chevrotain/utils@13.2.0': {}
+ 
+-  '@compmd/textmate@0.4.0': {}
++  '@compmd/textmate@0.5.0': {}
+ 
+   '@dagrejs/dagre@2.0.4':
+     dependencies:
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index a7393ca8..e9017786 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -50,4 +50,4 @@ allowBuilds:
+   es5-ext: false
+ 
+ minimumReleaseAgeExclude:
+-  - '@compmd/textmate@0.4.0'
++  - '@compmd/textmate@0.5.0'

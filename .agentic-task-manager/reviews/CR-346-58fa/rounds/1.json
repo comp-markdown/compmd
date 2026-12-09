@@ -1,0 +1,62 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5759279363d59ad1b0bba63694c030e6d96fb0dc",
+    "head": "5a35586e3403f1c3f420def7ea0cba26a6ff21f0"
+  },
+  "files": [
+    {
+      "path": "npm-packages/devtools/src/Devtools.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/devtools.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/document.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/tour/tour.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/data-files.test.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T06:01:32Z"
+}

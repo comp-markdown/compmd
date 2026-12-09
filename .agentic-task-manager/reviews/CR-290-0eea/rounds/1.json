@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "815f62c25333febc377d5c23b3fa20cb287c3ddb",
+    "head": "d7915726ae04f54a8de023d837adbd1c059b876f"
+  },
+  "files": [
+    {
+      "path": "CLA.md",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T00:13:41Z"
+}

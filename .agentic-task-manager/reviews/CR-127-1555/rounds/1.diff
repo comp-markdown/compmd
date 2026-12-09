@@ -1,0 +1,46 @@
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 682b2fd..f5c9d5e 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -9,5 +9,5 @@
+   "rating": "0.1.0",
+   "sticky-note": "0.2.0",
+   "timeline": "0.1.0",
+-  "wireframe": "0.1.0"
++  "wireframe": "0.1.1"
+ }
+diff --git a/compmd-packs/wireframe/README.md b/compmd-packs/wireframe/README.md
+index bcaccf4..2b29a35 100644
+--- a/compmd-packs/wireframe/README.md
++++ b/compmd-packs/wireframe/README.md
+@@ -72,3 +72,5 @@ as for any pack.
+ The pack has its own version, for its language and its component's params.
+ 
+ - **0.1.0:** the first version, published by `release-wireframe.yml`. (`0.0.0` is a placeholder with no code.)
++- **0.1.1:** a part or an attribute named after what every object inherits (`constructor`, `toString`, …) is a
++  mistake, as any unknown name is; the first version staged by `release-packs.yml`.
+diff --git a/compmd-packs/wireframe/index.comp.md b/compmd-packs/wireframe/index.comp.md
+index 651bb4e..097e2a9 100644
+--- a/compmd-packs/wireframe/index.comp.md
++++ b/compmd-packs/wireframe/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [wireframe]
+   export:
+     pack: "@comp-markdown/wireframe"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [wireframe]
+ ---
+ 
+diff --git a/compmd-packs/wireframe/package.json b/compmd-packs/wireframe/package.json
+index 4b7a583..e63d48b 100644
+--- a/compmd-packs/wireframe/package.json
++++ b/compmd-packs/wireframe/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/wireframe",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack that draws wireframes from ```wireframe blocks, as HTML and CSS, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "wireframe", "mockup"],
+   "homepage": "https://compmd.dev/",

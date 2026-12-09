@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "026f7b077d7b1f3dfc2a37f3911f47e20c1a9600",
+    "head": "7f8a448313d0a91cde4c4b9c316b754561ca0939"
+  },
+  "files": [
+    {
+      "path": "npm-packages/sandbox/test/not-drawn-yet.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T18:33:43Z"
+}

@@ -1,0 +1,37 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c40da7ac2d18010a00cb32f7c35858bfe8445410",
+    "head": "eea590e6f7b6fa75a08832de1642cf44d319aac6"
+  },
+  "files": [
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lsp/compmd.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lua/compmd/drawing.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/plugin/compmd.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T07:50:51Z"
+}

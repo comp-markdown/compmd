@@ -1,0 +1,16 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "files"
+  },
+  "submodule": "grammars/compmd-grammars",
+  "files": [
+    {
+      "path": "grammars/compmd-grammars/textmate/grammar.js",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T02:36:43Z"
+}

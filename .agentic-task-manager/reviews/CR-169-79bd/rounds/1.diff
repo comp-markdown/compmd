@@ -1,0 +1,619 @@
+diff --git a/editors/helix/README.md b/editors/helix/README.md
+new file mode 100644
+index 00000000..d9e24ffb
+--- /dev/null
++++ b/editors/helix/README.md
+@@ -0,0 +1,45 @@
++# CompMD in Helix
++
++Helix needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through an
++entry in Helix's `languages.toml` and its queries, which these files draft. They are opened as a pull request to Helix
++after the first release of `compmd-lsp` and `tree-sitter-compmd`, with the maintainer's go (CMD-433).
++
++| File | Upstream | What it adds |
++|---|---|---|
++| [`languages.toml`](languages.toml) | `languages.toml` | the languages `compmd` (`.comp.md` files) and `compmd-inline`, the language server `compmd-lsp`, and the two grammars from `comp-markdown/compmd-grammars` |
++| [`queries/compmd/`](queries/compmd) | `runtime/queries/compmd/` | highlights (on Helix's Markdown ones), injections and text objects |
++| [`queries/compmd-inline/`](queries/compmd-inline) | `runtime/queries/compmd-inline/` | the same for the inline grammar |
++
++- The queries are the grammars' own (`queries/` in each grammar's folder) with Helix's capture names and properties.
++  The inline ones spell out Helix's Markdown inline captures: Helix's `; inherits:` can't name `markdown.inline`.
++- An expression's CEL is Helix's own `cel` language: a second one can't have its name.
++- Helix has no folding, so there are no fold queries. A component is a type for text objects (`mat`, `]t`), a param a
++  parameter (`maa`, `]a`).
++- The preview opens from the code action *Open preview* (`space a`): Helix has no plugins to add a command.
++
++## Until then
++
++Copy the entry into `~/.config/helix/languages.toml` (the `[[grammar]]` entries' `rev` a commit of
++`comp-markdown/compmd-grammars`), the queries into `~/.config/helix/runtime/queries/`, then `hx --grammar fetch` and
++`hx --grammar build`. `compmd-lsp` comes from npm (`npm i -g @compmd/lsp`), cargo (`cargo install compmd-lsp`) or the
++release's binary.
++
++## Check
++
++`cargo make helix-check` builds `compmd-lsp` (its preview's page fresh) and the two parsers, and runs
++[`test/check.ts`](test/check.ts): a real Helix in a tmux session of its own, with the drafts as its config and runtime
++in a temporary folder, read from its screen. It checks:
++
++- the languages, their parsers and queries, with every query compiled (Helix's log says which it couldn't);
++- the highlights of a container's name and a param, an interpolation and an inline component (`compmd-inline`,
++  injected), an expression's number (`cel`, injected), a definition's name;
++- the server's diagnostics, *Open preview* among the code actions, the browser opened at the page, and the page served.
++
++It needs `hx`, `tmux` and the tree-sitter CLI. It isn't part of `cargo make ci`.
++
++## Try it
++
++`cargo make helix-interactive [file]` builds the same and opens Helix with the drafts in place of your own config
++([`test/interactive.ts`](test/interactive.ts)), on the file, or without one on a copy of the Author's Guide's
++containers example in a temporary folder. Then `:tree-sitter-highlight-name` shows a span's highlights, `mat` selects a
++component, `space k` hovers and `space a` lists the code actions, *Open preview* among them.
+diff --git a/editors/helix/languages.toml b/editors/helix/languages.toml
+new file mode 100644
+index 00000000..6885fcd3
+--- /dev/null
++++ b/editors/helix/languages.toml
+@@ -0,0 +1,32 @@
++# CompMD's entries in Helix's languages.toml: the language, its inline grammar's language, the language server and the
++# grammars. An expression's CEL is injected as `cel`, Helix's own CEL language.
++
++[[language]]
++name = "compmd"
++scope = "source.compmd"
++injection-regex = "^compmd$"
++file-types = [{ glob = "*.comp.md" }]
++roots = ["compmd.config.json"]
++block-comment-tokens = { start = "<!--", end = "-->" }
++indent = { tab-width = 2, unit = "  " }
++language-servers = ["compmd-lsp"]
++grammar = "compmd"
++
++[[language]]
++name = "compmd-inline"
++scope = "source.compmd.inline"
++injection-regex = "^compmd-inline$"
++file-types = []
++grammar = "compmd_inline"
++
++[language-server.compmd-lsp]
++command = "compmd-lsp"
++args = ["--stdio"]
++
++[[grammar]]
++name = "compmd"
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "RELEASE", subpath = "tree-sitter/compmd" }
++
++[[grammar]]
++name = "compmd_inline"
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "RELEASE", subpath = "tree-sitter/compmd-inline" }
+diff --git a/editors/helix/queries/compmd-inline/highlights.scm b/editors/helix/queries/compmd-inline/highlights.scm
+new file mode 100644
+index 00000000..b20690b2
+--- /dev/null
++++ b/editors/helix/queries/compmd-inline/highlights.scm
+@@ -0,0 +1,108 @@
++; Markdown's inlines, as Helix's queries for tree-sitter-markdown's inline grammar highlight them. They are written out:
++; Helix's `inherits` can't name `markdown.inline`.
++
++[
++  (code_span)
++  (link_title)
++] @markup.raw.inline
++
++[
++  (emphasis_delimiter)
++  (code_span_delimiter)
++] @punctuation.bracket
++
++(emphasis) @markup.italic
++
++(strong_emphasis) @markup.bold
++
++(strikethrough) @markup.strikethrough
++
++[
++  (link_destination)
++  (uri_autolink)
++] @markup.link.url
++
++[
++  (link_text)
++  (image_description)
++] @markup.link.text
++
++(link_label) @markup.link.label
++
++[
++  (backslash_escape)
++  (hard_line_break)
++] @constant.character.escape
++
++(image ["[" "]" "(" ")"] @punctuation.bracket)
++(image "!" @punctuation.special)
++(inline_link ["[" "]" "(" ")"] @punctuation.bracket)
++(shortcut_link ["[" "]"] @punctuation.bracket)
++
++; CompMD's, with Helix's names for the captures of syntax/tokens.json.
++
++(inline_component
++  (component_marker) @punctuation.special)
++
++(component_name) @tag
++
++(fallback
++  [
++    "["
++    "]"
++  ] @punctuation.bracket)
++
++(param_list
++  [
++    "{"
++    "}"
++  ] @punctuation.bracket)
++
++(param_key
++  (param_name) @attribute)
++
++(breakpoint) @attribute.builtin
++
++(param
++  [
++    "."
++    (class_name)
++  ] @attribute)
++
++(param
++  [
++    "#"
++    (id_name)
++  ] @attribute)
++
++(param
++  "=" @operator)
++
++(param_key
++  ":" @operator)
++
++(string) @string
++
++(string_escape) @constant.character.escape
++
++(bare_value) @string.special
++
++(expression
++  [
++    "("
++    ")"
++  ] @punctuation.special)
++
++(interpolation
++  [
++    "{{"
++    "}}"
++  ] @punctuation.special)
++
++(interpolation_path) @variable
++
++(wiki_link
++  (link_destination) @markup.link.url)
++
++(wiki_link
++  (link_text) @markup.link.text)
+diff --git a/editors/helix/queries/compmd-inline/injections.scm b/editors/helix/queries/compmd-inline/injections.scm
+new file mode 100644
+index 00000000..69f6a605
+--- /dev/null
++++ b/editors/helix/queries/compmd-inline/injections.scm
+@@ -0,0 +1,15 @@
++; The grammar's injections (syntax/injections.json), with Helix's properties.
++
++((expression_code) @injection.content
++  (#set! injection.language "cel"))
++
++((json) @injection.content
++  (#set! injection.language "json"))
++
++((html_tag) @injection.content
++  (#set! injection.language "html")
++  (#set! injection.include-unnamed-children)
++  (#set! injection.combined))
++
++((latex_content) @injection.content
++  (#set! injection.language "latex"))
+diff --git a/editors/helix/queries/compmd-inline/textobjects.scm b/editors/helix/queries/compmd-inline/textobjects.scm
+new file mode 100644
+index 00000000..cfc2b11f
+--- /dev/null
++++ b/editors/helix/queries/compmd-inline/textobjects.scm
+@@ -0,0 +1,11 @@
++; Text objects, with Helix's names: a component is a type (`mat`, `]t`), a param a parameter (`maa`, `]a`).
++
++(inline_component) @class.around
++
++(inline_component
++  (fallback) @class.inside)
++
++(param) @parameter.around
++
++(param
++  value: (_) @parameter.inside)
+diff --git a/editors/helix/queries/compmd/highlights.scm b/editors/helix/queries/compmd/highlights.scm
+new file mode 100644
+index 00000000..2be86c12
+--- /dev/null
++++ b/editors/helix/queries/compmd/highlights.scm
+@@ -0,0 +1,85 @@
++; inherits: markdown
++
++; CompMD's, with Helix's names for the captures of syntax/tokens.json.
++
++(frontmatter_key) @keyword.directive
++
++(component_marker) @punctuation.special
++
++(container_closer
++  "/" @punctuation.special)
++
++(component_slot
++  "#" @punctuation.special)
++
++(param_continuation
++  "+" @punctuation.special)
++
++(component_name) @tag
++
++(slot_name) @label
++
++(fallback
++  [
++    "["
++    "]"
++  ] @punctuation.bracket)
++
++(param_list
++  [
++    "{"
++    "}"
++  ] @punctuation.bracket)
++
++(param_key
++  (param_name) @attribute)
++
++(breakpoint) @attribute.builtin
++
++(param
++  [
++    "."
++    (class_name)
++  ] @attribute)
++
++(param
++  [
++    "#"
++    (id_name)
++  ] @attribute)
++
++(param
++  "=" @operator)
++
++(param_key
++  ":" @operator)
++
++(string) @string
++
++(string_escape) @constant.character.escape
++
++(bare_value) @string.special
++
++; A definition's name, `card` of `component=card`, is a component's name, not a bare value.
++((info_string
++  (param
++    key: (param_key
++      name: (param_name) @_key)
++    value: (bare_value) @tag))
++  (#eq? @_key "component"))
++
++(expression
++  [
++    "("
++    ")"
++  ] @punctuation.special)
++
++(interpolation
++  [
++    "{{"
++    "}}"
++  ] @punctuation.special)
++
++(interpolation_path) @variable
++
++(definition_separator) @punctuation.delimiter
+diff --git a/editors/helix/queries/compmd/injections.scm b/editors/helix/queries/compmd/injections.scm
+new file mode 100644
+index 00000000..db75fb17
+--- /dev/null
++++ b/editors/helix/queries/compmd/injections.scm
+@@ -0,0 +1,39 @@
++; The grammar's injections (syntax/injections.json), with Helix's properties.
++
++([
++  (inline)
++  (pipe_table_cell)
++] @injection.content
++  (#set! injection.language "compmd-inline")
++  (#set! injection.include-unnamed-children))
++
++((minus_metadata) @injection.content
++  (#set! injection.language "yaml")
++  (#set! injection.include-unnamed-children))
++
++((plus_metadata) @injection.content
++  (#set! injection.language "toml")
++  (#set! injection.include-unnamed-children))
++
++((expression_code) @injection.content
++  (#set! injection.language "cel"))
++
++((json) @injection.content
++  (#set! injection.language "json"))
++
++((definition_signature) @injection.content
++  (#set! injection.language "yaml"))
++
++((definition_body) @injection.content
++  (#set! injection.language "compmd"))
++
++(fenced_code_block
++  (info_string
++    (language) @injection.language)
++  (code_fence_content) @injection.content
++  (#set! injection.include-unnamed-children))
++
++((html_block) @injection.content
++  (#set! injection.language "html")
++  (#set! injection.include-unnamed-children)
++  (#set! injection.combined))
+diff --git a/editors/helix/queries/compmd/textobjects.scm b/editors/helix/queries/compmd/textobjects.scm
+new file mode 100644
+index 00000000..00b2faeb
+--- /dev/null
++++ b/editors/helix/queries/compmd/textobjects.scm
+@@ -0,0 +1,13 @@
++; Text objects, with Helix's names: a component is a type (`mat`, `]t`), a param a parameter (`maa`, `]a`).
++
++(component_container) @class.around
++
++(component_leaf) @class.around
++
++(fenced_code_block
++  (component_definition) @class.inside) @class.around
++
++(param) @parameter.around
++
++(param
++  value: (_) @parameter.inside)
+diff --git a/editors/helix/test/check.ts b/editors/helix/test/check.ts
+new file mode 100644
+index 00000000..2121c1e1
+--- /dev/null
++++ b/editors/helix/test/check.ts
+@@ -0,0 +1,146 @@
++// The Helix drafts checked in a real Helix, against local builds: Helix runs in a tmux session of its own, with
++// languages.toml and the queries as its config and runtime, and the check reads its screen. `cargo make helix-check`
++// builds what it needs and runs it:
++//
++//   node editors/helix/test/check.ts <built grammars' folder> <compmd-lsp>
++//
++// It exits 0 when everything holds, else 1, saying what didn't.
++
++import { execFileSync } from "node:child_process";
++import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { setTimeout as sleep } from "node:timers/promises";
++import { helixSetup } from "./setup.ts";
++
++const [grammars = "", server = ""] = process.argv.slice(2).map((path) => resolve(path));
++const failures: string[] = [];
++
++function check(holds: boolean, what: string): void {
++  console.log(`${holds ? "ok  " : "FAIL"} ${what}`);
++  if (!holds) failures.push(what);
++}
++
++// A browser that writes down the address it is given; diagnostics at the end of their line, so the check reads them.
++const recorder = mkdtempSync(join(tmpdir(), "compmd-helix-browser-"));
++const opened = join(recorder, "opened");
++const browser = join(recorder, "browser");
++writeFileSync(browser, `#!/bin/sh\necho "$1" > '${opened}'\n`);
++chmodSync(browser, 0o755);
++const { root, work, environment } = helixSetup(grammars, server, browser, '[editor]\nend-of-line-diagnostics = "hint"\n');
++// A component its project doesn't have (F002), an interpolation, an expression and a definition.
++writeFileSync(
++  join(work, "notes.comp.md"),
++  [
++    "---",
++    "title: Harbour notes",
++    "---",
++    "",
++    "# {{md.doc.title}}",
++    "",
++    "::: nowhere {wide=(1 + 2)}",
++    "The tide is :mark[in].",
++    "::: /nowhere",
++    "",
++    "```compmd component=tide",
++    "params:",
++    "  level: number",
++    "---",
++    "The tide is {{level}} metres.",
++    "```",
++    "",
++  ].join("\n"),
++);
++
++
++const health = (language: string): string =>
++  execFileSync("hx", ["--health", language], { cwd: work, env: environment, encoding: "utf8" });
++check(health("compmd").includes(server), "the language server is the entry's compmd-lsp");
++for (const language of ["compmd", "compmd-inline"]) {
++  const report = health(language);
++  for (const part of ["Tree-sitter parser", "Highlight queries", "Textobject queries"]) {
++    check(new RegExp(`${part}: \\S*✓`).test(report), `${language}: ${part.toLowerCase()} found`);
++  }
++}
++
++const tmux = (...args: string[]): string =>
++  execFileSync("tmux", ["-L", "compmd-helix-check", "-f", "/dev/null", ...args], { encoding: "utf8", stdio: "pipe" });
++const screen = (): string => tmux("capture-pane", "-p", "-t", "helix");
++const keys = (...keys: string[]): string => tmux("send-keys", "-t", "helix", ...keys);
++
++async function until(holds: (text: string) => boolean): Promise<boolean> {
++  for (let tries = 0; tries < 100; tries += 1) {
++    if (holds(screen())) return true;
++    await sleep(200);
++  }
++  return false;
++}
++
++// The highlights at a place, as `:tree-sitter-highlight-name` shows them, in a popup on the line below. An Escape sent
++// with the keys after it would reach Helix as Alt and the next key, so it goes on its own.
++async function highlightAt(line: number, column: number): Promise<string> {
++  keys("Escape");
++  await sleep(200);
++  keys(`:goto ${line}`, "Enter");
++  if (column > 0) keys(`${column}l`);
++  keys(":tree-sitter-highlight-name", "Enter");
++  await sleep(300);
++  return screen().split("\n")[line + 1] ?? "";
++}
++
++tmux(
++  "new-session", "-d", "-s", "helix", "-x", "160", "-y", "40", "-c", work,
++  "-e", `HELIX_RUNTIME=${environment["HELIX_RUNTIME"] ?? ""}`, "-e", `XDG_CONFIG_HOME=${environment["XDG_CONFIG_HOME"] ?? ""}`,
++  "hx", "-vv", "--log", join(root, "helix.log"), "notes.comp.md",
++);
++try {
++  check(await until((text) => text.includes("notes.comp.md")), "Helix opens the document");
++  for (const [line, column, name, what] of [
++    [7, 4, "tag", "a container's name"],
++    [7, 13, "attribute", "a param's name"],
++    [5, 4, "variable", "an interpolation's path (compmd-inline, injected)"],
++    [8, 13, "tag", "an inline component's name (compmd-inline, injected)"],
++    [7, 19, "constant.numeric", "an expression's number (cel, injected)"],
++    [11, 20, "tag", "a definition's name"],
++  ] as const) {
++    const status = await highlightAt(line, column);
++    check(status.includes(name), `${what} is ${name}${status.includes(name) ? "" : `; the popup's line: ${status.trim()}`}`);
++  }
++
++  check(await until((text) => text.includes("unknown component `nowhere`")), "compmd-lsp diagnoses the unknown component");
++
++  keys("Escape");
++  await sleep(200);
++  keys(":goto 1", "Enter", "Space", "a");
++  check(await until((text) => text.includes("Open preview")), "Open preview is a code action");
++  // The menu opens below the first line, its first action chosen.
++  const below = screen().split("\n").findIndex((row) => row.includes("Open preview")) - 1;
++  for (let step = 0; step < below; step += 1) keys("Down");
++  keys("Enter");
++  for (let tries = 0; tries < 100 && !existsSync(opened); tries += 1) await sleep(200);
++  const url = existsSync(opened) ? readFileSync(opened, "utf8").trim() : "";
++  check(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]+\/$/.test(url), "Open preview opens the browser at the page");
++  const page = url ? await fetch(url) : undefined;
++  check(page?.status === 200, "the page is served");
++} finally {
++  keys("Escape");
++  await sleep(200);
++  keys(":quit!", "Enter");
++  await sleep(200);
++  // Helix quitting ends the session, and tmux's server with its last one; the server is killed only if it is still up.
++  try {
++    tmux("kill-server");
++  } catch {
++    // Gone already.
++  }
++}
++
++// `--health` finds the query files but doesn't compile them; Helix says in its log which it couldn't.
++const unreadable = readFileSync(join(root, "helix.log"), "utf8").split("\n").filter((line) => line.includes("Failed to compile"));
++check(unreadable.length === 0, `Helix compiles every query${unreadable.length ? `: ${unreadable.join("; ")}` : ""}`);
++
++if (failures.length > 0) {
++  console.log(`${failures.length} failed (Helix's log: ${join(root, "helix.log")})`);
++  process.exit(1);
++}
++console.log("all hold");
+diff --git a/editors/helix/test/interactive.ts b/editors/helix/test/interactive.ts
+new file mode 100644
+index 00000000..8e189ee3
+--- /dev/null
++++ b/editors/helix/test/interactive.ts
+@@ -0,0 +1,17 @@
++// An interactive Helix with the drafts against local builds, in place of the writer's own config.
++// `cargo make helix-interactive [file]` builds what it needs and starts it:
++//
++//   node editors/helix/test/interactive.ts <built grammars' folder> <compmd-lsp> [file]
++//
++// Without a file, it opens a copy of the Author's Guide's containers example, in a folder of its own, to edit freely.
++
++import { execFileSync } from "node:child_process";
++import { copyFileSync } from "node:fs";
++import { join, resolve } from "node:path";
++import { drafts, helixSetup } from "./setup.ts";
++
++const [grammars = "", server = "", file] = process.argv.slice(2).map((path) => resolve(path));
++const { work, environment } = helixSetup(grammars, server);
++const opened = file ?? join(work, "garden.comp.md");
++if (!file) copyFileSync(join(drafts, "..", "..", "guides", "authors", "examples", "containers", "garden.comp.md"), opened);
++execFileSync("hx", [opened], { cwd: work, env: environment, stdio: "inherit" });
+diff --git a/editors/helix/test/setup.ts b/editors/helix/test/setup.ts
+new file mode 100644
+index 00000000..85ac9be6
+--- /dev/null
++++ b/editors/helix/test/setup.ts
+@@ -0,0 +1,42 @@
++// What a writer's setup is once the entries are in, against local builds, in a temporary folder: languages.toml in
++// Helix's config, the grammars and the queries in its runtime, and a workspace whose own languages.toml points at the
++// local server. The check and the interactive session both start from it.
++
++import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++/** A Helix set up with the drafts: where its files are, and the environment it runs in. */
++export interface HelixSetup {
++  /** The temporary folder that holds the rest. */
++  root: string;
++  /** The workspace Helix runs in, with its `.helix/languages.toml`. */
++  work: string;
++  /** The process's environment, with Helix's runtime and config folders. */
++  environment: NodeJS.ProcessEnv;
++}
++
++/** The drafts' folder, `editors/helix/`. */
++export const drafts = dirname(dirname(fileURLToPath(import.meta.url)));
++
++/**
++ * Helix with the drafts, the parsers built in `grammars`, `server` as compmd-lsp, and `browser`, when given, as the
++ * preview's browser; Helix's `config.toml` is `config`.
++ */
++export function helixSetup(grammars: string, server: string, browser?: string, config = ""): HelixSetup {
++  const root = mkdtempSync(join(tmpdir(), "compmd-helix-"));
++  const runtime = join(root, "runtime");
++  mkdirSync(runtime);
++  symlinkSync(grammars, join(runtime, "grammars"));
++  symlinkSync(join(drafts, "queries"), join(runtime, "queries"));
++  const configs = join(root, "config");
++  mkdirSync(join(configs, "helix"), { recursive: true });
++  cpSync(join(drafts, "languages.toml"), join(configs, "helix", "languages.toml"));
++  writeFileSync(join(configs, "helix", "config.toml"), config);
++  const work = join(root, "work");
++  mkdirSync(join(work, ".helix"), { recursive: true });
++  const settings = browser === undefined ? "" : `config = { compmd = { preview = { browser = ${JSON.stringify(browser)} } } }\n`;
++  writeFileSync(join(work, ".helix", "languages.toml"), `[language-server.compmd-lsp]\ncommand = ${JSON.stringify(server)}\n${settings}`);
++  return { root, work, environment: { ...process.env, HELIX_RUNTIME: runtime, XDG_CONFIG_HOME: configs } };
++}

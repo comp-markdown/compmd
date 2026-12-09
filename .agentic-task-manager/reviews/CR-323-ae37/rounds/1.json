@@ -1,0 +1,102 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "8f93b064fcf0b30f788733f666c76e5f8db453fe",
+    "head": "436baf9ea7b5072f7e2321cee9762bd740dc3958"
+  },
+  "files": [
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/previews/event.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/timeline/previews/timeline.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/pack-index.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/pack.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/showcase.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/showcase.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/pack-index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-registry-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/entry.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/take-previews.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/take-previews.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T07:57:14Z"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "3018dc5f1597d71a40c787bb796cedeeeb8b2bc3",
+    "head": "879bf70416b6356d5f48ef3c39c50948cf46e379"
+  },
+  "files": [
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T18:59:45Z"
+}

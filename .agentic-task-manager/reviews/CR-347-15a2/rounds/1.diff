@@ -1,0 +1,4038 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index b90f8b18..b88e886a 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -13,12 +13,12 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `params/` | Every param kind, breakpoint prefixes, classes and ids, escapes, Unicode, and broken params (F011, F017) |
+ | `lines/` | Malformed component lines (F016) |
+ | `interpolation/` | `{{ }}` in text, blocks, links and definitions (W106) |
+-| `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+-| `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+-| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129 |
++| `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017); function fences and function signatures (`functionDefinition`) |
++| `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones); functions imported from a file and a pack, by namespace and renamed with `as` (F021, F023) |
++| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129; functions checked when defined (F009, F013, F024, F037), a cycle of calls (F039), and a variable named as a namespace (W132) |
+ | `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+-| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, CEL's common extensions at their edges (an empty list, a `NaN`, a negative range, `slice` outside the list, a pattern that matches nothing), `md.encodeUriComponent`, a removed `md.` function refused, and a host's objects as variables (their `timestamp`, `duration` and `int` fields computed with, and refused where their type doesn't take an operator) |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, CEL's common extensions at their edges (an empty list, a `NaN`, a negative range, `slice` outside the list, a pattern that matches nothing), `md.encodeUriComponent`, a removed `md.` function refused, an extension's namespace called where a variable has its name, and a host's objects as variables (their `timestamp`, `duration` and `int` fields computed with, and refused where their type doesn't take an operator) |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
+ 
+diff --git a/conformance/compmd-tree.schema.json b/conformance/compmd-tree.schema.json
+index 7400ed4a..2258ca87 100644
+--- a/conformance/compmd-tree.schema.json
++++ b/conformance/compmd-tree.schema.json
+@@ -57,13 +57,14 @@
+         { "if": { "properties": { "type": { "enum": ["componentLeaf", "componentInline"] } } }, "then": { "$ref": "#/$defs/parseLeaf" } },
+         { "if": { "properties": { "type": { "const": "componentDefinition" } } }, "then": { "$ref": "#/$defs/definition" } },
+         { "if": { "properties": { "type": { "const": "componentSignature" } } }, "then": { "$ref": "#/$defs/signatureFence" } },
++        { "if": { "properties": { "type": { "const": "functionDefinition" } } }, "then": { "$ref": "#/$defs/functionDefinition" } },
+         { "if": { "properties": { "type": { "const": "interpolation" } } }, "then": { "$ref": "#/$defs/interpolation" } },
+         { "if": { "properties": { "type": { "enum": ["yaml", "toml"] } } }, "then": { "$ref": "#/$defs/yaml" } },
+         { "if": { "required": ["urlParts"] }, "then": { "properties": { "urlParts": { "$ref": "#/$defs/stringParts" } } } },
+         { "if": { "required": ["altParts"] }, "then": { "properties": { "type": { "const": "image" }, "altParts": { "$ref": "#/$defs/stringParts" } } } },
+         { "if": { "properties": { "type": { "enum": ["link", "image"] } } }, "then": { "properties": { "pack": false } } },
+         {
+-          "if": { "properties": { "type": { "not": { "enum": ["componentContainer", "componentSlot", "componentLeaf", "componentInline", "componentDefinition", "componentSignature", "interpolation", "yaml", "toml"] } } } },
++          "if": { "properties": { "type": { "not": { "enum": ["componentContainer", "componentSlot", "componentLeaf", "componentInline", "componentDefinition", "componentSignature", "functionDefinition", "interpolation", "yaml", "toml"] } } } },
+           "then": { "$ref": "#/$defs/mdastParseNode" }
+         }
+       ]
+@@ -179,6 +180,58 @@
+       },
+       "additionalProperties": false
+     },
++    "functionDefinition": {
++      "description": "A function fence, or a function signature, whose body is null (§7.9, §12.1).",
++      "required": ["name", "signature", "body"],
++      "properties": {
++        "type": true,
++        "position": true,
++        "name": { "type": "string" },
++        "signature": {
++          "type": "object",
++          "required": ["params", "returns", "doc"],
++          "properties": {
++            "params": { "type": "array", "items": { "$ref": "#/$defs/functionParam" } },
++            "returns": { "oneOf": [{ "$ref": "#/$defs/functionType" }, { "type": "null" }] },
++            "doc": { "type": ["string", "null"] }
++          },
++          "additionalProperties": false
++        },
++        "body": { "type": ["string", "null"] }
++      },
++      "additionalProperties": false
++    },
++    "functionParam": {
++      "description": "A declaration (§7.3) whose type may be one of CEL's (§7.9).",
++      "type": "object",
++      "required": ["name", "type", "optional", "default", "doc"],
++      "properties": {
++        "name": { "type": "string" },
++        "type": { "$ref": "#/$defs/functionType" },
++        "optional": { "type": "boolean" },
++        "default": { "$ref": "#/$defs/declaration/properties/default" },
++        "doc": { "type": ["string", "null"] }
++      },
++      "additionalProperties": false
++    },
++    "functionType": {
++      "description": "A type of §7.3, `int`, `timestamp`, `duration`, `{\"list\": T}` or `{\"map\": T}` (§7.9, §12.1).",
++      "oneOf": [
++        { "$ref": "#/$defs/declaredType" },
++        {
++          "type": "object",
++          "required": ["list"],
++          "properties": { "list": { "$ref": "#/$defs/functionType" } },
++          "additionalProperties": false
++        },
++        {
++          "type": "object",
++          "required": ["map"],
++          "properties": { "map": { "$ref": "#/$defs/functionType" } },
++          "additionalProperties": false
++        }
++      ]
++    },
+     "signature": {
+       "type": "object",
+       "required": ["params", "slots", "headings"],
+@@ -374,7 +427,7 @@
+       "type": "object",
+       "required": ["type"],
+       "properties": {
+-        "type": { "not": { "enum": ["componentDefinition", "componentSignature", "interpolation", "yaml", "toml", "root"] } },
++        "type": { "not": { "enum": ["componentDefinition", "componentSignature", "functionDefinition", "interpolation", "yaml", "toml", "root"] } },
+         "position": { "$ref": "#/$defs/position" },
+         "origin": { "$ref": "#/$defs/origin" }
+       },
+diff --git a/conformance/definitions/function/case.json b/conformance/definitions/function/case.json
+new file mode 100644
+index 00000000..8dd1a3d3
+--- /dev/null
++++ b/conformance/definitions/function/case.json
+@@ -0,0 +1 @@
++{"requires":["parser"]}
+diff --git a/conformance/definitions/function/input.comp.md b/conformance/definitions/function/input.comp.md
+new file mode 100644
+index 00000000..6906e506
+--- /dev/null
++++ b/conformance/definitions/function/input.comp.md
+@@ -0,0 +1,17 @@
++```compmd function=slug
++params:
++  title: string
++  limit: int = 40
++  words: list<string>?
++returns: string
++doc: The title in lower case, with its spaces as dashes.
++---
++title.lowerAscii().replace(" ", "-")
++  .substring(0, limit)
++```
++
++```compmd function=wifiEscape signature
++params:
++  text: string
++returns: string
++```
+diff --git a/conformance/definitions/function/parse.json b/conformance/definitions/function/parse.json
+new file mode 100644
+index 00000000..1cccc55f
+--- /dev/null
++++ b/conformance/definitions/function/parse.json
+@@ -0,0 +1,60 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "functionDefinition",
++      "name": "slug",
++      "signature": {
++        "params": [
++          {
++            "name": "title",
++            "type": "string",
++            "optional": false,
++            "default": null,
++            "doc": null
++          },
++          {
++            "name": "limit",
++            "type": "int",
++            "optional": false,
++            "default": {
++              "kind": "bare",
++              "value": "40"
++            },
++            "doc": null
++          },
++          {
++            "name": "words",
++            "type": {
++              "list": "string"
++            },
++            "optional": true,
++            "default": null,
++            "doc": null
++          }
++        ],
++        "returns": "string",
++        "doc": "The title in lower case, with its spaces as dashes."
++      },
++      "body": "title.lowerAscii().replace(\" \", \"-\")\n  .substring(0, limit)"
++    },
++    {
++      "type": "functionDefinition",
++      "name": "wifiEscape",
++      "signature": {
++        "params": [
++          {
++            "name": "text",
++            "type": "string",
++            "optional": false,
++            "default": null,
++            "doc": null
++          }
++        ],
++        "returns": "string",
++        "doc": null
++      },
++      "body": null
++    }
++  ]
++}
+diff --git a/conformance/pure/math-namespace-over-variable/case.json b/conformance/pure/math-namespace-over-variable/case.json
+new file mode 100644
+index 00000000..65eb0f5a
+--- /dev/null
++++ b/conformance/pure/math-namespace-over-variable/case.json
+@@ -0,0 +1,14 @@
++{
++  "requires": ["processor"],
++  "expression": "math.round(math.total) + lists.range(2).size()",
++  "variables": {
++    "math": "object",
++    "lists": "array"
++  },
++  "evaluations": [
++    {
++      "values": { "math": { "total": 2.4 }, "lists": [] },
++      "result": 4
++    }
++  ]
++}
+diff --git a/conformance/resolve/function-import/case.json b/conformance/resolve/function-import/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/function-import/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/function-import/context.json b/conformance/resolve/function-import/context.json
+new file mode 100644
+index 00000000..86279e08
+--- /dev/null
++++ b/conformance/resolve/function-import/context.json
+@@ -0,0 +1 @@
++{"registry": {"@acme/qr-code": [{"version": "1.0.0", "path": "registry/qr-code-1.0.0", "integrity": "sha512-AAA"}]}}
+diff --git a/conformance/resolve/function-import/diagnostics.json b/conformance/resolve/function-import/diagnostics.json
+new file mode 100644
+index 00000000..9bb9e2c7
+--- /dev/null
++++ b/conformance/resolve/function-import/diagnostics.json
+@@ -0,0 +1,12 @@
++[
++  {
++    "code": "F021",
++    "line": 9,
++    "column": 31
++  },
++  {
++    "code": "F023",
++    "line": 10,
++    "column": 13
++  }
++]
+diff --git a/conformance/resolve/function-import/expanded.json b/conformance/resolve/function-import/expanded.json
+new file mode 100644
+index 00000000..17dfada4
+--- /dev/null
++++ b/conformance/resolve/function-import/expanded.json
+@@ -0,0 +1,23 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Welcome, ANA LIMA! (a)."
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Network: Harbour\\;Guest."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/resolve/function-import/input.comp.md b/conformance/resolve/function-import/input.comp.md
+new file mode 100644
+index 00000000..20dae902
+--- /dev/null
++++ b/conformance/resolve/function-import/input.comp.md
+@@ -0,0 +1,19 @@
++---
++network: "Harbour;Guest"
++host: ana lima
++md:
++  import:
++    - from: ./text-functions.comp.md
++      functions: "*"
++    - from: "@acme/qr-code"
++      functions: [wifiEscape, hidden]
++    - from: ./other/text.comp.md
++      functions: [initial]
++    - from: ./other/text.comp.md
++      functions: [initial]
++      as: names
++---
++
++Welcome, :value[host]{of=(text.shout(md.doc.host))} (:value[A]{of=(names.initial(md.doc.host))}).
++
++Network: :value[network]{of=(qrCode.wifiEscape(md.doc.network))}.
+diff --git a/conformance/resolve/function-import/other/text.comp.md b/conformance/resolve/function-import/other/text.comp.md
+new file mode 100644
+index 00000000..ae4e2340
+--- /dev/null
++++ b/conformance/resolve/function-import/other/text.comp.md
+@@ -0,0 +1,13 @@
++---
++md:
++  export:
++    functions: [initial]
++---
++
++```compmd function=initial
++params:
++  name: string
++returns: string
++---
++name.substring(0, 1)
++```
+diff --git a/conformance/resolve/function-import/registry/qr-code-1.0.0/package.json b/conformance/resolve/function-import/registry/qr-code-1.0.0/package.json
+new file mode 100644
+index 00000000..53dc57de
+--- /dev/null
++++ b/conformance/resolve/function-import/registry/qr-code-1.0.0/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/qr-code", "version": "1.0.0", "compmd": "./qr-code.comp.md"}
+diff --git a/conformance/resolve/function-import/registry/qr-code-1.0.0/qr-code.comp.md b/conformance/resolve/function-import/registry/qr-code-1.0.0/qr-code.comp.md
+new file mode 100644
+index 00000000..166801d7
+--- /dev/null
++++ b/conformance/resolve/function-import/registry/qr-code-1.0.0/qr-code.comp.md
+@@ -0,0 +1,24 @@
++---
++md:
++  export:
++    pack: "@acme/qr-code"
++    version: "1.0.0"
++    functions: [wifiEscape]
++---
++
++```compmd function=wifiEscape
++params:
++  text: string
++returns: string
++doc: Escapes the characters a Wi-Fi QR code's fields escape.
++---
++text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:")
++```
++
++```compmd function=hidden
++params:
++  text: string
++returns: string
++---
++text
++```
+diff --git a/conformance/resolve/function-import/text-functions.comp.md b/conformance/resolve/function-import/text-functions.comp.md
+new file mode 100644
+index 00000000..c86e36f0
+--- /dev/null
++++ b/conformance/resolve/function-import/text-functions.comp.md
+@@ -0,0 +1,24 @@
++---
++md:
++  export:
++    functions: "*"
++---
++
++# Text functions
++
++```compmd function=shout
++params:
++  text: string
++returns: string
++doc: The text in capitals, with an exclamation mark.
++---
++upper(text) + "!"
++```
++
++```compmd function=upper
++params:
++  text: string
++returns: string
++---
++text.upperAscii()
++```
+diff --git a/conformance/validate/function-F024/case.json b/conformance/validate/function-F024/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/function-F024/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/function-F024/diagnostics.json b/conformance/validate/function-F024/diagnostics.json
+new file mode 100644
+index 00000000..ee02ef56
+--- /dev/null
++++ b/conformance/validate/function-F024/diagnostics.json
+@@ -0,0 +1,22 @@
++[
++  {
++    "code": "F024",
++    "line": 10,
++    "column": 1
++  },
++  {
++    "code": "F024",
++    "line": 18,
++    "column": 8
++  },
++  {
++    "code": "F024",
++    "line": 26,
++    "column": 11
++  },
++  {
++    "code": "F024",
++    "line": 29,
++    "column": 29
++  }
++]
+diff --git a/conformance/validate/function-F024/input.comp.md b/conformance/validate/function-F024/input.comp.md
+new file mode 100644
+index 00000000..67c08780
+--- /dev/null
++++ b/conformance/validate/function-F024/input.comp.md
+@@ -0,0 +1,29 @@
++---
++title: Harbour notes
++---
++
++```compmd function=wordCount
++params:
++  text: string
++returns: int
++---
++text + " words"
++```
++
++```compmd function=reading
++params:
++  text: string
++returns: string
++---
++string(wordCount(text)) + " to read"
++```
++
++```compmd function=late
++params:
++  when: timestamp
++returns: boolean
++---
++when > md.now()
++```
++
++# :value[Harbour notes]{of=(slugg(md.doc.title))}
+diff --git a/conformance/validate/function-cycle-F039/case.json b/conformance/validate/function-cycle-F039/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/function-cycle-F039/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/function-cycle-F039/diagnostics.json b/conformance/validate/function-cycle-F039/diagnostics.json
+new file mode 100644
+index 00000000..5f47a058
+--- /dev/null
++++ b/conformance/validate/function-cycle-F039/diagnostics.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "code": "F039",
++    "line": 10,
++    "column": 23
++  },
++  {
++    "code": "F024",
++    "line": 18,
++    "column": 11
++  },
++  {
++    "code": "F039",
++    "line": 26,
++    "column": 11
++  }
++]
+diff --git a/conformance/validate/function-cycle-F039/expanded.json b/conformance/validate/function-cycle-F039/expanded.json
+new file mode 100644
+index 00000000..f5cbed9a
+--- /dev/null
++++ b/conformance/validate/function-cycle-F039/expanded.json
+@@ -0,0 +1,14 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Doubled: 6."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/validate/function-cycle-F039/input.comp.md b/conformance/validate/function-cycle-F039/input.comp.md
+new file mode 100644
+index 00000000..1ae6182b
+--- /dev/null
++++ b/conformance/validate/function-cycle-F039/input.comp.md
+@@ -0,0 +1,37 @@
++---
++count: 3
++---
++
++```compmd function=countdown
++params:
++  n: int
++returns: string
++---
++n == 0 ? "lift-off" : countdown(n - 1)
++```
++
++```compmd function=even
++params:
++  n: int
++returns: boolean
++---
++n == 0 || odd(n - 1)
++```
++
++```compmd function=odd
++params:
++  n: int
++returns: boolean
++---
++n != 0 && even(n - 1)
++```
++
++```compmd function=twice
++params:
++  n: number
++returns: number
++---
++n * 2
++```
++
++Doubled: :value[6]{of=(string(twice(md.doc.count)))}.
+diff --git a/conformance/validate/function-names-F009-F013/case.json b/conformance/validate/function-names-F009-F013/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/function-names-F009-F013/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/function-names-F009-F013/diagnostics.json b/conformance/validate/function-names-F009-F013/diagnostics.json
+new file mode 100644
+index 00000000..f6b87a58
+--- /dev/null
++++ b/conformance/validate/function-names-F009-F013/diagnostics.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "code": "F013",
++    "line": 1,
++    "column": 20
++  },
++  {
++    "code": "F013",
++    "line": 9,
++    "column": 20
++  },
++  {
++    "code": "F009",
++    "line": 15,
++    "column": 20
++  },
++  {
++    "code": "F013",
++    "line": 31,
++    "column": 20
++  },
++  {
++    "code": "F009",
++    "line": 39,
++    "column": 1
++  },
++  {
++    "code": "F009",
++    "line": 42,
++    "column": 1
++  },
++  {
++    "code": "F009",
++    "line": 47,
++    "column": 27
++  },
++  {
++    "code": "F037",
++    "line": 55,
++    "column": 8
++  }
++]
+diff --git a/conformance/validate/function-names-F009-F013/input.comp.md b/conformance/validate/function-names-F009-F013/input.comp.md
+new file mode 100644
+index 00000000..2046dd59
+--- /dev/null
++++ b/conformance/validate/function-names-F009-F013/input.comp.md
+@@ -0,0 +1,59 @@
++```compmd function=size
++params:
++  text: string
++returns: int
++---
++1
++```
++
++```compmd function=int
++returns: int
++---
++1
++```
++
++```compmd function=Shout
++params:
++  text: string
++returns: string
++---
++text
++```
++
++```compmd function=echo
++params:
++  text: string
++returns: string
++---
++text
++```
++
++```compmd function=echo
++params:
++  text: string
++returns: string
++---
++text + text
++```
++
++```compmd function=wordy
++params:
++  text: string
++slots: [body]
++---
++text
++```
++
++```compmd function=escape signature
++params:
++  text: string
++returns: string
++```
++
++```compmd function=since
++params:
++  day: dat
++returns: string
++---
++day
++```
+diff --git a/conformance/validate/namespace-variable-W132/case.json b/conformance/validate/namespace-variable-W132/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/namespace-variable-W132/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/namespace-variable-W132/diagnostics.json b/conformance/validate/namespace-variable-W132/diagnostics.json
+new file mode 100644
+index 00000000..1d39e786
+--- /dev/null
++++ b/conformance/validate/namespace-variable-W132/diagnostics.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "code": "W132",
++    "line": 5,
++    "column": 5
++  },
++  {
++    "code": "W132",
++    "line": 8,
++    "column": 1
++  },
++  {
++    "code": "W132",
++    "line": 15,
++    "column": 33
++  }
++]
+diff --git a/conformance/validate/namespace-variable-W132/expanded.json b/conformance/validate/namespace-variable-W132/expanded.json
+new file mode 100644
+index 00000000..90be489a
+--- /dev/null
++++ b/conformance/validate/namespace-variable-W132/expanded.json
+@@ -0,0 +1,29 @@
++{
++  "type": "root",
++  "inputs": {
++    "lists": {
++      "type": "boolean",
++      "value": false
++    }
++  },
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Total 2."
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Total 4."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/validate/namespace-variable-W132/input.comp.md b/conformance/validate/namespace-variable-W132/input.comp.md
+new file mode 100644
+index 00000000..73b971fe
+--- /dev/null
++++ b/conformance/validate/namespace-variable-W132/input.comp.md
+@@ -0,0 +1,17 @@
++---
++scores: [{total: 2.4}, {total: 3.6}]
++md:
++  inputs:
++    lists: boolean = false
++---
++
++```compmd component=score
++params:
++  strings: string
++---
++Score {{strings}}.
++```
++
++::: each {in=(md.doc.scores) as=math}
++Total :value[2]{of=(string(math.round(math.total)))}.
++::: /each
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index e6f77b4b..4cb5987c 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -7,8 +7,10 @@
+ 
+ pub(crate) mod ast;
+ mod check;
++mod document_function;
+ mod eval;
+ mod format;
++mod function_scope;
+ pub(crate) mod functions;
+ mod getters;
+ pub(crate) mod lexer;
+@@ -38,7 +40,9 @@ mod value;
+ mod variables;
+ pub(crate) mod zones;
+ 
++pub use document_function::DocumentFunction;
+ pub use eval::BUDGET;
++pub use function_scope::FunctionScope;
+ pub use object_reader::{Misfit, OBJECT_KEY, ObjectReader};
+ pub use object_type::ObjectRef;
+ pub use object_value::Object;
+@@ -195,6 +199,12 @@ pub trait FunctionTypes {
+     ///
+     /// An unknown function, or arguments it doesn't take, reported at the call.
+     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String>;
++
++    /// The functions the expression's document defines and imports (spec §7.9), which it calls besides the
++    /// profile's; `None`, the default, for none.
++    fn defined(&self) -> Option<&FunctionScope> {
++        None
++    }
+ }
+ 
+ /// The render an expression is evaluated for: the `md.` functions, and time zone offsets for the timestamp getters.
+@@ -225,6 +235,12 @@ pub trait Functions {
+     ///
+     /// An unknown zone.
+     fn offset(&self, zone: Option<&str>, at: i64) -> Result<i32, String>;
++
++    /// The functions the expression's document defines and imports (spec §7.9), as [`FunctionTypes::defined`] has
++    /// them; `None`, the default, for none.
++    fn defined(&self) -> Option<&FunctionScope> {
++        None
++    }
+ }
+ 
+ /// The variables an expression sees, by their types: `md`, a definition's params, `each` names. Types share their
+@@ -322,6 +338,26 @@ impl Program {
+         eval::evaluate(&self.expr, values, functions, BUDGET)
+     }
+ 
++    /// Each call the program makes by a name alone, `slug(title)`, not on a value or in a namespace: its name and
++    /// where it is, in the order they are written.
++    pub(crate) fn bare_calls(&self) -> Vec<(&str, usize)> {
++        let mut calls = Vec::new();
++        let mut pending = vec![&self.expr];
++        while let Some(expr) = pending.pop() {
++            if let ast::Expr::Call {
++                target: None,
++                name,
++                at,
++                ..
++            } = expr
++            {
++                calls.push((name.as_str(), *at));
++            }
++            pending.extend(expr.children().into_iter().rev());
++        }
++        calls
++    }
++
+     /// Evaluates the program within `budget` steps, for tests of what an evaluation spends.
+     #[cfg(test)]
+     pub(crate) fn evaluate_within(
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 2979b76b..3f9f4a4b 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -13,12 +13,24 @@ use super::{Error, FunctionTypes, Scope};
+ use crate::md::RemovedFunction;
+ use crate::nearest::nearest;
+ 
+-/// What an expression is checked as: one of a document, or a pure expression (spec §8.2), which reads no `md` and
+-/// names a timestamp's time zone.
++/// What an expression is checked as: one of a document, a pure expression (spec §8.2), or a function's body (spec
++/// §7.9), which is pure too: the last two read no `md` and name a timestamp's time zone.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum Profile {
+     Document,
+     Pure,
++    Function,
++}
++
++impl Profile {
++    /// What its messages call an expression checked as it.
++    pub(crate) fn reader(self) -> &'static str {
++        match self {
++            Self::Document => "a document's expression",
++            Self::Pure => "a pure expression",
++            Self::Function => "a function's body",
++        }
++    }
+ }
+ 
+ /// Checks `expr` as `profile` against the types of the variables in `scope`, and gives its type.
+@@ -174,10 +186,14 @@ impl<'a> Checker<'a> {
+     /// The type of the variable `name`, written at `at`; an unknown name with the nearest known one.
+     fn variable(&self, name: &str, at: usize) -> Result<Type, Error> {
+         self.lookup(name).ok_or_else(|| {
+-            if self.profile == Profile::Pure && name == "md" {
++            if self.profile != Profile::Document && name == "md" {
++                let own = match self.profile {
++                    Profile::Function => "params",
++                    _ => "own variables",
++                };
+                 return Error::type_error(
+                     at,
+-                    "a pure expression reads only its own variables, not md",
++                    format!("{} reads only its {own}, not md", self.profile.reader()),
+                 );
+             }
+             let names = self
+@@ -432,9 +448,19 @@ impl<'a> Checker<'a> {
+         if matches!(target, Some(Expr::Ident(namespace, _)) if namespace == "md") {
+             return self.md_call(name, args, at);
+         }
+-        if let Some(namespace) =
+-            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none())
++        if let Some(called) = self
++            .functions
++            .defined()
++            .and_then(|defined| defined.called(target, name))
+         {
++            let function = called.map_err(|message| Error::type_error(at, message))?;
++            let arg_types = args
++                .iter()
++                .map(|a| self.check(a))
++                .collect::<Result<Vec<_>, _>>()?;
++            return function.result_type(target.is_some(), &arg_types, at);
++        }
++        if let Some(namespace) = Namespace::of(target) {
+             let arg_types = args
+                 .iter()
+                 .map(|a| self.check(a))
+@@ -456,17 +482,30 @@ impl<'a> Checker<'a> {
+                 format!("{name}() isn't in the CompMD CEL profile"),
+             ));
+         }
++        if target.is_none()
++            && <Function as library::Library>::from_name(name).is_none()
++            && let Some(near) = self
++                .functions
++                .defined()
++                .and_then(|defined| nearest(name, defined.own_names()))
++        {
++            return Err(Error::type_error(
++                at,
++                format!("unknown function '{name}'; did you mean '{near}'?"),
++            ));
++        }
+         let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
+             .map_err(|message| Error::type_error(at, message))?;
+         // A timestamp's method without arguments is a getter in md.tz.
+-        if self.profile == Profile::Pure
++        if self.profile != Profile::Document
+             && receiver.as_ref().map(Type::cel) == Some(&Type::Timestamp)
+             && args.is_empty()
+         {
+             return Err(Error::type_error(
+                 at,
+                 format!(
+-                    "a pure expression has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")"
++                    "{} has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")",
++                    self.profile.reader()
+                 ),
+             ));
+         }
+diff --git a/crates/processor/src/cel/document_function.rs b/crates/processor/src/cel/document_function.rs
+new file mode 100644
+index 00000000..3f9173b0
+--- /dev/null
++++ b/crates/processor/src/cel/document_function.rs
+@@ -0,0 +1,172 @@
++//! A function a document defines (spec §7.9), checked when it is defined: its body against its params' types, its
++//! type against `returns`, as a pure expression is (spec §8.2), calling the functions of its own document. A call
++//! is checked against its params, and evaluated within the bound of the expression it is in.
++
++use super::check::{self, Profile};
++use super::eval;
++use super::pure::{PureRender, pure_result_type};
++use super::{Error, FunctionScope, FunctionTypes, Program, Scope, Type, Value, Values};
++
++/// A function a document defines, its body checked. Its body calls the functions of the document it is defined in,
++/// whoever calls it; those it calls were defined before it, since no function's calls lead back to it (F039).
++#[derive(Debug)]
++pub struct DocumentFunction {
++    name: String,
++    /// Its params, by name and type, in written order.
++    params: Vec<(String, Type)>,
++    returns: Type,
++    body: Program,
++    /// The functions its body calls.
++    calls: FunctionScope,
++}
++
++/// The types of what a function's body calls: the `md.` functions a pure expression calls, and its document's
++/// functions.
++struct BodySignatures<'a> {
++    calls: &'a FunctionScope,
++}
++
++impl FunctionTypes for BodySignatures<'_> {
++    fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
++        pure_result_type(name, args, Profile::Function)
++    }
++
++    fn defined(&self) -> Option<&FunctionScope> {
++        Some(self.calls)
++    }
++}
++
++impl DocumentFunction {
++    /// The function `name`, with `params`, returning `returns`, whose body is `program`, calling the functions of
++    /// `calls`: checked as a pure expression over its params, its type against `returns`.
++    ///
++    /// # Errors
++    ///
++    /// A type error in the body, at its column; a body of a type `returns` doesn't take, at its first.
++    pub(crate) fn compile(
++        name: &str,
++        params: Vec<(String, Type)>,
++        returns: Type,
++        program: Program,
++        calls: FunctionScope,
++    ) -> Result<Self, Error> {
++        let scope = params.iter().fold(Scope::default(), |scope, (param, ty)| {
++            scope.with(param.clone(), ty.clone())
++        });
++        let signatures = BodySignatures { calls: &calls };
++        let given = check::check(&program.expr, &scope, &signatures, Profile::Function)?;
++        if !fits(&given, &returns) {
++            return Err(Error::type_error(
++                0,
++                format!("the body gives {given}, but `{name}` returns {returns}"),
++            ));
++        }
++        Ok(Self {
++            name: name.to_string(),
++            params,
++            returns,
++            body: program,
++            calls,
++        })
++    }
++
++    /// Its name.
++    #[must_use]
++    pub fn name(&self) -> &str {
++        &self.name
++    }
++
++    /// The type a call of it gives, written `namespace.name(…)` when `namespaced`, with arguments of these types.
++    ///
++    /// # Errors
++    ///
++    /// Another number of arguments than it has params, or an argument of a type its param doesn't take, at `at`.
++    pub(crate) fn result_type(
++        &self,
++        namespaced: bool,
++        args: &[Type],
++        at: usize,
++    ) -> Result<Type, Error> {
++        let called = if namespaced {
++            format!("…{}()", self.name)
++        } else {
++            format!("{}()", self.name)
++        };
++        if args.len() != self.params.len() {
++            let params: Vec<String> = self
++                .params
++                .iter()
++                .map(|(name, ty)| format!("{name}: {ty}"))
++                .collect();
++            return Err(Error::type_error(
++                at,
++                format!(
++                    "{called} takes ({}), not {} argument{}",
++                    params.join(", "),
++                    args.len(),
++                    if args.len() == 1 { "" } else { "s" }
++                ),
++            ));
++        }
++        for ((param, expected), given) in self.params.iter().zip(args) {
++            if !fits(given, expected) {
++                return Err(Error::type_error(
++                    at,
++                    format!("{called}'s `{param}` takes {expected}, not {given}"),
++                ));
++            }
++        }
++        Ok(self.returns.clone())
++    }
++
++    /// Calls it with `args`, which its check made fit its params, within `budget` steps, which the call spends.
++    ///
++    /// # Errors
++    ///
++    /// An error of its body, at `at`, the call: the bound spent, or what went wrong, named with the function.
++    pub(crate) fn call(
++        &self,
++        args: Vec<Value>,
++        budget: &mut u64,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let values = self
++            .params
++            .iter()
++            .zip(args)
++            .fold(Values::default(), |values, ((name, ty), value)| {
++                values.with(name.clone(), as_type(value, ty))
++            });
++        let render = PureRender::new();
++        let (result, left) =
++            eval::evaluate_calling(&self.body.expr, &values, &render, &self.calls, *budget);
++        *budget = left;
++        match result {
++            Ok(value) => Ok(as_type(value, &self.returns)),
++            Err(Error::Budget { .. }) => Err(Error::Budget { at }),
++            Err(error) => Err(Error::evaluation(
++                at,
++                format!("{}(): {}", self.name, error.message()),
++            )),
++        }
++    }
++}
++
++/// Whether a value of type `given` goes where `expected` is asked for: as [`Type::fits`] says, and any number where
++/// a `number`, a `double`, is (spec §8.2).
++fn fits(given: &Type, expected: &Type) -> bool {
++    given.fits(expected) || (*expected.cel() == Type::Double && given.is_numeric())
++}
++
++/// `value` as a value of type `ty`: a whole number as a `double` where a `number` is asked for, as every number of
++/// a document is one (spec §8.2).
++fn as_type(value: Value, ty: &Type) -> Value {
++    match (value, ty.cel()) {
++        #[allow(
++            clippy::cast_precision_loss,
++            reason = "a whole number given for a number is a double, as CEL's double() makes it"
++        )]
++        (Value::Int(n), Type::Double) => Value::Double(n as f64),
++        (value, _) => value,
++    }
++}
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 974af924..f4636a7f 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -8,7 +8,7 @@ use super::namespaces::Namespace;
+ use super::object_reader::FieldRead;
+ use super::object_value::Object;
+ use super::value::{Key, Value};
+-use super::{Error, Functions, Values};
++use super::{Error, FunctionScope, Functions, Values};
+ use indexmap::IndexMap;
+ use std::rc::Rc;
+ 
+@@ -18,7 +18,7 @@ use std::rc::Rc;
+ /// fewer (a filter takes about six steps a record), and a runaway one is stopped before it allocates much.
+ pub const BUDGET: u64 = 100_000;
+ 
+-/// Evaluates `expr` within `budget` steps.
++/// Evaluates `expr` within `budget` steps, calling the document's functions `functions` has.
+ pub(crate) fn evaluate(
+     expr: &Expr,
+     values: &Values,
+@@ -28,15 +28,38 @@ pub(crate) fn evaluate(
+     Evaluator {
+         values,
+         functions,
++        defined: functions.defined(),
+         locals: Vec::new(),
+         budget,
+     }
+     .eval(expr)
+ }
+ 
++/// Evaluates `expr`, a function's body, within `budget` steps, calling the functions of `calls`: its value, and the
++/// steps left.
++pub(super) fn evaluate_calling(
++    expr: &Expr,
++    values: &Values,
++    functions: &dyn Functions,
++    calls: &FunctionScope,
++    budget: u64,
++) -> (Result<Value, Error>, u64) {
++    let mut evaluator = Evaluator {
++        values,
++        functions,
++        defined: Some(calls),
++        locals: Vec::new(),
++        budget,
++    };
++    let value = evaluator.eval(expr);
++    (value, evaluator.budget)
++}
++
+ struct Evaluator<'a> {
+     values: &'a Values,
+     functions: &'a dyn Functions,
++    /// The document's functions an expression calls besides the profile's.
++    defined: Option<&'a FunctionScope>,
+     /// Comprehension variables, innermost last.
+     locals: Vec<(&'a str, Value)>,
+     budget: u64,
+@@ -496,9 +519,19 @@ impl<'a> Evaluator<'a> {
+         args: &'a [Expr],
+         at: usize,
+     ) -> Result<Value, Error> {
++        if let Some(called) = self
++            .defined
++            .and_then(|defined| defined.called(target, name))
++        {
++            let function = called.map_err(|message| Error::evaluation(at, message))?;
++            let args = args
++                .iter()
++                .map(|a| self.eval(a))
++                .collect::<Result<Vec<_>, _>>()?;
++            return function.call(args, &mut self.budget, at);
++        }
+         let md = Expr::is_md_call(target, name, self.functions.names());
+-        let namespace =
+-            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none());
++        let namespace = Namespace::of(target);
+         let receiver = if md || namespace.is_some() {
+             None
+         } else {
+diff --git a/crates/processor/src/cel/function_scope.rs b/crates/processor/src/cel/function_scope.rs
+new file mode 100644
+index 00000000..585603ee
+--- /dev/null
++++ b/crates/processor/src/cel/function_scope.rs
+@@ -0,0 +1,89 @@
++//! The functions an expression calls besides the profile's (spec §7.9): its document's own, by their names alone, and
++//! each import's, by the import's namespace and their names.
++
++use super::DocumentFunction;
++use super::ast::Expr;
++use super::namespaces::Namespace;
++use crate::nearest::nearest;
++use std::collections::BTreeMap;
++use std::rc::Rc;
++
++/// The functions a document's expressions call besides the profile's. A function's body has its own, of the
++/// document it is defined in (spec §6.3, *scope is lexical*); functions share theirs, so cloning one is cheap.
++#[derive(Clone, Debug, Default)]
++pub struct FunctionScope {
++    /// The document's own, called by their names alone.
++    own: BTreeMap<String, Rc<DocumentFunction>>,
++    /// Each import's, by its namespace, then by their names.
++    namespaces: BTreeMap<String, BTreeMap<String, Rc<DocumentFunction>>>,
++}
++
++impl FunctionScope {
++    /// Adds one of the document's own functions.
++    pub(crate) fn add_own(&mut self, function: Rc<DocumentFunction>) {
++        self.own.insert(function.name().to_string(), function);
++    }
++
++    /// Adds an import's functions, under `namespace`.
++    pub(crate) fn add_namespace(
++        &mut self,
++        namespace: &str,
++        functions: BTreeMap<String, Rc<DocumentFunction>>,
++    ) {
++        self.namespaces.insert(namespace.to_string(), functions);
++    }
++
++    /// The names of the document's own functions.
++    pub(crate) fn own_names(&self) -> impl Iterator<Item = &str> {
++        self.own.keys().map(String::as_str)
++    }
++
++    /// Whether it has the namespace `namespace`.
++    pub(crate) fn has_namespace(&self, namespace: &str) -> bool {
++        self.namespaces.contains_key(namespace)
++    }
++
++    /// Why a variable named `name` would lose its methods (W132): it is named as a namespace the document has, an
++    /// import's or an extension's (spec §7.9, §8.2), whose functions a call on it is. `None` otherwise.
++    pub(crate) fn namespace_named(&self, name: &str) -> Option<String> {
++        let extension = name == "cel"
++            || Namespace::from_name(name).is_some_and(|namespace| namespace != Namespace::Optional);
++        (extension || self.namespaces.contains_key(name)).then(|| {
++            format!(
++                "`{name}` is a namespace: `{name}.f(…)` calls its functions, not this variable's methods, though its fields can be read"
++            )
++        })
++    }
++
++    /// The function a call `name(…)` (no `target`) or `target.name(…)` calls, when it is one of these: `None` when it
++    /// is the profile's, or a method; an error, with the nearest name, for a namespace this has without the function.
++    /// A namespaced call is the function even where a variable has the namespace's name (spec §7.9); in a namespace
++    /// of CEL's (`math`), a function the import doesn't have is CEL's.
++    pub(crate) fn called(
++        &self,
++        target: Option<&Expr>,
++        name: &str,
++    ) -> Option<Result<&Rc<DocumentFunction>, String>> {
++        let Some(target) = target else {
++            return self.own.get(name).map(Ok);
++        };
++        let Expr::Ident(namespace, _) = target else {
++            return None;
++        };
++        let functions = self.namespaces.get(namespace)?;
++        if !functions.contains_key(name) && Namespace::from_name(namespace).is_some() {
++            return None;
++        }
++        Some(functions.get(name).ok_or_else(|| {
++            let written = format!("{namespace}.{name}");
++            let known: Vec<String> = functions
++                .keys()
++                .map(|known| format!("{namespace}.{known}"))
++                .collect();
++            match nearest(&written, known.iter().map(String::as_str)) {
++                Some(near) => format!("unknown function '{written}'; did you mean '{near}'?"),
++                None => format!("unknown function '{written}'"),
++            }
++        }))
++    }
++}
+diff --git a/crates/processor/src/cel/namespaces.rs b/crates/processor/src/cel/namespaces.rs
+index 934c08c3..6b5f061f 100644
+--- a/crates/processor/src/cel/namespaces.rs
++++ b/crates/processor/src/cel/namespaces.rs
+@@ -1,6 +1,6 @@
+ //! The namespaces of the profile's functions from CEL (spec §8.2): `optional.`, and the extensions' `lists.`, `math.`,
+-//! `strings.`, `regex.` and `sets.`. A call `math.abs(x)` is the namespace's function, unless a variable has the
+-//! namespace's name, whose method it then is.
++//! `strings.`, `regex.` and `sets.`. A call `math.abs(x)` is the namespace's function, even where a variable has the
++//! namespace's name (spec §8.2): that variable's fields can be read, its methods can't be called (W132).
+ 
+ use super::Error;
+ use super::ast::Expr;
+@@ -29,8 +29,8 @@ named! {
+ }
+ 
+ impl Namespace {
+-    /// The namespace a call on `target` is of, when `target` names one: `math` in `math.abs(x)`. The caller checks
+-    /// that no variable has its name.
++    /// The namespace a call on `target` is of, when `target` names one: `math` in `math.abs(x)`, whether or not a
++    /// variable has its name.
+     pub(crate) fn of(target: Option<&Expr>) -> Option<Self> {
+         match target {
+             Some(Expr::Ident(name, _)) => Self::from_name(name),
+diff --git a/crates/processor/src/cel/pure.rs b/crates/processor/src/cel/pure.rs
+index 63c44e8a..c1bd2c66 100644
+--- a/crates/processor/src/cel/pure.rs
++++ b/crates/processor/src/cel/pure.rs
+@@ -7,7 +7,8 @@ mod tests;
+ 
+ use super::check::{self, Profile};
+ use super::{BUDGET, Error, Program, Scope, Type, Value, Values, eval};
+-use functions::{PureRender, PureSignatures};
++use functions::PureSignatures;
++pub(super) use functions::{PureRender, pure_result_type};
+ 
+ /// A pure expression (spec §8.2), compiled: checked against its variables' types, so what isn't pure is found
+ /// before it is evaluated. Compile it once, and evaluate it as often as needed.
+diff --git a/crates/processor/src/cel/pure/functions.rs b/crates/processor/src/cel/pure/functions.rs
+index 7de1c919..13b5409a 100644
+--- a/crates/processor/src/cel/pure/functions.rs
++++ b/crates/processor/src/cel/pure/functions.rs
+@@ -1,6 +1,7 @@
+ //! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
+ //! the locale's functions given a locale.
+ 
++use crate::cel::check::Profile;
+ use crate::cel::{FunctionTypes, Functions, Type, Value, library};
+ use crate::cel::{time, zones};
+ use crate::md::{self, Md, MdFunction};
+@@ -38,29 +39,40 @@ pub(super) struct PureSignatures;
+ 
+ impl FunctionTypes for PureSignatures {
+     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
+-        let Some(function) = MdFunction::from_name(name) else {
+-            return library::type_of::<MdFunction>(name, None, args);
++        pure_result_type(name, args, Profile::Pure)
++    }
++}
++
++/// The type the pure `md.<name>`, or a form given a locale, gives for arguments of these types, in an expression
++/// checked as `profile`, which messages name; any other is refused.
++pub(in crate::cel) fn pure_result_type(
++    name: &str,
++    args: &[Type],
++    profile: Profile,
++) -> Result<Type, String> {
++    let Some(function) = MdFunction::from_name(name) else {
++        return library::type_of::<MdFunction>(name, None, args);
++    };
++    if !PURE.contains(&function) && !md::takes_locale(name, args) {
++        let way_out = if md::has_locale_form(function) {
++            ": give it a locale, such as \"de-DE\", as its last argument"
++        } else {
++            ""
+         };
+-        if !PURE.contains(&function) && !md::takes_locale(name, args) {
+-            let way_out = if md::has_locale_form(function) {
+-                ": give it a locale, such as \"de-DE\", as its last argument"
+-            } else {
+-                ""
+-            };
+-            return Err(format!(
+-                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
+-            ));
+-        }
+-        library::type_of::<MdFunction>(name, None, args)
++        return Err(format!(
++            "{} can't call md.{name}(), which reads the render or its locale{way_out}",
++            profile.reader()
++        ));
+     }
++    library::type_of::<MdFunction>(name, None, args)
+ }
+ 
+ /// What a pure evaluation calls: the pure `md.` functions, which read nothing of the render they are given, and time
+ /// zones written as offsets or named by the processor's own tzdb.
+-pub(super) struct PureRender(Md<'static>);
++pub(in crate::cel) struct PureRender(Md<'static>);
+ 
+ impl PureRender {
+-    pub(super) fn new() -> Self {
++    pub(in crate::cel) fn new() -> Self {
+         Self(Md::new(0, "und", "UTC", &()))
+     }
+ }
+diff --git a/crates/processor/src/cel/tests/profile/extensions.rs b/crates/processor/src/cel/tests/profile/extensions.rs
+index 40e13b79..1c85334b 100644
+--- a/crates/processor/src/cel/tests/profile/extensions.rs
++++ b/crates/processor/src/cel/tests/profile/extensions.rs
+@@ -171,8 +171,18 @@ fn the_sets_extension() {
+ }
+ 
+ #[test]
+-fn a_variable_named_as_a_namespace_hides_it() {
+-    check(&[("[1].all(math, math.abs(-1) == 1)", Refused(20))]);
++fn a_namespace_is_called_even_where_a_variable_has_its_name() {
++    check(&[
++        ("[1].all(math, math.abs(-1) == 1)", V(json!(true))),
++        (
++            "[{'total': 2}].map(math, math.round(math.total + 0.4))",
++            V(json!([2.0])),
++        ),
++        (
++            "cel.bind(lists, [3], lists.range(lists[0]))",
++            V(json!([0, 1, 2])),
++        ),
++    ]);
+ }
+ 
+ #[test]
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index a149aae2..9389e91a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -2,7 +2,7 @@
+ //! declared param. Nested types are shared, so a type is cheap to clone when a scope is extended for each `each`.
+ 
+ use super::object_type::ObjectRef;
+-use crate::tree::{DeclaredType, TypeName};
++use crate::tree::{CelTypeName, DeclaredType, FunctionType, TypeName};
+ use serde_json::Value as Json;
+ use std::collections::BTreeMap;
+ use std::fmt;
+@@ -126,6 +126,20 @@ impl Type {
+         }
+     }
+ 
++    /// The type of a function's param or result declared with `declared` (spec §7.9): one of spec §7.3 as a param's,
++    /// or one of CEL's, a `map<T>` a map from strings.
++    #[must_use]
++    pub fn of_function(declared: &FunctionType) -> Self {
++        match declared {
++            FunctionType::Declared(declared) => Self::declared(declared),
++            FunctionType::Cel(CelTypeName::Int) => Self::Int,
++            FunctionType::Cel(CelTypeName::Timestamp) => Self::Timestamp,
++            FunctionType::Cel(CelTypeName::Duration) => Self::Duration,
++            FunctionType::List { list } => Self::list(Self::of_function(list)),
++            FunctionType::Map { map } => Self::map(Self::String, Self::of_function(map)),
++        }
++    }
++
+     /// The type CEL has for this one: a `date` is a `string` (spec §8.2), an unbound type is `dyn`; every other type
+     /// is its own. The operators and the functions take a type by it, so a date goes wherever a string goes.
+     #[must_use]
+diff --git a/crates/processor/src/cel/variables.rs b/crates/processor/src/cel/variables.rs
+index 61a3b804..9edb1276 100644
+--- a/crates/processor/src/cel/variables.rs
++++ b/crates/processor/src/cel/variables.rs
+@@ -38,11 +38,10 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
+             }
+         }
+         Expr::Call { target, args, .. } => {
+-            // `optional.of(…)` and `math.abs(…)` name a namespace, not a variable, unless one is bound so.
+-            let target = target.as_deref().filter(|target| {
+-                Namespace::of(Some(target))
+-                    .is_none_or(|namespace| bound.iter().any(|name| name == namespace.name()))
+-            });
++            // `optional.of(…)` and `math.abs(…)` name a namespace, not a variable, even where one is bound so.
++            let target = target
++                .as_deref()
++                .filter(|target| Namespace::of(Some(target)).is_none());
+             for expr in target.into_iter().chain(args) {
+                 read(expr, bound, found);
+             }
+@@ -121,5 +120,6 @@ mod tests {
+             variables("math.abs(x) + [1].map(math, math.abs(y))"),
+             ["x", "y"]
+         );
++        assert_eq!(variables("math.abs(math.total)"), ["math"], "a field read");
+     }
+ }
+diff --git a/crates/processor/src/core.comp.md b/crates/processor/src/core.comp.md
+index 2c9c82f0..f2c543f0 100644
+--- a/crates/processor/src/core.comp.md
++++ b/crates/processor/src/core.comp.md
+@@ -393,3 +393,142 @@ examples:
+     Low tide at 09:40, high tide at 15:55.
+     ::: /if
+ ```
++
++## Functions
++
++Every expression calls these as `md.` (spec §7.9): the processor implements each, so each is a function signature.
++Where a function has another form than its fence writes, or gives a value its fence can't write, its `doc` says so.
++
++```compmd function=currency signature
++params:
++  n: number
++  code: string
++  locale: string?
++returns: string
++doc: An amount written in a currency, by `md.lang`, or by the locale given.
++```
++
++```compmd function=number signature
++params:
++  n: number
++  digits: number
++  locale: string?
++returns: string
++doc: A number written with the digits given, by `md.lang`, or by the locale given.
++```
++
++```compmd function=date signature
++params:
++  d: date
++  style: string
++  locale: string?
++returns: string
++doc: |
++  A date written in a style, `short`, `medium`, `long` or `full`, by `md.lang`, or by the locale given. It also
++  takes a `timestamp` and a style, without a locale.
++```
++
++```compmd function=plural signature
++params:
++  n: number
++  forms: map<string>
++  locale: string?
++returns: string
++doc: |
++  The plural form for a number by CLDR's plural category, `other` when there is no form for it, by `md.lang` or
++  by the locale given. It also takes two forms, `md.plural(n, one, other)`, with a locale or not.
++```
++
++```compmd function=parseNumber signature
++params:
++  text: string
++  locale: string?
++returns: json
++doc: |
++  The number the text writes, trimmed, an optional: `.value()` is a `number`, and there is none for text that
++  writes no number. Locale-free without a locale; with one, as the locale writes it.
++```
++
++```compmd function=parseDate signature
++params:
++  text: string
++  locale: string
++returns: json
++doc: |
++  The `date` the text writes, trimmed, in the locale's short, numeric style or in ISO, an optional: `.value()` is
++  a `date`, and there is none for anything else.
++```
++
++```compmd function=today signature
++returns: date
++doc: The render date, a `date`, in the render's time zone (`md.tz`).
++```
++
++```compmd function=now signature
++returns: timestamp
++doc: The render time, a `timestamp`.
++```
++
++```compmd function=dateOf signature
++params:
++  t: timestamp
++returns: date
++doc: The `date` of a `timestamp` in the render's time zone (`md.tz`).
++```
++
++```compmd function=addDays signature
++params:
++  d: date
++  n: number
++returns: date
++doc: A `date` some days after another; before it for a negative number.
++```
++
++```compmd function=daysBetween signature
++params:
++  a: date
++  b: date
++returns: int
++doc: The days from one `date` to another, an `int`, negative when it is before.
++```
++
++```compmd function=startOf signature
++params:
++  d: date
++  unit: string
++returns: date
++doc: The first `date` of its `"week"` (by `md.lang`'s first day), `"month"` or `"year"`.
++```
++
++```compmd function=encodeUriComponent signature
++params:
++  text: string
++returns: string
++doc: The text percent-encoded as one component of a URL, as JavaScript's `encodeURIComponent`.
++```
++
++```compmd function=sum signature
++params:
++  list: list<number>
++returns: number
++doc: The sum of the numbers; `0` for an empty list.
++```
++
++```compmd function=groupBy signature
++params:
++  list: list<json>
++  field: string
++returns: map<list<json>>
++doc: A map from each value of a field to its records, in order.
++```
++
++```compmd function=list signature
++params:
++  list: list<json>
++  kind: string?
++  locale: string?
++returns: string
++doc: |
++  The elements written as a list, by `md.lang`'s list pattern, or the locale's given; with `"or"`, as
++  alternatives, and with `"and"` as without it.
++```
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index 2c5f254e..7d576774 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -85,6 +85,8 @@ named! {
+         F037 = "F037",
+         /// Blocks or invocations nested deeper than the processor allows.
+         F038 = "F038",
++        /// A function's calls lead back to it, through any number of functions.
++        F039 = "F039",
+         /// A leaf without fallback text.
+         W101 = "W101",
+         /// A definition language or runtime this processor doesn't support.
+@@ -151,6 +153,9 @@ named! {
+         W130 = "W130",
+         /// `zoom` on a box without the `zoom` control.
+         W131 = "W131",
++        /// An `as` name, a `compmd` definition's param or an input named as a namespace the document has, whose
++        /// methods can't be called.
++        W132 = "W132",
+     }
+ }
+ 
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index ea18ec4a..a0f1e2c3 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -204,12 +204,16 @@ impl<'r> Expander<'r> {
+         let md = resolved
+             .ids()
+             .map(|id| {
+-                let settings = &resolved.document(id).settings;
++                let document = resolved.document(id);
++                let settings = &document.settings;
+                 let mut md = context.md(settings).data(loaded.data(id));
+                 if id == resolved.main {
+                     md = md.input(&loaded.inputs);
+                 }
+-                (id, (md.into(), context.functions(settings)))
++                let functions = context
++                    .functions(settings)
++                    .with_functions(Rc::clone(&document.functions));
++                (id, (md.into(), functions))
+             })
+             .collect();
+         let lines = resolved
+@@ -317,7 +321,12 @@ impl<'r> Expander<'r> {
+             | Node::ComponentSignature(tree::SignatureFence { signature, .. }) => {
+                 return self.definition_examples(signature.as_ref(), node, env, out);
+             }
+-            Node::Yaml(_) | Node::Toml(_) | Node::ComponentSlot(_) => return,
++            Node::Yaml(_)
++            | Node::Toml(_)
++            | Node::ComponentSlot(_)
++            | Node::FunctionDefinition(_) => {
++                return;
++            }
+             Node::Interpolation(interpolation) => {
+                 return self.interpolation(interpolation, env, out);
+             }
+diff --git a/crates/processor/src/load/inputs.rs b/crates/processor/src/load/inputs.rs
+index 7b0f46f3..3471f69d 100644
+--- a/crates/processor/src/load/inputs.rs
++++ b/crates/processor/src/load/inputs.rs
+@@ -7,14 +7,15 @@ use crate::cel::{Program, Value, Values};
+ use crate::context::RenderContext;
+ use crate::diagnostic::{Code, Diagnostic, Stage};
+ use crate::expanded::{Input, Inputs};
+-use crate::resolve::Resolution;
+-use crate::settings::Settings;
++use crate::resolve::{Document, Resolution};
+ use crate::tree::{DeclaredType, DefaultValue, ParamValue, StringPart, TypeName};
+ use serde_json::Value as Json;
++use std::rc::Rc;
+ 
+ /// The inputs of the processed document, and the errors of their defaults (F024).
+ pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec<Diagnostic>) {
+-    let settings = &resolved.document(resolved.main).settings;
++    let document = resolved.document(resolved.main);
++    let settings = &document.settings;
+     let mut diagnostics = Vec::new();
+     let inputs = settings
+         .inputs
+@@ -31,7 +32,7 @@ pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec
+                 let Some(default) = declaration.default.as_ref() else {
+                     return empty(declared, declaration.optional);
+                 };
+-                written(default, declared, settings, context).unwrap_or_else(|message| {
++                written(default, declared, document, context).unwrap_or_else(|message| {
+                     diagnostics
+                         .push(Diagnostic::new(Code::F024, input.at, message).in_stage(Stage::Load));
+                     Json::Null
+@@ -79,18 +80,18 @@ fn empty(declared: &DeclaredType, optional: bool) -> Json {
+ fn written(
+     default: &DefaultValue,
+     declared: &DeclaredType,
+-    settings: &Settings,
++    document: &Document,
+     context: &RenderContext,
+ ) -> Result<Json, String> {
+     let value = match default {
+         DefaultValue::Yaml(yaml) => Value::from_json(yaml),
+         DefaultValue::Param(value) => match value {
+             ParamValue::Bare(text) => Value::bare(text, Some(declared)),
+-            ParamValue::String(parts) => Value::string(&text_of(parts, settings, context)?),
++            ParamValue::String(parts) => Value::string(&text_of(parts, document, context)?),
+             ParamValue::Json(text) => {
+                 Value::from_json(&serde_json::from_str(text).map_err(|error| error.to_string())?)
+             }
+-            ParamValue::Expr(source) => evaluate(source, settings, context)?,
++            ParamValue::Expr(source) => evaluate(source, document, context)?,
+             ParamValue::Flag => Value::Bool(true),
+             ParamValue::Class(text) | ParamValue::Id(text) => Value::string(text),
+         },
+@@ -101,7 +102,7 @@ fn written(
+ /// A quoted default's text, its interpolations filled in.
+ fn text_of(
+     parts: &[StringPart],
+-    settings: &Settings,
++    document: &Document,
+     context: &RenderContext,
+ ) -> Result<String, String> {
+     let mut text = String::new();
+@@ -109,7 +110,7 @@ fn text_of(
+         match part {
+             StringPart::Text(literal) => text.push_str(&literal.value),
+             StringPart::Interpolation(interpolation) => {
+-                let value = evaluate(&interpolation.path, settings, context)?;
++                let value = evaluate(&interpolation.path, document, context)?;
+                 text.push_str(&value.written()?.unwrap_or_default());
+             }
+         }
+@@ -117,11 +118,16 @@ fn text_of(
+     Ok(text)
+ }
+ 
+-/// An expression of a default, with `md` of the document and its functions.
+-fn evaluate(source: &str, settings: &Settings, context: &RenderContext) -> Result<Value, String> {
++/// An expression of a default, with `md` of the document, the `md.` functions and the document's own and imported
++/// functions.
++fn evaluate(source: &str, document: &Document, context: &RenderContext) -> Result<Value, String> {
++    let settings = &document.settings;
+     let values = Values::default().with("md", context.md(settings).into());
++    let functions = context
++        .functions(settings)
++        .with_functions(Rc::clone(&document.functions));
+     Program::parse(source)
+-        .and_then(|program| program.evaluate(&values, &context.functions(settings)))
++        .and_then(|program| program.evaluate(&values, &functions))
+         .map_err(|error| error.to_string())
+ }
+ 
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index baddb71b..825ddc0b 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -2,6 +2,7 @@
+ //! a URL's component, and the list functions. [`Signatures`] gives their types to the checker; [`Md`], made for one
+ //! render, evaluates them. Those CEL's extensions replaced are `RemovedFunction`s.
+ 
++mod document_signatures;
+ mod lists;
+ mod locale;
+ mod reading;
+@@ -15,10 +16,11 @@ pub(crate) use removed::RemovedFunction;
+ use crate::cel::ast::{Expr, Literal};
+ use crate::cel::library;
+ use crate::cel::time::{self, DAY, NANOS};
+-use crate::cel::{Error, FunctionTypes, Functions, Type, Value};
++use crate::cel::{Error, FunctionScope, FunctionTypes, Functions, Type, Value};
+ use crate::host::Time;
+ use crate::named::{choices, named};
+ use compmd_macros::library;
++pub use document_signatures::DocumentSignatures;
+ use icu::calendar::types::Weekday;
+ use icu::calendar::{Date, Iso};
+ use locale::{DateStyle, Language, ListKind};
+@@ -221,9 +223,15 @@ pub struct Md<'a> {
+     language: Language,
+     tz: String,
+     time: &'a dyn Time,
++    /// The functions the document defines and imports, which its expressions call.
++    defined: Option<Rc<FunctionScope>>,
+ }
+ 
+ impl Functions for Md<'_> {
++    fn defined(&self) -> Option<&FunctionScope> {
++        self.defined.as_deref()
++    }
++
+     fn names(&self) -> &[&'static str] {
+         MdFunction::NAMES
+     }
+@@ -256,6 +264,16 @@ impl<'a> Md<'a> {
+             language: Language::new(lang),
+             tz: tz.to_string(),
+             time,
++            defined: None,
++        }
++    }
++
++    /// These functions, with those a document defines and imports (spec §7.9), which its expressions call.
++    #[must_use]
++    pub fn with_functions(self, functions: Rc<FunctionScope>) -> Self {
++        Self {
++            defined: Some(functions),
++            ..self
+         }
+     }
+ 
+diff --git a/crates/processor/src/md/document_signatures.rs b/crates/processor/src/md/document_signatures.rs
+new file mode 100644
+index 00000000..cb28ee6b
+--- /dev/null
++++ b/crates/processor/src/md/document_signatures.rs
+@@ -0,0 +1,29 @@
++//! The types of what a document's expressions call: the `md.` functions, and the functions the document defines
++//! and imports (spec §7.9).
++
++use super::Signatures;
++use crate::cel::{FunctionScope, FunctionTypes, Type};
++
++/// The types of the `md.` functions and of a document's functions, for checking its expressions.
++#[derive(Clone, Copy, Debug)]
++pub struct DocumentSignatures<'a> {
++    functions: &'a FunctionScope,
++}
++
++impl<'a> DocumentSignatures<'a> {
++    /// The types of the `md.` functions and of `functions`, a document's.
++    #[must_use]
++    pub fn new(functions: &'a FunctionScope) -> Self {
++        Self { functions }
++    }
++}
++
++impl FunctionTypes for DocumentSignatures<'_> {
++    fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
++        Signatures.result_type(name, args)
++    }
++
++    fn defined(&self) -> Option<&FunctionScope> {
++        Some(self.functions)
++    }
++}
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index e2662528..5ff6556f 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -10,6 +10,7 @@ pub(crate) mod definitions;
+ mod documentation;
+ mod edit;
+ pub(crate) mod frontmatter;
++mod functions;
+ mod inlines;
+ pub(crate) mod line;
+ mod nesting;
+diff --git a/crates/processor/src/parse/definitions.rs b/crates/processor/src/parse/definitions.rs
+index e5af85b3..703d2872 100644
+--- a/crates/processor/src/parse/definitions.rs
++++ b/crates/processor/src/parse/definitions.rs
+@@ -15,7 +15,8 @@ use markdown::mdast;
+ use serde_json::Value;
+ 
+ impl Converter<'_, '_> {
+-    /// The definition or signature fence `code` is, if its info string names a component.
++    /// The definition or signature fence `code` is, if its info string names a component; or the function fence it
++    /// is, if it names a function (spec §7.9).
+     pub(super) fn definition(
+         &mut self,
+         code: &mdast::Code,
+@@ -25,9 +26,9 @@ impl Converter<'_, '_> {
+         let attributes: Vec<&str> = meta[..meta.find('{').unwrap_or(meta.len())]
+             .split_whitespace()
+             .collect();
+-        let name = attributes
+-            .iter()
+-            .find_map(|a| a.strip_prefix("component="))?;
++        let Some(name) = attributes.iter().find_map(|a| a.strip_prefix("component=")) else {
++            return self.function(code, &attributes, position);
++        };
+         if !is_name(name) {
+             return None;
+         }
+@@ -377,7 +378,7 @@ fn unknown_at(
+ }
+ 
+ /// A short form split at its `=` with white space on both sides: the type, and the default.
+-fn split_default(short: &str) -> Option<(&str, &str)> {
++pub(super) fn split_default(short: &str) -> Option<(&str, &str)> {
+     let bytes = short.as_bytes();
+     let space = |at: usize| matches!(bytes.get(at), Some(b' ' | b'\t'));
+     let equals =
+@@ -411,7 +412,7 @@ fn unquoted(short: &str, start: usize, text: &str, type_at: Location) -> Unquote
+ }
+ 
+ /// A type and whether it ends in `?`. `enum` is a type only inside `input<…>`: alone, it isn't one.
+-fn type_of(text: &str) -> (DeclaredType, bool) {
++pub(crate) fn type_of(text: &str) -> (DeclaredType, bool) {
+     let text = text.trim();
+     let (text, optional) = match text.strip_suffix('?') {
+         Some(required) => (required.trim(), true),
+diff --git a/crates/processor/src/parse/edit.rs b/crates/processor/src/parse/edit.rs
+index f8f62516..9480c3d9 100644
+--- a/crates/processor/src/parse/edit.rs
++++ b/crates/processor/src/parse/edit.rs
+@@ -298,7 +298,9 @@ fn change(
+         nodes.iter().any(|node| {
+             matches!(
+                 node,
+-                Node::ComponentDefinition(_) | Node::ComponentSignature(_)
++                Node::ComponentDefinition(_)
++                    | Node::ComponentSignature(_)
++                    | Node::FunctionDefinition(_)
+             )
+         })
+     };
+diff --git a/crates/processor/src/parse/functions.rs b/crates/processor/src/parse/functions.rs
+new file mode 100644
+index 00000000..3735b83b
+--- /dev/null
++++ b/crates/processor/src/parse/functions.rs
+@@ -0,0 +1,229 @@
++//! Fenced code with `function=` in its info string: functions and function signatures (spec §7.9). The header is
++//! read here, with what is wrong with it kept for resolving to report; the name and the body are checked then.
++
++use super::Converter;
++use super::definitions::{declaration, split_default, type_pointer};
++use super::source::right;
++use super::yaml;
++use crate::diagnostic::{Code, Diagnostic, Location};
++use crate::tree::{
++    FunctionDefinition, FunctionParam, FunctionPlaces, FunctionSignature, FunctionType, Node,
++    Point, Position,
++};
++use markdown::mdast;
++use serde_json::{Map, Value};
++
++/// The keys a function's header takes.
++const HEADER_KEYS: [&str; 3] = ["params", "returns", "doc"];
++
++impl Converter<'_, '_> {
++    /// The function fence `code` is, if it is a ```` ```compmd ```` fence whose info string names a function.
++    pub(super) fn function(
++        &mut self,
++        code: &mdast::Code,
++        attributes: &[&str],
++        position: Option<Position>,
++    ) -> Option<Node> {
++        if code.lang.as_deref() != Some("compmd") {
++            return None;
++        }
++        let name = attributes
++            .iter()
++            .find_map(|a| a.strip_prefix("function="))
++            .filter(|name| !name.is_empty())?;
++        let start = position.map_or(super::START, |position| position.start);
++        let fence = self.source.line(start.line).unwrap_or(("", start));
++        let signature = attributes
++            .contains(&"signature")
++            .then(|| word_at(fence, "signature", true))
++            .flatten();
++        let places = FunctionPlaces {
++            name: word_at(fence, "function=", false).map_or(start.into(), |at| {
++                Location::new(at.line, at.column + "function=".len())
++            }),
++            signature,
++            body: None,
++        };
++        let lines: Vec<&str> = code.value.split('\n').collect();
++        let separator = lines.iter().position(|line| *line == "---");
++        let header_end = separator.unwrap_or(lines.len());
++        let header = lines[..header_end].join("\n");
++        let mut definition = FunctionDefinition {
++            name: name.to_string(),
++            signature: self.function_signature(&header, start),
++            body: None,
++            position,
++            places,
++        };
++        match separator {
++            Some(index) if definition.places.signature.is_none() => {
++                let body_line = start.line + 2 + index;
++                let written = lines.get(index + 1).copied().unwrap_or("");
++                definition.body = Some(lines[index + 1..].join("\n"));
++                definition.places.body = Some(
++                    self.source
++                        .line(body_line)
++                        .map_or(start.into(), |(line, at)| written_at(line, at, written)),
++                );
++            }
++            None if definition.places.signature.is_none() => {
++                definition.signature.problems.push(Diagnostic::new(
++                    Code::F009,
++                    start.into(),
++                    "a function's fence holds its header, then `---` and its body, one expression; it isn't defined",
++                ));
++            }
++            _ => {}
++        }
++        Some(Node::FunctionDefinition(definition))
++    }
++
++    /// A function's header, written from the line after the fence's at `start`: YAML with `params`, `returns` and
++    /// `doc`, and what is wrong with it.
++    fn function_signature(&self, header: &str, start: Point) -> FunctionSignature {
++        let refused = |message: &str| FunctionSignature {
++            problems: vec![Diagnostic::new(Code::F009, start.into(), message)],
++            ..FunctionSignature::default()
++        };
++        let Ok(document) = yaml::parse(header) else {
++            return refused(
++                "a function's header is YAML, with `params`, `returns` and `doc`; it isn't defined",
++            );
++        };
++        let entries = match &document.value {
++            Value::Object(entries) => entries.clone(),
++            Value::Null => Map::new(),
++            _ => {
++                return refused(
++                    "a function's header is a YAML mapping, with `params`, `returns` and `doc`; it isn't defined",
++                );
++            }
++        };
++        let header_lines: Vec<&str> = header.split('\n').collect();
++        let place = |line: usize, column: usize| -> Option<Location> {
++            let written = header_lines.get(line.checked_sub(1)?)?;
++            let (text, at) = self.source.line(start.line + line)?;
++            let at = written_at(text, at, written);
++            Some(Location::new(at.line, at.column + column))
++        };
++        let key_at = |pointer: &str| {
++            let mark = document.keys.get(pointer)?;
++            place(mark.line, mark.column)
++        };
++        let text_at = |pointer: &str| -> Option<Location> {
++            let mark = document.values.get(pointer)?;
++            let quoted = header_lines
++                .get(mark.line.checked_sub(1)?)?
++                .chars()
++                .nth(mark.column)
++                .is_some_and(|c| c == '"' || c == '\'');
++            place(mark.line, mark.column + usize::from(quoted))
++        };
++        let mut problems = Vec::new();
++        for key in entries
++            .keys()
++            .filter(|key| !HEADER_KEYS.contains(&key.as_str()))
++        {
++            problems.push(Diagnostic::new(
++                Code::F009,
++                key_at(&format!("/{key}")).unwrap_or(start.into()),
++                format!("a function's header takes `params`, `returns` and `doc`, not `{key}`; the function isn't defined"),
++            ));
++        }
++        let returns = match entries.get("returns") {
++            None => {
++                problems.push(Diagnostic::new(
++                    Code::F009,
++                    start.into(),
++                    "a function's header needs `returns`, the type it gives; it isn't defined",
++                ));
++                None
++            }
++            Some(Value::String(text)) => Some(FunctionType::of(text)),
++            Some(_) => {
++                problems.push(Diagnostic::new(
++                    Code::F009,
++                    text_at("/returns").unwrap_or(start.into()),
++                    "`returns` is a type, such as `string` or `list<int>`; the function isn't defined",
++                ));
++                None
++            }
++        };
++        let doc = match entries.get("doc") {
++            None => None,
++            Some(Value::String(doc)) => Some(doc.clone()),
++            Some(_) => {
++                problems.push(Diagnostic::new(
++                    Code::W127,
++                    text_at("/doc").unwrap_or(start.into()),
++                    "the function's `doc` isn't a string, so it is ignored",
++                ));
++                None
++            }
++        };
++        let params = entries
++            .get("params")
++            .and_then(Value::as_object)
++            .map(|params| {
++                params
++                    .iter()
++                    .map(|(name, written)| {
++                        let at = text_at(&type_pointer(&format!("/params/{name}"), written));
++                        function_param(name, written, at)
++                    })
++                    .collect()
++            })
++            .unwrap_or_default();
++        FunctionSignature {
++            params,
++            returns,
++            doc,
++            returns_at: text_at("/returns"),
++            problems,
++        }
++    }
++}
++
++/// A function's param, a declaration of spec §7.3 whose type may be one of CEL's (`int`, `list<T>`, …); `type_at`
++/// is where its type is written.
++fn function_param(name: &str, written: &Value, type_at: Option<Location>) -> FunctionParam {
++    let declared = declaration(name, written, type_at);
++    let type_text = written.as_str().map_or_else(
++        || written.get("type").and_then(Value::as_str).unwrap_or(""),
++        |short| split_default(short).map_or(short, |(type_text, _)| type_text),
++    );
++    let type_text = type_text.trim();
++    let type_text = type_text.strip_suffix('?').unwrap_or(type_text);
++    FunctionParam {
++        name: declared.name,
++        declared: FunctionType::of(type_text),
++        optional: declared.optional,
++        default: declared.default,
++        doc: declared.doc,
++        type_at,
++    }
++}
++
++/// Where `written`, a line of a fence's content, starts on the document's `line`, which starts at `at`: past what
++/// the fence's container (a list item, a quote) puts before it.
++fn written_at(line: &str, at: Point, written: &str) -> Location {
++    let before = line.chars().count().saturating_sub(written.chars().count());
++    right(at, before).into()
++}
++
++/// Where `word` is on the fence's line `(line, at)`: the first attribute that is it (`whole`) or starts with it.
++fn word_at((line, at): (&str, Point), word: &str, whole: bool) -> Option<Location> {
++    let mut column = 0;
++    for token in line.split(' ') {
++        let found = if whole {
++            token == word
++        } else {
++            token.starts_with(word)
++        };
++        if found {
++            return Some(right(at, column).into());
++        }
++        column += token.chars().count() + 1;
++    }
++    None
++}
+diff --git a/crates/processor/src/processor/evaluate.rs b/crates/processor/src/processor/evaluate.rs
+index 9097dcd0..bf07ce7e 100644
+--- a/crates/processor/src/processor/evaluate.rs
++++ b/crates/processor/src/processor/evaluate.rs
+@@ -4,8 +4,9 @@
+ use super::{Expanded, Processor};
+ use crate::cel::{self, Program, Values};
+ use crate::diagnostic::Diagnostic;
+-use crate::md::Signatures;
++use crate::md::DocumentSignatures;
+ use crate::validate::scope::Scope;
++use std::rc::Rc;
+ 
+ impl Processor<Expanded> {
+     /// Evaluates `expression`, a CEL expression of the profile without its parentheses (spec §8.2), in the scope the
+@@ -43,9 +44,13 @@ impl Processor<Expanded> {
+         let settings = &resolved.document(main).settings;
+         let context = &self.state.render.context;
+         let failed = |error: cel::Error| Box::new(error.diagnostic(expression));
++        let functions = &resolved.document(main).functions;
+         let program = Program::parse(expression).map_err(failed)?;
+         program
+-            .check(&Scope::body(resolved, main).cel(), &Signatures)
++            .check(
++                &Scope::body(resolved, main).cel(),
++                &DocumentSignatures::new(functions),
++            )
+             .map_err(failed)?;
+         let md = context
+             .md(settings)
+@@ -53,7 +58,12 @@ impl Processor<Expanded> {
+             .input(&self.state.data.inputs);
+         let values = Values::default().with("md", md.into());
+         let value = program
+-            .evaluate(&values, &context.functions(settings))
++            .evaluate(
++                &values,
++                &context
++                    .functions(settings)
++                    .with_functions(Rc::clone(functions)),
++            )
+             .map_err(failed)?;
+         Ok(value.to_json())
+     }
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 8b0fdb3e..2f2e108e 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -19,11 +19,13 @@ mod uses;
+ pub(crate) use fonts::{Fallback, Font, FontBinding, FontFile, FontId, FontNames, Style, Weight};
+ pub use language::Language;
+ use libraries::Libraries;
++use load::FunctionTable;
+ pub(crate) use names::{Binding, Names, Renderer};
+ pub(crate) use origin::Origin;
+ pub(crate) use uses::{code_blocks, invocations};
+ 
+ use crate::analysis::ComponentProps;
++use crate::cel::FunctionScope;
+ use crate::diagnostic::{Diagnostic, Location};
+ use crate::host::{Files, NeededPack, ObjectTypes, Packs, Release};
+ use crate::line_index::LineIndex;
+@@ -132,6 +134,10 @@ pub(crate) struct Document {
+     /// What each of its imports loaded, by where the import's `from` is: a document, or a component file.
+     pub(crate) imported: Vec<(Location, Origin)>,
+     pub(crate) settings: Settings,
++    /// The functions its expressions call besides the profile's: its own and its imports' (spec §7.9).
++    pub(crate) functions: Rc<FunctionScope>,
++    /// The functions it exports, by name.
++    pub(crate) function_exports: FunctionTable,
+ }
+ 
+ impl Document {
+@@ -662,4 +668,6 @@ pub(crate) struct Host<'a> {
+ #[cfg(test)]
+ mod core_documented;
+ #[cfg(test)]
++mod core_functions;
++#[cfg(test)]
+ mod tests;
+diff --git a/crates/processor/src/resolve/core_functions.rs b/crates/processor/src/resolve/core_functions.rs
+new file mode 100644
+index 00000000..eed59305
+--- /dev/null
++++ b/crates/processor/src/resolve/core_functions.rs
+@@ -0,0 +1,115 @@
++//! `@compmd/core` declares each `md.` function with a function signature (spec §7.9), which says what the processor
++//! implements: its params' names and types, and what it returns.
++
++use super::CORE_TEXT;
++use crate::cel::library::{Library, Param, Returns};
++use crate::md::MdFunction;
++use crate::tree::{FunctionDefinition, FunctionType, Node};
++use crate::{ParseOptions, Processor};
++
++/// The forms of a function its fence doesn't write, by the function and their params' names: a param of another
++/// type at a place, which a signature can't write beside the other.
++const OTHER_FORMS: [(&str, &[&str]); 3] = [
++    ("date", &["d", "style"]),
++    ("plural", &["n", "one", "other"]),
++    ("plural", &["n", "one", "other", "locale"]),
++];
++
++/// Each function signature of `@compmd/core`, in written order.
++fn signatures() -> Vec<FunctionDefinition> {
++    let core = Processor::new("core.comp.md", CORE_TEXT).parse(&ParseOptions::default());
++    core.tree()
++        .children
++        .iter()
++        .filter_map(|node| match node {
++            Node::FunctionDefinition(function) => Some(function.clone()),
++            _ => None,
++        })
++        .collect()
++}
++
++/// The types a function signature writes for a param the processor's function takes as `param`.
++fn param_types(param: Param) -> &'static [&'static str] {
++    match param {
++        Param::Number => &["number"],
++        Param::String => &["string", "date"],
++        Param::Timestamp => &["timestamp"],
++        Param::Numbers => &["list<number>"],
++        Param::List => &["list<json>"],
++        Param::Map => &["map<string>"],
++        other => panic!("no md. function takes {other:?}"),
++    }
++}
++
++/// The type a function signature writes for what the processor's function returns as `returns`: `json` for an
++/// optional, which no signature writes.
++fn returns_type(returns: Returns) -> &'static str {
++    match returns {
++        Returns::String | Returns::Values(_) => "string",
++        Returns::Date => "date",
++        Returns::Int => "int",
++        Returns::Double => "number",
++        Returns::Timestamp => "timestamp",
++        Returns::OptionalDouble | Returns::OptionalDate => "json",
++        Returns::Groups(_) => "map<list<json>>",
++        other => panic!("no md. function returns {other:?}"),
++    }
++}
++
++#[test]
++fn every_md_function_has_a_signature_that_writes_what_the_processor_implements() {
++    let signatures = signatures();
++    let names: Vec<&str> = signatures.iter().map(|f| f.name.as_str()).collect();
++    assert_eq!(names, MdFunction::NAMES, "one signature for each, in order");
++    let written = |ty: &FunctionType| {
++        FunctionType::written(ty)
++            .trim_start_matches("a ")
++            .to_string()
++    };
++    for (function, fence) in MdFunction::ALL.iter().zip(&signatures) {
++        let name = &fence.name;
++        assert!(fence.is_signature() && fence.body.is_none(), "{name}");
++        assert!(fence.signature.problems.is_empty(), "{name}");
++        assert!(fence.signature.doc.is_some(), "{name} documents itself");
++        let params = &fence.signature.params;
++        let fence_names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
++        let required = params.iter().take_while(|p| !p.optional).count();
++        let definition = function.definition();
++        let full = definition
++            .overloads
++            .iter()
++            .find(|overload| overload.names == fence_names.as_slice())
++            .unwrap_or_else(|| panic!("{name}: an overload takes the fence's params"));
++        for (param, taken) in params.iter().zip(full.params) {
++            let ty = written(&param.declared);
++            assert!(
++                param_types(*taken).contains(&ty.as_str()),
++                "{name}'s {}: {ty}",
++                param.name
++            );
++        }
++        let returns = fence.signature.returns.as_ref().map(written);
++        assert_eq!(
++            returns.as_deref(),
++            Some(returns_type(full.returns)),
++            "{name}"
++        );
++        for overload in definition.overloads {
++            let shorter =
++                overload.names.len() >= required && fence_names.starts_with(overload.names);
++            let other = OTHER_FORMS.contains(&(name.as_str(), overload.names));
++            assert!(
++                shorter || other,
++                "{name}{:?} is a form its fence writes",
++                overload.names
++            );
++        }
++        assert!(
++            definition
++                .overloads
++                .iter()
++                .any(|overload| overload.names == &fence_names[..required]),
++            "{name}: its required params are a form"
++        );
++    }
++}
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 6a55222a..69af2ee9 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -7,8 +7,11 @@ mod analysis;
+ mod definitions;
+ mod exports;
+ mod fonts;
++mod functions;
+ mod packs;
+ 
++pub(super) use functions::FunctionTable;
++
+ use super::fonts::FontNamesBuilder;
+ use super::libraries::{self, Ask};
+ use super::names::{Binding, Builder, Level, Names, Renderer};
+@@ -18,6 +21,7 @@ use super::{
+     Ambient, Body, Component, ComponentId, Document, DocumentId, Font, FontNames, Language, Origin,
+     Parses, Resolution, ResolutionFindings, SignatureHolder, Store, uses,
+ };
++use crate::cel::FunctionScope;
+ use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
+ use crate::host::NeededPack;
+ use crate::line_index::LineIndex;
+@@ -29,6 +33,7 @@ use crate::tree::start_of as location;
+ use compmd_pack::{PackName, ReleaseId};
+ use indexmap::IndexSet;
+ use std::collections::{BTreeMap, HashMap, HashSet};
++use std::rc::Rc;
+ 
+ /// Why an import loads nothing: the diagnostic it gets, where, and what it says. Its names are dropped.
+ struct Refusal {
+@@ -190,16 +195,21 @@ impl<'h, 'p> Loader<'h, 'p> {
+             provided,
+             packs: self.ambient_releases(),
+             imported: Vec::new(),
++            functions: Rc::default(),
++            function_exports: FunctionTable::new(),
+         });
+         self.loaded.insert(origin.clone(), id);
+         self.loading.push(origin);
+         let mut names = Builder::default();
+         let mut fonts = FontNamesBuilder::default();
++        let mut functions = FunctionScope::default();
+         for import in self.document(id).settings.imports.clone() {
+-            self.import(id, &import, &mut names, &mut fonts);
++            self.import(id, &import, &mut names, &mut fonts, &mut functions);
+         }
+         self.implicit(id, &mut names);
+         self.define(id, &mut names);
++        let own_functions = self.define_functions(id, &mut functions);
++        self.namespace_params(id, &functions);
+         if self.document(id).origin == self.main
+             && let Some(documented) = self.documented.take()
+         {
+@@ -211,10 +221,13 @@ impl<'h, 'p> Loader<'h, 'p> {
+         let fonts = fonts.build();
+         let exports = self.exports(id, &names);
+         let font_exports = self.export_fonts(id, &fonts);
++        let function_exports = self.export_functions(id, &own_functions);
+         self.untyped(id, &exports);
+         self.analyse(id);
+         let renderers = renderers(&names, &self.components);
+         let document = &mut self.documents[id.0];
++        document.functions = Rc::new(functions);
++        document.function_exports = function_exports;
+         document.names = names;
+         document.exports = exports;
+         document.fonts = fonts;
+@@ -271,16 +284,23 @@ impl<'h, 'p> Loader<'h, 'p> {
+         );
+     }
+ 
+-    /// Loads what `import` names and binds its names and fonts; when it loads nothing, they are dropped.
++    /// Loads what `import` names and binds its names, fonts and functions; when it loads nothing, they are dropped.
+     fn import(
+         &mut self,
+         id: DocumentId,
+         import: &Import,
+         names: &mut Builder,
+         fonts: &mut FontNamesBuilder,
++        functions: &mut FunctionScope,
+     ) {
+         let from = &import.from;
+-        let loaded = match Source::parse(&from.value) {
++        let source = Source::parse(&from.value);
++        let namespace_source = match &source {
++            Ok(Source::Document(path)) => functions::document_stem(path).to_string(),
++            Ok(Source::Pack(spec)) => spec.name.name().to_string(),
++            Ok(Source::File { .. }) | Err(_) => String::new(),
++        };
++        let loaded = match source {
+             Err(why) => Err(Refusal::new(Code::F026, from.at, why.to_string())),
+             Ok(Source::Document(path)) => self.relative(id, path, from.at),
+             Ok(Source::File {
+@@ -290,6 +310,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             }) => {
+                 self.file(id, import, path, language, stem, names);
+                 self.no_fonts_in_file(id, import);
++                self.no_functions_in_file(id, import);
+                 return;
+             }
+             Ok(Source::Pack(spec)) if self.pending(&spec) => {
+@@ -297,6 +318,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+                 self.pending.insert(spec.name.clone());
+                 pend_names(import.names.as_ref(), &spec.name, names);
+                 self.import_fonts(id, import, None, fonts);
++                self.import_functions(id, import, &namespace_source, None, functions);
+                 return;
+             }
+             Ok(Source::Pack(spec)) => {
+@@ -313,11 +335,13 @@ impl<'h, 'p> Loader<'h, 'p> {
+                 self.documents[id.0].imported.push((from.at, origin));
+                 self.bind(id, import, target, names);
+                 self.import_fonts(id, import, Some(target), fonts);
++                self.import_functions(id, import, &namespace_source, Some(target), functions);
+             }
+             Err(refusal) => {
+                 self.report(id, refusal.code, refusal.at, refusal.message);
+                 drop_names(import.names.as_ref(), names);
+                 self.import_fonts(id, import, None, fonts);
++                self.import_functions(id, import, &namespace_source, None, functions);
+             }
+         }
+     }
+diff --git a/crates/processor/src/resolve/load/functions.rs b/crates/processor/src/resolve/load/functions.rs
+new file mode 100644
+index 00000000..fe79cddf
+--- /dev/null
++++ b/crates/processor/src/resolve/load/functions.rs
+@@ -0,0 +1,559 @@
++//! A document's functions (spec §7.9): those it defines, checked when defined (F009, F013, F024, F037, F039, W127),
++//! those it imports, by namespace (F009, F013, F021, F023), and those it exports.
++
++use super::{Loader, location};
++use crate::cel::{self, DocumentFunction, FunctionScope, Program, Type};
++use crate::diagnostic::{Code, Diagnostic, Location, Stage};
++use crate::line_index::LineIndex;
++use crate::reserved;
++use crate::resolve::DocumentId;
++use crate::settings::{Import, Names};
++use crate::tree::{DeclaredType, DefinitionBody, FunctionDefinition, Node, TypeName};
++use std::collections::{BTreeMap, HashMap};
++use std::rc::Rc;
++
++/// The functions a document exports, or an import takes, by name.
++pub(crate) type FunctionTable = BTreeMap<String, Rc<DocumentFunction>>;
++
++/// A function of the document whose header and name are sound, its body parsed, not yet checked.
++struct FunctionDraft {
++    definition: FunctionDefinition,
++    body: Program,
++    /// Where its body starts.
++    body_at: Location,
++    /// Whether one of its calls closes a cycle (F039), which leaves it undefined.
++    cyclic: bool,
++}
++
++/// Where the depth-first walk over the drafts' calls is with a draft.
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Visit {
++    Unvisited,
++    Open,
++    Closed,
++}
++
++impl Loader<'_, '_> {
++    /// The functions `import` takes from `target`, the document it loaded (`None` when it loaded none), added to
++    /// `scope` under the import's namespace: the source's (`pack` the pack's name after its scope, else the document's
++    /// file name), or its `as`.
++    pub(super) fn import_functions(
++        &mut self,
++        id: DocumentId,
++        import: &Import,
++        source: &str,
++        target: Option<DocumentId>,
++        scope: &mut FunctionScope,
++    ) {
++        let Some(taken) = &import.functions else {
++            return;
++        };
++        let Some(namespace) = self.namespace(id, import, source, scope) else {
++            return;
++        };
++        let exported = target.map_or_else(FunctionTable::new, |target| {
++            self.document(target).function_exports.clone()
++        });
++        let functions = match taken {
++            Names::All(_) => exported,
++            Names::Listed(entries) => entries
++                .iter()
++                .filter_map(|entry| {
++                    let function = exported.get(&entry.name).cloned();
++                    if function.is_none() && target.is_some() {
++                        self.report(
++                            id,
++                            Code::F021,
++                            entry.at,
++                            format!(
++                                "`{}` doesn't export the function `{}`",
++                                import.from.value, entry.name
++                            ),
++                        );
++                    }
++                    Some((entry.name.clone(), function?))
++                })
++                .collect(),
++        };
++        scope.add_namespace(&namespace, functions);
++    }
++
++    /// F021 for each function an import of a component file lists: such a file exports one component, and no
++    /// function.
++    pub(super) fn no_functions_in_file(&mut self, id: DocumentId, import: &Import) {
++        let Some(Names::Listed(entries)) = &import.functions else {
++            return;
++        };
++        for entry in entries {
++            self.report(
++                id,
++                Code::F021,
++                entry.at,
++                format!(
++                    "`{}` is a component file, which exports no function `{}`",
++                    import.from.value, entry.name
++                ),
++            );
++        }
++    }
++
++    /// The namespace of `import`'s functions: its `as`, or `source` in lower camel case. One that isn't a CEL
++    /// identifier is F009, `md` or a reserved word F013, and one an earlier import gives F023; `None` for these.
++    fn namespace(
++        &mut self,
++        id: DocumentId,
++        import: &Import,
++        source: &str,
++        scope: &FunctionScope,
++    ) -> Option<String> {
++        let from = &import.from;
++        let (namespace, at) = match &import.namespace {
++            Some(written) => (written.value.clone(), written.at),
++            None => (lower_camel_case(source), from.at),
++        };
++        if !is_identifier(&namespace) {
++            let message = if import.namespace.is_some() {
++                format!("`as` names a namespace, a CEL identifier such as `qr`, not `{namespace}`")
++            } else {
++                format!(
++                    "the namespace `{namespace}`, from `{}`, isn't a CEL identifier: name one with `as`, such as `as: qr`",
++                    from.value
++                )
++            };
++            self.report(id, Code::F009, at, message);
++            return None;
++        }
++        if let Some(why) = reserved::as_variable(&namespace) {
++            self.report(
++                id,
++                Code::F013,
++                at,
++                format!("{why}: name another namespace with `as`"),
++            );
++            return None;
++        }
++        if scope.has_namespace(&namespace) {
++            self.report(
++                id,
++                Code::F023,
++                from.at,
++                format!(
++                    "an earlier import gives the namespace `{namespace}` already: name another with `as`"
++                ),
++            );
++            return None;
++        }
++        Some(namespace)
++    }
++
++    /// The functions the document `id` defines, checked in turn and added to `scope`, which has its imports'; a
++    /// function signature only in `@compmd/core`, whose functions the processor implements as `md.`.
++    pub(super) fn define_functions(
++        &mut self,
++        id: DocumentId,
++        scope: &mut FunctionScope,
++    ) -> FunctionTable {
++        let fences: Vec<FunctionDefinition> = self
++            .document(id)
++            .root
++            .children
++            .iter()
++            .filter_map(|node| match node {
++                Node::FunctionDefinition(function) => Some(function.clone()),
++                _ => None,
++            })
++            .collect();
++        if self.document(id).origin.is_core() {
++            return FunctionTable::new();
++        }
++        let mut drafts: Vec<FunctionDraft> = Vec::new();
++        for definition in fences {
++            if let Some(draft) = self.draft(id, definition, &drafts) {
++                drafts.push(draft);
++            }
++        }
++        let index: HashMap<String, usize> = drafts
++            .iter()
++            .enumerate()
++            .map(|(i, draft)| (draft.definition.name.clone(), i))
++            .collect();
++        let mut visits = vec![Visit::Unvisited; drafts.len()];
++        let mut own = FunctionTable::new();
++        for start in 0..drafts.len() {
++            self.visit(id, start, &mut drafts, &index, &mut visits, scope, &mut own);
++        }
++        own
++    }
++
++    /// The draft of `definition`, when its header, its name and its body's syntax are sound; each problem reported.
++    fn draft(
++        &mut self,
++        id: DocumentId,
++        definition: FunctionDefinition,
++        before: &[FunctionDraft],
++    ) -> Option<FunctionDraft> {
++        let mut sound = true;
++        for problem in &definition.signature.problems {
++            sound &= problem.code != Code::F009;
++            self.report(
++                id,
++                problem.code,
++                problem.range.start,
++                problem.message.clone(),
++            );
++        }
++        let places = &definition.places;
++        if let Some(at) = places.signature {
++            self.report(
++                id,
++                Code::F009,
++                at,
++                format!(
++                    "only `@compmd/core` declares function signatures, whose functions the processor implements, so `{}` isn't defined",
++                    definition.name
++                ),
++            );
++            sound = false;
++        }
++        let name = &definition.name;
++        if let Some(why) = name_refusal(name) {
++            self.report(id, Code::F009, places.name, why);
++            return None;
++        }
++        if let Some(why) = reserved_function_name(name) {
++            self.report(id, Code::F013, places.name, why);
++            return None;
++        }
++        if before.iter().any(|draft| draft.definition.name == *name) {
++            self.report(
++                id,
++                Code::F013,
++                places.name,
++                format!(
++                    "the document defines a function `{name}` already, so this one isn't defined"
++                ),
++            );
++            return None;
++        }
++        self.check_function_types(id, &definition);
++        let (Some(body), Some(body_at), true) = (&definition.body, places.body, sound) else {
++            return None;
++        };
++        match Program::parse(body) {
++            Ok(program) => Some(FunctionDraft {
++                body: program,
++                body_at,
++                cyclic: false,
++                definition,
++            }),
++            Err(error) => {
++                self.report_body(id, body_at, body, &error);
++                None
++            }
++        }
++    }
++
++    /// F037 for a type in a function's header that isn't a type: it takes, or gives, any value.
++    fn check_function_types(&mut self, id: DocumentId, definition: &FunctionDefinition) {
++        let signature = &definition.signature;
++        let params = signature.params.iter().map(|param| {
++            (
++                &param.declared,
++                param.type_at,
++                format!("`{}` takes", param.name),
++            )
++        });
++        let returns = signature.returns.iter().map(|returns| {
++            (
++                returns,
++                signature.returns_at,
++                format!("`{}` returns", definition.name),
++            )
++        });
++        let unknown: Vec<(String, Location, String)> = params
++            .chain(returns)
++            .filter_map(|(declared, at, what)| Some((declared.unknown()?.to_string(), at?, what)))
++            .collect();
++        for (written, at, what) in unknown {
++            self.report(
++                id,
++                Code::F037,
++                at,
++                format!("`{written}` isn't a type, so {what} any value"),
++            );
++        }
++    }
++
++    /// Visits the draft `at` and the drafts its calls reach, depth first in written order: F039 at a call that leads
++    /// back to an open draft, which leaves the draft holding it undefined; each other draft checked once those it
++    /// calls are, and added to `scope` and `own` when sound.
++    #[allow(
++        clippy::too_many_arguments,
++        reason = "the walk's state, passed down each step of the recursion"
++    )]
++    fn visit(
++        &mut self,
++        id: DocumentId,
++        at: usize,
++        drafts: &mut [FunctionDraft],
++        index: &HashMap<String, usize>,
++        visits: &mut [Visit],
++        scope: &mut FunctionScope,
++        own: &mut FunctionTable,
++    ) {
++        if visits[at] != Visit::Unvisited {
++            return;
++        }
++        visits[at] = Visit::Open;
++        let calls: Vec<(String, usize)> = drafts[at]
++            .body
++            .bare_calls()
++            .into_iter()
++            .map(|(name, offset)| (name.to_string(), offset))
++            .collect();
++        for (name, offset) in calls {
++            let Some(&callee) = index.get(&name) else {
++                continue;
++            };
++            if visits[callee] == Visit::Open {
++                let draft = &drafts[at];
++                let location = body_location(draft.body_at, &draft.body_text(), offset);
++                let message = if callee == at {
++                    format!(
++                        "`{name}` calls itself, so it isn't defined: a function's calls never lead back to it"
++                    )
++                } else {
++                    format!(
++                        "calling `{name}` leads back to `{}`, so `{0}` isn't defined: a function's calls never lead back to it",
++                        draft.definition.name
++                    )
++                };
++                self.report(id, Code::F039, location, message);
++                drafts[at].cyclic = true;
++            } else {
++                self.visit(id, callee, drafts, index, visits, scope, own);
++            }
++        }
++        visits[at] = Visit::Closed;
++        if drafts[at].cyclic {
++            return;
++        }
++        if let Some(function) = self.compile(id, &drafts[at], scope) {
++            let function = Rc::new(function);
++            own.insert(function.name().to_string(), Rc::clone(&function));
++            scope.add_own(function);
++        }
++    }
++
++    /// The function `draft` defines, its body checked against its params' types and its type against `returns`,
++    /// calling the functions of `scope`; F024 at the body otherwise.
++    fn compile(
++        &mut self,
++        id: DocumentId,
++        draft: &FunctionDraft,
++        scope: &FunctionScope,
++    ) -> Option<DocumentFunction> {
++        let signature = &draft.definition.signature;
++        let params = signature
++            .params
++            .iter()
++            .map(|param| (param.name.clone(), Type::of_function(&param.declared)))
++            .collect();
++        let returns = signature.returns.as_ref().map(Type::of_function)?;
++        DocumentFunction::compile(
++            &draft.definition.name,
++            params,
++            returns,
++            draft.body.clone(),
++            scope.clone(),
++        )
++        .map_err(|error| self.report_body(id, draft.body_at, &draft.body_text(), &error))
++        .ok()
++    }
++
++    /// F024 for `error` in a function's `body`, which starts at `body_at`: found when the function is defined, as an
++    /// expression's parse and type errors are when the document is validated.
++    fn report_body(&mut self, id: DocumentId, body_at: Location, body: &str, error: &cel::Error) {
++        let at = body_location(body_at, body, error.reported_at());
++        let origin = &self.document(id).origin;
++        let file = (*origin != self.main).then(|| origin.to_string());
++        self.diagnostics.push(
++            Diagnostic::new(Code::F024, at, error.message())
++                .in_stage(Stage::Validate)
++                .in_file(file),
++        );
++    }
++
++    /// W132 for a param of the document's `compmd` definitions named as a namespace of `scope`, the document's, or
++    /// an extension's: a call on it is the namespace's function.
++    pub(super) fn namespace_params(&mut self, id: DocumentId, scope: &FunctionScope) {
++        let named: Vec<(Location, String)> = self
++            .document(id)
++            .root
++            .children
++            .iter()
++            .filter_map(|node| match node {
++                Node::ComponentDefinition(definition)
++                    if matches!(definition.body, DefinitionBody::Compmd { .. }) =>
++                {
++                    Some(definition)
++                }
++                _ => None,
++            })
++            .flat_map(|definition| {
++                let at = location(definition.position);
++                definition
++                    .signature
++                    .iter()
++                    .flat_map(|signature| &signature.params)
++                    .filter(|param| param.declared != DeclaredType::Name(TypeName::Name))
++                    .filter_map(move |param| Some((at, scope.namespace_named(&param.name)?)))
++            })
++            .collect();
++        for (at, why) in named {
++            self.report(id, Code::W132, at, why);
++        }
++    }
++
++    /// The functions the document `id` exports (spec §6.2): `"*"` every function it defines, a list those it names
++    /// of them. A document never re-exports an imported function.
++    pub(super) fn export_functions(&self, id: DocumentId, own: &FunctionTable) -> FunctionTable {
++        let exported = self
++            .document(id)
++            .settings
++            .export
++            .as_ref()
++            .and_then(|export| export.functions.as_ref());
++        match exported {
++            None => FunctionTable::new(),
++            Some(Names::All(_)) => own.clone(),
++            Some(Names::Listed(entries)) => entries
++                .iter()
++                .filter_map(|entry| Some((entry.name.clone(), Rc::clone(own.get(&entry.name)?))))
++                .collect(),
++        }
++    }
++}
++
++impl FunctionDraft {
++    /// The body as written.
++    fn body_text(&self) -> String {
++        self.definition.body.clone().unwrap_or_default()
++    }
++}
++
++/// Where the code point `offset` of a function's `body`, which starts at `body_at`, is: its lines start at one
++/// column.
++fn body_location(body_at: Location, body: &str, offset: usize) -> Location {
++    let within = LineIndex::new(body).location(offset);
++    Location::new(
++        body_at.line + within.line - 1,
++        body_at.column + within.column - 1,
++    )
++}
++
++/// Why `name` isn't a function's name, lower camel case: `None` when it is one.
++fn name_refusal(name: &str) -> Option<String> {
++    let mut chars = name.chars();
++    let sound = chars.next().is_some_and(|first| first.is_ascii_lowercase())
++        && chars.all(|c| c.is_ascii_alphanumeric());
++    (!sound).then(|| {
++        format!("a function's name is lower camel case, such as `wifiEscape`, not `{name}`; it isn't defined")
++    })
++}
++
++/// Why `name` can't name a function, when it is CEL's or the profile's: `md`, a CEL reserved word, a function of the
++/// profile or a macro (spec §7.9).
++fn reserved_function_name(name: &str) -> Option<String> {
++    if name == "md" {
++        return Some(
++            "`md` is CompMD's own namespace, so no function may be named it; it isn't defined"
++                .into(),
++        );
++    }
++    if reserved::as_variable(name).is_some() {
++        return Some(format!(
++            "`{name}` is a reserved word or type name of CEL, so no function may be named it; it isn't defined"
++        ));
++    }
++    let profile = cel::function_names(false)
++        .into_iter()
++        .chain(cel::function_names(true))
++        .any(|known| known == name);
++    profile.then(|| {
++        format!("`{name}` is a function or macro of the CEL profile, so no function may be named it; it isn't defined")
++    })
++}
++
++/// Whether `name` is a CEL identifier: a letter or `_`, then letters, digits and `_`.
++fn is_identifier(name: &str) -> bool {
++    let mut chars = name.chars();
++    chars
++        .next()
++        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
++        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
++}
++
++/// `name` in lower camel case (spec §7.9): each `-`, `.` or `_` and the letter after it become that letter in upper
++/// case; one before anything else stays.
++fn lower_camel_case(name: &str) -> String {
++    let mut camel = String::with_capacity(name.len());
++    let mut chars = name.chars().peekable();
++    while let Some(c) = chars.next() {
++        match chars.peek() {
++            Some(next) if matches!(c, '-' | '.' | '_') && next.is_alphabetic() => {
++                camel.extend(next.to_uppercase());
++                chars.next();
++            }
++            _ => camel.push(c),
++        }
++    }
++    camel
++}
++
++/// The namespace source of a document imported by `path`: its file name without `.comp.md` and a trailing
++/// `-functions`.
++pub(super) fn document_stem(path: &str) -> &str {
++    let file = path.rsplit('/').next().unwrap_or(path);
++    let stem = file.strip_suffix(".comp.md").unwrap_or(file);
++    stem.strip_suffix("-functions").unwrap_or(stem)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_namespace_is_its_source_in_lower_camel_case() {
++        assert_eq!(lower_camel_case("qr-code"), "qrCode");
++        assert_eq!(lower_camel_case("text"), "text");
++        assert_eq!(lower_camel_case("a.b_c-d"), "aBCD");
++        assert_eq!(lower_camel_case("kit-2"), "kit-2");
++        assert_eq!(document_stem("./lib/text-functions.comp.md"), "text");
++        assert_eq!(document_stem("dates.comp.md"), "dates");
++        assert!(is_identifier("qrCode"));
++        assert!(!is_identifier("kit-2"));
++        assert!(!is_identifier(""));
++    }
++
++    #[test]
++    fn a_function_is_named_in_lower_camel_case_and_not_as_cel_names_it() {
++        assert_eq!(name_refusal("wifiEscape"), None);
++        assert!(name_refusal("WifiEscape").is_some());
++        assert!(name_refusal("wifi_escape").is_some());
++        assert!(reserved_function_name("int").is_some());
++        assert!(reserved_function_name("size").is_some());
++        assert!(reserved_function_name("contains").is_some());
++        assert!(reserved_function_name("has").is_some());
++        assert!(reserved_function_name("map").is_some());
++        assert!(reserved_function_name("md").is_some());
++        assert_eq!(reserved_function_name("slug"), None);
++    }
++
++    #[test]
++    fn a_body_location_counts_from_where_the_body_starts() {
++        let at = Location::new(10, 3);
++        assert_eq!(body_location(at, "a +\nb", 0), Location::new(10, 3));
++        assert_eq!(body_location(at, "a +\nb", 4), Location::new(11, 3));
++    }
++}
+diff --git a/crates/processor/src/settings.rs b/crates/processor/src/settings.rs
+index 35a6e5ce..1bf55ae6 100644
+--- a/crates/processor/src/settings.rs
++++ b/crates/processor/src/settings.rs
+@@ -42,16 +42,21 @@ pub(crate) struct NameEntry {
+     pub(crate) at: Location,
+ }
+ 
+-/// An import of components and fonts (spec §6.1): it has `names`, `fonts` or both.
++/// An import of components, fonts and functions (spec §6.1): it has at least one of `names`, `fonts` and
++/// `functions`.
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) struct Import {
+     pub(crate) from: LocatedValue<String>,
+     pub(crate) integrity: Option<LocatedValue<String>>,
+     pub(crate) names: Option<Names>,
+     pub(crate) fonts: Option<Names>,
++    /// The functions it takes, by their names, which it never changes.
++    pub(crate) functions: Option<Names>,
++    /// `as`, the namespace its functions are called with, when it names one.
++    pub(crate) namespace: Option<LocatedValue<String>>,
+ }
+ 
+-/// The document's exports (spec §6.2): `names`, `fonts` or both.
++/// The document's exports (spec §6.2): at least one of `names`, `fonts` and `functions`.
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) struct Export {
+     pub(crate) pack: Option<String>,
+@@ -60,6 +65,15 @@ pub(crate) struct Export {
+     pub(crate) at: Location,
+     pub(crate) names: Option<Names>,
+     pub(crate) fonts: Option<Names>,
++    /// The functions it exports, by their names.
++    pub(crate) functions: Option<Names>,
++}
++
++/// What an import takes or an export gives: its `names`, `fonts` and `functions`.
++struct Taken {
++    names: Option<Names>,
++    fonts: Option<Names>,
++    functions: Option<Names>,
+ }
+ 
+ /// A data import (spec §8.6).
+@@ -210,42 +224,53 @@ impl Reader<'_> {
+     }
+ 
+     fn import(&self, entry: &Value, pointer: &str) -> Option<Import> {
+-        let (names, fonts) = self.names_and_fonts(entry, pointer)?;
++        let taken = self.taken(entry, pointer)?;
+         Some(Import {
+             from: self.text(entry, pointer, "from")?,
+             integrity: self.text(entry, pointer, "integrity"),
+-            names,
+-            fonts,
++            names: taken.names,
++            fonts: taken.fonts,
++            functions: taken.functions,
++            namespace: self.text(entry, pointer, "as"),
+         })
+     }
+ 
+     fn export(&self, export: &Value) -> Option<Export> {
+         let text = |key: &str| export.get(key).and_then(Value::as_str).map(str::to_string);
+-        let (names, fonts) = self.names_and_fonts(export, "/md/export")?;
++        let taken = self.taken(export, "/md/export")?;
+         Some(Export {
+             pack: text("pack"),
+             version: text("version"),
+             at: self.key_at("/md/export"),
+-            names,
+-            fonts,
++            names: taken.names,
++            fonts: taken.fonts,
++            functions: taken.functions,
+         })
+     }
+ 
+-    /// An import's or export's `names` and `fonts`; `None` when it has neither.
+-    fn names_and_fonts(
+-        &self,
+-        entry: &Value,
+-        pointer: &str,
+-    ) -> Option<(Option<Names>, Option<Names>)> {
++    /// An import's or export's `names`, `fonts` and `functions`; `None` when it has none of them.
++    fn taken(&self, entry: &Value, pointer: &str) -> Option<Taken> {
+         let read = |key: &str| {
+             entry
+                 .get(key)
+                 .and_then(|names| self.names(names, &format!("{pointer}/{key}")))
+         };
+-        match (read("names"), read("fonts")) {
+-            (None, None) => None,
+-            both => Some(both),
+-        }
++        let functions = read("functions").map(|functions| match functions {
++            Names::Listed(entries) => Names::Listed(
++                entries
++                    .into_iter()
++                    .filter(|entry| entry.renamed == entry.name)
++                    .collect(),
++            ),
++            all @ Names::All(_) => all,
++        });
++        let taken = Taken {
++            names: read("names"),
++            fonts: read("fonts"),
++            functions,
++        };
++        (taken.names.is_some() || taken.fonts.is_some() || taken.functions.is_some())
++            .then_some(taken)
+     }
+ 
+     /// `"*"`, or a list of names and `{name, as}` mappings.
+diff --git a/crates/processor/src/surrounding.rs b/crates/processor/src/surrounding.rs
+index 3b91b658..5a90aa69 100644
+--- a/crates/processor/src/surrounding.rs
++++ b/crates/processor/src/surrounding.rs
+@@ -40,6 +40,7 @@ pub(crate) fn surrounding(nodes: &[Node], offset: usize) -> Surrounding<'_> {
+         | Node::InlineCode(_)
+         | Node::InlineMath(_)
+         | Node::ComponentSignature(_)
++        | Node::FunctionDefinition(_)
+             if inside =>
+         {
+             Surrounding::Opaque
+diff --git a/crates/processor/src/tree.rs b/crates/processor/src/tree.rs
+index 06801ec8..5eb1226c 100644
+--- a/crates/processor/src/tree.rs
++++ b/crates/processor/src/tree.rs
+@@ -5,6 +5,7 @@
+ 
+ mod components;
+ mod definitions;
++mod functions;
+ mod print;
+ mod shift;
+ mod signature_json;
+@@ -15,6 +16,10 @@ pub use definitions::{
+     Signature, SignatureExample, SignatureFence, SlotDeclaration, SlotTemplate, TypeName,
+ };
+ pub(crate) use definitions::{ExampleLines, UnquotedDefault};
++pub(crate) use functions::FunctionPlaces;
++pub use functions::{
++    CelTypeName, FunctionDefinition, FunctionParam, FunctionSignature, FunctionType,
++};
+ pub use print::Print;
+ pub(crate) use shift::{Move, Moved, Shift};
+ 
+@@ -85,6 +90,8 @@ pub enum Node {
+     Definition(LinkDefinition),
+     /// GFM strikethrough.
+     Delete(Parent),
++    /// A function, a fenced code block with `function=`, or a function signature (spec §7.9).
++    FunctionDefinition(FunctionDefinition),
+     /// Emphasis.
+     Emphasis(Parent),
+     /// A GFM footnote definition, `[^label]: …`.
+@@ -188,6 +195,7 @@ impl Node {
+             | Self::TableRow(n) => n.position,
+             Self::FootnoteDefinition(n) => n.position,
+             Self::FootnoteReference(n) => n.position,
++            Self::FunctionDefinition(n) => n.position,
+             Self::Heading(n) => n.position,
+             Self::Html(n) | Self::InlineCode(n) | Self::InlineMath(n) | Self::Text(n) => n.position,
+             Self::Image(n) => n.position,
+diff --git a/crates/processor/src/tree/functions.rs b/crates/processor/src/tree/functions.rs
+new file mode 100644
+index 00000000..c72b4876
+--- /dev/null
++++ b/crates/processor/src/tree/functions.rs
+@@ -0,0 +1,210 @@
++//! Function fences in a document (spec §7.9, §12.1): a function's name, its header's params, `returns` and `doc`,
++//! and its body, or none for a function signature.
++
++use super::{DeclaredType, DefaultValue, Position};
++use crate::diagnostic::{Diagnostic, Location};
++use crate::named::named;
++use serde::{Serialize, Serializer};
++
++/// A function fence, ```` ```compmd function=name ````, or a function signature, with `signature` after the name
++/// (spec §7.9).
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct FunctionDefinition {
++    /// The function's name, from `function=`, as written: whether it is one is checked when the document is resolved.
++    pub name: String,
++    /// The header.
++    pub signature: FunctionSignature,
++    /// The body, the expression as written; `None` for a function signature, which has none, and for a fence
++    /// without `---`.
++    pub body: Option<String>,
++    /// Where the fence is.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub position: Option<Position>,
++    /// Where its parts are written, for the diagnostics of resolving it.
++    #[serde(skip)]
++    pub(crate) places: FunctionPlaces,
++}
++
++impl FunctionDefinition {
++    /// Whether it is a function signature: a function the processor implements, declared without a body.
++    #[must_use]
++    pub fn is_signature(&self) -> bool {
++        self.places.signature.is_some()
++    }
++}
++
++/// Where a function fence's parts are written in its document.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct FunctionPlaces {
++    /// Where its name starts, after `function=`.
++    pub(crate) name: Location,
++    /// Where `signature` is, for a function signature.
++    pub(crate) signature: Option<Location>,
++    /// Where its body's first line starts; its other lines start at the same column, past what the fence's
++    /// container puts before each.
++    pub(crate) body: Option<Location>,
++}
++
++/// A function's header (spec §7.9): `{params, returns, doc}` in JSON, `doc` null unless given.
++#[derive(Clone, Debug, Default, PartialEq, Serialize)]
++pub struct FunctionSignature {
++    /// The declared params, in written order.
++    pub params: Vec<FunctionParam>,
++    /// The type it returns; `None` when the header has no `returns`, which the function needs.
++    pub returns: Option<FunctionType>,
++    /// What the function does, Markdown.
++    pub doc: Option<String>,
++    /// Where `returns`' type is written, when known.
++    #[serde(skip)]
++    pub(crate) returns_at: Option<Location>,
++    /// What is wrong with the header: a key it doesn't take, no `returns`, no YAML mapping (F009), a `doc` that isn't
++    /// a string (W127). Reported when the document is resolved; with an F009, the function isn't defined.
++    #[serde(skip)]
++    pub(crate) problems: Vec<Diagnostic>,
++}
++
++/// A declared param of a function (spec §7.9): a declaration of spec §7.3, whose type may also be one of CEL's.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct FunctionParam {
++    /// The param's name.
++    pub name: String,
++    /// Its type.
++    #[serde(rename = "type")]
++    pub declared: FunctionType,
++    /// Whether its type ends in `?`.
++    pub optional: bool,
++    /// Its default value.
++    pub default: Option<DefaultValue>,
++    /// The long form's `doc`.
++    pub doc: Option<String>,
++    /// Where its type is written, when known.
++    #[serde(skip)]
++    pub(crate) type_at: Option<Location>,
++}
++
++named! {
++    /// A type of CEL's a function's signature takes besides those of spec §7.3.
++    pub enum CelTypeName {
++        /// A whole number, CEL's `int`.
++        Int = "int",
++        /// A point in time.
++        Timestamp = "timestamp",
++        /// A length of time.
++        Duration = "duration",
++    }
++}
++
++impl Serialize for CelTypeName {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        serializer.serialize_str(self.name())
++    }
++}
++
++/// A type in a function's signature (spec §7.9, §12.1): a type of spec §7.3, `int`, `timestamp`, `duration`,
++/// `list<T>` (`{"list": T}` in JSON) or `map<T>`, a map from strings (`{"map": T}`).
++#[derive(Clone, Debug, PartialEq, Serialize)]
++#[serde(untagged)]
++pub enum FunctionType {
++    /// A type of spec §7.3, or a name that is no type, as written.
++    Declared(DeclaredType),
++    /// `int`, `timestamp` or `duration`.
++    Cel(CelTypeName),
++    /// A list of values of a type.
++    List {
++        /// The elements' type.
++        list: Box<FunctionType>,
++    },
++    /// A map from strings to values of a type.
++    Map {
++        /// The values' type.
++        map: Box<FunctionType>,
++    },
++}
++
++impl FunctionType {
++    /// The type `text` writes: `list<T>` and `map<T>` around a type, one of CEL's, or one of spec §7.3.
++    pub(crate) fn of(text: &str) -> Self {
++        let text = text.trim();
++        let inner = |prefix: &str| text.strip_prefix(prefix)?.strip_suffix('>');
++        if let Some(element) = inner("list<") {
++            return Self::List {
++                list: Box::new(Self::of(element)),
++            };
++        }
++        if let Some(value) = inner("map<") {
++            return Self::Map {
++                map: Box::new(Self::of(value)),
++            };
++        }
++        CelTypeName::from_name(text).map_or_else(
++            || Self::Declared(crate::parse::definitions::type_of(text).0),
++            Self::Cel,
++        )
++    }
++
++    /// The name it is written with when that isn't a type: `numbr`, alone or in `list<numbr>`.
++    pub(crate) fn unknown(&self) -> Option<&str> {
++        match self {
++            Self::Declared(declared) => declared.unknown(),
++            Self::Cel(_) => None,
++            Self::List { list: inner } | Self::Map { map: inner } => inner.unknown(),
++        }
++    }
++
++    /// The type as messages write it: `a string`, `one of a, b`, `a list<int>`.
++    #[must_use]
++    pub fn written(&self) -> String {
++        match self {
++            Self::Declared(declared) => declared.written(),
++            other => format!("a {}", other.name()),
++        }
++    }
++
++    /// The type as a signature writes it: `string`, `list<int>`, `map<a | b>`.
++    fn name(&self) -> String {
++        match self {
++            Self::Declared(DeclaredType::Enum { members }) => members.join(" | "),
++            Self::Declared(declared) => declared.written().trim_start_matches("a ").to_string(),
++            Self::Cel(name) => name.name().to_string(),
++            Self::List { list } => format!("list<{}>", list.name()),
++            Self::Map { map } => format!("map<{}>", map.name()),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::tree::TypeName;
++
++    #[test]
++    fn a_function_type_is_one_of_spec_7_3_or_of_cel_or_a_list_or_a_map_of_one() {
++        assert_eq!(
++            FunctionType::of("string"),
++            FunctionType::Declared(DeclaredType::Name(TypeName::String))
++        );
++        assert_eq!(
++            FunctionType::of(" int "),
++            FunctionType::Cel(CelTypeName::Int)
++        );
++        let nested = FunctionType::of("map<list<duration>>");
++        assert_eq!(
++            nested,
++            FunctionType::Map {
++                map: Box::new(FunctionType::List {
++                    list: Box::new(FunctionType::Cel(CelTypeName::Duration))
++                })
++            }
++        );
++        assert_eq!(nested.written(), "a map<list<duration>>");
++        assert_eq!(FunctionType::of("list<numbr>").unknown(), Some("numbr"));
++        assert_eq!(nested.unknown(), None);
++        assert_eq!(FunctionType::of("a | b").written(), "one of a, b");
++        assert_eq!(FunctionType::of("list<a | b>").written(), "a list<a | b>");
++        assert_eq!(FunctionType::of("number").written(), "a number");
++        assert_eq!(
++            serde_json::to_value(FunctionType::of("list<timestamp>")).expect("serializes"),
++            serde_json::json!({ "list": "timestamp" })
++        );
++    }
++}
+diff --git a/crates/processor/src/tree/shift.rs b/crates/processor/src/tree/shift.rs
+index 880288e9..ef516cb9 100644
+--- a/crates/processor/src/tree/shift.rs
++++ b/crates/processor/src/tree/shift.rs
+@@ -2,8 +2,8 @@
+ //! offsets. Columns stay, since each node after an edit starts on a line of its own.
+ 
+ use super::{
+-    DefaultValue, DefinitionBody, Info, Leaf, Node, Param, ParamValue, Point, Position, Signature,
+-    StringPart,
++    DefaultValue, DefinitionBody, FunctionDefinition, Info, Leaf, Node, Param, ParamValue, Point,
++    Position, Signature, StringPart,
+ };
+ use crate::diagnostic::{Diagnostic, Location, Range};
+ 
+@@ -203,6 +203,25 @@ impl Shift for Signature {
+     }
+ }
+ 
++impl Shift for FunctionDefinition {
++    fn shift(&mut self, by: Move) {
++        let signature = &mut self.signature;
++        for param in &mut signature.params {
++            if let Some(DefaultValue::Param(value)) = &mut param.default {
++                value.shift(by);
++            }
++            param.type_at.shift(by);
++        }
++        signature.returns_at.shift(by);
++        signature.problems.shift(by);
++        let places = &mut self.places;
++        places.name.shift(by);
++        places.signature.shift(by);
++        places.body.shift(by);
++        self.position.shift(by);
++    }
++}
++
+ impl Shift for Info {
+     fn shift(&mut self, by: Move) {
+         self.params.shift(by);
+@@ -277,6 +296,7 @@ impl Shift for Node {
+                 footnote.position.shift(by);
+             }
+             Self::FootnoteReference(reference) => reference.position.shift(by),
++            Self::FunctionDefinition(function) => function.shift(by),
+             Self::Heading(heading) => {
+                 heading.children.shift(by);
+                 heading.position.shift(by);
+diff --git a/crates/processor/src/validate.rs b/crates/processor/src/validate.rs
+index 60d17331..8d7490e1 100644
+--- a/crates/processor/src/validate.rs
++++ b/crates/processor/src/validate.rs
+@@ -327,7 +327,7 @@ impl Checker<'_, '_> {
+         self.found.refused.push(Refusal::Data(self.id, index));
+     }
+ 
+-    /// F013 for an input named what expressions can't use, and F010 for one without a default, which every input needs
++    /// F013 for an input named what expressions can't use, W132 for one named as a namespace, and F010 for one without a default, which every input needs
+     /// so a document always renders (spec §8.7): the spec names no code for it, so this processor reports the one for a
+     /// required value missing, and the input takes its type's empty value (`crates/processor/README.md`).
+     fn inputs(&mut self) {
+@@ -337,6 +337,9 @@ impl Checker<'_, '_> {
+             if let Some(why) = reserved::as_variable(&declaration.name) {
+                 self.report(Code::F013, input.at, why);
+             }
++            if let Some(why) = document.functions.namespace_named(&declaration.name) {
++                self.report(Code::W132, input.at, why);
++            }
+             if declaration.default.is_none() {
+                 self.report(
+                     Code::F010,
+diff --git a/crates/processor/src/validate/params.rs b/crates/processor/src/validate/params.rs
+index f2d0179e..bfed1c4f 100644
+--- a/crates/processor/src/validate/params.rs
++++ b/crates/processor/src/validate/params.rs
+@@ -13,7 +13,7 @@ use super::universal::Universal;
+ use crate::breakpoint::BREAKPOINTS;
+ use crate::cel::Type;
+ use crate::diagnostic::{Code, Fix, Location, Range};
+-use crate::md::Signatures;
++use crate::md::DocumentSignatures;
+ use crate::nearest::nearest;
+ use crate::reserved::{self, Keyword};
+ use crate::resolve::{Binding, Component};
+@@ -404,9 +404,17 @@ impl<'r> Checker<'r, '_> {
+                 }
+                 if let (ParamValue::Bare(bound), DeclaredType::Name(TypeName::Name)) =
+                     (value, declared_type)
+-                    && let Some(why) = reserved::as_binding(bound)
+                 {
+-                    self.report(Code::F013, at, why);
++                    if let Some(why) = reserved::as_binding(bound) {
++                        self.report(Code::F013, at, why);
++                    } else if let Some(why) = self
++                        .resolved
++                        .document(self.id)
++                        .functions
++                        .namespace_named(bound)
++                    {
++                        self.report(Code::W132, at, why);
++                    }
+                 }
+                 Verdict::Declared(None)
+             }
+@@ -576,10 +584,11 @@ impl<'r> Checker<'r, '_> {
+     ) -> Option<Type> {
+         let inside = Location::new(at.line, at.column + 1);
+         let parsed = self.parse(source);
++        let functions = &self.resolved.document(self.id).functions;
+         let checked = parsed
+             .as_ref()
+             .map_err(Clone::clone)
+-            .and_then(|program| program.check(&scope.cel(), &Signatures));
++            .and_then(|program| program.check(&scope.cel(), &DocumentSignatures::new(functions)));
+         match checked {
+             Err(error) => {
+                 let at = Location::new(inside.line, inside.column + error.at());
+diff --git a/crates/processor/tests/functions.rs b/crates/processor/tests/functions.rs
+new file mode 100644
+index 00000000..d7894dbd
+--- /dev/null
++++ b/crates/processor/tests/functions.rs
+@@ -0,0 +1,321 @@
++//! Functions a document defines and imports (spec §7.9): how a header, a name and a namespace are checked, how a
++//! call is checked and evaluated, and where each expression of a document calls them.
++
++use compmd::context::RenderContext;
++use compmd::expand::Options;
++use compmd::{Ambient, ParseOptions, Processor};
++use std::collections::HashMap;
++use std::rc::Rc;
++
++fn context() -> RenderContext {
++    RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    }
++}
++
++/// A function fence: `name`, its header and its body.
++fn function(name: &str, header: &str, body: &str) -> String {
++    format!("```compmd function={name}\n{header}\n---\n{body}\n```\n\n")
++}
++
++/// A document importing `functions` from `from`, with `rest` after its `from`, and `body` after its frontmatter.
++fn importing(from: &str, rest: &str, body: &str) -> String {
++    format!("---\nmd:\n  import:\n    - from: {from}\n{rest}---\n\n{body}")
++}
++
++/// What processing `text`, with `files` beside it, reports, as `(code, line, column, message)`, and its expanded
++/// tree as JSON text.
++fn processed(text: &str, files: &[(&str, &str)]) -> (Vec<(String, usize, usize, String)>, String) {
++    let files: HashMap<String, String> = files
++        .iter()
++        .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
++        .collect();
++    let processor = Processor::new("doc.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default());
++    let found = processor
++        .diagnostics()
++        .iter()
++        .map(|d| {
++            let start = d.range.start;
++            (
++                d.code.to_string(),
++                start.line,
++                start.column,
++                d.message.clone(),
++            )
++        })
++        .collect();
++    let tree = serde_json::to_string(processor.expanded()).expect("the tree serializes");
++    (found, tree)
++}
++
++/// The codes and messages of what processing `text` reports.
++fn reported(text: &str, files: &[(&str, &str)]) -> Vec<(String, String)> {
++    processed(text, files)
++        .0
++        .into_iter()
++        .map(|(code, _, _, message)| (code, message))
++        .collect()
++}
++
++fn shown(expression: &str) -> String {
++    format!(":value[x]{{of=({expression})}}\n")
++}
++
++#[test]
++fn a_call_is_checked_against_the_params_and_evaluated_within_the_expressions_bound() {
++    let pick = function(
++        "pick",
++        "params:\n  xs: list<int>\n  i: int\nreturns: int",
++        "xs[i]",
++    );
++    let count = function(
++        "count",
++        "params:\n  n: int\nreturns: int",
++        "lists.range(n).map(i, i * 2).size()",
++    );
++    let half = function("half", "params:\n  n: number\nreturns: number", "n / 2");
++    let cases = [
++        ("string(pick([1, 2], 5))", "pick(): "),
++        (
++            "string(pick([1, 2]))",
++            "pick() takes (xs: list(int), i: int), not 1 argument",
++        ),
++        (
++            "string(pick([1, 2], \"a\"))",
++            "pick()'s `i` takes int, not string",
++        ),
++        ("string(count(90000))", "too much work"),
++        ("string(picks([1], 0))", "did you mean 'pick'?"),
++    ];
++    for (expression, message) in cases {
++        let text = format!("{pick}{count}{half}{}", shown(expression));
++        let found = reported(&text, &[]);
++        assert!(
++            found
++                .iter()
++                .any(|(code, m)| code == "F024" && m.contains(message)),
++            "{expression}: {found:?}"
++        );
++    }
++    let text = format!("{half}{}", shown("string(half(3))"));
++    let (found, tree) = processed(&text, &[]);
++    assert_eq!(found, []);
++    assert!(tree.contains("\"1.5\""), "{tree}");
++}
++
++#[test]
++fn a_body_sees_its_params_alone() {
++    let cases = [
++        (
++            "returns: string",
++            "md.doc.title",
++            "a function's body reads only its params, not md",
++        ),
++        (
++            "params:\n  t: timestamp\nreturns: int",
++            "t.getHours()",
++            "a function's body has no md.tz",
++        ),
++        (
++            "returns: date",
++            "md.today()",
++            "a function's body can't call md.today()",
++        ),
++        (
++            "params:\n  t: timestamp\nreturns: int",
++            "t.getHours(\"+02:00\")",
++            "",
++        ),
++    ];
++    for (header, body, message) in cases {
++        let found = reported(&function("f", header, body), &[]);
++        if message.is_empty() {
++            assert_eq!(found, [], "{body}");
++        } else {
++            assert!(
++                found
++                    .iter()
++                    .any(|(code, m)| code == "F024" && m.contains(message)),
++                "{body}: {found:?}"
++            );
++        }
++    }
++}
++
++#[test]
++fn a_header_has_params_returns_and_doc_as_yaml() {
++    let cases = [
++        (
++            "```compmd function=f\n- a\n---\n1\n```\n",
++            "F009",
++            "a YAML mapping",
++        ),
++        (
++            "```compmd function=f\nparams: [\n---\n1\n```\n",
++            "F009",
++            "is YAML",
++        ),
++        (
++            "```compmd function=f\nreturns: [int]\n---\n1\n```\n",
++            "F009",
++            "`returns` is a type",
++        ),
++        (
++            "```compmd function=f\nreturns: int\ndoc: [a]\n---\n1\n```\n",
++            "W127",
++            "isn't a string",
++        ),
++        (
++            "```compmd function=f\nreturns: int\n```\n",
++            "F009",
++            "then `---` and its body",
++        ),
++        (
++            "```compmd function=f\nreturns: int\n---\n1 +\n```\n",
++            "F024",
++            "",
++        ),
++        (
++            "```compmd function=f\nreturns: numbr\n---\n1\n```\n",
++            "F037",
++            "`numbr` isn't a type",
++        ),
++        (
++            "```compmd function=md\nreturns: int\n---\n1\n```\n",
++            "F013",
++            "`md` is CompMD's own",
++        ),
++    ];
++    for (text, expected, message) in cases {
++        let found = reported(text, &[]);
++        assert!(
++            found
++                .iter()
++                .any(|(code, m)| code == expected && m.contains(message)),
++            "{text}: {found:?}"
++        );
++    }
++    let plain = "```js function=f\nreturns: int\n---\n1\n```\n\n```compmd function=\nreturns: int\n---\n1\n```\n";
++    assert_eq!(reported(plain, &[]), [], "neither is a function");
++}
++
++#[test]
++fn an_import_gives_its_functions_a_namespace() {
++    let exported = "---\nmd:\n  export:\n    functions: \"*\"\n---\n\n".to_string()
++        + &function("twice", "params:\n  n: int\nreturns: int", "n * 2");
++    let all = "      functions: \"*\"\n";
++    let cases: [(&str, &str, &str, &str); 6] = [
++        (
++            "./kit-2.comp.md",
++            all,
++            "F009",
++            "isn't a CEL identifier: name one with `as`",
++        ),
++        (
++            "./kit.comp.md",
++            "      functions: \"*\"\n      as: \"2x\"\n",
++            "F009",
++            "`as` names a namespace",
++        ),
++        (
++            "./kit.comp.md",
++            "      functions: \"*\"\n      as: md\n",
++            "F013",
++            "name another namespace",
++        ),
++        ("./int.comp.md", all, "F013", "reserved word"),
++        (
++            "./chart.jsx",
++            "      names: \"*\"\n      functions: [twice]\n",
++            "F021",
++            "a component file",
++        ),
++        ("./missing.comp.md", all, "F026", "can't be loaded"),
++    ];
++    for (from, rest, expected, message) in cases {
++        let text = importing(from, rest, "Text.\n");
++        let files = [
++            ("kit-2.comp.md", exported.as_str()),
++            ("kit.comp.md", exported.as_str()),
++            ("int.comp.md", exported.as_str()),
++            ("chart.jsx", "export default function Chart() {}"),
++        ];
++        let found = reported(&text, &files);
++        assert!(
++            found
++                .iter()
++                .any(|(code, m)| code == expected && m.contains(message)),
++            "{from}: {found:?}"
++        );
++    }
++    let near = importing("./kit.comp.md", all, &shown("string(kit.twise(1))"));
++    let found = reported(&near, &[("kit.comp.md", &exported)]);
++    assert!(
++        found
++            .iter()
++            .any(|(_, m)| m.contains("did you mean 'kit.twice'?")),
++        "{found:?}"
++    );
++    let far = importing("./kit.comp.md", all, &shown("string(kit.halve(1))"));
++    let found = reported(&far, &[("kit.comp.md", &exported)]);
++    assert!(
++        found
++            .iter()
++            .any(|(_, m)| m == "unknown function 'kit.halve'"),
++        "{found:?}"
++    );
++}
++
++#[test]
++fn a_namespaced_call_is_the_function_where_a_variable_has_the_namespaces_name() {
++    let exported = "---\nmd:\n  export:\n    functions: [twice]\n---\n\n".to_string()
++        + &function("twice", "params:\n  n: int\nreturns: int", "n * 2");
++    let body = "::: each {in=([1, 2]) as=kit}\n:value[x]{of=(string(kit.twice(kit)))}\n::: /each\n";
++    let (found, tree) = processed(
++        &importing("./kit.comp.md", "      functions: \"*\"\n", body),
++        &[("kit.comp.md", &exported)],
++    );
++    let codes: Vec<&str> = found.iter().map(|(code, ..)| code.as_str()).collect();
++    assert_eq!(codes, ["W132"]);
++    assert!(tree.contains("\"2\"") && tree.contains("\"4\""), "{tree}");
++    let math = importing(
++        "./math.comp.md",
++        "      functions: \"*\"\n",
++        &shown("string(math.twice(2) + math.abs(-1))"),
++    );
++    let (found, tree) = processed(&math, &[("math.comp.md", &exported)]);
++    assert_eq!(found, [], "an extension's function the import doesn't have");
++    assert!(tree.contains("\"5\""), "{tree}");
++}
++
++#[test]
++fn an_inputs_default_and_the_console_call_the_documents_functions() {
++    let text = "---\nmd:\n  inputs:\n    label: string = (shout(\"hi\"))\n---\n\n".to_string()
++        + &function(
++            "shout",
++            "params:\n  s: string\nreturns: string",
++            "s.upperAscii()",
++        )
++        + "{{md.input.label}}\n";
++    let (found, tree) = processed(&text, &[]);
++    assert_eq!(found, []);
++    assert!(tree.contains("\"HI\""), "{tree}");
++    let processor = Processor::new("doc.comp.md", text.as_str())
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default());
++    assert_eq!(
++        processor.evaluate("shout(\"ok\")").expect("evaluates"),
++        serde_json::json!("OK")
++    );
++}
+diff --git a/guides/authors/25-the-diagnostics-and-their-fixes.md b/guides/authors/25-the-diagnostics-and-their-fixes.md
+index dbed0a02..922a515a 100644
+--- a/guides/authors/25-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/25-the-diagnostics-and-their-fixes.md
+@@ -62,6 +62,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `F024` | a mistake in an expression: a misspelt name, a value of the wrong type (`"Plot " + 4`), or one that fails when computed; the message points to the place in the expression. Also a list, or a record without a `name`, put in `{{…}}` | correct the expression: `"Plot " + string(4)`; write a list with `md.list(…)` or `each` (chapter 5) |
+ | `W109` | a link or image address whose start is made with `{{…}}` (before its first `:`, `/`, `?` or `#`) that is neither a relative address nor one starting with `https:`, `http:` or `mailto:`; the text is shown without the link | check the value: an address from the frontmatter or data should start with `https://` |
+ | `F013` | a name declared twice in the document; or `if`, `each`, `value`, `box` or `md` defined, imported or renamed to; or a word expressions keep for themselves (`in`, `as`, `list`, `string`, …) as an `as` name, an input or a definition's param; or two params whose names differ only in `-` and `_`; or a signature declaring a common param (`width`, `height`, `object-fit`, …), `class`, `id`, `lang` or `dir`, which every component's box takes already. The first declaration wins | choose another name: `as=job`, not `as=in`; for a size, leave it to the use: `width=10rem` |
++| `W132` | an `as` name or an input named like a namespace of functions, such as `as=math`, `lists` or an import's namespace: `math.round(x)` still calls the namespace's function, so the variable's fields can be read, `math.total`, but none of its own methods can be called | choose another name: `as=score` |
+ | `F025` | an `each` whose body doesn't have the shape its `join` needs: list items for `join=list`, one paragraph for `join=inline`; the items are added one after another | make the body one list item, or one paragraph, or remove `join` |
+ | `W103` | an `each` whose body is one list item, without `join`; each item becomes a list of its own | add `join=list` |
+ | `F034` | the page would have more than the app allows, at least 100,000 parts, or take more work than it allows, at least 1,000,000 rounds of `each` and uses of components, usually from `each` inside `each` inside `each`; the `each` that crossed the limit shows its body once | filter the lists first, or show fewer levels |
+@@ -87,6 +88,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `F019` | a definition that uses itself, directly or through others, such as a `card` whose body has a `card`; the use that closes the circle shows its fallback | remove the circle: a definition can't contain itself |
+ | `F036` | a component whose definition fence and signature fence both have params in braces, which style its box; the definition fence's are kept | keep one of the two lists |
+ | `F037` | a type in a signature, an input or a schema that CompMD doesn't have, such as `numbr`; that param takes any value | *Fix offered*: `number` |
++| `F039` | a function that calls itself, directly or through other functions, such as a `countdown` whose body calls `countdown`; the function isn't defined, so its calls are `F024` | write it without the circle: work on the whole list at once, with `map`, `filter` or `lists.range(n)` |
+ | `W105` | a component in code, in a fence, without a signature fence; its params go through unchecked | add a signature fence (chapter 18) |
+ | `W102` | a component in code that this app can't run: a `runtime` it doesn't have, such as `react@18`, any `runtime` on a `js` or `ts` fence, or an app that makes no web page; it shows its fallback | use a runtime the app has, or leave `runtime` out |
+ | `F029` | a component in code that the document exports, without a signature fence, which the documents that import it need, since they may be shown where its code can't run | add a signature fence |
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 478e6fb8..7dbaca00 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -68,6 +68,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
+ | F035 | error | a pack whose release doesn't match the import's `integrity`, or that the host found broken | writer, host | the integrity npm publishes for that version, or the host giving the release's real integrity |
+ | F036 | error | a component's box styled by both its definition fence and its signature fence; the definition fence's param list is kept | writer, pack author | one param list, on either fence |
+ | F037 | error | a declaration's type isn't in the type grammar, in a signature, an input or a data `schema`; it takes any value | writer, pack author | the type the message suggests |
++| F039 | error | a function whose calls lead back to it, through any number of functions, recursion included; reported at the call that closes the cycle, and the function holding it isn't defined | writer, pack author | the function written without the call, such as a list function over the values instead of recursion |
+ | W105 | warning | a local host-language component, or an imported component file (`./Chart.jsx`), without a signature fence, whose params can't be typed | writer | a signature fence |
+ | W112 | warning | a local definition or explicit import shadows a `@compmd/core` component | writer | another name, if it wasn't meant |
+ | W113 | warning | a name from an ambient pack is used, when the host asks for it (`reportAmbient`); for a `host:` data source, found when loading | host | nothing: it tells a writer the document isn't portable |
+@@ -98,6 +99,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
+ | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
+ | W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
+ | W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
++| W132 | warning | an `as` name or an input named as a namespace the document has, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`): `math.round(x)` calls the namespace's function, never the variable's method, though its fields can be read; for a `compmd` definition's param, found in resolving | writer, pack author | another name, `as=score` |
+ 
+ ## Stage 4a, `load`
+ 
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index f3162570..cb1c7c68 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -246,6 +246,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   F036: { text: "```js component=note {padding=s}\nexport default function mount() {}\n```\n\n```compmd component=note signature {padding=m}\nparams: {}\n```\n" },
+   F037: { text: "```compmd component=note\nparams:\n  n: numbr\n---\nN.\n```\n" },
+   F038: { text: `${"> ".repeat(101)}Deep.\n` },
++  F039: { text: "```compmd function=countdown\nparams:\n  n: int\nreturns: string\n---\nn == 0 ? \"lift-off\" : countdown(n - 1)\n```\n" },
+   W101: { text: fence("note") + ":: note\n" },
+   W102: { text: "```vue component=clock\n<template><time /></template>\n```\n\n```compmd component=clock signature\nparams: {}\n```\n\n:: clock[12:00]\n" },
+   W103: { text: "::: each {in=([1, 2]) as=n}\n- {{n}}\n::: /each\n" },
+@@ -277,6 +278,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
+   W130: { text: fence("mooring", "Mooring.") + "Boats tie up at :mooring[mooring 12]{controls}.\n" },
+   W131: { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" },
++  W132: { text: "::: each {in=([{total: 2.4}]) as=math}\n:value[2]{of=(string(math.round(math.total)))}\n::: /each\n" },
+   W128: {
+     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
+     host: { book: { $object: "Book", id: "b1" } },
+@@ -320,6 +322,7 @@ describe("chapter 26, the diagnostics", () => {
+     ["F009", "resolve", { text: "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      integrity: sha512-AAAA\n      names: [card]\n---\n\n:: card[C]\n", packs: { "@acme/kit": [release("@acme/kit", "1.0.0", cardPack("@acme/kit", "1.0.0"), {}, "sha512-AAAA")] } }],
+     ["F013", "validate", { text: "::: each {in=([1]) as=in}\n{{in}}\n::: /each\n" }],
+     ["F038", "evaluate", { text: `${fence("card", "A card.")}${"::: box\n".repeat(100)}:: card[C]\n${"::: /box\n".repeat(100)}` }],
++    ["W132", "resolve", { text: "```compmd component=score\nparams:\n  math: number\n---\nScore.\n```\n" }],
+   ];
+   it.each(others)("%s is also found at stage %s", (code, stage, { text: document, files = {}, ...rest }) => {
+     const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 324d9f14..c9b02ec1 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,7 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
+-- **Functions in expressions (§6, §7.9 new, §8.2, §10.2, §12.1; companion §6.3, §6.4).** Expressions gain CEL's common extensions by their cel-go names and meanings: bindings (`cel.bind`), lists (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`), math (`math.round`, `math.greatest`, `math.least` and the others but bit operations), strings (`reverse`, `strings.quote`), two-variable comprehensions, regex (`regex.replace`, `regex.extract`, `regex.extractAll`, RE2 patterns written as literals) and sets; and `md.encodeUriComponent`, as JavaScript's `encodeURIComponent`. A document defines functions in ` ```compmd function=<name> ` fences, with typed `params`, `returns`, a `doc` and one expression as the body, which sees only its params and is checked when defined. A document calls its own by name, and imports a pack's or a file's with `functions` in an import and calls them with the source's namespace (`qrCode.wifiEscape(…)`), which the import's `as` renames; `@compmd/core`'s are `md.`, declared by fences. Calls only, never methods. A cycle of calls is F039 (new); two imports giving one namespace F023; F013, F021 and F024 cover functions too. The parse tree gains `functionDefinition`. The pack index lists a pack's functions: an entry's `functions`, and `functions` and `functionSummaries` in `packs.json`. Before, a document repeated a long expression wherever it needed it, and couldn't percent-encode a value for a URL. **Breaking** for a document that calls a function the extensions replace, now F024 with its CEL form as the fix: `md.sort(xs)` is `xs.sort()`, `md.sortBy(xs, "f")` `xs.sortBy(x, x.f)`, `md.reverse(xs)` `xs.reverse()`, `md.slice(xs, a, b)` `xs.slice(a, b)`, `md.unique(xs)` `xs.distinct()`, `md.min(xs)` `math.least(xs)` and `md.max(xs)` `math.greatest(xs)`. `slice` fails past the list's end, and `math.least` and `math.greatest` on an empty list, where the old functions clamped and gave `null`. Otherwise every valid document computes the same: functions and variables are apart in CEL, so a param or an `as` named like a new function is unaffected.
++- **Functions in expressions (§6, §7.9 new, §8.2, §10.2, §12.1; companion §6.3, §6.4).** Expressions gain CEL's common extensions by their cel-go names and meanings: bindings (`cel.bind`), lists (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`), math (`math.round`, `math.greatest`, `math.least` and the others but bit operations), strings (`reverse`, `strings.quote`), two-variable comprehensions, regex (`regex.replace`, `regex.extract`, `regex.extractAll`, RE2 patterns written as literals) and sets; and `md.encodeUriComponent`, as JavaScript's `encodeURIComponent`. A document defines functions in ` ```compmd function=<name> ` fences, with typed `params`, `returns`, a `doc` and one expression as the body, which sees only its params and is checked when defined. A document calls its own by name, and imports a pack's or a file's with `functions` in an import and calls them with the source's namespace (`qrCode.wifiEscape(…)`), which the import's `as` renames; `@compmd/core`'s are `md.`, declared by fences. Calls only, never methods. A namespaced call, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`), is the namespace's function even where a variable has its name, and a variable named as a namespace is W132 (new). A cycle of calls is F039 (new); two imports giving one namespace F023; F013, F021 and F024 cover functions too. The parse tree gains `functionDefinition`. The pack index lists a pack's functions: an entry's `functions`, and `functions` and `functionSummaries` in `packs.json`. Before, a document repeated a long expression wherever it needed it, and couldn't percent-encode a value for a URL. **Breaking** for a document that calls a function the extensions replace, now F024 with its CEL form as the fix: `md.sort(xs)` is `xs.sort()`, `md.sortBy(xs, "f")` `xs.sortBy(x, x.f)`, `md.reverse(xs)` `xs.reverse()`, `md.slice(xs, a, b)` `xs.slice(a, b)`, `md.unique(xs)` `xs.distinct()`, `md.min(xs)` `math.least(xs)` and `md.max(xs)` `math.greatest(xs)`. `slice` fails past the list's end, and `math.least` and `math.greatest` on an empty list, where the old functions clamped and gave `null`. Otherwise every valid document computes the same: functions and variables are apart in CEL, so a param or an `as` named like a new function is unaffected. One named as a namespace (`as=math`) is W132, and computes the same unless it calls a method on that variable, which is now the namespace's function.
+ 
+ - **Controls on a box (§7.7, §9.2, §9.3, §10.2, §12.3, §14).** Two common params: `controls`, buttons on a box that change how a reader sees what it holds, `zoom` (scale it and scroll across it) and `expand` (show it over the whole window and back), the flag being both; and `zoom`, where the view starts, `natural` or `fit`. Both are written as they are, without an expression or a breakpoint (F009 otherwise). A rendered code block has both controls unless it says `controls=false`; any other box has none unless it, or its definition fence, asks. `controls` on an inline box is W130 (new) and ignored; `zoom` on a box without the `zoom` control is W131 (new). The expanded tree writes `controls` as a list, a rendered block's default included. Controls never print, and a renderer without scripts shows the box as before. Before, a reader had no way to look closer at a diagram too large or too detailed for its column. Breaking only for a signature that declares a param named `controls` or `zoom`, now F013 as for any common param, the param dropped; a renderer that ignores the new params shows what it showed. Conformance: `validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`.
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 9e4f3f47..cdcdf96f 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -821,7 +821,7 @@ text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":",
+ - **The body** is one expression in the profile of section 8.2, after `---`, over the function's params, which may call the profile's functions and other functions the document can call, below. It sees nothing else: not `md.doc`, `md.data`, `md.input`, `md.loop`, `md.lang`, `md.tz` or `md.tzdb`, and it calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, nor a formatting function without a locale (section 8.2, *Pure expressions*): a function gives the same result for the same arguments wherever it is called, and what it needs is a param.
+ - **Checked when defined.** The body is checked against the params' types, and its type against `returns`; a mismatch, or any other error in it, is F024 at the body, and the function isn't defined. A call to a function that isn't defined is F024 (*unknown function*).
+ - **Its name** is a CEL identifier in lower camel case (`[a-z][A-Za-z0-9]*`), written alone: the fence never names a namespace, which comes from where the function is imported (below). A name that isn't one is F009, at the name. Two functions of one document with one name, or a function named as a CEL reserved word, a function of the profile (section 8.2) or a macro, is F013, the second, or the function, not defined.
+-- **Calls only.** A function is called with its arguments in parentheses, `qr.wifiEscape(md.doc.network)`, never as a method on its first argument (`md.doc.network.wifiEscape()`), so a method call is always the profile's. A namespaced call is the function even where a variable has the namespace's name.
++- **Calls only.** A function is called with its arguments in parentheses, `qr.wifiEscape(md.doc.network)`, never as a method on its first argument (`md.doc.network.wifiEscape()`), so a method call is always the profile's. A namespaced call is the function even where a variable has the namespace's name, so such a variable's fields can be read (`math.total`) but its methods can't be called: an `as` name, a `compmd` definition's param or an input named as a namespace the document has, an import's or an extension's (section 8.2), is W132, at its declaration.
+ - **Termination.** A function's calls, through any number of functions, never lead back to it: the call that closes a cycle, recursion included, is F039, and the function holding it isn't defined. So every call ends. A call's work counts against the bound of the expression it is in (section 8.2, *Bounded evaluation*), each step of the body as a step of that expression.
+ - **Lexical scope.** A function's body calls functions as the document it is defined in calls them (section 6.3, *scope is lexical*): an imported function's body calls its own document's functions by their names alone, whoever imports it.
+ 
+@@ -955,7 +955,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+   - *sets:* `sets.contains(a, b)`, `sets.equivalent(a, b)` and `sets.intersects(a, b)`.
+ - **The CompMD functions** in the tables below.
+ 
+-It excludes protocol buffer messages and every other extension: the encoders, `bytes`, `type()`, `dyn()` and `uint()` among them. An extension's function behaves exactly as cel-go's does, at the release a revision of this spec names; conformance cases pin its edges (an empty list, a `NaN`, a negative range, a pattern that matches nothing). A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
++The extensions' namespaces, `cel`, `lists`, `math`, `strings`, `regex` and `sets`, are namespaces as an import's are (section 7.9): `math.round(x)` is the extension's function even where a variable is named `math`, and a variable named as one is W132. It excludes protocol buffer messages and every other extension: the encoders, `bytes`, `type()`, `dyn()` and `uint()` among them. An extension's function behaves exactly as cel-go's does, at the release a revision of this spec names; conformance cases pin its edges (an empty list, a `NaN`, a negative range, a pattern that matches nothing). A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
+ 
+ | Function                    | Example                                         | Result                |
+ | --------------------------- | ----------------------------------------------- | --------------------- |
+@@ -1641,6 +1641,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W129 | A use of a component whose signature names a `parent`, in the document's body but not inside a use of that parent (section 7.3); it renders as it would anywhere | the invocation                                                       |
+ | W130 | `controls` on an inline box, which has no corner to put them in (section 9.2); ignored | the param                                                            |
+ | W131 | `zoom` on a box without the `zoom` control (section 9.2): no view to start | the param                                                            |
++| W132 | An `as` name, a `compmd` definition's param or an input named as a namespace the document has, an import's or an extension's: a call on it is the namespace's function, never the variable's method (sections 7.9, 8.2) | the declaration                                                      |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+diff --git a/spec/llms.txt b/spec/llms.txt
+index dd799ecf..f3aa1755 100644
+--- a/spec/llms.txt
++++ b/spec/llms.txt
+@@ -172,7 +172,7 @@ YAML between `---` lines at the very top. Keys CompMD reads, all under `md:`:
+ 
+ CEL's extensions do the rest, by their CEL names: `xs.sort()`, `xs.sortBy(x, x.amount)`, `xs.reverse()`, `xs.slice(0, 5)` (an error past the end), `xs.distinct()`, `xs.first()` and `xs.last()` (optionals), `xs.flatten()`, `lists.range(n)`; `math.greatest(xs)` and `math.least(xs)` (an error for an empty list), `math.round`, `math.floor`, `math.ceil`, `math.abs`; `cel.bind(name, value, expr)`; `regex.replace`, `regex.extract`, `regex.extractAll`; `sets.contains`. There is no `md.sort`, `md.sortBy`, `md.reverse`, `md.slice`, `md.unique`, `md.min` or `md.max`.
+ 
+-Functions a document defines, `` ```compmd function=slug `` with `params`, `returns` and one expression as its body, are called by name, `slug(md.doc.title)`; a pack's are called by its namespace, `qrCode.wifiEscape(s)`, after `functions: [wifiEscape]` in its import. Never as methods.
++Functions a document defines, `` ```compmd function=slug `` with `params`, `returns` and one expression as its body, are called by name, `slug(md.doc.title)`; a pack's are called by its namespace, `qrCode.wifiEscape(s)`, after `functions: [wifiEscape]` in its import. Never as methods. Don't name an `as`, a param or an input as a namespace (`math`, `lists`, `strings`, `regex`, `sets`, `cel`, or an import's): calls on it go to the namespace (W132).
+ 
+ ## Control flow and computed text
+ 

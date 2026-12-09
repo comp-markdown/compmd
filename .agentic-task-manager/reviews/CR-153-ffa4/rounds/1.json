@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "89491579ad262697eeba37ee385a81d8e53a82f2",
+    "head": "9adec03bddd277fa0ade3160085a64b2cd9d6c50"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/publish-crates.sh",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/binary.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/cli.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/platforms.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/platforms.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/src/write-platforms.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/tsconfig.build.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/vitest.config.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T22:56:54Z"
+}

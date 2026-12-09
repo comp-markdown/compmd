@@ -1,0 +1,22 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "d36fe08c912137b34806e1d27e77432f99923a63",
+    "head": "6ad2fcb392e98e1f482b3b85bc2e06c187f03069"
+  },
+  "files": [
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T21:35:12Z"
+}

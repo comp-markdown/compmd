@@ -1,0 +1,92 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "8838d5555c417033552254c163fb84e62fa7063d",
+    "head": "ac695dc1f7d60fdcc805bb673b21f666e315dc12"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/add_registry.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/add_registry/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions/registry_fix.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/wide.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/wide_table.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/own_packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/own_packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/preview.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config_file.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/project_error.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-rendering.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T23:11:11Z"
+}

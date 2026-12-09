@@ -1,0 +1,167 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "8bed2b28f5688ded82c67cecffac0b2cd5efc1a8",
+    "head": "f5654390a6d098b19a162c01808342d2788dbd0d"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/src/features/blocks.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/semantic_tokens.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/semantic_tokens/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/content-languages.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/languages.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/language-configuration.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/scripts/build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/scripts/package.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/block-grammars.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/block-grammars.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/extension.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/semantic-tokens.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/semantic-tokens.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/server-command.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/server-command.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/token-types.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/token-types.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/check.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/in-vscode.cjs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/interactive.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/workspace.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T09:29:48Z"
+}

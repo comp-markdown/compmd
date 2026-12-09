@@ -1,0 +1,1496 @@
+diff --git a/conformance/expand/code-renderer-alt-interpolation/expanded.json b/conformance/expand/code-renderer-alt-interpolation/expanded.json
+index 06290e00..00ff1203 100644
+--- a/conformance/expand/code-renderer-alt-interpolation/expanded.json
++++ b/conformance/expand/code-renderer-alt-interpolation/expanded.json
+@@ -9,6 +9,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+diff --git a/conformance/expand/code-renderer-render/expanded.json b/conformance/expand/code-renderer-render/expanded.json
+index 13cd2290..fe788f4e 100644
+--- a/conformance/expand/code-renderer-render/expanded.json
++++ b/conformance/expand/code-renderer-render/expanded.json
+@@ -9,6 +9,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+@@ -32,6 +37,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+@@ -62,6 +72,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+diff --git a/conformance/expand/code-renderer/expanded.json b/conformance/expand/code-renderer/expanded.json
+index fbea8b4a..7fac7e60 100644
+--- a/conformance/expand/code-renderer/expanded.json
++++ b/conformance/expand/code-renderer/expanded.json
+@@ -26,6 +26,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+@@ -49,6 +54,11 @@
+       "component": {
+         "name": "mermaid",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+diff --git a/conformance/expand/controls/case.json b/conformance/expand/controls/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/controls/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/controls/context.json b/conformance/expand/controls/context.json
+new file mode 100644
+index 00000000..0033e7db
+--- /dev/null
++++ b/conformance/expand/controls/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@acme/diagrams": "diagrams"}}
+diff --git a/conformance/expand/controls/diagrams/index.comp.md b/conformance/expand/controls/diagrams/index.comp.md
+new file mode 100644
+index 00000000..32867168
+--- /dev/null
++++ b/conformance/expand/controls/diagrams/index.comp.md
+@@ -0,0 +1,13 @@
++---
++md:
++  export:
++    pack: "@acme/diagrams"
++    version: "1.0.0"
++    names: "*"
++---
++
++```compmd component=mermaid signature
++renders: [mermaid, mmd]
++params:
++  theme: default | dark = default
++```
+diff --git a/conformance/expand/controls/diagrams/package.json b/conformance/expand/controls/diagrams/package.json
+new file mode 100644
+index 00000000..a687711b
+--- /dev/null
++++ b/conformance/expand/controls/diagrams/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/diagrams", "version": "1.0.0"}
+diff --git a/conformance/expand/controls/expanded.json b/conformance/expand/controls/expanded.json
+new file mode 100644
+index 00000000..c6e16776
+--- /dev/null
++++ b/conformance/expand/controls/expanded.json
+@@ -0,0 +1,172 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "code",
++      "lang": "mermaid",
++      "meta": "{alt=\"A, then B\"}",
++      "value": "graph LR; A --> B",
++      "component": {
++        "name": "mermaid",
++        "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
++          {
++            "key": "code",
++            "breakpoint": null,
++            "value": "graph LR; A --> B"
++          },
++          {
++            "key": "theme",
++            "breakpoint": null,
++            "value": "default"
++          }
++        ]
++      },
++      "alt": "A, then B",
++      "render": "output"
++    },
++    {
++      "type": "code",
++      "lang": "mermaid",
++      "meta": "{controls=false alt=\"A, then B\"}",
++      "value": "graph LR; A --> B",
++      "component": {
++        "name": "mermaid",
++        "params": [
++          {
++            "key": "code",
++            "breakpoint": null,
++            "value": "graph LR; A --> B"
++          },
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": []
++          },
++          {
++            "key": "theme",
++            "breakpoint": null,
++            "value": "default"
++          }
++        ]
++      },
++      "alt": "A, then B",
++      "render": "output"
++    },
++    {
++      "type": "code",
++      "lang": "mermaid",
++      "meta": "{controls=expand alt=\"A, then B\"}",
++      "value": "graph LR; A --> B",
++      "component": {
++        "name": "mermaid",
++        "params": [
++          {
++            "key": "code",
++            "breakpoint": null,
++            "value": "graph LR; A --> B"
++          },
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["expand"]
++          },
++          {
++            "key": "theme",
++            "breakpoint": null,
++            "value": "default"
++          }
++        ]
++      },
++      "alt": "A, then B",
++      "render": "output"
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        },
++        {
++          "key": "zoom",
++          "breakpoint": null,
++          "value": "fit"
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "text",
++              "value": "A wide table."
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "text",
++              "value": "The harbour, every mooring numbered."
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": []
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "text",
++              "value": "The harbour, every mooring numbered."
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "A line with The harbour, every mooring numbered. in it."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/controls/input.comp.md b/conformance/expand/controls/input.comp.md
+new file mode 100644
+index 00000000..4bc7ef13
+--- /dev/null
++++ b/conformance/expand/controls/input.comp.md
+@@ -0,0 +1,33 @@
++---
++md:
++  import:
++    - from: "@acme/diagrams"
++      names: [mermaid]
++---
++
++```compmd component=harbour-map {controls}
++---
++The harbour, every mooring numbered.
++```
++
++```mermaid {alt="A, then B"}
++graph LR; A --> B
++```
++
++```mermaid {controls=false alt="A, then B"}
++graph LR; A --> B
++```
++
++```mermaid {controls=expand alt="A, then B"}
++graph LR; A --> B
++```
++
++::: box {controls="expand zoom" zoom=fit}
++A wide table.
++::: /box
++
++:: harbour-map[The harbour map]
++
++:: harbour-map[The harbour map] {controls=false}
++
++A line with :harbour-map[the map] in it.
+diff --git a/conformance/expand/host-defaults/expanded.json b/conformance/expand/host-defaults/expanded.json
+index f9180e59..c2fed630 100644
+--- a/conformance/expand/host-defaults/expanded.json
++++ b/conformance/expand/host-defaults/expanded.json
+@@ -77,6 +77,11 @@
+       "component": {
+         "name": "meter",
+         "params": [
++          {
++            "key": "controls",
++            "breakpoint": null,
++            "value": ["zoom", "expand"]
++          },
+           {
+             "key": "code",
+             "breakpoint": null,
+diff --git a/conformance/params.json b/conformance/params.json
+index ad4c3943..61c5980d 100644
+--- a/conformance/params.json
++++ b/conformance/params.json
+@@ -732,6 +732,36 @@
+       "quoted": false,
+       "breakpoints": false
+     },
++    {
++      "name": "controls",
++      "tokens": [
++        "true",
++        "false"
++      ],
++      "forms": [
++        "controls"
++      ],
++      "examples": [
++        "zoom expand"
++      ],
++      "upTo": 1,
++      "flag": true,
++      "quoted": true,
++      "breakpoints": false
++    },
++    {
++      "name": "zoom",
++      "tokens": [
++        "natural",
++        "fit"
++      ],
++      "forms": [],
++      "examples": [],
++      "upTo": 1,
++      "flag": false,
++      "quoted": true,
++      "breakpoints": false
++    },
+     {
+       "name": "show",
+       "tokens": [
+diff --git a/conformance/validate/controls-F009/case.json b/conformance/validate/controls-F009/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/controls-F009/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/controls-F009/diagnostics.json b/conformance/validate/controls-F009/diagnostics.json
+new file mode 100644
+index 00000000..b7e927de
+--- /dev/null
++++ b/conformance/validate/controls-F009/diagnostics.json
+@@ -0,0 +1,32 @@
++[
++  {
++    "code": "F009",
++    "line": 1,
++    "column": 19
++  },
++  {
++    "code": "F009",
++    "line": 5,
++    "column": 19
++  },
++  {
++    "code": "F009",
++    "line": 9,
++    "column": 19
++  },
++  {
++    "code": "F008",
++    "line": 13,
++    "column": 10
++  },
++  {
++    "code": "F009",
++    "line": 17,
++    "column": 24
++  },
++  {
++    "code": "F009",
++    "line": 21,
++    "column": 24
++  }
++]
+diff --git a/conformance/validate/controls-F009/input.comp.md b/conformance/validate/controls-F009/input.comp.md
+new file mode 100644
+index 00000000..a88659c8
+--- /dev/null
++++ b/conformance/validate/controls-F009/input.comp.md
+@@ -0,0 +1,27 @@
++::: box {controls=(true)}
++An expression, which `controls` doesn't take.
++::: /box
++
++::: box {controls=pan}
++A name that isn't a control.
++::: /box
++
++::: box {controls="zoom zoom"}
++A control named twice.
++::: /box
++
++::: box {md:controls}
++A breakpoint, which `controls` doesn't take.
++::: /box
++
++::: box {controls zoom=("fit")}
++An expression, which `zoom` doesn't take.
++::: /box
++
++::: box {controls zoom=close}
++A start that isn't one.
++::: /box
++
++::: box {controls="expand zoom" zoom=fit}
++Both controls, fitted.
++::: /box
+diff --git a/conformance/validate/controls-inline-W130/case.json b/conformance/validate/controls-inline-W130/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/controls-inline-W130/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/controls-inline-W130/diagnostics.json b/conformance/validate/controls-inline-W130/diagnostics.json
+new file mode 100644
+index 00000000..d4e98eb0
+--- /dev/null
++++ b/conformance/validate/controls-inline-W130/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "W130",
++    "line": 13,
++    "column": 48
++  }
++]
+diff --git a/conformance/validate/controls-inline-W130/input.comp.md b/conformance/validate/controls-inline-W130/input.comp.md
+new file mode 100644
+index 00000000..e9be0206
+--- /dev/null
++++ b/conformance/validate/controls-inline-W130/input.comp.md
+@@ -0,0 +1,17 @@
++```compmd component=mooring
++params:
++  number: number
++---
++mooring {{number}}
++```
++
++```compmd component=harbour-map {controls}
++---
++The harbour, every mooring numbered.
++```
++
++Boats tie up at :mooring[mooring 12]{number=12 controls} and wait for the tide.
++
++The map, :harbour-map[the harbour map], is on the quay; its fence's controls are left out inline, with no warning.
++
++:: harbour-map[The harbour map] {controls=expand}
+diff --git a/conformance/validate/zoom-W131/case.json b/conformance/validate/zoom-W131/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/zoom-W131/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/zoom-W131/context.json b/conformance/validate/zoom-W131/context.json
+new file mode 100644
+index 00000000..0033e7db
+--- /dev/null
++++ b/conformance/validate/zoom-W131/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@acme/diagrams": "diagrams"}}
+diff --git a/conformance/validate/zoom-W131/diagnostics.json b/conformance/validate/zoom-W131/diagnostics.json
+new file mode 100644
+index 00000000..4d059508
+--- /dev/null
++++ b/conformance/validate/zoom-W131/diagnostics.json
+@@ -0,0 +1,22 @@
++[
++  {
++    "code": "W131",
++    "line": 17,
++    "column": 29
++  },
++  {
++    "code": "W131",
++    "line": 21,
++    "column": 27
++  },
++  {
++    "code": "W131",
++    "line": 25,
++    "column": 10
++  },
++  {
++    "code": "W131",
++    "line": 35,
++    "column": 74
++  }
++]
+diff --git a/conformance/validate/zoom-W131/diagrams/index.comp.md b/conformance/validate/zoom-W131/diagrams/index.comp.md
+new file mode 100644
+index 00000000..32867168
+--- /dev/null
++++ b/conformance/validate/zoom-W131/diagrams/index.comp.md
+@@ -0,0 +1,13 @@
++---
++md:
++  export:
++    pack: "@acme/diagrams"
++    version: "1.0.0"
++    names: "*"
++---
++
++```compmd component=mermaid signature
++renders: [mermaid, mmd]
++params:
++  theme: default | dark = default
++```
+diff --git a/conformance/validate/zoom-W131/diagrams/package.json b/conformance/validate/zoom-W131/diagrams/package.json
+new file mode 100644
+index 00000000..a687711b
+--- /dev/null
++++ b/conformance/validate/zoom-W131/diagrams/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/diagrams", "version": "1.0.0"}
+diff --git a/conformance/validate/zoom-W131/input.comp.md b/conformance/validate/zoom-W131/input.comp.md
+new file mode 100644
+index 00000000..afb5bc97
+--- /dev/null
++++ b/conformance/validate/zoom-W131/input.comp.md
+@@ -0,0 +1,35 @@
++---
++md:
++  import:
++    - from: "@acme/diagrams"
++      names: [mermaid]
++---
++
++```compmd component=harbour-map {controls=zoom}
++---
++The harbour, every mooring numbered.
++```
++
++```mermaid {zoom=fit alt="A, then B, fitted: a rendered block has the zoom control"}
++graph LR; A --> B
++```
++
++```mermaid {controls=expand zoom=fit alt="A, then B, with expand alone"}
++graph LR; A --> B
++```
++
++```mermaid {render=source zoom=fit}
++graph LR; A --> B
++```
++
++::: box {zoom=fit}
++A box with no controls.
++::: /box
++
++::: box {controls zoom=fit}
++A box with both.
++::: /box
++
++:: harbour-map[The harbour map, whose fence gives the zoom control] {zoom=fit}
++
++:: harbour-map[The harbour map, its controls turned off] {controls=false zoom=fit}
+diff --git a/crates/processor/src/controls.rs b/crates/processor/src/controls.rs
+new file mode 100644
+index 00000000..eb7cd6cc
+--- /dev/null
++++ b/crates/processor/src/controls.rs
+@@ -0,0 +1,139 @@
++//! The controls a box can have, its `controls` param (spec §9.2), and how the expanded tree writes them: a list, in the
++//! order the spec gives (spec §12.3).
++
++use crate::cel::Value;
++use crate::named::named;
++use crate::tree::{ParamValue, StringPart};
++
++named! {
++    /// A button on a box that changes how a reader sees what the box holds. Listed in the order the expanded tree
++    /// writes them.
++    pub enum Control {
++        /// Zooming in, out and to fit, and panning a view larger than the box.
++        Zoom = "zoom",
++        /// Showing the box over the whole window, and back.
++        Expand = "expand",
++    }
++}
++
++/// The controls named by `text`, a list of them as `controls` takes it (`"zoom expand"`), in the order the expanded tree
++/// writes them; `None` unless it names one or more, each a control, none twice.
++///
++/// ```
++/// use compmd::controls::{Control, listed};
++///
++/// assert_eq!(listed("expand zoom"), Some(vec![Control::Zoom, Control::Expand]));
++/// assert_eq!(listed("zoom zoom"), None);
++/// assert_eq!(listed("pan"), None);
++/// ```
++#[must_use]
++pub fn listed(text: &str) -> Option<Vec<Control>> {
++    let mut controls = Vec::new();
++    for word in text.split_whitespace() {
++        let control = Control::from_name(word)?;
++        if controls.contains(&control) {
++            return None;
++        }
++        controls.push(control);
++    }
++    controls.sort_by_key(|control| Control::ALL.iter().position(|known| known == control));
++    (!controls.is_empty()).then_some(controls)
++}
++
++/// The controls a `controls` param's value gives: every one for the flag or `true`, none for `false`, those a list
++/// names; `None` for a value that is none of these, which validating has refused.
++pub(crate) fn of(value: &Value) -> Option<Vec<Control>> {
++    match value {
++        Value::Bool(true) => Some(Control::ALL.to_vec()),
++        Value::Bool(false) => Some(Vec::new()),
++        _ => of_text(&value.written().ok().flatten()?),
++    }
++}
++
++/// The controls a `controls` param gives as it is written; `None` for an expression, or a string with interpolations,
++/// which `controls` doesn't take, or a value that names none.
++pub(crate) fn of_written(value: &ParamValue) -> Option<Vec<Control>> {
++    match value {
++        ParamValue::Flag => Some(Control::ALL.to_vec()),
++        ParamValue::Bare(text) => of_text(text),
++        ParamValue::String(parts) => {
++            let text: Option<String> = parts
++                .iter()
++                .map(|part| match part {
++                    StringPart::Text(text) => Some(text.value.as_str()),
++                    StringPart::Interpolation(_) => None,
++                })
++                .collect();
++            of_text(&text?)
++        }
++        _ => None,
++    }
++}
++
++/// The controls `text` gives: `true`, `false`, or a list of them.
++fn of_text(text: &str) -> Option<Vec<Control>> {
++    match text.trim() {
++        "true" => Some(Control::ALL.to_vec()),
++        "false" => Some(Vec::new()),
++        text => listed(text),
++    }
++}
++
++/// `controls` as the expanded tree writes it: the list of their names.
++pub(crate) fn written(controls: &[Control]) -> Value {
++    Value::list(
++        controls
++            .iter()
++            .map(|control| Value::string(control.name()))
++            .collect(),
++    )
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_flag_or_true_is_every_control_and_false_none() {
++        assert_eq!(of(&Value::Bool(true)), Some(Control::ALL.to_vec()));
++        assert_eq!(of(&Value::string("true")), Some(Control::ALL.to_vec()));
++        assert_eq!(of(&Value::string("false")), Some(Vec::new()));
++        assert_eq!(of(&Value::Bool(false)), Some(Vec::new()));
++        assert_eq!(of(&Value::string("expand")), Some(vec![Control::Expand]));
++        assert_eq!(of(&Value::string("")), None);
++        assert_eq!(of(&Value::Double(1.0)), None);
++    }
++
++    #[test]
++    fn a_written_value_gives_its_controls() {
++        let quoted = |text: &str, interpolated: bool| {
++            let mut parts = vec![StringPart::Text(crate::tree::Literal {
++                value: text.into(),
++                ..Default::default()
++            })];
++            if interpolated {
++                parts.push(StringPart::Interpolation(
++                    crate::tree::Interpolation::default(),
++                ));
++            }
++            ParamValue::String(parts)
++        };
++        assert_eq!(of_written(&ParamValue::Flag), Some(Control::ALL.to_vec()));
++        assert_eq!(
++            of_written(&ParamValue::Bare("false".into())),
++            Some(Vec::new())
++        );
++        assert_eq!(
++            of_written(&quoted("expand zoom", false)),
++            Some(Control::ALL.to_vec())
++        );
++        assert_eq!(of_written(&quoted("zoom", true)), None);
++        assert_eq!(of_written(&ParamValue::Expr("x".into())), None);
++    }
++
++    #[test]
++    fn the_tree_writes_their_names_in_order() {
++        let written = written(&[Control::Zoom, Control::Expand]).to_json();
++        assert_eq!(written, serde_json::json!(["zoom", "expand"]));
++    }
++}
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index fa1447ce..2c5f254e 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -147,6 +147,10 @@ named! {
+         /// A use of a component whose signature names a `parent` outside a use of that parent; it renders as it would
+         /// anywhere.
+         W129 = "W129",
++        /// `controls` on an inline box, which has no corner to put them in; ignored.
++        W130 = "W130",
++        /// `zoom` on a box without the `zoom` control.
++        W131 = "W131",
+     }
+ }
+ 
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index 7bd1f0bc..ea18ec4a 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -9,6 +9,7 @@ mod anchors;
+ mod blocks;
+ mod components;
+ mod contrast;
++mod controls;
+ mod destinations;
+ mod env;
+ mod flow;
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index 24e37a09..40a0a104 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -7,7 +7,7 @@ mod compmd;
+ 
+ use super::env::{Env, Template};
+ use super::params::{boxed, key_of};
+-use super::{Expander, origins};
++use super::{Expander, controls, origins};
+ use crate::cel::Value;
+ use crate::diagnostic::{Code, Location};
+ use crate::expanded::{self, Container, Content, Instance, Leaf};
+@@ -318,7 +318,7 @@ impl<'r> Expander<'r> {
+             let defaults = self.defaults(signature, &caller, &fence_env);
+             caller.extend(defaults);
+         }
+-        let params = boxed(fence, caller);
++        let params = boxed(controls::under_the_use(fence, invocation.kind), caller);
+         let name = invocation.name.to_string();
+         let content = match invocation.kind {
+             Kind::Container(_) => {
+diff --git a/crates/processor/src/expand/components/compmd.rs b/crates/processor/src/expand/components/compmd.rs
+index 2c27381e..738ee996 100644
+--- a/crates/processor/src/expand/components/compmd.rs
++++ b/crates/processor/src/expand/components/compmd.rs
+@@ -105,8 +105,11 @@ impl<'r> Expander<'r> {
+         let params: Vec<expanded::Param> = self
+             .box_params(component, given, env, body_env)
+             .into_iter()
+-            // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold.
+-            .filter(|param| Universal::from_name(&param.key).is_some())
++            // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold, and
++            // an inline box has no controls (W130).
++            .filter(|param| {
++                Universal::from_name(&param.key).is_some_and(|key| key != Universal::Controls)
++            })
+             .collect();
+         if params.is_empty() {
+             return children;
+diff --git a/crates/processor/src/expand/controls.rs b/crates/processor/src/expand/controls.rs
+new file mode 100644
+index 00000000..aed70a0b
+--- /dev/null
++++ b/crates/processor/src/expand/controls.rs
+@@ -0,0 +1,41 @@
++//! A box's controls in the expanded tree (spec §9.2, §12.3): a rendered code block's by default, none on an inline box,
++//! and `controls` written as the list of them.
++
++use super::components::Kind;
++use super::params::Out;
++use crate::cel::Value;
++use crate::controls;
++use crate::validate::universal::Universal;
++
++/// `fence`, the params under a use's own, with the controls the use's form gives its box: every one for a code block
++/// a code renderer draws, unless its fence says otherwise (spec §7.7); none for an inline use, whatever its fence says
++/// (W130).
++pub(super) fn under_the_use(mut fence: Vec<Out>, kind: Kind) -> Vec<Out> {
++    let key = Universal::Controls.name();
++    match kind {
++        Kind::Code(code) if code.info.as_ref().is_some_and(|info| info.render.draws()) => {
++            if !fence.iter().any(|out| out.key == key) {
++                fence.insert(
++                    0,
++                    Out {
++                        key: key.to_string(),
++                        breakpoint: None,
++                        value: Value::Bool(true),
++                        input: None,
++                    },
++                );
++            }
++        }
++        Kind::Inline(_) => fence.retain(|out| out.key != key),
++        Kind::Container(_) | Kind::Leaf(_) | Kind::Code(_) => {}
++    }
++    fence
++}
++
++/// `out` as the expanded tree writes it: `controls` as the list of the controls it gives (spec §12.3).
++pub(super) fn written(mut out: Out) -> Out {
++    if out.key == Universal::Controls.name() {
++        out.value = controls::written(&controls::of(&out.value).unwrap_or_default());
++    }
++    out
++}
+diff --git a/crates/processor/src/expand/params.rs b/crates/processor/src/expand/params.rs
+index 54263da8..24d6b3e2 100644
+--- a/crates/processor/src/expand/params.rs
++++ b/crates/processor/src/expand/params.rs
+@@ -243,7 +243,11 @@ pub(super) fn boxed(fence: Vec<Out>, caller: Vec<Out>) -> Vec<expanded::Param> {
+             input: None,
+         });
+     }
+-    params.into_iter().map(Out::into_param).collect()
++    params
++        .into_iter()
++        .map(super::controls::written)
++        .map(Out::into_param)
++        .collect()
+ }
+ 
+ /// A fence param kept unless a caller's param covers it from its breakpoint or a wider one; a shorthand the caller
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 97c611fc..7a584610 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -487,13 +487,19 @@ impl<'r> Place<'r> {
+     }
+ 
+     /// The params a code block the code renderer `name` renders takes on its info string (spec §7.7): the
+-    /// renderer's, but `code`, which is the block's text, and `alt` and `render`.
++    /// renderer's, but `code`, which is the block's text, and `alt` and `render`. Its `controls` are on by default.
+     fn block_params(&self, name: &str) -> Vec<ParameterHint> {
+         let mut params: Vec<ParameterHint> = self
+             .params(name)
+             .into_iter()
+             .filter(|param| param.name != CODE)
+             .collect();
++        for controls in params
++            .iter_mut()
++            .filter(|param| param.name == Universal::Controls.name())
++        {
++            controls.default = Some("true".to_string());
++        }
+         params.push(ParameterHint {
+             name: "alt".to_string(),
+             origin: ParamOrigin::Attribute,
+diff --git a/crates/processor/src/hints/tests/names.rs b/crates/processor/src/hints/tests/names.rs
+index c80ae6cb..7ff95ba5 100644
+--- a/crates/processor/src/hints/tests/names.rs
++++ b/crates/processor/src/hints/tests/names.rs
+@@ -74,6 +74,14 @@ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
+     assert_eq!(texts(&render), ["output", "source", "both"]);
+     let alt = hint(&format!("{shout}```shout {{al{CARET}t=\"Hi\"}}\nhi\n```\n"));
+     assert_eq!(alt["subject"]["param"]["origin"], "attribute");
++    let controls = hint(&format!(
++        "{shout}```shout {{controls=z{CARET}oom}}\nhi\n```\n"
++    ));
++    assert_eq!(
++        controls["subject"]["param"]["default"], "true",
++        "on by default"
++    );
++    assert_eq!(texts(&controls), ["true", "false"]);
+     let before = hint(&format!("{shout}```shout {CARET}{{loud}}\nhi\n```\n"));
+     assert_eq!(before.get("subject"), None, "before the list");
+     assert_eq!(before["diagnostics"][0]["code"], "W101", "no `alt`");
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index ec0d77ec..0d4282d4 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -26,6 +26,7 @@ mod breakpoint;
+ pub mod cel;
+ pub mod components;
+ pub mod context;
++pub mod controls;
+ pub mod diagnostic;
+ mod direction;
+ pub mod evaluations;
+diff --git a/crates/processor/src/validate/body.rs b/crates/processor/src/validate/body.rs
+index 1faffe22..338f630d 100644
+--- a/crates/processor/src/validate/body.rs
++++ b/crates/processor/src/validate/body.rs
+@@ -2,7 +2,7 @@
+ //! a template gives its own names.
+ 
+ use super::Checker;
+-use super::params::{literal, value_at};
++use super::params::{UseBox, literal, value_at};
+ use super::scope::Scope;
+ use crate::diagnostic::{Code, Location, Stage};
+ use crate::parse::params::interpolations;
+@@ -46,6 +46,12 @@ impl<'r> Checker<'r, '_> {
+             Node::ComponentLeaf(leaf) | Node::ComponentInline(leaf) => {
+                 self.inside_parent(&leaf.name, leaf.position);
+                 self.invocation(&leaf.name, &leaf.params, leaf.position, None, scope);
++                let use_box = if matches!(node, Node::ComponentInline(_)) {
++                    UseBox::Inline
++                } else {
++                    UseBox::Block
++                };
++                self.box_controls(&leaf.name, &leaf.params, use_box);
+                 self.within(None, |this| this.nodes(&leaf.fallback, scope));
+             }
+             Node::ComponentDefinition(definition) => {
+@@ -193,6 +199,12 @@ impl<'r> Checker<'r, '_> {
+                     );
+                 }
+                 self.invocation(name, &info.params, code.position, None, scope);
++                let use_box = if info.render.draws() {
++                    UseBox::Drawing
++                } else {
++                    UseBox::Block
++                };
++                self.box_controls(name, &info.params, use_box);
+                 if let Some(alt) = &info.alt
+                     && let ParamValue::String(parts) = &alt.value
+                 {
+@@ -293,6 +305,7 @@ impl<'r> Checker<'r, '_> {
+             Some(container),
+             scope,
+         );
++        self.box_controls(&container.name, &container.params, UseBox::Block);
+         let areas = self.items_areas(container);
+         self.opened(&container.name, |this| {
+             this.within(areas, |this| {
+diff --git a/crates/processor/src/validate/params.rs b/crates/processor/src/validate/params.rs
+index a08a342b..8d8ea3ee 100644
+--- a/crates/processor/src/validate/params.rs
++++ b/crates/processor/src/validate/params.rs
+@@ -2,6 +2,7 @@
+ //! grammar (F009), missing required params (F010), the types of expressions (F024), bound inputs (F030), and names
+ //! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103 and W120.
+ 
++mod box_controls;
+ mod fence;
+ mod font_family;
+ mod slots;
+@@ -21,6 +22,7 @@ use crate::tree::{
+     SlotTemplate, StringPart, TypeName, start_of,
+ };
+ use crate::values::Kind;
++pub(super) use box_controls::UseBox;
+ use std::collections::{HashMap, HashSet};
+ 
+ /// The text of a bare value, or of a string without interpolations: what a misspelt token is looked for in.
+@@ -534,6 +536,13 @@ impl<'r> Checker<'r, '_> {
+         }
+         let at = value_at(param);
+         let value = &param.value;
++        if matches!(value, ParamValue::Expr(_)) && !universal.takes_expression() {
++            self.refuse(
++                at,
++                &format!("`{key}` is written as it is, not as an expression: it is decided as the document is written"),
++            );
++            return false;
++        }
+         if let ParamValue::Expr(source) = value {
+             return self
+                 .expression(source, at, scope, Some(&Type::String), key, false)
+diff --git a/crates/processor/src/validate/params/box_controls.rs b/crates/processor/src/validate/params/box_controls.rs
+new file mode 100644
+index 00000000..68c3d803
+--- /dev/null
++++ b/crates/processor/src/validate/params/box_controls.rs
+@@ -0,0 +1,85 @@
++//! A use's box controls (spec §9.2): W130 for `controls` on an inline box, which has no corner to put them in, and W131
++//! for `zoom` on a box without the `zoom` control.
++
++use super::param_at;
++use crate::controls::{self, Control};
++use crate::diagnostic::Code;
++use crate::resolve::{Binding, Component};
++use crate::tree::Param;
++use crate::validate::Checker;
++use crate::validate::universal::Universal;
++
++/// How a use's box is laid out, which decides the controls it can have and has by default.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(in crate::validate) enum UseBox {
++    /// In a line of text: no controls.
++    Inline,
++    /// A block: the controls it, or its definition fence, asks for.
++    Block,
++    /// A code block a code renderer draws: every control unless it says otherwise (spec §7.7).
++    Drawing,
++}
++
++impl<'r> Checker<'r, '_> {
++    /// W130 for each `controls` given to an inline use of the component `name`, treated as absent; W131 for a `zoom`
++    /// given to a use whose box hasn't the `zoom` control. No signature declares either (F013), so they are the box's.
++    pub(in crate::validate) fn box_controls(
++        &mut self,
++        name: &str,
++        params: &'r [Param],
++        use_box: UseBox,
++    ) {
++        let resolved = self.resolved;
++        let Some(Binding::Component(id, _)) = resolved.document(self.id).names.get(name) else {
++            return;
++        };
++        let component = resolved.component(*id);
++        if use_box == UseBox::Inline {
++            for param in written(params, Universal::Controls) {
++                self.report(
++                    Code::W130,
++                    param_at(param),
++                    "an inline box has no corner to put controls in; `controls` is ignored",
++                );
++                self.refuse_param(param);
++            }
++        }
++        let Some(zoom) = written(params, Universal::Zoom).next() else {
++            return;
++        };
++        if zooms(component, params, use_box) == Some(false) {
++            self.report(
++                Code::W131,
++                param_at(zoom),
++                "`zoom` says where the `zoom` control's view starts, and this box hasn't that control; add `controls` or `controls=zoom`",
++            );
++        }
++    }
++}
++
++/// The params of `params` named as `universal`.
++fn written(params: &[Param], universal: Universal) -> impl Iterator<Item = &Param> {
++    params
++        .iter()
++        .filter(move |param| param.key.as_deref() == Some(universal.name()))
++}
++
++/// Whether a use of `component` given `params` has the `zoom` control: the use's `controls`, else its fence's, else
++/// what its box has by default; `None` when a `controls` it has is written so that it can't tell, which is reported
++/// where it is written.
++fn zooms(component: &Component, params: &[Param], use_box: UseBox) -> Option<bool> {
++    if use_box == UseBox::Inline {
++        return Some(false);
++    }
++    let last = |params: &'_ [Param]| {
++        written(params, Universal::Controls)
++            .last()
++            .map(|param| param.value.clone())
++    };
++    match last(params).or_else(|| last(&component.fence)) {
++        Some(value) => {
++            controls::of_written(&value).map(|controls| controls.contains(&Control::Zoom))
++        }
++        None => Some(use_box == UseBox::Drawing),
++    }
++}
+diff --git a/crates/processor/src/validate/universal.rs b/crates/processor/src/validate/universal.rs
+index 05d91252..6b07a98d 100644
+--- a/crates/processor/src/validate/universal.rs
++++ b/crates/processor/src/validate/universal.rs
+@@ -52,6 +52,8 @@ named! {
+         Fill = "fill",
+         Sticky = "sticky",
+         StretchLink = "stretch-link",
++        Controls = "controls",
++        Zoom = "zoom",
+         Show = "show",
+         Hide = "hide",
+         Class = "class",
+@@ -107,6 +109,8 @@ impl Universal {
+             Self::ObjectFit => Kind::one_of(&["contain", "cover", "fill"][..]),
+             Self::ObjectPosition => Kind::POSITIONS,
+             Self::Scroll | Self::Fill | Self::StretchLink => Kind::BOOLEAN,
++            Self::Controls => Kind::CONTROLS,
++            Self::Zoom => Kind::ZOOM,
+             Self::Sticky => Kind::one_of(&["top", "bottom", "none"][..]),
+             Self::Show | Self::Hide => Kind::one_of(&["sm", "md", "lg"][..]),
+             Self::Class | Self::Id => Kind::TEXT,
+@@ -125,6 +129,8 @@ impl Universal {
+             | Self::Scroll
+             | Self::Fill
+             | Self::StretchLink
++            | Self::Controls
++            | Self::Zoom
+             | Self::Show
+             | Self::Hide
+             | Self::Class
+@@ -222,6 +228,8 @@ impl Universal {
+             | Self::Fill
+             | Self::Sticky
+             | Self::StretchLink
++            | Self::Controls
++            | Self::Zoom
+             | Self::Show
+             | Self::Hide
+             | Self::Class
+@@ -278,10 +286,71 @@ impl Universal {
+             | Self::Fill
+             | Self::Sticky
+             | Self::StretchLink
++            | Self::Controls
++            | Self::Zoom
+             | Self::Show
+             | Self::Hide => true,
+         }
+     }
++
++    /// Whether its value may be an expression; one decided as the document is written, as what a reader can do with
++    /// the box is (spec §9.2), is written as it is.
++    pub(crate) fn takes_expression(self) -> bool {
++        match self {
++            Self::Controls | Self::Zoom => false,
++            Self::Width
++            | Self::Height
++            | Self::MinWidth
++            | Self::MaxWidth
++            | Self::Padding
++            | Self::PaddingInline
++            | Self::PaddingBlock
++            | Self::PaddingInlineStart
++            | Self::PaddingInlineEnd
++            | Self::PaddingBlockStart
++            | Self::PaddingBlockEnd
++            | Self::Border
++            | Self::BorderInlineStart
++            | Self::BorderInlineEnd
++            | Self::BorderBlockStart
++            | Self::BorderBlockEnd
++            | Self::BorderRadius
++            | Self::Shadow
++            | Self::Rotate
++            | Self::Background
++            | Self::FontSize
++            | Self::FontWeight
++            | Self::FontStyle
++            | Self::FontFamily
++            | Self::Color
++            | Self::TextAlign
++            | Self::LineHeight
++            | Self::LetterSpacing
++            | Self::TextTransform
++            | Self::TextDecoration
++            | Self::GridArea
++            | Self::Order
++            | Self::AlignSelf
++            | Self::JustifySelf
++            | Self::AspectRatio
++            | Self::ObjectFit
++            | Self::ObjectPosition
++            | Self::InsetInlineStart
++            | Self::InsetInlineEnd
++            | Self::InsetBlockStart
++            | Self::InsetBlockEnd
++            | Self::Scroll
++            | Self::Fill
++            | Self::Sticky
++            | Self::StretchLink
++            | Self::Show
++            | Self::Hide
++            | Self::Class
++            | Self::Id
++            | Self::Lang
++            | Self::Dir => true,
++        }
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -301,5 +370,7 @@ mod tests {
+         assert!(Universal::Class.needs_box());
+         assert!(!Universal::Dir.needs_box());
+         assert!(Universal::Fill.is_common() && !Universal::Lang.is_common());
++        assert!(!Universal::Controls.takes_breakpoint() && !Universal::Zoom.takes_expression());
++        assert!(Universal::Width.takes_expression());
+     }
+ }
+diff --git a/crates/processor/src/values.rs b/crates/processor/src/values.rs
+index 12be4b75..b66271e1 100644
+--- a/crates/processor/src/values.rs
++++ b/crates/processor/src/values.rs
+@@ -167,6 +167,17 @@ impl Kind<'static> {
+         flag: true,
+         quoted: false,
+     };
++    /// `controls`: every control or none, as a flag or `true` or `false`, or a list of them (spec §9.2).
++    pub const CONTROLS: Self = Kind {
++        tokens: Cow::Borrowed(&["true", "false"]),
++        forms: &[Form::Controls],
++        examples: &["zoom expand"],
++        up_to: 1,
++        flag: true,
++        quoted: true,
++    };
++    /// `zoom`: where the view of a box with the `zoom` control starts (spec §9.2).
++    pub const ZOOM: Self = kind(&["natural", "fit"], &[], &[]);
+     /// A date.
+     pub const DATE: Self = kind(&[], &[Form::Date], &["2026-10-29"]);
+     /// A JSON array.
+@@ -219,6 +230,8 @@ impl Kind<'static> {
+         Self::LANGUAGE,
+         Self::NUMBER,
+         Self::BOOLEAN,
++        Self::CONTROLS,
++        Self::ZOOM,
+         Self::DATE,
+         Self::ARRAY,
+         Self::OBJECT,
+diff --git a/crates/processor/src/values/forms.rs b/crates/processor/src/values/forms.rs
+index 5c04ecb4..080315f7 100644
+--- a/crates/processor/src/values/forms.rs
++++ b/crates/processor/src/values/forms.rs
+@@ -42,6 +42,8 @@ named! {
+         Name = "name",
+         /// A font the document declares or imports (spec §9.4), which only its document can tell.
+         Font = "font",
++        /// A list of a box's controls, each once (spec §9.2).
++        Controls = "controls",
+         /// Any text.
+         Text = "text",
+         /// Any value at all.
+@@ -72,6 +74,7 @@ impl Form {
+             Self::Number => text.parse::<f64>().is_ok_and(f64::is_finite),
+             Self::Date => parse_date(text).is_some(),
+             Self::Name => is_identifier(text),
++            Self::Controls => crate::controls::listed(text).is_some(),
+             Self::Text | Self::Any => true,
+             Self::Array | Self::Object | Self::Font => false,
+         }
+@@ -107,6 +110,7 @@ impl Form {
+             Self::Object => "an object, as JSON",
+             Self::Name => "a name, written as is",
+             Self::Font => "a font the document declares",
++            Self::Controls => "a list of `zoom` and `expand`",
+             Self::Text => "text",
+             Self::Any => "any value",
+         }
+diff --git a/guides/authors/25-the-diagnostics-and-their-fixes.md b/guides/authors/25-the-diagnostics-and-their-fixes.md
+index 0cfaf2e4..dbed0a02 100644
+--- a/guides/authors/25-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/25-the-diagnostics-and-their-fixes.md
+@@ -50,6 +50,8 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `W114` | a box whose blocks change at a breakpoint gets its width from its content, in a row for example, and so has none | give it a `width` (chapter 10) |
+ | `W119` | a box that places all its blocks by position (`inset-*`) has no height to place them in, at some width | give it a `height`, an `aspect-ratio` or `fill` (chapter 11) |
+ | `W120` | a param for a box given to a component that has no box of its own (one defined `display=contents`); it is ignored | remove it, or put it on a `box` around the component |
++| `W130` | `controls` on a component in a line of text, which has no corner to put the buttons in; it is ignored | remove it, or write the component as a leaf on a line of its own |
++| `W131` | `zoom=fit` or `zoom=natural` on a box without the zoom buttons: no `controls`, or `controls=false` or `controls=expand` | add `controls`, or `controls=zoom` |
+ 
+ ## Values and expressions
+ 
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index f9ab2862..478e6fb8 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -96,6 +96,8 @@ Every use against its signature, the paths, the expressions' types, the inputs a
+ | W120 | warning | a box param given to a `display=contents` component, which has no box; ignored | writer, pack author | removing it |
+ | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
+ | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
++| W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
++| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
+ 
+ ## Stage 4a, `load`
+ 
+diff --git a/guides/test/part-4.test.ts b/guides/test/part-4.test.ts
+index f0caf3e9..8e555a4f 100644
+--- a/guides/test/part-4.test.ts
++++ b/guides/test/part-4.test.ts
+@@ -204,7 +204,8 @@ describe("16, code renderers", () => {
+     expect(codesOf(opened)).toEqual([]);
+     const block = nodesOf(opened.expanded).find((node) => node.type === "code");
+     expect(block?.alt).toBe("Visits by city: Kyoto 12, Osaka 7");
+-    expect(paramsOf(opened, "code", "csv")).toEqual({ code: "city,visits\nKyoto,12\nOsaka,7", header: true });
++    // A rendered block's box has the zoom and expand controls by default (spec §7.7).
++    expect(paramsOf(opened, "code", "csv")).toEqual({ controls: ["zoom", "expand"], code: "city,visits\nKyoto,12\nOsaka,7", header: true });
+     expect(paramsOf(opened, "componentLeaf", "csv")).toEqual({ code: "open,3\ndone,9", header: false });
+     opened.free();
+   });
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index 240d8faf..f3162570 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -275,6 +275,8 @@ const TRIGGERS: Record<string, Trigger> = {
+   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
+   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
+   W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
++  W130: { text: fence("mooring", "Mooring.") + "Boats tie up at :mooring[mooring 12]{controls}.\n" },
++  W131: { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" },
+   W128: {
+     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
+     host: { book: { $object: "Book", id: "b1" } },
+diff --git a/npm-packages/render/src/styles.ts b/npm-packages/render/src/styles.ts
+index 50330c1d..7eae315d 100644
+--- a/npm-packages/render/src/styles.ts
++++ b/npm-packages/render/src/styles.ts
+@@ -30,7 +30,7 @@ export const COMMON = [
+   "grid-area", "order", "align-self", "justify-self", "aspect-ratio",
+   "object-fit", "object-position",
+   "inset-inline-start", "inset-inline-end", "inset-block-start", "inset-block-end",
+-  "scroll", "fill", "sticky", "stretch-link", "show", "hide",
++  "scroll", "fill", "sticky", "stretch-link", "controls", "zoom", "show", "hide",
+ ];
+ export const ATTRIBUTES = ["class", "id", "lang", "dir"];
+ const INSETS = ["inset-inline-start", "inset-inline-end", "inset-block-start", "inset-block-end"];
+@@ -218,6 +218,10 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
+     case "object-fit":
+     case "object-position":
+       return {};
++    // Buttons on the box, not CSS of its own (spec §9.2).
++    case "controls":
++    case "zoom":
++      return {};
+     case "scroll":
+       return value === true ? { overflow: "auto" } : {};
+     case "fill":
+diff --git a/npm-packages/render/src/vocabulary.test.ts b/npm-packages/render/src/vocabulary.test.ts
+index c219ade2..740caca3 100644
+--- a/npm-packages/render/src/vocabulary.test.ts
++++ b/npm-packages/render/src/vocabulary.test.ts
+@@ -36,9 +36,10 @@ const PASSED_THROUGH: Record<string, string[]> = {
+ 
+ /**
+  * Tokens that mean no CSS of the box's own: `object-fit` and `object-position` are the component's, as `fit` (spec
+- * §7.4); `stretch-link` marks the box and its first link instead (stretch-link.ts).
++ * §7.4); `stretch-link` marks the box and its first link instead (stretch-link.ts); `controls` and `zoom` are buttons on
++ * the box (spec §9.2).
+  */
+-const NOTHING: Record<string, string[]> = { sticky: ["none"], "object-fit": ["contain", "cover", "fill"], "object-position": ["start", "center", "end"], "stretch-link": ["true"] };
++const NOTHING: Record<string, string[]> = { sticky: ["none"], "object-fit": ["contain", "cover", "fill"], "object-position": ["start", "center", "end"], "stretch-link": ["true"], controls: ["true"], zoom: ["natural", "fit"] };
+ 
+ const names = (list: Known[]) => list.map((param) => param.name);
+ 
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 9a2ce22f..3e3df62f 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Controls on a box (§7.7, §9.2, §9.3, §10.2, §12.3, §14).** Two common params: `controls`, buttons on a box that change how a reader sees what it holds, `zoom` (scale it and scroll across it) and `expand` (show it over the whole window and back), the flag being both; and `zoom`, where the view starts, `natural` or `fit`. Both are written as they are, without an expression or a breakpoint (F009 otherwise). A rendered code block has both controls unless it says `controls=false`; any other box has none unless it, or its definition fence, asks. `controls` on an inline box is W130 (new) and ignored; `zoom` on a box without the `zoom` control is W131 (new). The expanded tree writes `controls` as a list, a rendered block's default included. Controls never print, and a renderer without scripts shows the box as before. Before, a reader had no way to look closer at a diagram too large or too detailed for its column. Breaking only for a signature that declares a param named `controls` or `zoom`, now F013 as for any common param, the param dropped; a renderer that ignores the new params shows what it showed. Conformance: `validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`.
++
+ - **A `json` type (§7.3, §8.2).** A declaration may be `json`, any value JSON has (`null`, a boolean, a number, a string, a list or a map), for a component that works on any data, such as a query over it; `array` and `object` each take one shape, and a union of types doesn't exist. Frontmatter's values (YAML or TOML), a data file's records and remote data go in as they are. In expressions it is `dyn`. Before, such a component had to take its data as JSON text, which a data import can't be turned into. Not breaking: `json` was no type name, so a declaration that used it was F037. Conformance: `expand/json-type`.
+ 
+ - **A drawing larger than its column keeps its size (§7.4).** The host contract's `fit` gains `sized`, whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`, from the invocation or the fence). A drawing with a natural size of its own, in a box the author didn't size, keeps that size when it is larger than its box, which scrolls it, rather than shrinking to the column's width, text and all; a sized box still fits it as `object-fit` says. Before, a wide diagram in a narrow column shrank until it couldn't be read. Not breaking: no document changes, and a component that ignores `sized` draws as it did. Conformance: the renderer's, since it is the renderer's to tell (`npm-packages/render`, `fit.test.ts`); no processor case, as the processor's tree already holds the box's params.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 3eea8c86..4fe3f30d 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -764,6 +764,7 @@ graph LR; Draft --> Review --> Published
+   - With `both`, the code comes first and what it draws below it. `alt` is still the drawing's text alternative (W101 without it). When the component can't run (section 4.5), the code shows once: the drawing's fallback is the code block that is already there.
+   - On screen, a processor may keep a `both` block's code hidden until the reader asks for it, behind a control in its place that names it (informative). Printed, the code shows (section 14).
+   - Like `alt`, `render` is the processor's: the component never gets it, and a code renderer's signature can't declare it (F013).
++- **Its controls.** A rendered block's box has the `zoom` and `expand` controls (section 9.2) unless it says `controls=false` or names others: a diagram or a drawing of code is what a reader zooms into. With `render=source` it draws nothing and has none; with `render=both` they are its drawing's, not its code's.
+ 
+   ````md
+   ```mermaid {render=both alt="Draft, then review, then published"}
+@@ -1379,6 +1380,8 @@ Any container or leaf (built-in or not) accepts these params, applied to its out
+ | `fill`                                        | a flag, or `true` or `false`                            | `fill`                   |
+ | `sticky`                                      | `top`, `bottom`, `none`                                 | `sticky=top`             |
+ | `stretch-link`                                | a flag, or `true` or `false`; no breakpoint             | `stretch-link`           |
++| `controls`                                    | a flag, `true` or `false`, or a list of `zoom` and `expand`; no breakpoint | `controls="expand"` |
++| `zoom`                                        | `natural` or `fit`; no breakpoint                       | `zoom=fit`               |
+ | `show`, `hide`                                | `sm`, `md`, `lg`                                        | `show=md`                |
+ 
+ - **The outer box.** Every component invocation that is a block has one box, as a custom element does. A host-language component's box is its `target` (section 7.4). A `compmd` component's box holds its body, whatever its params, body or data: `::: row {height=8rem .toolbar}` is one box with the row's layout, the height and the class, so a block placed by position in it uses that height and `.toolbar > *` selects the row's items.
+@@ -1398,6 +1401,8 @@ Any container or leaf (built-in or not) accepts these params, applied to its out
+ - **Type** (`font-size`, `font-weight`, `font-style`, `font-family`, `color`, `text-align`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`) sets the type of the box's text, as CSS's properties of those names do, and is inherited as theirs are: it reaches everything the box holds, nested boxes included, until one sets its own. The size tokens are in `em`, so `font-size=s` on a badge in a heading is small for the heading, and a box's headings keep their sizes relative to its text. `font-family` takes the type tokens (section 9.4), the host's fonts for body text, headings and code, or a font the document declares or imports, which comes with it (section 9.4); never the name of a font on the reader's device, which it has or hasn't. `text-transform` changes how the text shows, not the text: `:badge[new]{text-transform=uppercase}` shows NEW and is read "new". A link keeps its own decoration. A host-language component's box has them too, so what it draws in the page inherits them. They print as shown; a plain renderer shows the text in its own type.
+ - **Contrast.** A box whose `color` and `background` are both CSS colors written in hex, `rgb()` or `hsl()`, opaque, with a contrast ratio below 4.5:1 (WCAG 2's, for text), is W126. Tokens, other colors and colors from a theme are not checked, since the processor doesn't know the page's colors.
+ - **`stretch-link`** makes the box's first link cover the whole box: a click anywhere on the box follows it, as a card that is a link is used, while the box's other links stay above it and work as links. Markdown's links are inline, so no link can hold a box's heading and text; the link keeps its own text, which is its accessible name, and a plain renderer shows the link as it is. The box needs a link: without one, the flag is W124. It is written without a breakpoint.
++- **`controls`** puts buttons on the box that change how a reader sees what it holds: `zoom`, to scale it and scroll across it, and `expand`, to show it over the whole window and back. The flag, or `true`, is both; `false` is none; a list names the ones the box has: `controls=expand`, `controls="zoom expand"`. Its value is written as it is, never as an expression, and takes no breakpoint, since what a reader can do with a box is decided as the document is written: `controls=(…)` is F009, and so is a name that isn't a control. On an inline box, which has no corner to put them in, it is W130 and ignored. They are a renderer's, for a reader with a script: they never print (section 14), and a renderer without scripts shows the box as it would without them. A rendered code block has both unless it says `controls=false` (section 7.7); any other box has none unless it, or its definition fence (section 7), asks for them.
++- **`zoom`** is where the view of a box with the `zoom` control starts: `natural` (the default), the box as it shows without controls; `fit`, all of what it holds scaled down to the box's width. It is written as `controls` is, never as an expression and without a breakpoint. On a box without the `zoom` control it means nothing: W131.
+ - **A block with a position** (an `inset-*` param that isn't `auto`) is taken out of the flow and placed in its **nearest box** in the expanded tree (section 12.3): a `box` (a `compmd` component's box among them), a host-language component's outer box, or one item of a host-language component's slot. `each`, `if`, slots of `compmd` components and `display=contents` components don't count, and neither do list items, quotes and table cells. At the top level, it is placed in the area the processor renders into.
+   - It is placed against that box's padding edge: `inset-inline-start` from the start edge (the left in left-to-right languages, the right in right-to-left ones), `inset-inline-end` from the end edge, `inset-block-start` from the top and `inset-block-end` from the bottom. Percentages are of the box's width or height.
+   - `width` and `height` size it. Without a `width` it fits its content; with both inline insets it stretches between them.
+@@ -1412,7 +1417,7 @@ A layout or common param MAY carry a breakpoint prefix: `md:gap=l` overrides `ga
+ 
+ - **Breakpoints follow a block's nearest box, not the window.** Every param of a block follows the width of its nearest box (section 9.2): its layout (`md:gap`, `md:grid-template-columns`) as well as its size, padding, `show`, `hide`, `order`, `sticky` and self-alignment. At the top level, that is the area the processor renders into. A document shown in a narrow column lays out as on a phone. A processor whose output has no width that changes (a PDF page) uses the width it has. In HTML this is a CSS container query on the nearest box, since CSS lets an element's styles follow an ancestor's width, not its own.
+ - **A component follows the box it is in, not its own width.** A `card` fenced `{padding=s md:padding=m}`, in `::: grid {min=14rem}` on a page 1000 px wide, has `m` in every card: the grid is 1000 px wide, though each card is about 320 px.
+-- `grid-area`, `scroll`, `fill`, `stretch-link`, `show` and `hide` take no breakpoint. Positions do: `md:inset-inline-start=60%` places a block from `md` up and leaves it in the flow below, and `md:inset-inline-start=auto` does the reverse. W119 is checked at each breakpoint. A breakpoint on a param that takes none (`md:show=md`, or a param of a host-language component), or a breakpoint other than `sm`, `md` and `lg`, is F008, and the param is ignored.
++- `grid-area`, `scroll`, `fill`, `stretch-link`, `controls`, `zoom`, `show` and `hide` take no breakpoint. Positions do: `md:inset-inline-start=60%` places a block from `md` up and leaves it in the flow below, and `md:inset-inline-start=auto` does the reverse. W119 is checked at each breakpoint. A breakpoint on a param that takes none (`md:show=md`, or a param of a host-language component), or a breakpoint other than `sm`, `md` and `lg`, is F008, and the param is ignored.
+ - **A box that blocks follow has no width from its content.** A box whose blocks use breakpoints (a breakpoint prefix on any of their params, or `show` or `hide`) is the box they follow, so where its width would come from its content, it shrinks to nothing. Such a box needs a `width` when it is:
+   - in a `row` (any box with `display=flex` and `flex-direction=row`);
+   - in a `stack` (any box with `display=flex` and `flex-direction=column`) and not stretched across it: its `align-self`, or else the stack's `align-items`, isn't `stretch`, or its `justify-self` is `center` or `end`;
+@@ -1586,6 +1591,8 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, an `examples` that isn't a list of strings, a `parent` that isn't a string, a `category` that isn't a label, or `keywords` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
+ | W128 | Values a host gave for a field of its object type that don't fit the field's type (section 8.6); they read as the field's default, or none; one for each type and field, with their count | the data entry whose source the first such value was read through   |
+ | W129 | A use of a component whose signature names a `parent`, in the document's body but not inside a use of that parent (section 7.3); it renders as it would anywhere | the invocation                                                       |
++| W130 | `controls` on an inline box, which has no corner to put them in (section 9.2); ignored | the param                                                            |
++| W131 | `zoom` on a box without the `zoom` control (section 9.2): no view to start | the param                                                            |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+@@ -1720,6 +1727,7 @@ Stage 4b replaces every `compmd` definition, `if`, `each`, `value` and `interpol
+ 
+ - **Params** of those nodes are `{key, breakpoint, value, position}`, with `value` evaluated (JSON): `{"key": "gap", "breakpoint": "md", "value": "l"}`. All classes, from `.name` and `class`, merge into one `class` param, in written order without duplicates; `#name` is the `id` param. A param whose value is null is left out. `position` is where the param is written in the document, and absent when a definition computed it.
+ - **A param bound to an input** (type `input<…>`, section 7.3) has the input's current value as its `value`, and `input`, the input's name: `{"key": "selected", "breakpoint": null, "value": "eu", "input": "region"}`. A renderer gives the component the value, and `set` changes the named input (section 7.4).
++- **`controls`** (section 9.2) is written as the list of the box's controls, in the order `zoom`, `expand`: `{"key": "controls", "breakpoint": null, "value": ["zoom", "expand"]}` for the flag, `[]` for `controls=false`. A rendered code block's default is written in (section 7.7), so a renderer needn't know it; an inline box's `controls` is left out (W130).
+ - **The root lists the document's inputs** in `inputs`, when it has any: each one's type, an enum's `members`, and the value the render used: `{"region": {"type": "enum", "members": ["all", "eu", "us"], "value": "eu"}, "since": {"type": "date", "value": "2026-10-15"}}`. Input components read their choices from it, so a renderer needs nothing but the expanded tree.
+ - **The root has the document's `lang` and `dir`** when it writes `md.lang` or `md.dir` (section 2.1): `lang` as written, and `dir` as written or, when only `lang` is, the direction of its language's script (`"rtl"` for `ar`). A renderer sets them on the element it renders the document into, and a host that writes the rendered document out as HTML keeps them, on that element or on its page (`<html lang dir>`). A document that writes neither has neither, and keeps the language and direction of where it is shown.
+ - **The root lists the fonts its params use** (section 9.4) in `fonts`, when they use any: each one's `family`, its `fallback`, and its `files`, each a `url` resolved as a destination is, `pack: true` for a pack's file, and its `weight` and `style`: `[{"family": "harbour-serif", "fallback": "heading", "files": [{"url": "@acme/harbour-look@1.0.0/fonts/harbour-serif.woff2", "pack": true, "weight": "normal", "style": "normal"}]}]`. A `font-family` param naming a declared font has its `family` as its `value`, so one name stands for one font in the whole tree: a font's name, unless a font of another document has it already, then its name with the first of `-2`, `-3`, … no other font has, the processed document's fonts first. A renderer loads the files as it loads a pack's images, and sets the type tokens, which no `fonts` entry can be named, as section 9.4 says. An example's root lists its own.
+@@ -1822,7 +1830,7 @@ What a plain renderer shows:
+ 
+ Authors SHOULD separate component lines from surrounding paragraphs with blank lines. Otherwise CommonMark joins a component line to the paragraph above it, which can change the structure around it (two lists become one), and processors report W108 (section 3.2).
+ 
+-**Printing** (informative). A processor that prints shows the document as it renders it, in a light colour scheme on paper unless the host says otherwise, after its components have drawn. A component whose signature says `print: fallback` (section 7.3) prints its fallback, and one the processor can't run prints its fallback, as anywhere (section 4.5). A rendered block prints what it shows (section 7.7): with `render=both` its code, then the drawing or, by `print: fallback`, nothing more, since its fallback is the code already printed.
++**Printing** (informative). A processor that prints shows the document as it renders it, in a light colour scheme on paper unless the host says otherwise, after its components have drawn. A component whose signature says `print: fallback` (section 7.3) prints its fallback, and one the processor can't run prints its fallback, as anywhere (section 4.5). A rendered block prints what it shows (section 7.7): with `render=both` its code, then the drawing or, by `print: fallback`, nothing more, since its fallback is the code already printed. A box's controls (section 9.2) never print, and what it holds prints as it would without them, whatever the reader last did with them: never a zoomed view.
+ 
+ **Plain text** (informative). A processor that gives a document's text as a reader reads it, for a search index or a preview, gives one line per block, so the first line is the first block's text. It leaves out syntax markers (a heading's `#`, emphasis, list and quote markers, table pipes, task-list boxes, an alert's tag), URLs, raw HTML, the frontmatter, component lines and definition fences, and keeps link and wiki-link labels, images' alt text, code and math as written (a rendered code block's code once, whatever its `render`), and each component's fallback (section 4.5): a container's is its slots, so the components in them, nested containers among them, give theirs at any depth, and an `if` gives both its branches. Interpolations are left out: their values belong to a render, and a document's text as written doesn't hold them.
+ 
+diff --git a/spec/llms.txt b/spec/llms.txt
+index 64e534e6..ca111f3c 100644
+--- a/spec/llms.txt
++++ b/spec/llms.txt
+@@ -294,6 +294,7 @@ Common params, on any container or leaf (they style its outer box):
+ - placement: `grid-area`, `order` (`first last none`), `align-self` (`start center end stretch`), `justify-self` (`start center end`), `inset-inline-start`, `inset-inline-end`, `inset-block-start`, `inset-block-end` (`auto` or a length)
+ - behavior: `scroll`, `fill` (flags: alone, or `true` or `false`), `sticky=top|bottom|none`, `show=sm|md|lg`, `hide=sm|md|lg`, `stretch-link` (a flag, no breakpoint: the box's first link covers the whole box, a card that is a link; W124 with no link in it)
+ - what a component draws in its box: `object-fit=contain|cover|fill` (as large as fits, the default; filling the box, cropped; stretched), `object-position` one or two of `start center end`, block then inline (`object-position="center start"`; `center` by default); no breakpoint. A component fits its box: size a QR code or a chart with `width`, `height` or `aspect-ratio`, never with a param of its own. They fit an image box's image too: a `box` holding one Markdown image and nothing else, `::: box {aspect-ratio=4/3 object-fit=cover}` around `![…](harbour.jpg)` crops it to 4:3; on any other box they are W125.
++- how a reader looks at it: `controls`, buttons on the box, `zoom` (zoom in, out and to fit, and pan) and `expand` (show the box over the whole window): a flag for both, `true` or `false`, or a list (`controls=expand`, `controls="zoom expand"`); `zoom=natural|fit`, where the view starts (W131 on a box without the `zoom` control). A rendered code block has both controls unless `controls=false`; any other box has none unless it asks. Written as they are, never as expressions, no breakpoint; `controls` on an inline component is W130. They never print.
+ 
+ - Spaces (`gap`, padding): tokens `none`, `s`, `m`, `l`, or a length (`px rem em %`). Prefer tokens.
+ - Each top-level block in a layout container is one item. Wrap several blocks in `::: box` to make one item.

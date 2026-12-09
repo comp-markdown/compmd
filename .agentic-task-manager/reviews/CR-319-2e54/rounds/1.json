@@ -1,0 +1,142 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "0bb956c277af4ed1295858144e8b0d1d4e0eed13",
+    "head": "ce6e1e7873db4556e618e710a281345d11c03c9d"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/package.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T05:04:35Z"
+}

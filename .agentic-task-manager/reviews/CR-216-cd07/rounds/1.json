@@ -1,0 +1,137 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "568616eb987c609a75e77f8919c2e2b2d1ddb5a5",
+    "head": "5651901ec4ee045a6f60e3640f704b890c653c09"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/client_drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/container.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/fit.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/planner.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/planning.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/shown_width.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/table.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/fallbacks.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/markdown.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/plan.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/wide.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/wide_line.rs",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-rendering.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/terminal.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lsp/compmd.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lua/compmd/drawing.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T02:10:07Z"
+}

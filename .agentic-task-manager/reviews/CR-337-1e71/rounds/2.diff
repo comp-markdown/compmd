@@ -1,0 +1,62 @@
+diff --git a/npm-packages/pack/src/testing.ts b/npm-packages/pack/src/testing.ts
+index 2d4f3e2c..6cbd6e66 100644
+--- a/npm-packages/pack/src/testing.ts
++++ b/npm-packages/pack/src/testing.ts
+@@ -13,8 +13,11 @@ export interface TestOptions {
+   scheme?: Scheme;
+   /** The language its box is in, a BCP 47 tag; `en` by default, as a document that says none. */
+   lang?: string;
+-  /** How its drawing sits in its box (`object-fit`, `object-position`), in a left-to-right document; contain, centred, by default. */
+-  fit?: Fit;
++  /**
++   * How its drawing sits in its box (`object-fit`, `object-position`), in a left-to-right document; contain, centred,
++   * by default. `sized` (false by default) gives the box a `width`, as an author who sizes it does.
++   */
++  fit?: TestFit;
+   /** The params bound to an input, which the component may `set`. */
+   inputs?: readonly string[];
+   slots?: Slots;
+@@ -28,7 +31,7 @@ export interface TestMount {
+   /** The scheme changed: the component gets it, and an update with the same params. */
+   setScheme(scheme: Scheme): void;
+   /** The box's fit changed: the component gets it, and an update with the same params. */
+-  setFit(fit: Fit): void;
++  setFit(fit: TestFit): void;
+   /** The box's language changed: the component gets it, and an update with the same params. */
+   setLang(lang: string): void;
+   /**
+@@ -46,11 +49,18 @@ export interface TestMount {
+ 
+ const PLACES: Record<number, string> = { 0: "start", 0.5: "center", 1: "end" };
+ 
+-/** `fit` as the box params a document writes: `object-fit`, and `object-position`, the block position then the inline one. */
+-const fitParams = (fit: Fit | undefined): Params => (fit ? { "object-fit": fit.mode, "object-position": `${PLACES[fit.y] ?? "center"} ${PLACES[fit.x] ?? "center"}` } : {});
++/** A fit a test gives: the renderer's, its `sized` optional and false unless given. */
++export type TestFit = Omit<Fit, "sized"> & { sized?: boolean };
++
++/**
++ * `fit` as the box params a document writes: `object-fit`, and `object-position`, the block position then the inline
++ * one; a sized box a `width` of its whole column, which sizes it without changing its width.
++ */
++const fitParams = (fit: TestFit | undefined): Params =>
++  fit ? { "object-fit": fit.mode, "object-position": `${PLACES[fit.y] ?? "center"} ${PLACES[fit.x] ?? "center"}`, ...(fit.sized ? { width: "100%" } : {}) } : {};
+ 
+ /** The leaf a test's params make, each bound to an input of its own name when `inputs` names it, in a box with `fit`. */
+-function leafOf(params: Params, inputs: readonly string[], fit?: Fit): ExpandedComponent {
++function leafOf(params: Params, inputs: readonly string[], fit?: TestFit): ExpandedComponent {
+   return {
+     type: "componentLeaf",
+     name: "component",
+diff --git a/npm-packages/sandbox/src/frame/components.test.ts b/npm-packages/sandbox/src/frame/components.test.ts
+index 20c770e6..bff1d382 100644
+--- a/npm-packages/sandbox/src/frame/components.test.ts
++++ b/npm-packages/sandbox/src/frame/components.test.ts
+@@ -35,7 +35,7 @@ function setup(observer?: Observer, log: string[] = []) {
+ function context(n: number): MountContext {
+   const fallback = document.createElement("span");
+   fallback.textContent = "fallback";
+-  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5 }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined };
++  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined };
+ }
+ 
+ describe("Components", () => {

@@ -1,0 +1,42 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "a518b794b84d5ee2bdcd8ed6054c002fe18bd5f5",
+    "head": "3c6e6427af83a4da588ebc152aead52ace110397"
+  },
+  "files": [
+    {
+      "path": "npm-packages/render/src/blocks.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/document.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/example-view.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/markdown-views.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/region.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/render.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T01:55:14Z"
+}

@@ -1,0 +1,538 @@
+diff --git a/compmd-index b/compmd-index
+index b5a73328..3a041de9 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit b5a7332841d8d4dc8370ec436f4f430afd92c226
++Subproject commit 3a041de9700fe34dd6751bef75ebd9f572d4ae6d
+diff --git a/npm-packages/devtools/src/PacksView.svelte b/npm-packages/devtools/src/PacksView.svelte
+index 7a06d783..0496ab84 100644
+--- a/npm-packages/devtools/src/PacksView.svelte
++++ b/npm-packages/devtools/src/PacksView.svelte
+@@ -3,7 +3,7 @@
+      and one that copies the frontmatter that imports it. A built-in pack has neither: a document never imports it from
+      npm. -->
+ <script lang="ts">
+-  import { groupListed, importYaml, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
++  import { categoryHeading, groupListed, importYaml, readLists, type Listed } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root, ending in `/`. */
+@@ -55,7 +55,7 @@
+     </label>
+     {#each groups as group (group.category)}
+       <section aria-labelledby="packs-{group.category}">
+-        <h2 id="packs-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
++        <h2 id="packs-{group.category}">{categoryHeading(group.category)}</h2>
+         <ul class="pack-cards">
+           {#each group.packs as pack (pack.name)}
+             <li class="pack-card">
+diff --git a/npm-packages/devtools/src/packs.view.test.ts b/npm-packages/devtools/src/packs.view.test.ts
+index 34a38521..4c4bcc0a 100644
+--- a/npm-packages/devtools/src/packs.view.test.ts
++++ b/npm-packages/devtools/src/packs.view.test.ts
+@@ -1,4 +1,4 @@
+-// The Packs tab: a pack index's packs by category, with a filter; each its picture or component names, its demo to
++// The Packs tab: a pack index's packs by category, any label, with a filter; each its picture or component names, its demo to
+ // open and its import to copy; the index unreachable said with its root.
+ 
+ import type { Listed } from "@compmd/registry";
+@@ -12,6 +12,7 @@ const PACKS: Listed[] = [
+   { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], preview: "packs/@acme/chart/1.2.0/preview.png", versions: ["1.2.0"] },
+   { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab", "foldable", "steps"], versions: ["0.15.0"] },
+   { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] },
++  { name: "@acme/loose", category: "Maps & places", components: ["loose"], versions: ["1.0.0"] },
+ ];
+ 
+ const targets: HTMLElement[] = [];
+@@ -41,10 +42,10 @@ const headings = (target: HTMLElement) => [...target.querySelectorAll("h2")].map
+ const names = (target: HTMLElement) => [...target.querySelectorAll(".pack-card strong")].map((name) => name.textContent);
+ 
+ describe("the Packs tab", () => {
+-  it("lists the index's packs by category in the companion's order, an unknown one under Other", async () => {
++  it("lists the index's packs by category, the known ones first, then any other label, then one that isn't a label under Other", async () => {
+     const target = await packsView(new Response(listed()));
+-    expect(headings(target)).toEqual(["Layout", "Data", "Other"]);
+-    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd"]);
++    expect(headings(target)).toEqual(["Layout", "Data", "Maps", "Other"]);
++    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd", "@acme/loose"]);
+     expect(target.querySelector<HTMLImageElement>(".pack-card img")?.getAttribute("src")).toBe(`${ROOT}packs/@acme/chart/1.2.0/preview.png`);
+     expect(target.querySelector(".pack-card .no-picture")?.textContent).toBe("tabs · tab · foldable");
+   });
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index 3c2604b4..4379528f 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -40,11 +40,13 @@ describe("checkPack", () => {
+     expect(await problems()).toEqual(["index.comp.md's export.version is 0.2.0, package.json's version is 0.1.0: write the same in both (F022 otherwise)"]);
+   });
+ 
+-  it("finds a category the companion doesn't name, which tools would list as other", async () => {
+-    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "charts" } } });
+-    expect(await problems()).toEqual(['package.json\'s `compmd.category` is "charts", which tools list as other: give one of text, layout, media, data, diagrams, music, embeds, other']);
+-    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "data" } } });
+-    expect(await problems()).toEqual([]);
++  it("finds a category that isn't a label, which tools would list as other, and takes any label", async () => {
++    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "Charts & maps" } } });
++    expect(await problems()).toEqual(['package.json\'s `compmd.category` is "Charts & maps", which tools list as other: give a short label of lowercase words joined by -, such as data or maps']);
++    for (const category of ["data", "charts", "sheet-music"]) {
++      await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category } } });
++      expect(await problems()).toEqual([]);
++    }
+   });
+ 
+   it("finds a module that isn't built, and one `files` doesn't publish", async () => {
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index efe2a0dd..89541953 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -4,7 +4,7 @@
+ import { existsSync, statSync } from "node:fs";
+ import { readdir, readFile } from "node:fs/promises";
+ import { join, posix } from "node:path";
+-import { DEFAULT_MAX_PACK_SIZE, isPackCategory, PACK_CATEGORIES } from "@compmd/registry";
++import { DEFAULT_MAX_PACK_SIZE, isCategory } from "@compmd/registry";
+ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
+ import { documentFindings } from "./document-check.ts";
+ import { languageProblems, renderedLanguages } from "./languages.ts";
+@@ -100,7 +100,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+     problems.push(...showcaseProblems(dir, manifest, published, exportedNames(text)));
+     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
+-    if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
++    if (category !== undefined && !isCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give a short label of lowercase words joined by -, such as data or maps`);
+     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
+     if (languages !== undefined) {
+       const documents = await documentsOf(dir, [pack.document, ...reach.imports.filter((path) => path.endsWith(".comp.md"))]);
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 334d9cb1..4e83b7c0 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.17.0:** a pack's category is a label of its own choosing (the registry companion, *A registry pack*): `isCategory(value)`, a label's form, lowercase words joined by `-`; `categoryOf(manifest)` gives the label, `other` only for a value not of that form; `KNOWN_CATEGORIES`, the labels a list shows first, in order, `compareCategories` that order, any other by name, then `other`, and `categoryHeading(category)`, a label as a heading. `groupListed` groups by any label. They replace `PACK_CATEGORIES`, `PackCategory`, `isPackCategory`, `PACK_CATEGORY_LABELS`, `CARD_GROUPS` and `cardGroupLabel`.
+ - **0.16.0:** a list of components, a card each whatever pack gives it (*A pack index*, below): `cardsOf(entry)` (`ComponentCard`), and `groupCards(cards, filter)` with `CARD_GROUPS` and `cardGroupLabel`, as the website's Components page shows them.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). A pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
+ - **0.14.0:** the release's version; nothing else changed.
+@@ -60,7 +61,7 @@ const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, f
+ importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
+ ```
+ 
+-A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known groups in `CARD_GROUPS`' order, then any other by name, then `other`, each group's by name; `cardGroupLabel(group)` heads one. A component's `category`, `parent` and `keywords` are CompMD's own index's keys, the built-ins' for now.
++A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known categories in `KNOWN_CATEGORIES`' order, then any other by name, then `other`, each group's by name; `categoryHeading(category)` heads one. A component's `category`, `parent` and `keywords` are CompMD's own index's keys, the built-ins' for now.
+ 
+ `isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
+ 
+diff --git a/npm-packages/registry/src/category.test.ts b/npm-packages/registry/src/category.test.ts
+index 0950b43c..eb3da72c 100644
+--- a/npm-packages/registry/src/category.test.ts
++++ b/npm-packages/registry/src/category.test.ts
+@@ -1,21 +1,37 @@
+ import { describe, expect, it } from "vitest";
+-import { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS } from "./category.ts";
++import { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEGORIES } from "./category.ts";
+ 
+ describe("a pack's category", () => {
+-  it("is one of the companion's eight, in the order a list shows them", () => {
+-    expect(PACK_CATEGORIES).toEqual(["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"]);
+-    expect(isPackCategory("data")).toBe(true);
+-    expect(isPackCategory("Data")).toBe(false);
+-    expect(isPackCategory(3)).toBe(false);
+-    expect(PACK_CATEGORIES.map((category) => PACK_CATEGORY_LABELS[category])).toEqual(["Text", "Layout", "Media", "Data", "Diagrams", "Music", "Embeds", "Other"]);
++  it("is a short label of lowercase words, joined by -", () => {
++    expect(isCategory("data")).toBe(true);
++    expect(isCategory("maps")).toBe(true);
++    expect(isCategory("sheet-music")).toBe(true);
++    expect(isCategory("web3")).toBe(true);
++    expect(isCategory("Data")).toBe(false);
++    expect(isCategory("sheet music")).toBe(false);
++    expect(isCategory("-maps")).toBe(false);
++    expect(isCategory("")).toBe(false);
++    expect(isCategory("a".repeat(33))).toBe(false);
++    expect(isCategory(3)).toBe(false);
+   });
+ 
+-  it("is read from the `compmd` object, `other` for a value it doesn't name, and none when not given", () => {
++  it("is read from the `compmd` object, `other` for a value that isn't a label, and none when not given", () => {
+     expect(categoryOf({ compmd: { document: "index.comp.md", category: "diagrams" } })).toBe("diagrams");
+-    expect(categoryOf({ compmd: { category: "maps" } })).toBe("other");
++    expect(categoryOf({ compmd: { category: "maps" } })).toBe("maps");
++    expect(categoryOf({ compmd: { category: "Maps & places" } })).toBe("other");
+     expect(categoryOf({ compmd: { category: null } })).toBe("other");
+     expect(categoryOf({ compmd: { document: "index.comp.md" } })).toBeUndefined();
+     expect(categoryOf({ compmd: "index.comp.md" })).toBeUndefined();
+     expect(categoryOf({})).toBeUndefined();
+   });
++
++  it("is listed with the known ones first, in their order, then any other by name, then `other`", () => {
++    expect(KNOWN_CATEGORIES).toEqual(["layout", "logic", "data", "text", "media", "diagrams", "music", "embeds"]);
++    expect(["other", "maps", "data", "charts", "layout"].sort(compareCategories)).toEqual(["layout", "data", "charts", "maps", "other"]);
++  });
++
++  it("is headed by its label, capitalized, its words apart", () => {
++    expect(categoryHeading("data")).toBe("Data");
++    expect(categoryHeading("sheet-music")).toBe("Sheet music");
++  });
+ });
+diff --git a/npm-packages/registry/src/category.ts b/npm-packages/registry/src/category.ts
+index b1abe804..1e6f8311 100644
+--- a/npm-packages/registry/src/category.ts
++++ b/npm-packages/registry/src/category.ts
+@@ -1,37 +1,44 @@
+-// A pack's category (the companion, *A registry pack*): what a registry, a site or an editor lists it under.
++// A pack's category (the companion, *A registry pack*): a short label of its own choosing that a registry, a site or
++// an editor lists it under. A list shows the labels it knows in its order, then any other by name.
+ 
+-/** The categories a pack's `compmd` object may give, in the order a list shows them. */
+-export const PACK_CATEGORIES = ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] as const;
++/** A category's form: lowercase words, joined by `-`, at most 32 characters. */
++const CATEGORY = /^(?=.{1,32}$)[a-z0-9]+(-[a-z0-9]+)*$/;
+ 
+-/** One of {@link PACK_CATEGORIES}. */
+-export type PackCategory = (typeof PACK_CATEGORIES)[number];
++/** Whether `value` is a category: lowercase words, joined by `-`, at most 32 characters. */
++export const isCategory = (value: unknown): value is string => typeof value === "string" && CATEGORY.test(value);
+ 
+-/** Each category's name as a list's heading writes it. */
+-export const PACK_CATEGORY_LABELS: Readonly<Record<PackCategory, string>> = {
+-  text: "Text",
+-  layout: "Layout",
+-  media: "Media",
+-  data: "Data",
+-  diagrams: "Diagrams",
+-  music: "Music",
+-  embeds: "Embeds",
+-  other: "Other",
+-};
++/** The labels a list knows, in the order it shows them (decided in CR-286): any other comes after them by name, then `other`. */
++export const KNOWN_CATEGORIES: readonly string[] = ["layout", "logic", "data", "text", "media", "diagrams", "music", "embeds"];
+ 
+-/** Whether `value` is one of {@link PACK_CATEGORIES}. */
+-export const isPackCategory = (value: unknown): value is PackCategory => (PACK_CATEGORIES as readonly unknown[]).includes(value);
++/**
++ * A category's heading in a list: the label, capitalized, its words apart.
++ *
++ * @example
++ * categoryHeading("data"); // "Data"
++ * categoryHeading("sheet-music"); // "Sheet music"
++ */
++export function categoryHeading(category: string): string {
++  const words = category.split("-").join(" ");
++  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
++}
++
++/** Where `category` comes in a list: the known ones in their order, any other by name, `other` last. */
++export function compareCategories(a: string, b: string): number {
++  const rank = (category: string) => (category === "other" ? KNOWN_CATEGORIES.length + 1 : KNOWN_CATEGORIES.includes(category) ? KNOWN_CATEGORIES.indexOf(category) : KNOWN_CATEGORIES.length);
++  return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
++}
+ 
+ /**
+- * The category `manifest`, a pack's `package.json`, gives in its `compmd` object: `other` when it gives another
+- * value, as the companion says a tool lists it; `undefined` when it gives none.
++ * The category `manifest`, a pack's `package.json`, gives in its `compmd` object: its label, or `other` for a value that
++ * isn't a category's form, as the companion says a tool lists it; `undefined` when it gives none.
+  *
+  * @example
+- * categoryOf({ compmd: { document: "index.comp.md", category: "data" } }); // "data"
+- * categoryOf({ compmd: { category: "maps" } }); // "other"
++ * categoryOf({ compmd: { document: "index.comp.md", category: "maps" } }); // "maps"
++ * categoryOf({ compmd: { category: "Maps & places" } }); // "other"
+  * categoryOf({ compmd: "index.comp.md" }); // undefined
+  */
+-export function categoryOf(manifest: { compmd?: unknown }): PackCategory | undefined {
++export function categoryOf(manifest: { compmd?: unknown }): string | undefined {
+   const field = manifest.compmd;
+   if (typeof field !== "object" || field === null || !("category" in field)) return undefined;
+-  return isPackCategory(field.category) ? field.category : "other";
++  return isCategory(field.category) ? field.category : "other";
+ }
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 0d52c538..039550db 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { cardGroupLabel, cardsOf, groupCards, type Entry } from "./pack-index.ts";
++import { cardsOf, groupCards, type Entry } from "./pack-index.ts";
+ 
+ const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
+ 
+@@ -98,8 +98,4 @@ describe("groupCards", () => {
+     expect(names("logic")).toEqual(["if"]);
+     expect(names("nothing at all")).toEqual([]);
+   });
+-
+-  it("heads a group by its label: the known ones', any other's capitalized", () => {
+-    expect([cardGroupLabel("layout"), cardGroupLabel("logic"), cardGroupLabel("maps")]).toEqual(["Layout", "Logic", "Maps"]);
+-  });
+ });
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index 2f5742c8..83364761 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -2,10 +2,8 @@
+ // (docs/resolving-registry-packs.md); and a pack index, read (the registry companion, section 6).
+ 
+ export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./cache.ts";
+-export { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
++export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEGORIES } from "./category.ts";
+ export {
+-  CARD_GROUPS,
+-  cardGroupLabel,
+   cardsOf,
+   groupCards,
+   type CardSection,
+diff --git a/npm-packages/registry/src/pack-index.test.ts b/npm-packages/registry/src/pack-index.test.ts
+index 1245ce91..89d585ac 100644
+--- a/npm-packages/registry/src/pack-index.test.ts
++++ b/npm-packages/registry/src/pack-index.test.ts
+@@ -61,17 +61,20 @@ describe("a pack index", () => {
+     expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
+   });
+ 
+-  it("groups packs by category in the companion's order, kept by every word of a filter", () => {
+-    expect(listedCategory(odd)).toBe("other");
+-    expect(listedCategory({ name: "@acme/plain", components: [], versions: ["1.0.0"] })).toBe("other");
+-    const all = [odd, chart, tabs];
++  it("groups packs by category, the known ones first, then any other by name, then `other`, kept by every word of a filter", () => {
++    const plain: Listed = { name: "@acme/plain", category: "Maps & places", components: ["plain"], versions: ["1.0.0"] };
++    expect(listedCategory(odd)).toBe("maps");
++    expect(listedCategory(plain)).toBe("other");
++    expect(listedCategory({ name: "@acme/none", components: [], versions: ["1.0.0"] })).toBe("other");
++    const all = [plain, odd, chart, tabs];
+     expect(groupListed(all, "")).toEqual([
+       { category: "layout", packs: [tabs] },
+       { category: "data", packs: [chart] },
+-      { category: "other", packs: [odd] },
++      { category: "maps", packs: [odd] },
++      { category: "other", packs: [plain] },
+     ]);
+     expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
+-    expect(groupListed(all, "other")).toEqual([{ category: "other", packs: [odd] }]);
++    expect(groupListed(all, "Maps")).toEqual([{ category: "maps", packs: [odd] }]);
+     expect(groupListed(all, "nothing")).toEqual([]);
+   });
+ });
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index 2ff6d88d..b6df88d7 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -2,7 +2,7 @@
+ // entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
+ // Tools' Packs read it in the reader's browser.
+ 
+-import { isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
++import { categoryHeading, compareCategories, isCategory } from "./category.ts";
+ 
+ /** CompMD's pack index, its root (the registry companion, section 6.1). */
+ export const PACK_INDEX = "https://index.compmd.dev/v1/";
+@@ -84,15 +84,6 @@ export interface ComponentCard {
+   keywords: string[];
+ }
+ 
+-/** The groups a list knows, in its order (decided in CR-286): any other comes after them by name, then `other`. */
+-export const CARD_GROUPS: readonly string[] = ["layout", "logic", "data", "text", "media", "diagrams", "music", "embeds"];
+-
+-/** A group's heading: the known ones' own, any other's label capitalized. */
+-export function cardGroupLabel(group: string): string {
+-  const known: Readonly<Record<string, string>> = { ...PACK_CATEGORY_LABELS, logic: "Logic" };
+-  return known[group] ?? `${group.charAt(0).toUpperCase()}${group.slice(1)}`;
+-}
+-
+ /** The packs' own keywords that say nothing of a component. */
+ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
+ 
+@@ -113,7 +104,7 @@ export function cardsOf(entry: Entry): ComponentCard[] {
+         ...(summary ? { summary } : {}),
+         pack: entry.name,
+         version: entry.version,
+-        group: component.category ?? entry.category ?? "other",
++        group: [component.category, entry.category].find(isCategory) ?? "other",
+         ...(picture === undefined ? {} : { picture: under(picture) }),
+         parts: entry.components.filter((part) => part.parent === component.name).map((part) => part.name),
+         keywords: [...new Set([...(component.keywords ?? []), ...packKeywords])],
+@@ -127,12 +118,6 @@ export interface CardSection {
+   cards: ComponentCard[];
+ }
+ 
+-/** Where `group` comes in a list: the known ones in their order, any other by name, `other` last. */
+-function groupOrder(a: string, b: string): number {
+-  const rank = (group: string) => (group === "other" ? CARD_GROUPS.length + 1 : CARD_GROUPS.includes(group) ? CARD_GROUPS.indexOf(group) : CARD_GROUPS.length);
+-  return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+-}
+-
+ /**
+  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
+  * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
+@@ -140,10 +125,10 @@ function groupOrder(a: string, b: string): number {
+ export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+   const kept = cards.filter((card) => {
+-    const text = [card.name, card.summary ?? "", card.pack, card.group, cardGroupLabel(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
++    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+-  const groups = [...new Set(kept.map((card) => card.group))].sort(groupOrder);
++  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
+   return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) }));
+ }
+ 
+@@ -219,24 +204,26 @@ export function importYaml(name: string, version: string, components: readonly s
+   return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
+ }
+ 
+-/** The category a list shows `listed` under: its own, or `other` for another value or none (the companion). */
+-export const listedCategory = (listed: Listed): PackCategory => (isPackCategory(listed.category) ? listed.category : "other");
++/** The category a list shows `listed` under: its own, or `other` for a value that isn't a category or none (the companion). */
++export const listedCategory = (listed: Listed): string => (isCategory(listed.category) ? listed.category : "other");
+ 
+ /** A category's packs, as a list shows them. */
+ export interface ListedGroup {
+-  category: PackCategory;
++  category: string;
+   packs: Listed[];
+ }
+ 
+ /**
+- * The packs a filter keeps, by category in the companion's order, a category with none left out. A pack is kept
+- * when each of `filter`'s words is in its name, summary, components or category, ignoring case.
++ * The packs a filter keeps, by category, the known ones in their order, then any other by name, then `other`; a
++ * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components or
++ * category, ignoring case.
+  */
+ export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+   const kept = packs.filter((pack) => {
+-    const text = [pack.name, pack.summary ?? "", listedCategory(pack), ...pack.components].join(" ").toLowerCase();
++    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+-  return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) })).filter((group) => group.packs.length > 0);
++  const categories = [...new Set(kept.map(listedCategory))].sort(compareCategories);
++  return categories.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) }));
+ }
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index f25554e4..1331526f 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -8,6 +8,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ - **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
+ 
++- **A pack's category is a label of its own (companion, *A registry pack*, §6.3, §6.4).** `compmd.category` is a short label of the pack's choosing, lowercase letters and digits, words joined by `-`, at most 32 characters, no longer one of eight; a tool chooses the labels it knows, their order and their headings, and lists any other as written, and one not of that form under `other`. An index's lists and entries give the category only when it is of that form, and the schemas check the form rather than a list. Before, a pack whose kind the eight didn't name was listed under `other`. Not breaking: every category the eight named is still one, and no document changes.
++
+ ### 1.0-draft.27, 2026-12-02
+ 
+ - **A component that throws later (§7.4, §10.2).** An error a host-language component throws after `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 too, when the processor can tell which component threw, as one that runs each component in a frame of its own can: reported once for each message until the next `update`, with the component's drawing kept, since only the component knows what the error broke. Before, the spec said nothing of it, so such an error reached only the browser's console, and a document's author never saw it. Not breaking: no document changes, and a component that can't draw what it was given still calls `fail`.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 9368ac37..190e182b 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -20,7 +20,7 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
+   - the `compmd` field SHOULD be written, even when it names the default document (`"compmd": "index.comp.md"`, or `"compmd": { "document": "index.comp.md" }`). A registry keeps every field in a version's manifest, so a tool can tell a pack from other packages without its tarball. A host still reads a package without the field as spec §6.4 says.
+   - its `keywords` SHOULD include `compmd-pack`, which a registry's search indexes, so a search for `keywords:compmd-pack` lists packs. Only packs use this keyword; packages that help build packs use `compmd`.
+ - **Its content languages** MAY be listed, for editors and highlighters, when its code renderers read a language that isn't Markdown (spec §7.7): `"compmd": { "document": "index.comp.md", "languages": [{ "id": "mermaid", "textmate": "grammars/mermaid.tmLanguage.json", "treeSitter": "grammars/mermaid.wasm", "aliases": ["mmd"], "extensions": [".mmd"] }] }`. Each entry's `id` is a language one of its renderers `renders`; `textmate` and `treeSitter` are the paths of grammar files in the pack, a TextMate grammar (JSON) and a tree-sitter grammar (WebAssembly); `aliases`, `languageId` (an editor's name for it) and `extensions` are the names other tools know it by. All but `id` are optional. A grammar is data: a tool that uses it runs it where it would run the pack's code. The entries never change how a document renders, and a processor ignores them.
+-- **Its category** MAY be given, for registries, sites and editors that list packs: `"compmd": { "document": "index.comp.md", "category": "data" }`, one of `text`, `layout`, `media`, `data`, `diagrams`, `music`, `embeds` and `other`. It never changes how a document renders, and a processor ignores it. A tool that finds another value lists the pack under `other`.
++- **Its category** MAY be given, for registries, sites and editors that list packs: `"compmd": { "document": "index.comp.md", "category": "data" }`, a short label of the pack's choosing: lowercase letters and digits, words joined by `-`, at most 32 characters (`data`, `maps`, `sheet-music`). This companion lists no categories: a tool chooses the labels it knows, their order and their headings, and lists any other as written. It never changes how a document renders, and a processor ignores it. A tool that finds a value not of that form lists the pack under `other`.
+ - **Its demo** MAY be named, for sites, playgrounds and editors that show packs: `"compmd": { "document": "index.comp.md", "demo": "demo.comp.md" }`. It is a CompMD document of the pack that shows its components, each use with its source, importing the pack by its name as any document does. The files it reads (data, documents it imports) are files of the pack beside it. It never changes how a document renders, and a processor ignores it.
+ - **Its picture** MAY be named, for lists of packs: `"compmd": { "document": "index.comp.md", "preview": "preview.png" }`. It is an image file of the pack, PNG, WebP or JPEG, of at most 200 KB, shown at an aspect ratio of 16:9, of what its components draw. A tool that finds another kind of file, or a larger one, shows none.
+ - **Its components' pictures** MAY be named, for lists of components: `"compmd": { "document": "index.comp.md", "previews": { "timeline": "previews/timeline.png", "event": "previews/event.png" } }`, a map from a component its document exports to an image file of the pack, each as its picture is (PNG, WebP or JPEG, at most 200 KB, 16:9), of what that component draws. A list of components shows a component's own picture, else the pack's. A tool shows none for a name the pack doesn't export, or for a file that isn't such an image.
+@@ -92,7 +92,7 @@ A client reads `packs.json` (or `names.json`) first, then the entry of a pack it
+ |---|---|
+ | `name` | the pack's name, `@scope/name` |
+ | `builtIn` | `true` for a built-in; absent otherwise |
+-| `category` | its newest version's category (section 2), absent when it gives none |
++| `category` | its newest version's category (section 2), absent when it gives none or a value not of a category's form |
+ | `summary` | its newest version's description, one line |
+ | `components` | its newest version's component names, in its document's order |
+ | `preview` | its newest version's picture, a path under the root, absent when it names none |
+@@ -113,7 +113,7 @@ An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says co
+ | `published` | when the registry says the version was published, an RFC 3339 time |
+ | `unpackedSize` | the size of its files, in bytes, as the registry gives it |
+ | `description`, `license`, `repository`, `homepage`, `keywords` | from its `package.json`: `repository` as a URL |
+-| `category`, `languages` | its `compmd` object's (section 2) |
++| `category`, `languages` | its `compmd` object's (section 2); `category` only when it is of a category's form |
+ | `peerDependencies` | from its `package.json`: what it needs from the processor (spec §6.4) |
+ | `components` | each component its document exports, in its order: `name`; `kind`, `compmd` for a definition, `code` for a host-language component, or `host` for one the host implements (spec §7.1); `language`, a host-language component's (`jsx`, `svelte`, …); and `signature`, as the parse tree writes it (spec §12.1) |
+ | `fonts` | the names of the fonts its document exports (spec §9.4) |
+diff --git a/spec/schemas/index-v1/entry.schema.json b/spec/schemas/index-v1/entry.schema.json
+index 224e664c..9cb8b689 100644
+--- a/spec/schemas/index-v1/entry.schema.json
++++ b/spec/schemas/index-v1/entry.schema.json
+@@ -18,7 +18,7 @@
+     "repository": { "type": "string" },
+     "homepage": { "type": "string" },
+     "keywords": { "type": "array", "items": { "type": "string" } },
+-    "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
++    "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+     "languages": { "type": "array", "description": "The registry companion's compmd.languages." },
+     "peerDependencies": { "type": "object", "additionalProperties": { "type": "string" } },
+     "components": {
+diff --git a/spec/schemas/index-v1/packs.schema.json b/spec/schemas/index-v1/packs.schema.json
+index f8fa9d5e..24c51038 100644
+--- a/spec/schemas/index-v1/packs.schema.json
++++ b/spec/schemas/index-v1/packs.schema.json
+@@ -17,7 +17,7 @@
+         "properties": {
+           "name": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9._~-]*/[a-z0-9][a-z0-9._~-]*$" },
+           "builtIn": { "const": true },
+-          "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
++          "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+           "summary": { "type": "string" },
+           "components": { "type": "array", "items": { "type": "string" } },
+           "preview": { "type": "string", "description": "The newest version's picture, a path under the root." },
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 6ff20f5a..9941a540 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -5,7 +5,7 @@
+      over names, words and keywords. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+      with no styles of its own. -->
+ <script lang="ts">
+-  import { cardGroupLabel, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
++  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root. */
+@@ -59,7 +59,7 @@
+   {/if}
+   <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
+   {#each sections as section (section.group)}
+-    <h2 id="group-{section.group}">{cardGroupLabel(section.group)}</h2>
++    <h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>
+     <ul>
+       {#each section.cards as card (`${card.pack} ${card.name}`)}
+         <li class="card">
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index 17b49ec5..429da0d9 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -63,7 +63,7 @@ function indexFiles(): Record<string, Buffer | string> {
+   const component = (name: string, doc: string, more: Record<string, unknown> = {}) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc }, ...more });
+   // A pack of two components with no picture, and a built-in with a picture of one of its components, its components
+   // each with a category and keywords, and one meaningful only inside another.
+-  const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.")] };
++  const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.", { category: "margin-notes" })] };
+   const core = {
+     format: 1,
+     name: "@compmd/core",
+@@ -176,12 +176,13 @@ describe("the page's look", () => {
+ });
+ 
+ describe("the list of components", () => {
+-  it("is a card per component, by its category, else its pack's, and filters them", async () => {
++  it("is a card per component, by its category, else its pack's, the known ones first, and filters them", async () => {
+     const page = await opened("");
+     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+-    expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams"]);
++    expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams", "Margin notes"]);
+     expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
+-    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["aside", "note"]);
++    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note"]);
++    expect(await page.locator("#group-margin-notes + ul .card strong").allTextContents()).toEqual(["aside"]);
+     const card = page.locator(".card", { hasText: NAME });
+     expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
+     expect(await card.textContent()).toContain("Draws a Mermaid diagram.");

@@ -1,0 +1,696 @@
+diff --git a/npm-packages/blog/README.md b/npm-packages/blog/README.md
+index fcaa616..8a9b442 100644
+--- a/npm-packages/blog/README.md
++++ b/npm-packages/blog/README.md
+@@ -93,7 +93,7 @@ Run in the blog's folder:
+ ```sh
+ cblo new "Why CompMD"        # posts/why-compmd.comp.md, a draft with its frontmatter filled in (--slug names it)
+ cblo dev                     # the blog at http://localhost:4321/, drafts included, its pages following each save (--no-drafts, --port)
+-cblo build                   # the blog as a static site, in dist/ (--out), without drafts
++cblo build                   # the blog as a static site, in dist/ (--out, read against the blog's folder, never the blog or its posts), without drafts, their files or dot files
+ ```
+ 
+ `compmd-blog` is the same command.
+diff --git a/npm-packages/blog/src/build.ts b/npm-packages/blog/src/build.ts
+index d5a8517..36cec66 100644
+--- a/npm-packages/blog/src/build.ts
++++ b/npm-packages/blog/src/build.ts
+@@ -2,12 +2,13 @@
+ // sitemap and its posts' own files, each by its path in the site; `cblo build` writes them, `cblo dev` serves them.
+ 
+ import { existsSync } from "node:fs";
+-import { readdir, readFile } from "node:fs/promises";
+-import { join, relative, sep } from "node:path";
++import { readFile } from "node:fs/promises";
++import { join } from "node:path";
+ import { readConfig, type BlogConfig } from "./config.ts";
++import { pathsUnder } from "./folder-paths.ts";
+ import { atom, postsJson, sitemap } from "./feeds.ts";
+ import { highlighter } from "./highlight.ts";
+-import { escape } from "./html.ts";
++import { escape, inScript, inStyle } from "./html.ts";
+ import { applyLayout, defaultLayout, LAYOUT } from "./layout.ts";
+ import { addressOf, listPage, postPage, tagPage, tagsIn, tagsPage, type Page } from "./pages.ts";
+ import { POST_DATA, POST_FOLDER } from "./client-data.ts";
+@@ -65,19 +66,22 @@ function headOf(config: BlogConfig, page: Page): string {
+     ...socialImageTags(page.article?.socialImage ?? config.defaultSocialImage),
+     `<link rel="alternate" type="application/atom+xml" title="${escape(config.title)}" href="${escape(new URL("feed.xml", config.url).pathname)}">`,
+     `<link rel="stylesheet" href="${escape(new URL("style.css", config.url).pathname)}">`,
+-    ...(page.css ? [`<style>${page.css}</style>`] : []),
++    ...(page.css ? [`<style>${inStyle(page.css)}</style>`] : []),
+   ];
+   return lines.join("\n");
+ }
+ 
+-/** The files of the posts' folder that aren't posts, by their `/`-separated path there, as bytes. */
+-async function postFiles(dir: string): Promise<Map<string, Uint8Array>> {
++/**
++ * The files of the posts' folder that aren't posts, by their `/`-separated path there, as bytes: never a dot file, nor
++ * the folder of a post left out, `hidden` (a draft's, audit S29).
++ */
++async function postFiles(dir: string, hidden: readonly Post[]): Promise<Map<string, Uint8Array>> {
+   const folder = join(dir, POSTS);
+-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
++  const folders = hidden.map((post) => `${post.slug}/`);
+   const files = new Map<string, Uint8Array>();
+-  for (const entry of entries.filter((found) => found.isFile() && !found.name.endsWith(EXTENSION))) {
+-    const path = join(entry.parentPath, entry.name);
+-    files.set(relative(folder, path).split(sep).join("/"), await readFile(path));
++  for (const path of await pathsUnder(folder)) {
++    if (path.endsWith(EXTENSION) || folders.some((left) => path.startsWith(left))) continue;
++    files.set(path, await readFile(join(folder, ...path.split("/"))));
+   }
+   return files;
+ }
+@@ -87,15 +91,15 @@ async function postFiles(dir: string): Promise<Map<string, Uint8Array>> {
+  * reader, as the build rendered it with, as JSON; and the script.
+  */
+ function liveOf(post: Post, script: string, origins: string[] | "any"): string {
+-  // `<` written as `<`, so nothing in the post's text ends the element.
+-  const data = JSON.stringify({ path: post.path, files: post.files, origins }).replace(/</g, "\\u003c");
++  const data = inScript(JSON.stringify({ path: post.path, files: post.files, origins }));
+   return `<script type="application/json" id="${POST_DATA}">${data}</script><script type="module" src="${escape(script)}"></script>`;
+ }
+ 
+ /** The blog in `dir`, built. @throws BlogError for what is wrong with it, a post's errors among them. */
+ export async function buildSite(dir: string, { drafts, now = new Date().toISOString(), clients, layout, sharedFiles = {} }: BuildOptions): Promise<Site> {
+   const config = await readConfig(dir);
+-  const posts = await readPosts(dir, config, { drafts, sharedFiles });
++  const every = await readPosts(dir, config, { drafts: true, sharedFiles });
++  const posts = every.filter((post) => drafts || !post.draft);
+   const pageLayout = layout ?? (existsSync(join(dir, LAYOUT)) ? await readFile(join(dir, LAYOUT), "utf8") : defaultLayout(config));
+   const theme = [await readFile(DEFAULT_THEME, "utf8"), existsSync(join(dir, THEME)) ? await readFile(join(dir, THEME), "utf8") : ""].join("\n");
+   const highlight = await highlighter();
+@@ -106,7 +110,7 @@ export async function buildSite(dir: string, { drafts, now = new Date().toISOStr
+   const warnings: string[] = [];
+   const html = new Map<string, string>();
+   const pages: Page[] = [listPage(config, posts)];
+-  const files = new Map<string, string | Uint8Array>(await postFiles(dir));
++  const files = new Map<string, string | Uint8Array>(await postFiles(dir, every.filter((post) => !posts.includes(post))));
+   let client: Client | undefined;
+   for (const [i, post] of posts.entries()) {
+     // A post's page is a folder below the posts', so its relative links take one `../` more.
+diff --git a/npm-packages/blog/src/cli.test.ts b/npm-packages/blog/src/cli.test.ts
+index 618a469..93e5731 100644
+--- a/npm-packages/blog/src/cli.test.ts
++++ b/npm-packages/blog/src/cli.test.ts
+@@ -1,4 +1,5 @@
+-import { readFile, readdir, rm, writeFile } from "node:fs/promises";
++import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
++import { request as httpRequest } from "node:http";
+ import { join } from "node:path";
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { run } from "./cli.ts";
+@@ -38,6 +39,24 @@ describe("cblo build", () => {
+     expect((await readdir(join(dir, "out"))).sort()).toEqual(["feed.xml", "first", "index.html", "posts.json", "second", "sitemap.xml", "style.css", "tags"]);
+   });
+ 
++  it("refuses to write into the blog, a folder holding it, or its posts, which it would empty first", async () => {
++    for (const out of [".", "..", "posts", "posts/out"]) {
++      expect(await run(["build", "--out", out], dir, "2026-11-25"), out).toBe(1);
++    }
++    expect((await readdir(join(dir, "posts"))).sort()).toContain("first.comp.md");
++    expect(await run(["build", "--out", "dist"], dir, "2026-11-25"), "read against the blog").toBe(0);
++    expect(await readdir(join(dir, "dist"))).toContain("index.html");
++  });
++
++  it("writes no draft's folder and no dot file", async () => {
++    await mkdir(join(dir, "posts/draft"), { recursive: true });
++    await writeFile(join(dir, "posts/draft/plan.svg"), "<svg/>");
++    await writeFile(join(dir, "posts/first/.DS_Store"), "x");
++    expect(await run(["build", "--out", "out"], dir, "2026-11-25")).toBe(0);
++    expect(await readdir(join(dir, "out/first"))).toEqual(["index.html", "photo.svg"]);
++    expect((await readdir(join(dir, "out"))).sort()).not.toContain("draft");
++  });
++
+   it("says how it is used when the command is wrong", async () => {
+     expect(await run([], dir, "2026-11-25")).toBe(2);
+     expect(await run(["publish"], dir, "2026-11-25")).toBe(2);
+@@ -88,6 +107,33 @@ describe("cblo dev", () => {
+     }
+   });
+ 
++  it("answers a path it can't read, or a page of another site naming it, with a 400, and goes on serving", async () => {
++    const server = await serve(dir, 0, { drafts: true });
++    try {
++      const address = server.address();
++      const port = typeof address === "object" && address ? address.port : 0;
++      /** The status of a GET of `path` with the `Host` given, as Node's own client sends it. */
++      const statusOf = (path: string, host: string) =>
++        new Promise<number | undefined>((resolve, reject) => {
++          const asked = httpRequest({ host: "127.0.0.1", port, path, headers: { host } }, (response) => {
++            response.resume();
++            resolve(response.statusCode);
++          });
++          asked.on("error", reject);
++          asked.end();
++        });
++      const local = `127.0.0.1:${String(port)}`;
++      expect(await statusOf("/blog/%zz", local)).toBe(400);
++      expect(await statusOf("//", local)).toBe(400);
++      expect(await statusOf("/blog/", `attacker.example:${String(port)}`)).toBe(400);
++      expect(await statusOf("/blog/", `localhost:${String(port)}`)).toBe(200);
++      const page = await fetch(`http://${local}/blog/first/`);
++      expect(page.headers.get("x-content-type-options")).toBe("nosniff");
++    } finally {
++      server.close();
++    }
++  });
++
+   it("finds a folder's index.html, and nothing outside the blog's path", () => {
+     const site = { files: new Map<string, string>([["index.html", "list"], ["a b/index.html", "post"]]), warnings: [] };
+     expect(fileFor(site, "/blog/", "/blog/")).toBe("index.html");
+diff --git a/npm-packages/blog/src/folder-paths.ts b/npm-packages/blog/src/folder-paths.ts
+new file mode 100644
+index 0000000..1892116
+--- /dev/null
++++ b/npm-packages/blog/src/folder-paths.ts
+@@ -0,0 +1,14 @@
++// The files of a blog's folder, as the build reads them (audit S29): the posts and their files, never a dot file or
++// what a dot folder holds (`.DS_Store`, `.git/`, an editor's swap file), which a blog never publishes.
++
++import { readdir } from "node:fs/promises";
++import { join, relative, sep } from "node:path";
++
++/** The files under `dir`, by their `/`-separated path there, leaving out dot files and dot folders. */
++export async function pathsUnder(dir: string): Promise<string[]> {
++  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
++  return entries
++    .filter((entry) => entry.isFile())
++    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"))
++    .filter((path) => !path.split("/").some((part) => part.startsWith(".")));
++}
+diff --git a/npm-packages/blog/src/html.test.ts b/npm-packages/blog/src/html.test.ts
+new file mode 100644
+index 0000000..5eafc32
+--- /dev/null
++++ b/npm-packages/blog/src/html.test.ts
+@@ -0,0 +1,15 @@
++import { describe, expect, it } from "vitest";
++import { escape, inScript, inStyle } from "./html.ts";
++
++describe("what the blog writes into its pages", () => {
++  it("escapes text and attribute values", () => {
++    expect(escape(`<a href="x">Tom & Jerry's</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;");
++  });
++
++  it("writes a script's code and a style's CSS so nothing in them ends their element", () => {
++    const code = `s.setAttribute("data-repo",${JSON.stringify("acme</script><script>alert(1)")});`;
++    expect(inScript(code)).not.toContain("</script");
++    expect(inScript(code)).toContain("\\u003c/script>");
++    expect(inStyle(`.a::after { content: "</style><img src=x>"; }`)).toBe(`.a::after { content: "\\3c /style>\\3c img src=x>"; }`);
++  });
++});
+diff --git a/npm-packages/blog/src/html.ts b/npm-packages/blog/src/html.ts
+index 6b03345..6903c9a 100644
+--- a/npm-packages/blog/src/html.ts
++++ b/npm-packages/blog/src/html.ts
+@@ -4,3 +4,12 @@ const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;
+ 
+ /** `text` escaped for HTML or XML, as an element's text or an attribute's value. */
+ export const escape = (text: string): string => text.replace(/[&<>"']/g, (character) => ENTITIES[character] ?? character);
++
++/**
++ * JavaScript or JSON written inside a `<script>`, each `<` as `<`, which reads the same in a string, so no value in
++ * it ends the element (`</script>`) or opens a comment (audit S29).
++ */
++export const inScript = (code: string): string => code.replace(/</g, "\\u003c");
++
++/** CSS written inside a `<style>`, each `<` as CSS's escape for it, `\3c `, so nothing in it ends the element. */
++export const inStyle = (css: string): string => css.replace(/</g, "\\3c ");
+diff --git a/npm-packages/blog/src/index.ts b/npm-packages/blog/src/index.ts
+index f1bea2c..cc80372 100644
+--- a/npm-packages/blog/src/index.ts
++++ b/npm-packages/blog/src/index.ts
+@@ -7,4 +7,5 @@ export { BlogError, configOf, readConfig, type BlogConfig, type Comments } from
+ export { CONTENT_MARKER } from "./layout.ts";
+ export { newPost } from "./new.ts";
+ export { readPosts, type Post } from "./posts.ts";
+-export { fileFor, sendBlogFile, serve, writeSite } from "./serve.ts";
++export { fileFor, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
++export { contentTypeOf, isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
+diff --git a/npm-packages/blog/src/pages.ts b/npm-packages/blog/src/pages.ts
+index ac75f0c..80afcc6 100644
+--- a/npm-packages/blog/src/pages.ts
++++ b/npm-packages/blog/src/pages.ts
+@@ -2,7 +2,7 @@
+ // page, each its path in the blog, its title and description, and its content for the layout.
+ 
+ import type { BlogConfig } from "./config.ts";
+-import { escape } from "./html.ts";
++import { escape, inScript } from "./html.ts";
+ import type { Post } from "./posts.ts";
+ import type { Rendered } from "./render.ts";
+ import { slugOf } from "./slug.ts";
+@@ -76,7 +76,7 @@ function commentsOf(config: BlogConfig): string {
+   };
+   const set = Object.entries(attributes).map(([name, value]) => `s.setAttribute(${JSON.stringify(name)},${JSON.stringify(value)});`).join("");
+   const load = `const c=document.getElementById("comments");new IntersectionObserver((e,o)=>{if(!e.some((x)=>x.isIntersecting))return;o.disconnect();const s=document.createElement("script");s.src="https://giscus.app/client.js";s.async=true;s.crossOrigin="anonymous";${set}c.append(s);},{rootMargin:"600px"}).observe(c);`;
+-  return `<section id="comments" class="giscus" aria-label="Comments"></section><script>${load}</script>`;
++  return `<section id="comments" class="giscus" aria-label="Comments"></section><script>${inScript(load)}</script>`;
+ }
+ 
+ /** A post's page: its title, meta, the post, its neighbours, and its comments. */
+diff --git a/npm-packages/blog/src/posts.ts b/npm-packages/blog/src/posts.ts
+index d1a73a7..e42535f 100644
+--- a/npm-packages/blog/src/posts.ts
++++ b/npm-packages/blog/src/posts.ts
+@@ -1,10 +1,11 @@
+ // A blog's posts (docs/blog-tool.md, decision 2): each CompMD document in `posts/`, its slug its file's name, what the
+ // pages need from its frontmatter, and the files beside it that it reads.
+ 
+-import { readdir, readFile } from "node:fs/promises";
+-import { join, relative, sep } from "node:path";
++import { readFile } from "node:fs/promises";
++import { join } from "node:path";
+ import { frontmatterOf } from "@compmd/processor";
+ import { BlogError, type BlogConfig } from "./config.ts";
++import { pathsUnder } from "./folder-paths.ts";
+ import { loadProcessor } from "./processor.ts";
+ import { socialImageOf, type SocialImage } from "./social-image.ts";
+ 
+@@ -36,14 +37,10 @@ export interface Post {
+ 
+ const DAY = /^\d{4}-\d{2}-\d{2}$/;
+ 
+-/** The files under `dir`, by their `/`-separated path there. */
++/** The files under `dir` as text, by their `/`-separated path there, leaving out dot files. */
+ async function filesUnder(dir: string): Promise<Record<string, string>> {
+-  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+   const files: Record<string, string> = {};
+-  for (const entry of entries.filter((found) => found.isFile())) {
+-    const path = join(entry.parentPath, entry.name);
+-    files[relative(dir, path).split(sep).join("/")] = await readFile(path, "utf8");
+-  }
++  for (const path of await pathsUnder(dir)) files[path] = await readFile(join(dir, ...path.split("/")), "utf8");
+   return files;
+ }
+ 
+diff --git a/npm-packages/blog/src/serve.ts b/npm-packages/blog/src/serve.ts
+index e979dcf..60fdcc2 100644
+--- a/npm-packages/blog/src/serve.ts
++++ b/npm-packages/blog/src/serve.ts
+@@ -3,60 +3,67 @@
+ 
+ import { mkdir, rm, writeFile } from "node:fs/promises";
+ import { Server, type RequestListener, type ServerResponse } from "node:http";
+-import { dirname, extname, join } from "node:path";
++import { dirname, join, resolve, sep } from "node:path";
+ import { CONTRACT_HEADERS } from "@compmd/vite";
+ import { blogSources } from "./blog-change.ts";
+ import { watchBlog } from "./blog-watch.ts";
+ import { ClientCache } from "./client-cache.ts";
+-import { readConfig } from "./config.ts";
++import { BlogError, readConfig } from "./config.ts";
+ import { buildSite, type BuildOptions, type Site } from "./build.ts";
+ import { escape } from "./html.ts";
++import { POSTS } from "./posts.ts";
+ import { RELOAD_PATH, ReloadEvents, withReload } from "./reload-events.ts";
++import { isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
+ 
+-/** Writes the blog in `dir`, built, into `out`, emptied first. Its warnings. */
++/**
++ * Where the blog in `dir` is written: `out` read against the blog's folder, never the blog itself, a folder holding it,
++ * or one inside its posts, which emptying it first would delete (audit S24).
++ *
++ * @throws BlogError naming why `out` can't be written.
++ */
++export function outputFolder(dir: string, out: string): string {
++  const blog = resolve(dir);
++  const target = resolve(blog, out);
++  const posts = join(blog, POSTS);
++  const within = (folder: string, inside: string) => inside === folder || inside.startsWith(folder + sep);
++  if (within(target, blog)) throw new BlogError(`${out} is the blog or holds it, and is emptied before the blog is written: write it into a folder of its own, such as dist`);
++  if (within(posts, target)) throw new BlogError(`${out} is inside the blog's ${POSTS}/: write it into a folder of its own, such as dist`);
++  return target;
++}
++
++/** Writes the blog in `dir`, built, into `out` (read against `dir`), emptied first. Its warnings. @throws BlogError as {@link outputFolder} does. */
+ export async function writeSite(dir: string, out: string, options: BuildOptions): Promise<string[]> {
++  const target = outputFolder(dir, out);
+   const { files, warnings } = await buildSite(dir, options);
+-  await rm(out, { recursive: true, force: true });
++  await rm(target, { recursive: true, force: true });
+   for (const [path, content] of files) {
+-    const file = join(out, ...path.split("/"));
++    const file = join(target, ...path.split("/"));
+     await mkdir(dirname(file), { recursive: true });
+     await writeFile(file, content);
+   }
+   return warnings;
+ }
+ 
+-const TYPES: Record<string, string> = {
+-  ".html": "text/html; charset=utf-8",
+-  ".css": "text/css; charset=utf-8",
+-  ".xml": "application/xml; charset=utf-8",
+-  ".json": "application/json; charset=utf-8",
+-  ".svg": "image/svg+xml",
+-  ".png": "image/png",
+-  ".jpg": "image/jpeg",
+-  ".jpeg": "image/jpeg",
+-  ".gif": "image/gif",
+-  ".webp": "image/webp",
+-  ".csv": "text/csv; charset=utf-8",
+-  ".js": "text/javascript; charset=utf-8",
+-  ".wasm": "application/wasm",
+-};
+-
+-/** The file of `site` a request's path asks for, under the blog's own path `base`: a folder's `index.html`. */
++/** The file of `site` a request's path asks for, under the blog's own path `base`: a folder's `index.html`; none for a path that can't be read. */
+ export function fileFor(site: Site, base: string, pathname: string): string | undefined {
+   if (!pathname.startsWith(base)) return undefined;
+-  const path = decodeURIComponent(pathname.slice(base.length));
++  let path: string;
++  try {
++    path = decodeURIComponent(pathname.slice(base.length));
++  } catch {
++    return undefined;
++  }
+   const file = path === "" || path.endsWith("/") ? `${path}index.html` : path;
+   return site.files.has(file) ? file : undefined;
+ }
+ 
+ /**
+- * Sends `file` of `site` as the response, with its content type, and the sandbox's frames and packs with the headers
+- * every host serves them with (docs/hosting.md, decision 8).
++ * Sends `file` of `site` as the response, with its content type and `nosniff`, and the sandbox's frames and packs with
++ * the headers every host serves them with (docs/hosting.md, decision 8).
+  */
+ export function sendBlogFile(response: ServerResponse, site: Site, file: string): void {
+   const contract = file.startsWith("compmd/frames/") || file.startsWith("compmd/packs/") ? CONTRACT_HEADERS : {};
+-  response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...contract });
+-  response.end(site.files.get(file));
++  sendFile(response, file, site.files.get(file) ?? "", contract);
+ }
+ 
+ /** `cblo dev`'s server, which stops its watch and its pages' streams when it closes, so it can close. */
+@@ -89,13 +96,23 @@ export async function serve(dir: string, port: number, options: BuildOptions): P
+   });
+   const server = new DevServer(
+     (request, response) => {
++      // It serves drafts: only to this machine's browser, never a page of another site that names it (audit S29).
++      if (!isFromThisMachine(request)) {
++        sendBadRequest(response, "This server answers only this machine: open it at localhost.");
++        return;
++      }
++      const decoded = requestedPath(request);
++      if (decoded === undefined) {
++        sendBadRequest(response, "The address can't be read.");
++        return;
++      }
+       const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+       if (pathname === RELOAD_PATH) {
+         events.open(response);
+         return;
+       }
+-      buildSite(dir, { ...options, clients }).then(
+-        (site) => {
++      buildSite(dir, { ...options, clients })
++        .then((site) => {
+           const file = fileFor(site, base, pathname);
+           if (file === undefined) {
+             response.writeHead(pathname === "/" ? 302 : 404, pathname === "/" ? { location: base } : { "content-type": "text/plain; charset=utf-8" });
+@@ -105,12 +122,15 @@ export async function serve(dir: string, port: number, options: BuildOptions): P
+           const content = site.files.get(file);
+           const page = typeof content === "string" && file.endsWith(".html") ? new Map([[file, withReload(content)]]) : site.files;
+           sendBlogFile(response, { ...site, files: page }, file);
+-        },
+-        (error: unknown) => {
++        })
++        .catch((error: unknown) => {
++          if (response.headersSent) {
++            response.destroy();
++            return;
++          }
+           response.writeHead(500, { "content-type": "text/html; charset=utf-8" });
+           response.end(withReload(`<pre>${escape(error instanceof Error ? error.message : String(error))}</pre>`));
+-        },
+-      );
++        });
+     },
+     () => {
+       watched.close();
+diff --git a/npm-packages/blog/src/static-site.ts b/npm-packages/blog/src/static-site.ts
+new file mode 100644
+index 0000000..5c6c4e6
+--- /dev/null
++++ b/npm-packages/blog/src/static-site.ts
+@@ -0,0 +1,67 @@
++// Answering a request for a site's file from Node (audit S23, S29, A11): `cblo dev`'s server and the website's dev
++// server read a request's path the same way, never throwing on one that can't be read, answer only this machine when
++// they serve drafts, and send each file with its type and `nosniff`.
++
++import type { IncomingMessage, ServerResponse } from "node:http";
++import { extname } from "node:path";
++
++/** A file's type by its extension; any other is bytes. */
++const TYPES: Readonly<Record<string, string>> = {
++  ".html": "text/html; charset=utf-8",
++  ".css": "text/css; charset=utf-8",
++  ".js": "text/javascript; charset=utf-8",
++  ".mjs": "text/javascript; charset=utf-8",
++  ".json": "application/json; charset=utf-8",
++  ".xml": "application/xml; charset=utf-8",
++  ".csv": "text/csv; charset=utf-8",
++  ".svg": "image/svg+xml",
++  ".png": "image/png",
++  ".jpg": "image/jpeg",
++  ".jpeg": "image/jpeg",
++  ".gif": "image/gif",
++  ".webp": "image/webp",
++  ".wasm": "application/wasm",
++  ".woff2": "font/woff2",
++  ".pdf": "application/pdf",
++};
++
++/** The type a file is sent with, by its extension. */
++export const contentTypeOf = (path: string): string => (Object.hasOwn(TYPES, extname(path)) ? (TYPES[extname(path)] ?? "") : "application/octet-stream");
++
++/**
++ * The path `request` asks for, decoded, without its query; `undefined` for one that can't be read: a URL that isn't
++ * one (`//`), or an escape that isn't UTF-8 (`%zz`, `%ff`).
++ */
++export function requestedPath(request: IncomingMessage): string | undefined {
++  try {
++    return decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
++  } catch {
++    return undefined;
++  }
++}
++
++/** The names this machine answers to, which a page of another site can't make a browser send (DNS rebinding). */
++const THIS_MACHINE = new Set(["localhost", "127.0.0.1", "[::1]"]);
++
++/** Whether `request` names this machine in its `Host`, as a browser on it does. */
++export function isFromThisMachine(request: IncomingMessage): boolean {
++  const host = request.headers.host;
++  if (host === undefined) return false;
++  try {
++    return THIS_MACHINE.has(new URL(`http://${host}`).hostname);
++  } catch {
++    return false;
++  }
++}
++
++/** Sends `content` as the file `path`, with its type, `nosniff` and `headers`. */
++export function sendFile(response: ServerResponse, path: string, content: string | Uint8Array, headers: Readonly<Record<string, string>> = {}): void {
++  response.writeHead(200, { "content-type": contentTypeOf(path), "x-content-type-options": "nosniff", ...headers });
++  response.end(content);
++}
++
++/** Answers `400`, saying why. */
++export function sendBadRequest(response: ServerResponse, why: string): void {
++  response.writeHead(400, { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff" });
++  response.end(why);
++}
+diff --git a/npm-packages/registry/src/node.ts b/npm-packages/registry/src/node.ts
+index 690eb16..a47cc15 100644
+--- a/npm-packages/registry/src/node.ts
++++ b/npm-packages/registry/src/node.ts
+@@ -14,13 +14,24 @@ import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+  */
+ export function toNodeListener(handler: (request: Request) => Promise<Response>): (request: IncomingMessage, response: ServerResponse) => void {
+   return (incoming, outgoing) => {
+-    // Only the method and the URL: the proxy passes on nothing else the reader sent, cookies least of all.
+-    const url = new URL(incoming.url ?? "/", `http://${incoming.headers.host ?? "localhost"}`);
+-    void handler(new Request(url, { method: incoming.method ?? "GET" })).then(
++    const request = requestOf(incoming);
++    // One that isn't a request a fetch handler can be given (a `Host` that isn't one, `TRACE`) is the reader's mistake,
++    // and the server goes on (audit S23).
++    if (!request) {
++      outgoing.writeHead(400, { "content-type": "text/plain; charset=utf-8" }).end("Bad request");
++      return;
++    }
++    void handler(request).then(
+       (response) => {
+         outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+-        if (response.body) Readable.fromWeb(response.body as NodeReadableStream).pipe(outgoing);
+-        else outgoing.end();
++        if (!response.body) {
++          outgoing.end();
++          return;
++        }
++        // A body that fails midway ends the response, never the process.
++        const body = Readable.fromWeb(response.body as NodeReadableStream);
++        body.on("error", () => outgoing.destroy());
++        body.pipe(outgoing);
+       },
+       () => {
+         outgoing.writeHead(500).end();
+@@ -28,3 +39,16 @@ export function toNodeListener(handler: (request: Request) => Promise<Response>)
+     );
+   };
+ }
++
++/**
++ * The fetch `Request` for `incoming`: only its method and its URL, as the proxy passes on nothing else the reader sent,
++ * cookies least of all; `undefined` when they don't make one.
++ */
++function requestOf(incoming: IncomingMessage): Request | undefined {
++  try {
++    const url = new URL(incoming.url ?? "/", `http://${incoming.headers.host ?? "localhost"}`);
++    return new Request(url, { method: incoming.method ?? "GET" });
++  } catch {
++    return undefined;
++  }
++}
+diff --git a/npm-packages/registry/src/proxy.test.ts b/npm-packages/registry/src/proxy.test.ts
+index 2d6b7ac..84c6d02 100644
+--- a/npm-packages/registry/src/proxy.test.ts
++++ b/npm-packages/registry/src/proxy.test.ts
+@@ -1,7 +1,7 @@
+ // `registryProxy` and `toNodeListener`, as a host serves them: one scenario a test, each a good use or a bad one. The
+ // packs are the local registry's (test/local-registry.ts).
+ 
+-import { createServer, type Server } from "node:http";
++import { createServer, request as httpRequest, type Server } from "node:http";
+ import type { AddressInfo } from "node:net";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ import { localRegistry, tarballOf, type LocalRegistry } from "../test/local-registry.ts";
+@@ -154,6 +154,45 @@ describe("toNodeListener", () => {
+     );
+   });
+ 
++  it("answers 400 to a request that makes no fetch request, a `TRACE` or a `Host` that isn't one, and goes on serving", async () => {
++    /** The status Node's own client gets for `method` with `host`, which `fetch` won't send. */
++    const statusOf = (url: string, method: string, host: string) =>
++      new Promise<number | undefined>((resolve, reject) => {
++        const asked = httpRequest(url, { method, headers: { host } }, (response) => {
++          response.resume();
++          resolve(response.statusCode);
++        });
++        asked.on("error", reject);
++        asked.end();
++      });
++    await serving(
++      () => Promise.resolve(new Response("ok")),
++      async (url) => {
++        expect(await statusOf(url, "TRACE", "127.0.0.1")).toBe(400);
++        expect(await statusOf(url, "GET", "[")).toBe(400);
++        expect((await fetch(`${url}/`)).status).toBe(200);
++      },
++    );
++  });
++
++  it("ends a response whose body fails midway, and goes on serving", async () => {
++    const failing = () =>
++      Promise.resolve(
++        new Response(
++          new ReadableStream({
++            start(controller) {
++              controller.enqueue(new TextEncoder().encode("part"));
++              controller.error(new Error("the registry went away"));
++            },
++          }),
++        ),
++      );
++    await serving(failing, async (url) => {
++      await expect(fetch(`${url}/`).then((response) => response.text())).rejects.toThrow();
++      await expect(fetch(`${url}/`).then((response) => response.text())).rejects.toThrow();
++    });
++  });
++
+   it("answers a response with no body as it is", async () => {
+     await serving(
+       () => Promise.resolve(new Response(null, { status: 204 })),
+diff --git a/website/build/static.test.ts b/website/build/static.test.ts
+index 34e3698..7ef01b2 100644
+--- a/website/build/static.test.ts
++++ b/website/build/static.test.ts
+@@ -60,4 +60,11 @@ describe("serveFolder", () => {
+     expect((await fetch(`${base}/other/a.js`)).status).toBe(404);
+     expect((await fetch(`${base}/site/missing`)).status).toBe(404);
+   });
++
++  it("answers a path it can't read with a 400, and goes on serving; files come with nosniff", async () => {
++    expect((await fetch(`${base}/site/%zz`)).status).toBe(400);
++    const response = await fetch(`${base}/site/a.js`);
++    expect(response.status).toBe(200);
++    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
++  });
+ });
+diff --git a/website/build/static.ts b/website/build/static.ts
+index d0065ec..6f5f651 100644
+--- a/website/build/static.ts
++++ b/website/build/static.ts
+@@ -1,26 +1,14 @@
+ // Serves a folder's files as GitHub Pages does: `index.html` for a folder, the type by extension, and
+-// `Access-Control-Allow-Origin: *`, which the playground's frame needs to load its scripts from its opaque origin.
++// `Access-Control-Allow-Origin: *`, which the playground's frame needs to load its scripts from its opaque origin. A
++// request's path is read as the blog's dev server reads it (`@compmd/blog`), so one that can't be read is a `400`.
+ import { readFile, stat } from "node:fs/promises";
+ import type { IncomingMessage, ServerResponse } from "node:http";
+-import { extname, join, normalize, sep } from "node:path";
++import { join, normalize, sep } from "node:path";
++import { requestedPath, sendBadRequest, sendFile } from "@compmd/blog";
+ 
+-const TYPES: Record<string, string> = {
+-  ".html": "text/html; charset=utf-8",
+-  ".js": "text/javascript; charset=utf-8",
+-  ".mjs": "text/javascript; charset=utf-8",
+-  ".css": "text/css; charset=utf-8",
+-  ".json": "application/json",
+-  ".xml": "application/xml",
+-  ".svg": "image/svg+xml",
+-  ".png": "image/png",
+-  ".wasm": "application/wasm",
+-  ".woff2": "font/woff2",
+-  ".pdf": "application/pdf",
+-};
+-
+-/** The file `path` names in `root`: `index.html` for a folder; `undefined` outside `root` or for none. */
++/** The file `path` (decoded) names in `root`: `index.html` for a folder; `undefined` outside `root` or for none. */
+ export async function fileOf(root: string, path: string): Promise<string | undefined> {
+-  const file = normalize(join(root, decodeURIComponent(path)));
++  const file = normalize(join(root, path));
+   if (file !== root && !file.startsWith(root + sep)) return undefined;
+   const found = await stat(file).catch(() => undefined);
+   if (found?.isDirectory()) return fileOf(root, join(path, "index.html"));
+@@ -28,18 +16,19 @@ export async function fileOf(root: string, path: string): Promise<string | undef
+ }
+ 
+ /**
+- * Answers a request for a path under `prefix` with the file it names in `root`; calls `next` for any other path, or a
+- * file that isn't there.
++ * Answers a request for a path under `prefix` with the file it names in `root`, a path that can't be read with a
++ * `400`; calls `next` for any other path, or a file that isn't there.
+  */
+ export function serveFolder(prefix: string, root: string) {
+   const answer = async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
+-    const path = new URL(request.url ?? "/", "http://localhost").pathname;
++    const path = requestedPath(request);
++    if (path === undefined) {
++      sendBadRequest(response, "The address can't be read.");
++      return true;
++    }
+     const file = path.startsWith(prefix) ? await fileOf(root, path.slice(prefix.length)) : undefined;
+     if (!file) return false;
+-    const body = await readFile(file);
+-    response.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+-    response.setHeader("Access-Control-Allow-Origin", "*");
+-    response.end(body);
++    sendFile(response, file, await readFile(file), { "access-control-allow-origin": "*" });
+     return true;
+   };
+   return (request: IncomingMessage, response: ServerResponse, next: () => void): void => {

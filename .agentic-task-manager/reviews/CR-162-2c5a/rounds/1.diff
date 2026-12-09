@@ -1,0 +1,1675 @@
+diff --git a/crates/host/README.md b/crates/host/README.md
+index 42578cb..ad60c3b 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -16,6 +16,7 @@ let response = respond(&bundle, &store, &request); // for a request on the adapt
+ - **`HostPacks`** (the `processor` feature) gives the processor, `compmd`, the same packs the frames load.
+ - **`registry::Resolution`** (the `registry` feature) resolves a request's packs from registries: the version each import takes, the policy before any download, the tarball checked against its integrity and read. It does no I/O: it says what it needs next (the processor's missing packs, a cache's files, a registry's metadata or tarball), and the host does it its own way and answers ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). `registry::FolderCache` answers its cache's steps from a folder: the releases, as `FolderStore` keeps them, and each pack's versions for as long as its registry's `Cache-Control` says.
+ - **`registry::resolve`** (the `client` feature) drives a resolution to its end on a thread of the host's own: its cache's steps from a `FolderCache`, its registries' with `registry::Client` (`ureq`, from each registry's own origin), or none when the host is off the network.
++- **`registry::Proxy`** (the `client` feature) is a host's `registry/` proxy, as `@compmd/registry`'s `registryProxy` is in JavaScript: it passes a pack's metadata, its tarballs' URLs its own, and its tarballs on from the registries a bundle's manifest names (`registries`, `fetch`, `maxPackSize`).
+ - **`registry::LocalRegistry`** (the `local-registry` feature) serves packs over npm's protocol from `http://127.0.0.1`, for a host's tests.
+ - **`tracing`**: `respond` is a span (`compmd_host::respond`, with the path) with an event of the status it answered, and `FolderStore::keep` one (`compmd_host::keep`, with the release) with a warning when the release isn't kept. The crate installs no subscriber: a host that wants them installs its own.
+ 
+@@ -26,7 +27,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
+-- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve` and `registry::Client`; the `local-registry` feature, `registry::LocalRegistry`. `FolderStore::files_of` gives a kept release's files.
++- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve` and `registry::Client`; the `local-registry` feature, `registry::LocalRegistry`. `FolderStore::files_of` gives a kept release's files. `Manifest` reads `registries`, `fetch` (`FetchedBy`) and `maxPackSize`; `registry::Proxy` and `Client::metadata`.
+ - **0.11.0:** a request's path is percent-decoded segment by segment before it is read, and a decoded `..` is still refused; `refused` and `Bundle::pack_file_or` are public, so Rust and JavaScript hosts serve a bundle the same way. `FolderStore::keep` writes a release whole, then moves it into place, so a store never holds half a release. With the `processor` feature, `HostPacks::policy()` and `ambient()` give the bundle's policy and ambient packs for `resolve_with`, and a policy the processor can't read is `ManifestError::Policy`. `tracing` spans `compmd_host::respond` and `compmd_host::keep`. Breaking, for Rust code: `compmd_host::Files` is no longer public; `ManifestError` has a new variant.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+diff --git a/crates/host/src/fetched_by.rs b/crates/host/src/fetched_by.rs
+new file mode 100644
+index 0000000..1e0eac7
+--- /dev/null
++++ b/crates/host/src/fetched_by.rs
+@@ -0,0 +1,14 @@
++//! Who fetches a bundle's registry packs, as its configuration's `fetch` says.
++
++use serde::{Deserialize, Serialize};
++
++/// Who fetches from the registries.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
++#[serde(rename_all = "lowercase")]
++pub enum FetchedBy {
++    /// The host, through its `registry/` proxy: the default.
++    #[default]
++    Host,
++    /// The reader's browser, from the registries themselves.
++    Direct,
++}
+diff --git a/crates/host/src/lib.rs b/crates/host/src/lib.rs
+index 508eba3..f282090 100644
+--- a/crates/host/src/lib.rs
++++ b/crates/host/src/lib.rs
+@@ -37,6 +37,7 @@ mod bundled_pack;
+ #[cfg(feature = "processor")]
+ mod chained_packs;
+ mod content_type;
++mod fetched_by;
+ mod files;
+ mod folder_store;
+ mod frames;
+@@ -63,6 +64,7 @@ pub use bundled_pack::BundledPack;
+ #[cfg(feature = "processor")]
+ pub use chained_packs::ChainedPacks;
+ pub use content_type::content_type;
++pub use fetched_by::FetchedBy;
+ pub use folder_store::FolderStore;
+ pub use frames::Frames;
+ pub use frames_hash::FramesHash;
+diff --git a/crates/host/src/manifest.rs b/crates/host/src/manifest.rs
+index 92a5493..bc33dca 100644
+--- a/crates/host/src/manifest.rs
++++ b/crates/host/src/manifest.rs
+@@ -3,10 +3,13 @@
+ //!
+ //! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
+ 
++use std::collections::BTreeMap;
++
+ use compmd_pack::{PackName, ReleaseId};
+ use serde::{Deserialize, Serialize};
+ 
+ use crate::bundled_pack::BundledPack;
++use crate::fetched_by::FetchedBy;
+ use crate::frames::Frames;
+ use crate::library::Library;
+ use crate::manifest_error::ManifestError;
+@@ -38,6 +41,20 @@ pub struct Manifest {
+     /// The packs every document gets without importing them.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub ambient: Vec<PackName>,
++    /// The registries packs come from, by scope (`@kit`, `*` for every other), each a URL ending in `/`; none when
++    /// the configuration names none.
++    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
++    pub registries: BTreeMap<String, String>,
++    /// Who fetches from them: with [`FetchedBy::Host`], the host serves `registry/` as their proxy.
++    #[serde(default)]
++    pub fetch: FetchedBy,
++    /// In bytes: the largest pack the host takes from a registry; the registry rules' default when absent.
++    #[serde(
++        default,
++        rename = "maxPackSize",
++        skip_serializing_if = "Option::is_none"
++    )]
++    pub max_pack_size: Option<u64>,
+ }
+ 
+ impl Manifest {
+diff --git a/crates/host/src/manifest/tests.rs b/crates/host/src/manifest/tests.rs
+index 57c0899..41ca608 100644
+--- a/crates/host/src/manifest/tests.rs
++++ b/crates/host/src/manifest/tests.rs
+@@ -25,7 +25,10 @@ fn a_manifest_with_everything() {
+           }}],
+           "libraries": [{{"name": "d3", "version": "7.9.0"}}],
+           "policy": {{"imports": "any"}},
+-          "ambient": ["@app/components"]
++          "ambient": ["@app/components"],
++          "registries": {{"@kit": "https://npm.kit.example/"}},
++          "fetch": "direct",
++          "maxPackSize": 2000000
+         }}"#
+     );
+     let manifest = Manifest::parse(&text).expect("a manifest");
+@@ -48,6 +51,11 @@ fn a_manifest_with_everything() {
+         ["@app/components".parse::<PackName>().expect("a name")]
+     );
+     assert!(manifest.policy.is_some());
++    assert_eq!(manifest.registries["@kit"], "https://npm.kit.example/");
++    assert_eq!(
++        (manifest.fetch, manifest.max_pack_size),
++        (FetchedBy::Direct, Some(2_000_000))
++    );
+     let written = serde_json::to_string(&manifest).expect("written");
+     assert_eq!(Manifest::parse(&written), Ok(manifest));
+ }
+@@ -60,6 +68,11 @@ fn the_least_a_manifest_says() {
+     .expect("a manifest");
+     assert_eq!(manifest.packs, []);
+     assert_eq!(manifest.scheme(), None);
++    assert!(manifest.registries.is_empty());
++    assert_eq!(
++        (manifest.fetch, manifest.max_pack_size),
++        (FetchedBy::Host, None)
++    );
+     let pack: BundledPack =
+         serde_json::from_str(r#"{"pack": "@kit/x", "version": "1.0.0"}"#).expect("a pack");
+     assert_eq!(pack.trust, Trust::Strict);
+diff --git a/crates/host/src/registry.rs b/crates/host/src/registry.rs
+index 2ffa8f6..9ae763f 100644
+--- a/crates/host/src/registry.rs
++++ b/crates/host/src/registry.rs
+@@ -39,6 +39,8 @@ mod integrity;
+ mod local_registry;
+ mod metadata;
+ mod options;
++#[cfg(feature = "client")]
++mod proxy;
+ mod resolution;
+ #[cfg(feature = "client")]
+ mod resolve;
+@@ -47,7 +49,7 @@ mod step;
+ mod tar;
+ 
+ #[cfg(feature = "client")]
+-pub use client::Client;
++pub use client::{Client, Metadata};
+ pub use folder_cache::FolderCache;
+ #[cfg(any(test, feature = "local-registry"))]
+ pub use local_registry::{LocalRegistry, ServedPack, tarball};
+@@ -55,6 +57,8 @@ pub use metadata::{
+     ABBREVIATED, VersionInfo, answered_versions, metadata_url, off_origin, versions_of,
+ };
+ pub use options::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
++#[cfg(feature = "client")]
++pub use proxy::Proxy;
+ pub use resolution::{Next, Resolution};
+ #[cfg(feature = "client")]
+ pub use resolve::resolve;
+diff --git a/crates/host/src/registry/client.rs b/crates/host/src/registry/client.rs
+index f0a50b0..46349b4 100644
+--- a/crates/host/src/registry/client.rs
++++ b/crates/host/src/registry/client.rs
+@@ -17,6 +17,17 @@ pub struct Client {
+     agent: Agent,
+ }
+ 
++/// A registry's answer to a request for a pack's metadata.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Metadata {
++    /// Its status: 404 when it doesn't have the pack.
++    pub status: u16,
++    /// How long it may be kept, in seconds: its `Cache-Control`'s `max-age`, 0 without one.
++    pub max_age: u64,
++    /// Its body.
++    pub body: String,
++}
++
+ /// The `max-age` of a `Cache-Control` header, in seconds: 0 without one.
+ fn max_age_of(cache_control: Option<&str>) -> u64 {
+     cache_control
+@@ -39,12 +50,14 @@ impl Client {
+         }
+     }
+ 
+-    /// `pack`'s versions at `registry`, from its abbreviated metadata: [`Answer::Versions`], or [`Answer::Failed`].
+-    #[must_use]
+-    pub fn versions(&self, registry: &str, pack: &PackName) -> Answer {
++    /// `pack`'s abbreviated metadata at `registry`, as it answered.
++    ///
++    /// # Errors
++    ///
++    /// When the registry gives no answer, or its body can't be read.
++    pub fn metadata(&self, registry: &str, pack: &PackName) -> Result<Metadata, String> {
+         let url = metadata_url(registry, pack);
+-        let fetched = self
+-            .agent
++        self.agent
+             .get(&url)
+             .header("Accept", ABBREVIATED)
+             .call()
+@@ -56,14 +69,22 @@ impl Client {
+                     .and_then(|value| value.to_str().ok())
+                     .map(str::to_owned);
+                 let body = response.body_mut().read_to_string()?;
+-                Ok((status, cache_control, body))
+-            });
+-        let read = fetched.map_err(|error| format!("{url}: {error}")).and_then(
+-            |(status, cache_control, body)| {
+-                let versions = answered_versions(registry, pack, status, &body)?;
+-                Ok((versions, max_age_of(cache_control.as_deref())))
+-            },
+-        );
++                Ok(Metadata {
++                    status,
++                    max_age: max_age_of(cache_control.as_deref()),
++                    body,
++                })
++            })
++            .map_err(|error| format!("{url}: {error}"))
++    }
++
++    /// `pack`'s versions at `registry`, from its abbreviated metadata: [`Answer::Versions`], or [`Answer::Failed`].
++    #[must_use]
++    pub fn versions(&self, registry: &str, pack: &PackName) -> Answer {
++        let read = self.metadata(registry, pack).and_then(|metadata| {
++            let versions = answered_versions(registry, pack, metadata.status, &metadata.body)?;
++            Ok((versions, metadata.max_age))
++        });
+         match read {
+             Ok((versions, max_age)) => Answer::Versions { versions, max_age },
+             Err(message) => Answer::Failed { message },
+diff --git a/crates/host/src/registry/proxy.rs b/crates/host/src/registry/proxy.rs
+new file mode 100644
+index 0000000..6fdd106
+--- /dev/null
++++ b/crates/host/src/registry/proxy.rs
+@@ -0,0 +1,157 @@
++//! A host's `registry/` proxy in Rust ([resolving registry packs], decision 9; [the Tauri plugin], decision 11), as
++//! `@compmd/registry`'s `registryProxy` is in JavaScript: it passes a pack's abbreviated metadata and its tarballs on
++//! from the host's registries, so a registry never learns who reads which document. It answers nothing else, passes
++//! on no credentials and keeps nothing; the page checks what it passes on, as it checks a registry's own answers.
++//!
++//! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++//! [the Tauri plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/tauri-plugin.md
++
++use compmd_pack::PackName;
++use http::{Response, StatusCode, header};
++use serde_json::Value;
++
++use super::client::Client;
++use super::metadata::{ABBREVIATED, answered_versions};
++use super::options::Options;
++use super::step::Answer;
++
++/// Where a version's tarball is under the proxy's base.
++const TARBALL: &str = "-/tarball/";
++
++/// The proxy of a host's registries.
++#[derive(Clone, Debug)]
++pub struct Proxy {
++    options: Options,
++    client: Client,
++}
++
++/// An answer of `status` with `text`.
++fn text(status: StatusCode, text: &str) -> Response<Vec<u8>> {
++    Response::builder()
++        .status(status)
++        .header(header::CONTENT_TYPE, "text/plain")
++        .body(text.as_bytes().to_vec())
++        .unwrap_or_default()
++}
++
++/// `path` with its `%XX` escapes decoded; `None` when it doesn't decode to UTF-8.
++fn decoded(path: &str) -> Option<String> {
++    let bytes = path.as_bytes();
++    let mut out = Vec::with_capacity(bytes.len());
++    let mut at = 0;
++    while at < bytes.len() {
++        let escape = (bytes[at] == b'%')
++            .then(|| path.get(at + 1..at + 3))
++            .flatten()
++            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
++        if let Some(byte) = escape {
++            out.push(byte);
++            at += 3;
++        } else {
++            out.push(bytes[at]);
++            at += 1;
++        }
++    }
++    String::from_utf8(out).ok()
++}
++
++/// What a request under the proxy's base asks for.
++enum Asked {
++    Metadata(PackName),
++    Tarball(PackName, String),
++}
++
++/// What `path`, under the proxy's base, asks for: `<name>`, or `-/tarball/<name>/<version>`.
++fn asked(path: &str) -> Option<Asked> {
++    let path = decoded(path)?;
++    let Some(tarball) = path.strip_prefix(TARBALL) else {
++        return path.parse().ok().map(Asked::Metadata);
++    };
++    let (name, version) = tarball.rsplit_once('/')?;
++    Some(Asked::Tarball(name.parse().ok()?, version.to_owned()))
++}
++
++impl Proxy {
++    /// The proxy of `options`' registries, its tarballs no larger than its size cap, fetched with `client`.
++    #[must_use]
++    pub fn new(options: Options, client: Client) -> Self {
++        Self { options, client }
++    }
++
++    /// The answer to a `GET` of `path`, what follows the proxy's base, which is `base` in full (ending in `/`): a
++    /// pack's metadata, its tarballs' URLs rewritten to the proxy's own, or a tarball's bytes. A pack no registry is
++    /// configured for, or one the registry hasn't, is `404`; a registry that fails, `502`.
++    #[must_use]
++    pub fn answer(&self, path: &str, base: &str) -> Response<Vec<u8>> {
++        let not_found = || text(StatusCode::NOT_FOUND, "Not found");
++        let Some(asked) = asked(path) else {
++            return not_found();
++        };
++        let pack = match &asked {
++            Asked::Metadata(pack) | Asked::Tarball(pack, _) => pack,
++        };
++        let Some(registry) = self.options.registry_of(pack) else {
++            return not_found();
++        };
++        let answered = match &asked {
++            Asked::Metadata(pack) => self.metadata(registry, pack, base),
++            Asked::Tarball(pack, version) => self.tarball(registry, pack, version),
++        };
++        answered.unwrap_or_else(|| text(StatusCode::BAD_GATEWAY, "Bad gateway"))
++    }
++
++    /// `pack`'s metadata from `registry`, each tarball's URL the proxy's own; `None` when the registry fails.
++    fn metadata(&self, registry: &str, pack: &PackName, base: &str) -> Option<Response<Vec<u8>>> {
++        let metadata = self.client.metadata(registry, pack).ok()?;
++        if metadata.status == 404 {
++            return Some(text(StatusCode::NOT_FOUND, "Not found"));
++        }
++        if !(200..300).contains(&metadata.status) {
++            return None;
++        }
++        let mut packument: Value = serde_json::from_str(&metadata.body).ok()?;
++        if let Some(versions) = packument["versions"].as_object_mut() {
++            for (version, entry) in versions {
++                if let Some(dist) = entry.get_mut("dist").and_then(Value::as_object_mut) {
++                    let tarball = format!("{base}{TARBALL}{pack}/{version}");
++                    dist.insert("tarball".to_owned(), Value::String(tarball));
++                }
++            }
++        }
++        Response::builder()
++            .header(header::CONTENT_TYPE, ABBREVIATED)
++            .header(
++                header::CACHE_CONTROL,
++                format!("public, max-age={}", metadata.max_age),
++            )
++            .body(packument.to_string().into_bytes())
++            .ok()
++    }
++
++    /// The tarball of `pack` at `version`, from where `registry`'s metadata says it is; `None` when it fails.
++    fn tarball(&self, registry: &str, pack: &PackName, version: &str) -> Option<Response<Vec<u8>>> {
++        let metadata = self.client.metadata(registry, pack).ok()?;
++        let versions = answered_versions(registry, pack, metadata.status, &metadata.body).ok()?;
++        let Some(info) = versions
++            .iter()
++            .find(|info| info.version.to_string() == version)
++        else {
++            return Some(text(StatusCode::NOT_FOUND, "Not found"));
++        };
++        let Answer::Tarball { bytes } =
++            self.client
++                .tarball(registry, info, self.options.max_pack_size)
++        else {
++            return None;
++        };
++        // A version's tarball never changes.
++        Response::builder()
++            .header(header::CONTENT_TYPE, "application/octet-stream")
++            .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
++            .body(bytes)
++            .ok()
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/host/src/registry/proxy/tests.rs b/crates/host/src/registry/proxy/tests.rs
+new file mode 100644
+index 0000000..5b775c7
+--- /dev/null
++++ b/crates/host/src/registry/proxy/tests.rs
+@@ -0,0 +1,91 @@
++use std::collections::BTreeMap;
++use std::time::Duration;
++
++use super::*;
++use crate::registry::{LocalRegistry, ServedPack, tarball};
++
++const BASE: &str = "compmd://localhost/registry/";
++
++fn notes() -> ServedPack {
++    ServedPack::new("@kit/notes").version("1.0.0", &[("package.json", "{}")])
++}
++
++fn proxy(registry: &LocalRegistry, max_pack_size: u64) -> Proxy {
++    let mut options = Options::new(BTreeMap::from([(
++        "@kit".to_owned(),
++        registry.url().to_owned(),
++    )]));
++    options.max_pack_size = max_pack_size;
++    Proxy::new(options, Client::new(Duration::from_secs(5)))
++}
++
++fn body(response: &Response<Vec<u8>>) -> Value {
++    serde_json::from_slice(response.body()).expect("JSON")
++}
++
++#[test]
++fn metadata_passes_on_with_the_proxys_tarballs() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let answer = proxy(&registry, 1000).answer("@kit%2fnotes", BASE);
++    assert_eq!(answer.status(), StatusCode::OK);
++    assert_eq!(answer.headers()[header::CONTENT_TYPE], ABBREVIATED);
++    assert_eq!(
++        answer.headers()[header::CACHE_CONTROL],
++        "public, max-age=300"
++    );
++    let dist = &body(&answer)["versions"]["1.0.0"]["dist"];
++    assert_eq!(
++        dist["tarball"],
++        "compmd://localhost/registry/-/tarball/@kit/notes/1.0.0"
++    );
++    assert!(
++        dist["integrity"]
++            .as_str()
++            .is_some_and(|integrity| integrity.starts_with("sha512-"))
++    );
++    assert_eq!(registry.asked(), ["/@kit%2fnotes"]);
++}
++
++#[test]
++fn a_tarball_passes_on_as_its_bytes_up_to_the_size_cap() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let answer = proxy(&registry, 100_000).answer("-/tarball/@kit/notes/1.0.0", BASE);
++    assert_eq!(answer.status(), StatusCode::OK);
++    let files = BTreeMap::from([("package.json".to_owned(), b"{}".to_vec())]);
++    assert_eq!(answer.body(), &tarball(&files));
++    assert_eq!(
++        answer.headers()[header::CACHE_CONTROL],
++        "public, max-age=31536000, immutable"
++    );
++    let capped = proxy(&registry, 10).answer("-/tarball/@kit/notes/1.0.0", BASE);
++    assert_eq!(capped.status(), StatusCode::BAD_GATEWAY);
++}
++
++#[test]
++fn what_no_registry_has_is_not_found_and_a_failing_registry_is_a_bad_gateway() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let proxy = proxy(&registry, 1000);
++    for path in [
++        "@kit%2fnone",
++        "-/tarball/@kit/none/1.0.0",
++        "-/tarball/@kit/notes/9.9.9",
++        "@other%2fnotes",
++        "not-a-pack",
++        "%ff",
++        "-/tarball/x",
++    ] {
++        assert_eq!(
++            proxy.answer(path, BASE).status(),
++            StatusCode::NOT_FOUND,
++            "{path}"
++        );
++    }
++    let gone = {
++        let registry = LocalRegistry::serve(&[]).expect("served");
++        self::proxy(&registry, 1000)
++    };
++    assert_eq!(
++        gone.answer("@kit%2fnotes", BASE).status(),
++        StatusCode::BAD_GATEWAY
++    );
++}
+diff --git a/crates/tauri/Cargo.lock b/crates/tauri/Cargo.lock
+index 5069023..dd2f6e7 100644
+--- a/crates/tauri/Cargo.lock
++++ b/crates/tauri/Cargo.lock
+@@ -94,6 +94,12 @@ version = "0.21.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567"
+ 
++[[package]]
++name = "base64"
++version = "0.22.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
++
+ [[package]]
+ name = "base64"
+ version = "0.23.1"
+@@ -352,6 +358,7 @@ dependencies = [
+ name = "compmd"
+ version = "0.11.0"
+ dependencies = [
++ "compmd-macros",
+  "compmd-markdown",
+  "compmd-pack",
+  "csv",
+@@ -372,14 +379,28 @@ dependencies = [
+ name = "compmd-host"
+ version = "0.11.0"
+ dependencies = [
++ "base64 0.22.1",
+  "compmd",
+  "compmd-pack",
+  "http",
++ "miniz_oxide 0.8.9",
+  "semver",
+  "serde",
+  "serde_json",
++ "sha2",
+  "thiserror 2.0.21",
+  "tracing",
++ "ureq",
++ "url",
++]
++
++[[package]]
++name = "compmd-macros"
++version = "0.11.0"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -1087,6 +1108,17 @@ dependencies = [
+  "version_check",
+ ]
+ 
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+@@ -2952,6 +2984,20 @@ dependencies = [
+  "web-sys",
+ ]
+ 
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom 0.2.17",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
+ [[package]]
+ name = "rustc-hash"
+ version = "2.1.3"
+@@ -2967,6 +3013,41 @@ dependencies = [
+  "semver",
+ ]
+ 
++[[package]]
++name = "rustls"
++version = "0.23.46"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
++dependencies = [
++ "log",
++ "once_cell",
++ "ring",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
++dependencies = [
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
+ [[package]]
+ name = "rustversion"
+ version = "1.0.23"
+@@ -3376,6 +3457,12 @@ version = "0.11.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+ 
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
+ [[package]]
+ name = "swift-rs"
+ version = "1.0.9"
+@@ -4095,6 +4182,41 @@ version = "1.13.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
+ 
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
++[[package]]
++name = "ureq"
++version = "3.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
++dependencies = [
++ "base64 0.23.1",
++ "flate2",
++ "log",
++ "percent-encoding",
++ "rustls",
++ "rustls-pki-types",
++ "ureq-proto",
++ "utf8-zero",
++ "webpki-roots",
++]
++
++[[package]]
++name = "ureq-proto"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
++dependencies = [
++ "base64 0.23.1",
++ "http",
++ "httparse",
++ "log",
++]
++
+ [[package]]
+ name = "url"
+ version = "2.5.9"
+@@ -4129,6 +4251,12 @@ dependencies = [
+  "utf_types",
+ ]
+ 
++[[package]]
++name = "utf8-zero"
++version = "0.8.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
++
+ [[package]]
+ name = "utf8_iter"
+ version = "1.1.0"
+@@ -4366,6 +4494,15 @@ dependencies = [
+  "system-deps",
+ ]
+ 
++[[package]]
++name = "webpki-roots"
++version = "1.0.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
++dependencies = [
++ "rustls-pki-types",
++]
++
+ [[package]]
+ name = "webview2-com"
+ version = "0.39.1"
+@@ -4554,7 +4691,16 @@ version = "0.45.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
+ dependencies = [
+- "windows-targets",
++ "windows-targets 0.42.2",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
++dependencies = [
++ "windows-targets 0.52.6",
+ ]
+ 
+ [[package]]
+@@ -4572,13 +4718,29 @@ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
+ dependencies = [
+- "windows_aarch64_gnullvm",
+- "windows_aarch64_msvc",
+- "windows_i686_gnu",
+- "windows_i686_msvc",
+- "windows_x86_64_gnu",
+- "windows_x86_64_gnullvm",
+- "windows_x86_64_msvc",
++ "windows_aarch64_gnullvm 0.42.2",
++ "windows_aarch64_msvc 0.42.2",
++ "windows_i686_gnu 0.42.2",
++ "windows_i686_msvc 0.42.2",
++ "windows_x86_64_gnu 0.42.2",
++ "windows_x86_64_gnullvm 0.42.2",
++ "windows_x86_64_msvc 0.42.2",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
++dependencies = [
++ "windows_aarch64_gnullvm 0.52.6",
++ "windows_aarch64_msvc 0.52.6",
++ "windows_i686_gnu 0.52.6",
++ "windows_i686_gnullvm",
++ "windows_i686_msvc 0.52.6",
++ "windows_x86_64_gnu 0.52.6",
++ "windows_x86_64_gnullvm 0.52.6",
++ "windows_x86_64_msvc 0.52.6",
+ ]
+ 
+ [[package]]
+@@ -4605,42 +4767,90 @@ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
+ 
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
++
+ [[package]]
+ name = "windows_aarch64_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
+ 
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
++
+ [[package]]
+ name = "windows_i686_gnu"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
+ 
++[[package]]
++name = "windows_i686_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
++
++[[package]]
++name = "windows_i686_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
++
+ [[package]]
+ name = "windows_i686_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
+ 
++[[package]]
++name = "windows_i686_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
++
+ [[package]]
+ name = "windows_x86_64_gnu"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
+ 
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
++
+ [[package]]
+ name = "windows_x86_64_gnullvm"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
+ 
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
++
+ [[package]]
+ name = "windows_x86_64_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
+ 
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
++
+ [[package]]
+ name = "winnow"
+ version = "0.5.40"
+@@ -4815,6 +5025,12 @@ dependencies = [
+  "synstructure",
+ ]
+ 
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
++
+ [[package]]
+ name = "zerotrie"
+ version = "0.2.5"
+diff --git a/crates/tauri/Cargo.toml b/crates/tauri/Cargo.toml
+index ada2f5a..0ca7011 100644
+--- a/crates/tauri/Cargo.toml
++++ b/crates/tauri/Cargo.toml
+@@ -25,12 +25,13 @@ build = []
+ processor = ["compmd-host/processor"]
+ 
+ [dependencies]
+-compmd-host = { path = "../host", version = "0.11.0" }
++compmd-host = { path = "../host", version = "0.11.0", features = ["client"] }
+ serde_json = "1.0.145"
+ tauri = "2.12"
+ thiserror = "2.0.18"
+ 
+ [dev-dependencies]
++compmd-host = { path = "../host", version = "0.11.0", features = ["local-registry"] }
+ tauri = { version = "2.12", features = ["test"] }
+ 
+ [lints.rust]
+diff --git a/crates/tauri/README.md b/crates/tauri/README.md
+index ec6ed2a..5375cc8 100644
+--- a/crates/tauri/README.md
++++ b/crates/tauri/README.md
+@@ -12,6 +12,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
+ - **0.9.0:** the same adapter as 0.8.0, serving the sandbox's 0.9.0 frames, which ask the app's page to highlight their code and no longer compile WebAssembly; an app's own policy keeps `'wasm-unsafe-eval'` in its `script-src`, as `cspFor` gives it, since its page now highlights every frame's code.
+ - **0.10.0:** the same adapter as 0.9.0, serving the sandbox's 0.10.0 frames, which speak its protocol's version 3 and take a document's own fonts as `blob:`.
+ - **0.11.0:** serving the sandbox's 0.11.0 frames, which speak its protocol's version 4 and start only in a sandboxed frame. A Rust app processes documents with the bundle's policy and ambient packs (`packs.policy()`, `packs.ambient()`, with `resolve_with`), so its `deny`, `imports: "listed"` and `refused` hold. Request paths are percent-decoded, and the 404 when there is no bundle carries the contract's refusal headers. Breaking: an embedded bundle that can't be served panics when the app starts, naming why, instead of serving nothing; an app's page and the frames are upgraded together.
++- **Unreleased:** the scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
+ 
+ ## Use
+ 
+diff --git a/crates/tauri/deny.toml b/crates/tauri/deny.toml
+index 9ebbd98..fefa681 100644
+--- a/crates/tauri/deny.toml
++++ b/crates/tauri/deny.toml
+@@ -16,6 +16,9 @@ allow = [
+     "Apache-2.0 WITH LLVM-exception",
+     "BSD-2-Clause",
+     "BSD-3-Clause",
++    # webpki-roots: Mozilla's root certificates, as data, which ureq checks registries' TLS against (decided with
++    # CMD-420 and CMD-423).
++    "CDLA-Permissive-2.0",
+     "ISC",
+     "MIT",
+     "Unicode-3.0",
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+index 3efed1e..b52fe48 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
++++ b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+@@ -94,6 +94,12 @@ version = "0.21.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567"
+ 
++[[package]]
++name = "base64"
++version = "0.22.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
++
+ [[package]]
+ name = "base64"
+ version = "0.23.1"
+@@ -352,6 +358,7 @@ dependencies = [
+ name = "compmd"
+ version = "0.11.0"
+ dependencies = [
++ "compmd-macros",
+  "compmd-markdown",
+  "compmd-pack",
+  "csv",
+@@ -372,14 +379,28 @@ dependencies = [
+ name = "compmd-host"
+ version = "0.11.0"
+ dependencies = [
++ "base64 0.22.1",
+  "compmd",
+  "compmd-pack",
+  "http",
++ "miniz_oxide 0.8.9",
+  "semver",
+  "serde",
+  "serde_json",
++ "sha2",
+  "thiserror 2.0.21",
+  "tracing",
++ "ureq",
++ "url",
++]
++
++[[package]]
++name = "compmd-macros"
++version = "0.11.0"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -531,7 +552,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
+ dependencies = [
+  "quote",
+- "syn 3.0.10",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -911,9 +932,9 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
+ 
+ [[package]]
+ name = "form_urlencoded"
+-version = "1.2.2"
++version = "1.2.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
++checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+ dependencies = [
+  "percent-encoding",
+ ]
+@@ -1098,6 +1119,17 @@ dependencies = [
+  "version_check",
+ ]
+ 
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+@@ -2963,6 +2995,20 @@ dependencies = [
+  "web-sys",
+ ]
+ 
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom 0.2.17",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
+ [[package]]
+ name = "rustc-hash"
+ version = "2.1.3"
+@@ -2978,6 +3024,41 @@ dependencies = [
+  "semver",
+ ]
+ 
++[[package]]
++name = "rustls"
++version = "0.23.46"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
++dependencies = [
++ "log",
++ "once_cell",
++ "ring",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
++dependencies = [
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
+ [[package]]
+ name = "rustversion"
+ version = "1.0.23"
+@@ -3387,6 +3468,12 @@ version = "0.11.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+ 
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
+ [[package]]
+ name = "swift-rs"
+ version = "1.0.9"
+@@ -4106,11 +4193,46 @@ version = "1.13.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
+ 
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
++[[package]]
++name = "ureq"
++version = "3.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
++dependencies = [
++ "base64 0.23.1",
++ "flate2",
++ "log",
++ "percent-encoding",
++ "rustls",
++ "rustls-pki-types",
++ "ureq-proto",
++ "utf8-zero",
++ "webpki-roots",
++]
++
++[[package]]
++name = "ureq-proto"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
++dependencies = [
++ "base64 0.23.1",
++ "http",
++ "httparse",
++ "log",
++]
++
+ [[package]]
+ name = "url"
+-version = "2.5.8"
++version = "2.5.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+ dependencies = [
+  "form_urlencoded",
+  "idna",
+@@ -4140,6 +4262,12 @@ dependencies = [
+  "utf_types",
+ ]
+ 
++[[package]]
++name = "utf8-zero"
++version = "0.8.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
++
+ [[package]]
+ name = "utf8_iter"
+ version = "1.1.0"
+@@ -4377,6 +4505,15 @@ dependencies = [
+  "system-deps",
+ ]
+ 
++[[package]]
++name = "webpki-roots"
++version = "1.0.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
++dependencies = [
++ "rustls-pki-types",
++]
++
+ [[package]]
+ name = "webview2-com"
+ version = "0.39.1"
+@@ -4565,7 +4702,16 @@ version = "0.45.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
+ dependencies = [
+- "windows-targets",
++ "windows-targets 0.42.2",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
++dependencies = [
++ "windows-targets 0.52.6",
+ ]
+ 
+ [[package]]
+@@ -4583,13 +4729,29 @@ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
+ dependencies = [
+- "windows_aarch64_gnullvm",
+- "windows_aarch64_msvc",
+- "windows_i686_gnu",
+- "windows_i686_msvc",
+- "windows_x86_64_gnu",
+- "windows_x86_64_gnullvm",
+- "windows_x86_64_msvc",
++ "windows_aarch64_gnullvm 0.42.2",
++ "windows_aarch64_msvc 0.42.2",
++ "windows_i686_gnu 0.42.2",
++ "windows_i686_msvc 0.42.2",
++ "windows_x86_64_gnu 0.42.2",
++ "windows_x86_64_gnullvm 0.42.2",
++ "windows_x86_64_msvc 0.42.2",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
++dependencies = [
++ "windows_aarch64_gnullvm 0.52.6",
++ "windows_aarch64_msvc 0.52.6",
++ "windows_i686_gnu 0.52.6",
++ "windows_i686_gnullvm",
++ "windows_i686_msvc 0.52.6",
++ "windows_x86_64_gnu 0.52.6",
++ "windows_x86_64_gnullvm 0.52.6",
++ "windows_x86_64_msvc 0.52.6",
+ ]
+ 
+ [[package]]
+@@ -4616,42 +4778,90 @@ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
+ 
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
++
+ [[package]]
+ name = "windows_aarch64_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
+ 
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
++
+ [[package]]
+ name = "windows_i686_gnu"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
+ 
++[[package]]
++name = "windows_i686_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
++
++[[package]]
++name = "windows_i686_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
++
+ [[package]]
+ name = "windows_i686_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
+ 
++[[package]]
++name = "windows_i686_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
++
+ [[package]]
+ name = "windows_x86_64_gnu"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
+ 
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
++
+ [[package]]
+ name = "windows_x86_64_gnullvm"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
+ 
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
++
+ [[package]]
+ name = "windows_x86_64_msvc"
+ version = "0.42.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
+ 
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
++
+ [[package]]
+ name = "winnow"
+ version = "0.5.40"
+@@ -4826,6 +5036,12 @@ dependencies = [
+  "synstructure",
+ ]
+ 
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
++
+ [[package]]
+ name = "zerotrie"
+ version = "0.2.5"
+diff --git a/crates/tauri/src/compmd.rs b/crates/tauri/src/compmd.rs
+index 44b8401..b18509c 100644
+--- a/crates/tauri/src/compmd.rs
++++ b/crates/tauri/src/compmd.rs
+@@ -1,9 +1,11 @@
+ //! What the plugin keeps for the app: the bundle, its origin and the pack store.
+ 
+ use std::sync::Arc;
++use std::time::Duration;
+ 
+-use compmd_host::{Bundle, Refusal, Store, refused, respond};
+-use tauri::http::{Request, Response, StatusCode};
++use compmd_host::registry::{Client, DEFAULT_MAX_PACK_SIZE, Options, Proxy};
++use compmd_host::{Bundle, FetchedBy, Manifest, Refusal, Store, refused, respond};
++use tauri::http::{HeaderValue, Request, Response, StatusCode, header};
+ 
+ /// The bundle the app serves, where, and the store of the packs it fetches, as the app's state (`app.compmd()`). The
+ /// bundle and the store are shared, so the processor can keep them as its packs (`packs`).
+@@ -11,11 +13,31 @@ pub struct Compmd {
+     bundle: Option<Arc<Bundle>>,
+     origin: Option<String>,
+     store: Arc<dyn Store>,
++    /// The `registry/` proxy, when the bundle's configuration fetches registry packs through the host.
++    proxy: Option<Proxy>,
+ }
+ 
+ /// Why the scheme serves nothing without a bundle.
+ const NO_BUNDLE: &str = "this app has no bundle: build it with @compmd/vite before the app";
+ 
++/// Where the proxy is served on the scheme.
++pub(crate) const REGISTRY: &str = "/registry/";
++
++/// How long one request to a registry may take, its body read whole.
++const TIMEOUT: Duration = Duration::from_secs(30);
++
++/// The proxy of `manifest`'s registries, when it fetches through the host (docs/tauri-plugin.md, decision 11).
++fn proxy_of(manifest: &Manifest) -> Option<Proxy> {
++    if manifest.fetch != FetchedBy::Host || manifest.registries.is_empty() {
++        return None;
++    }
++    let options = Options {
++        max_pack_size: manifest.max_pack_size.unwrap_or(DEFAULT_MAX_PACK_SIZE),
++        ..Options::new(manifest.registries.clone())
++    };
++    Some(Proxy::new(options, Client::new(TIMEOUT)))
++}
++
+ impl Compmd {
+     /// The state of an app serving `bundle` at `origin`, with `store`.
+     pub(crate) fn new(
+@@ -24,6 +46,9 @@ impl Compmd {
+         store: Arc<dyn Store>,
+     ) -> Self {
+         Self {
++            proxy: bundle
++                .as_ref()
++                .and_then(|bundle| proxy_of(bundle.manifest())),
+             bundle: bundle.map(Arc::new),
+             origin,
+             store,
+@@ -49,10 +74,24 @@ impl Compmd {
+         self.store.as_ref()
+     }
+ 
+-    /// The answer to a webview's `request` on the scheme: the serving contract (`compmd-host`'s `respond`), or a
+-    /// `404` saying why when there is no bundle, with the contract's refusal headers, so the page can read it.
++    /// The answer to a webview's `request` on the scheme: under `registry/`, the proxy's, when the bundle fetches
++    /// through the host (it blocks on the registry, so the scheme answers it on a thread of its own); otherwise the
++    /// serving contract (`compmd-host`'s `respond`), or a `404` saying why when there is no bundle, with the
++    /// contract's refusal headers, so the page can read it.
+     #[must_use]
+     pub fn respond<B>(&self, request: &Request<B>) -> Response<Vec<u8>> {
++        let path = request.uri().path();
++        if let (Some(proxy), Some(origin), Some(rest)) =
++            (&self.proxy, &self.origin, path.strip_prefix(REGISTRY))
++        {
++            let mut answer = proxy.answer(rest, &format!("{origin}{REGISTRY}"));
++            // The app's page is on an origin of its own, and a pack's metadata and tarballs are public.
++            answer.headers_mut().insert(
++                header::ACCESS_CONTROL_ALLOW_ORIGIN,
++                HeaderValue::from_static("*"),
++            );
++            return answer;
++        }
+         self.bundle.as_ref().map_or_else(
+             || {
+                 refused(Refusal {
+diff --git a/crates/tauri/src/lib.rs b/crates/tauri/src/lib.rs
+index 6e080a9..f35172d 100644
+--- a/crates/tauri/src/lib.rs
++++ b/crates/tauri/src/lib.rs
+@@ -113,7 +113,7 @@ pub fn init<R: Runtime>(bundle: impl Into<Option<Bundle>>) -> TauriPlugin<R> {
+     if let (Some(scheme), Some(origin)) = (&scheme, &origin) {
+         plugin = plugin
+             .js_init_script(origin::init_script(origin))
+-            .register_uri_scheme_protocol(scheme.clone(), scheme::serve);
++            .register_asynchronous_uri_scheme_protocol(scheme.clone(), scheme::serve);
+     }
+     plugin
+         .setup(move |app, _api| {
+diff --git a/crates/tauri/src/scheme.rs b/crates/tauri/src/scheme.rs
+index c2611ef..18c48cc 100644
+--- a/crates/tauri/src/scheme.rs
++++ b/crates/tauri/src/scheme.rs
+@@ -2,12 +2,16 @@
+ //! app's check covers it (docs/tauri-plugin.md, decision 9), and coverage leaves this file out. What it calls,
+ //! `Compmd::respond`, is tested in full.
+ 
+-use tauri::http::{Request, Response};
+-use tauri::{Runtime, UriSchemeContext};
++use std::thread;
++
++use tauri::http::Request;
++use tauri::{Runtime, UriSchemeContext, UriSchemeResponder};
+ 
+ use crate::CompmdExt;
++use crate::compmd::REGISTRY;
+ 
+-/// The answer to a webview's `request` on the scheme (`Compmd::respond`).
++/// Answers a webview's `request` on the scheme (`Compmd::respond`): at once, but under `registry/`, which waits on a
++/// registry and is answered on a thread of its own.
+ #[expect(
+     clippy::needless_pass_by_value,
+     reason = "Tauri gives a scheme's handler its arguments by value"
+@@ -15,6 +19,11 @@ use crate::CompmdExt;
+ pub fn serve<R: Runtime>(
+     context: UriSchemeContext<'_, R>,
+     request: Request<Vec<u8>>,
+-) -> Response<Vec<u8>> {
+-    context.app_handle().compmd().respond(&request)
++    responder: UriSchemeResponder,
++) {
++    let app = context.app_handle().clone();
++    if !request.uri().path().starts_with(REGISTRY) {
++        return responder.respond(app.compmd().respond(&request));
++    }
++    thread::spawn(move || responder.respond(app.compmd().respond(&request)));
+ }
+diff --git a/crates/tauri/src/tests.rs b/crates/tauri/src/tests.rs
+index a6ab1d0..2253e3b 100644
+--- a/crates/tauri/src/tests.rs
++++ b/crates/tauri/src/tests.rs
+@@ -1,4 +1,5 @@
+ use compmd_host::Bundle;
++use compmd_host::registry::{LocalRegistry, ServedPack};
+ use tauri::http::{Request, StatusCode};
+ use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+ 
+@@ -61,6 +62,52 @@ fn the_bundle_is_served_on_its_scheme_through_the_contract() {
+     );
+ }
+ 
++/// A bundle for `compmd://localhost/` whose configuration fetches `@kit` from `registry`, `fetch` by whom.
++fn bundle_fetching(registry: &str, fetch: &str) -> Bundle {
++    let manifest = format!(
++        r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}, "source": "compmd://localhost/", "registries": {{"@kit": "{registry}"}}, "fetch": "{fetch}", "maxPackSize": 100000}}"#
++    );
++    Bundle::from_files([("manifest.json".to_owned(), manifest.into_bytes())]).expect("a bundle")
++}
++
++#[test]
++fn registry_is_the_proxy_of_the_registries_the_host_fetches_from() {
++    let notes = ServedPack::new("@kit/notes").version("1.0.0", &[("package.json", "{}")]);
++    let registry = LocalRegistry::serve(&[notes]).expect("served");
++    let app = app(init(bundle_fetching(registry.url(), "host")));
++    let metadata = app.compmd().respond(&get("/registry/@kit%2fnotes"));
++    assert_eq!(metadata.status(), StatusCode::OK);
++    assert_eq!(metadata.headers()["access-control-allow-origin"], "*");
++    let packument: serde_json::Value = serde_json::from_slice(metadata.body()).expect("JSON");
++    let tarball = format!(
++        "{}/registry/-/tarball/@kit/notes/1.0.0",
++        origin::origin_of("compmd")
++    );
++    assert_eq!(
++        packument["versions"]["1.0.0"]["dist"]["tarball"],
++        tarball.as_str()
++    );
++    let bytes = app
++        .compmd()
++        .respond(&get("/registry/-/tarball/@kit/notes/1.0.0"));
++    assert_eq!(bytes.status(), StatusCode::OK);
++    assert!(bytes.body().starts_with(&[0x1f, 0x8b]), "gzip");
++    let unknown = app.compmd().respond(&get("/registry/@acme%2fother"));
++    assert_eq!(unknown.status(), StatusCode::NOT_FOUND);
++}
++
++#[test]
++fn without_fetching_through_the_host_there_is_no_proxy() {
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let direct = app(init(bundle_fetching(registry.url(), "direct")));
++    let refused = direct.compmd().respond(&get("/registry/@kit%2fnotes"));
++    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
++    let none = app(init(bundle(Some("compmd://localhost/"))));
++    let refused = none.compmd().respond(&get("/registry/@kit%2fnotes"));
++    assert_eq!(refused.status(), StatusCode::NOT_FOUND);
++    assert_eq!(registry.asked(), Vec::<String>::new());
++}
++
+ #[test]
+ fn the_store_is_in_the_apps_data_folder() {
+     let app = app(init(bundle(Some("compmd://localhost/"))));
+diff --git a/docs/hosting.md b/docs/hosting.md
+index 43e09a1..0d8e3f3 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -48,7 +48,7 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+    - **Packs by their place** (spec §6.4: the pack, its version and the file's path), not under the build's hash: a published version never changes, so a pack keeps its URL across builds and across sources (decision 5).
+    - **Compiled at build time**: the source components (`.jsx`, `.tsx`, `.svelte`, `.ts`) of every pack in the bundle, installed or a folder of the app, ambient or not, are compiled once, here, into built modules beside them, so no reader compiles them: `<path>.js`, with its `sha384` in the manifest's `modules`, compiled by the frames' own compiler (`@compmd/sandbox/build`'s `compile`), so the output is what a frame would compile. A Svelte component's styles are in the same module, its `css` export, which the frame adopts: one file and one hash, since a strict frame fetches nothing it could load a stylesheet with. The processor names a pack's source component by its `place` too, and the host runtime asks the host for that place's module before it compiles the source, which a frame then loads checked and mounts through the component's binding; a component that imports library packs is still compiled from its code, since a frame writes those imports into code it holds (H5); a trusted folder pack is compiled by the app's own bundler instead, since it runs in the app's page ([vite](vite.md), decision 4). Packs that aren't in the bundle come built already or are compiled once and kept (decisions 4 and 6): a registry pack ships built modules ([packs from a registry](packs-from-a-registry.md), decision 6), a host's published packs are built when the host publishes them, and a registry pack that ships source anyway, like a live pack, is compiled in the compile frame once per source.
+    - **Built output, never committed:** the bundle is written where the app's build writes (the web output, or the folder an adapter embeds), which the app's `.gitignore` lists. Each app ships its own copy, as it ships any dependency in its build: a desktop app needs it offline, and browsers partition their caches by site, so a copy shared between sites on one CDN wouldn't save a reader a download.
+-   - **`manifest.json`** is the bundle's one description, which every layer and both languages read (`compmd-host`'s `Manifest`): `format`; the frames' `hash`; the `source` a custom scheme's bundle was built for; each pack's `pack`, `version`, registry `integrity` (from the app's lock file, [vite](vite.md) V1), its trust and its built `modules` with their `sha384`; the `libraries` with their versions; and the processor's `policy` and the `ambient` packs, which every document gets (`policyOf`). `virtual:compmd` is made from it.
++   - **`manifest.json`** is the bundle's one description, which every layer and both languages read (`compmd-host`'s `Manifest`): `format`; the frames' `hash`; the `source` a custom scheme's bundle was built for; each pack's `pack`, `version`, registry `integrity` (from the app's lock file, [vite](vite.md) V1), its trust and its built `modules` with their `sha384`; the `libraries` with their versions; and the processor's `policy` and the `ambient` packs, which every document gets (`policyOf`); and, when the configuration names registries, the `registries`, who fetches from them (`fetch`) and the `maxPackSize`, for a host that proxies or fetches them in Rust. `virtual:compmd` is made from it.
+ 
+ 4. **A document's components come from five sources; the pack store holds the three that are packs.**
+ 
+diff --git a/docs/tauri-plugin.md b/docs/tauri-plugin.md
+index bac67cb..f36bf89 100644
+--- a/docs/tauri-plugin.md
++++ b/docs/tauri-plugin.md
+@@ -34,7 +34,7 @@ Each of these, and whatever a platform or Tauri changes later, is then found and
+ 
+ 10. **CI runs the check on Linux**, with WebKitGTK under `xvfb-run`, in a workflow of its own that runs when `npm-packages/sandbox/`, `npm-packages/render/`, `crates/processor/`, `npm-packages/vite/`, `npm-packages/registry/`, `crates/host/` or `crates/tauri/` (the example app among it) change, and on release tags: a release waits for it. WebKitGTK has WebKit's `'self'` and its cache, so it catches what matters here; macOS (WKWebView) is checked by hand before a release with the same command, since a macOS runner costs about ten times the minutes.
+ 
+-11. **The store's folder is the app's data folder** ([hosting](hosting.md), decisions 4 and 5): registry packs a document imports, fetched when it needs them, are kept under `compmd/packs/` in `app.path().app_data_dir()`, by integrity and place, and served from there at `packs/<place>` like a bundled pack; compiled code is kept beside them (`compmd/compiled/`, [hosting](hosting.md), decision 6). The app fetches them, not its page: an app that processes in Rust resolves and fetches through `compmd-host` (H1 there); one that processes in its page has the plugin serve `registry/` as the proxy on the scheme, with `fetch: "host"`, so the plugin keeps what passes through. Either way a version is fetched once per device, and every document and view after loads it from the scheme. Built so far (2026-11-24): the store's folder in the app's data folder, read and served at `packs/<place>`, and given to the processor (`app.compmd().packs()`). Not yet: anything that fills it, neither the `registry/` proxy on the scheme nor fetching in Rust (H1 in [hosting](hosting.md)), and no `compmd/compiled/`; until then an app's documents get its bundled packs, and what it keeps in the folder itself.
++11. **The store's folder is the app's data folder** ([hosting](hosting.md), decisions 4 and 5): registry packs a document imports, fetched when it needs them, are kept under `compmd/packs/` in `app.path().app_data_dir()`, by integrity and place, and served from there at `packs/<place>` like a bundled pack; compiled code is kept beside them (`compmd/compiled/`, [hosting](hosting.md), decision 6). The app fetches them, not its page: an app that processes in Rust resolves and fetches through `compmd-host` (H1 there); one that processes in its page has the plugin serve `registry/` as the proxy on the scheme, with `fetch: "host"`, so the plugin keeps what passes through. Either way a version is fetched once per device, and every document and view after loads it from the scheme. Built so far (2026-11-26): the store's folder in the app's data folder, read and served at `packs/<place>`, and given to the processor (`app.compmd().packs()`); and the `registry/` proxy on the scheme, `compmd-host`'s `registry::Proxy`, for the registries the bundle's manifest names (`registries`, `fetch`, `maxPackSize`, which `@compmd/vite` writes), answered on a thread of its own. As `registryProxy` does, it passes metadata and tarballs on, and the page checks them and hands their files to frames as blobs. Not yet: anything that fills the folder (keeping what passes through, for every host at once), and no `compmd/compiled/`.
+ 
+ ## Use
+ 
+@@ -105,7 +105,7 @@ The plugin and the packages change together, in 0.7.0, with [hosting](hosting.md
+ - **No frames of its own:** `build.rs`'s embedding, `tauri/frames/`, `cargo make tauri-frames` and their packaging go, and so does publishing the crate with `--allow-dirty` ([releases](releases.md)).
+ - **No `frames_dir`, no `base` command, no permissions:** the page gets the origin from the initialization script.
+ - **The handler is `compmd-host`'s `respond`:** the headers of 0.6.0's decision 4 with today's fixes (`Access-Control-Expose-Headers: *` on files, `Access-Control-Allow-Origin: *` on refusals), and `packs/<place>`.
+-- **The store in the app's data folder**, and `registry/` for apps that process in the page (not built yet: decision 11).
++- **The store in the app's data folder**, and `registry/` for apps that process in the page (decision 11; what passes through isn't kept yet).
+ - **The example app** uses CompMD as [use](#use) shows: `@compmd/vite` with the Mermaid pack installed, the plugin's two calls, and `app.compmd().packs()` in place of `packs/mermaid/` read from disk and the `?raw` import.
+ - **The docs:** the plugin's README, the example's README, and the guides' chapter on hosting.
+ 
+diff --git a/npm-packages/vite/src/bundle.test.ts b/npm-packages/vite/src/bundle.test.ts
+index 0edbf11..3ac414e 100644
+--- a/npm-packages/vite/src/bundle.test.ts
++++ b/npm-packages/vite/src/bundle.test.ts
+@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
+ import { compile, hashOf } from "@compmd/sandbox/build";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ import { loadApp } from "./app.ts";
+-import { buildBundle, MANIFEST, servedModules, type BuiltBundle } from "./bundle.ts";
++import { buildBundle, MANIFEST, registriesOf, servedModules, type BuiltBundle } from "./bundle.ts";
+ import { headersFile } from "./headers.ts";
+ 
+ let root: string;
+@@ -119,6 +119,14 @@ describe("buildBundle", () => {
+     expect(ambient).toEqual(["@acme/app"]);
+     expect(policy.deny).toEqual([{ pack: "@acme/old", reason: "it is old" }]);
+     expect(policy.runtimes?.map(({ name }) => name)).toEqual(["react", "react-dom", "svelte"]);
++    expect(built.manifest.registries).toBeUndefined();
++  });
++
++  it("names the registries, who fetches from them and the size cap, when the configuration names registries", () => {
++    const registries = { "@kit": "https://npm.kit.example/" };
++    expect(registriesOf({ registries, fetch: "host", maxPackSize: 2_000_000 })).toEqual({ registries, fetch: "host", maxPackSize: 2_000_000 });
++    expect(registriesOf({ registries, fetch: "direct" })).toEqual({ registries, fetch: "direct" });
++    expect(registriesOf({ registries: {}, fetch: "host", maxPackSize: 1 })).toEqual({});
+   });
+ 
+   it("compiles a pack's source components beside them, as a frame's compiler would", async () => {
+diff --git a/npm-packages/vite/src/bundle.ts b/npm-packages/vite/src/bundle.ts
+index 68c774b..3d95696 100644
+--- a/npm-packages/vite/src/bundle.ts
++++ b/npm-packages/vite/src/bundle.ts
+@@ -42,6 +42,18 @@ export interface Manifest {
+   policy: Policy;
+   /** The packs every document gets without importing them. */
+   ambient: string[];
++  /** The registries by scope (`@kit`, `*` for every other); with `fetch: "host"`, a host's `registry/` proxy passes on to them. */
++  registries?: Record<string, string>;
++  /** Who fetches from the registries: the host, through its proxy, or the reader's browser. */
++  fetch?: "host" | "direct";
++  /** In bytes: the largest pack the host takes from a registry. */
++  maxPackSize?: number;
++}
++
++/** The registries' part of the manifest for `config`: what a host fetching in Rust reads (docs/hosting.md, H1). */
++export function registriesOf({ registries, fetch, maxPackSize }: Pick<App["config"], "registries" | "fetch" | "maxPackSize">): Pick<Manifest, "registries" | "fetch" | "maxPackSize"> {
++  if (Object.keys(registries).length === 0) return {};
++  return { registries, fetch, ...(maxPackSize === undefined ? {} : { maxPackSize }) };
+ }
+ 
+ /** The frames a bundle holds: their hash, and their library definition. */
+@@ -146,7 +158,7 @@ async function copyPack(pack: Pack, to: string, bundle: string): Promise<void> {
+ 
+ /**
+  * The bundle's manifest: the frames, each pack the app offers (a denied pack too, so the processor says why it is
+- * refused), the frames' libraries, and the processor's policy and ambient packs.
++ * refused), the frames' libraries, the processor's policy and ambient packs, and the registries packs come from.
+  */
+ export function manifestOf(app: App, frames: BundledFrames, source?: string): Manifest {
+   const request = requestWith(app, frames.definition);
+@@ -158,6 +170,7 @@ export function manifestOf(app: App, frames: BundledFrames, source?: string): Ma
+     libraries: frames.definition.libraries.map(({ name, version }) => ({ name, version })),
+     policy: request.policy,
+     ambient: request.ambient,
++    ...registriesOf(app.config),
+   };
+ }
+ 
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index 36f0b80..bfbd2e5 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -14,7 +14,7 @@ import { NpmRegistry, registryProxy } from "@compmd/registry";
+ import { toNodeListener } from "@compmd/registry/node";
+ import type { Connect, ModuleGraph, ModuleNode, Plugin, ResolvedConfig, Rollup, UserConfig } from "vite";
+ import { AppError, configOf, loadApp, requestWith, type App, type ServedModule } from "./app.ts";
+-import { addFrames, clearBundle, MANIFEST, manifestOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
++import { addFrames, clearBundle, MANIFEST, manifestOf, registriesOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
+ import type { ReadConfig } from "./config.ts";
+ import { configFolderOf, configFolders, type ConfigFolder } from "./configs.ts";
+ import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
+@@ -310,7 +310,8 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+     folders = configFolders(config.root, skipped());
+     const apps: App[] = [];
+     for (const at of folders) apps.push(await loadApp(config.root, at === "" ? options.config : undefined, { folder: join(config.root, at) }));
+-    proxy = proxyOf(proxiedOf(apps.map((app, i) => ({ folder: folders[i] ?? "", config: app.config }))), `${prefix}registry/`);
++    const proxied = proxiedOf(apps.map((app, i) => ({ folder: folders[i] ?? "", config: app.config })));
++    proxy = proxyOf(proxied, `${prefix}registry/`);
+     if (framesBy.size === 0) await clearBundle(bundle);
+     const frames: BundledFrames[] = [];
+     for (const app of apps) {
+@@ -322,8 +323,12 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+     const packs = await writePacksOf(apps, bundle);
+     const [root, rootFrames] = [apps[0], frames[0]];
+     // The manifest a host reads, the dev server's `respond` among them: the root's configuration's policy, and every
+-    // pack the bundle holds, whichever configuration lists it, since a host serves only the packs its manifest names.
+-    if (root && rootFrames) await writeFile(join(bundle, MANIFEST), `${JSON.stringify({ ...manifestOf(root, rootFrames, options.source), packs: everyPack(apps.map((app) => packs.get(app) ?? [])) }, null, 2)}\n`);
++    // pack the bundle holds, whichever configuration lists it, since a host serves only the packs its manifest names;
++    // and the registries its one proxy passes on to, every configuration's that fetches through the host.
++    if (root && rootFrames) {
++      const manifest = { ...manifestOf(root, rootFrames, options.source), packs: everyPack(apps.map((app) => packs.get(app) ?? [])), ...registriesOf({ ...root.config, ...proxied }) };
++      await writeFile(join(bundle, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
++    }
+     configured = new Map(apps.map((app, i) => [folders[i] ?? "", { app, frames: frames[i] as BundledFrames, modules: servedModules(app, packs.get(app) ?? []) }]));
+     // Their packs may have changed: the dev server reads the bundle again.
+     served = undefined;

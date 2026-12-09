@@ -1,0 +1,47 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "f10f152d198d656f87082916559c93c7c7b757e3",
+    "head": "83722700a660a2a16f5b6de87b2f539338b0b98c"
+  },
+  "files": [
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/component-cards.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/pack-index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/PackList.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T08:46:46Z"
+}

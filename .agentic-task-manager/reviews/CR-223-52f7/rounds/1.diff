@@ -1,0 +1,193 @@
+diff --git a/editors/neovim/.github/workflows/ci.yml b/editors/neovim/.github/workflows/ci.yml
+new file mode 100644
+index 00000000..e4dade9f
+--- /dev/null
++++ b/editors/neovim/.github/workflows/ci.yml
+@@ -0,0 +1,47 @@
++# CI: compmd.nvim in Neovim 0.12.0, the oldest it supports, and the latest release: test/check.lua with the plugin as a
++# writer installs it, nvim-treesitter's main branch building the grammars from comp-markdown/compmd-grammars, and the
++# language server from its npm package.
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++    branches: [main]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++# Only the latest commit's answer matters: a newer push to the same branch or pull request cancels the run going.
++concurrency:
++  group: ci-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  check:
++    runs-on: ubuntu-24.04
++    strategy:
++      fail-fast: false
++      matrix:
++        neovim: ['v0.12.0', 'stable']
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - name: Neovim, from its release
++        run: |
++          curl -sSfL -o "$RUNNER_TEMP/nvim.tar.gz" "https://github.com/neovim/neovim/releases/download/${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz"
++          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
++          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 24
++      # nvim-treesitter builds the grammars with the tree-sitter CLI and the runner's C compiler, as the README says.
++      - name: The tree-sitter CLI
++        run: npm install --global tree-sitter-cli@0.27.2
++      - name: nvim-treesitter's main branch
++        run: git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter "$RUNNER_TEMP/nvim-treesitter"
++      - name: The language server
++        run: npm install --global @compmd/lsp
++      # `''`: the grammars from comp-markdown/compmd-grammars, as the plugin names them.
++      - name: The plugin, the grammars and the server
++        run: nvim --headless -l test/check.lua "$RUNNER_TEMP/nvim-treesitter" '' "$RUNNER_TEMP/site" "$(command -v compmd-lsp)"
+diff --git a/editors/neovim/LICENSE b/editors/neovim/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/editors/neovim/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 69859dba..911d846f 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -6,7 +6,21 @@ browser. Both `.comp.md` and `.md` files are drawn in place: headings, code bloc
+ containers with a gutter, the raw text back on the cursor's line ([Markdown files](#markdown-files)). It works with
+ any plugin manager, or none, and with or without a distribution such as LazyVim. Published as
+ [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) until its entries are upstream
+-([editor support](../../docs/editor-support.md), decision 6).
++([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 6).
++
++It is developed in [`comp-markdown/compmd`](https://github.com/comp-markdown/compmd), in its `editors/neovim/` folder,
++where changes are made; `comp-markdown/compmd.nvim` is that folder published as a repository of its own, which plugin
++managers install. A change there reaches it by the folder's history split out and pushed as its `main`, with the
++maintainer's go:
++
++```sh
++git subtree split --prefix=editors/neovim --branch compmd-nvim
++git push git@github.com:comp-markdown/compmd.nvim.git compmd-nvim:main
++```
++
++Its CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs [`test/check.lua`](test/check.lua) in Neovim
++0.12.0 and the latest release, with nvim-treesitter's `main`, the grammars from `comp-markdown/compmd-grammars` and the
++released `compmd-lsp`.
+ 
+ ## What it needs
+ 
+@@ -131,7 +145,7 @@ component and its params) go to nvim-treesitter-textobjects the same way.
+ 
+ ## Check
+ 
+-`cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
++In `comp-markdown/compmd`, `cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
+ [`test/check.lua`](test/check.lua) in a headless Neovim with the plugin on its runtime path and the grammars from this
+ checkout. It checks:
+ 
+@@ -154,7 +168,11 @@ It needs `nvim` 0.12, `git` and the tree-sitter CLI. It isn't part of `cargo mak
+ 
+ ## Try it
+ 
+-`cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
++In `comp-markdown/compmd`, `cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
+ ([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's
+ containers example in a temporary folder. Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers,
+ `gra` lists the code actions and `:LspCompmdPreview` opens the preview.
++
++## License
++
++[MIT](LICENSE).
+diff --git a/editors/neovim/test/check.lua b/editors/neovim/test/check.lua
+index 4e31505d..1c811093 100644
+--- a/editors/neovim/test/check.lua
++++ b/editors/neovim/test/check.lua
+@@ -4,7 +4,8 @@
+ --
+ --   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp>
+ --
+--- It exits 0 when everything holds, else 1, saying what didn't.
++-- With `''` for <compmd-grammars>, the grammars come from comp-markdown/compmd-grammars, as a writer's do: the
++-- published plugin's CI runs it so. It exits 0 when everything holds, else 1, saying what didn't.
+ 
+ local treesitter, grammars, site, server = arg[1], arg[2], arg[3], arg[4]
+ local here = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
+diff --git a/editors/neovim/test/setup.lua b/editors/neovim/test/setup.lua
+index e51b3a14..14551ac9 100644
+--- a/editors/neovim/test/setup.lua
++++ b/editors/neovim/test/setup.lua
+@@ -4,28 +4,32 @@
+ --
+ --   dofile('editors/neovim/test/setup.lua')(treesitter, grammars, site, server, settings)
+ --
+--- `treesitter` is an nvim-treesitter checkout (its `main` branch), `grammars` the compmd-grammars checkout, `site` the
+--- folder nvim-treesitter installs into, `server` the compmd-lsp binary, `settings` the server's `compmd` settings.
++-- `treesitter` is an nvim-treesitter checkout (its `main` branch), `grammars` the compmd-grammars checkout, or `''` for
++-- comp-markdown/compmd-grammars as the plugin names it (the published plugin's CI), `site` the folder nvim-treesitter
++-- installs into, `server` the compmd-lsp binary, `settings` the server's `compmd` settings.
+ 
+ local here = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2)))
+ 
+ return function(treesitter, grammars, site, server, settings)
+-  treesitter, grammars, site = vim.fs.abspath(treesitter), vim.fs.abspath(grammars), vim.fs.abspath(site)
++  treesitter, site = vim.fs.abspath(treesitter), vim.fs.abspath(site)
+   vim.opt.runtimepath:prepend(treesitter)
+   vim.opt.runtimepath:prepend(here)
+   -- A script run with `-l` loads no plugins and starts with file type detection off.
+   vim.cmd('filetype plugin on')
+   vim.cmd.runtime('plugin/compmd.lua')
+-  vim.api.nvim_create_autocmd('User', {
+-    pattern = 'TSUpdate',
+-    callback = function()
+-      local parsers = require('nvim-treesitter.parsers')
+-      for _, grammar in ipairs({ 'compmd', 'compmd_inline', 'cel' }) do
+-        parsers[grammar].install_info.url = nil
+-        parsers[grammar].install_info.path = grammars
+-      end
+-    end,
+-  })
++  if grammars ~= '' then
++    grammars = vim.fs.abspath(grammars)
++    vim.api.nvim_create_autocmd('User', {
++      pattern = 'TSUpdate',
++      callback = function()
++        local parsers = require('nvim-treesitter.parsers')
++        for _, grammar in ipairs({ 'compmd', 'compmd_inline', 'cel' }) do
++          parsers[grammar].install_info.url = nil
++          parsers[grammar].install_info.path = grammars
++        end
++      end,
++    })
++  end
+   -- Neovim caches the runtime path's folders: a `parser/` that the first install creates isn't seen until a restart.
+   vim.fn.mkdir(site .. '/parser', 'p')
+   vim.fn.mkdir(site .. '/queries', 'p')

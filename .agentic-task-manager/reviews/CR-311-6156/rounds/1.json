@@ -1,0 +1,92 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b845e7a48193c6d31b51e207d04e3a897d0099ca",
+    "head": "5b1ed02983726ebd4aedb07072887b3564c94236"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/capability.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/capability.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/colors.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/colors.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/decorations.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/decorations.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/plan.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/renderer.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/extension.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/server-command.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/server-command.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/in-vscode.cjs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/workspace.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T10:25:06Z"
+}

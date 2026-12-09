@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "87be35e6ba556305c21ec1c95c01063cc5b74029",
+    "head": "b181c7436ef9c4cc2c2b43d8fe380cb3767e77fe"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/browser.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/document_preview.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions/open_preview.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/code_actions/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/files.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/page_request.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/project_store.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/testing.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/processor_reads.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/preview.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/worker/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/policy.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/src/main.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T06:45:00Z"
+}

@@ -1,0 +1,1070 @@
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 5560eb0..77929ab 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -203,7 +203,7 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+         ),
+         DocumentRequest::Blocks => serde_json::to_value(
+             processor
+-                .map(|processor| blocks::blocks(processor, text, encoding))
++                .map(|processor| blocks::blocks(processor, asked))
+                 .unwrap_or_default(),
+         ),
+         DocumentRequest::CodeActions { range, only } => {
+diff --git a/crates/lsp/src/features/blocks.rs b/crates/lsp/src/features/blocks.rs
+index 6175960..f24c4ef 100644
+--- a/crates/lsp/src/features/blocks.rs
++++ b/crates/lsp/src/features/blocks.rs
+@@ -1,6 +1,8 @@
+ //! `compmd/blocks` ([the language server], *Blocks, symbols, folding*; [content languages], decision 3): each code
+ //! block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to
+-//! hand the requests inside it to the writer's server for that language.
++//! hand the requests inside it to the writer's server for that language; and the language's other names, from the
++//! manifest of the pack the renderer comes from (`compmd.languages`, the companion §2), so the package finds that
++//! server.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#blocks-symbols-folding
+ //! [content languages]: https://github.com/comp-markdown/compmd/blob/main/docs/content-languages.md
+@@ -8,9 +10,10 @@
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::Range;
+-use serde::Serialize;
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
+ 
+-use crate::encoding::Encoding;
++use super::Asked;
+ 
+ /// The request's method.
+ pub(crate) const METHOD: &str = "compmd/blocks";
+@@ -24,21 +27,52 @@ pub(crate) struct Block {
+     pub(crate) component: String,
+     /// Where its text is.
+     pub(crate) range: Range,
++    /// The language's other names, as its pack lists them.
++    #[serde(flatten)]
++    pub(crate) names: Names,
+ }
+ 
+-/// The rendered blocks of `processor`'s document, whose text is `text`.
+-pub(crate) fn blocks(
+-    processor: &Processor<Expanded>,
+-    text: &str,
+-    encoding: Encoding,
+-) -> Vec<Block> {
++/// The names other tools know a language by (the companion §2): none when its pack lists none.
++#[derive(Debug, Default, PartialEq, Deserialize, Serialize)]
++#[serde(rename_all = "camelCase")]
++pub(crate) struct Names {
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub(crate) aliases: Vec<String>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub(crate) language_id: Option<String>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub(crate) extensions: Vec<String>,
++}
++
++/// The rendered blocks of `processor`'s document, the one `asked` is about.
++pub(crate) fn blocks(processor: &Processor<Expanded>, asked: &Asked) -> Vec<Block> {
+     processor
+         .rendered_blocks()
+         .into_iter()
+-        .map(|block| Block {
+-            range: encoding.span(text, &block.range),
+-            language: block.language,
+-            component: block.component,
++        .map(|block| {
++            let names = block
++                .pack
++                .as_ref()
++                .and_then(|release| names_in(asked, &release.to_string(), &block.language))
++                .unwrap_or_default();
++            Block {
++                range: asked.encoding.span(asked.text, &block.range),
++                language: block.language,
++                component: block.component,
++                names,
++            }
+         })
+         .collect()
+ }
++
++/// The names of `language` that the manifest of the pack `release` lists, when the pack is on the disk.
++fn names_in(asked: &Asked, release: &str, language: &str) -> Option<Names> {
++    let path = asked.places.path_of(&format!("{release}/package.json"))?;
++    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
++    let entry = manifest
++        .pointer("/compmd/languages")?
++        .as_array()?
++        .iter()
++        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(language))?;
++    serde_json::from_value(entry.clone()).ok()
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter.rs b/crates/lsp/src/features/code_actions/frontmatter.rs
+index 9e29e91..5ddcbfa 100644
+--- a/crates/lsp/src/features/code_actions/frontmatter.rs
++++ b/crates/lsp/src/features/code_actions/frontmatter.rs
+@@ -74,6 +74,11 @@ impl Frontmatter {
+         self.range.start.line + 1
+     }
+ 
++    /// Where it ends: after its closing fence.
++    pub(super) fn end(&self) -> Position {
++        self.range.end
++    }
++
+     /// The line of its closing fence.
+     pub(super) fn closing_line(&self) -> u32 {
+         self.range.end.line
+diff --git a/crates/lsp/src/features/code_actions/signatures.rs b/crates/lsp/src/features/code_actions/signatures.rs
+index 3fc5730..1d72bb7 100644
+--- a/crates/lsp/src/features/code_actions/signatures.rs
++++ b/crates/lsp/src/features/code_actions/signatures.rs
+@@ -1,45 +1,42 @@
+-//! `refactor.rewrite`: *generate signature* and *update signature* for a host-language component defined in the
+-//! document ([the language server], decision 11): its props read by the component reader, written as the signature
+-//! fence's params and slots.
++//! `refactor.rewrite`: *generate signature* and *update signature* for a host-language component ([the language
++//! server], decision 11), defined in the document or imported from a component file: its props read by the component
++//! reader, written as the signature fence's params and slots.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
+ 
++mod component_at;
+ mod declarations;
+ mod fence_body;
+ 
+-use compmd::Language;
+ use compmd::analysis::ComponentProps;
+-use compmd::tree::{Definition, DefinitionBody, Node, SignatureFence, SlotDeclaration};
++use compmd::tree::{Node, SignatureFence, SlotDeclaration};
+ use compmd_components::ComponentReader;
+ use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
+ 
+ use super::{Asked, editing};
++use component_at::{Component, component_at};
+ use declarations::Declared;
+ 
+-/// The action on the host-language definition fence `range` starts in: generating its signature fence, or bringing
+-/// the one it has up to date with its props when it isn't.
++/// The action on the component `range` starts on (its definition fence, its file's import, or its signature fence):
++/// generating its signature fence, or bringing the one it has up to date with its props when it isn't.
+ pub(super) fn signature_action(range: Range, asked: &Asked) -> Option<CodeAction> {
+-    let children = &asked.processor?.tree().children;
+-    let (definition, source) = children.iter().find_map(|node| match node {
+-        Node::ComponentDefinition(definition) => match &definition.body {
+-            DefinitionBody::Host { source, .. } if holds(definition, range.start) => {
+-                Some((definition, source))
+-            }
+-            _ => None,
+-        },
+-        _ => None,
+-    })?;
+-    let props = ComponentReader.props(Language::from_name(&definition.language)?, source)?;
++    let component = component_at(range.start, asked)?;
++    let props = ComponentReader.props(component.language, &component.source)?;
+     let declared = Declared::of(&props);
+-    let fence = children.iter().find_map(|node| match node {
+-        Node::ComponentSignature(fence) if fence.name == definition.name => Some(fence),
+-        _ => None,
+-    });
+-    let name = &definition.name;
++    let fence = asked
++        .processor?
++        .tree()
++        .children
++        .iter()
++        .find_map(|node| match node {
++            Node::ComponentSignature(fence) if fence.name == component.name => Some(fence),
++            _ => None,
++        });
++    let name = &component.name;
+     let (title, edit) = match fence {
+         None => (
+             format!("Generate the signature of `{name}`"),
+-            generated(definition, &declared, asked)?,
++            generated(&component, &declared),
+         ),
+         Some(fence) => (
+             format!("Update the signature of `{name}`"),
+@@ -54,28 +51,19 @@ pub(super) fn signature_action(range: Range, asked: &Asked) -> Option<CodeAction
+     })
+ }
+ 
+-/// Whether `position` is on one of the lines of `definition`'s fence.
+-fn holds(definition: &Definition, position: Position) -> bool {
+-    definition.position.is_some_and(|fence| {
+-        let line = position.line as usize + 1;
+-        fence.start.line <= line && line <= fence.end.line
+-    })
+-}
+-
+-/// The edit that writes a signature fence for `declared` after `definition`'s fence.
+-fn generated(definition: &Definition, declared: &Declared, asked: &Asked) -> Option<TextEdit> {
+-    let after = asked.encoding.span(asked.text, &definition.position?).end;
++/// The edit that writes a signature fence for `declared` where `component`'s goes.
++fn generated(component: &Component, declared: &Declared) -> TextEdit {
+     let body = fence_body::generated(declared).join("\n");
+-    Some(TextEdit {
++    TextEdit {
+         range: Range {
+-            start: after,
+-            end: after,
++            start: component.after,
++            end: component.after,
+         },
+         new_text: format!(
+             "\n\n```compmd component={} signature\n{body}\n```",
+-            definition.name
++            component.name
+         ),
+-    })
++    }
+ }
+ 
+ /// The edit that brings `fence`'s text up to date with `declared`; none when it is.
+diff --git a/crates/lsp/src/features/code_actions/signatures/component_at.rs b/crates/lsp/src/features/code_actions/signatures/component_at.rs
+new file mode 100644
+index 0000000..deb5b91
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/component_at.rs
+@@ -0,0 +1,158 @@
++//! The host-language component a caret is on, for its signature: a definition fence in the document, an import of a
++//! component file (`./Chart.jsx`, spec §6.1) in the frontmatter, or the signature fence of either. A component file is
++//! read from the disk, next to the document.
++
++use std::path::PathBuf;
++
++use compmd::Language;
++use compmd::tree::{DefinitionBody, Node};
++use lsp_types::Position;
++use serde_json::Value;
++
++use super::super::Asked;
++use super::super::frontmatter::Frontmatter;
++
++/// A host-language component whose signature an action writes.
++pub(super) struct Component {
++    /// The name the document gives it, which its signature fence names.
++    pub(super) name: String,
++    /// What its code is written in.
++    pub(super) language: Language,
++    /// Its code.
++    pub(super) source: String,
++    /// Where a new signature fence for it goes: after its definition fence, or after the frontmatter that imports it.
++    pub(super) after: Position,
++}
++
++/// The component the caret at `at` is on, with its code; `None` on anything else, or for code that can't be had.
++pub(super) fn component_at(at: Position, asked: &Asked) -> Option<Component> {
++    let children = &asked.processor?.tree().children;
++    let line = at.line as usize + 1;
++    let on = |position: Option<compmd::tree::Position>| {
++        position.is_some_and(|fence| fence.start.line <= line && line <= fence.end.line)
++    };
++    for node in children {
++        match node {
++            Node::ComponentDefinition(definition) if on(definition.position) => {
++                return defined(asked, &definition.name);
++            }
++            Node::ComponentSignature(fence) if on(fence.position) => {
++                return defined(asked, &fence.name)
++                    .or_else(|| imported(asked, |import| import.name == fence.name));
++            }
++            _ => {}
++        }
++    }
++    let frontmatter = Frontmatter::of(asked)?;
++    let entry = frontmatter
++        .key_lines
++        .iter()
++        .find(|(pointer, key_line)| **key_line == at.line && pointer.starts_with("/md/import/"))
++        .and_then(|(pointer, _)| {
++            pointer["/md/import/".len()..]
++                .split('/')
++                .next()?
++                .parse::<usize>()
++                .ok()
++        })?;
++    imported(asked, |import| import.index == entry)
++}
++
++/// The host-language component the document defines as `name`, after its definition fence.
++fn defined(asked: &Asked, name: &str) -> Option<Component> {
++    asked
++        .processor?
++        .tree()
++        .children
++        .iter()
++        .find_map(|node| match node {
++            Node::ComponentDefinition(definition) if definition.name == name => {
++                match &definition.body {
++                    DefinitionBody::Host { source, .. } => Some(Component {
++                        name: name.to_owned(),
++                        language: Language::from_name(&definition.language)?,
++                        source: source.clone(),
++                        after: asked.encoding.span(asked.text, &definition.position?).end,
++                    }),
++                    DefinitionBody::Compmd { .. } => None,
++                }
++            }
++            _ => None,
++        })
++}
++
++/// An import of a component file, as the frontmatter writes it.
++struct FileImport {
++    /// Its place among the imports.
++    index: usize,
++    /// The local name its component gets.
++    name: String,
++    /// Its file's language.
++    language: Language,
++    /// Its `from`.
++    from: String,
++}
++
++/// The component of the first component file import `wanted` takes, read from its file, after the frontmatter.
++fn imported(asked: &Asked, wanted: impl Fn(&FileImport) -> bool) -> Option<Component> {
++    let frontmatter = Frontmatter::of(asked)?;
++    let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
++    let import = imports
++        .iter()
++        .enumerate()
++        .filter_map(|(index, import)| file_import(index, import))
++        .find(|import| wanted(import))?;
++    let source = std::fs::read_to_string(beside_document(asked, &import.from)?).ok()?;
++    Some(Component {
++        name: import.name,
++        language: import.language,
++        source,
++        after: frontmatter.end(),
++    })
++}
++
++/// `import`, the `index`th, when it takes the one component of a JSX, TSX or Svelte file (spec §6.1): its default
++/// export, named after the file's stem, under the local name `names` gives it.
++fn file_import(index: usize, import: &Value) -> Option<FileImport> {
++    let from = import.get("from")?.as_str()?;
++    let (stem, extension) = from.rsplit('/').next()?.rsplit_once('.')?;
++    let language = match extension {
++        "jsx" | "tsx" | "svelte" => Language::from_name(extension)?,
++        _ => return None,
++    };
++    let name = match import.get("names")? {
++        Value::String(all) if all == "*" => stem.to_owned(),
++        Value::Array(entries) => entries.iter().find_map(|entry| match entry {
++            Value::String(name) if name == stem => Some(name.clone()),
++            Value::Object(renamed) if renamed.get("name").and_then(Value::as_str) == Some(stem) => {
++                Some(
++                    renamed
++                        .get("as")
++                        .and_then(Value::as_str)
++                        .unwrap_or(stem)
++                        .to_owned(),
++                )
++            }
++            _ => None,
++        })?,
++        _ => return None,
++    };
++    Some(FileImport {
++        index,
++        name,
++        language,
++        from: from.to_owned(),
++    })
++}
++
++/// The path of `from`, relative to the document `asked` is about.
++fn beside_document(asked: &Asked, from: &str) -> Option<PathBuf> {
++    let document = url::Url::parse(asked.uri.as_str())
++        .ok()?
++        .to_file_path()
++        .ok()?;
++    Some(document.parent()?.join(from.trim_start_matches("./")))
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/signatures/component_at/tests.rs b/crates/lsp/src/features/code_actions/signatures/component_at/tests.rs
+new file mode 100644
+index 0000000..374992d
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/component_at/tests.rs
+@@ -0,0 +1,48 @@
++use compmd::Language;
++use serde_json::json;
++
++use super::file_import;
++
++/// The local name and language `import` gives its component file's component.
++fn taken(import: &serde_json::Value) -> Option<(String, Language)> {
++    file_import(0, import).map(|import| (import.name, import.language))
++}
++
++#[test]
++fn a_component_file_import_names_its_component_by_the_stem_or_its_as() {
++    assert_eq!(
++        taken(&json!({ "from": "./parts/Chart.tsx", "names": "*" })),
++        Some(("Chart".into(), Language::Tsx))
++    );
++    assert_eq!(
++        taken(&json!({ "from": "./Badge.jsx", "names": ["Badge"] })),
++        Some(("Badge".into(), Language::Jsx))
++    );
++    assert_eq!(
++        taken(&json!({ "from": "./Card.svelte", "names": [{ "name": "Card", "as": "card" }] })),
++        Some(("card".into(), Language::Svelte))
++    );
++    assert_eq!(
++        taken(&json!({ "from": "./Card.svelte", "names": [{ "name": "Card" }] })),
++        Some(("Card".into(), Language::Svelte))
++    );
++}
++
++#[test]
++fn anything_else_is_no_component_file_import() {
++    assert_eq!(
++        taken(&json!({ "from": "./ui.comp.md", "names": "*" })),
++        None
++    );
++    assert_eq!(taken(&json!({ "from": "./mount.js", "names": "*" })), None);
++    assert_eq!(
++        taken(&json!({ "from": "./Chart.tsx", "names": ["Other"] })),
++        None
++    );
++    assert_eq!(
++        taken(&json!({ "from": "./Chart.tsx", "fonts": ["serif"] })),
++        None
++    );
++    assert_eq!(taken(&json!({ "from": "./Chart.tsx", "names": 3 })), None);
++    assert_eq!(taken(&json!({ "from": "noextension", "names": "*" })), None);
++}
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 21b8e29..f9515e1 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -432,6 +432,87 @@ fn a_folder_packs_component_completes_with_its_import() {
+     client.stop();
+ }
+ 
++#[test]
++fn an_imported_component_files_signature_is_generated_from_its_import_and_updated_from_its_fence() {
++    let dir = folder("component-file");
++    fs::write(
++        dir.join("Chart.tsx"),
++        "export default function Chart({ rows, height = 200 }: { rows: string; height?: number }) { return null; }\n",
++    )
++    .expect("written");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    let import = "---\nmd:\n  import:\n    - from: ./Chart.tsx\n      names: [{name: Chart, as: chart}]\n---\n";
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": format!("{import}\n# Sales\n") } }));
++    let on = |line: u32| json!({ "textDocument": { "uri": uri }, "range": { "start": { "line": line, "character": 6 }, "end": { "line": line, "character": 6 } }, "context": { "diagnostics": [], "only": ["refactor.rewrite"] } });
++    let titled = |actions: &Value, title: &str| {
++        actions
++            .as_array()
++            .and_then(|actions| actions.iter().find(|action| action["title"] == title))
++            .cloned()
++            .unwrap_or_else(|| panic!("{title} in {actions}"))
++    };
++    let actions = client
++        .ask(3, "textDocument/codeAction", on(3))
++        .result
++        .expect("actions");
++    let generate = titled(&actions, "Generate the signature of `chart`");
++    let edit = &generate["edit"]["changes"][&uri][0];
++    assert_eq!(edit["range"]["start"], json!({ "line": 5, "character": 3 }));
++    assert_eq!(
++        edit["newText"],
++        "\n\n```compmd component=chart signature\nparams:\n  rows: string\n  height: number = 200\n```"
++    );
++    // With a signature fence that lacks `height`, the fence is brought up to date.
++    let signed =
++        format!("{import}\n```compmd component=chart signature\nparams:\n  rows: string\n```\n");
++    client.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "text": signed }] }));
++    let actions = client
++        .ask(4, "textDocument/codeAction", on(8))
++        .result
++        .expect("actions");
++    let update = titled(&actions, "Update the signature of `chart`");
++    assert_eq!(
++        update["edit"]["changes"][&uri][0]["newText"],
++        "params:\n  rows: string\n  height: number = 200\n"
++    );
++    client.stop();
++}
++
++#[test]
++fn a_rendered_block_has_its_languages_other_names_from_its_pack() {
++    let dir = folder("languages");
++    fs::create_dir_all(dir.join("diagrams")).expect("a folder");
++    fs::write(
++        dir.join("compmd.config.json"),
++        r#"{"packs": {"./diagrams": {}}}"#,
++    )
++    .expect("written");
++    fs::write(
++        dir.join("diagrams/package.json"),
++        r#"{"name": "@site/diagrams", "version": "1.0.0", "compmd": {"document": "index.comp.md", "languages": [{"id": "flow", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"]}]}}"#,
++    )
++    .expect("written");
++    fs::write(dir.join("diagrams/index.comp.md"), "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=flow-diagram\nrenders: flow\n---\n{{code}}\n```\n").expect("written");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    let text = "---\nmd:\n  import:\n    - from: \"@site/diagrams@1\"\n      names: \"*\"\n---\n\n```flow\na -> b\n```\n";
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
++    let blocks = client
++        .ask(
++            3,
++            "compmd/blocks",
++            json!({ "textDocument": { "uri": uri } }),
++        )
++        .result
++        .expect("blocks");
++    assert_eq!(
++        blocks,
++        json!([{ "language": "flow", "component": "flow-diagram", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"], "range": { "start": { "line": 8, "character": 0 }, "end": { "line": 8, "character": 6 } } }])
++    );
++    client.stop();
++}
++
+ #[test]
+ fn symbols_folding_and_rendered_blocks_of_a_document() {
+     let dir = folder("outline");
+diff --git a/crates/processor/src/rendered_blocks.rs b/crates/processor/src/rendered_blocks.rs
+index f61bf2e..120ba9e 100644
+--- a/crates/processor/src/rendered_blocks.rs
++++ b/crates/processor/src/rendered_blocks.rs
+@@ -4,8 +4,9 @@
+ 
+ use crate::line_index::LineIndex;
+ use crate::lines::Lines;
+-use crate::resolve::{Renderer, Resolved, code_blocks};
++use crate::resolve::{Origin, Renderer, Resolved, code_blocks};
+ use crate::tree::{Point, Position};
++use compmd_pack::ReleaseId;
+ use serde::Serialize;
+ 
+ /// A code block a code renderer renders, whatever its `render` shows: its text is in the renderer's language either
+@@ -16,6 +17,10 @@ pub struct RenderedBlock {
+     pub language: String,
+     /// The code renderer that renders it, by the name the document gives it.
+     pub component: String,
++    /// The release of the pack the renderer comes from (`@kit/mermaid@1.0.0`), whose manifest may name the language's
++    /// grammars and its other names (the companion §2); none for one the document defines or imports from a file.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub pack: Option<ReleaseId>,
+     /// Where its text is: from its first line after the fence, at the fence's column, to the end of its last line.
+     /// For a block with no text, empty, at the start of the line after the fence.
+     pub range: Position,
+@@ -34,12 +39,18 @@ pub(crate) fn of(resolved: &Resolved) -> Vec<RenderedBlock> {
+         .filter_map(|code| {
+             let language = code.lang.as_deref()?;
+             let fence = code.position?.start;
+-            let Some(Renderer::Component(component, _)) = document.renderers.get(language) else {
++            let Some(Renderer::Component(component, id)) = document.renderers.get(language) else {
+                 return None;
+             };
++            let defined_in = &resolved.document(resolved.component(*id).document).origin;
++            let pack = match defined_in {
++                Origin::Pack(place) => Some(place.release.clone()),
++                _ => None,
++            };
+             Some(RenderedBlock {
+                 language: language.to_string(),
+                 component: component.clone(),
++                pack,
+                 range: text_range(&lines, &document.line_starts, fence, &code.value),
+             })
+         })
+diff --git a/crates/processor/src/resolve/load/packs.rs b/crates/processor/src/resolve/load/packs.rs
+index 1c4631c..1dd424c 100644
+--- a/crates/processor/src/resolve/load/packs.rs
++++ b/crates/processor/src/resolve/load/packs.rs
+@@ -209,9 +209,11 @@ impl Loader<'_, '_> {
+                 ),
+             ));
+         }
+-        let path = manifest
+-            .get("compmd")
++        // The field's path, or an object's `document` (spec §6.4).
++        let field = manifest.get("compmd");
++        let path = field
+             .and_then(Value::as_str)
++            .or_else(|| field?.get("document")?.as_str())
+             .map_or("index.comp.md", |path| path.trim_start_matches("./"));
+         let path = FilePath::new(path).map_err(|_| unloadable())?;
+         let origin = Origin::Pack(Place::new(release.clone(), path));
+diff --git a/crates/processor/src/resolve/tests.rs b/crates/processor/src/resolve/tests.rs
+index b85562a..f3bca5f 100644
+--- a/crates/processor/src/resolve/tests.rs
++++ b/crates/processor/src/resolve/tests.rs
+@@ -216,6 +216,28 @@ fn a_packs_own_file_is_loaded_once() {
+     assert_eq!(parts.count(), 1);
+ }
+ 
++#[test]
++fn a_packs_document_is_its_compmd_fields_path_or_its_objects_document() {
++    for field in [
++        r#""./kit.comp.md""#,
++        r#"{"document": "kit.comp.md", "languages": [{"id": "mermaid"}]}"#,
++    ] {
++        let kit = json!({ "@acme/kit": [{ "version": "1.0.0", "files": {
++            "package.json": format!("{{\"name\": \"@acme/kit\", \"version\": \"1.0.0\", \"compmd\": {field}}}"),
++            "kit.comp.md": "Kit.\n",
++        } }] });
++        let input = "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      names: \"*\"\n---\n";
++        let resolved = resolved(&[("input.comp.md", input)], kit, &[]);
++        assert!(
++            resolved
++                .documents
++                .iter()
++                .any(|document| document.origin.to_string() == "@acme/kit@1.0.0/kit.comp.md"),
++            "{field}"
++        );
++    }
++}
++
+ #[test]
+ fn a_broken_release_is_f035_and_loads_nothing() {
+     let kit = json!({ "@acme/kit": [{ "version": "1.0.0", "broken": "its tarball doesn't match `dist.integrity`", "files": {
+diff --git a/crates/project/src/pack_folder.rs b/crates/project/src/pack_folder.rs
+index 2640263..79c8a6c 100644
+--- a/crates/project/src/pack_folder.rs
++++ b/crates/project/src/pack_folder.rs
+@@ -28,10 +28,14 @@ pub(crate) fn manifest_at(dir: &Path, files: &impl ProjectFiles) -> Option<Value
+     manifest.is_object().then_some(manifest)
+ }
+ 
+-/// Whether the package at `dir` is a pack: its manifest names a document, or it has `index.comp.md`.
++/// Whether the package at `dir` is a pack: its manifest names a document (the `compmd` field's path, or an object's
++/// `document`, spec §6.4), or it has `index.comp.md`.
+ pub(crate) fn is_pack(dir: &Path, files: &impl ProjectFiles) -> bool {
+     manifest_at(dir, files).is_some_and(|manifest| {
+-        manifest["compmd"].is_string() || files.text(&dir.join("index.comp.md")).is_some()
++        let field = &manifest["compmd"];
++        field.is_string()
++            || field["document"].is_string()
++            || files.text(&dir.join("index.comp.md")).is_some()
+     })
+ }
+ 
+@@ -180,12 +184,22 @@ mod tests {
+                 "/named/package.json",
+                 r#"{"name": "@acme/named", "compmd": "./docs/kit.comp.md"}"#,
+             ),
++            (
++                "/object/package.json",
++                r#"{"name": "@acme/object", "compmd": {"document": "kit.comp.md", "languages": []}}"#,
++            ),
++            (
++                "/shared/package.json",
++                r#"{"name": "@acme/three", "compmd": {"library": "dist/index.js"}}"#,
++            ),
+             ("/index/package.json", r#"{"name": "@acme/index"}"#),
+             ("/index/index.comp.md", "# Kit"),
+             ("/library/package.json", r#"{"name": "@acme/library"}"#),
+             ("/broken/package.json", "{"),
+         ]);
+         assert!(is_pack(Path::new("/named"), &files));
++        assert!(is_pack(Path::new("/object"), &files));
++        assert!(!is_pack(Path::new("/shared"), &files));
+         assert!(is_pack(Path::new("/index"), &files));
+         assert!(!is_pack(Path::new("/library"), &files));
+         assert!(!is_pack(Path::new("/broken"), &files));
+diff --git a/docs/content-languages.md b/docs/content-languages.md
+index 2bded03..d5d6386 100644
+--- a/docs/content-languages.md
++++ b/docs/content-languages.md
+@@ -25,10 +25,12 @@ is the first example: `renders: mermaid` already says its blocks are Mermaid.)
+    injects. The pack declares them in its `package.json`, each a file of the pack:
+ 
+    ```json
+-   "compmd": { "languages": [{ "id": "mermaid", "textmate": "grammars/mermaid.tmLanguage.json", "treeSitter": "grammars/mermaid.wasm" }] }
++   "compmd": { "document": "index.comp.md", "languages": [{ "id": "mermaid", "textmate": "grammars/mermaid.tmLanguage.json", "treeSitter": "grammars/mermaid.wasm" }] }
+    ```
+ 
+-   `compmd-pack check` checks each: it parses, and its `id` is a language the pack's renderers `renders`.
++   The `compmd` field is then an object, which names the pack's document as `document` (spec §6.4, the companion §2;
++   decided 2026-11-26, since an object without `library` named nothing before). `compmd-pack check` checks each entry:
++   its grammars are published and parse, and its `id` is a language the pack's renderers `renders`.
+ 
+ 3. **Language servers: none from CompMD; what an editor needs to choose its own.** CompMD neither ships nor starts a
+    language server for a content language. An editor, or its CompMD plugin, decides that, as it does for any language,
+@@ -63,4 +65,4 @@ is the first example: `renders: mermaid` already says its blocks are Mermaid.)
+ - `@compmd/sandbox`: the frames' highlighter takes a pack's grammar for its renderer's language.
+ - The processor: each rendered code block's language and content range, for editors (its positions already have them).
+ - The Mermaid pack ships a Mermaid grammar, as the first.
+-- No spec change.
++- The spec: the `compmd` field may be an object, `document` and `languages`, for a pack (§6.4, the companion §2).
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index be681e8..e9c7c5f 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -6,6 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
+ import { join, posix } from "node:path";
+ import { DEFAULT_MAX_PACK_SIZE } from "@compmd/registry";
+ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
++import { languageProblems, renderedLanguages } from "./languages.ts";
+ import type { Pack } from "./pack.ts";
+ 
+ /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
+@@ -26,6 +27,12 @@ export async function publishedSize(pack: Pack): Promise<number> {
+ /** What the documents of the pack at `dir`, from `document`, reach. */
+ const reachFrom = (dir: string, document: string): Promise<Reach> => reachOf(document, (path) => readFile(join(dir, ...path.split("/")), "utf8").catch(() => undefined));
+ 
++/** The texts of the documents at `paths` in `dir` that are there, by path. */
++async function documentsOf(dir: string, paths: readonly string[]): Promise<Record<string, string>> {
++  const texts = await Promise.all(paths.map(async (path) => [path, await readFile(join(dir, ...path.split("/")), "utf8").catch(() => undefined)] as const));
++  return Object.fromEntries(texts.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));
++}
++
+ /** The version a pack's document exports, if it says one. */
+ function exportedVersion(text: string): unknown {
+   return (mdOf(text).export as { version?: unknown } | undefined)?.version;
+@@ -81,6 +88,11 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
+     }
+     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
++    const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
++    if (languages !== undefined) {
++      const documents = await documentsOf(dir, [pack.document, ...reach.imports.filter((path) => path.endsWith(".comp.md"))]);
++      problems.push(...(await languageProblems(languages, dir, published, renderedLanguages(documents))));
++    }
+   } else {
+     const library = join(dir, "node_modules", ...pack.library.split("/"), "package.json");
+     const version = existsSync(library) ? (JSON.parse(await readFile(library, "utf8")) as { version: string }).version : undefined;
+diff --git a/npm-packages/pack/src/languages.test.ts b/npm-packages/pack/src/languages.test.ts
+new file mode 100644
+index 0000000..68c4792
+--- /dev/null
++++ b/npm-packages/pack/src/languages.test.ts
+@@ -0,0 +1,68 @@
++// The publish check of a pack's content languages (the companion §2): `compmd.languages` in its `package.json`.
++import { rm } from "node:fs/promises";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { documentOf, folder, write } from "../test/folders.ts";
++import { checkPack } from "./check.ts";
++import { readPack } from "./pack.ts";
++
++let dir: string;
++
++/** A pack whose component `line` renders the code blocks of `chart`, with `languages` in its manifest. */
++const packWith = (languages: unknown) => ({
++  "package.json": { name: "@kit/charts", version: "0.1.0", compmd: { document: "./index.comp.md", languages }, files: ["dist", "grammars", "index.comp.md"] },
++  "index.comp.md": `${documentOf(["dist/line.js"])}\n\`\`\`compmd component=line signature\nparams: {}\nrenders: chart\n\`\`\`\n`,
++  "src/line.ts": "export default () => undefined;",
++  "dist/line.js": "export default () => undefined;",
++  "grammars/chart.tmLanguage.json": { scopeName: "source.chart", patterns: [] },
++  "grammars/chart.wasm": "\u0000asm\u0001\u0000\u0000\u0000",
++  "grammars/broken.json": "{",
++  "grammars/nameless.json": { patterns: [] },
++  "secret/chart.json": { scopeName: "source.chart" },
++});
++
++const problems = async (languages: unknown) => {
++  await write(dir, packWith(languages));
++  return checkPack(await readPack(dir));
++};
++
++beforeEach(async () => {
++  dir = await folder();
++});
++
++afterEach(async () => {
++  await rm(dir, { recursive: true, force: true });
++});
++
++describe("a pack's content languages", () => {
++  it("find nothing wrong with a language its renderer renders, with its grammars and names", async () => {
++    expect(await problems([{ id: "chart", textmate: "grammars/chart.tmLanguage.json", treeSitter: "grammars/chart.wasm", aliases: ["charts"], languageId: "chart", extensions: [".chart"] }])).toEqual([]);
++    expect(await problems(undefined)).toEqual([]);
++  });
++
++  it("find a language no renderer renders, and an entry without an id", async () => {
++    expect(await problems([{ id: "mermaid" }, { textmate: "grammars/chart.tmLanguage.json" }, "chart"])).toEqual([
++      "`compmd.languages[0]`'s `id` is mermaid, which none of the pack's renderers `renders` (they render chart)",
++      "`compmd.languages[1]` needs an `id`, the language its renderer `renders`",
++      "`compmd.languages[2]` needs an `id`, the language its renderer `renders`",
++    ]);
++    expect(await problems({ id: "chart" })).toEqual(["package.json's `compmd.languages` is a list of the pack's content languages"]);
++  });
++
++  it("find a grammar that isn't there, isn't published or isn't what it says", async () => {
++    const entry = (textmate: unknown, treeSitter?: string) => [{ id: "chart", textmate, ...(treeSitter === undefined ? {} : { treeSitter }) }];
++    expect(await problems(entry("grammars/gone.json"))).toEqual(["`compmd.languages[0]`'s `textmate`, grammars/gone.json, isn't there"]);
++    expect(await problems(entry("secret/chart.json"))).toEqual(["`compmd.languages[0]`'s `textmate`, secret/chart.json, isn't published: add it to package.json's `files`"]);
++    expect(await problems(entry("grammars/broken.json"))).toEqual(["`compmd.languages[0]`'s `textmate`, grammars/broken.json, isn't JSON"]);
++    expect(await problems(entry("grammars/nameless.json"))).toEqual(["`compmd.languages[0]`'s `textmate`, grammars/nameless.json, has no `scopeName`, which a TextMate grammar names itself by"]);
++    expect(await problems(entry(3))).toEqual(["`compmd.languages[0]`'s `textmate` is a path in the pack"]);
++    expect(await problems(entry("grammars/chart.tmLanguage.json", "grammars/chart.tmLanguage.json"))).toEqual(["`compmd.languages[0]`'s `treeSitter`, grammars/chart.tmLanguage.json, isn't a WebAssembly module"]);
++  });
++
++  it("find names that aren't strings", async () => {
++    expect(await problems([{ id: "chart", aliases: "charts", extensions: [1], languageId: 2 }])).toEqual([
++      "`compmd.languages[0]`'s `aliases` is a list of strings",
++      "`compmd.languages[0]`'s `extensions` is a list of strings",
++      "`compmd.languages[0]`'s `languageId` is a string",
++    ]);
++  });
++});
+diff --git a/npm-packages/pack/src/languages.ts b/npm-packages/pack/src/languages.ts
+new file mode 100644
+index 0000000..ee51a9c
+--- /dev/null
++++ b/npm-packages/pack/src/languages.ts
+@@ -0,0 +1,108 @@
++// A pack's content languages (the companion §2; docs/content-languages.md, decisions 2 and 3): what `compmd.languages`
++// in its `package.json` lists, checked before it is published. Each entry's `id` is a language one of its code renderers
++// `renders`; its grammars are files the pack publishes that read as what they say they are; its other names are
++// strings.
++
++import { existsSync, readFileSync } from "node:fs";
++import { readFile } from "node:fs/promises";
++import { join } from "node:path";
++import { initSync, process as processDocument, type Definition, type ParseNode, type SignatureFence } from "@compmd/processor";
++
++/** An entry of `compmd.languages`, as the companion has it. */
++export interface ContentLanguage {
++  id: string;
++  textmate?: string;
++  treeSitter?: string;
++  aliases?: string[];
++  languageId?: string;
++  extensions?: string[];
++}
++
++let loaded = false;
++
++/** The processor's module, loaded once from its file. */
++function loadProcessor(): void {
++  if (loaded) return;
++  initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
++  loaded = true;
++}
++
++/** The languages the code renderers that `documents` (their texts, by path in the pack) define or sign `renders`. */
++export function renderedLanguages(documents: Readonly<Record<string, string>>): Set<string> {
++  loadProcessor();
++  const languages = new Set<string>();
++  for (const path of Object.keys(documents)) {
++    // Only the parse tree is read, which no render time changes.
++    const { parse } = processDocument({ path, files: { ...documents }, now: "1970-01-01T00:00:00Z" });
++    const visit = (nodes: readonly ParseNode[]) => {
++      for (const node of nodes) {
++        if (node.type === "componentDefinition" || node.type === "componentSignature") {
++          for (const language of (node as Definition | SignatureFence).signature?.renders ?? []) languages.add(language);
++        }
++        const { children } = node as { children?: ParseNode[] };
++        if (children) visit(children);
++      }
++    };
++    visit(parse.children);
++  }
++  return languages;
++}
++
++/** The `\0asm` a WebAssembly module starts with. */
++const WASM_MAGIC = [0x00, 0x61, 0x73, 0x6d];
++
++/** Why the TextMate grammar at `path` in `dir` isn't one, if it isn't: JSON with a `scopeName`. */
++async function textmateProblem(dir: string, path: string): Promise<string | undefined> {
++  try {
++    const grammar = JSON.parse(await readFile(join(dir, ...path.split("/")), "utf8")) as { scopeName?: unknown };
++    return typeof grammar.scopeName === "string" ? undefined : "has no `scopeName`, which a TextMate grammar names itself by";
++  } catch {
++    return "isn't JSON";
++  }
++}
++
++/** Why the tree-sitter grammar at `path` in `dir` isn't one, if it isn't: a WebAssembly module. */
++async function treeSitterProblem(dir: string, path: string): Promise<string | undefined> {
++  const bytes = await readFile(join(dir, ...path.split("/")));
++  return WASM_MAGIC.every((byte, i) => bytes[i] === byte) ? undefined : "isn't a WebAssembly module";
++}
++
++const isStrings = (value: unknown): boolean => Array.isArray(value) && value.every((item) => typeof item === "string");
++
++/**
++ * What is wrong with `languages`, a pack's `compmd.languages`, each saying what to fix: the pack in `dir` publishes
++ * `published`, and its renderers render `rendered`.
++ *
++ * @example
++ * await languageProblems([{ id: "mermaid", textmate: "grammars/mermaid.json" }], dir, published, new Set(["mermaid"]));
++ */
++export async function languageProblems(languages: unknown, dir: string, published: ReadonlySet<string>, rendered: ReadonlySet<string>): Promise<string[]> {
++  if (languages === undefined) return [];
++  if (!Array.isArray(languages)) return ["package.json's `compmd.languages` is a list of the pack's content languages"];
++  const problems: string[] = [];
++  for (const [i, entry] of languages.entries()) {
++    const at = `\`compmd.languages[${String(i)}]\``;
++    if (typeof entry !== "object" || entry === null || typeof (entry as { id?: unknown }).id !== "string") {
++      problems.push(`${at} needs an \`id\`, the language its renderer \`renders\``);
++      continue;
++    }
++    const language = entry as ContentLanguage & Record<string, unknown>;
++    if (!rendered.has(language.id)) problems.push(`${at}'s \`id\` is ${language.id}, which none of the pack's renderers \`renders\`${rendered.size > 0 ? ` (they render ${[...rendered].join(", ")})` : ""}`);
++    for (const [key, problemOf] of [["textmate", textmateProblem], ["treeSitter", treeSitterProblem]] as const) {
++      const path = language[key];
++      if (path === undefined) continue;
++      if (typeof path !== "string") problems.push(`${at}'s \`${key}\` is a path in the pack`);
++      else if (!existsSync(join(dir, ...path.split("/")))) problems.push(`${at}'s \`${key}\`, ${path}, isn't there`);
++      else if (!published.has(path)) problems.push(`${at}'s \`${key}\`, ${path}, isn't published: add it to package.json's \`files\``);
++      else {
++        const problem = await problemOf(dir, path);
++        if (problem) problems.push(`${at}'s \`${key}\`, ${path}, ${problem}`);
++      }
++    }
++    for (const key of ["aliases", "extensions"] as const) {
++      if (language[key] !== undefined && !isStrings(language[key])) problems.push(`${at}'s \`${key}\` is a list of strings`);
++    }
++    if (language.languageId !== undefined && typeof language.languageId !== "string") problems.push(`${at}'s \`languageId\` is a string`);
++  }
++  return problems;
++}
+diff --git a/npm-packages/pack/src/pack.test.ts b/npm-packages/pack/src/pack.test.ts
+index 1fb2356..405afcc 100644
+--- a/npm-packages/pack/src/pack.test.ts
++++ b/npm-packages/pack/src/pack.test.ts
+@@ -40,7 +40,10 @@ describe("readPack", () => {
+     await write(dir, { "package.json": { name: "@kit/charts", version: "0.1.0" } });
+     await expect(readPack(dir)).rejects.toThrow(/names the pack's document/);
+     await write(dir, { "package.json": { name: "@kit/charts", version: "0.1.0", compmd: "./index.comp.md" } });
+-    await expect(readPack(dir)).rejects.toThrow("package.json's `compmd` is ./index.comp.md, which isn't there");
++    await expect(readPack(dir)).rejects.toThrow("package.json's `compmd` names index.comp.md, which isn't there");
++    await write(dir, { "package.json": { name: "@kit/charts", version: "0.1.0", compmd: { document: "kit.comp.md" } } });
++    await expect(readPack(dir)).rejects.toThrow("package.json's `compmd` names kit.comp.md, which isn't there");
++    await write(dir, { "package.json": { name: "@kit/charts", version: "0.1.0", compmd: "./index.comp.md" } });
+     await write(dir, { "index.comp.md": documentOf(["dist/line.js"]) });
+     await expect(readPack(dir)).rejects.toThrow("dist/line.js is imported by the pack's document, but there is no src/line.ts (or .tsx, .js, .jsx) to build it from");
+     await write(dir, { "package.json": { name: "@kit/two", version: "0.0.0", compmd: { library: "dist/index.js" } } });
+diff --git a/npm-packages/pack/src/pack.ts b/npm-packages/pack/src/pack.ts
+index 3b47b1d..c3fbfec 100644
+--- a/npm-packages/pack/src/pack.ts
++++ b/npm-packages/pack/src/pack.ts
+@@ -14,7 +14,8 @@ export { PackError };
+ export interface Manifest {
+   name: string;
+   version: string;
+-  compmd?: string | { library?: string };
++  /** The pack's document, or an object: its `document` and `languages`, or a library pack's `library` (spec §6.4). */
++  compmd?: string | { document?: string; languages?: unknown; library?: string };
+   files?: string[];
+   peerDependencies?: Record<string, string>;
+ }
+@@ -67,9 +68,11 @@ export async function readPack(dir: string): Promise<Pack> {
+     if (!library) throw new PackError(`${source} should re-export one npm package, the library: export * from "three";`);
+     return { kind: "library", dir, manifest, library, modules: [{ source, out: compmd.library }] };
+   }
+-  if (typeof compmd !== "string") throw new PackError('package.json\'s `compmd` names the pack\'s document ("./index.comp.md") or, for a library pack, its module ({ "library": "dist/index.js" })');
++  if (typeof compmd !== "string" && typeof compmd?.document !== "string") {
++    throw new PackError('package.json\'s `compmd` names the pack\'s document ("./index.comp.md", or { "document": "./index.comp.md" }) or, for a library pack, its module ({ "library": "dist/index.js" })');
++  }
+   const document = documentOf(manifest);
+-  if (!existsSync(join(dir, document))) throw new PackError(`package.json's \`compmd\` is ${compmd}, which isn't there`);
++  if (!existsSync(join(dir, document))) throw new PackError(`package.json's \`compmd\` names ${document}, which isn't there`);
+   const built = referencesOf(document, await readFile(join(dir, document), "utf8")).imports.filter((path) => BUILT.test(path));
+   return { kind: "components", dir, manifest, document, modules: built.map((out) => ({ source: sourceOf(dir, out), out })) };
+ }
+diff --git a/npm-packages/vite/src/pack-folder/manifest.ts b/npm-packages/vite/src/pack-folder/manifest.ts
+index df18c0b..36a26b0 100644
+--- a/npm-packages/vite/src/pack-folder/manifest.ts
++++ b/npm-packages/vite/src/pack-folder/manifest.ts
+@@ -33,16 +33,26 @@ export function identityOf(manifest: Record<string, unknown>, dir: string): { na
+   return { name, version };
+ }
+ 
++/** The path the `compmd` field names: the field itself, or an object's `document` (spec §6.4). */
++function namedDocument(field: unknown): string | undefined {
++  if (typeof field === "string") return field;
++  const document = typeof field === "object" && field !== null ? (field as { document?: unknown }).document : undefined;
++  return typeof document === "string" ? document : undefined;
++}
++
+ /**
+- * A pack's document path, from its manifest's `compmd` (spec §6.4), or `index.comp.md`.
++ * A pack's document path, from its manifest's `compmd` (spec §6.4): its path, or an object's `document`; else
++ * `index.comp.md`.
+  *
+  * @throws PackError when `compmd` names a path outside the pack.
+  * @example
+  * documentOf({ compmd: "./index.comp.md" }); // "index.comp.md"
++ * documentOf({ compmd: { document: "kit.comp.md", languages: [] } }); // "kit.comp.md"
+  */
+ export function documentOf(manifest: { compmd?: unknown }): string {
+-  if (typeof manifest.compmd !== "string") return "index.comp.md";
+-  const document = posix.normalize(manifest.compmd);
+-  if (!isPackPath(document)) throw new PackError(`package.json's \`compmd\` is ${manifest.compmd}, which isn't a file of the pack`);
++  const named = namedDocument(manifest.compmd);
++  if (named === undefined) return "index.comp.md";
++  const document = posix.normalize(named);
++  if (!isPackPath(document)) throw new PackError(`package.json's \`compmd\` names ${named}, which isn't a file of the pack`);
+   return document;
+ }
+diff --git a/npm-packages/vite/src/packs.test.ts b/npm-packages/vite/src/packs.test.ts
+index 2575224..168bee9 100644
+--- a/npm-packages/vite/src/packs.test.ts
++++ b/npm-packages/vite/src/packs.test.ts
+@@ -96,7 +96,9 @@ describe("findPacks", () => {
+       await expect(readPack(join(root, "windows"))).rejects.toThrow(`@acme/windows: \`${from}\` leaves the pack, or isn't a path in it`);
+     }
+     await write({ "document/package.json": { name: "@acme/document", compmd: "../index.comp.md" } });
+-    await expect(readPack(join(root, "document"))).rejects.toThrow("package.json's `compmd` is ../index.comp.md, which isn't a file of the pack");
++    await expect(readPack(join(root, "document"))).rejects.toThrow("package.json's `compmd` names ../index.comp.md, which isn't a file of the pack");
++    await write({ "object/package.json": { name: "@acme/object", compmd: { document: "../index.comp.md" } } });
++    await expect(readPack(join(root, "object"))).rejects.toThrow("package.json's `compmd` names ../index.comp.md, which isn't a file of the pack");
+   });
+ 
+   it("refuses a pack whose name or version would name another folder of the bundle", async () => {
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 655e704..58906cf 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A pack's `compmd` field may be an object (§6.4; companion §2, §5).** The field names the pack's document by its path, as before, or, as an object, by its `document`, so a pack can say more beside it: the content languages its code renderers read, for editors and highlighters (`languages`, each with its `id`, its TextMate and tree-sitter grammars and the names other tools know it by), which never change how a document renders. A library pack is the object with `library`. Before, an object in the field always meant a library pack, so a pack had nowhere to name its languages. Not breaking: a string field reads as before.
+ - **`md.dateOf`'s example converts its string (§8.2).** The example reads `md.dateOf(timestamp(md.doc.created))`: a frontmatter value is never a `timestamp` (§2.1), and `md.dateOf` takes one, so the example as it was, `md.dateOf(md.doc.created)`, was F024. Not breaking: the example only.
+ 
+ ### 1.0-draft.20, 2026-11-24
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 2874a37..5c52af1 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -16,8 +16,9 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
+ 
+ - **Its name is scoped**, `@scope/name`, as every pack's is; `@compmd/*` is reserved. No prefix is required: an import always names a pack in full, and the field and keyword below say what it is. A scope that publishes a library and a pack of the same name MAY prefix the pack's with `compmd-` (`@acme/charts`, a React library, beside `@acme/compmd-charts`, its pack).
+ - **It says it is a pack**, in its `package.json`:
+-  - the `compmd` field SHOULD be written, even when it names the default document (`"compmd": "index.comp.md"`). A registry keeps every field in a version's manifest, so a tool can tell a pack from other packages without its tarball. A host still reads a package without the field as spec §6.4 says.
++  - the `compmd` field SHOULD be written, even when it names the default document (`"compmd": "index.comp.md"`, or `"compmd": { "document": "index.comp.md" }`). A registry keeps every field in a version's manifest, so a tool can tell a pack from other packages without its tarball. A host still reads a package without the field as spec §6.4 says.
+   - its `keywords` SHOULD include `compmd-pack`, which a registry's search indexes, so a search for `keywords:compmd-pack` lists packs. Only packs use this keyword; packages that help build packs use `compmd`.
++- **Its content languages** MAY be listed, for editors and highlighters, when its code renderers read a language that isn't Markdown (spec §7.7): `"compmd": { "document": "index.comp.md", "languages": [{ "id": "mermaid", "textmate": "grammars/mermaid.tmLanguage.json", "treeSitter": "grammars/mermaid.wasm", "aliases": ["mmd"], "extensions": [".mmd"] }] }`. Each entry's `id` is a language one of its renderers `renders`; `textmate` and `treeSitter` are the paths of grammar files in the pack, a TextMate grammar (JSON) and a tree-sitter grammar (WebAssembly); `aliases`, `languageId` (an editor's name for it) and `extensions` are the names other tools know it by. All but `id` are optional. A grammar is data: a tool that uses it runs it where it would run the pack's code. The entries never change how a document renders, and a processor ignores them.
+ - **Each built module SHOULD be one file**, with no relative imports, so it loads where it is passed as text (spec §6.4). Its imports are only its binding's runtime and the libraries its pack names in `peerDependencies` (spec §7.6); every other library it uses is bundled in. A pack whose modules import files of their own is still a pack, but a host that can't load them renders those components' fallbacks with W121.
+ - **Its `dependencies` are never installed** by a host. What its components use is bundled into their modules, and the packs it imports are its document's `md.import`, which the host resolves (section 3). `dependencies` MAY still list what its build used.
+ - **Its `files`** SHOULD leave out what a host never reads (sources, tests), so its tarball is small. A host reads only `package.json`, the pack's documents and the files they import.
+@@ -46,7 +47,7 @@ Which registries a host uses is its configuration, by scope with a default for e
+ 
+ A library pack holds one library that packs share, so a sandbox loads one copy instead of each pack bundling its own: worth it for large libraries several packs use (three.js, KaTeX).
+ 
+-- **It says it is one** with an object in the `compmd` field: `"compmd": { "library": "dist/index.js" }`, the path of its one module file. It has no document and no components. Its name is scoped, like a pack's, and SHOULD say what it wraps, with the library's version as its own (`@kit/three@0.170.0` is three.js 0.170.0).
++- **It says it is one** with an object in the `compmd` field that has `library`: `"compmd": { "library": "dist/index.js" }`, the path of its one module file. It has no document and no components. Its name is scoped, like a pack's, and SHOULD say what it wraps, with the library's version as its own (`@kit/three@0.170.0` is three.js 0.170.0).
+ - **Its module is one file**, an ES module whose only imports are the runtimes and other libraries by name, never by relative path.
+ - **A pack uses it** by naming it in `peerDependencies` (`"@kit/three": "^0.170"`) and importing it by that name in its components' code. A host that offers no library of that name (spec §6.3) resolves it from its registries like a pack (section 3), under the same policy. A library pack uses other libraries the same way, by naming them in its own `peerDependencies`.
+ - **One version per document.** For each library, the host uses the newest version that matches every range the document's packs ask for. When no version matches them all, each range gets its own, unless the library says it can't have two copies in one sandbox: `"compmd": { "library": …, "single": true }`. Then the version is the one the first pack to ask gets, in the order the document's imports resolve, and each pack whose range it doesn't match gets W121 on its import, naming the library, both ranges and the version the document has (spec §6.4); its components that don't use the library still render.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 631eb5c..7e60b45 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -423,7 +423,7 @@ Rules:
+ ### 6.4 Packages and the registry
+ 
+ - **`@scope/pack` is the npm package of that name**, fetched from the [npm registry](https://www.npmjs.com) or an npm-compatible registry the processor is configured with (a private registry, a mirror). A processor MAY resolve from a local cache or installed packages, so documents work offline. It MAY offer other registries with the same naming. What a pack on a registry must be, how a processor reads one, and the library packs packs share are in the companion [*CompMD packs on a registry*](compmd-registry-v1.md).
+-- **The pack's document** is named by the `compmd` field of its `package.json` (`"compmd": "./kit.comp.md"`), by default `index.comp.md`. `@scope/pack/file` (in a data `from`, section 8.6) is that file in the package.
++- **The pack's document** is named by the `compmd` field of its `package.json`: its path (`"compmd": "./kit.comp.md"`), or, when the field is an object, its `document` (`"compmd": { "document": "./kit.comp.md" }`); by default `index.comp.md`. An object may say more about the pack, such as the languages its code renderers read (the companion); one with `library` is a library pack, which has no document (the companion). `@scope/pack/file` (in a data `from`, section 8.6) is that file in the package.
+ - **`package.json` is the registry manifest** that `export.pack` and `export.version` must match (F022). Its `integrity` is the hash an import's `integrity` key holds.
+ - **A release is the pack it was imported as.** A release whose `package.json` `name` isn't the pack the import names, or whose `version` is outside the import's version, can't be loaded: F026, with the reason in the message. So a release, from a cache, a store or a registry, never arrives under another pack's name, and never takes that pack's trust (section 15).
+ - **`@compmd/*` is reserved** by this spec and never fetched from a registry: processors build `@compmd/core` in, whoever holds that scope on a registry.

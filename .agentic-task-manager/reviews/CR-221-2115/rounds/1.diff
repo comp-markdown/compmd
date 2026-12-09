@@ -1,0 +1,3052 @@
+diff --git a/compmd-packs/badge/index.comp.md b/compmd-packs/badge/index.comp.md
+index 07b76031..1cfee2e0 100644
+--- a/compmd-packs/badge/index.comp.md
++++ b/compmd-packs/badge/index.comp.md
+@@ -17,11 +17,17 @@ The new :badge[beta]{tone=accent} search, from version :badge[2.1].
+ The badge's text is the text in `[…]`, the use's fallback, so a plain Markdown reader shows it, in the sentence as written. `tone` is its tint, from the page's colour tokens: `subtle` (the default), `strong` or `accent`. It is as tall as the text around it, with rounded ends; a use changes its box as any box's, `{border=subtle}`. It prints as it shows.
+ 
+ ```compmd component=badge {padding-inline=s border-radius=full background=(tone)}
++doc: |
++  A word or two in a sentence, in a small tinted box: "new", "beta", a version, a status. Its text is the text
++  in `[…]`, which a plain Markdown reader shows as written.
+ params:
+   tone:
+     type: subtle | strong | accent
+     default: subtle
+-    doc: The badge's tint, from the page's colour tokens
++    doc: The badge's tint, from the page's colour tokens.
++examples:
++  - |
++    The new :badge[beta]{tone=accent} search, from version :badge[2.1].
+ ---
+ {{md.fallback}}
+ ```
+diff --git a/compmd-packs/card/index.comp.md b/compmd-packs/card/index.comp.md
+index b48146bd..a9419c59 100644
+--- a/compmd-packs/card/index.comp.md
++++ b/compmd-packs/card/index.comp.md
+@@ -29,7 +29,29 @@ The image is a slot, not a param: it is your document's own image, written as Ma
+ Its box has a subtle border, rounded corners and some padding; a use changes them as any box's: `::: card {background=subtle border=none}`. In a plain Markdown reader, a card is its text, then its image, then its footer.
+ 
+ ```compmd component=card {padding=m border=subtle border-radius=m}
+-slots: [default, image, footer]
++doc: |
++  A box with an image on top, then what you write in it, then a footer: a post's teaser, a recipe, a place to
++  visit. Cards in a `grid` make a row of them that wraps.
++slots:
++  default:
++    doc: The card's text, its title a heading at the level your document needs.
++  image:
++    doc: An image, written as Markdown, so its path is your document's and its alt text says what it shows.
++  footer:
++    doc: A line under the text, such as a link to read on.
++examples:
++  - |
++    ::: card
++    ### The harbour at dusk
++
++    A walk along the old quay, an hour before the boats come in.
++
++    :: #image
++    ![Boats at the quay, the lamps just lit](harbour.svg)
++
++    :: #footer
++    [Back to the top](#the-harbour-at-dusk)
++    ::: /card
+ ---
+ {{md.slot.image}}
+ 
+diff --git a/compmd-packs/card/package.json b/compmd-packs/card/package.json
+index ec1114e1..77fb152d 100644
+--- a/compmd-packs/card/package.json
++++ b/compmd-packs/card/package.json
+@@ -14,7 +14,7 @@
+   "license": "MIT",
+   "type": "module",
+   "compmd": "./index.comp.md",
+-  "files": ["index.comp.md", "README.md"],
++  "files": ["index.comp.md", "README.md", "harbour.svg"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/columns/index.comp.md b/compmd-packs/columns/index.comp.md
+index 3abf1c5c..275fe512 100644
+--- a/compmd-packs/columns/index.comp.md
++++ b/compmd-packs/columns/index.comp.md
+@@ -27,16 +27,38 @@ Peel and slice the apples, then...
+ What you write first is the first column; `:: #middle` starts a middle one and `:: #end` the last, so a column holds any blocks with no `box` around them. `split` sets the widths: `even` (the default), `wide-start`, `wide-end`, or `wide-middle` with three. The columns are side by side from the `sm` breakpoint up (480 px of their box) and stack in order below it, as a plain Markdown reader shows them. `gap` is the space between them (`m`). Start and end follow the text's direction, so in right-to-left text the first column is on the right. A use changes the box as any box's, `{padding=m border=subtle}`.
+ 
+ ```compmd component=columns {display=grid gap=(gap) sm:grid-template-columns=(split == "wide-start" ? (md.slots.middle ? "2fr 1fr 1fr" : "2fr 1fr") : split == "wide-end" ? (md.slots.middle ? "1fr 1fr 2fr" : "1fr 2fr") : split == "wide-middle" ? "1fr 2fr 1fr" : (md.slots.middle ? "1fr 1fr 1fr" : "1fr 1fr"))}
++doc: |
++  Two or three columns side by side: a recipe's ingredients beside its method, a newsletter's two stories. They
++  are side by side from the `sm` breakpoint up and stack in order below it, as a plain Markdown reader shows them.
+ params:
+   split:
+     type: even | wide-start | wide-middle | wide-end
+     default: even
+-    doc: Which column is wider, twice the others; `wide-middle` with three
++    doc: Which column is wider, twice the others; `wide-middle` with three.
+   gap:
+     type: space
+     default: m
+-    doc: The space between the columns, and between them stacked
+-slots: [default, middle, end]
++    doc: The space between the columns, and between them stacked.
++slots:
++  default:
++    doc: The first column, at the start of the text's direction.
++  middle:
++    doc: A middle column, for three.
++  end:
++    doc: The last column.
++examples:
++  - |
++    ::: columns {split=wide-end}
++    **Ingredients**
++
++    - 4 apples
++    - 100 g butter
++
++    :: #end
++    **Method**
++
++    Peel and slice the apples, then bake them with the butter for half an hour.
++    ::: /columns
+ ---
+ ::: box
+ {{md.slot}}
+diff --git a/compmd-packs/figure/index.comp.md b/compmd-packs/figure/index.comp.md
+index d428bf5a..ca6ba3e3 100644
+--- a/compmd-packs/figure/index.comp.md
++++ b/compmd-packs/figure/index.comp.md
+@@ -17,8 +17,16 @@ md:
+ The caption is the text in `[…]`, the use's fallback: a plain Markdown reader shows it where the figure is, and the image's alt is its text. The image is your document's: `images/harbour.jpg` is next to the document that uses the figure, wherever the figure comes from. Its box has a little space above and below; a use changes it as any box's, `{width=20rem}`. It prints as it shows.
+ 
+ ```compmd component=figure {padding-block=s}
++doc: |
++  An image with its caption under it: a post's photo, a newsletter's chart, a recipe's dish. The caption is the
++  text in `[…]`, written once, and is the image's text alternative too.
+ params:
+-  src: string
++  src:
++    type: string
++    doc: The image, a path from the document that uses the figure.
++examples:
++  - |
++    :: figure[Boats at the quay, the lamps just lit.] {src="images/harbour.svg"}
+ ---
+ ![{{md.fallback}}]({{src}})
+ 
+diff --git a/compmd-packs/figure/package.json b/compmd-packs/figure/package.json
+index ecb8e394..31f296c7 100644
+--- a/compmd-packs/figure/package.json
++++ b/compmd-packs/figure/package.json
+@@ -14,7 +14,7 @@
+   "license": "MIT",
+   "type": "module",
+   "compmd": "./index.comp.md",
+-  "files": ["index.comp.md", "README.md"],
++  "files": ["index.comp.md", "README.md", "images/harbour.svg"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/gallery/index.comp.md b/compmd-packs/gallery/index.comp.md
+index 1c3021e1..5a708ae3 100644
+--- a/compmd-packs/gallery/index.comp.md
++++ b/compmd-packs/gallery/index.comp.md
+@@ -41,30 +41,39 @@ Each item has a `title`, an `image` with its `alt` text, and a `description`, wh
+ In a plain Markdown reader, a gallery is its sentence, `Three walks around the harbour`.
+ 
+ ```compmd component=gallery
++doc: |
++  A grid of cards, one for each item of a list: a post's photos, a trip's stops, a shop's products. Each card has
++  the item's image on top, its title and its description. In a plain Markdown reader, a gallery is the text in
++  `[…]`.
+ params:
+-  items: array
++  items:
++    type: array
++    doc: The items, each with a `title`, an `image` with its `alt` text, and a `description`, which an item may leave out.
+   min:
+     type: length
+     default: 14rem
+-    doc: The narrowest a card gets; as many side by side as the column holds
++    doc: The narrowest a card gets; as many side by side as the column holds.
+   columns:
+     type: number?
+-    doc: Exactly this many cards side by side, in place of min
++    doc: Exactly this many cards side by side, in place of `min`.
+   gap:
+     type: space
+     default: m
+-    doc: The space between the cards
++    doc: The space between the cards.
+   ratio:
+     type: string?
+-    doc: The shape every image is cropped to, a width over a height such as 4/3; without it, each image keeps its own
++    doc: The shape every image is cropped to, a width over a height such as `4/3`; without it, each image keeps its own.
+   image-fit:
+     type: contain | cover | fill
+     default: cover
+-    doc: How an image fills its shape, as object-fit does
++    doc: How an image fills its shape, as `object-fit` does.
+   image-position:
+     type: string
+     default: center
+-    doc: Where an image sits in its shape, as object-position does, such as "start center" for its top
++    doc: Where an image sits in its shape, as `object-position` does, such as `"start center"` for its top.
++examples:
++  - |
++    :: gallery[Two walks around the harbour] {items=([{"title": "The harbour at dusk", "description": "A walk along the old quay.", "image": "images/harbour.svg", "alt": "Boats at the quay"}, {"title": "The lighthouse", "image": "images/lighthouse.svg", "alt": "The lighthouse at noon"}]) ratio=4/3}
+ ---
+ ::: grid {min=(columns == null ? min : null) grid-template-columns=(columns == null ? null : "repeat(" + string(int(columns)) + ", minmax(0, 1fr))") grid-auto-rows=1fr gap=(gap)}
+ ::: each {in=(items) as=item}
+diff --git a/compmd-packs/gallery/package.json b/compmd-packs/gallery/package.json
+index 1370ea6f..8e21cb79 100644
+--- a/compmd-packs/gallery/package.json
++++ b/compmd-packs/gallery/package.json
+@@ -14,7 +14,7 @@
+   "license": "MIT",
+   "type": "module",
+   "compmd": "./index.comp.md",
+-  "files": ["index.comp.md", "README.md"],
++  "files": ["index.comp.md", "README.md", "images/harbour.svg", "images/lighthouse.svg"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/link-card/index.comp.md b/compmd-packs/link-card/index.comp.md
+index 41215eb2..1c1d3433 100644
+--- a/compmd-packs/link-card/index.comp.md
++++ b/compmd-packs/link-card/index.comp.md
+@@ -22,11 +22,19 @@ The title is the text in `[…]`, the use's fallback, and the link's text: a scr
+ Its box is a `card`'s: a subtle border, rounded corners and some padding. A use changes it as any box's, `{width=20rem}`; cards in a `grid` make a row of them that wraps.
+ 
+ ```compmd component=link-card {stretch-link}
++doc: |
++  A card that is a link: a title, a line about where it goes, and a click anywhere on it follows the link. For a
++  post's "read next" or a newsletter's stories. The title is the text in `[…]`, and the link's text.
+ params:
+-  href: string
++  href:
++    type: string
++    doc: Where it leads, a path from the document that uses the card, or a URL.
+   description:
+     type: string?
+-    doc: The line under the title
++    doc: The line under the title.
++examples:
++  - |
++    :: link-card[The harbour at dusk] {href="https://example.com/walks/harbour" description="A walk along the old quay, an hour before the boats come in."}
+ ---
+ ::: card {fill}
+ # [{{md.fallback}}]({{href}})
+diff --git a/compmd-packs/mermaid/index.comp.md b/compmd-packs/mermaid/index.comp.md
+index ff74368e..f0dd472f 100644
+--- a/compmd-packs/mermaid/index.comp.md
++++ b/compmd-packs/mermaid/index.comp.md
+@@ -16,7 +16,19 @@ md:
+ `theme` is `auto` by default: Mermaid's dark theme when the page's colour scheme is dark, its default theme otherwise. A block Mermaid can't read shows its code, and the host reports what Mermaid found.
+ 
+ ```compmd component=mermaid signature
++doc: |
++  Draws every ` ```mermaid ` or ` ```mmd ` block of the document with Mermaid; a reader without it sees the code.
++  Written as a leaf, its `code` is a param, for a diagram made from data.
+ renders: [mermaid, mmd]
+ params:
+-  theme: auto | default | dark | neutral | forest = auto
++  theme:
++    type: auto | default | dark | neutral | forest
++    default: auto
++    doc: Mermaid's theme; `auto` is its dark theme when the page's colour scheme is dark, its default one otherwise.
++examples:
++  - |
++    ```mermaid {alt="A post goes from draft to review to published"}
++    graph LR
++      Draft --> Review --> Published
++    ```
+ ```
+diff --git a/compmd-packs/rating/index.comp.md b/compmd-packs/rating/index.comp.md
+index f066db0a..9f35847a 100644
+--- a/compmd-packs/rating/index.comp.md
++++ b/compmd-packs/rating/index.comp.md
+@@ -22,7 +22,18 @@ The cheese was :rating[three and a half of five]{value=3.5 width=5rem} at best.
+ The text in `[…]` is what a reader without the component sees, and the stars' text alternative; without one, they say "Rated 4 of 5". A value is shown to the nearest half star, between 0 and `of`. The stars fit their box, 7.5rem wide unless a use says otherwise (`width`, `height`); they print as drawn, and follow the page's colours.
+ 
+ ```compmd component=rating signature {width=7.5rem max-width=100%}
++doc: |
++  A rating as stars, half stars included: a review's score, a recipe's difficulty. It shows a value; it isn't an
++  input. The text in `[…]` is the stars' text alternative, and what a reader without the component sees.
+ params:
+-  value: number
+-  of: number = 5
++  value:
++    type: number
++    doc: The rating, shown to the nearest half star, between 0 and `of`.
++  of:
++    type: number
++    default: 5
++    doc: The most stars.
++examples:
++  - |
++    The cheese was :rating[three and a half of five]{value=3.5 width=5rem} at best.
+ ```
+diff --git a/compmd-packs/sticky-note/index.comp.md b/compmd-packs/sticky-note/index.comp.md
+index f8b913c8..9c041a25 100644
+--- a/compmd-packs/sticky-note/index.comp.md
++++ b/compmd-packs/sticky-note/index.comp.md
+@@ -21,7 +21,18 @@ What you write in it is the note. Without a position it sits where it is written
+ It is 14rem wide, never wider than its column, classic yellow with dark text in light and dark pages alike; a use changes its box as any box's, `{rotate=3deg background=subtle color=accent width=10rem}`. The note leaves its bottom end corner out, so the page shows through there (a gradient, spec §9.4), and the corner turned up over it is a box of its own, as the pin is: they carry no text, so a screen reader reads the note alone. The corner follows the text's direction, at the bottom end. A use that changes `background` paints the whole note, corner included. It prints as it shows. In a plain Markdown reader, a note is its text.
+ 
+ ```compmd component=sticky-note {padding=m padding-block-start=l background="linear-gradient(315deg, transparent 1.4rem, #fff176 1.4rem)" color="#3b3000" shadow=m rotate=-2deg width=14rem max-width=100%}
+-slots: [default]
++doc: |
++  A note pinned on the page: a yellow box with a red pin, tilted a little, with its corner turned up, for a
++  reminder beside a walk's directions or a tip in a recipe. Without a position it sits where it is written;
++  `inset-*` pins it in its nearest box.
++slots:
++  default:
++    doc: The note.
++examples:
++  - |
++    ::: sticky-note
++    Bring the tide table: the quay floods at high water.
++    ::: /sticky-note
+ ---
+ ::: box {inset-block-start=0.35rem inset-inline-start=46% width=0.9rem height=0.9rem border-radius=full background="#c62828" shadow=s}
+ ::: /box
+diff --git a/compmd-packs/timeline/index.comp.md b/compmd-packs/timeline/index.comp.md
+index b99cd688..dbf0da91 100644
+--- a/compmd-packs/timeline/index.comp.md
++++ b/compmd-packs/timeline/index.comp.md
+@@ -30,24 +30,51 @@ All forty of them, restored.
+ A quick timeline is a list, with no events: `::: timeline` around `- **1897**: the harbour wall is built.`, the list's markers on the line. The line is the timeline's start border, `{border-inline-start=subtle}` for a fainter one. It prints as it shows. In a plain Markdown reader, a timeline is its events' text, each date, title and text in order.
+ 
+ ```compmd component=timeline {border-inline-start=strong padding-inline-start=m}
+-slots: [default]
++doc: |
++  Dates and what happened, along a line: a harbour's history in a post, a project's milestones, a trip day by
++  day. Each `event` in it has a dot on the line; a list in it, with no events, is a quick timeline.
++slots:
++  default:
++    doc: The events, or a list.
++examples:
++  - |
++    ::: timeline
++    ::: event {date=1897 title="The harbour wall"}
++    Built in a single summer, of granite from the quarry.
++    ::: /event
++
++    ::: event {date=2024 title="The lamps come back" tone=accent}
++    All forty of them, restored.
++    ::: /event
++    ::: /timeline
+ ---
+ {{md.slot}}
+ ```
+ 
+ ```compmd component=event {padding-block-end=m}
++doc: |
++  One date on a `timeline`: a dot on the line, its date small and muted, a title, and what you write in it.
+ params:
+   date:
+     type: string
+-    doc: When it happened, as you write it
++    doc: When it happened, as you write it, `1897`, `May 3`, `Day 2`.
+   title:
+     type: string?
+-    doc: What happened, in bold under the date
++    doc: What happened, in bold under the date.
+   tone:
+     type: subtle | accent
+     default: subtle
+-    doc: The dot's colour, accent for the current or most important event
+-slots: [default]
++    doc: The dot's colour, `accent` for the current or most important event.
++slots:
++  default:
++    doc: What happened, under the title, paragraphs, links or a list.
++examples:
++  - |
++    ::: timeline
++    ::: event {date="Day 2" title="Over the pass"}
++    Fog until noon, then the whole valley below us.
++    ::: /event
++    ::: /timeline
+ ---
+ ::: box {inset-inline-start=-1.375rem inset-block-start=0.4rem width=0.75rem height=0.75rem border-radius=full background=currentColor color=(tone == "accent" ? "accent" : "muted")}
+ ::: /box
+diff --git a/compmd-packs/wireframe/index.comp.md b/compmd-packs/wireframe/index.comp.md
+index 097e2a9b..2aa0827a 100644
+--- a/compmd-packs/wireframe/index.comp.md
++++ b/compmd-packs/wireframe/index.comp.md
+@@ -16,5 +16,18 @@ md:
+ A source the language can't read shows its code, and the host reports its first mistake, with its line and column in the block.
+ 
+ ```compmd component=wireframe signature
++doc: |
++  Draws every ` ```wireframe ` block of the document: a screen written as an indented outline, one part per
++  line, drawn as HTML and CSS in the page's colour scheme. A reader without it sees the code; `alt` says what the
++  screen shows.
+ renders: wireframe
++examples:
++  - |
++    ```wireframe {alt="The sign-in screen: email, password, and a Sign in button"}
++    window "Sign in":
++      panel:
++        input placeholder="Email"
++        input placeholder="Password" type=password
++        button "Sign in" primary
++    ```
+ ```
+diff --git a/conformance/README.md b/conformance/README.md
+index 80cabc75..a84f7990 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -13,9 +13,9 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `params/` | Every param kind, breakpoint prefixes, classes and ids, escapes, Unicode, and broken params (F011, F017) |
+ | `lines/` | Malformed component lines (F016) |
+ | `interpolation/` | `{{ }}` in text, blocks, links and definitions (W106) |
+-| `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, and the fence's param list for the component's box, a signature fence's too (F011, F017) |
++| `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+-| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, and `display=contents`: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120 |
++| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, and a signature's examples, whose diagnostics are at their places in the signature: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127 |
+ | `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ | `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, and a bounded evaluation |
+diff --git a/conformance/compmd-tree.schema.json b/conformance/compmd-tree.schema.json
+index eaf03b77..7d2594cb 100644
+--- a/conformance/compmd-tree.schema.json
++++ b/conformance/compmd-tree.schema.json
+@@ -193,9 +193,17 @@
+                 "oneOf": [
+                   { "type": "string" },
+                   {
++                    "description": "A template slot or a slot with a `doc` (§7.3, §7.5), with the keys it has.",
+                     "type": "object",
+-                    "required": ["name", "each", "as"],
+-                    "properties": { "name": { "type": "string" }, "each": { "type": "string" }, "as": { "type": "string" } },
++                    "required": ["name"],
++                    "anyOf": [{ "required": ["each", "as"] }, { "required": ["doc"] }],
++                    "dependentRequired": { "each": ["as"], "as": ["each"] },
++                    "properties": {
++                      "name": { "type": "string" },
++                      "each": { "type": "string" },
++                      "as": { "type": "string" },
++                      "doc": { "type": "string" }
++                    },
+                     "additionalProperties": false
+                   }
+                 ]
+@@ -203,6 +211,16 @@
+             }
+           ]
+         },
++        "doc": {
++          "description": "What the component is and when to use it, Markdown (§7.3); absent when the signature has none.",
++          "type": "string"
++        },
++        "examples": {
++          "description": "The component's examples, CompMD sources (§7.3); absent when the signature has none.",
++          "type": "array",
++          "minItems": 1,
++          "items": { "type": "string" }
++        },
+         "headings": { "enum": ["relative", "absolute"] },
+         "renders": {
+           "description": "A code renderer's languages, names of one language (§7.3, §7.7); absent when the signature has none.",
+diff --git a/conformance/definitions/documented-signature/case.json b/conformance/definitions/documented-signature/case.json
+new file mode 100644
+index 00000000..8dd1a3d3
+--- /dev/null
++++ b/conformance/definitions/documented-signature/case.json
+@@ -0,0 +1 @@
++{"requires":["parser"]}
+diff --git a/conformance/definitions/documented-signature/input.comp.md b/conformance/definitions/documented-signature/input.comp.md
+new file mode 100644
+index 00000000..5929221c
+--- /dev/null
++++ b/conformance/definitions/documented-signature/input.comp.md
+@@ -0,0 +1,23 @@
++```compmd component=card signature
++doc: |
++  A box for one thing: a post's teaser, a recipe, a place to visit.
++  Cards in a `grid` make a row of them that wraps.
++params:
++  tone:
++    type: quiet | loud
++    default: quiet
++    doc: How much the card stands out from the page.
++  title: string?
++slots:
++  default:
++    doc: The card's text.
++  footer:
++    doc: A line under the text, such as a link to read on.
++  aside: {}
++examples:
++  - |
++    ::: card
++    The harbour at dusk.
++    ::: /card
++  - "::: card {tone=loud}\nThe market opens at six.\n::: /card"
++```
+diff --git a/conformance/definitions/documented-signature/parse.json b/conformance/definitions/documented-signature/parse.json
+new file mode 100644
+index 00000000..6745e771
+--- /dev/null
++++ b/conformance/definitions/documented-signature/parse.json
+@@ -0,0 +1,50 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "componentSignature",
++      "params": [],
++      "name": "card",
++      "signature": {
++        "params": [
++          {
++            "name": "tone",
++            "type": {
++              "enum": ["quiet", "loud"]
++            },
++            "optional": false,
++            "default": {
++              "kind": "yaml",
++              "value": "quiet"
++            },
++            "doc": "How much the card stands out from the page."
++          },
++          {
++            "name": "title",
++            "type": "string",
++            "optional": true,
++            "default": null,
++            "doc": null
++          }
++        ],
++        "slots": [
++          {
++            "name": "default",
++            "doc": "The card's text."
++          },
++          {
++            "name": "footer",
++            "doc": "A line under the text, such as a link to read on."
++          },
++          "aside"
++        ],
++        "headings": "relative",
++        "doc": "A box for one thing: a post's teaser, a recipe, a place to visit.\nCards in a `grid` make a row of them that wraps.\n",
++        "examples": [
++          "::: card\nThe harbour at dusk.\n::: /card\n",
++          "::: card {tone=loud}\nThe market opens at six.\n::: /card"
++        ]
++      }
++    }
++  ]
++}
+diff --git a/conformance/validate/signature-examples-W127/case.json b/conformance/validate/signature-examples-W127/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/signature-examples-W127/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/signature-examples-W127/diagnostics.json b/conformance/validate/signature-examples-W127/diagnostics.json
+new file mode 100644
+index 00000000..98bb3bbe
+--- /dev/null
++++ b/conformance/validate/signature-examples-W127/diagnostics.json
+@@ -0,0 +1,37 @@
++[
++  {
++    "code": "W127",
++    "line": 2,
++    "column": 6
++  },
++  {
++    "code": "F014",
++    "line": 9,
++    "column": 17
++  },
++  {
++    "code": "F009",
++    "line": 11,
++    "column": 6
++  },
++  {
++    "code": "F024",
++    "line": 23,
++    "column": 46
++  },
++  {
++    "code": "W127",
++    "line": 30,
++    "column": 10
++  },
++  {
++    "code": "W127",
++    "line": 33,
++    "column": 10
++  },
++  {
++    "code": "W127",
++    "line": 34,
++    "column": 11
++  }
++]
+diff --git a/conformance/validate/signature-examples-W127/input.comp.md b/conformance/validate/signature-examples-W127/input.comp.md
+new file mode 100644
+index 00000000..b2a334c4
+--- /dev/null
++++ b/conformance/validate/signature-examples-W127/input.comp.md
+@@ -0,0 +1,37 @@
++```compmd component=card
++doc: [not, text]
++params:
++  tone: quiet | loud = quiet
++slots: [default]
++examples:
++  - |
++    ::: card {tone=loud}
++    Fine, and {{md.doc.missing}}.
++    ::: /card
++  - "::: card {tone=shouting}\nA tone the card doesn't take.\n::: /card"
++---
++{{md.slot}}
++```
++
++```compmd component=pick
++params:
++  items: array
++examples:
++  - |
++    :: pick[The third item] {items=([1])}
++---
++The third is :value[an item]{of=(string(items[2]))}.
++```
++
++```compmd component=tip
++params:
++  tone:
++    type: string
++    doc: {tone: quiet}
++slots:
++  default:
++    doc: 3
++examples: A tip, not a list.
++---
++{{md.slot}}
++```
+diff --git a/crates/lsp/src/features/code_actions/signatures.rs b/crates/lsp/src/features/code_actions/signatures.rs
+index 1d72bb75..85bf9a72 100644
+--- a/crates/lsp/src/features/code_actions/signatures.rs
++++ b/crates/lsp/src/features/code_actions/signatures.rs
+@@ -9,7 +9,7 @@ mod declarations;
+ mod fence_body;
+ 
+ use compmd::analysis::ComponentProps;
+-use compmd::tree::{Node, SignatureFence, SlotDeclaration};
++use compmd::tree::{Node, SignatureFence};
+ use compmd_components::ComponentReader;
+ use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
+ 
+@@ -87,9 +87,7 @@ fn updated(
+         .and_then(|signature| signature.slots.as_ref())
+         .into_iter()
+         .flatten()
+-        .map(|slot| match slot {
+-            SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name.clone(),
+-        })
++        .map(|slot| slot.name.clone())
+         .collect();
+     let new = fence_body::updated(&body, declared, rest, &slots);
+     if new == body {
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+index 9f4f1904..a1a0c2c2 100644
+--- a/crates/lsp/src/features/completion.rs
++++ b/crates/lsp/src/features/completion.rs
+@@ -100,6 +100,7 @@ fn hinted(hint: &PositionalHint, range: Range) -> Vec<CompletionItem> {
+         .iter()
+         .map(|completion| {
+             let (kind, documentation) = described(hint.subject.as_ref(), completion);
++            let documentation = documentation.or_else(|| completion.doc.clone());
+             CompletionItem {
+                 label: completion.label.clone(),
+                 kind: Some(kind),
+@@ -137,7 +138,13 @@ fn described(
+         Some(Subject::Param { .. } | Subject::Frontmatter { .. }) => {
+             (CompletionItemKind::PROPERTY, None)
+         }
+-        Some(Subject::Slot { .. }) => (CompletionItemKind::FIELD, None),
++        Some(Subject::Slot { slots, .. }) => {
++            let slot = slots.iter().find(|slot| slot.name == completion.label);
++            (
++                CompletionItemKind::FIELD,
++                slot.and_then(|slot| slot.doc.clone()),
++            )
++        }
+         Some(Subject::Type { .. }) => (CompletionItemKind::TYPE_PARAMETER, None),
+         Some(Subject::Function { name, .. }) => {
+             let prefix = if name.starts_with("md.") { "md." } else { "" };
+diff --git a/crates/lsp/src/features/completion/tests.rs b/crates/lsp/src/features/completion/tests.rs
+index ee96e86c..297644fc 100644
+--- a/crates/lsp/src/features/completion/tests.rs
++++ b/crates/lsp/src/features/completion/tests.rs
+@@ -53,6 +53,22 @@ fn a_component_name_replaces_what_is_written() {
+     );
+ }
+ 
++#[test]
++fn a_documented_component_and_its_slots_have_their_docs() {
++    let card = "```compmd component=card\ndoc: A box for one thing.\nslots:\n  default: {}\n  footer:\n    doc: A line under the text.\n---\n{{md.slot}}\n```\n\n";
++    assert_eq!(
++        documentation(&item(&format!("{card}::: ca|\n"), "card")),
++        "A box for one thing."
++    );
++    assert_eq!(documentation(&item("::: bo|\n", "box")), "");
++    let slot = item(
++        &format!("{card}::: card\nA.\n\n:: #fo|\n::: /card\n"),
++        "footer",
++    );
++    assert_eq!(slot.kind, Some(CompletionItemKind::FIELD));
++    assert_eq!(documentation(&slot), "A line under the text.");
++}
++
+ #[test]
+ fn a_packs_component_is_offered_with_its_import_unless_the_document_names_it() {
+     let notes = [
+diff --git a/crates/lsp/src/features/hover.rs b/crates/lsp/src/features/hover.rs
+index dcb69ba9..c96ba294 100644
+--- a/crates/lsp/src/features/hover.rs
++++ b/crates/lsp/src/features/hover.rs
+@@ -70,14 +70,23 @@ fn about(subject: &Subject) -> String {
+         } => {
+             let names: Vec<String> = slots
+                 .iter()
+-                .map(|slot| format!("`{}`", markdown::slot_name(slot)))
++                .map(|slot| format!("`{}`", slot.name))
+                 .collect();
+             let declared = if names.is_empty() {
+                 "none".to_owned()
+             } else {
+                 names.join(", ")
+             };
+-            format!("**`{slot}`**, a slot of `{component}`, which declares {declared}")
++            let mut text =
++                format!("**`{slot}`**, a slot of `{component}`, which declares {declared}");
++            if let Some(doc) = slots
++                .iter()
++                .find(|declared| declared.name == *slot)
++                .and_then(|declared| declared.doc.as_ref())
++            {
++                let _ = write!(text, "\n\n{}", doc.trim_end());
++            }
++            text
+         }
+         Subject::Path { path, name } => {
+             let mut text = format!("`{path}`");
+diff --git a/crates/lsp/src/features/hover/tests.rs b/crates/lsp/src/features/hover/tests.rs
+index 228a3945..3edea894 100644
+--- a/crates/lsp/src/features/hover/tests.rs
++++ b/crates/lsp/src/features/hover/tests.rs
+@@ -68,6 +68,42 @@ fn a_components_name_its_params_and_its_slots() {
+     );
+ }
+ 
++/// A card documented in its signature: its `doc`, a slot's, and two examples, one with backticks in it. (No `|` in
++/// it, which marks the caret.)
++const DOCUMENTED: &str = "```compmd component=card\ndoc: A box for one thing, such as a recipe.\nslots:\n  default:\n    doc: The card's text.\n  footer: {}\nexamples:\n  - \"::: card\\nThe harbour at dusk.\\n::: /card\\n\"\n  - \"::: card\\nA fence: ```\\n::: /card\"\n---\n{{md.slot}}\n```\n\n";
++
++#[test]
++fn a_documented_component_shows_its_doc_its_slots_docs_and_its_examples() {
++    let hovered = text_at(&format!("{DOCUMENTED}::: ca|rd\nText.\n::: /card\n"));
++    assert!(
++        hovered.contains("defined in this document\n\nA box for one thing, such as a recipe."),
++        "the doc, under the first line: {hovered}"
++    );
++    assert!(
++        hovered.contains("Slots:\n- `default`: The card's text.\n- `footer`"),
++        "each slot, with its doc: {hovered}"
++    );
++    assert!(
++        hovered.contains("Example 1:\n\n```compmd\n::: card\nThe harbour at dusk.\n::: /card\n```"),
++        "{hovered}"
++    );
++    assert!(
++        hovered.contains("Example 2:\n\n````compmd\n::: card\nA fence: ```\n::: /card\n````"),
++        "a fence longer than the backticks in the example: {hovered}"
++    );
++    let slot = text_at(&format!(
++        "{DOCUMENTED}::: card\nA.\n\n:: #defau|lt\nB.\n::: /card\n"
++    ));
++    assert!(slot.ends_with("\n\nThe card's text."), "{slot}");
++    let undocumented = text_at(&format!(
++        "{DOCUMENTED}::: card\nA.\n\n:: #foot|er\nB.\n::: /card\n"
++    ));
++    assert!(
++        undocumented.ends_with("declares `default`, `footer`"),
++        "{undocumented}"
++    );
++}
++
+ #[test]
+ fn a_name_that_stands_for_nothing_with_its_diagnostic() {
+     let unknown = text_at(":: nop|e[A]\n");
+diff --git a/crates/lsp/src/features/markdown.rs b/crates/lsp/src/features/markdown.rs
+index ef4a23d4..51dd8a83 100644
+--- a/crates/lsp/src/features/markdown.rs
++++ b/crates/lsp/src/features/markdown.rs
+@@ -103,9 +103,12 @@ pub(crate) fn pack_component(component: &PackComponent) -> String {
+     text
+ }
+ 
+-/// A signature's params and slots.
++/// A signature's doc, params, slots and examples.
+ fn signature_text(signature: &Signature) -> String {
+     let mut text = String::new();
++    if let Some(doc) = signature.doc() {
++        let _ = write!(text, "\n\n{}", doc.trim_end());
++    }
+     if !signature.params.is_empty() {
+         text.push_str("\n\nParams:");
+         for declared in &signature.params {
+@@ -126,18 +129,42 @@ fn signature_text(signature: &Signature) -> String {
+         }
+     }
+     if let Some(slots) = &signature.slots {
+-        let names: Vec<String> = slots
+-            .iter()
+-            .map(|slot| format!("`{}`", slot_name(slot)))
+-            .collect();
+-        let _ = write!(text, "\n\nSlots: {}", names.join(", "));
++        if slots.iter().any(|slot| slot.doc.is_some()) {
++            text.push_str("\n\nSlots:");
++            for slot in slots {
++                let _ = write!(text, "\n- {}", slot_text(slot));
++            }
++        } else {
++            let names: Vec<String> = slots
++                .iter()
++                .map(|slot| format!("`{}`", slot.name))
++                .collect();
++            let _ = write!(text, "\n\nSlots: {}", names.join(", "));
++        }
++    }
++    let examples = signature.examples();
++    for (index, example) in examples.iter().enumerate() {
++        let heading = if examples.len() == 1 {
++            "Example".to_owned()
++        } else {
++            format!("Example {}", index + 1)
++        };
++        let _ = write!(text, "\n\n{heading}:\n\n{}", compmd_block(&example.source));
+     }
+     text
+ }
+ 
+-/// A slot's name.
+-pub(crate) fn slot_name(slot: &SlotDeclaration) -> &str {
+-    match slot {
+-        SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name,
++/// A slot: its name, and its doc when it has one.
++pub(crate) fn slot_text(slot: &SlotDeclaration) -> String {
++    match &slot.doc {
++        Some(doc) => format!("`{}`: {}", slot.name, doc.trim_end()),
++        None => format!("`{}`", slot.name),
+     }
+ }
++
++/// `source` as a ` ```compmd ` block, its fence longer than any run of backticks in it.
++fn compmd_block(source: &str) -> String {
++    let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
++    let fence = "`".repeat(longest.max(2) + 1);
++    format!("{fence}compmd\n{}\n{fence}", source.trim_end_matches('\n'))
++}
+diff --git a/crates/lsp/src/features/signature_help.rs b/crates/lsp/src/features/signature_help.rs
+index 1a212207..f1d971ca 100644
+--- a/crates/lsp/src/features/signature_help.rs
++++ b/crates/lsp/src/features/signature_help.rs
+@@ -64,6 +64,7 @@ pub(crate) fn signature_help(help: &Help) -> SignatureHelp {
+             component,
+             params,
+             active,
++            doc,
+         } => {
+             let mut label = format!("{component} {{");
+             let mut parameters = Vec::new();
+@@ -85,7 +86,7 @@ pub(crate) fn signature_help(help: &Help) -> SignatureHelp {
+             SignatureHelp {
+                 signatures: vec![SignatureInformation {
+                     label,
+-                    documentation: None,
++                    documentation: doc.clone().map(markdown_of),
+                     parameters: Some(parameters),
+                     active_parameter: None,
+                 }],
+diff --git a/crates/lsp/src/features/signature_help/tests.rs b/crates/lsp/src/features/signature_help/tests.rs
+index 03d9e3da..458f6bfe 100644
+--- a/crates/lsp/src/features/signature_help/tests.rs
++++ b/crates/lsp/src/features/signature_help/tests.rs
+@@ -50,3 +50,15 @@ fn a_param_list_gives_the_components_params_with_the_one_written() {
+         None
+     );
+ }
++
++#[test]
++fn a_documented_component_gives_its_doc() {
++    let note = "```compmd component=note\ndoc: A note beside the text.\n---\nN.\n```\n\n";
++    let help = helped(&format!("{note}:: note[N] {{pad|ding=s}}\n"));
++    let Some(Documentation::MarkupContent(doc)) = &help.signatures[0].documentation else {
++        panic!("its doc");
++    };
++    assert_eq!(doc.value, "A note beside the text.");
++    let undocumented = helped("::: box {bor|der=subtle}\n::: /box\n");
++    assert_eq!(undocumented.signatures[0].documentation, None);
++}
+diff --git a/crates/processor/src/analysis.rs b/crates/processor/src/analysis.rs
+index 3f80e62b..dde77686 100644
+--- a/crates/processor/src/analysis.rs
++++ b/crates/processor/src/analysis.rs
+@@ -225,7 +225,7 @@ pub(crate) fn mismatches(file: &str, signature: &Signature, props: &Props) -> Ve
+         }
+     }
+     for slot in signature.slots.iter().flatten() {
+-        let name = slot.name();
++        let name = slot.name.as_str();
+         let slot_name = slot_prop(name);
+         if prop(&slot_name).is_none() && !props.rest {
+             found.push(Mismatch {
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index b94a2190..eb17a510 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -139,6 +139,9 @@ named! {
+         W125 = "W125",
+         /// A box's `color` and `background`, both colors the processor can tell, contrast below 4.5:1.
+         W126 = "W126",
++        /// A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of
++        /// strings; the key is ignored.
++        W127 = "W127",
+     }
+ }
+ 
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index c04ddebc..0b3a7985 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -14,9 +14,7 @@ use crate::expanded::{self, Container, Content, Instance, Leaf};
+ use crate::nesting::NESTING;
+ use crate::reserved::Keyword;
+ use crate::resolve::{Binding, Body, Component};
+-use crate::tree::{
+-    self, DeclaredType, DefaultValue, Node, Param, ParamValue, Signature, SlotDeclaration,
+-};
++use crate::tree::{self, DeclaredType, DefaultValue, Node, Param, ParamValue, Signature};
+ use std::mem;
+ use std::rc::Rc;
+ 
+@@ -442,13 +440,10 @@ impl<'r> Expander<'r> {
+             .slots
+             .iter()
+             .flatten()
+-            .find_map(|slot| match slot {
+-                SlotDeclaration::Template {
+-                    name: slot,
+-                    each,
+-                    binding,
+-                } if slot == name => Some((each, binding)),
+-                _ => None,
++            .filter(|slot| slot.name == name)
++            .find_map(|slot| {
++                let template = slot.template.as_ref()?;
++                Some((&template.each, &template.binding))
+             })?;
+         let param = |key: &str| given.iter().find(|param| key_of(param) == key).copied();
+         let items = match param(each).and_then(|param| self.param_value(param, None, env)) {
+diff --git a/crates/processor/src/expand/components/compmd.rs b/crates/processor/src/expand/components/compmd.rs
+index e3dcb913..1b7ac723 100644
+--- a/crates/processor/src/expand/components/compmd.rs
++++ b/crates/processor/src/expand/components/compmd.rs
+@@ -10,7 +10,7 @@ use crate::expand::params::{boxed, key_of};
+ use crate::expand::{Expander, origins};
+ use crate::expanded::{self, Container, Content, Leaf};
+ use crate::resolve::Component;
+-use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature, SlotDeclaration};
++use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature};
+ use crate::validate::scope::Scope;
+ use crate::validate::universal::Universal;
+ use std::collections::HashMap;
+@@ -233,8 +233,8 @@ impl<'r> Expander<'r> {
+         }
+         if let Some(signature) = signature {
+             for slot in signature.slots.iter().flatten() {
+-                if let SlotDeclaration::Template { name, .. } = slot
+-                    && let Some(template) = self.template(signature, name, given, env)
++                if slot.template.is_some()
++                    && let Some(template) = self.template(signature, &slot.name, given, env)
+                 {
+                     templates.push(template);
+                 }
+@@ -277,9 +277,9 @@ fn given_slots(invocation: &Invocation<'_>, signature: Option<&Signature>) -> Va
+         .and_then(|signature| signature.slots.as_ref())
+         .into_iter()
+         .flatten()
+-        .filter(|slot| slot.name() != "default")
++        .filter(|slot| slot.name != "default")
+         .map(|slot| {
+-            let name = slot.name();
++            let name = slot.name.as_str();
+             (
+                 key(&name.replace('-', "_")),
+                 Value::Bool(!invocation.slot(name).is_empty()),
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 27a066a1..ec991527 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -251,6 +251,9 @@ pub struct Completion {
+     /// What it is, in a few words.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub detail: Option<String>,
++    /// What its signature says of it, Markdown: a component's `doc` (spec §7.3).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub doc: Option<String>,
+ }
+ 
+ impl Completion {
+@@ -259,6 +262,7 @@ impl Completion {
+             label: text.to_string(),
+             text: text.to_string(),
+             detail,
++            doc: None,
+         }
+     }
+ }
+@@ -380,13 +384,21 @@ impl<'r> Place<'r> {
+         })
+     }
+ 
+-    /// Every name the document can give a component, each with what implements it.
++    /// Every name the document can give a component, each with what implements it and its signature's `doc`.
+     fn component_names(&self) -> Vec<Completion> {
+         self.document
+             .names
+             .components()
+             .map(|(name, id)| {
+-                Completion::new(name, Some(components::kind(self.resolved.component(id))))
++                let component = self.resolved.component(id);
++                Completion {
++                    doc: component
++                        .signature
++                        .as_ref()
++                        .and_then(Signature::doc)
++                        .map(str::to_string),
++                    ..Completion::new(name, Some(components::kind(component)))
++                }
+             })
+             .collect()
+     }
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index 2c67ce28..a3ddb445 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -5,9 +5,7 @@
+ use super::{Completion, Found, Place, Subject};
+ use crate::cel::{self, Program, Type};
+ use crate::md::{self, Signatures};
+-use crate::tree::{
+-    Container, Definition, DefinitionBody, Node, ParamValue, Signature, SlotDeclaration,
+-};
++use crate::tree::{Container, Definition, DefinitionBody, Node, ParamValue, Signature};
+ use crate::validate::scope::Scope;
+ use serde::Serialize;
+ 
+@@ -107,13 +105,10 @@ fn bind(place: &Place, container: &Container, slot: &str, sees: &mut Sees) {
+     let template = slots
+         .into_iter()
+         .flatten()
+-        .find_map(|declared| match declared {
+-            SlotDeclaration::Template {
+-                name,
+-                each,
+-                binding,
+-            } if name == slot => Some((each, binding)),
+-            _ => None,
++        .filter(|declared| declared.name == slot)
++        .find_map(|declared| {
++            let template = declared.template.as_ref()?;
++            Some((&template.each, &template.binding))
+         });
+     let Some((each, binding)) = template else {
+         return;
+diff --git a/crates/processor/src/hints/invocation.rs b/crates/processor/src/hints/invocation.rs
+index fc4e75a5..38bc1c57 100644
+--- a/crates/processor/src/hints/invocation.rs
++++ b/crates/processor/src/hints/invocation.rs
+@@ -397,9 +397,7 @@ fn slot(place: &Place, at: usize, name: &str, start: usize) -> Option<Found> {
+         .unwrap_or_default();
+     let completions = slots
+         .iter()
+-        .map(|slot| match slot {
+-            SlotDeclaration::Name(slot) | SlotDeclaration::Template { name: slot, .. } => slot,
+-        })
++        .map(|slot| &slot.name)
+         .filter(|slot| *slot != "default")
+         .map(|slot| Completion::new(slot, None))
+         .collect();
+diff --git a/crates/processor/src/hints/signature.rs b/crates/processor/src/hints/signature.rs
+index 71ab2950..a734df97 100644
+--- a/crates/processor/src/hints/signature.rs
++++ b/crates/processor/src/hints/signature.rs
+@@ -28,6 +28,9 @@ pub enum SignatureHelp {
+         /// The one the place is on, by its index in `params`.
+         #[serde(skip_serializing_if = "Option::is_none")]
+         active: Option<usize>,
++        /// The component's `doc`, Markdown (spec §7.3).
++        #[serde(skip_serializing_if = "Option::is_none")]
++        doc: Option<String>,
+     },
+ }
+ 
+@@ -50,10 +53,15 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<SignatureHelp> {
+     };
+     let params = place.params(&component);
+     let active = written.and_then(|name| params.iter().position(|param| param.name == name));
++    let doc = place
++        .component(&component)
++        .and_then(|component| component.signature.as_ref()?.doc())
++        .map(str::to_string);
+     Some(SignatureHelp::Params {
+         component,
+         params,
+         active,
++        doc,
+     })
+ }
+ 
+diff --git a/crates/processor/src/hints/tests/signatures.rs b/crates/processor/src/hints/tests/signatures.rs
+index 25c5eb3e..33e74f3c 100644
+--- a/crates/processor/src/hints/tests/signatures.rs
++++ b/crates/processor/src/hints/tests/signatures.rs
+@@ -72,11 +72,13 @@ fn a_param_list_with_every_param_and_the_one_the_caret_is_on() {
+         component,
+         params,
+         active,
++        doc,
+     }) = help("::: box {border=subtle bor‸der=x}\n::: /box\n")
+     else {
+         panic!("a param list");
+     };
+     assert_eq!(component, "box");
++    assert_eq!(doc, None, "the built-ins aren't documented yet");
+     assert_eq!(
+         active.map(|active| params[active].name.as_str()),
+         Some("border")
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index 86769b98..1ddd14bd 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -7,6 +7,7 @@
+ 
+ mod blocks;
+ pub(crate) mod definitions;
++mod documentation;
+ mod edit;
+ pub(crate) mod frontmatter;
+ mod inlines;
+diff --git a/crates/processor/src/parse/definitions.rs b/crates/processor/src/parse/definitions.rs
+index 5a131e4a..bb164eee 100644
+--- a/crates/processor/src/parse/definitions.rs
++++ b/crates/processor/src/parse/definitions.rs
+@@ -1,13 +1,15 @@
+ //! Fenced code with `component=` in its info string: component definitions and signature fences (spec §7, §7.3).
+ 
++use super::documentation::{DocumentationKeys, Places};
+ use super::params::{self, is_name};
+ use super::source::right;
+ use super::yaml;
+ use super::{Converter, Labels};
+ use crate::diagnostic::Location;
+ use crate::tree::{
+-    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, Headings, Node, Param,
+-    Point, Position, Print, Signature, SignatureFence, SlotDeclaration, TypeName, Unquoted,
++    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, ExampleLines, Headings,
++    Node, Param, Point, Position, Print, Signature, SignatureFence, SlotDeclaration, SlotTemplate,
++    TypeName, Unquoted,
+ };
+ use markdown::mdast;
+ use serde_json::Value;
+@@ -114,23 +116,47 @@ impl Converter<'_, '_> {
+     fn signature(&self, yaml_text: &str, first: usize) -> Option<Signature> {
+         let document = yaml::parse(yaml_text).ok()?;
+         let yaml_lines: Vec<&str> = yaml_text.split('\n').collect();
+-        // Where the text of the value at a pointer starts in the document: past its quote, and past what the fence's
+-        // container (a list item, a quote) puts before each of its lines.
++        // Where column `column` of the YAML's line `yaml_line` is in the document: past what the fence's container (a
++        // list item, a quote) puts before each of its lines.
++        let place = |yaml_line: usize, column: usize| -> Option<Location> {
++            let written = yaml_lines.get(yaml_line.checked_sub(1)?)?;
++            let (line, start) = self.source.line(first + yaml_line - 1)?;
++            let before = line.chars().count().saturating_sub(written.chars().count());
++            Some(right(start, before + column).into())
++        };
++        // Where the text of the value at a pointer starts in the document: past its quote.
+         let text_at = |pointer: &str| -> Option<Location> {
+             let mark = document.values.get(pointer)?;
+-            let yaml_line = yaml_lines.get(mark.line.checked_sub(1)?)?;
+-            let (line, start) = self.source.line(first + mark.line - 1)?;
+-            let before = line
+-                .chars()
+-                .count()
+-                .saturating_sub(yaml_line.chars().count());
+-            let quoted = yaml_line
++            let quoted = yaml_lines
++                .get(mark.line.checked_sub(1)?)?
+                 .chars()
+                 .nth(mark.column)
+                 .is_some_and(|c| c == '"' || c == '\'');
+-            Some(right(start, before + mark.column + usize::from(quoted)).into())
++            place(mark.line, mark.column + usize::from(quoted))
+         };
+-        Some(signature(&document.value, &text_at))
++        // Where the lines of the literal block scalar at a pointer are in the document: the YAML marks it where its
++        // text starts, on the line after the one its `|` ends.
++        let literal_at = |pointer: &str| -> Option<ExampleLines> {
++            let mark = document.values.get(pointer)?;
++            let header = yaml_lines.get(mark.line.checked_sub(2)?)?.trim_end();
++            let indicators = header
++                .trim_end_matches(['-', '+', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
++            if !indicators.ends_with('|') {
++                return None;
++            }
++            let start = place(mark.line, mark.column)?;
++            Some(ExampleLines {
++                first: start.line,
++                column: start.column,
++            })
++        };
++        Some(signature(
++            &document.value,
++            &Places {
++                text_at: &text_at,
++                literal_at: &literal_at,
++            },
++        ))
+     }
+ }
+ 
+@@ -144,8 +170,10 @@ pub(crate) fn type_pointer(pointer: &str, written: &Value) -> String {
+     }
+ }
+ 
+-/// A signature read from its YAML `value`; `text_at` gives where the text of the value at a JSON pointer starts.
+-fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signature {
++/// A signature read from its YAML `value`; `places` gives where its values are.
++fn signature(value: &Value, places: &Places) -> Signature {
++    let text_at = places.text_at;
++    let mut documentation = DocumentationKeys::new(places);
+     let mut params: Vec<Declaration> = value
+         .get("params")
+         .and_then(Value::as_object)
+@@ -154,11 +182,21 @@ fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signa
+                 .iter()
+                 .map(|(name, declared)| {
+                     let at = text_at(&type_pointer(&format!("/params/{name}"), declared));
++                    if declared.is_object() {
++                        documentation.text(
++                            declared.get("doc"),
++                            &format!("/params/{name}/doc"),
++                            &format!("the param `{name}`'s `doc`"),
++                        );
++                    }
+                     declaration(name, declared, at)
+                 })
+                 .collect()
+         })
+         .unwrap_or_default();
++    let doc = documentation.text(value.get("doc"), "/doc", "the signature's `doc`");
++    let examples = documentation.examples(value.get("examples"));
++    let slots = slots(value.get("slots"), &mut documentation);
+     let headings = if value.get("headings").and_then(Value::as_str) == Some("absolute") {
+         Headings::Absolute
+     } else {
+@@ -171,11 +209,12 @@ fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signa
+     let (print, print_written) = print(value.get("print"), || text_at("/print"));
+     Signature {
+         params,
+-        slots: slots(value.get("slots")),
++        slots,
+         headings,
+         renders,
+         print,
+         print_written,
++        documentation: documentation.finish(doc, examples),
+     }
+ }
+ 
+@@ -226,8 +265,12 @@ fn renders(value: Option<&Value>) -> Option<Vec<String>> {
+     (!languages.is_empty()).then_some(languages)
+ }
+ 
+-/// `slots`: a list of names, or a mapping from names to options, where `{each, as}` makes a template slot.
+-fn slots(value: Option<&Value>) -> Option<Vec<SlotDeclaration>> {
++/// `slots`: a list of names, or a mapping from names to options, where `{each, as}` makes a template slot and `doc`
++/// documents the slot; a `doc` that isn't a string is found by `misdocumented`.
++fn slots(
++    value: Option<&Value>,
++    misdocumented: &mut DocumentationKeys,
++) -> Option<Vec<SlotDeclaration>> {
+     let name = |value: &Value| {
+         value
+             .as_str()
+@@ -237,23 +280,31 @@ fn slots(value: Option<&Value>) -> Option<Vec<SlotDeclaration>> {
+         Value::Array(names) => Some(
+             names
+                 .iter()
+-                .map(|n| SlotDeclaration::Name(name(n)))
++                .map(|n| SlotDeclaration::named(name(n)))
+                 .collect(),
+         ),
+         Value::Object(entries) => Some(
+             entries
+                 .iter()
+                 .map(|(slot, options)| {
+-                    match (
++                    let template = match (
+                         options.get("each").and_then(Value::as_str),
+                         options.get("as").and_then(Value::as_str),
+                     ) {
+-                        (Some(each), Some(binding)) => SlotDeclaration::Template {
+-                            name: slot.clone(),
++                        (Some(each), Some(binding)) => Some(SlotTemplate {
+                             each: each.to_string(),
+                             binding: binding.to_string(),
+-                        },
+-                        _ => SlotDeclaration::Name(slot.clone()),
++                        }),
++                        _ => None,
++                    };
++                    SlotDeclaration {
++                        name: slot.clone(),
++                        template,
++                        doc: misdocumented.text(
++                            options.get("doc"),
++                            &format!("/slots/{slot}/doc"),
++                            &format!("the slot `{slot}`'s `doc`"),
++                        ),
+                     }
+                 })
+                 .collect(),
+diff --git a/crates/processor/src/parse/documentation.rs b/crates/processor/src/parse/documentation.rs
+new file mode 100644
+index 00000000..2b61edd1
+--- /dev/null
++++ b/crates/processor/src/parse/documentation.rs
+@@ -0,0 +1,96 @@
++//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots, and
++//! `examples`, each kept with where it is written; one whose value has the wrong type is W127, and ignored.
++
++use crate::diagnostic::Location;
++use crate::tree::{Documentation, ExampleLines, SignatureExample};
++use serde_json::Value;
++
++/// Where a signature's values are in the document, by JSON pointer.
++pub(super) struct Places<'p> {
++    /// Where the text of a value starts.
++    pub(super) text_at: &'p dyn Fn(&str) -> Option<Location>,
++    /// Where the lines of a literal block scalar are; `None` for a value written otherwise.
++    pub(super) literal_at: &'p dyn Fn(&str) -> Option<ExampleLines>,
++}
++
++/// A signature's documentation keys being read: each whose value has the wrong type is found, with where it is and
++/// what W127 says of it.
++pub(super) struct DocumentationKeys<'p> {
++    places: &'p Places<'p>,
++    found: Vec<(Location, String)>,
++}
++
++impl<'p> DocumentationKeys<'p> {
++    pub(super) fn new(places: &'p Places<'p>) -> Self {
++        Self {
++            places,
++            found: Vec::new(),
++        }
++    }
++
++    /// The text of a `doc`, `what`, whose value is `value`, at `pointer`; `None` when it has none, or one that isn't a
++    /// string.
++    pub(super) fn text(
++        &mut self,
++        value: Option<&Value>,
++        pointer: &str,
++        what: &str,
++    ) -> Option<String> {
++        if let Value::String(text) = value? {
++            return Some(text.clone());
++        }
++        self.found(pointer, format!("{what} isn't a string, so it is ignored"));
++        None
++    }
++
++    /// `examples`, `value`: none when it isn't a list of strings.
++    pub(super) fn examples(&mut self, value: Option<&Value>) -> Vec<SignatureExample> {
++        let Some(value) = value else {
++            return Vec::new();
++        };
++        let sources: Option<Vec<&str>> = value
++            .as_array()
++            .and_then(|items| items.iter().map(Value::as_str).collect());
++        let Some(sources) = sources else {
++            self.found(
++                "/examples",
++                "`examples` isn't a list of strings, so it is ignored".to_string(),
++            );
++            return Vec::new();
++        };
++        sources
++            .into_iter()
++            .enumerate()
++            .map(|(index, source)| {
++                let pointer = format!("/examples/{index}");
++                SignatureExample {
++                    source: source.to_string(),
++                    lines: (self.places.literal_at)(&pointer),
++                    at: (self.places.text_at)(&pointer),
++                }
++            })
++            .collect()
++    }
++
++    /// The signature's documentation: its `doc`, its `examples` and the keys found with the wrong type; `None` when
++    /// it has none of them.
++    pub(super) fn finish(
++        self,
++        doc: Option<String>,
++        examples: Vec<SignatureExample>,
++    ) -> Option<Box<Documentation>> {
++        (doc.is_some() || !examples.is_empty() || !self.found.is_empty()).then(|| {
++            Box::new(Documentation {
++                doc,
++                examples,
++                misdocumented: self.found,
++            })
++        })
++    }
++
++    fn found(&mut self, pointer: &str, message: String) {
++        if let Some(at) = (self.places.text_at)(pointer) {
++            self.found.push((at, message));
++        }
++    }
++}
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 052b97a2..e4a4ac18 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -376,15 +376,19 @@ impl Processor<Parsed> {
+             ambient.clone(),
+             policy.clone(),
+             resolve::Parses::default(),
++            None,
+         )
+     }
+ 
++    /// Stage 2 with what an earlier resolve kept, `parses`; for an example of a signature, `documented` is the
++    /// component it documents, which its name stands for in it (spec §7.3).
+     fn resolve_in(
+         self,
+         store: HostFiles,
+         ambient: Ambient,
+         policy: Policy,
+         mut parses: resolve::Parses,
++        documented: Option<resolve::Documented>,
+     ) -> Processor<Resolved> {
+         self.stage("resolve", |parsed, diagnostics| {
+             let Parsed {
+@@ -395,17 +399,28 @@ impl Processor<Parsed> {
+                 example,
+                 props: _,
+             } = parsed;
+-            let resolved = resolve::resolve(
+-                &path,
+-                text,
+-                document.for_resolving(),
+-                store.store(),
+-                resolve::Host {
+-                    ambient: &ambient,
+-                    policy: &policy,
+-                },
+-                &mut parses,
+-            );
++            let host = resolve::Host {
++                ambient: &ambient,
++                policy: &policy,
++            };
++            let resolved = match documented {
++                None => resolve::resolve(
++                    &path,
++                    text,
++                    document.for_resolving(),
++                    store.store(),
++                    host,
++                    &mut parses,
++                ),
++                Some(documented) => resolve::resolve_documenting(
++                    &path,
++                    (text, document.for_resolving()),
++                    store.store(),
++                    host,
++                    &mut parses,
++                    documented,
++                ),
++            };
+             let edit_context = EditContext {
+                 path,
+                 options,
+diff --git a/crates/processor/src/processor/edit.rs b/crates/processor/src/processor/edit.rs
+index 02ad0235..b0a4d8e8 100644
+--- a/crates/processor/src/processor/edit.rs
++++ b/crates/processor/src/processor/edit.rs
+@@ -78,7 +78,7 @@ impl Processor<Expanded> {
+                 diagnostics,
+                 state: parsed,
+             }
+-            .resolve_in(store, context.ambient, context.policy, context.parses);
++            .resolve_in(store, context.ambient, context.policy, context.parses, None);
+             return replacing_all(resolved, &allowed_origins, render, &options, before);
+         };
+         let report = context.ambient.report;
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index 47c12c50..1a1b16f8 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -11,8 +11,8 @@ use crate::expanded::{self, Root};
+ use crate::host::{Needed, Pending};
+ use crate::line_index::LineIndex;
+ use crate::load;
+-use crate::resolve::{HostComponent, Resolved};
+-use crate::tree::{self, Node, Point};
++use crate::resolve::{Documented, HostComponent, Origin, Resolved};
++use crate::tree::{self, Node, Point, SignatureExample};
+ use crate::{context::RenderContext, expand};
+ use indexmap::IndexSet;
+ use std::collections::HashMap;
+@@ -28,10 +28,10 @@ pub(super) struct Examples(Vec<Example>);
+ 
+ /// One example.
+ struct Example {
+-    /// Its place among the examples, from 1.
++    /// Its place among the examples, from 1: the blocks' first, then the signatures'.
+     number: usize,
+-    /// Where its block's fence starts in the processed document, which the expanded tree finds it by.
+-    fence: Point,
++    /// What it is written as: a block, or a signature's example.
++    written: Written,
+     /// Where its text is in the processed document.
+     place: Place,
+     /// Its text, by which an edit elsewhere keeps it (audit B5).
+@@ -42,6 +42,18 @@ struct Example {
+     reported: usize,
+ }
+ 
++/// What an example is written as.
++#[derive(Clone, PartialEq)]
++enum Written {
++    /// A ` ```compmd ` block, by where its fence starts in the processed document, which the expanded tree finds it
++    /// by.
++    Block(Point),
++    /// An example in a signature (spec §7.3), which isn't in the expanded tree, by where it is written: an edit that
++    /// moves it processes it again, since the component it documents moved with it. `path` is the processed
++    /// document's, which is another document to the example.
++    Signature { at: Location, path: String },
++}
++
+ /// An example's processing, at a stage; boxed, as a processor is large.
+ enum Stage {
+     Validated(Box<Processor<Validated>>),
+@@ -68,41 +80,79 @@ impl Stage {
+     }
+ }
+ 
+-/// Where an example's text is in the processed document: its lines are the lines after the fence's, each indented as
+-/// the fence is, which the block's text leaves out.
+-struct Place {
+-    /// The fence's line.
+-    fence_line: usize,
+-    /// The fence's indentation, in code points.
+-    indent: usize,
+-    /// Where each of the example's lines starts in the processed document, in code points.
+-    starts: Vec<usize>,
++/// Where an example's text is in the processed document: its lines are lines of the document, each indented alike,
++/// which the example's text leaves out; or, for a signature's example written other than as a literal block scalar,
++/// one place, where its value starts.
++enum Place {
++    Lines {
++        /// The document's line before the example's first.
++        before: usize,
++        /// The indentation of each of its lines, in code points.
++        indent: usize,
++        /// Where each of the example's lines starts in the processed document, in code points.
++        starts: Vec<usize>,
++    },
++    Value(Point),
+ }
+ 
+ impl Place {
+-    fn new(fence: Point, lines: usize, starts: &LineIndex) -> Self {
+-        Self {
+-            fence_line: fence.line,
+-            indent: fence.column - 1,
++    /// The place of a block's text, the lines after its `fence`'s, indented as the fence is.
++    fn block(fence: Point, lines: usize, starts: &LineIndex) -> Self {
++        Self::lines(fence.line, fence.column - 1, lines, starts)
++    }
++
++    /// The place of a signature's `example`, with `lines` lines.
++    fn signature(example: &SignatureExample, lines: usize, starts: &LineIndex) -> Option<Self> {
++        match (example.lines, example.at) {
++            (Some(written), _) => Some(Self::lines(
++                written.first - 1,
++                written.column - 1,
++                lines,
++                starts,
++            )),
++            (None, Some(at)) => Some(Self::Value(Point {
++                line: at.line,
++                column: at.column,
++                offset: starts.start(at.line).unwrap_or_default() + at.column - 1,
++            })),
++            (None, None) => None,
++        }
++    }
++
++    fn lines(before: usize, indent: usize, lines: usize, starts: &LineIndex) -> Self {
++        Self::Lines {
++            before,
++            indent,
+             starts: (1..=lines)
+-                .map(|line| starts.start(fence.line + line).unwrap_or_default())
++                .map(|line| starts.start(before + line).unwrap_or_default())
+                 .collect(),
+         }
+     }
+ 
+     fn location(&self, location: Location) -> Location {
+-        Location::new(
+-            self.fence_line + location.line,
+-            location.column + self.indent,
+-        )
++        match self {
++            Self::Lines { before, indent, .. } => {
++                Location::new(before + location.line, location.column + indent)
++            }
++            Self::Value(at) => Location::new(at.line, at.column),
++        }
+     }
+ 
+     fn point(&self, point: Point) -> Point {
+-        let start = self.starts.get(point.line - 1).copied().unwrap_or_default();
+-        Point {
+-            line: self.fence_line + point.line,
+-            column: point.column + self.indent,
+-            offset: start + self.indent + point.column - 1,
++        match self {
++            Self::Lines {
++                before,
++                indent,
++                starts,
++            } => {
++                let start = starts.get(point.line - 1).copied().unwrap_or_default();
++                Point {
++                    line: before + point.line,
++                    column: point.column + indent,
++                    offset: start + indent + point.column - 1,
++                }
++            }
++            Self::Value(at) => *at,
+         }
+     }
+ 
+@@ -130,6 +180,29 @@ impl Place {
+         moved
+     }
+ 
++    /// `diagnostic` of a signature's example, whose processed document, at `path`, is another document to it: its
++    /// own at its place, and one in the processed document only when evaluating found it, an invocation in the
++    /// example failing in the component's body, since the processed document reports the rest itself.
++    fn documenting(&self, diagnostic: &Diagnostic, path: &str) -> Option<Diagnostic> {
++        let processed = |file: &Option<String>| file.as_deref() == Some(path);
++        if !processed(&diagnostic.file) {
++            return Some(self.diagnostic(diagnostic));
++        }
++        if diagnostic.stage != crate::diagnostic::Stage::Evaluate {
++            return None;
++        }
++        let mut moved = diagnostic.clone();
++        moved.file = None;
++        for related in &mut moved.related {
++            if related.file.is_none() {
++                self.range(&mut related.range);
++            } else if processed(&related.file) {
++                related.file = None;
++            }
++        }
++        Some(moved)
++    }
++
+     /// The origins of `nodes` and what they hold, at their places in the processed document.
+     fn origins(&self, nodes: &mut [expanded::Node]) {
+         for node in nodes {
+@@ -176,6 +249,28 @@ fn renders(code: &tree::Code) -> bool {
+         && code.info.as_ref().is_some_and(|info| info.render.draws())
+ }
+ 
++/// The examples of the signatures in `nodes`, at any depth of the body, in written order (spec §7.3).
++fn signature_examples<'t>(nodes: &'t [Node], found: &mut Vec<&'t SignatureExample>) {
++    for node in nodes {
++        let signature = match node {
++            Node::ComponentDefinition(definition) => &definition.signature,
++            Node::ComponentSignature(fence) => &fence.signature,
++            Node::ComponentContainer(container) => {
++                signature_examples(&container.children, found);
++                for slot in &container.slots {
++                    signature_examples(&slot.children, found);
++                }
++                continue;
++            }
++            _ => {
++                signature_examples(node.children(), found);
++                continue;
++            }
++        };
++        found.extend(signature.iter().flat_map(tree::Signature::examples));
++    }
++}
++
+ impl Examples {
+     /// The examples of `resolved`'s processed document, each processed through stage 3 with the processed document's
+     /// `store`, `context` and `allowed_origins`, their diagnostics added to `diagnostics`. An example makes none: its
+@@ -208,15 +303,47 @@ impl Examples {
+             }
+             return Self::default();
+         }
+-        let examples = found
+-            .into_iter()
++        let blocks = found.into_iter().filter_map(|code| {
++            let fence = code.position?.start;
++            let lines = code.value.split('\n').count();
++            Some((
++                Written::Block(fence),
++                Place::block(fence, lines, &document.line_starts),
++                &code.value,
++                None,
++            ))
++        });
++        let mut documented = Vec::new();
++        // A document with no place in its root has no path an example could resolve it from.
++        if matches!(Origin::main(&context.path), Origin::File(_)) {
++            signature_examples(&document.root.children, &mut documented);
++        }
++        let signatures = documented.into_iter().filter_map(|example| {
++            let lines = example.source.split('\n').count();
++            let place = Place::signature(example, lines, &document.line_starts)?;
++            let written = Written::Signature {
++                at: example.at?,
++                path: context.path.clone(),
++            };
++            let documented = Documented {
++                path: context.path.clone(),
++                text: document.text.clone(),
++                parsed: context.parsed.for_resolving(),
++            };
++            Some((written, place, &example.source, Some(documented)))
++        });
++        let examples = blocks
++            .chain(signatures)
+             .enumerate()
+-            .filter_map(|(index, code)| {
+-                let fence = code.position?.start;
+-                let lines = code.value.split('\n').count();
++            .map(|(index, (written, place, text, documented))| {
+                 let number = index + 1;
+-                let processor = kept.take(number, &code.value).unwrap_or_else(|| {
+-                    Processor::new(context.path.clone(), code.value.clone())
++                let path = match &written {
++                    Written::Block(_) => context.path.clone(),
++                    // Beside the processed document, so that its relative paths lead where the document's do.
++                    Written::Signature { .. } => format!("{}#example-{number}", context.path),
++                };
++                let processor = kept.take(number, text, &written).unwrap_or_else(|| {
++                    Processor::new(path, text.clone())
+                         .parse_example(&context.options)
+                         .resolve_in(
+                             HostFiles {
+@@ -227,19 +354,20 @@ impl Examples {
+                             context.ambient.clone(),
+                             context.policy.clone(),
+                             context.parses.clone(),
++                            documented,
+                         )
+                         .validate(allowed_origins)
+                 });
+                 let mut example = Example {
+                     number,
+-                    fence,
+-                    place: Place::new(fence, lines, &document.line_starts),
+-                    text: code.value.clone(),
++                    written,
++                    place,
++                    text: text.clone(),
+                     stage: Some(Stage::Validated(Box::new(processor))),
+                     reported: 0,
+                 };
+                 example.report(diagnostics);
+-                Some(example)
++                example
+             })
+             .collect();
+         Self(examples)
+@@ -251,12 +379,18 @@ impl Examples {
+     }
+ 
+     /// The example numbered `number` whose text is `text`, taken out and back to stage 3 with all its diagnostics, as
+-    /// a new one's would be; `None` when there is none.
+-    fn take(&mut self, number: usize, text: &str) -> Option<Processor<Validated>> {
+-        let example = self
+-            .0
+-            .iter_mut()
+-            .find(|example| example.number == number && example.text == text)?;
++    /// a new one's would be; `None` when there is none. A signature's is taken only where it was `written`.
++    fn take(
++        &mut self,
++        number: usize,
++        text: &str,
++        written: &Written,
++    ) -> Option<Processor<Validated>> {
++        let example = self.0.iter_mut().find(|example| {
++            example.number == number
++                && example.text == text
++                && (matches!(written, Written::Block(_)) || example.written == *written)
++        })?;
+         match example.stage.take()? {
+             Stage::Loaded(processor) => {
+                 Some(processor.then(|loaded, found| back(loaded.validated, found)))
+@@ -310,10 +444,12 @@ impl Examples {
+             example.report(diagnostics);
+             if let Some(Stage::Expanded(processor)) = &example.stage {
+                 used = used + processor.state.result.used;
+-                let mut root = processor.expanded().clone();
+-                root.example = Some(example.number);
+-                example.place.origins(&mut root.children);
+-                roots.insert(example.fence.offset, root);
++                if let Written::Block(fence) = example.written {
++                    let mut root = processor.expanded().clone();
++                    root.example = Some(example.number);
++                    example.place.origins(&mut root.children);
++                    roots.insert(fence.offset, root);
++                }
+             }
+         }
+         (roots, used)
+@@ -337,9 +473,17 @@ impl Examples {
+         }
+     }
+ 
+-    /// The examples' host-language components, each with its example's number.
++    /// The host-language components of the examples the expanded tree has, each with its example's number: not the
++    /// signatures', which it doesn't show.
+     pub(super) fn host_components(&self) -> Vec<HostComponent> {
++        let shown: Vec<usize> = self
++            .0
++            .iter()
++            .filter(|example| matches!(example.written, Written::Block(_)))
++            .map(|example| example.number)
++            .collect();
+         self.each()
++            .filter(|(number, _)| shown.contains(number))
+             .flat_map(|(number, validated)| {
+                 let mut components = validated.resolved.host_components(validated.store.store());
+                 for component in &mut components {
+@@ -396,11 +540,12 @@ impl Example {
+     fn report(&mut self, diagnostics: &mut Vec<Diagnostic>) {
+         let Some(stage) = &self.stage else { return };
+         let found = stage.diagnostics();
+-        diagnostics.extend(
+-            found[self.reported.min(found.len())..]
+-                .iter()
+-                .map(|diagnostic| self.place.diagnostic(diagnostic)),
+-        );
++        diagnostics.extend(found[self.reported.min(found.len())..].iter().filter_map(
++            |diagnostic| match &self.written {
++                Written::Block(_) => Some(self.place.diagnostic(diagnostic)),
++                Written::Signature { path, .. } => self.place.documenting(diagnostic, path),
++            },
++        ));
+         self.reported = found.len();
+     }
+ }
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index a530ea98..b6f71eb5 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -600,6 +600,30 @@ pub(crate) fn resolve(
+     )
+ }
+ 
++/// The document that holds the signature a signature's example is in (spec §7.3), as it is now: its components are
++/// named in the example as they are there, as if the example had imported them all, whatever it exports.
++#[derive(Clone, Debug)]
++pub(crate) struct Documented {
++    /// Where the document is under its root folder.
++    pub(crate) path: String,
++    pub(crate) text: String,
++    pub(crate) parsed: Parsed,
++}
++
++/// [`resolve`], for an example of a signature: the components of `documented` are named in it as they are there.
++pub(crate) fn resolve_documenting(
++    path: &str,
++    (text, parsed): (String, Parsed),
++    store: Store,
++    host: Host<'_>,
++    known: &mut Parses,
++    documented: Documented,
++) -> Resolved {
++    load::Loader::new(store, Origin::main(path), known, host.policy)
++        .documenting(documented)
++        .resolve(text, parsed, host.ambient)
++}
++
+ /// What the host configures about packs: the ambient ones, and its policy.
+ #[derive(Clone, Copy)]
+ pub(crate) struct Host<'a> {
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index abedc11a..1cd0b7a3 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -15,8 +15,8 @@ use super::names::{Binding, Builder, Level, Names, Renderer};
+ use super::origin::CORE;
+ use super::source::Source;
+ use super::{
+-    Ambient, Body, Component, ComponentId, Document, DocumentId, Font, FontNames, Found, Language,
+-    Origin, Parses, Resolved, Store, uses,
++    Ambient, Body, Component, ComponentId, Document, DocumentId, Documented, Font, FontNames,
++    Found, Language, Origin, Parses, Resolved, Store, uses,
+ };
+ use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
+ use crate::host::NeededPack;
+@@ -75,6 +75,8 @@ pub(super) struct Loader<'h, 'p> {
+     asks: Vec<Ask>,
+     /// Where each component file import is written, its `names` entry: it has no definition fence to report at.
+     file_imports: HashMap<ComponentId, Location>,
++    /// For an example of a signature, the component it documents, until the example binds its name.
++    documented: Option<Documented>,
+ }
+ 
+ impl<'h, 'p> Loader<'h, 'p> {
+@@ -102,6 +104,15 @@ impl<'h, 'p> Loader<'h, 'p> {
+             pending: IndexSet::new(),
+             asks: Vec::new(),
+             file_imports: HashMap::new(),
++            documented: None,
++        }
++    }
++
++    /// The loader of an example of a signature, which `documented`'s name stands for in it.
++    pub(super) fn documenting(self, documented: Documented) -> Self {
++        Self {
++            documented: Some(documented),
++            ..self
+         }
+     }
+ 
+@@ -177,6 +188,11 @@ impl<'h, 'p> Loader<'h, 'p> {
+         }
+         self.implicit(id, &mut names);
+         self.define(id, &mut names);
++        if self.document(id).origin == self.main
++            && let Some(documented) = self.documented.take()
++        {
++            self.bind_documented(documented, &mut names);
++        }
+         self.declare_fonts(id, &mut fonts);
+         self.check_frontmatter_types(id);
+         let names = names.build();
+@@ -447,6 +463,31 @@ impl<'h, 'p> Loader<'h, 'p> {
+         }
+     }
+ 
++    /// For an example of a signature, the components of the document that holds it, those it defines and those it
++    /// imports, each bound to the name it has there, as a listed import binds one, whatever the document exports
++    /// (spec §7.3): loaded as it is now. The example's own definitions and imports come first; `@compmd/core` and the
++    /// ambient packs it has already.
++    fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
++        let Documented { path, text, parsed } = documented;
++        let origin = Origin::main(&path);
++        let id = match self.loaded.get(&origin) {
++            Some(id) => *id,
++            None => self.load(origin, text, parsed, false),
++        };
++        let theirs: Vec<(String, ComponentId)> = self
++            .document(id)
++            .names
++            .leveled()
++            .filter(|(_, _, level)| matches!(level, Level::Local | Level::Listed | Level::Wildcard))
++            .map(|(name, component, _)| (name.to_string(), component))
++            .collect();
++        for (name, component) in theirs {
++            if !names.is_declared(&name) {
++                names.declare(&name, Binding::Component(component, Level::Listed));
++            }
++        }
++    }
++
+     /// `@compmd/core` and the ambient packs, which every document imports.
+     fn implicit(&self, id: DocumentId, names: &mut Builder) {
+         let core = self.core.filter(|core| *core != id);
+diff --git a/crates/processor/src/resolve/load/definitions.rs b/crates/processor/src/resolve/load/definitions.rs
+index d9019b7d..91c68eed 100644
+--- a/crates/processor/src/resolve/load/definitions.rs
++++ b/crates/processor/src/resolve/load/definitions.rs
+@@ -11,7 +11,7 @@ use crate::resolve::names::{Binding, Builder, Level};
+ use crate::resolve::{Body, Component, ComponentId, DocumentId};
+ use crate::tree::{
+     Declaration, DeclaredType, Definition, DefinitionBody, Node, Param, Print, Signature,
+-    SignatureFence, SlotDeclaration, TypeName,
++    SignatureFence, TypeName,
+ };
+ use crate::validate::universal::Universal;
+ use std::collections::{HashMap, HashSet};
+@@ -149,7 +149,7 @@ impl Loader<'_, '_> {
+     fn check_params(&mut self, id: DocumentId, signature: &Signature, at: Location, compmd: bool) {
+         let mut slots: HashMap<String, &str> = HashMap::new();
+         for slot in signature.slots.iter().flatten() {
+-            let (SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. }) = slot;
++            let name = &slot.name;
+             match slots.insert(name.replace('-', "_"), name) {
+                 Some(other) if other != name => self.report(
+                     id,
+@@ -183,6 +183,9 @@ impl Loader<'_, '_> {
+         }
+         self.check_code(id, signature, at);
+         self.check_print(id, signature, compmd);
++        for (at, why) in signature.misdocumented() {
++            self.report(id, Code::W127, *at, why.clone());
++        }
+     }
+ 
+     /// W122 for a `print` that is neither `drawn` nor `fallback`, or that a `compmd` definition writes (spec §7.3):
+diff --git a/crates/processor/src/tree.rs b/crates/processor/src/tree.rs
+index 9735d937..511d55d3 100644
+--- a/crates/processor/src/tree.rs
++++ b/crates/processor/src/tree.rs
+@@ -9,11 +9,11 @@ mod print;
+ mod shift;
+ 
+ pub use components::{Container, Interpolation, Leaf, Param, ParamValue, Slot, StringPart};
+-pub(crate) use definitions::Unquoted;
+ pub use definitions::{
+-    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, Headings, Signature,
+-    SignatureFence, SlotDeclaration, TypeName,
++    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, Documentation, Headings,
++    Signature, SignatureExample, SignatureFence, SlotDeclaration, SlotTemplate, TypeName,
+ };
++pub(crate) use definitions::{ExampleLines, Unquoted};
+ pub use print::Print;
+ pub(crate) use shift::{Move, Moved, Shift};
+ 
+diff --git a/crates/processor/src/tree/definitions.rs b/crates/processor/src/tree/definitions.rs
+index 78b9eb45..2eb108f4 100644
+--- a/crates/processor/src/tree/definitions.rs
++++ b/crates/processor/src/tree/definitions.rs
+@@ -81,40 +81,135 @@ pub struct Signature {
+     /// `drawn` nor `fallback`, or when the signature is a `compmd` definition's.
+     #[serde(skip)]
+     pub(crate) print_written: Option<(Location, String)>,
++    /// Its `doc` and `examples`, when it has either (spec §7.3); boxed, since most signatures have none and every
++    /// node of a tree is as large as a definition.
++    #[serde(flatten, skip_serializing_if = "Option::is_none")]
++    pub documentation: Option<Box<Documentation>>,
+ }
+ 
+-/// A slot of a signature.
+-#[derive(Clone, Debug, PartialEq, Serialize)]
+-#[serde(untagged)]
+-pub enum SlotDeclaration {
+-    /// A slot by its name; `default` is the default slot.
+-    Name(String),
+-    /// A template slot, rendered once per element of the array param `each`, bound to the name param `as`
+-    /// (spec §7.5).
+-    Template {
+-        /// The slot's name.
+-        name: String,
+-        /// The array param it iterates.
+-        each: String,
+-        /// The `name` param that names the element.
+-        #[serde(rename = "as")]
+-        binding: String,
+-    },
++/// What a signature says of its component for people (spec §7.3).
++#[derive(Clone, Debug, Default, PartialEq, Serialize)]
++pub struct Documentation {
++    /// What the component is and when to use it, Markdown.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub doc: Option<String>,
++    /// Its examples, in written order.
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub examples: Vec<SignatureExample>,
++    /// Where each documentation key whose value has the wrong type is written, with what W127 says of it: the key
++    /// is ignored.
++    #[serde(skip)]
++    pub(crate) misdocumented: Vec<(Location, String)>,
++}
++
++impl Signature {
++    /// What the component is and when to use it, Markdown (spec §7.3).
++    #[must_use]
++    pub fn doc(&self) -> Option<&str> {
++        self.documentation.as_ref()?.doc.as_deref()
++    }
++
++    /// Its examples, in written order (spec §7.3).
++    #[must_use]
++    pub fn examples(&self) -> &[SignatureExample] {
++        self.documentation
++            .as_ref()
++            .map_or(&[], |documentation| &documentation.examples)
++    }
++
++    /// Where each documentation key whose value has the wrong type is written, with what W127 says of it.
++    pub(crate) fn misdocumented(&self) -> &[(Location, String)] {
++        self.documentation
++            .as_ref()
++            .map_or(&[], |documentation| &documentation.misdocumented)
++    }
++}
++
++/// A slot of a signature. In JSON, its name alone when it is neither a template slot nor documented; otherwise
++/// `{name, each, as, doc}` with the keys it has (spec §12.1).
++#[derive(Clone, Debug, PartialEq)]
++pub struct SlotDeclaration {
++    /// The slot's name; `default` is the default slot.
++    pub name: String,
++    /// For a template slot, what it iterates (spec §7.5).
++    pub template: Option<SlotTemplate>,
++    /// Its `doc`, Markdown (spec §7.3).
++    pub doc: Option<String>,
++}
++
++/// What a template slot iterates: it is rendered once per element of the array param `each`, bound to the name
++/// param `as` (spec §7.5).
++#[derive(Clone, Debug, PartialEq)]
++pub struct SlotTemplate {
++    /// The array param it iterates.
++    pub each: String,
++    /// The `name` param that names the element.
++    pub binding: String,
+ }
+ 
+ impl Signature {
+     /// Whether it declares the slot `name`, as a slot line writes it.
+     pub(crate) fn declares_slot(&self, name: &str) -> bool {
+-        self.slots.iter().flatten().any(|slot| slot.name() == name)
++        self.slots.iter().flatten().any(|slot| slot.name == name)
+     }
+ }
+ 
+ impl SlotDeclaration {
+-    /// The slot's name.
+-    pub(crate) fn name(&self) -> &str {
+-        match self {
+-            Self::Name(name) | Self::Template { name, .. } => name,
++    /// A slot with no template and no `doc`.
++    #[must_use]
++    pub fn named(name: impl Into<String>) -> Self {
++        Self {
++            name: name.into(),
++            template: None,
++            doc: None,
++        }
++    }
++}
++
++impl Serialize for SlotDeclaration {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        if self.template.is_none() && self.doc.is_none() {
++            return serializer.serialize_str(&self.name);
++        }
++        let mut map = serializer.serialize_map(None)?;
++        map.serialize_entry("name", &self.name)?;
++        if let Some(template) = &self.template {
++            map.serialize_entry("each", &template.each)?;
++            map.serialize_entry("as", &template.binding)?;
+         }
++        if let Some(doc) = &self.doc {
++            map.serialize_entry("doc", doc)?;
++        }
++        map.end()
++    }
++}
++
++/// An example of a signature (spec §7.3): CompMD source, processed as an example (spec §7.8) with the document that
++/// holds the signature. In JSON, its source.
++#[derive(Clone, Debug, PartialEq)]
++pub struct SignatureExample {
++    /// The source.
++    pub source: String,
++    /// Where its first line starts in the document, and the indentation its other lines have there, for a literal
++    /// block scalar (`|`), whose lines are the document's; `None` for one written otherwise, whose diagnostics are at
++    /// the start of its value, `at`.
++    pub(crate) lines: Option<ExampleLines>,
++    /// Where its value starts in the document, when known.
++    pub(crate) at: Option<Location>,
++}
++
++/// Where a literal block scalar's lines are in the document.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct ExampleLines {
++    /// The document's line its first line is on.
++    pub(crate) first: usize,
++    /// The column, from 1, each of its lines starts at.
++    pub(crate) column: usize,
++}
++
++impl Serialize for SignatureExample {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        serializer.serialize_str(&self.source)
+     }
+ }
+ 
+diff --git a/crates/processor/src/tree/shift.rs b/crates/processor/src/tree/shift.rs
+index 451c7648..880288e9 100644
+--- a/crates/processor/src/tree/shift.rs
++++ b/crates/processor/src/tree/shift.rs
+@@ -189,6 +189,17 @@ impl Shift for Signature {
+         if let Some((at, _)) = &mut self.print_written {
+             at.shift(by);
+         }
++        if let Some(documentation) = &mut self.documentation {
++            for example in &mut documentation.examples {
++                example.at.shift(by);
++                if let Some(lines) = &mut example.lines {
++                    lines.first = lines.first.saturating_add_signed(by.lines);
++                }
++            }
++            for (at, _) in &mut documentation.misdocumented {
++                at.shift(by);
++            }
++        }
+     }
+ }
+ 
+diff --git a/crates/processor/src/validate/params.rs b/crates/processor/src/validate/params.rs
+index d25acc03..39dcd9be 100644
+--- a/crates/processor/src/validate/params.rs
++++ b/crates/processor/src/validate/params.rs
+@@ -18,7 +18,7 @@ use crate::reserved::{self, Keyword};
+ use crate::resolve::{Binding, Component};
+ use crate::tree::{
+     Container, Declaration, DeclaredType, Node, Param, ParamValue, Point, Position, Signature,
+-    SlotDeclaration, StringPart, TypeName, start_of,
++    SlotTemplate, StringPart, TypeName, start_of,
+ };
+ use crate::values::Kind;
+ use std::collections::{HashMap, HashSet};
+@@ -628,14 +628,8 @@ fn templates(
+     slots
+         .iter()
+         .filter_map(|slot| {
+-            let SlotDeclaration::Template {
+-                name,
+-                each,
+-                binding,
+-            } = slot
+-            else {
+-                return None;
+-            };
++            let name = &slot.name;
++            let SlotTemplate { each, binding } = slot.template.as_ref()?;
+             let bound = params.iter().find_map(|param| match &param.value {
+                 ParamValue::Bare(bound) if param.key.as_deref() == Some(binding.as_str()) => {
+                     Some(bound.clone())
+diff --git a/crates/processor/src/validate/params/slots.rs b/crates/processor/src/validate/params/slots.rs
+index cc7f3263..233e3cfe 100644
+--- a/crates/processor/src/validate/params/slots.rs
++++ b/crates/processor/src/validate/params/slots.rs
+@@ -3,7 +3,7 @@
+ 
+ use crate::diagnostic::{Code, Fix, Location};
+ use crate::nearest::nearest;
+-use crate::tree::{Container, Point, Signature, SlotDeclaration};
++use crate::tree::{Container, Point, Signature};
+ use crate::validate::Checker;
+ 
+ impl Checker<'_, '_> {
+@@ -29,7 +29,7 @@ impl Checker<'_, '_> {
+         if !signature.declares_slot("default") {
+             self.no_default_slot(name, container, start);
+         }
+-        let declared: Vec<&str> = slots.iter().map(SlotDeclaration::name).collect();
++        let declared: Vec<&str> = slots.iter().map(|slot| slot.name.as_str()).collect();
+         for slot in container
+             .slots
+             .iter()
+diff --git a/crates/processor/src/validate/scope.rs b/crates/processor/src/validate/scope.rs
+index a30d918e..7b413283 100644
+--- a/crates/processor/src/validate/scope.rs
++++ b/crates/processor/src/validate/scope.rs
+@@ -167,11 +167,7 @@ impl<'r> Scope<'r> {
+     fn has_slot(&self, name: &str) -> bool {
+         self.definition
+             .and_then(|signature| signature.slots.as_ref())
+-            .is_some_and(|slots| {
+-                slots
+-                    .iter()
+-                    .any(|slot| slot.name().replace('-', "_") == name)
+-            })
++            .is_some_and(|slots| slots.iter().any(|slot| slot.name.replace('-', "_") == name))
+     }
+ 
+     /// Whether a body here has its invocation's fallback, `md.fallback` (spec §7.2): a definition's that declares no
+@@ -188,7 +184,7 @@ impl<'r> Scope<'r> {
+             .and_then(|signature| signature.slots.as_ref())
+             .into_iter()
+             .flatten()
+-            .map(|slot| slot.name().replace('-', "_"));
++            .map(|slot| slot.name.replace('-', "_"));
+         let mut names: Vec<String> = std::iter::once("default".to_string())
+             .chain(declared)
+             .collect();
+diff --git a/crates/processor/tests/signature_examples.rs b/crates/processor/tests/signature_examples.rs
+new file mode 100644
+index 00000000..cba3f3f9
+--- /dev/null
++++ b/crates/processor/tests/signature_examples.rs
+@@ -0,0 +1,111 @@
++//! A signature's examples (spec §7.3) beyond the conformance set: processed with their document only when it has a
++//! place in its root, kept through an edit that doesn't move them, and not shown, so their host-language components
++//! are no renderer's.
++
++use compmd::context::RenderContext;
++use compmd::expand::Options;
++use compmd::{Ambient, ParseOptions, Processor, TextEdit};
++use std::collections::HashMap;
++use std::rc::Rc;
++
++fn context() -> RenderContext {
++    RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    }
++}
++
++fn process(path: &str, text: &str) -> Processor<compmd::processor::Expanded> {
++    Processor::new(path, text)
++        .parse(&ParseOptions::default())
++        .resolve(HashMap::<String, String>::new(), (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default())
++}
++
++/// Each diagnostic, as `(code, line, column)`.
++fn found(processor: &Processor<compmd::processor::Expanded>) -> Vec<(String, usize, usize)> {
++    processor
++        .diagnostics()
++        .iter()
++        .map(|d| (d.code.to_string(), d.range.start.line, d.range.start.column))
++        .collect()
++}
++
++/// A note whose one example reads a key its frontmatter doesn't have: F014 on its line, 4, at column 23, past the
++/// example's indentation.
++const NOTE: &str = "```compmd component=note\nexamples:\n  - |\n    :: note[A note, {{md.doc.missing}}]\n---\nN.\n```\n";
++
++#[test]
++fn an_examples_diagnostics_are_the_documents() {
++    assert_eq!(
++        found(&process("post.comp.md", NOTE)),
++        [("F014".to_string(), 4, 23)]
++    );
++}
++
++#[test]
++fn an_example_names_the_documents_components_its_own_first() {
++    let family = "```compmd component=timeline\nslots: [default]\nexamples:\n  - |\n    ::: timeline\n    :: event[1897]\n    ::: /timeline\n---\n{{md.slot}}\n```\n\n```compmd component=event\n---\n{{md.fallback}}\n```\n";
++    assert_eq!(
++        found(&process("post.comp.md", family)),
++        [],
++        "`event` is the document's"
++    );
++    let own = "```compmd component=note\nexamples:\n  - |\n    ```compmd component=note\n    params:\n      size: number\n    ---\n    N.\n    ```\n\n    :: note[A note] {size=2}\n---\nN.\n```\n";
++    assert_eq!(
++        found(&process("post.comp.md", own)),
++        [],
++        "the example's own `note`, which takes `size`"
++    );
++}
++
++#[test]
++fn a_document_with_no_place_in_its_root_processes_no_signatures_example() {
++    assert_eq!(found(&process("./post.comp.md", NOTE)), []);
++}
++
++#[test]
++fn an_edit_keeps_an_example_where_it_is_and_processes_it_again_where_it_moved() {
++    let text = format!("Intro.\n\n{NOTE}\nLast.\n");
++    let processor = process("post.comp.md", &text);
++    let last = text.find("Last").expect("a paragraph");
++    let below = processor.edit(&TextEdit {
++        start: last,
++        end: last + 4,
++        text: "End".into(),
++    });
++    assert_eq!(
++        found(&below),
++        [("F014".to_string(), 6, 23)],
++        "an edit below it"
++    );
++    let above = below.edit(&TextEdit {
++        start: 0,
++        end: 0,
++        text: "A new first line.\n\n".into(),
++    });
++    assert_eq!(
++        found(&above),
++        [("F014".to_string(), 8, 23)],
++        "an edit above it moves it"
++    );
++    let fresh = process(
++        "post.comp.md",
++        &format!("A new first line.\n\n{}", text.replace("Last", "End")),
++    );
++    assert_eq!(above.diagnostics(), fresh.diagnostics());
++}
++
++#[test]
++fn a_signatures_example_isnt_shown_so_its_components_are_no_renderers() {
++    let hello = "```js component=hello\nexport default (target) => { target.textContent = \"hi\"; };\n```\n\n```compmd component=hello signature\nexamples:\n  - \":: hello[Hi]\"\n```\n";
++    let processor = process("post.comp.md", hello);
++    assert_eq!(found(&processor), []);
++    assert_eq!(processor.host_components(), []);
++    let json = serde_json::to_value(processor.expanded()).expect("a tree");
++    assert_eq!(json["children"], serde_json::json!([]));
++}
+diff --git a/docs/component-docs.md b/docs/component-docs.md
+index cb9a2c63..73b8da58 100644
+--- a/docs/component-docs.md
++++ b/docs/component-docs.md
+@@ -1,6 +1,6 @@
+ # Component documentation in the signature
+ 
+-**Status: proposed** (CMD-479, 2026-11-29), for the maintainer's go before the spec changes.
++**Status: accepted** (CMD-479, CR-219, 2026-11-29); built in CMD-479.
+ 
+ A component's documentation, written once in its signature, shown wherever the component is used: an editor's hover, completion and signature help, and the Developer Tools. Today a signature says what a component takes (its params' types, its slots) and, in the long form only, a param's `doc`; a pack explains its component in its document's prose, which no tool can show at a use.
+ 
+@@ -11,7 +11,7 @@ A component's documentation, written once in its signature, shown wherever the c
+    - **`doc`** on a param: already in the long form (§7.3's table, "a description for editors and tools"); it becomes Markdown too. The short form has no room for it, as for a long default: a param with a `doc` is written in the long form.
+    - **`doc`** on a slot: `slots` as a mapping (which template slots use already) takes `doc` among a slot's options: `slots: {default: {doc: …}, footer: {doc: …}}`. The list form (`slots: [default, footer]`) stays, for slots with no docs.
+ 2. **The text is Markdown, shown as written.** CommonMark and GFM, not CompMD: the processor doesn't process it, an editor shows it as its hovers show Markdown, and nothing in it renders a component. So a `doc` is the same text in every tool, and costs a render nothing.
+-3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the component's name resolves to the component being documented, as if the example had imported it. So:
++3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the components of the document that holds the signature, those it defines and those it imports, are named as they are there, as if the example had imported them all, so an example of a `timeline` uses its `event` too (*settled with the maintainer, 2026-11-29: the pack build found that an example of one component of a family needs the others*). So:
+    - **tested**: an example's diagnostics are the document's, so a pack's build (`compmd-pack build`, from `@compmd/pack`, which checks the pack as a host would) fails on an example that doesn't work, an app's build (`@compmd/vite`, which checks each pack its configuration lists) reports it, and so does CompMD's test of its own packs;
+    - **rendered**: a tool that renders (the preview, the Developer Tools, a pack's page) shows each example's source and what it renders; an editor's hover shows the source only, and the rendering is left to the preview (*settled with the maintainer in CR-219*).
+ 4. **A wrong type is a warning, never an error.** A `doc` that isn't a string, an `examples` that isn't a list of strings, or a slot's `doc` that isn't a string is W127 (new), at the key; the key is ignored, and the component works as without it. Documentation never breaks a document.
+@@ -21,7 +21,9 @@ A component's documentation, written once in its signature, shown wherever the c
+ 
+ In §7.3, after the long form's table, a row for each new key, and:
+ 
+-> - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the component's name resolves to this component; its diagnostics are the document's, at their place in the signature. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, and the key is ignored.
++> - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the document's components are named as they are there; its diagnostics are the document's, at their place in the signature. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, and the key is ignored.
++>
++> (As written in the spec, with what building it settled: the examples are processed with the document that holds the signature, not where it is imported; an example written as a literal block scalar has its diagnostics at their line and column, one written otherwise at the start of its value.)
+ 
+ W127 joins §10.2's table; conformance cases for a documented signature (its `doc`s and examples on the expanded tree's signature) and for each W127.
+ 
+diff --git a/docs/create-pack.md b/docs/create-pack.md
+index be1ee6f8..a4d99c6c 100644
+--- a/docs/create-pack.md
++++ b/docs/create-pack.md
+@@ -46,13 +46,21 @@ md:
+ ---
+ 
+ ```compmd component=mermaid signature
++doc: |
++  Draws every ` ```mermaid ` block of the document; a reader without it sees the code. An editor shows this
++  beside each block.
+ renders: mermaid
++examples:
++  - |
++    ```mermaid {alt="What the drawing shows, for a screen reader"}
++    The source it draws.
++    ```
+ ```
+ ````
+ 
+-The component draws in the page's colour scheme, `context.scheme` (spec §7.4), rather than taking a theme param.
++The component draws in the page's colour scheme, `context.scheme` (spec §7.4), rather than taking a theme param. The signature starts with a `doc` and an example to write over ([writing a pack](writing-a-pack.md), decision 9): an editor shows them where the component is used, and the build runs the example.
+ 
+-Without `--renders`, the signature has `params: { value: string }` and the demo a leaf, `:: mermaid[A fallback] {value="Hello"}`.
++Without `--renders`, the signature has `params: { value: string }`, in the long form with its `doc`, its example is a leaf, `:: mermaid[What a reader without it sees] {value="Hello"}`, and so is the demo's.
+ 
+ For `npm create @compmd/pack three -- --name @kit/three --library three`:
+ 
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 0e297354..8045667b 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -119,8 +119,8 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ - `textDocument/completion` from `hint_at`'s completions: component names (with their signature as `detail`), params and their values, slots, frontmatter keys and their values, type names, `md.` paths and fields, functions and methods by the type of the value before the `.` (`compmd::functions::of_type`), each with its documentation from the catalog (`compmd::functions`): its signatures, its description and an example with its result (IN-1, *CEL*).
+ - On a ` ```compmd ` example's param list (spec §7.8): `render` (`output`, `source`, `both`) and the common params. The processor's hints give them for a code renderer's block only, since `hints/invocation.rs` builds a hint around a component and an example has none; the processor gains them (noted in CMD-24 from CMD-37).
+ - **Auto-import** (IN-1): a component name the document can't name yet, offered from the known packs (decision 7), with `additionalTextEdits` that add the import to the frontmatter's `md.import`, in the frontmatter's own syntax, YAML or TOML. The same for a code block's language: after ` ``` `, the languages the document's code renderers render, then those the known packs' renderers render, each importing its renderer (the processor's `Subject::Language`, on every fence's language, an empty one too). Two packs rendering one language are both offered.
+-- `textDocument/hover`: what `hint_at`'s subject says, as Markdown: a component's origin and signature, a param's type, default and doc, a path step's type and what it is, a function's signatures, description and first example, a frontmatter key's meaning, a type's values, and the diagnostics at the place.
+-- `textDocument/signatureHelp`: inside an expression's call, the function's signatures with the current argument; inside a component's param list, its signature's params.
++- `textDocument/hover`: what `hint_at`'s subject says, as Markdown: a component's origin and signature, with its `doc`, its slots with theirs and its examples as ` ```compmd ` blocks ([component docs](component-docs.md)), a slot's `doc`, a param's type, default and doc, a path step's type and what it is, a function's signatures, description and first example, a frontmatter key's meaning, a type's values, and the diagnostics at the place.
++- `textDocument/signatureHelp`: inside an expression's call, the function's signatures with the current argument; inside a component's param list, its signature's params, and the component's `doc`. A component's and a slot's completion carry their `doc` as documentation.
+ - `textDocument/definition`: an import's `from` to its file or pack document; a component's name to its definition fence, or to the file or pack that exports it; an interpolation's `md.data.<name>` to its data import.
+ 
+ ### Blocks, symbols, folding
+diff --git a/docs/writing-a-pack.md b/docs/writing-a-pack.md
+index ef35e9b8..ac9b9aeb 100644
+--- a/docs/writing-a-pack.md
++++ b/docs/writing-a-pack.md
+@@ -7,7 +7,7 @@
+ 1. **A pack depends on `@compmd/pack`, and holds no copied code.** A pack has its `package.json`, its document (`index.comp.md`), its components (`src/`), their tests, `demo.comp.md`, its README and a one-line `tsconfig.json`. No `vite.config.ts`, no `scripts/`, no `demo/` folder.
+ 2. **`compmd-pack` runs everything:** `build` (one module per component, then the publish check), `dev` (the test page), `test` (the tests in happy-dom). The pack's scripts call it. Upgrading `@compmd/pack` updates the build, the check and the test page of every pack. A pack that wraps an npm package (`compmd.wrap.json`) has its signature written first, from the package's types, a Svelte package's sources compiled with the frames' Svelte, and its modules checked for what a strict frame refuses ([wrapping an npm package](wrapping-an-npm-package.md), decisions 4, 9 and 10).
+ 3. **The test page is served, never written.** `compmd-pack dev` serves its HTML, script and configuration from memory, with the pack as a folder pack in host mode, a light/dark switch, and **Show boxes**, which outlines every use's box (decision 8). It renders `demo.comp.md`, the only part of it in the pack, with the pack's folder as its root folder: its data files and the documents it imports are the demo's (CR-45). **A demo shows each param and use as an example** (spec §7.8): a `compmd {render=both}` block, which shows its source, then what it draws, with its own frontmatter importing the pack, and a line saying what it shows. So a reader sees what a component offers, and what to write for it (CR-45). Each example is a `#` section named for what it shows, with no demo title above them and no bold lead-ins, and the examples' own headings are `##` or lower, so the demo's sections and the examples' headings don't mix (CR-51).
+-4. **The publish check is part of `build`:** `export.version` is `package.json`'s, every file the pack's documents import is there, the module is one file, and its size is under the registry's default cap. `prepublishOnly` runs `build`, so a pack can't publish without it.
++4. **The publish check is part of `build`:** `export.version` is `package.json`'s, every file the pack's documents import is there, the module is one file, its size is under the registry's default cap, and the pack's document, processed as the test page's host processes a document, has no errors: its definitions' examples run there (spec §7.3), so an example that doesn't work fails the build, and its warnings are printed. `prepublishOnly` runs `build`, so a pack can't publish without it.
+ 5. **The host contract gains `context.scheme` and `context.fail`** (spec §7.4, C):
+    - **`context.scheme`**, `"light"` or `"dark"`: the colour scheme the processor shows the component in. When it changes, the processor sets `context.scheme` and calls `update` with the same params. `@compmd/render` reads it from the container it renders in (its `color-scheme`, and the reader's preference where it allows both): at each render, when the preference changes, when printing starts and ends (S8), and when the host calls `page.scheme()` after switching its own theme (S2). In a frame, the container is the frame's document, which takes its page's scheme from the sandbox.
+    - **`context.fail(message)`**, for a component that can't draw what it was given, found after `mount` or `update` returned (an asynchronous parse, a module loaded late). The processor reports W118 with `message`, and shows the fallback in `target`. Until the next `update`, `target` is the processor's. Before calling `update`, the processor empties `target` again, so a failure lasts until the params, the slots or the scheme change (S3). It is for input the component can't draw, not for a resource that may come back (S5).
+@@ -15,6 +15,7 @@
+ 6. **Helpers for what remains** (`@compmd/pack/component`, B), bundled into the module (a few KB): `draw(render, options)` runs an asynchronous `render(params, { scheme, fit, signal })` that returns an element or SVG/HTML text, and fits a drawing that is one SVG, `img` or `canvas` in the box (decision 8). It drops a draw that a newer one overtakes, optionally runs one draw at a time per frame (for libraries with a global configuration, as Mermaid has), sets the text alternative from `fallback.text`, empties `target` on `destroy`, and calls `context.fail` when `render` throws. A component that draws synchronously writes plain `mount`, as today.
+ 7. **A testing kit** (`@compmd/pack/testing`): `mountForTest(component, { params, fallback, scheme, fit })` runs a component through the contract in happy-dom, and returns `update`, `setScheme`, `setFit`, `settled()` (waits for its draws), what it `set` and what it `fail`ed. Tests need no stubs for `matchMedia` or the frame's document.
+ 8. **A component fits its box, which an author sizes with the common params** (proposed 2026-11-20, CR-29): [sizing a component in its box](sizing-components.md). It takes the box's width, and its height when the box has one; `object-fit` and `object-position` on the use say how a drawing with an aspect ratio sits in it (`context.fit`); it has no size params of its own; a pack's signature fence gives its box defaults (`{width=12rem}`). `draw()` fits its box, `fitBox()` and `fillBox()` do it for plain `mount`, and the test page's **Show boxes** outlines every box. Built in CMD-353 to CMD-356. `fitBox` keeps a `max-width` the drawing has (Mermaid's SVG says its largest size that way), and places the drawing in the box's width by the fit, so a diagram narrower than its column is centred by default.
++9. **A component is documented in its signature** ([component docs](component-docs.md), spec §7.3): `doc`, what it is and when to use it, `doc` on each long-form param and on each slot (`slots` as a mapping), and `examples`, CompMD that uses it, each written as a literal block (`- |`). An editor shows them where the component is used: its hover, completion and signature help. An example's paths are the pack document's, so a file it names (an image) is one the pack publishes. The prose around the definition stays: it is the pack's page.
+ 
+ ## Scenarios
+ 
+diff --git a/guides/authors/24-the-diagnostics-and-their-fixes.md b/guides/authors/24-the-diagnostics-and-their-fixes.md
+index eacb1f74..28235fdd 100644
+--- a/guides/authors/24-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/24-the-diagnostics-and-their-fixes.md
+@@ -87,6 +87,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `W102` | a component in code that this app can't run: a `runtime` it doesn't have, such as `react@18`, any `runtime` on a `js` or `ts` fence, or an app that makes no web page; it shows its fallback | use a runtime the app has, or leave `runtime` out |
+ | `F029` | a component in code that the document exports, without a signature fence, which the documents that import it need, since they may be shown where its code can't run | add a signature fence |
+ | `W117` | a component in code that the document exports, without `runtime=` | add `runtime=`: `react@19`, `preact@10` or `svelte@5` |
++| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, or `examples` that isn't a list of texts; it is left out of what an editor shows | write it as text, `doc: \|` and the lines under it for several, and each example as text in the list |
+ 
+ ## Packs and imports
+ 
+diff --git a/guides/developers/14-signatures-and-params.md b/guides/developers/14-signatures-and-params.md
+index e33a1920..8d8f7fce 100644
+--- a/guides/developers/14-signatures-and-params.md
++++ b/guides/developers/14-signatures-and-params.md
+@@ -378,6 +378,37 @@ print: fallback
+ 
+ On screen it draws itself; printed, each use shows its fallback: a leaf's text, a container's slots as plain Markdown, so tabs print every tab. The renderer keeps that fallback beside the component's box and swaps them on paper; a container's slots are rendered a second time for it, so components inside them mount twice. `print: drawn`, the default, prints the component as it draws; any other value is W122, and so is `print` in a `compmd` definition, whose Markdown prints as it renders.
+ 
++## Documentation
++
++A signature documents its component for the people who use it (spec [§7.3](https://compmd.dev/spec/#73-signatures-and-type-declarations)): `doc`, what the component is and when to use it; a `doc` on each param written in the long form, and on each slot, with `slots` as a mapping; and `examples`, CompMD that uses it. An editor shows them where the component is used: a hover on its name shows its `doc`, its params and slots with theirs, and its examples, and completion and signature help show the `doc`s too ([chapter 24](24-the-language-server.md)). Each `doc` is Markdown, shown as written.
++
++````md
++```js component=meter
++export default function mount(target, context) {
++  const draw = (params) => {
++    target.textContent = `${String(params.value)} %`;
++  };
++  draw(context.params);
++  return { update: (params) => draw(params) };
++}
++```
++
++```compmd component=meter signature
++doc: How far along something is, as a percentage.
++params:
++  value:
++    type: number
++    doc: The percentage, from 0 to 100.
++examples:
++  - |
++    :: meter[Done: 40 %] {value=40}
++```
++
++:: meter[Done: 70 %] {value=70}
++````
++
++Each example is processed as an example ([the Author's Guide, chapter 17](../authors/17-code-blocks-a-pack-draws.md#compmd-beside-what-it-makes)) with the document that holds the signature, in which that document's components are named as they are there: so an example of a `timeline` can use its `event`. Its mistakes are the document's diagnostics, at their place in the signature when it is written as a literal block (`- |`), and a pack's build fails on one that doesn't work. A `doc` that isn't text, or `examples` that isn't a list of texts, is W127, and is left out.
++
+ ## How a use is checked
+ 
+ Hosts validate every use against its component's signature after resolving the document's imports and before loading data or running code (spec [§5.3](https://compmd.dev/spec/#53-validation)). Each diagnostic points at the param, not the whole line, and the document still renders:
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 0801cf45..22db612c 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -74,6 +74,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
+ | W117 | warning | an exported host-language component without `runtime=` | pack author | `runtime=react@19` or `svelte@5` on its fence |
+ | W121 | warning | a pack's `peerDependencies` names a runtime or library the host doesn't have in that range, or a library pack that can't be had (see also rendering, below) | pack author, host | the host offering it, a pack range it meets, or the library pack published |
+ | W122 | warning | a signature's `print` is neither `drawn` nor `fallback`, or is in a `compmd` definition; the component prints as drawn | pack author | `print: fallback` or `print: drawn` on a host-language component's signature fence |
++| W127 | warning | a signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings; the key is ignored | pack author | the text as a string (`doc: \|` for several lines), each example a string in a list |
+ 
+ ## Stage 3, `validate`
+ 
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index facedb7e..ebd70bbc 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -273,6 +273,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   },
+   W122: { text: "```compmd component=note\nprint: sideways\n---\nN.\n```\n" },
+   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
++  W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
+ };
+ 
+ describe("chapter 26, the diagnostics", () => {
+diff --git a/npm-packages/create-pack/src/create.test.ts b/npm-packages/create-pack/src/create.test.ts
+index 803765cb..4c069717 100644
+--- a/npm-packages/create-pack/src/create.test.ts
++++ b/npm-packages/create-pack/src/create.test.ts
+@@ -22,7 +22,9 @@ describe("createPack", () => {
+     expect(written).toEqual([".gitignore", "README.md", "demo.comp.md", "index.comp.md", "package.json", "src/badge.test.ts", "src/badge.ts", "tsconfig.json"]);
+     const document = await readFile(join(folder, "index.comp.md"), "utf8");
+     expect(document).toContain('    - from: ./dist/badge.js\n      names: [badge]\n  export:\n    pack: "@kit/badge"');
+-    expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\nparams:\n  value: string\n```");
++    // Documented, with an example to write over (docs/writing-a-pack.md, decision 9).
++    expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\ndoc: |\n  What `badge` shows");
++    expect(document).toContain("params:\n  value:\n    type: string\n    doc: What it shows.\nexamples:\n  - |\n    :: badge[What a reader without it sees] {value=\"Hello\"}\n```");
+     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('- from: "@kit/badge@0"');
+     expect(await readFile(join(folder, "tsconfig.json"), "utf8")).toContain('"extends": "@compmd/pack/tsconfig.json"');
+     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));
+@@ -45,7 +47,9 @@ describe("createPack", () => {
+   it("writes a code renderer's pack with --renders", async () => {
+     const folder = join(dir, "diagram");
+     await createPack({ folder, name: "@kit/diagram", component: "diagram", renders: "dot" });
+-    expect(await readFile(join(folder, "index.comp.md"), "utf8")).toContain("```compmd component=diagram signature\nrenders: dot\n");
++    const document = await readFile(join(folder, "index.comp.md"), "utf8");
++    expect(document).toContain("```compmd component=diagram signature\ndoc: |\n  Draws every ` ```dot ` block");
++    expect(document).toContain("renders: dot\nexamples:\n  - |\n    ```dot {alt=");
+     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('```dot {alt="Two lines of dot"}');
+     expect(await readFile(join(folder, "src/diagram.ts"), "utf8")).toContain("code: string;");
+   });
+diff --git a/npm-packages/create-pack/template/leaf/index.comp.md b/npm-packages/create-pack/template/leaf/index.comp.md
+index edb70af2..b517cfa8 100644
+--- a/npm-packages/create-pack/template/leaf/index.comp.md
++++ b/npm-packages/create-pack/template/leaf/index.comp.md
+@@ -16,6 +16,13 @@ md:
+ It is 12rem wide unless a use says otherwise (`width`, `height`, `aspect-ratio`), and `object-fit` and `object-position` say how it sits in a box of another shape.
+ 
+ ```compmd component=__component__ signature {width=12rem max-width=100%}
++doc: |
++  What `__component__` shows, and when to use it: an editor shows this beside each use.
+ params:
+-  value: string
++  value:
++    type: string
++    doc: What it shows.
++examples:
++  - |
++    :: __component__[What a reader without it sees] {value="Hello"}
+ ```
+diff --git a/npm-packages/create-pack/template/renderer/index.comp.md b/npm-packages/create-pack/template/renderer/index.comp.md
+index e426e3f1..9bd2877e 100644
+--- a/npm-packages/create-pack/template/renderer/index.comp.md
++++ b/npm-packages/create-pack/template/renderer/index.comp.md
+@@ -14,5 +14,13 @@ md:
+ `__component__` draws every ` ```__language__ ` block of a document that imports it, in the page's colour scheme; a reader without it sees the code. Written as a leaf, its `code` is a param, for source made from data: `:: __component__[What it shows] {code=("…")}`.
+ 
+ ```compmd component=__component__ signature
++doc: |
++  Draws every ` ```__language__ ` block of the document; a reader without it sees the code. An editor shows this
++  beside each block.
+ renders: __language__
++examples:
++  - |
++    ```__language__ {alt="What the drawing shows, for a screen reader"}
++    The source it draws.
++    ```
+ ```
+diff --git a/npm-packages/devtools/src/components.test.ts b/npm-packages/devtools/src/components.test.ts
+index c21b1386..80bc265b 100644
+--- a/npm-packages/devtools/src/components.test.ts
++++ b/npm-packages/devtools/src/components.test.ts
+@@ -1,4 +1,4 @@
+-import type { Components } from "@compmd/processor";
++import type { Components, Signature } from "@compmd/processor";
+ import { describe, expect, it } from "vitest";
+ import { kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
+ 
+@@ -65,13 +65,14 @@ describe("the Components tab's words", () => {
+   });
+ 
+   it("lists slots, and none for a component without a body", () => {
+-    const listed = (slots: (string | { name: string; each: string; as: string })[] | null) => ({
++    const listed = (slots: Signature["slots"]) => ({
+       name: "c",
+       kind: "compmd",
+       uses: [],
+       signature: { params: [], slots, headings: "relative" as const },
+     });
+     expect(slotsText(listed(["default", { name: "row", each: "rows", as: "r" }]))).toBe("default, row (each rows)");
++    expect(slotsText(listed([{ name: "footer", doc: "A line under the text." }])), "a documented slot").toBe("footer");
+     expect(slotsText(listed(null))).toBeUndefined();
+     expect(slotsText({ name: "c", kind: "jsx", uses: [] })).toBeUndefined();
+   });
+diff --git a/npm-packages/devtools/src/components.ts b/npm-packages/devtools/src/components.ts
+index 82a86a35..1280248f 100644
+--- a/npm-packages/devtools/src/components.ts
++++ b/npm-packages/devtools/src/components.ts
+@@ -69,7 +69,12 @@ export function paramText({ name, type, optional }: Declaration): string {
+ export function slotsText({ signature }: ListedComponent): string | undefined {
+   const slots = signature?.slots;
+   if (!slots) return undefined;
+-  return slots.map((slot) => (typeof slot === "string" ? slot : `${slot.name} (each ${slot.each})`)).join(", ");
++  return slots
++    .map((slot) => {
++      if (typeof slot === "string") return slot;
++      return slot.each === undefined ? slot.name : `${slot.name} (each ${slot.each})`;
++    })
++    .join(", ");
+ }
+ 
+ /** How often the document uses a component. */
+diff --git a/npm-packages/devtools/src/hint.test.ts b/npm-packages/devtools/src/hint.test.ts
+index 908c0bf3..feb581c7 100644
+--- a/npm-packages/devtools/src/hint.test.ts
++++ b/npm-packages/devtools/src/hint.test.ts
+@@ -1,6 +1,6 @@
+ import type { ExpressionFunction, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
+ import { describe, expect, it } from "vitest";
+-import { lineOf, runs, type HintLine } from "./hint.ts";
++import { firstSentence, lineOf, runs, type HintLine } from "./hint.ts";
+ 
+ const range = { start: { line: 1, column: 1 }, end: { line: 1, column: 2 } };
+ const hintOf = (subject: HintSubject, completions: PositionalHint["completions"] = []): PositionalHint => ({ range, subject, completions, diagnostics: [] });
+@@ -71,6 +71,15 @@ describe("lineOf", () => {
+     expect(written(lineOf(hintOf({ kind: "component", name: "nope" })))).toEqual(["**nope** stands for no component here"]);
+   });
+ 
++  it("says a documented component's first sentence", () => {
++    const signature = { params: [], slots: null, headings: "relative" as const, doc: "A box for one thing: a recipe, a `place`.\nCards in a grid make a row.\n\nMore." };
++    expect(written(lineOf(hintOf({ kind: "component", name: "card", component: { kind: "compmd", provided: false, signature } })))).toEqual([
++      "**card**, a CompMD component defined in this document",
++      "A box for one thing: a recipe, a `place`.",
++      "no slots",
++    ]);
++  });
++
+   it("names a fence's language by its renderer, or says it shows as code", () => {
+     const shout = { kind: "compmd", provided: false };
+     expect(written(lineOf(hintOf({ kind: "language", language: "yell", renderer: "shout", component: shout })))[0]).toBe("**shout**, a CompMD component defined in this document");
+@@ -137,3 +146,13 @@ describe("runs", () => {
+     expect(runs("`a`")).toEqual([{ text: "a", code: true }]);
+   });
+ });
++
++describe("firstSentence", () => {
++  it("is the first paragraph on one line, up to its first full stop", () => {
++    expect(firstSentence("A card.\nWith more.")).toBe("A card.");
++    expect(firstSentence("  Is it? Yes.")).toBe("Is it?");
++    expect(firstSentence("Version 1.2 of the card")).toBe("Version 1.2 of the card");
++    expect(firstSentence("A card\nwith no stop\n\nAnother paragraph.")).toBe("A card with no stop");
++    expect(firstSentence("")).toBe("");
++  });
++});
+diff --git a/npm-packages/devtools/src/hint.ts b/npm-packages/devtools/src/hint.ts
+index bd89b341..2d61461a 100644
+--- a/npm-packages/devtools/src/hint.ts
++++ b/npm-packages/devtools/src/hint.ts
+@@ -58,11 +58,19 @@ function functionParts(name: string, function_: ExpressionFunction): Run[][] {
+   return parts;
+ }
+ 
++/** A doc's first sentence, which the line has room for: its first paragraph on one line, up to its first full stop. */
++export function firstSentence(doc: string): string {
++  const paragraph = (doc.trim().split(/\n\s*\n/)[0] ?? "").replace(/\s+/g, " ");
++  const stop = /[.!?](\s|$)/.exec(paragraph);
++  return stop ? paragraph.slice(0, stop.index + 1) : paragraph;
++}
++
+ function componentParts(name: string, component: ComponentHint | undefined): Run[][] {
+   if (!component) return [[named(name), { text: " stands for no component here" }]];
+   const parts: Run[][] = [[named(name), { text: ", " }, ...runs(origin(component))]];
+   const signature = component.signature;
+   if (!signature) return [...parts, [{ text: "no signature: its params go unchecked" }]];
++  if (signature.doc) parts.push(runs(firstSentence(signature.doc)));
+   if (signature.params.length > 0) parts.push([{ text: "params " }, ...listed(signature.params.map(declarationText))]);
+   parts.push(signature.slots ? [{ text: "slots " }, ...listed(signature.slots.map((slot) => (typeof slot === "string" ? slot : slot.name)))] : [{ text: "no slots" }]);
+   return parts;
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index 988e574b..6398ee61 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -101,11 +101,39 @@ describe("a pack's fonts", () => {
+   it("warns of a font file with no licence beside it, once for its folder's files", async () => {
+     await write(dir, { "index.comp.md": withFont(), "fonts/serif.woff2": "wOF2", "fonts/serif-bold.woff2": "wOF2", "package.json": { ...PACK["package.json"], files: [...PACK["package.json"].files, "fonts"] } });
+     expect(await problems()).toEqual([]);
++    // The component has no signature fence: the document's own warning comes first.
++    const unchecked = "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked";
+     expect(await packWarnings(await readPack(dir))).toEqual([
++      unchecked,
+       "fonts/serif.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
+       "fonts/serif-bold.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
+     ]);
+     await write(dir, { "fonts/OFL.txt": "SIL Open Font License" });
+-    expect(await packWarnings(await readPack(dir))).toEqual([]);
++    expect(await packWarnings(await readPack(dir))).toEqual([unchecked]);
++  });
++});
++
++describe("a pack's examples", () => {
++  /** The pack's document with a `note` whose signature has `examples`. */
++  const withExamples = (examples: string) => `${documentOf(["dist/line.js"])}\n\`\`\`compmd component=note\nexamples:\n${examples}---\nN.\n\`\`\`\n`;
++
++  it("runs each example, an error in one failing the check at its place", async () => {
++    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note[A note]\n") });
++    expect(await problems()).toEqual([]);
++    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note[A note] {size=2}\n") });
++    expect(await problems()).toEqual(["index.comp.md:15:22: F008 `note` has no param `size`, so it is ignored"]);
++  });
++
++  it("gives an example's warnings as the pack's", async () => {
++    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note\n") });
++    const warnings = await packWarnings(await readPack(dir));
++    expect(warnings.some((warning) => /^index\.comp\.md:\d+:5: W101 /.test(warning)), warnings.join("\n")).toBe(true);
++  });
++
++  it("finds a pack the host can't load as one problem", async () => {
++    await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
++    const found = await problems();
++    expect(found).toHaveLength(1);
++    expect(found[0]).toContain("F022");
+   });
+ });
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index e9c7c5f1..9633b79c 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -6,6 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
+ import { join, posix } from "node:path";
+ import { DEFAULT_MAX_PACK_SIZE } from "@compmd/registry";
+ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
++import { documentFindings } from "./document-check.ts";
+ import { languageProblems, renderedLanguages } from "./languages.ts";
+ import type { Pack } from "./pack.ts";
+ 
+@@ -42,15 +43,16 @@ function exportedVersion(text: string): unknown {
+ const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
+ 
+ /**
+- * What the author should check before publishing `pack`, which no host would refuse: each font file with no licence
+- * beside it, in its folder, since a font's licence must let a pack ship it (docs/type-params.md, G2).
++ * What the author should check before publishing `pack`, which no host would refuse: the warnings its document and
++ * its definitions' examples give (spec §7.3), and each font file with no licence beside it, in its folder, since a
++ * font's licence must let a pack ship it (docs/type-params.md, G2).
+  *
+  * @example
+  * await packWarnings(pack); // ["fonts/harbour.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/"]
+  */
+ export async function packWarnings(pack: Pack): Promise<string[]> {
+   if (pack.kind !== "components") return [];
+-  const warnings: string[] = [];
++  const warnings: string[] = (await documentFindings(pack)).warnings;
+   for (const path of (await reachFrom(pack.dir, pack.document)).fonts) {
+     const folder = posix.dirname(path);
+     const at = join(pack.dir, ...folder.split("/"));
+@@ -109,5 +111,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+   }
+   const size = await publishedSize(pack);
+   if (size > DEFAULT_MAX_PACK_SIZE) problems.push(`the pack is about ${(size / 1_000_000).toFixed(1)} MB unpacked, more than the ${String(DEFAULT_MAX_PACK_SIZE / 1_000_000)} MB a host takes by default`);
++  // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
++  // pack with the problems above can't be processed so.
++  if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
+   return problems;
+ }
+diff --git a/npm-packages/pack/src/document-check.ts b/npm-packages/pack/src/document-check.ts
+new file mode 100644
+index 00000000..6944dddd
+--- /dev/null
++++ b/npm-packages/pack/src/document-check.ts
+@@ -0,0 +1,52 @@
++// The pack's document processed as a host's processed document, at the end of `compmd-pack build`: so its
++// definitions' examples run (spec §7.3), which a document that imports the pack never runs, and what they and the
++// document report is found before the pack is published (docs/component-docs.md, decision 3).
++
++import { readFileSync } from "node:fs";
++import { initSync, process as processDocument, type Diagnostic } from "@compmd/processor";
++import { loadApp } from "@compmd/vite";
++import { pageConfig } from "./dev.ts";
++import type { Pack } from "./pack.ts";
++
++/** What processing a pack's document reports: its errors, which stop the build, and its warnings. */
++export interface DocumentFindings {
++  errors: string[];
++  warnings: string[];
++}
++
++let loaded = false;
++
++function loadProcessor(): void {
++  if (loaded) return;
++  initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
++  loaded = true;
++}
++
++/** `diagnostic` as a line of the build's output: where it is in the pack, its code and its message. */
++const lineOf = ({ code, message, file, range }: Diagnostic, document: string): string =>
++  `${file ?? document}:${String(range.start.line)}:${String(range.start.column)}: ${code} ${message}`;
++
++/**
++ * Processes `pack`'s document as the processed one, with the host its test page has: the pack as a folder pack, and the
++ * packs installed beside it, which it may import. A components pack only; a library pack has no document.
++ *
++ * @example
++ * const { errors } = await documentFindings(await readPack("compmd-packs/card"));
++ * // ["index.comp.md:22:23: F014 unknown interpolation path `md.doc.missing`; …"]
++ */
++export async function documentFindings(pack: Pack): Promise<DocumentFindings> {
++  if (pack.kind !== "components") return { errors: [], warnings: [] };
++  // A pack the host can't load, or whose document is in error where it is imported, is that one error.
++  const app = await loadApp(pack.dir, await pageConfig(pack), { analysis: false }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
++  if (app instanceof Error) return { errors: [app.message], warnings: [] };
++  const own = app.packs.find((found) => found.folder === "./");
++  loadProcessor();
++  const { diagnostics } = processDocument({
++    ...app.request,
++    path: pack.document,
++    files: own?.files ?? {},
++    now: new Date(0).toISOString(),
++  });
++  const lines = (severity: Diagnostic["severity"]) => diagnostics.filter((diagnostic) => diagnostic.severity === severity).map((diagnostic) => lineOf(diagnostic, pack.document));
++  return { errors: lines("error"), warnings: lines("warning") };
++}
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 0e465b95..d0b6ecbd 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -434,6 +434,8 @@ export interface Completion {
+   label: string;
+   text: string;
+   detail?: string;
++  /** What its signature says of it, Markdown: a component's `doc` (spec §7.3). */
++  doc?: string;
+ }
+ 
+ /** A function an expression can call (spec §8.2). */
+diff --git a/npm-packages/wasm/src/parse-tree.ts b/npm-packages/wasm/src/parse-tree.ts
+index 1c56a79a..88cfeead 100644
+--- a/npm-packages/wasm/src/parse-tree.ts
++++ b/npm-packages/wasm/src/parse-tree.ts
+@@ -73,11 +73,15 @@ export type DeclaredType = string | { enum: string[] } | { input: DeclaredType }
+ 
+ export interface Signature {
+   params: Declaration[];
+-  /** `null` when the component takes no slots; a template slot is `{name, each, as}`. */
+-  slots: (string | { name: string; each: string; as: string })[] | null;
++  /** `null` when the component takes no slots; a template slot or a documented one is `{name, each, as, doc}`, with the keys it has. */
++  slots: (string | { name: string; each?: string; as?: string; doc?: string })[] | null;
+   headings: "relative" | "absolute";
+   /** A code renderer's languages, names of one (spec §7.7); its `params` then include `code`, the block's text. */
+   renders?: string[];
++  /** What the component is and when to use it, Markdown (spec §7.3). */
++  doc?: string;
++  /** The component's examples, CompMD sources (spec §7.3). */
++  examples?: string[];
+ }
+ 
+ /** A definition fence: `children` for `compmd`, `source` and `runtime` for host languages. */
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 02048aef..26b1bb75 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A component's documentation in its signature (§7.3, §10.2, §12.1).** A signature takes `doc`, the component's description, and `examples`, a list of CompMD sources; a slot takes `doc` among its options, with `slots` as a mapping; a param's long-form `doc` is Markdown. A `doc` is Markdown (CommonMark and GFM) that a processor doesn't process and a tool shows as written. Each example is processed as an example (§7.8) with the document that holds the signature, in which that document's components, those it defines and those it imports, are named as they are there, and its diagnostics are that document's, at their line and column for an example written as a literal block scalar. A `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127 (new), and the key is ignored. The tree's signature has `doc` and `examples` when given, and a slot with a `doc` is `{name, doc}`. Before, a component's description could be written only as prose around its definition, which no tool could show where it is used, and only a long-form param had a `doc`. Not breaking: the keys were ignored before. Conformance: `definitions/documented-signature`, `validate/signature-examples-W127`.
++
+ ### 1.0-draft.22, 2026-11-28
+ 
+ - **A bounded evaluation and pure expressions (§8.2).** A processor MUST bound the work of each evaluation and stop one past its bound with F024, at the expression's first column; conformance assumes 100,000 steps (one a node evaluated, one a character or element built, one a pair compared), and a processor MAY bound lower. A host's own expressions, evaluated outside any document (reading, showing or checking a value typed into a table), are **pure**: they read only the host's variables, with no `md`, none of `md.now()`, `md.today()`, `md.dateOf`, `md.startOf` and the locale's functions, and a timestamp's getter with a time zone given as an offset; anything else is F024 when the host compiles one. Before, the spec set no bound on an evaluation, though processors kept one, and said nothing of expressions outside a document. Breaking only for a document whose expression takes more than a processor's bound, which is F024 at its first column rather than where the bound ran out. The conformance set has a third kind of case for them (§13.2), with no document: `pure/<case>/case.json` holds the expression, its variables' types, and either the F024 it is refused with or its evaluations, each with its values and its result or error. Conformance: `expand/bounded-evaluation`, and `pure/`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 38ccb3ef..adedacce 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -535,7 +535,7 @@ slots: [default, footer]
+ 
+ ### 7.3 Signatures and type declarations
+ 
+-A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, and `slots` lists slot names. The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
++A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, and `doc` and `examples` document the component (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
+ 
+ A declaration has a short form, a YAML string in this grammar:
+ 
+@@ -566,7 +566,7 @@ params:
+ | --------- | ----------------------------------------------------------------------------------------- |
+ | `type`    | required; a `type` from the grammar above, with an optional `?`                           |
+ | `default` | optional; any YAML value of that type                                                     |
+-| `doc`     | optional; a description for editors and tools                                             |
++| `doc`     | optional; a description for editors and tools, in Markdown (*Documentation*, below)       |
+ | `from`    | data `schema` only; the key in the data, when it differs from the declared name           |
+ 
+ - A param without a default is required, unless its type ends in `?` (optional, no value).
+@@ -576,12 +576,32 @@ params:
+ - Enum members are names, written without quotes, so every short form is a valid YAML string. A member with spaces needs the whole declaration quoted (`status: '"to do" | done = done'`).
+ - A short form whose default contains `: ` (a JSON object, some strings) isn't valid YAML; use the long form.
+ - A short form's default is one param value (section 3.1), so an unquoted one ends at its first white space. Text after it is F011, reported where that text starts, with a fix that quotes the whole default (`book: string = "Klara and the Sun"`); the default is what comes before the white space.
+-- `slots` lists slot names; `default` names the default slot. A component with no `slots` key takes no body: using it as a container is F018. `slots` may instead be a mapping from slot name to options, for template slots (section 7.5): `slots: {default: {each: rows, as: as}, footer: {}}`.
++- `slots` lists slot names; `default` names the default slot. A component with no `slots` key takes no body: using it as a container is F018. `slots` may instead be a mapping from slot name to options, for template slots (section 7.5) and slots' docs: `slots: {default: {each: rows, as: as}, footer: {doc: A line under the text.}}`.
+ - `headings` is `relative` (the default) or `absolute`: whether headings in a `compmd` definition's body are shifted to fit where it is used (section 7.2).
+ - `print` is `drawn` (the default) or `fallback`, for a host-language component: what a use of it shows on paper (section 14). `fallback` is for a component that means nothing there, an interactive map or a video: each use prints its fallback (section 4.5) instead of the component. Any other value, or `print` in a `compmd` definition, whose Markdown prints as it renders, is W122, and the component prints as drawn.
+ - `renders` is a language, or a list of languages that are names of one (`[mermaid, mmd]`): the component is also a code renderer for them (section 7.7). It has a required `string` param `code`, which holds the block's text, without declaring it. A signature MAY declare `code` to document it, but only as a required `string` with no default (F009 otherwise). A code renderer has no `slots`.
+ - A `name` param is a bare value that must be a CEL identifier and is never evaluated: the name a template slot binds. A `name` param given an expression or anything but an identifier is F009. There is no `expression` type: any param accepts `(…)`, and its type says what the value is, not how it's written.
+ - A `compmd` definition's body MAY invoke other components, including built-ins. Direct or indirect recursion is F019. A code block a code renderer renders invokes it (section 7.7), so a body that leads back to its component through such a block recurses too.
++- **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the components of the document that holds the signature, those it defines and those it imports, are named as they are there, as if the example had imported them all: so an example of a pack's `timeline` uses its `event` too. The example's own definitions and imports come first, and it is its own document otherwise: its frontmatter, `md.doc` and inputs are its own. A processor processes them with the document that holds the signature, not where the component is imported or used. Their diagnostics are that document's: for an example written as a literal block scalar (`|`), at their line and column in the signature; for one written otherwise, at the start of its value. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, at the value, and the key is ignored: documentation never changes what a component does.
++
++```yaml
++doc: A box with an image on top, then what you write in it, then a footer.
++slots:
++  default:
++    doc: The card's text, its title a heading at the level your document needs.
++  footer:
++    doc: A line under the text, such as a link to read on.
++examples:
++  - |
++    ::: card
++    ### The harbour at dusk
++
++    A walk along the old quay, an hour before the boats come in.
++
++    :: #footer
++    [Read the walk](harbour.comp.md)
++    ::: /card
++```
+ 
+ ### 7.4 The host contract
+ 
+@@ -1512,6 +1532,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W124 | `stretch-link` on a box that holds no link (section 9.2): nothing to cover the box with | the block                                                            |
+ | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
+ | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
++| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+@@ -1627,7 +1648,7 @@ A param is `{key, breakpoint, kind, value, position}`:
+ - Params from continuation lines join their opener's or leaf's `params`; their positions keep the line they came from.
+ - A repeated param (F017) keeps only its first occurrence.
+ 
+-A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), and `print: "fallback"` for a component that prints its fallback (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot, `{name, each, as}`; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
++A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc` and `examples` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
+ 
+ - `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`.
+ - `default` is null, or a param value from the short form (`{"kind": "bare", "value": "tip"}`), or `{"kind": "yaml", "value": …}` from the long form.

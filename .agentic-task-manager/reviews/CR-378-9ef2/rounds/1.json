@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "fec52cf71a12aab16ae3e01b7f3b0d1efa696310",
+    "head": "9d6c932862ee81c4c532089ec57d66db7ba42ba7"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T10:17:31Z"
+}

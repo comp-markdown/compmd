@@ -1,0 +1,650 @@
+diff --git a/compmd-packs/mermaid/test/registry-app/main.ts b/compmd-packs/mermaid/test/registry-app/main.ts
+index b8637ea..c476f7c 100644
+--- a/compmd-packs/mermaid/test/registry-app/main.ts
++++ b/compmd-packs/mermaid/test/registry-app/main.ts
+@@ -24,7 +24,7 @@ const resolved = registry && (await resolvePacks(asked, { ...registry, cache: de
+ const opened = new OpenDocument(resolved?.request ?? asked);
+ const page = document.getElementById("page");
+ if (page) {
+-  const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packImages: (place) => resolved?.images(place) }).open(page, { components: opened.components });
++  const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packFiles: (place) => resolved?.files(place) }).open(page, { components: opened.components });
+   view.render(opened.expanded);
+ }
+ document.getElementById("diagnostics")?.replaceChildren(
+diff --git a/docs/vite.md b/docs/vite.md
+index 404c9b6..7974f16 100644
+--- a/docs/vite.md
++++ b/docs/vite.md
+@@ -113,7 +113,7 @@ import { registry, request, sandbox } from "virtual:compmd";
+ const asked = { ...request, path: "notes.comp.md", files, now: new Date().toISOString() };
+ const resolved = registry && (await resolvePacks(asked, { ...registry, cache: defaultCache() }));
+ const document = new OpenDocument(resolved?.request ?? asked);
+-const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packImages: (place) => resolved?.images(place) }).open(container, { components: document.components });
++const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packFiles: (place) => resolved?.files(place) }).open(container, { components: document.components });
+ ```
+ 
+ - **`registries` names the registries themselves**, npm's or a private one, never a URL of the app: the proxy needs them to pass requests on to, and with `direct` the reader's browser fetches from them. A document or a pack never names one (companion, section 4).
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index c5f2110..ab6b7c5 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.18** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.11.0:** `PackCache` keeps a release's files by its `ReleaseId` (pack, version and integrity), no longer by integrity alone: `files(release)`, `keep(release, files)`, `binaryFiles(release)`, `keepBinary(release, files)`; `releaseKey(release)` makes a key of it for a cache's own. `defaultCache` uses a new Cache Storage cache, `compmd-registry-v2`. A pinned import whose files are kept is held to the policy (`deny`, the size cap) as a download is. A tarball's intake is bounded at each step: the download and its gunzip are read up to `maxPackSize`, its files may take no more than the unpacked size its registry declares, and a tar entry's size must be a whole number. `Registry.tarball(version, maxBytes)` takes the most bytes to read. A tarball is fetched only from its registry's origin, so the registry's headers go nowhere else and the proxy fetches no other address.
++- **0.11.0:** `PackCache` keeps a release's files by its `ReleaseId` (pack, version and integrity), no longer by integrity alone: `files(release)`, `keep(release, files)`, `binaryFiles(release)`, `keepBinary(release, files)`; `releaseKey(release)` makes a key of it for a cache's own. `defaultCache` uses a new Cache Storage cache, `compmd-registry-v2`. A pinned import whose files are kept is held to the policy (`deny`, the size cap) as a download is. A tarball's intake is bounded at each step: the download and its gunzip are read up to `maxPackSize`, its files may take no more than the unpacked size its registry declares, and a tar entry's size must be a whole number. `Registry.tarball(version, maxBytes)` takes the most bytes to read. A tarball is fetched only from its registry's origin, so the registry's headers go nowhere else and the proxy fetches no other address. Breaking: `Resolved.images` is `files`, and gives a fetched pack's fonts' files (woff2, woff, ttf, otf) as well as its images, so a font a fetched pack exports loads; before, it showed its fallback. Pass it to the sandbox's `packFiles`.
+ - **0.10.0:** `images(place)`, a fetched pack's image, checked, as a `Blob` of its type, by the place the expanded tree names it by, for the sandbox's `packImages`; no other file of a pack is given. A `PackCache` may keep the files of a pack that aren't text (`binaryFiles`, `keepBinary`), as `memoryCache` and `defaultCache` now do; a cache without them keeps text only, and its packs have no images.
+ - **0.4.0:** `timeout`, after which `resolvePacks` stops waiting for a pack and lists it in `problems`, for a host that renders with its packs pending meanwhile.
+ - **0.2.0:** the first version.
+@@ -34,7 +34,7 @@ const { expanded, diagnostics } = process(ready);
+ - **`resolvePacks(request, options)`** gives `request` with the fetched releases added to `packs`, and the packs the size cap refuses added to `policy.refused`, so the processor says why (F026). It loops on the processor's `sources(request).packs`, one round per level of the pack tree, until nothing is missing or nothing more can be got. What it couldn't fetch (a registry that didn't answer) is in `problems`, for the host's logs; what the document sees is always the processor's diagnostics.
+ - **Rendering meanwhile.** A host that renders before its packs arrive names those it is getting in the request's `pending` (`sources(request).packs`, spec §6.4): their uses show as loading, with no F026. `resolvePacks` stops waiting for a pack after `timeout` (30 s when the host sets none) and lists it in `problems`; processed again without it pending, the document says F026. The processor never gives up on a pending pack itself.
+ - **`modules(place)`** gives a built module's checked text as `{ code: Blob }`, by the place the processor gives it with a host component (`{ pack, version, path }`), for the sandbox.
+-- **`images(place)`** gives a fetched pack's image, checked, as a `Blob` of its type, by the place the expanded tree names it by (`@acme/kit@1.4.2/icons/star.svg`, spec §12.3), for the sandbox's `packImages`, which shows it in the page and in a page frame. No other file is given: a page or an SVG opened from a `blob:` URL would run with the host's page's origin.
++- **`files(place)`** gives a file a frame may load of a fetched pack, checked, as a `Blob` of its type: an image, or a font's file (woff2, woff, ttf, otf), by the place the expanded tree and its fonts name it by (`@acme/kit@1.4.2/icons/star.svg`, spec §12.3, §9.4), for the sandbox's `packFiles`, which shows it in the page and in a page frame. No other file is given: a page or a script opened from a `blob:` URL would run with the host's page's origin.
+ - **Versions** are picked with the processor's own `newestMatching`, so the release added is the one the processor takes.
+ - **Library packs** the packs name in `peerDependencies` are listed by the processor too (`library: true`), and fetched as packs are. For each, the version fetched is the newest that every range asked for it in the resolve matches, as the processor chooses one version per document; a version two imports resolve to at once is downloaded once.
+ - **The policy, before any download:** a pack the policy refuses, or isn't allowed to import, is never asked for. A denied version is added with no files, and the processor gives F026 with the host's reason. A version over the size cap (`maxPackSize`, 10 MB when the host sets none), or whose metadata doesn't say its unpacked size, isn't fetched.
+diff --git a/npm-packages/registry/src/file-types.ts b/npm-packages/registry/src/file-types.ts
+new file mode 100644
+index 0000000..46f92c4
+--- /dev/null
++++ b/npm-packages/registry/src/file-types.ts
+@@ -0,0 +1,32 @@
++// The media type of a pack's file a frame may load, by its extension, for the `Blob` a host gives it from: an image
++// (an SVG as `image/svg+xml`) or a font's file (spec §9.4). Only these are given as blobs: a link opened from a
++// `blob:` URL would run the pack's page or script with the host's page's origin, so a pack's other files never get one.
++
++const FILE_TYPES: Readonly<Record<string, string>> = {
++  svg: "image/svg+xml",
++  png: "image/png",
++  jpg: "image/jpeg",
++  jpeg: "image/jpeg",
++  gif: "image/gif",
++  webp: "image/webp",
++  avif: "image/avif",
++  ico: "image/x-icon",
++  woff2: "font/woff2",
++  woff: "font/woff",
++  ttf: "font/ttf",
++  otf: "font/otf",
++};
++
++/**
++ * The media type of the file at `path` when a frame may load it, an image or a font's file, by its extension;
++ * `undefined` for any other file.
++ *
++ * @example
++ * fileTypeOf("icons/star.svg"); // "image/svg+xml"
++ * fileTypeOf("fonts/harbour.woff2"); // "font/woff2"
++ * fileTypeOf("guide.comp.md"); // undefined
++ */
++export function fileTypeOf(path: string): string | undefined {
++  const extension = /\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? "";
++  return FILE_TYPES[extension];
++}
+diff --git a/npm-packages/registry/src/image-types.ts b/npm-packages/registry/src/image-types.ts
+deleted file mode 100644
+index b758ad1..0000000
+--- a/npm-packages/registry/src/image-types.ts
++++ /dev/null
+@@ -1,26 +0,0 @@
+-// A pack's image's media type, by its extension, for the `Blob` a host shows it from: an image loads only with its
+-// type (an SVG as `image/svg+xml`). Only images are given as blobs: a link opened from a `blob:` URL would run the
+-// pack's page or SVG with the host's page's origin, so a pack's other files never get one.
+-
+-const IMAGE_TYPES: Readonly<Record<string, string>> = {
+-  svg: "image/svg+xml",
+-  png: "image/png",
+-  jpg: "image/jpeg",
+-  jpeg: "image/jpeg",
+-  gif: "image/gif",
+-  webp: "image/webp",
+-  avif: "image/avif",
+-  ico: "image/x-icon",
+-};
+-
+-/**
+- * The image type of the file at `path`, by its extension; `undefined` for a file that isn't an image.
+- *
+- * @example
+- * imageTypeOf("icons/star.svg"); // "image/svg+xml"
+- * imageTypeOf("guide.comp.md"); // undefined
+- */
+-export function imageTypeOf(path: string): string | undefined {
+-  const extension = /\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? "";
+-  return IMAGE_TYPES[extension];
+-}
+diff --git a/npm-packages/registry/src/resolve.test.ts b/npm-packages/registry/src/resolve.test.ts
+index 54d8958..6346c18 100644
+--- a/npm-packages/registry/src/resolve.test.ts
++++ b/npm-packages/registry/src/resolve.test.ts
+@@ -92,33 +92,37 @@ describe("a document's packs", () => {
+     expect(modules({ pack: "@kit/charts", version: "1.0.0", path: "dist/chart.js" }), "a version not fetched").toBeUndefined();
+   });
+ 
+-  it("give their images, checked, by the place the expanded tree names them by; never a file that isn't an image", async () => {
+-    const { request: ready, images } = await resolvePacks(importing("@kit/icons@1"), options());
+-    const [svg, png] = [images("@kit/icons@1.0.0/icons/pin.svg"), images("@kit/icons@1.0.0/icons/dot.png")];
+-    expect([svg?.type, png?.type]).toEqual(["image/svg+xml", "image/png"]);
++  it("give their images and fonts' files, checked, by the place the expanded tree names them by; never another file", async () => {
++    const { request: ready, files } = await resolvePacks(importing("@kit/icons@1"), options());
++    const [svg, png, font] = [files("@kit/icons@1.0.0/icons/pin.svg"), files("@kit/icons@1.0.0/icons/dot.png"), files("@kit/icons@1.0.0/fonts/pin-sans.woff2")];
++    expect([svg?.type, png?.type, font?.type]).toEqual(["image/svg+xml", "image/png", "font/woff2"]);
+     expect(await svg?.text()).toContain("crimson");
+     expect(new Uint8Array((await png?.arrayBuffer()) ?? new ArrayBuffer(0)).slice(0, 4)).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
++    expect(await font?.text()).toContain("wOF2");
+     // A page opened from a blob: URL would run with the host's page's origin.
+-    expect(images("@kit/icons@1.0.0/guide.html")).toBeUndefined();
+-    expect(images("@kit/icons@1.0.0/index.comp.md")).toBeUndefined();
++    expect(files("@kit/icons@1.0.0/guide.html")).toBeUndefined();
++    expect(files("@kit/icons@1.0.0/index.comp.md")).toBeUndefined();
+     // The tree names them so: the processor writes a pack's file by its place.
+     const used = { ...ready, files: { "a.comp.md": `${ready.files?.["a.comp.md"] ?? ""}\n:: pin[A pin]\n` } };
+-    expect(JSON.stringify(process(used).expanded)).toContain('"url":"@kit/icons@1.0.0/icons/pin.svg","title":null,"pack":true');
++    const expanded = JSON.stringify(process(used).expanded);
++    expect(expanded).toContain('"url":"@kit/icons@1.0.0/icons/pin.svg","title":null,"pack":true');
++    expect(expanded).toContain('"url":"@kit/icons@1.0.0/fonts/pin-sans.woff2","pack":true');
+   });
+ 
+-  it("give their images again from the cache, and fetch a tarball again whose images a cache kept before it kept any", async () => {
++  it("give their files again from the cache, and fetch a tarball again whose files a cache kept before it kept any", async () => {
+     const cache = memoryCache();
+     await resolvePacks(importing("@kit/icons@1"), options({ cache }));
+     local.hits.length = 0;
+     const again = await resolvePacks(importing("@kit/icons@1"), options({ cache }));
+     expect(downloaded()).toEqual([]);
+-    expect(again.images("@kit/icons@1.0.0/icons/dot.png")?.type).toBe("image/png");
++    expect(again.files("@kit/icons@1.0.0/icons/dot.png")?.type).toBe("image/png");
++    expect(again.files("@kit/icons@1.0.0/fonts/pin-sans.woff2")?.type).toBe("font/woff2");
+     const older: PackCache = { ...memoryCache(), binaryFiles: () => Promise.resolve(undefined) };
+     const integrity = integrityOf(tarballOf("kit-icons-1.0.0.tgz"));
+     await older.keep({ pack: "@kit/icons", version: "1.0.0", integrity }, { "package.json": "{}" });
+     const fetched = await resolvePacks(importing("@kit/icons@1"), options({ cache: older }));
+     expect(downloaded()).toEqual(["@kit/icons@1.0.0"]);
+-    expect(fetched.images("@kit/icons@1.0.0/icons/pin.svg")?.type).toBe("image/svg+xml");
++    expect(fetched.files("@kit/icons@1.0.0/icons/pin.svg")?.type).toBe("image/svg+xml");
+   });
+ 
+   it("leave the request given as it was", async () => {
+diff --git a/npm-packages/registry/src/resolve.ts b/npm-packages/registry/src/resolve.ts
+index 2f99d1a..6167a5e 100644
+--- a/npm-packages/registry/src/resolve.ts
++++ b/npm-packages/registry/src/resolve.ts
+@@ -5,7 +5,7 @@
+ 
+ import { newestMatching, sources, type HostComponent, type NeededPack, type PackRelease, type Policy, type Request } from "@compmd/processor";
+ import { memoryCache, type PackCache } from "./cache.ts";
+-import { imageTypeOf } from "./image-types.ts";
++import { fileTypeOf } from "./file-types.ts";
+ import { messageOf } from "./message-of.ts";
+ import { intake } from "./intake.ts";
+ import { isChecked } from "./integrity.ts";
+@@ -60,11 +60,12 @@ export interface Resolved {
+   /** A built module's checked text, for the sandbox; `undefined` for a module this resolve didn't fetch. */
+   modules: (place: ModulePlace) => { code: Blob } | undefined;
+   /**
+-   * An image of a pack this resolve fetched, checked, by its place (`@acme/kit@1.4.2/icons/star.svg`), as the expanded
+-   * tree names it (spec §12.3), for the sandbox to show; `undefined` for any other file. A pack's other files are never
+-   * given: opened from a `blob:` URL, a page or an SVG would run with the host's page's origin.
++   * A file a frame may load of a pack this resolve fetched, checked: an image or a font's file (woff2, woff, ttf, otf),
++   * by its place (`@acme/kit@1.4.2/icons/star.svg`), as the expanded tree and the fonts name it (spec §12.3, §9.4), for
++   * the sandbox; `undefined` for any other file. A pack's other files are never given: opened from a `blob:` URL, a
++   * page or a script would run with the host's page's origin. (`images` until 0.11.0.)
+    */
+-  images: (place: string) => Blob | undefined;
++  files: (place: string) => Blob | undefined;
+   problems: Problem[];
+ }
+ 
+@@ -106,7 +107,7 @@ export async function resolvePacks(request: Request, options: ResolveOptions): P
+     const outcomes = await Promise.all(missing.map((needed) => resolver.resolve(needed, current.policy)));
+     current = withOutcomes(current, missing, outcomes, resolver.problems);
+   }
+-  return { request: current, modules: (place) => resolver.module(place), images: (place) => resolver.image(place), problems: resolver.problems };
++  return { request: current, modules: (place) => resolver.module(place), files: (place) => resolver.file(place), problems: resolver.problems };
+ }
+ 
+ /** One import as the processor lists it. */
+@@ -142,8 +143,8 @@ class Resolver {
+   readonly #origin: string | undefined;
+   /** The text of every built module fetched, by its place, `pack@version/path`. */
+   readonly #modules = new Map<string, string>();
+-  /** Every image fetched, by its place. */
+-  readonly #images = new Map<string, Blob>();
++  /** Every image and font's file fetched, by its place. */
++  readonly #files = new Map<string, Blob>();
+   /** Every range asked for each library pack in this resolve, of which the processor takes the version all match. */
+   readonly #libraryRanges = new Map<string, string[]>();
+   /** The files of each release being got, by its `releaseKey`. */
+@@ -170,8 +171,8 @@ class Resolver {
+     return text === undefined ? undefined : { code: new Blob([text], { type: "text/javascript" }) };
+   }
+ 
+-  image(place: string): Blob | undefined {
+-    return this.#images.get(place);
++  file(place: string): Blob | undefined {
++    return this.#files.get(place);
+   }
+ 
+   /** One missing pack: its release, or why it isn't there, a registry that didn't answer in time among them. */
+@@ -288,15 +289,15 @@ class Resolver {
+     return undefined;
+   }
+ 
+-  /** The release of `info` with its checked files, keeping its built modules and its images. */
++  /** The release of `info` with its checked files, keeping its built modules, its images and its fonts' files. */
+   #release(pack: string, info: VersionInfo, { text, binary }: Checked): Outcome {
+     const placeOf = (path: string) => `${pack}@${info.version}/${path}`;
+     for (const [path, code] of Object.entries(text)) {
+       if (path.endsWith(".js")) this.#modules.set(placeOf(path), code);
+     }
+     for (const [path, content] of [...Object.entries(text), ...Object.entries(binary)]) {
+-      const type = imageTypeOf(path);
+-      if (type !== undefined) this.#images.set(placeOf(path), new Blob([content as BlobPart], { type }));
++      const type = fileTypeOf(path);
++      if (type !== undefined) this.#files.set(placeOf(path), new Blob([content as BlobPart], { type }));
+     }
+     return { release: { version: info.version, integrity: info.integrity ?? null, files: text } };
+   }
+diff --git a/npm-packages/registry/test/fixtures/packs/icons-1.0.0/fonts/pin-sans.woff2 b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/fonts/pin-sans.woff2
+new file mode 100644
+index 0000000..a208274
+--- /dev/null
++++ b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/fonts/pin-sans.woff2
+@@ -0,0 +1 @@
++wOF2 a stand-in for a font's file: the tests check its type and bytes, never draw it
+diff --git a/npm-packages/registry/test/fixtures/packs/icons-1.0.0/index.comp.md b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/index.comp.md
+index 2c95700..bcf5d3b 100644
+--- a/npm-packages/registry/test/fixtures/packs/icons-1.0.0/index.comp.md
++++ b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/index.comp.md
+@@ -2,9 +2,14 @@
+ md:
+   export:
+     names: [pin]
++    fonts: "*"
++  fonts:
++    pin-sans:
++      files:
++        - { from: ./fonts/pin-sans.woff2 }
+ ---
+ 
+-```compmd component=pin
++```compmd component=pin {font-family=pin-sans}
+ ---
+ ![A pin](./icons/pin.svg) ![A dot](./icons/dot.png) [The guide](./guide.html)
+ ```
+diff --git a/npm-packages/registry/test/fixtures/packs/icons-1.0.0/package.json b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/package.json
+index cca527a..48e5b40 100644
+--- a/npm-packages/registry/test/fixtures/packs/icons-1.0.0/package.json
++++ b/npm-packages/registry/test/fixtures/packs/icons-1.0.0/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "@kit/icons",
+   "version": "1.0.0",
+-  "description": "A test pack: a compmd definition that shows the pack's own images, an SVG and a PNG.",
++  "description": "A test pack: a compmd definition that shows the pack's own images, an SVG and a PNG, in the pack's own font.",
+   "keywords": ["compmd-pack"],
+   "compmd": "index.comp.md"
+ }
+diff --git a/npm-packages/registry/test/fixtures/tarballs/kit-icons-1.0.0.tgz b/npm-packages/registry/test/fixtures/tarballs/kit-icons-1.0.0.tgz
+index f102964..341e2bf 100644
+Binary files a/npm-packages/registry/test/fixtures/tarballs/kit-icons-1.0.0.tgz and b/npm-packages/registry/test/fixtures/tarballs/kit-icons-1.0.0.tgz differ
+diff --git a/npm-packages/registry/test/local-registry.ts b/npm-packages/registry/test/local-registry.ts
+index 9ab1905..67c9f76 100644
+--- a/npm-packages/registry/test/local-registry.ts
++++ b/npm-packages/registry/test/local-registry.ts
+@@ -48,8 +48,8 @@ export const integrityOf = (bytes: Buffer): string => `sha512-${createHash("sha5
+  *   name in `peerDependencies` at `^7.9` and `~7.9.0`;
+  * - `@kit/dashboard@1.0.0`: imports `@kit/lines@1`, so `@kit/lines`'s range for `@kit/d3` is asked a round later;
+  * - `@kit/d3@7.9.5` and `7.12.0`: the library pack, `{ "compmd": { "library": "dist/d3.js" } }`;
+- * - `@kit/icons@1.0.0`: a `compmd` definition, `pin`, that shows the pack's own images, an SVG and a PNG, and links to
+- *   its own page.
++ * - `@kit/icons@1.0.0`: a `compmd` definition, `pin`, that shows the pack's own images, an SVG and a PNG, in the pack's
++ *   own font, `pin-sans` (`fonts/pin-sans.woff2`), and links to its own page.
+  *
+  * And packs whose metadata is wrong in one way, each a copy of another's tarball:
+  * - `@kit/huge`: 20 MB unpacked, over the default cap; `@kit/unsized`: no unpacked size;
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 06e945c..d3a5333 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.18** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`).
++- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`.
+ - **0.10.0:** the spec's draft `1.0-draft.18`. A framed use is laid out as in the page: its frame sits over a box the page sizes, which takes the component's natural size, so a use with a `width` and a border no longer scrolls ([sizing a component in its box](https://github.com/comp-markdown/compmd/blob/main/docs/sizing-components.md)). A frame's root takes its box's type, and a document's own fonts reach the frames: a page frame gets their files from the host's page, as it gets images, and a use frame those its box's type names; the frames' policies allow fonts as `blob:`. A pack's links and images reach its files in both page modes and in every frame, from where the bundle serves the packs, and the images of a pack fetched from a registry while the document is open show from `blob:` URLs (`packImages`, which `@compmd/registry`'s `resolvePacks` gives as `images`). `refusedStyle`, in `HostEvents` and as a view's event, reports an inline style the host's page refused while trusted components were mounted there, naming the component whose box holds it, since the spec now promises that inline styles apply in a component's box. Breaking: the frames speak the sandbox protocol's version 3 (a use's `size` is its component's natural size; `box`, `type-style`, and the level's `packs`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.9.0:** the spec's draft `1.0-draft.17`. The host's own code highlighter, `highlight`, in both page modes, so a page shows its editor's colours; without it, Shiki, now made once in the host's page for the page and all its frames, which ask it for each block's tokens, only of what it sent them, one block a task ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)): in WebKit, ten frames block the page 0.4 s instead of 2.8 s. A host may allow every origin for documents it publishes itself (`origins: { configured: "any" }`, and `"any"` in `allowOrigins` and `loadData`), so no image or data asks the reader. Breaking: the frames speak the sandbox protocol's version 2 (`highlight`, `highlighted`), so a host's page and the frame documents it serves are upgraded together; the frames load no highlighter and their policies no longer allow `'wasm-unsafe-eval'`; a host's page in frame mode loads `highlight.js` from where the frames are served, which `cspFor` allows.
+ - **0.8.0:** printing (`view.print()`, a component's `print: fallback`); a host's own URL schemes (`ownSchemes`, `ownImages`); a document's remote images asked about with its data's answers (`origins`, `ImageGate`); examples' own components and inputs (`exampleSet`); compiled code kept by its source (`CompiledCache`). A code block's lines through `view.lines()`, and `view.lineHeights()` to size them. Code highlighted with one Shiki for the views of a page, a block at a time, those on screen first, with Oniguruma where the page compiles WebAssembly and outside Chromium (the frames' policies allow it, and `shikiHighlight({ webAssembly: true })` asks for it), and `settled()` waits for it. Many views in one page share one stylesheet and read the colour scheme only when a frame or component needs it. Breaking: `shikiHighlight` gives tokens, which the renderer draws; the frames speak `@compmd/render`'s frame protocol version 5, so a host's page and the frame documents it serves are upgraded together.
+@@ -106,7 +106,7 @@ const sandbox = createSandbox({
+   host: { rating: (product) => ratings.get(product) },   // what trusted components, and permissive packs given `host`, can call
+   modules: (module) => ({ url: `/packs/${module.pack}@${module.version}/${module.path}`, integrity: hashes[module.path] }),
+   packs: "/packs/",                           // where the packs' files are: a pack's own images and links (spec §12.3), in the page and its frames; under the origin, `packs/`, without it
+-  packImages: (place) => resolved.images(place), // a registry pack's images, which nothing serves under `packs`: `resolvePacks` gives them
++  packFiles: (place) => resolved.files(place), // a registry pack's images and fonts' files, which nothing serves under `packs`: `resolvePacks` gives them
+   ownSchemes: ["app"],                        // the app's own links and images, `[Books](app:item/7)`, `![Cover](app:file/3)` (spec §15)
+   ownImages: (src) => files.image(src),       // the file of an `app:` image, a Blob; a click on an `app:` link comes as `link`
+   origins: { configured: ["https://cdn.example.com"] }, // remote images of other origins are asked about first (spec §15)
+diff --git a/npm-packages/sandbox/src/font-files.test.ts b/npm-packages/sandbox/src/font-files.test.ts
+index 1413936..0cd5fa7 100644
+--- a/npm-packages/sandbox/src/font-files.test.ts
++++ b/npm-packages/sandbox/src/font-files.test.ts
+@@ -19,7 +19,7 @@ function pageImages(held: Record<string, Blob> = {}) {
+   };
+   const base = "https://docs.example.com/notes/";
+   const gate = new ImageGate({ configured: [], ask: () => Promise.resolve("deny"), answers: localAnswers(undefined), base });
+-  const page = new PageImages(fetcher, base, { schemes: [] }, gate, { at: "/packs/", images: (place) => held[place] });
++  const page = new PageImages(fetcher, base, { schemes: [] }, gate, { at: "/packs/", files: (place) => held[place] });
+   return { page, requests };
+ }
+ 
+@@ -54,7 +54,7 @@ describe("a page frame's font files", () => {
+ 
+ describe("hostFonts", () => {
+   it("loads a font from its URL, and a registry pack's the host holds from a blob: URL of it, made once", async () => {
+-    const fonts = hostFonts({ at: "/packs/", images: (place) => (place === "@kit/look@2.0.0/serif.woff2" ? new Blob(["held"]) : undefined) });
++    const fonts = hostFonts({ at: "/packs/", files: (place) => (place === "@kit/look@2.0.0/serif.woff2" ? new Blob(["held"]) : undefined) });
+     expect(await fonts("./fonts/serif.woff2")).toBe("./fonts/serif.woff2");
+     const url = await fonts("/packs/@kit/look@2.0.0/serif.woff2");
+     expect(url).toMatch(/^blob:/);
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 16971b2..371aae4 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -65,11 +65,12 @@ export interface HostRuntimeOptions {
+    */
+   packs?: string;
+   /**
+-   * An image of a pack fetched from a registry while the document is open, by its place, which nothing serves under
+-   * `packs`: `@compmd/registry`'s `resolvePacks` gives them (`images`), checked against the pack's integrity. The page
+-   * shows it from a `blob:` URL, and a page frame gets its file. A link to such a pack's file has no file to open.
++   * A file a frame may load of a pack fetched from a registry while the document is open, an image or a font's file,
++   * by its place, which nothing serves under `packs`: `@compmd/registry`'s `resolvePacks` gives them (`files`), checked
++   * against the pack's integrity. The page shows it from a `blob:` URL, and a page frame gets its file. A link to such
++   * a pack's file has no file to open. (`packImages`, of images only, until 0.11.0.)
+    */
+-  packImages?: (place: string) => Blob | undefined;
++  packFiles?: (place: string) => Blob | undefined;
+   /**
+    * Highlights the document's code blocks, in the host's page and for every frame, which asks the host's page for each
+    * block's tokens (docs/host-highlighter.md): a host whose editor highlights with its own engine gives it here, so
+diff --git a/npm-packages/sandbox/src/images.test.ts b/npm-packages/sandbox/src/images.test.ts
+index 322e6a6..20d7f9b 100644
+--- a/npm-packages/sandbox/src/images.test.ts
++++ b/npm-packages/sandbox/src/images.test.ts
+@@ -101,9 +101,9 @@ describe("PageImages", () => {
+     const held = new Blob(["<svg/>"], { type: "image/svg+xml" });
+     const fetched = "@acme/kit@1.4.2/icons/star.svg";
+     const registry = "@acme/maps@2.0.0/pin.svg";
+-    const images = (place: string) => (place === registry ? held : undefined);
++    const files = (place: string) => (place === registry ? held : undefined);
+     const tree = { type: "root" as const, children: [registry, fetched].map((url): ExpandedNode => ({ type: "paragraph", children: [{ type: "image", url, alt: "", pack: true }] })) };
+-    const page = new PageImages(fetcher, "https://docs.example.com/", { schemes: [] }, cdnGate(), { at: "/packs/", images });
++    const page = new PageImages(fetcher, "https://docs.example.com/", { schemes: [] }, cdnGate(), { at: "/packs/", files });
+     page.rendered(tree);
+     expect(await page.file(`/packs/${registry}`)).toBe(held);
+     expect(typeOf(await page.file(`/packs/${fetched}`))).toBe("image/png");
+@@ -163,7 +163,7 @@ describe("hostImages", () => {
+     const registry = "@acme/maps@2.0.0/pin.svg";
+     const notAnImage = "@acme/maps@2.0.0/guide.html";
+     const held: Record<string, Blob> = { [registry]: new Blob(["<svg/>"], { type: "image/svg+xml" }), [notAnImage]: new Blob(["<p>"], { type: "text/html" }) };
+-    const images = hostImages([], undefined, cdnGate(), { at: "/packs/", images: (place) => held[place] });
++    const images = hostImages([], undefined, cdnGate(), { at: "/packs/", files: (place) => held[place] });
+     const first = await images(`/packs/${registry}`);
+     expect(typeof first === "string" && first.startsWith("blob:")).toBe(true);
+     expect(await images(`/packs/${registry}`)).toBe(first);
+diff --git a/npm-packages/sandbox/src/images.ts b/npm-packages/sandbox/src/images.ts
+index fccf826..66cf0a7 100644
+--- a/npm-packages/sandbox/src/images.ts
++++ b/npm-packages/sandbox/src/images.ts
+@@ -27,17 +27,18 @@ const isOwn = (src: string, schemes: readonly string[]): boolean => {
+ };
+ 
+ /**
+- * Where the host serves the packs' files (`at`, ending in `/`), and the images it holds of packs fetched from a
+- * registry while the document is open, by their place, which nothing serves at `at` (spec §6.4, §12.3).
++ * Where the host serves the packs' files (`at`, ending in `/`), and the files a frame may load that it holds of packs
++ * fetched from a registry while the document is open, images and fonts' files, by their place, which nothing serves at
++ * `at` (spec §6.4, §9.4, §12.3).
+  */
+-export interface PackImages {
++export interface PackFiles {
+   at: string;
+-  images?: ((place: string) => Blob | undefined) | undefined;
++  files?: ((place: string) => Blob | undefined) | undefined;
+ }
+ 
+-/** The registry pack's image a pack's image's `src` (its URL under `packs.at`) names, if the host holds it. */
+-const heldImage = (src: string, packs: PackImages | undefined): Blob | undefined =>
+-  packs?.images && src.startsWith(packs.at) ? packs.images(src.slice(packs.at.length)) : undefined;
++/** The registry pack's file a pack's image's or font's `src` (its URL under `packs.at`) names, if the host holds it. */
++const heldFile = (src: string, packs: PackFiles | undefined): Blob | undefined =>
++  packs?.files && src.startsWith(packs.at) ? packs.files(src.slice(packs.at.length)) : undefined;
+ 
+ /**
+  * The images of the trees and splices the host's page sent its page frame, and their files.
+@@ -52,7 +53,7 @@ export class PageImages {
+   readonly #base: string;
+   readonly #own: OwnImages;
+   readonly #gate: ImageGate;
+-  readonly #packs: PackImages | undefined;
++  readonly #packs: PackFiles | undefined;
+   /** The images' `src`, as the frame asks for them. */
+   readonly #sources: SentNodes<string>;
+   /** The files of the fonts of the document's own, which the frame asks for as it asks for images (spec §9.4). */
+@@ -63,9 +64,9 @@ export class PageImages {
+   /**
+    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
+    * it (spec §15); an image of one of the host's own schemes comes from `own.file`, never fetched; a pack's image, by
+-   * its URL under `packs.at`, from `packs.images` when the host holds it (a registry pack's), else fetched.
++   * its URL under `packs.at`, from `packs.files` when the host holds it (a registry pack's), else fetched.
+    */
+-  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackImages) {
++  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackFiles) {
+     // Called on its own: the page's `fetch` throws when called on another object.
+     this.#fetch = (input, init) => fetcher(input, init);
+     this.#base = base;
+@@ -100,7 +101,7 @@ export class PageImages {
+     if (!this.#sources.has(src)) return undefined;
+     try {
+       if (isOwn(src, this.#own.schemes)) return imageOnly(await this.#own.file?.(src));
+-      const held = heldImage(src, this.#packs);
++      const held = heldFile(src, this.#packs);
+       if (held) return imageOnly(held);
+       // The URL fetched is the one decided on.
+       const url = new URL(src, this.#base);
+@@ -130,7 +131,7 @@ export class PageImages {
+    * a font is never remote (spec §9.4).
+    */
+   async #fontFile(src: string): Promise<Blob | undefined> {
+-    const held = heldImage(src, this.#packs);
++    const held = heldFile(src, this.#packs);
+     if (held) return held;
+     if (new URL(src, this.#base).origin !== new URL(this.#base).origin) return undefined;
+     try {
+@@ -150,16 +151,16 @@ export class PageImages {
+ const imageOnly = (file: Blob | undefined): Blob | undefined => (file?.type.startsWith("image/") ? file : undefined);
+ 
+ /**
+- * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.images`) from a `blob:` URL of
++ * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.files`) from a `blob:` URL of
+  * it, made once; any other from its `src`, as the host's page loads it.
+  *
+  * @example
+- * createPage(container, { fonts: hostFonts({ at: "/packs/", images: (place) => held.get(place) }) });
++ * createPage(container, { fonts: hostFonts({ at: "/packs/", files: (place) => held.get(place) }) });
+  */
+-export function hostFonts(packs: PackImages | undefined): FontSource {
++export function hostFonts(packs: PackFiles | undefined): FontSource {
+   const shown = new Map<string, string>();
+   return (src) => {
+-    const held = heldImage(src, packs);
++    const held = heldFile(src, packs);
+     if (!held) return Promise.resolve(src);
+     let url = shown.get(src);
+     if (url === undefined) shown.set(src, (url = URL.createObjectURL(held)));
+@@ -169,13 +170,13 @@ export function hostFonts(packs: PackImages | undefined): FontSource {
+ 
+ /**
+  * Host mode's images: one of the host's own schemes from a `blob:` URL of the file `file` gives, asked for once while
+- * it has one, or from its `src` without `file`; a registry pack's image the host holds (`packs.images`) from a `blob:`
++ * it has one, or from its `src` without `file`; a registry pack's image the host holds (`packs.files`) from a `blob:`
+  * URL of it; any other from its `src`, as the host's page loads it, once `gate` lets it (spec §15).
+  *
+  * @example
+  * createPage(container, { ownSchemes: ["app"], images: hostImages(["app"], (src) => attachment(src), gate) });
+  */
+-export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackImages): ImageSource {
++export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackFiles): ImageSource {
+   const shown = new Map<string, Promise<string | undefined>>();
+   /** `src` from a `blob:` URL of the file `get` gives, asked for once while it has one. */
+   const fromBlob = (src: string, get: () => Promise<Blob | undefined>): Promise<string | undefined> => {
+@@ -197,7 +198,7 @@ export function hostImages(schemes: readonly string[], file: ((src: string) => P
+     return url;
+   };
+   return async (src) => {
+-    const held = imageOnly(heldImage(src, packs));
++    const held = imageOnly(heldFile(src, packs));
+     if (held) return fromBlob(src, () => Promise.resolve(held));
+     if (!isOwn(src, schemes)) {
+       const decision = await gate.decide(src);
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index c993ce2..6ed924b 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -65,9 +65,9 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+     ...(options.packs === undefined ? {} : { packFile: packFileOf(options.packs) }),
+     printsFallback: (name) => runtime.printsFallback(name),
+     // Images of the host's own schemes from the host's files; remote ones once the reader allows their origin (spec §15).
+-    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, options.packs === undefined ? undefined : { at: options.packs, images: options.packImages }),
++    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
+     // The document's own fonts as the page loads them, a registry pack's the host holds from its file (spec §9.4).
+-    fonts: hostFonts(options.packs === undefined ? undefined : { at: options.packs, images: options.packImages }),
++    fonts: hostFonts(options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
+     allowOrigin: (origin) => void runtime.gate.allow(origin),
+     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
+     ...(runtime.host ? { host: runtime.host } : {}),
+@@ -163,7 +163,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+   iframe.style.cssText = "border: 0; width: 100%; height: 100%; display: block;";
+   /** The document's inputs, which its page may set, from the last tree or splice. */
+   let inputs: Readonly<Record<string, ExpandedInput>> = {};
+-  const packs = options.packs === undefined ? undefined : { at: options.packs, images: options.packImages };
++  const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
+   const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs);
+   /** The code blocks of the trees and splices sent, which alone the frame gets tokens for. */
+   const blocks = sentBlocks();
+diff --git a/npm-packages/sandbox/test/fonts.test.ts b/npm-packages/sandbox/test/fonts.test.ts
+index 31d53b9..2ca1a23 100644
+--- a/npm-packages/sandbox/test/fonts.test.ts
++++ b/npm-packages/sandbox/test/fonts.test.ts
+@@ -41,18 +41,30 @@ const probe: HostComponent = {
+ /** A box in the pack's font holding `children`. */
+ const inSerif = (...children: ExpandedNode[]): ExpandedNode => ({ type: "componentContainer", name: "box", params: [{ key: "font-family", breakpoint: null, value: "serif" }], children, slots: [] });
+ 
+-const tree = (...children: ExpandedNode[]): ExpandedRoot => ({
++/** The look pack's font, served under `PACKS`. */
++const SERVED = "@acme/look@1.0.0/fonts/main.woff2";
++/** A registry pack's font, which nothing serves under `PACKS`: the host holds its file (`packFiles`). */
++const HELD = "@kit/look@2.0.0/fonts/main.woff2";
++
++const tree = (font = SERVED, ...children: ExpandedNode[]): ExpandedRoot => ({
+   type: "root",
+   children,
+   inputs: { result: { type: "string", value: "" } },
+-  fonts: [{ family: "serif", fallback: "heading", files: [{ url: "@acme/look@1.0.0/fonts/main.woff2", pack: true, weight: "normal", style: "normal" }] }],
++  fonts: [{ family: "serif", fallback: "heading", files: [{ url: font, pack: true, weight: "normal", style: "normal" }] }],
+ });
+ 
+-function open(mode: "frame" | "host") {
++/** The files the host holds of registry packs: `HELD`, the bytes of the served font. */
++async function heldFiles(): Promise<(place: string) => Blob | undefined> {
++  const bytes = await (await fetch(`${PACKS}${SERVED}`)).blob();
++  const font = new Blob([bytes], { type: "font/woff2" });
++  return (place) => (place === HELD ? font : undefined);
++}
++
++function open(mode: "frame" | "host", packFiles?: (place: string) => Blob | undefined) {
+   const area = document.body.appendChild(document.createElement("div"));
+   area.style.height = "300px";
+   areas.push(area);
+-  const view = createSandbox({ base: frames, packs: PACKS, page: mode }).open(area, { components: [probe] });
++  const view = createSandbox({ base: frames, packs: PACKS, page: mode, ...(packFiles ? { packFiles } : {}) }).open(area, { components: [probe] });
+   views.push(view);
+   const values: unknown[] = [];
+   view.on("set", ({ value }) => values.push(JSON.parse(value as string)));
+@@ -62,17 +74,28 @@ function open(mode: "frame" | "host") {
+ describe("a document's own font", () => {
+   it("loads in the page's frame from the file its host gives it, and a component there draws in it (frame mode)", async () => {
+     const { view, values } = open("frame");
+-    view.render(tree(inSerif({ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, leaf("probe"))));
++    view.render(tree(SERVED, inSerif({ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, leaf("probe"))));
+     await expect.poll(() => values.length, { timeout: 10_000 }).toBeGreaterThan(0);
+     expect(values[0]).toEqual({ loaded: true, set: true });
+   });
+ 
+   it("reaches a component's frame with its box's type, which declares it, and the component draws in it (host mode)", async () => {
+     const { area, view, values } = open("host");
+-    view.render(tree(inSerif({ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, leaf("probe"))));
++    view.render(tree(SERVED, inSerif({ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, leaf("probe"))));
+     await expect.poll(() => values.length, { timeout: 10_000 }).toBeGreaterThan(0);
+     expect(values[0]).toEqual({ loaded: true, set: true });
+     // The page's own text is in it too.
+     await expect.poll(() => inFont(area.querySelector("p")!).loaded, { timeout: 10_000 }).toBe(true);
+   });
+ });
++
++describe("a font of a pack fetched from a registry", () => {
++  for (const mode of ["frame", "host"] as const) {
++    it(`loads from the file the host holds, which nothing serves under \`packs\`, and a component draws in it (${mode} mode)`, async () => {
++      const { view, values } = open(mode, await heldFiles());
++      view.render(tree(HELD, inSerif({ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, leaf("probe"))));
++      await expect.poll(() => values.length, { timeout: 10_000 }).toBeGreaterThan(0);
++      expect(values[0]).toEqual({ loaded: true, set: true });
++    });
++  }
++});
+diff --git a/npm-packages/sandbox/test/images.test.ts b/npm-packages/sandbox/test/images.test.ts
+index b53db8f..6392c23 100644
+--- a/npm-packages/sandbox/test/images.test.ts
++++ b/npm-packages/sandbox/test/images.test.ts
+@@ -67,13 +67,13 @@ const PACKS = "/test/fixtures/packs/";
+ 
+ /** A registry pack's image, which the host holds and nothing serves under `PACKS`. */
+ const HELD = "@acme/maps@2.0.0/pin.svg";
+-const packImages = (place: string) => (place === HELD ? new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="crimson"/></svg>'], { type: "image/svg+xml" }) : undefined);
++const packFiles = (place: string) => (place === HELD ? new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="crimson"/></svg>'], { type: "image/svg+xml" }) : undefined);
+ 
+ function open(mode: "frame" | "host", components: HostComponent[]) {
+   const area = document.body.appendChild(document.createElement("div"));
+   area.style.height = "300px";
+   areas.push(area);
+-  const view = createSandbox({ base: frames, packs: PACKS, packImages, page: mode, origins }).open(area, { components });
++  const view = createSandbox({ base: frames, packs: PACKS, packFiles, page: mode, origins }).open(area, { components });
+   views.push(view);
+   const values: unknown[] = [];
+   view.on("set", ({ value }) => values.push(JSON.parse(value as string)));
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index 6ab6edd..545b949 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
+ It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+ 
+ **Versions:**
+-- **0.10.0:** `loadApp(root, given, { analysis: false })` leaves out the analysis of the listed packs' components (W104), which loads TypeScript, for a caller that only processes documents with the app's `request`; on the sandbox's 0.10.0, whose frames speak its protocol's version 3 and lay a use out as in the page, with a document's own fonts and a pack's images, and which shows a registry pack's images from `packImages` (`resolvePacks`'s `images`, as the example below gives it).
++- **0.10.0:** `loadApp(root, given, { analysis: false })` leaves out the analysis of the listed packs' components (W104), which loads TypeScript, for a caller that only processes documents with the app's `request`; on the sandbox's 0.10.0, whose frames speak its protocol's version 3 and lay a use out as in the page, with a document's own fonts and a pack's images, and which shows a registry pack's images from `packImages` (`resolvePacks`'s `images`; `packFiles` and `files` from 0.11.0, as the example below gives it).
+ - **0.9.0:** `origins` in `compmd.config.json`, the origins a host allows its documents' images and data from, or `"any"` for a host's own documents, given to the processor and to `virtual:compmd`'s sandbox; on the sandbox's 0.9.0, whose frames ask the page to highlight their code, so a page in frame mode loads `highlight.js` too, which `cspFor` allows.
+ - **0.8.0:** `cspFor` adds `'wasm-unsafe-eval'` to `script-src`, so a host-mode page highlights code with Oniguruma; the dev server serves the bundle with `@compmd/host`'s `respond`, as every host does; the build reports a listed pack's components against their signatures (W104). An app whose own policy doesn't come from `cspFor` adds `'wasm-unsafe-eval'` itself, or keeps Shiki's JavaScript engine.
+ - **0.7.1:** the same as 0.7.0; its homepage and links name the website's new address, [compmd.dev](https://compmd.dev/).
+@@ -161,7 +161,7 @@ import { registry, request, sandbox } from "virtual:compmd";
+ const asked = { ...request, path: "notes.comp.md", files, now: new Date().toISOString() };
+ const resolved = registry && (await resolvePacks(asked, { ...registry, cache: defaultCache() }));
+ const document = new OpenDocument(resolved?.request ?? asked);
+-const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packImages: (place) => resolved?.images(place) }).open(container, { components: document.components });
++const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resolved?.modules(place) ?? sandbox.modules(place), packFiles: (place) => resolved?.files(place) }).open(container, { components: document.components });
+ ```
+ 
+ `registry` holds what `resolvePacks` takes from the configuration: the registries, who fetches, and the size cap.

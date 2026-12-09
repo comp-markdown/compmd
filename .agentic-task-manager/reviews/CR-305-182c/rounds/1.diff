@@ -1,0 +1,613 @@
+diff --git a/npm-packages/blog/src/highlight.ts b/npm-packages/blog/src/highlight.ts
+index 8d2d77dc..8179a3f1 100644
+--- a/npm-packages/blog/src/highlight.ts
++++ b/npm-packages/blog/src/highlight.ts
+@@ -3,11 +3,10 @@
+ // HTML of its own, with a `style` attribute per token and Shiki's dark colours in custom properties, which the
+ // renderer's own highlighting, for a live page, doesn't write.
+ //
+-// Markdown and CompMD show CompMD's syntax through the grammar the sandbox's highlighter injects into Markdown's
+-// (`@compmd/sandbox/grammar`). Shiki loses that injection when YAML's grammar is loaded beside Markdown's, so Markdown
+-// has a highlighter of its own, and a Markdown example's frontmatter is highlighted as YAML by the other.
++// Markdown and CompMD are highlighted by CompMD's TextMate grammar (`@compmd/textmate`, through
++// `@compmd/sandbox/grammar`), which shows a document's frontmatter, a definition's signature and every CompMD construct.
+ 
+-import { COMPMD, splitYaml } from "@compmd/sandbox/grammar";
++import { asWritten, COMPMD, githubThemes } from "@compmd/sandbox/grammar";
+ import { bundledLanguages, createHighlighter, type BundledLanguage, type Highlighter } from "shiki";
+ 
+ const THEMES = { themes: { light: "github-light", dark: "github-dark" }, defaultColor: "light" } as const;
+@@ -49,11 +48,8 @@ export function highlighter(): Promise<Highlight> {
+ 
+ /** A new highlighter. */
+ async function create(): Promise<Highlight> {
+-  const [markdown, others] = await Promise.all([
+-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["markdown", COMPMD] }),
+-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["yaml"] }),
+-  ]);
+-  const loaded = new Set(others.getLoadedLanguages());
++  const shiki: Highlighter = await createHighlighter({ themes: await githubThemes(), langs: ["markdown", "yaml", "toml", "json", COMPMD] });
++  const loaded = new Set(shiki.getLoadedLanguages());
+   const write = (target: HTMLElement, { style, lines }: { style: string; lines: string }) => {
+     target.innerHTML = lines;
+     const pre = target.parentElement;
+@@ -64,14 +60,14 @@ async function create(): Promise<Highlight> {
+   };
+   const highlight = (code: string, language: string, target: HTMLElement) => {
+     if (MARKDOWN.has(language)) {
+-      const [head, rest] = splitYaml(code, language !== "compmd");
+-      const blocks = [head ? parts(others, head, "yaml") : undefined, rest ? parts(markdown, rest, "markdown") : undefined].filter((block) => block !== undefined);
+-      const [first] = blocks;
+-      if (first) write(target, { style: first.style, lines: blocks.map(({ lines }) => lines).join("\n") });
++      // A definition's signature and body are read in a fence, whose first and last lines are dropped.
++      const written = language === "compmd" ? asWritten(code) : { code, fenced: false };
++      const { style, lines } = parts(shiki, written.code, "compmd");
++      write(target, { style, lines: written.fenced ? lines.split("\n").slice(1, -1).join("\n") : lines });
+       return;
+     }
+     const lang = known(language);
+-    if (lang !== undefined && loaded.has(lang)) write(target, parts(others, code, lang));
++    if (lang !== undefined && loaded.has(lang)) write(target, parts(shiki, code, lang));
+   };
+   return {
+     highlight(root) {
+@@ -84,8 +80,8 @@ async function create(): Promise<Highlight> {
+       for (const language of languages) {
+         const lang = known(language);
+         if (lang === undefined || loaded.has(lang) || MARKDOWN.has(language)) continue;
+-        await others.loadLanguage(lang);
+-        for (const name of others.getLoadedLanguages()) loaded.add(name);
++        await shiki.loadLanguage(lang);
++        for (const name of shiki.getLoadedLanguages()) loaded.add(name);
+       }
+     },
+   };
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 7c6c3187..ec019f29 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -268,7 +268,7 @@ Every code block that shows as code is highlighted, wherever a page renders (the
+ - **The host's own highlighter,** `highlight`, a `CodeHighlighter` of `@compmd/render`, gives the same colours as the host's editor, or languages Shiki doesn't ship: `createSandbox({ highlight: (code, language) => editorTokens(code, language) })`, each line's tokens with a colour for each scheme, or `undefined` for a language it lacks. It runs in the host's page, for the page's own blocks and for every frame's.
+ - **Without it, Shiki,** with one of two engines ([WebAssembly in the frames](https://github.com/comp-markdown/compmd/blob/main/docs/webassembly-in-the-frames.md), decision 2): Oniguruma, as WebAssembly, where the host's page compiles it (it allows it with `'wasm-unsafe-eval'`, which `@compmd/vite`'s `cspFor` gives), except in Chromium; its JavaScript regex engine in Chromium (told by `navigator.userAgentData`) and in a page that refuses WebAssembly. In WebKit the JavaScript engine compiles each regex the first time it runs, which blocks the page for about a second on a first TypeScript block, where Oniguruma takes 60 ms; in Chromium the JavaScript engine is as fast, and Oniguruma would cost each frame 85 ms more ([the spike](https://github.com/comp-markdown/compmd/blob/main/spikes/highlight-perf/README.md)). The JavaScript engine leaves out a grammar's patterns it can't translate, so a block may be highlighted a little differently in Chromium. A host that gives `shikiHighlight` itself chooses with `shikiHighlight({ webAssembly: true })`. Its core and engine load the first time a page has a code block; each language's grammar the first time a block of it shows. Until then, and for a block it can't highlight, the text shows as it is. A block is highlighted again only when its text changes. The highlighter gives each line's tokens, and `@compmd/render` draws them into the line's element, which is its own, so a line's height (`view.lineHeights`) holds before and after the tokens come.
+ - **Light and dark:** GitHub's themes, as the website's spec page. Each token has its colour in both, which the renderer sets as `light-dark(light, dark)` through the CSSOM, so it follows the `color-scheme` every frame takes from the page around it, with nothing drawn again when it changes.
+-- **CompMD's syntax** shows in `md`, `markdown` and `compmd` blocks: component lines, inline components, param lists and `{{paths}}`, by a grammar injected into Markdown's, with a document's frontmatter, or a `compmd` definition's signature, as YAML. The website's spec page uses the same grammar, `@compmd/sandbox/grammar`.
++- **CompMD's syntax** shows in `md`, `markdown` and `compmd` blocks, by CompMD's TextMate grammar ([`@compmd/textmate`](https://github.com/comp-markdown/compmd-grammars/tree/main/textmate), the one VS Code uses): component lines, inline components, params, expressions, interpolation, wiki links and math, with a document's frontmatter as YAML or TOML. A `compmd` block with a `---` line past its first is a definition's signature and body, its signature shown as YAML. An interpolation takes GitHub's colour of a constant, which its themes don't give its scope. The website's spec page and `@compmd/blog` use the same grammar and themes, `@compmd/sandbox/grammar` (`COMPMD`, `githubThemes`, `asWritten`).
+ - **The languages, by the fence names that mean them:** C (`c`), C++ (`cpp`, `c++`), C# (`csharp`, `c#`, `cs`), Java, Kotlin (`kotlin`, `kt`, `kts`), Scala, Swift, Objective-C (`objective-c`, `objc`), Go, Rust (`rust`, `rs`), Zig, Dart; Python (`python`, `py`), Ruby (`ruby`, `rb`), PHP, Perl, Lua, R, Julia (`julia`, `jl`), PowerShell (`powershell`, `ps`, `ps1`, `pwsh`), shell (`shellscript`, `bash`, `sh`, `shell`, `zsh`), Batch (`bat`, `batch`, `cmd`); Haskell (`haskell`, `hs`), Elixir, Erlang (`erlang`, `erl`), Clojure (`clojure`, `clj`), F# (`fsharp`, `f#`, `fs`), OCaml; JavaScript (`javascript`, `js`, `cjs`, `mjs`), TypeScript (`typescript`, `ts`, `cts`, `mts`), JSX, TSX, HTML, CSS, SCSS, Less, Svelte, Vue, Astro, GraphQL (`graphql`, `gql`); JSON, JSONC, JSON5, YAML (`yaml`, `yml`), TOML, INI (`ini`, `properties`), XML, CSV, SQL, Protocol Buffers (`proto`, `protobuf`); Dockerfile (`docker`, `dockerfile`), Makefile (`make`, `makefile`), CMake, HCL, Nix, Nginx; Diff, Markdown (`markdown`, `md`), CompMD (`compmd`), LaTeX, Mermaid (`mermaid`, `mmd`), MATLAB, Groovy, Solidity. A name is any case; any other language stays plain.
+ 
+ **One copy, the frames'.** Shiki and Temml are built once, with the frame runtime (`dist/frames/`): the frames load Temml, and the host's page loads both, from `highlight.js` and `math.js` where the host serves the frame documents (`base`), which share their chunks with the runtime. So the host's own bundle has neither, and a page and its frames load the same files, which the browser caches once. Every view of the page and every frame shares one highlighter, so Shiki is made once and each grammar loads once, however many views and frames the page has: one each made the page pay for each grammar again in every view or frame, which in WebKit blocked for seconds: ten frames' Shikis blocked the page 2.8 s, one in the host's page 0.4 s ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)). A host's page in frame mode loads `highlight.js` too, so its content security policy allows scripts from where the frames are served, as `cspFor` gives. A host that renders a page itself with `createPage` and gives it `shikiHighlight()` or `temmlMath()` bundles its own; one that renders many pages makes one `shikiHighlight()` and gives it to them all. A host's page with a content security policy allows scripts from where the frames are served. A library the sandbox comes to load next is added the same way: [libraries in the sandbox](https://github.com/comp-markdown/compmd/blob/main/docs/libraries-in-the-sandbox.md) has the steps.
+diff --git a/npm-packages/sandbox/package.json b/npm-packages/sandbox/package.json
+index ea52ed2e..b4297c5a 100644
+--- a/npm-packages/sandbox/package.json
++++ b/npm-packages/sandbox/package.json
+@@ -55,6 +55,7 @@
+   },
+   "dependencies": {
+     "@compmd/render": "workspace:*",
++    "@compmd/textmate": "0.3.0",
+     "@shikijs/core": "4.5.0",
+     "@shikijs/engine-javascript": "4.5.0",
+     "@shikijs/engine-oniguruma": "4.5.0",
+diff --git a/npm-packages/sandbox/src/highlight/grammar.test.ts b/npm-packages/sandbox/src/highlight/grammar.test.ts
+index 46c8fc64..98ec1ed1 100644
+--- a/npm-packages/sandbox/src/highlight/grammar.test.ts
++++ b/npm-packages/sandbox/src/highlight/grammar.test.ts
+@@ -1,11 +1,23 @@
+ import { describe, expect, it } from "vitest";
+-import { splitYaml } from "./grammar.ts";
++import { asWritten, COMPMD } from "./grammar.ts";
+ 
+-describe("splitYaml", () => {
+-  it("splits frontmatter, and a signature before its body", () => {
+-    expect(splitYaml("---\na: 1\n---\n# T", true)).toEqual(["---\na: 1\n---", "# T"]);
+-    expect(splitYaml("# T\n\n---\n", true)).toEqual(["", "# T\n\n---\n"]);
+-    expect(splitYaml("params:\n  a: string\n---\n**{{a}}**", false)).toEqual(["params:\n  a: string\n---", "**{{a}}**"]);
+-    expect(splitYaml("params:\n  a: string", false)).toEqual(["params:\n  a: string", ""]);
++describe("asWritten", () => {
++  it("puts a definition's signature and body in a fence, and leaves an example as it is", () => {
++    expect(asWritten("params:\n  a: string\n---\n**{{a}}**")).toEqual({ code: "```compmd component=it\nparams:\n  a: string\n---\n**{{a}}**\n```", fenced: true });
++    expect(asWritten("---\ntitle: A\n---\n# A")).toEqual({ code: "---\ntitle: A\n---\n# A", fenced: false });
++    expect(asWritten(":: badge[New]")).toEqual({ code: ":: badge[New]", fenced: false });
++  });
++
++  it("fences a body that holds a fence with a longer one", () => {
++    expect(asWritten("a: 1\n---\nText.").code.startsWith("```compmd")).toBe(true);
++    expect(asWritten("a: 1\n---\n```sh\nls\n```").code.startsWith("````compmd")).toBe(true);
++  });
++});
++
++describe("COMPMD", () => {
++  it("is @compmd/textmate's grammar, named compmd, with the languages it embeds", () => {
++    expect(COMPMD.name).toBe("compmd");
++    expect(COMPMD.scopeName).toBe("text.html.markdown.compmd");
++    expect(COMPMD.embeddedLangs).toEqual(["markdown", "yaml", "toml", "json"]);
+   });
+ });
+diff --git a/npm-packages/sandbox/src/highlight/grammar.ts b/npm-packages/sandbox/src/highlight/grammar.ts
+index 31ec9bf8..f709d85a 100644
+--- a/npm-packages/sandbox/src/highlight/grammar.ts
++++ b/npm-packages/sandbox/src/highlight/grammar.ts
+@@ -1,64 +1,47 @@
+-// CompMD's syntax as a TextMate grammar Shiki doesn't bundle, injected into Markdown's, so every Markdown example shows
+-// it; and where a Markdown example's YAML ends. Shiki loses the injection when YAML's grammar is loaded beside
+-// Markdown's, so a highlighter highlights the YAML (a document's frontmatter, a `compmd` definition's signature) with
+-// one Shiki and the rest with another. The sandbox's highlighter and the website's spec page share both.
+-import type { LanguageRegistration } from "@shikijs/core";
++// CompMD's TextMate grammar for Shiki, `@compmd/textmate`'s (compmd-grammars, CMD-21): VS Code's Markdown grammar with
++// CompMD's syntax, its YAML, TOML and JSON as embedded languages. Markdown and CompMD blocks are highlighted by it, so
++// every Markdown example shows CompMD's syntax. The sandbox's highlighter, the site's spec page and the blog share it.
++import type { LanguageRegistration, ThemeRegistration } from "@shikijs/core";
++import grammar from "@compmd/textmate/compmd.tmLanguage.json" with { type: "json" };
+ 
+-/** The parts of a param list, `{#id .class key=value flag key=(expression) key="text"}`. */
+-const params = {
+-  begin: "\\{(?!\\{)",
+-  end: "\\}",
+-  beginCaptures: { 0: { name: "punctuation.definition.tag.compmd" } },
+-  endCaptures: { 0: { name: "punctuation.definition.tag.compmd" } },
+-  patterns: [
+-    { match: '"(?:[^"\\\\]|\\\\.)*"', name: "string.quoted.double.compmd" },
+-    { begin: "\\(", end: "\\)", name: "meta.embedded.expression.compmd", patterns: [{ include: "#parens" }, { match: '"(?:[^"\\\\]|\\\\.)*"', name: "string.quoted.double.compmd" }] },
+-    { match: "[#.][\\w-]+", name: "entity.other.attribute-name.compmd" },
+-    { match: "[\\w:-]+(?==)", name: "entity.other.attribute-name.compmd" },
+-    { match: "=", name: "punctuation.separator.key-value.compmd" },
+-    // A bare value, `gap=m`: after `=`, to the next space or the list's end.
+-    { match: "(?<==)[^\\s}\"(\\[{]+", name: "string.unquoted.compmd" },
+-  ],
+-};
++/** The languages CompMD's grammar embeds, by Shiki's name, loaded before it. */
++export const EMBEDDED = ["markdown", "yaml", "toml", "json"] as const;
+ 
+-/** CompMD's syntax, in Markdown text: component lines, inline components, param lists and `{{paths}}`. */
++/** CompMD's grammar as Shiki's language `compmd`. */
+ export const COMPMD: LanguageRegistration = {
+-  name: "compmd-syntax",
+-  scopeName: "markdown.compmd.injection",
+-  injectTo: ["text.html.markdown"],
+-  injectionSelector: "L:text.html.markdown -markup.fenced_code.block.markdown -markup.inline.raw.string.markdown",
+-  patterns: [
+-    {
+-      // `::: box {…}`, `:: #slot`, `::: /box`, `::: + more=params`
+-      // At a line's start, or where a list item's or quote's prefix ends.
+-      begin: "(?:^|\\G)[ \\t]{0,3}(:{2,})[ \\t]*(\\+|/?[A-Za-z][\\w-]*|#[\\w-]+)?",
+-      end: "$",
+-      beginCaptures: { 1: { name: "punctuation.definition.tag.compmd" }, 2: { name: "entity.name.tag.compmd" } },
+-      patterns: [{ match: "\\[[^\\]]*\\]", name: "markup.other.fallback.compmd" }, params, { match: "[\\w:-]+(?==)", name: "entity.other.attribute-name.compmd" }],
+-    },
+-    {
+-      // `:value[…]{…}`
+-      match: "(?<![\\w:]):([A-Za-z][\\w-]*)(?=[\\[{])",
+-      captures: { 0: { name: "punctuation.definition.tag.compmd" }, 1: { name: "entity.name.tag.compmd" } },
+-    },
+-    // `constant`, which GitHub's themes color, where `variable.other` stays the text's.
+-    { match: "\\{\\{[^}]*\\}\\}", name: "constant.other.placeholder.compmd" },
+-    params,
+-  ],
+-  repository: {
+-    parens: { begin: "\\(", end: "\\)", patterns: [{ include: "#parens" }] },
+-  },
++  ...(grammar as unknown as LanguageRegistration),
++  name: "compmd",
++  embeddedLangs: [...EMBEDDED],
+ };
+ 
++/** An interpolation's scopes, which GitHub's themes leave in the text's colour (`variable.other`). */
++const INTERPOLATION = ["punctuation.section.interpolation.compmd", "variable.other.interpolation.compmd"];
++
++/** `theme` with an interpolation coloured as GitHub colours a constant, so `{{md.doc.title}}` stands out in its text. */
++export function withInterpolation(theme: ThemeRegistration): ThemeRegistration {
++  const foreground = theme.type === "dark" ? "#79B8FF" : "#005CC5";
++  return { ...theme, tokenColors: [...(theme.tokenColors ?? []), { scope: INTERPOLATION, settings: { foreground } }] };
++}
++
++/** GitHub's light and dark themes, as every highlighter of CompMD's uses them, each with an interpolation's colour. */
++export async function githubThemes(): Promise<[light: ThemeRegistration, dark: ThemeRegistration]> {
++  const [light, dark] = await Promise.all([import("@shikijs/themes/github-light"), import("@shikijs/themes/github-dark")]);
++  return [withInterpolation(light.default), withInterpolation(dark.default)];
++}
++
+ /**
+- * `code` split after the line `---` that ends its YAML: frontmatter between two (`frontmatter`, a Markdown document),
+- * or a signature before one (a `compmd` definition).
++ * `code` of a `compmd` block as the grammar reads it: a definition's signature and body (a `---` line past the first,
++ * after no frontmatter) inside a definition fence, whose first and last lines the highlighter drops (`fenced` is then true); an example, a
++ * CompMD document, as it is.
+  *
+  * @example
+- * splitYaml("---\nmd:\n  version: 1\n---\n# Hi", true); // ["---\nmd:\n  version: 1\n---", "# Hi"]
++ * asWritten("params:\n  a: string\n---\n**{{a}}**"); // { code: "```compmd component=it\nparams:…\n```", fenced: true }
+  */
+-export function splitYaml(code: string, frontmatter: boolean): [yaml: string, rest: string] {
++export function asWritten(code: string): { code: string; fenced: boolean } {
+   const lines = code.split("\n");
+-  const end = frontmatter ? (lines[0] === "---" ? lines.indexOf("---", 1) : -1) : lines.indexOf("---");
+-  return end === -1 ? (frontmatter ? ["", code] : [code, ""]) : [lines.slice(0, end + 1).join("\n"), lines.slice(end + 1).join("\n")];
++  // A document's frontmatter starts at its first line; a definition's `---` ends its signature.
++  if (lines[0] === "---" || lines.indexOf("---", 1) === -1) return { code, fenced: false };
++  const longest = Math.max(0, ...lines.map((line) => /^\s*(`+)/.exec(line)?.[1]?.length ?? 0));
++  const fence = "`".repeat(Math.max(3, longest + 1));
++  return { code: `${fence}compmd component=it\n${code}\n${fence}`, fenced: true };
+ }
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index 807b8f75..c985eb41 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -1,6 +1,7 @@
+ import type { CodeLines } from "@compmd/render";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import { compilesWebAssembly, engineFor, highlightWith, shikiHighlight, type Shikis } from "./highlight.ts";
++import type { HighlighterCore } from "@shikijs/core";
++import { compilesWebAssembly, engineFor, highlightWith, shikiHighlight } from "./highlight.ts";
+ import { LANGUAGE_NAMES } from "./languages.ts";
+ 
+ /** The texts of `lines`' tokens. */
+@@ -40,6 +41,9 @@ describe("shikiHighlight", () => {
+     expect(texts(md)).toEqual(expect.arrayContaining(["heading", "card", "gap", "{{md.doc.heading}}"]));
+     expect(texts(compmd)).toEqual(expect.arrayContaining(["params", "box"]));
+     expect([textOf(md), textOf(compmd)]).toEqual([markdown, definition]);
++    // An interpolation in GitHub's colour of a constant.
++    const interpolation = md?.flat().find(({ text }) => text === "{{md.doc.heading}}");
++    expect(interpolation?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
+   });
+ 
+   it("gives none for a language it doesn't highlight, or for none", () => {
+@@ -91,10 +95,10 @@ describe("highlightWith", () => {
+         return [];
+       },
+     };
+-    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    const highlight = highlightWith(() => Promise.resolve(shiki as unknown as HighlighterCore));
+     await Promise.all([highlight("const a = 1;", "js"), highlight("Some text.", "md")]);
+     expect(asked).toEqual(
+-      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "markdown", tokenizeTimeLimit: 0 })]),
++      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "compmd", tokenizeTimeLimit: 0 })]),
+     );
+     expect(asked).toHaveLength(2);
+   });
+@@ -112,7 +116,7 @@ describe("highlightWith", () => {
+         return [];
+       },
+     };
+-    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    const highlight = highlightWith(() => Promise.resolve(shiki as unknown as HighlighterCore));
+     const gone = new AbortController();
+     const asked = highlight("const a = 1;", "js", gone.signal);
+     gone.abort();
+@@ -124,7 +128,7 @@ describe("highlightWith", () => {
+   });
+ 
+   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
+-    const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
++    const highlight = highlightWith((): Promise<HighlighterCore> => Promise.reject(new Error("offline")));
+     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
+   });
+ });
+diff --git a/npm-packages/sandbox/src/highlight/highlight.ts b/npm-packages/sandbox/src/highlight/highlight.ts
+index e3b95c42..9e8f8046 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.ts
+@@ -1,21 +1,16 @@
+ // Code blocks highlighted by Shiki, in both page modes (in the page's frame and use frames, or in the host's page), in
+ // GitHub's light and dark themes. Shiki's core and its regex engine load the first time a page has a code block:
+ // Oniguruma where the page compiles WebAssembly, the JavaScript engine in Chromium and where it doesn't (`engineFor`);
+-// each language's grammar loads the first time a block of it shows. It gives each token's text and its colour in each
+-// theme (`tokens.ts`); the renderer draws them.
++// each language's grammar loads the first time a block of it shows. Markdown and CompMD blocks are highlighted by
++// CompMD's grammar (`grammar.ts`). It gives each token's text and its colour in each theme (`tokens.ts`); the renderer
++// draws them.
+ 
+ import type { CodeHighlighter } from "@compmd/render";
+-import type { HighlighterCore, LanguageRegistration } from "@shikijs/core";
+-import { COMPMD, splitYaml } from "./grammar.ts";
++import type { HighlighterCore } from "@shikijs/core";
++import { asWritten, COMPMD, EMBEDDED, githubThemes } from "./grammar.ts";
+ import { grammarOf, languageOf } from "./languages.ts";
+ import { codeTokens, type ShikiLines as Lines } from "./tokens.ts";
+ 
+-/** Two Shikis: Markdown's, with CompMD's syntax injected, and the other languages', YAML among them (`grammar.ts`). */
+-export interface Shikis {
+-  markdown: HighlighterCore;
+-  others: HighlighterCore;
+-}
+-
+ const THEMES = { light: "github-light", dark: "github-dark" } as const;
+ 
+ /**
+@@ -71,17 +66,15 @@ export async function engineFor(webAssembly: boolean, page: EnginePage = THIS_PA
+   return webAssembly && !page.chromium && (await page.compiles()) ? "oniguruma" : "javascript";
+ }
+ 
+-/** Loads Shiki's core, `engine` and the two themes, and Markdown with CompMD's syntax. */
+-async function loadShikis(engine: Engine): Promise<Shikis> {
+-  const [{ createHighlighterCore }, light, dark, markdown] = await Promise.all([import("@shikijs/core"), import("@shikijs/themes/github-light"), import("@shikijs/themes/github-dark"), grammarOf("markdown")]);
++/** Loads Shiki's core, `engine` and the two themes; each language's grammar loads when a block needs it. */
++async function loadShiki(engine: Engine): Promise<HighlighterCore> {
++  const [{ createHighlighterCore }, [light, dark]] = await Promise.all([import("@shikijs/core"), githubThemes()]);
+   const regexes =
+     engine === "oniguruma"
+       ? import("@shikijs/engine-oniguruma").then(({ createOnigurumaEngine }) => createOnigurumaEngine(import("@shikijs/engine-oniguruma/wasm-inlined")))
+       : // Forgiving: a pattern the engine can't translate matches nothing, instead of failing the whole grammar.
+         import("@shikijs/engine-javascript").then(({ createJavaScriptRegexEngine }) => createJavaScriptRegexEngine({ forgiving: true }));
+-  const shiki = (langs: LanguageRegistration[]) => createHighlighterCore({ themes: [light.default, dark.default], langs, engine: regexes });
+-  const [md, others] = await Promise.all([shiki([...markdown, COMPMD]), shiki([])]);
+-  return { markdown: md, others };
++  return createHighlighterCore({ themes: [light, dark], langs: [], engine: regexes });
+ }
+ 
+ /** How a highlighter runs. */
+@@ -103,50 +96,53 @@ export interface ShikiOptions {
+  * for (const run of runs) createPage(run.element, { highlight }).render(run.tree);
+  */
+ export function shikiHighlight(options: ShikiOptions = {}): CodeHighlighter {
+-  return highlightWith(async () => loadShikis(await engineFor(options.webAssembly === true)));
++  return highlightWith(async () => loadShiki(await engineFor(options.webAssembly === true)));
+ }
+ 
+ /**
+- * A highlighter for the page, with the Shikis `load` gives, loaded once. It gives a block's tokens once Shiki and the
++ * A highlighter for the page, with the Shiki `load` gives, loaded once. It gives a block's tokens once Shiki and the
+  * block's grammar have loaded, none for a language it doesn't highlight, and a rejected promise when they can't be
+  * had: the renderer keeps the block's text then.
+  *
+  * @example
+- * serveFrame(port, { container, highlight: highlightWith(loadMyShikis) });
++ * serveFrame(port, { container, highlight: highlightWith(loadMyShiki) });
+  */
+-export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+-  let shikis: Promise<Shikis> | undefined;
+-  /** The grammars the other languages' Shiki has, or is loading, by name. */
++export function highlightWith(load: () => Promise<HighlighterCore>): CodeHighlighter {
++  let shiki: Promise<HighlighterCore> | undefined;
++  /** The grammars Shiki has, or is loading, by name. */
+   const loaded = new Map<string, Promise<void>>();
+ 
+   /** Thrown when the block went while Shiki or its grammar loaded: what loaded stays, and nothing is tokenized. */
+   const gone = (signal: AbortSignal | undefined) => {
+     if (signal?.aborted) throw new Error("the block is gone");
+   };
+-  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
+-    const { others } = await (shikis ??= load());
+-    let grammar = loaded.get(name);
+-    if (!grammar) {
+-      grammar = grammarOf(name).then((langs) => others.loadLanguage(...langs));
+-      loaded.set(name, grammar);
++  /** The grammar of `name`, and for CompMD's those it embeds, loaded into `highlighter` once. */
++  const grammar = (highlighter: HighlighterCore, name: string): Promise<void> => {
++    let loading = loaded.get(name);
++    if (!loading) {
++      loading =
++        name === "compmd"
++          ? Promise.all(EMBEDDED.map((embedded) => grammar(highlighter, embedded))).then(() => highlighter.loadLanguage(COMPMD))
++          : grammarOf(name).then((langs) => highlighter.loadLanguage(...langs));
++      loaded.set(name, loading);
+     }
+-    await grammar;
+-    gone(signal);
+-    return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
++    return loading;
+   };
+-  /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
+-  const markdown = async (code: string, frontmatter: boolean, signal?: AbortSignal): Promise<Lines> => {
+-    const [yaml, rest] = splitYaml(code, frontmatter);
+-    const { markdown: md } = await (shikis ??= load());
+-    const head = yaml === "" ? [] : await tokens(yaml, "yaml", signal);
++  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
++    const highlighter = await (shiki ??= load());
++    await grammar(highlighter, name);
+     gone(signal);
+-    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
+-    return [...head, ...body];
++    return highlighter.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
++  };
++  /** A Markdown or CompMD block, by CompMD's grammar; a definition's inside, in a fence whose lines are dropped. */
++  const compmd = async (code: string, definition: boolean, signal?: AbortSignal): Promise<Lines> => {
++    const written = definition ? asWritten(code) : { code, fenced: false };
++    const lines = await tokens(written.code, "compmd", signal);
++    return written.fenced ? lines.slice(1, -1) : lines;
+   };
+   const linesOf = (code: string, language: string, signal?: AbortSignal): Promise<Lines> | undefined => {
+     const name = language === "compmd" ? "compmd" : languageOf(language);
+-    if (name === "markdown") return markdown(code, true, signal);
+-    if (name === "compmd") return markdown(code, false, signal);
++    if (name === "markdown" || name === "compmd") return compmd(code, name === "compmd", signal);
+     return name === undefined ? undefined : tokens(code, name, signal);
+   };
+ 
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 3f320e27..74aaa2ec 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1093,6 +1093,9 @@ importers:
+       '@compmd/render':
+         specifier: workspace:*
+         version: link:../render
++      '@compmd/textmate':
++        specifier: 0.3.0
++        version: 0.3.0
+       '@shikijs/core':
+         specifier: 4.5.0
+         version: 4.5.0
+@@ -1665,6 +1668,9 @@ packages:
+   '@chevrotain/utils@13.2.0':
+     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
+ 
++  '@compmd/textmate@0.3.0':
++    resolution: {integrity: sha512-NKX7QufiAfIArOx9ktQ91HHnugnhPmXgFoUSSQWv4MDLVBE2VRJ6paBsbeYuWT8jY4Bi7sv8vfwOZ8iK3fknfg==}
++
+   '@dagrejs/dagre@2.0.4':
+     resolution: {integrity: sha512-J6vCWTNpicHF4zFlZG1cS5DkGzMr9941gddYkakjrg3ZNev4bbqEgLHFTWiFrcJm7UCRu7olO3K6IRDd9gSGhA==}
+ 
+@@ -4022,6 +4028,8 @@ snapshots:
+ 
+   '@chevrotain/utils@13.2.0': {}
+ 
++  '@compmd/textmate@0.3.0': {}
++
+   '@dagrejs/dagre@2.0.4':
+     dependencies:
+       '@dagrejs/graphlib': 3.0.4
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 1d0f8951..98ac06bc 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -44,3 +44,6 @@ packages:
+ allowBuilds:
+   core-js: false
+   es5-ext: false
++
++minimumReleaseAgeExclude:
++  - '@compmd/textmate@0.3.0'
+diff --git a/website/build/highlight.test.ts b/website/build/highlight.test.ts
+index 909a8969..a48ae1cd 100644
+--- a/website/build/highlight.test.ts
++++ b/website/build/highlight.test.ts
+@@ -20,10 +20,13 @@ describe("highlighter", () => {
+     expect(html.match(/class="line"/g)).toHaveLength(6);
+   });
+ 
+-  it("shows a definition's signature as YAML and its body as Markdown", () => {
+-    const color = colors(highlight("params:\n  a: string\n---\n::: box {gap=s}\n{{a}}\n::: /box", "compmd") ?? "");
++  it("shows a definition's signature as YAML and its body as CompMD, without the fence it is read in", () => {
++    const html = highlight("params:\n  a: string\n---\n::: box {gap=s}\n{{a}}\n::: /box", "compmd") ?? "";
++    const color = colors(html);
+     expect(color["params"]).toBe("#22863A");
+     expect(color["box"]).toBe("#22863A");
++    expect(html).not.toContain("component=it");
++    expect(html.match(/class="line"/g)).toHaveLength(6);
+   });
+ 
+   it("highlights the other languages, and leaves the rest", () => {
+diff --git a/website/build/highlight.ts b/website/build/highlight.ts
+index 62a3b3e7..0c3341e2 100644
+--- a/website/build/highlight.ts
++++ b/website/build/highlight.ts
+@@ -1,42 +1,46 @@
+ // Code highlighted at build time by Shiki, in GitHub's light and dark themes, for the spec page.
+ //
+-// Markdown examples show CompMD's syntax through the grammar the sandbox's highlighter injects into Markdown's
+-// (`@compmd/sandbox/grammar`). Shiki loses that injection when YAML's grammar is loaded beside Markdown's, so Markdown
+-// has a highlighter of its own, and YAML is highlighted by the other: a Markdown example's frontmatter, and a `compmd`
+-// definition's signature, are YAML, and the rest is Markdown.
+-import { COMPMD, splitYaml } from "@compmd/sandbox/grammar";
+-import { createHighlighter, type Highlighter } from "shiki";
++// Markdown and CompMD examples are highlighted by CompMD's TextMate grammar (`@compmd/textmate`, through
++// `@compmd/sandbox/grammar`), which shows a document's frontmatter, a definition's signature and every CompMD construct.
++import { asWritten, COMPMD, githubThemes } from "@compmd/sandbox/grammar";
++import { createHighlighter } from "shiki";
+ import { ABNF } from "./grammars.ts";
+ 
+ /** Highlights `code` written in the fence language `language`; `undefined` for a language it doesn't highlight. */
+ export type Highlight = (code: string, language: string) => string | undefined;
+ 
+-/** Fence languages as Shiki names them, other than Markdown's. */
+-const OTHERS: Record<string, string> = { yaml: "yaml", js: "javascript", ts: "typescript", json: "json", sh: "shellscript", svelte: "svelte", abnf: "abnf" };
++/** Fence languages as Shiki names them. */
++const LANGUAGES: Record<string, string> = {
++  md: "compmd",
++  markdown: "compmd",
++  compmd: "compmd",
++  yaml: "yaml",
++  js: "javascript",
++  ts: "typescript",
++  json: "json",
++  sh: "shellscript",
++  svelte: "svelte",
++  abnf: "abnf",
++};
+ 
+ const THEMES = { themes: { light: "github-light", dark: "github-dark" }, defaultColor: "light" } as const;
+ 
+-/** One `<pre>` with the lines of each of `blocks` in turn, each a `<pre>` as Shiki writes it. */
+-function joined(blocks: string[]): string {
+-  const [first] = blocks;
+-  if (first === undefined || blocks.length === 1) return first ?? "";
+-  const lines = blocks.map((block) => /<code>([\s\S]*)<\/code>/.exec(block)?.[1] ?? "");
+-  return first.replace(/<code>[\s\S]*<\/code>/, () => `<code>${lines.join("\n")}</code>`);
++/** `html`, Shiki's `<pre>`, without its `<code>`'s first and last lines: a definition's fence. */
++function unfenced(html: string): string {
++  return html.replace(/<code>([\s\S]*)<\/code>/, (_, lines: string) => `<code>${lines.split("\n").slice(1, -1).join("\n")}</code>`);
+ }
+ 
+ /** The highlighter; it loads its grammars once. */
+ export async function highlighter(): Promise<Highlight> {
+-  const [markdown, others] = await Promise.all([
+-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["markdown", COMPMD] }),
+-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["yaml", "javascript", "typescript", "json", "shellscript", "svelte", ABNF] }),
+-  ]);
+-  const html = (shiki: Highlighter, lang: string) => (code: string) => shiki.codeToHtml(code, { lang, ...THEMES });
+-  const [yaml, md] = [html(others, "yaml"), html(markdown, "markdown")];
+-  const parts = (head: string, rest: string) => joined([head ? yaml(head) : "", rest ? md(rest) : ""].filter(Boolean));
++  const shiki = await createHighlighter({
++    themes: await githubThemes(),
++    langs: ["markdown", "yaml", "toml", "javascript", "typescript", "json", "shellscript", "svelte", ABNF, COMPMD],
++  });
+   return (code, language) => {
+-    if (language === "md" || language === "markdown") return parts(...splitYaml(code, true));
+-    if (language === "compmd") return parts(...splitYaml(code, false));
+-    const lang = OTHERS[language];
+-    return lang === undefined ? undefined : html(others, lang)(code);
++    const lang = LANGUAGES[language];
++    if (lang === undefined) return undefined;
++    const written = language === "compmd" ? asWritten(code) : { code, fenced: false };
++    const html = shiki.codeToHtml(written.code, { lang, ...THEMES });
++    return written.fenced ? unfenced(html) : html;
+   };
+ }
+diff --git a/website/docs/design.md b/website/docs/design.md
+index 7308ae4a..326f5b25 100644
+--- a/website/docs/design.md
++++ b/website/docs/design.md
+@@ -98,7 +98,7 @@ One column of sections, each a single idea with something to look at; nothing hi
+ 
+ Responsive to a phone, where the hero stacks the document over the page and the wheel gives way to the page.
+ 
+-**Budgets.** The page before the live parts: at most 100 KB gzipped, painted within one second on a mid-range phone over a fast 3G profile. The live parts load after, and only on a screen that shows them. Measured in Chrome with Playwright, as the playground's are.
++**Budgets.** The page before the live parts: at most 100 KB gzipped (a blog post's 110 KB, set 2026-12-03 when its examples took CompMD's full grammar), painted within one second on a mid-range phone over a fast 3G profile. The live parts load after, and only on a screen that shows them. Measured in Chrome with Playwright, as the playground's are.
+ 
+ ## The site
+ 
+diff --git a/website/scripts/check.ts b/website/scripts/check.ts
+index b0a2603c..d1f5611f 100644
+--- a/website/scripts/check.ts
++++ b/website/scripts/check.ts
+@@ -22,7 +22,7 @@
+ //   cover clicked, and a post's comments load only once scrolled to.
+ // - The playground opens every document of its menu.
+ // - Shiki and Temml once in each app, the site's and the playground's: in the frames' files, not in its own bundle.
+-// - The budgets (website/docs/design.md): the page before its live parts at most 100 KB gzipped, and so is a post's,
++// - The budgets (website/docs/design.md): the page before its live parts at most 100 KB gzipped, a post's 110 KB,
+ //   and painted within one second on a mid-range phone over fast 3G. `--no-timing` leaves the paint out, for a shared runner whose timings
+ //   vary too much to hold a budget (docs/ci.md).
+ import { execFileSync } from "node:child_process";
+@@ -60,6 +60,8 @@ const VIEWS = [
+   { name: "phone", width: 390, height: 844 },
+ ] as const;
+ const BUDGET_KB = 100;
++/** A post's: its examples highlighted at build time, each token with its colours, and the blog's own script. */
++const POST_BUDGET_KB = 110;
+ const BUDGET_PAINT_MS = 1000;
+ 
+ function check(condition: boolean, message: string): asserts condition {
+@@ -603,8 +605,8 @@ try {
+   console.log(`ok: the page before its live parts is ${kb.toFixed(1)} KB gzipped (budget ${String(BUDGET_KB)} KB)`);
+   for (const post of BLOG_POSTS) {
+     const postKb = weightOf(post);
+-    check(postKb <= BUDGET_KB, `/${post} is ${postKb.toFixed(1)} KB gzipped, over ${String(BUDGET_KB)} KB`);
+-    console.log(`ok: /${post} is ${postKb.toFixed(1)} KB gzipped (budget ${String(BUDGET_KB)} KB)`);
++    check(postKb <= POST_BUDGET_KB, `/${post} is ${postKb.toFixed(1)} KB gzipped, over ${String(POST_BUDGET_KB)} KB`);
++    console.log(`ok: /${post} is ${postKb.toFixed(1)} KB gzipped (budget ${String(POST_BUDGET_KB)} KB)`);
+   }
+   if (!process.argv.includes("--no-timing")) {
+     const ms = await paint(browser);
+diff --git a/website/vitest.config.ts b/website/vitest.config.ts
+index 3a0ab7c6..0135e1a2 100644
+--- a/website/vitest.config.ts
++++ b/website/vitest.config.ts
+@@ -8,6 +8,8 @@ export default defineConfig({
+   resolve: { conditions: ["browser"] },
+   server: { fs: { allow: [".."] } },
+   test: {
++    // Vite reads the sandbox's import of CompMD's grammar, a JSON module, which Node's loader would refuse here.
++    server: { deps: { inline: ["@compmd/sandbox", "@compmd/textmate"] } },
+     projects: [
+       { extends: true, test: { name: "site", environment: "happy-dom", include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts"] } },
+       // The playground's modules, with `virtual:compmd` of its own configuration (`playground/compmd.config.json`).

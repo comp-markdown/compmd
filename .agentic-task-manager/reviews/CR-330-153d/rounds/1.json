@@ -1,0 +1,102 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "e40fedb20332e38474ccf2a6af69d2fcb37a70a4",
+    "head": "a3325345283adfdddca608cfe006ccacddc7d2af"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-cel-types-W128/tasks.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects-cel-types/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects-timestamp-F024/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/object_reader.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/object_type.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/expression/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/field_type.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/object_types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/host-object-types.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T09:52:11Z"
+}

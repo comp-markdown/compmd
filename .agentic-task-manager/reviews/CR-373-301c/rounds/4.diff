@@ -1,0 +1,27 @@
+diff --git a/website/blog/posts/data-processing-with-compmd.comp.md b/website/blog/posts/data-processing-with-compmd.comp.md
+index b789ddfd..85045c2d 100644
+--- a/website/blog/posts/data-processing-with-compmd.comp.md
++++ b/website/blog/posts/data-processing-with-compmd.comp.md
+@@ -137,22 +137,6 @@ md:
+ 
+ A query jq can't run shows the query, and the host reports what jq said.
+ 
+-## Data from files
+-
+-The weekend's costs live in the frontmatter, which is right for a few rows. The earthquakes come from a file next to
+-the document, named under `md.data`, and read as `md.data.quakes`. CSV, JSON and YAML all work. A CSV file's values
+-are text unless a `schema` says what each column holds:
+-
+-```yaml
+-md:
+-  data:
+-    - from: ./results.csv
+-      as: results
+-      schema: { runner: string, race: string, minutes: number }
+-```
+-
+-Here `minutes` sorts as a number and adds up as one. A JSON or YAML file's values already have their types.
+-
+ ## Conclusion
+ 
+ Copy any of the examples above into the [playground](https://compmd.dev/playground/) and change the data: the page

@@ -1,0 +1,736 @@
+diff --git a/compmd-packs/chord-sheet/README.md b/compmd-packs/chord-sheet/README.md
+index d5c1b35c..1f9c9417 100644
+--- a/compmd-packs/chord-sheet/README.md
++++ b/compmd-packs/chord-sheet/README.md
+@@ -23,13 +23,15 @@ That saved a wretch like [D]me
+ - **A block** of ```` ```chordpro ```` is drawn; its `alt` is the sheet's text alternative. A reader without the pack, and GitHub, see the ChordPro, which reads as a chord sheet too.
+ - **A leaf** takes the song as its `code` param, for a song made from data or inputs: a code block is never interpolated.
+ - **`transpose`** moves every chord and the key by semitones (`transpose=-2` from E minor is D minor), for another voice or a capo. Notes are spelled with flats in a flat key and with sharps in a sharp one; without a key, as each chord was written.
++- **The reader chooses the chords** in a menu above the sheet: *Original*, as the song is written; *Easy*, with the capo whose chords are the most open ones (C, A, G, E, D and their minors and sevenths), the lowest capo when several tie; *No capo*; or *Capo 1* to *Capo 7*. The song sounds the same whichever is chosen: with the capo on fret N, every chord and the key are played N semitones lower than without one. As in ChordPro, `{key}` is the key the chords are written in, and `{capo}` the fret they are written for. The menu isn't printed; paper shows the chords chosen.
+ - **The ChordPro it reads** is what songs use: `[C]` chords in a line (`[*riff]` an annotation, drawn as written); `{title}` (`{t}`), `{subtitle}` (`{st}`), `{artist}`, `{key}`, `{capo}` and `{tempo}` above the sheet; `{comment}` (`{c}`, `{ci}`, `{cb}`) in italics; `{start_of_verse}`, `{start_of_chorus}`, `{start_of_bridge}`, `{start_of_tab}` and `{start_of_grid}` and their ends (`{sov}`, `{soc}`, …), a label after a colon; `{chorus}` to sing the last chorus again; `#` lines, which aren't drawn. Other directives are skipped, as ChordPro's own readers skip what they don't know.
++- **A strumming pattern** is the pack's own directive, `{x_strum: >D - D U D U}`: `D` a strum down, `U` up, `-` or `.` a beat with no strum, `>` an accent on the next. ChordPro has none of its own, and other readers skip an `x_` directive. It is drawn as arrows where it is written: under the heading, or at the top of a part when verses and choruses differ.
+ - **The look** is the page's: its text, font and colours, in light and dark; chords in bold over their words, a chorus set off by a rule beside it, tabs and grids in a monospaced font. It prints as it shows, a line never split across pages.
+ - **A song with a mistake** (a `[` or a `{` not closed, a part ended that isn't open) shows its ChordPro, and the host reports the line as W118 (`line 2: a chord's [ isn't closed by ]`).
+ 
+ ## Size
+ 
+-`dist/chord-sheet.js` is 9 KB minified (measured 2026-12-07): the reader, the transposing and the drawing, with no library.
++`dist/chord-sheet.js` is 12 KB minified (measured 2026-12-07): the reader, the transposing, the capo menu and the drawing, with no library.
+ 
+ ## Licences
+ 
+@@ -45,7 +47,7 @@ pnpm --dir compmd-packs/chord-sheet test    # the build, the reader, the transpo
+ pnpm --dir compmd-packs/chord-sheet lint    # the type check
+ ```
+ 
+-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord-sheet.ts`, on `draw`), the song as read (`src/song.ts`), its reader (`src/song-reader.ts`), the transposing (`src/transposition.ts`), the sheet as HTML (`src/sheet.ts`), its signature, `demo.comp.md` and its tests.
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord-sheet.ts`, on `draw`), the song as read (`src/song.ts`), its reader (`src/song-reader.ts`), the transposing of a chord (`src/transposition.ts`) and of a song (`src/song-transposition.ts`), the capo and the easy one (`src/capo.ts`), the menu (`src/chord-menu.ts`), the sheet as HTML (`src/sheet.ts`), its signature, `demo.comp.md` and its tests.
+ 
+ ## Releases
+ 
+diff --git a/compmd-packs/chord-sheet/demo.comp.md b/compmd-packs/chord-sheet/demo.comp.md
+index d2ec9722..f8a0ed81 100644
+--- a/compmd-packs/chord-sheet/demo.comp.md
++++ b/compmd-packs/chord-sheet/demo.comp.md
+@@ -9,7 +9,7 @@ Each example of `chord-sheet` shows its source, then what it draws. The songs ar
+ 
+ # A verse
+ 
+-A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet.
++A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet. `{x_strum: …}` is the strumming pattern, drawn as arrows: `D` down, `U` up, `-` a beat with no strum, `>` an accent. The menu above the sheet chooses the chords to play: with a capo, or the easy ones.
+ 
+ ````compmd {render=both}
+ ---
+@@ -24,6 +24,7 @@ md:
+ {subtitle: John Newton, 1779}
+ {key: G}
+ {tempo: 3/4}
++{x_strum: >D - D U D U}
+ 
+ A[G]mazing [G7]grace, how [C]sweet the [G]sound
+ That saved a wretch like [D]me;
+@@ -92,6 +93,32 @@ Re[Em]member [G]me to one who lives [D]there,
+ ```
+ ````
+ 
++# With a capo
++
++A song in a key whose chords are hard on a guitar: B♭ needs barre chords. Choose *Easy* in the menu for the capo whose chords are open ones, here the capo on fret 1 with A, D and E7, or any capo from 1 to 7; the song sounds the same.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {alt="Silent Night, its first verse in B flat, with its chords"}
++{title: Silent Night}
++{subtitle: Joseph Mohr and Franz Xaver Gruber, 1818}
++{key: Bb}
++
++[Bb]Silent night, holy night,
++[F7]All is calm, [Bb]all is bright
++[Eb]Round yon virgin [Bb]mother and child,
++[Eb]Holy infant so [Bb]tender and mild,
++[F7]Sleep in heavenly [Bb]peace,
++[Bb]Sleep in [F7]heavenly [Bb]peace.
++```
++````
++
+ # A song from the document's data
+ 
+ As a leaf, its `code` computed: here a round from the frontmatter.
+diff --git a/compmd-packs/chord-sheet/index.comp.md b/compmd-packs/chord-sheet/index.comp.md
+index 901d6bf2..ed9c873c 100644
+--- a/compmd-packs/chord-sheet/index.comp.md
++++ b/compmd-packs/chord-sheet/index.comp.md
+@@ -13,13 +13,14 @@ md:
+ 
+ `chord-sheet` draws every ` ```chordpro ` block, a song's lyrics in [ChordPro](https://www.chordpro.org/), of a document that imports it as a chord sheet: each chord over the word it is played on, the chorus set off, its title, key and capo above. `transpose` moves every chord and the key, for another voice or a capo; a reader without the pack sees the ChordPro, which reads as a chord sheet too. Written as a leaf, its `code` is a param, for a song made from data.
+ 
+-It reads the ChordPro songs use: `[C]` chords in a line, the title, subtitle, artist, key, capo and tempo, comments, verses, choruses, bridges, tabs and grids, and `{chorus}` to repeat one. Other directives are skipped, as ChordPro's own readers skip what they don't know. The sheet is in the page's text and colours, and prints as it shows, a line never split across pages. A song with a mistake (a `[` or a `{` not closed, a part ended that isn't open) shows its ChordPro, and the host reports the line.
++It reads the ChordPro songs use: `[C]` chords in a line, the title, subtitle, artist, key, capo and tempo, comments, verses, choruses, bridges, tabs and grids, and `{chorus}` to repeat one; a strumming pattern in the pack's own `{x_strum: >D - D U}`, drawn as arrows. Other directives are skipped, as ChordPro's own readers skip what they don't know. A menu above the sheet lets the reader choose the chords: as written, the easy ones (with the capo that makes the most open chords), no capo, or a capo from fret 1 to 7, the song sounding the same. The sheet is in the page's text and colours, and prints as it shows, a line never split across pages. A song with a mistake (a `[` or a `{` not closed, a part ended that isn't open) shows its ChordPro, and the host reports the line.
+ 
+ ```compmd component=chord-sheet signature
+-keywords: [chords, lyrics, chordpro, song, chord sheet, lead sheet, guitar, transpose, music]
++keywords: [chords, lyrics, chordpro, song, chord sheet, lead sheet, guitar, transpose, capo, strumming, music]
+ doc: |
+   Draws every ` ```chordpro ` block of the document, a song's lyrics in ChordPro, as a chord sheet: each chord over
+-  the word it is played on. A reader without it sees the ChordPro. Written as a leaf, its `code` is a param, for a
++  the word it is played on, its strumming pattern as arrows, with a menu for the reader to play it with a capo or the
++  easy chords. A reader without it sees the ChordPro. Written as a leaf, its `code` is a param, for a
+   song made from data.
+ renders: [chordpro]
+ params:
+diff --git a/compmd-packs/chord-sheet/src/capo.test.ts b/compmd-packs/chord-sheet/src/capo.test.ts
+new file mode 100644
+index 00000000..d5eb000d
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/capo.test.ts
+@@ -0,0 +1,51 @@
++// The chords played with a capo, the song sounding as written, and the easy capo.
++import { describe, expect, it } from "vitest";
++import { easyCapo, withCapo, writtenCapo } from "./capo.ts";
++import type { Song } from "./song.ts";
++import { songOf } from "./song-reader.ts";
++
++/** The chords of `song`'s first line. */
++const chordsOf = (song: Song) => {
++  const line = song.parts[0]?.lines[0];
++  return line?.type === "lyrics" ? line.runs.map((run) => run.chord) : [];
++};
++
++describe("writtenCapo", () => {
++  it("is the song's capo, or 0 when it has none or one that isn't a fret", () => {
++    expect(writtenCapo(songOf("{capo: 3}"))).toBe(3);
++    expect(writtenCapo(songOf("[C]La"))).toBe(0);
++    expect(writtenCapo(songOf("{capo: none}"))).toBe(0);
++  });
++});
++
++describe("withCapo", () => {
++  it("plays each chord a semitone lower per fret, the key the shapes make and the capo shown", () => {
++    const song = withCapo(songOf("{key: A}\n[A]La [E]la [F#m/C#]la"), 2);
++    expect(chordsOf(song)).toEqual(["G", "D", "Em/B"]);
++    expect([song.key, song.capo]).toEqual(["G", "2"]);
++  });
++
++  it("spells the shapes by the key they make", () => {
++    expect(chordsOf(withCapo(songOf("{key: C}\n[C]La [G]la"), 2))).toEqual(["Bb", "F"]);
++    expect(chordsOf(withCapo(songOf("{key: Bb}\n[Bb]La [Eb]la"), 1))).toEqual(["A", "D"]);
++  });
++
++  it("starts from the song's own capo: no capo raises its shapes, its own capo leaves them", () => {
++    const song = songOf("{key: G}\n{capo: 2}\n[G]La [D]la");
++    expect(chordsOf(withCapo(song, 0))).toEqual(["A", "E"]);
++    expect([withCapo(song, 0).key, withCapo(song, 0).capo]).toEqual(["A", undefined]);
++    expect(withCapo(song, 2)).toEqual(song);
++  });
++});
++
++describe("easyCapo", () => {
++  it("takes the capo whose shapes are the most open chords", () => {
++    expect(easyCapo(songOf("{key: Bb}\n[Bb]La [Eb]la [F]la"))).toBe(1);
++    expect(easyCapo(songOf("{key: Eb}\n[Eb]La [Ab]la [Bb]la [Cm]la"))).toBe(1);
++  });
++
++  it("takes the lowest of those that tie, no capo for a song in open chords", () => {
++    expect(easyCapo(songOf("{key: G}\n[G]La [C]la [D]la [Em]la"))).toBe(0);
++    expect(easyCapo(songOf("[N.C.]La"))).toBe(0);
++  });
++});
+diff --git a/compmd-packs/chord-sheet/src/capo.ts b/compmd-packs/chord-sheet/src/capo.ts
+new file mode 100644
+index 00000000..7f511883
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/capo.ts
+@@ -0,0 +1,60 @@
++// The chords to play with a capo, the song sounding as written: with the capo on fret N, every chord is played N
++// semitones lower. As in ChordPro, `{key}` is the key the chords are written in and `{capo}` the fret they are written
++// for, so the song sounds in its key raised by its capo. The easy capo is the one whose shapes are the most open chords.
++import type { Song } from "./song.ts";
++import { transposed } from "./song-transposition.ts";
++
++/** The highest fret the reader can put the capo on. */
++export const HIGHEST_CAPO = 7;
++
++/** The chords played in the first position with open strings, as their shapes are named. */
++const OPEN_CHORDS = new Set([
++  ...["C", "C7", "Cmaj7", "Cadd9"],
++  ...["A", "Am", "A7", "Am7", "Amaj7", "Asus2", "Asus4"],
++  ...["G", "G7", "Gmaj7", "G6"],
++  ...["E", "Em", "E7", "Em7", "Esus4"],
++  ...["D", "Dm", "D7", "Dm7", "Dmaj7", "Dsus2", "Dsus4"],
++]);
++
++/** The fret the song's chords are written for: its `{capo}`, or 0. */
++export function writtenCapo(song: Song): number {
++  const capo = Number.parseInt(song.capo ?? "", 10);
++  return Number.isInteger(capo) && capo > 0 ? capo : 0;
++}
++
++/**
++ * `song`'s chords as played with the capo on fret `capo`, sounding as written: its chords and its key moved by the
++ * difference between its own capo and `capo`, spelled by that key, and its capo `capo`.
++ *
++ * @example
++ * withCapo(songOf("{key: A}\n[A]La [E]la"), 2); // [G]La [D]la, in G, with "Capo: 2"
++ */
++export function withCapo(song: Song, capo: number): Song {
++  const moved: { -readonly [Field in keyof Song]: Song[Field] } = { ...transposed(song, writtenCapo(song) - capo) };
++  delete moved.capo;
++  return capo === 0 ? moved : { ...moved, capo: String(capo) };
++}
++
++/** The chord names of `song`, each time a line uses it. */
++const chordsOf = (song: Song): string[] =>
++  song.parts.flatMap((part) => part.lines.flatMap((line) => (line.type === "lyrics" ? line.runs.flatMap((run) => (run.chord === undefined ? [] : [run.chord])) : [])));
++
++/** How many of `song`'s chords are open chords, a slash chord by its shape above the bass. */
++const openCount = (song: Song): number => chordsOf(song).filter((chord) => OPEN_CHORDS.has(chord.split("/")[0] ?? chord)).length;
++
++/**
++ * The capo, from none to {@link HIGHEST_CAPO}, whose shapes for `song` are the most open chords; the lowest of those
++ * that tie.
++ *
++ * @example
++ * easyCapo(songOf("{key: Bb}\n[Bb]La [Eb]la [F]la")); // 1: A, D and E shapes
++ */
++export function easyCapo(song: Song): number {
++  let best = 0;
++  let bestCount = -1;
++  for (let capo = 0; capo <= HIGHEST_CAPO; capo++) {
++    const count = openCount(withCapo(song, capo));
++    if (count > bestCount) [best, bestCount] = [capo, count];
++  }
++  return best;
++}
+diff --git a/compmd-packs/chord-sheet/src/chord-menu.ts b/compmd-packs/chord-sheet/src/chord-menu.ts
+new file mode 100644
+index 00000000..524de8ee
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/chord-menu.ts
+@@ -0,0 +1,46 @@
++// The reader's choice of chords, a menu above the sheet: the song as written, the easy capo, no capo, or a capo from
++// fret 1 to 7. Each choice is a capo, the song sounding as written; the menu is left off paper.
++import { HIGHEST_CAPO } from "./capo.ts";
++import { SHEET } from "./sheet.ts";
++
++/** The menu's stylesheet. */
++export const MENU_CSS = `
++.${SHEET}-menu { display: flex; gap: 0.5em; align-items: center; margin: 0 0 0.6em; font-size: 0.9em; }
++.${SHEET}-menu select { font: inherit; color: inherit; background: transparent; padding: 0.15em 0.3em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 0.25em; }
++@media print { .${SHEET}-menu { display: none; } }
++`;
++
++/** The capos a menu offers: the song's own, the easy one, then none to {@link HIGHEST_CAPO}. */
++export interface CapoChoices {
++  written: number;
++  easy: number;
++}
++
++/** A choice's text: a capo by its fret, none as "No capo". */
++const capoText = (capo: number): string => (capo === 0 ? "No capo" : `Capo ${String(capo)}`);
++
++/**
++ * A menu in `document` offering `choices`, the song as written chosen, calling `choose` with the capo of each choice
++ * the reader makes.
++ */
++export function chordMenu(document: Document, choices: CapoChoices, choose: (capo: number) => void): HTMLElement {
++  const menu = document.createElement("label");
++  menu.className = `${SHEET}-menu`;
++  menu.append("Chords");
++  const select = document.createElement("select");
++  // Its name alone: wrapped in its label, a select's name would read out its options too.
++  select.setAttribute("aria-label", "Chords");
++  const option = (text: string, capo: number) => {
++    const made = document.createElement("option");
++    made.textContent = text;
++    made.value = String(capo);
++    return made;
++  };
++  select.append(option(choices.written === 0 ? "Original" : `Original (${capoText(choices.written).toLowerCase()})`, choices.written), option(`Easy (${capoText(choices.easy).toLowerCase()})`, choices.easy));
++  for (let capo = 0; capo <= HIGHEST_CAPO; capo++) select.append(option(capoText(capo), capo));
++  select.addEventListener("change", () => {
++    choose(Number(select.value));
++  });
++  menu.append(select);
++  return menu;
++}
+diff --git a/compmd-packs/chord-sheet/src/chord-sheet.test.ts b/compmd-packs/chord-sheet/src/chord-sheet.test.ts
+index accdcb5d..13666506 100644
+--- a/compmd-packs/chord-sheet/src/chord-sheet.test.ts
++++ b/compmd-packs/chord-sheet/src/chord-sheet.test.ts
+@@ -2,8 +2,7 @@
+ // how it fails on a song with a mistake.
+ import { mountForTest } from "@compmd/pack/testing";
+ import { describe, expect, it } from "vitest";
+-import component, { type Params, transposed } from "./chord-sheet.ts";
+-import { songOf } from "./song-reader.ts";
++import component, { type Params } from "./chord-sheet.ts";
+ 
+ const SONG = `{title: Amazing Grace}
+ {subtitle: John Newton, 1779}
+@@ -66,6 +65,43 @@ describe("chord-sheet", () => {
+     shown.destroy();
+   });
+ 
++  it("offers the song as written, the easy capo, no capo and capos 1 to 7, and redraws the chords for the choice", async () => {
++    const shown = drawing({ code: "{key: Bb}\n{x_strum: D DU}\n[Bb]La [Eb]la [F]la" });
++    await shown.settled();
++    const select = shown.target.querySelector<HTMLSelectElement>(".chord-sheet-menu select");
++    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual(["Original", "Easy (capo 1)", "No capo", ...[1, 2, 3, 4, 5, 6, 7].map((capo) => `Capo ${String(capo)}`)]);
++    if (select === null) throw new Error("no menu");
++    select.value = "1";
++    select.dispatchEvent(new Event("change"));
++    expect(chordsIn(shown.target)).toEqual(["A", "D", "E"]);
++    expect(shown.target.querySelector(".chord-sheet-facts")?.textContent).toBe("Key: A · Capo: 1");
++    // The menu stays, with the reader's choice, and so does the rest of the sheet.
++    expect(shown.target.querySelector(".chord-sheet-menu select")).toBe(select);
++    expect(shown.target.querySelector(".chord-sheet-strum")?.getAttribute("aria-label")).toBe("Strum: down, down, up");
++    shown.destroy();
++  });
++
++  it("names the song's own capo in its first choice, and offers no menu for a song without chords", async () => {
++    const shown = drawing({});
++    await shown.settled();
++    expect(shown.target.querySelector(".chord-sheet-menu option")?.textContent).toBe("Original (capo 2)");
++    shown.destroy();
++    const words = drawing({ code: "{title: A poem}\nNo chords here" });
++    await words.settled();
++    expect(words.target.querySelector(".chord-sheet-menu")).toBeNull();
++    words.destroy();
++  });
++
++  it("draws a strumming pattern as arrows and dots, an accent marked", async () => {
++    const shown = drawing({ code: "{x_strum: >D - U}\n[G]La" });
++    await shown.settled();
++    const strokes = [...shown.target.querySelectorAll(".chord-sheet-stroke")];
++    expect(strokes.map((stroke) => stroke.textContent)).toEqual(["↓", "·", "↑"]);
++    expect(strokes.map((stroke) => stroke.classList.contains("chord-sheet-accent"))).toEqual([true, false, false]);
++    expect(shown.target.querySelector(".chord-sheet-strum")?.getAttribute("aria-label")).toBe("Strum: accented down, rest, up");
++    shown.destroy();
++  });
++
+   it("fails on a song with a mistake, showing the fallback", async () => {
+     const shown = drawing({ code: "{title: A}\n[G Amazing" });
+     await shown.settled();
+@@ -74,11 +110,3 @@ describe("chord-sheet", () => {
+     shown.destroy();
+   });
+ });
+-
+-describe("transposed", () => {
+-  it("keeps a song at 0, and spells as written without a key", () => {
+-    const song = songOf("[Eb]La [F#]la");
+-    expect(transposed(song, 0)).toBe(song);
+-    expect(transposed(song, 1).parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "E", text: "La " }, { chord: "G", text: "la" }] });
+-  });
+-});
+diff --git a/compmd-packs/chord-sheet/src/chord-sheet.ts b/compmd-packs/chord-sheet/src/chord-sheet.ts
+index 8056aa43..c2e36549 100644
+--- a/compmd-packs/chord-sheet/src/chord-sheet.ts
++++ b/compmd-packs/chord-sheet/src/chord-sheet.ts
+@@ -1,11 +1,13 @@
+ // `chord-sheet`: draws a ```chordpro block, a song in ChordPro, its text the `code` param, as a chord sheet: each chord
+-// over the word it is played on, moved by `transpose` semitones. A reader without the pack sees the ChordPro, which
+-// reads as a chord sheet too.
++// over the word it is played on, moved by `transpose` semitones. A menu above it lets the reader play it with a capo,
++// or with the easy one. A reader without the pack sees the ChordPro, which reads as a chord sheet too.
+ import { draw, DrawingSheet } from "@compmd/pack/component";
++import { easyCapo, withCapo, writtenCapo } from "./capo.ts";
++import { chordMenu, MENU_CSS } from "./chord-menu.ts";
+ import { CSS, sheetOf } from "./sheet.ts";
+ import type { Song } from "./song.ts";
+ import { songOf } from "./song-reader.ts";
+-import { isFlatKey, transposeChord, transposeKey } from "./transposition.ts";
++import { transposed } from "./song-transposition.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
+@@ -15,38 +17,27 @@ export interface Params {
+   transpose: number;
+ }
+ 
+-/**
+- * `song` moved `semitones`: its chords and its key. Its notes are spelled with flats when the new key is a flat one,
+- * with sharps in a sharp one, and as each chord was written when the song gives no key.
+- *
+- * @example
+- * transposed(songOf("{key: G}\n[G]Amazing [C]grace"), 3).key; // "Bb"
+- */
+-export function transposed(song: Song, semitones: number): Song {
+-  if (semitones === 0) return song;
+-  const key = song.key === undefined ? undefined : transposeKey(song.key, semitones);
+-  const flats = key === undefined ? undefined : isFlatKey(key);
+-  return {
+-    ...song,
+-    ...(key === undefined ? {} : { key }),
+-    parts: song.parts.map((part) => ({
+-      ...part,
+-      lines: part.lines.map((line) => (line.type === "lyrics" ? { ...line, runs: line.runs.map((run) => (run.chord === undefined ? run : { ...run, chord: transposeChord(run.chord, semitones, flats) })) } : line)),
+-    })),
+-  };
+-}
++/** Whether `song` has a chord to play. */
++const hasChords = (song: Song): boolean => song.parts.some((part) => part.lines.some((line) => line.type === "lyrics" && line.runs.some((run) => run.chord !== undefined)));
+ 
+ /** The pack's stylesheet, adopted by the frame once. */
+ let sheet: DrawingSheet | undefined;
+ 
+ export default draw<Params>(({ code, transpose }, { fallback }) => {
+   const document = globalThis.document;
+-  const drawing = sheetOf(transposed(songOf(code), Math.trunc(transpose)), document);
++  const song = transposed(songOf(code), Math.trunc(transpose));
++  const drawing = sheetOf(song, document);
+   drawing.setAttribute("role", "document");
+   drawing.setAttribute("aria-label", fallback);
++  if (hasChords(song)) {
++    const menu = chordMenu(document, { written: writtenCapo(song), easy: easyCapo(song) }, (capo) => {
++      drawing.replaceChildren(menu, ...sheetOf(withCapo(song, capo), document).childNodes);
++    });
++    drawing.prepend(menu);
++  }
+   if (sheet === undefined) {
+     sheet = new DrawingSheet(document.documentElement);
+-    sheet.replace(CSS, document.head);
++    sheet.replace(CSS + MENU_CSS, document.head);
+   }
+   return drawing;
+ });
+diff --git a/compmd-packs/chord-sheet/src/sheet.ts b/compmd-packs/chord-sheet/src/sheet.ts
+index 74ca8a1d..26e77e46 100644
+--- a/compmd-packs/chord-sheet/src/sheet.ts
++++ b/compmd-packs/chord-sheet/src/sheet.ts
+@@ -1,7 +1,7 @@
+ // A song drawn as a chord sheet, in HTML: its heading, then each part, every chord over the word it is played on. The
+ // text is the page's, in its colours and type; a chorus is set off by a rule beside it, comments are in italics, tabs
+-// and grids in a monospaced font. On paper it prints as shown, a line never split across pages.
+-import type { LyricRun, Song, SongLine, SongPart } from "./song.ts";
++// and grids in a monospaced font, a strumming pattern as arrows. On paper it prints as shown, a line never split across pages.
++import type { LyricRun, Song, SongLine, SongPart, Stroke } from "./song.ts";
+ 
+ /** The class every element of the sheet has a name under. */
+ export const SHEET = "chord-sheet";
+@@ -21,6 +21,11 @@ export const CSS = `
+ .${SHEET}-gap { height: 0.8em; }
+ .${SHEET}-comment { font-style: italic; opacity: 0.85; margin: 0.2em 0; }
+ .${SHEET}-again { font-weight: 600; margin: 0.2em 0; }
++.${SHEET}-strum { display: flex; align-items: baseline; gap: 0.15em; margin: 0.3em 0; }
++.${SHEET}-strum .${SHEET}-label { margin: 0 0.5em 0 0; }
++.${SHEET}-stroke { display: inline-block; min-width: 1.1em; text-align: center; font-size: 1.15em; }
++.${SHEET}-accent { font-weight: 800; }
++.${SHEET}-accent::before { content: ">"; font-size: 0.6em; vertical-align: super; }
+ .${SHEET}-verbatim { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; white-space: pre; margin: 0; }
+ `;
+ 
+@@ -39,6 +44,23 @@ function runElement(document: Document, { chord, text }: LyricRun): HTMLElement
+   return run;
+ }
+ 
++/** Each stroke's sign, and the word a screen reader says for it. */
++const STROKE_SIGNS = { down: ["↓", "down"], up: ["↑", "up"], rest: ["·", "rest"] } as const;
++
++/** A strumming pattern: an arrow per strum, a dot per rest, an accented one bold; read out as words. */
++function strumElement(document: Document, strokes: readonly Stroke[]): HTMLElement {
++  const shown = element(document, "p", "strum");
++  shown.setAttribute("aria-label", `Strum: ${strokes.map(({ direction, accent }) => (accent ? `accented ${STROKE_SIGNS[direction][1]}` : STROKE_SIGNS[direction][1])).join(", ")}`);
++  shown.append(element(document, "span", "label", "Strum"));
++  for (const { direction, accent } of strokes) {
++    const stroke = element(document, "span", "stroke", STROKE_SIGNS[direction][0]);
++    stroke.setAttribute("aria-hidden", "true");
++    if (accent) stroke.classList.add(`${SHEET}-accent`);
++    shown.append(stroke);
++  }
++  return shown;
++}
++
+ /** A line of a part. */
+ function lineElement(document: Document, line: SongLine): HTMLElement {
+   switch (line.type) {
+@@ -50,6 +72,8 @@ function lineElement(document: Document, line: SongLine): HTMLElement {
+     }
+     case "comment":
+       return element(document, "p", "comment", line.text);
++    case "strum":
++      return strumElement(document, line.strokes);
+     case "verbatim":
+       return element(document, "pre", "verbatim", line.text === "" ? " " : line.text);
+     case "gap":
+diff --git a/compmd-packs/chord-sheet/src/song-reader.test.ts b/compmd-packs/chord-sheet/src/song-reader.test.ts
+index 44dfe85b..a2f68783 100644
+--- a/compmd-packs/chord-sheet/src/song-reader.test.ts
++++ b/compmd-packs/chord-sheet/src/song-reader.test.ts
+@@ -65,6 +65,17 @@ describe("songOf", () => {
+     expect(songOf("{start_of_grid}\n| G . | C . |\n{end_of_grid}").parts[0]?.kind).toBe("grid");
+   });
+ 
++  it("reads a strumming pattern where it is written, spaced or not, with its accents and rests", () => {
++    const [heading, verse] = songOf("{t: A}\n{x_strum: D - >D U}\n{sov}\n{x_strum: dudu.}\n[G]La\n{eov}").parts;
++    const down = { direction: "down", accent: false };
++    expect(heading?.lines).toEqual([{ type: "strum", strokes: [down, { direction: "rest", accent: false }, { direction: "down", accent: true }, { direction: "up", accent: false }] }]);
++    expect(verse?.lines[0]).toEqual({ type: "strum", strokes: [down, { direction: "up", accent: false }, down, { direction: "up", accent: false }, { direction: "rest", accent: false }] });
++  });
++
++  it("refuses a strum with a sign that isn't a stroke, naming the line", () => {
++    expect(() => songOf("{x_strum: D X U}")).toThrow("line 1: a strum's X isn't D, U, - or >");
++  });
++
+   it("skips a directive it doesn't know, and reads Windows line ends", () => {
+     expect(songOf("{new_song}\r\n{x_custom: 1}\r\n[G]La").parts).toEqual([{ kind: "none", lines: [{ type: "lyrics", runs: [{ chord: "G", text: "La" }] }] }]);
+   });
+diff --git a/compmd-packs/chord-sheet/src/song-reader.ts b/compmd-packs/chord-sheet/src/song-reader.ts
+index 5400d392..1ad1a006 100644
+--- a/compmd-packs/chord-sheet/src/song-reader.ts
++++ b/compmd-packs/chord-sheet/src/song-reader.ts
+@@ -1,8 +1,8 @@
+ // Reads the part of ChordPro songs use: `[C]` chords in a line of lyrics, the heading's directives (title, subtitle,
+-// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid, and
+-// `{chorus}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
++// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid,
++// `{chorus}`, and a strumming pattern in the pack's own `{x_strum}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
+ // can't be (an unclosed `[` or `{`, a part ended that isn't open) is an error, with its line number.
+-import type { LyricRun, PartKind, Song, SongLine, SongPart } from "./song.ts";
++import type { LyricRun, PartKind, Song, SongLine, SongPart, Stroke } from "./song.ts";
+ 
+ /** Each directive's long name, by its short one. */
+ const SHORT_NAMES: Readonly<Record<string, string>> = {
+@@ -34,6 +34,22 @@ type Fact = (typeof FACTS)[number];
+ const isPart = (name: string): name is PartKind => (PARTS as readonly string[]).includes(name);
+ const isFact = (name: string): name is Fact => (FACTS as readonly string[]).includes(name);
+ 
++/** The strokes `{x_strum: …}` writes: `D` and `U` (or `d`, `u`) a strum down and up, `-` or `.` a rest, `>` accenting the next. */
++function strokesOf(pattern: string, number: number): Stroke[] {
++  const strokes: Stroke[] = [];
++  let accent = false;
++  for (const sign of pattern.replace(/\s/g, "")) {
++    if (sign === ">") accent = true;
++    else {
++      const direction = /^[Dd]$/.test(sign) ? "down" : /^[Uu]$/.test(sign) ? "up" : sign === "-" || sign === "." ? "rest" : undefined;
++      if (direction === undefined) throw new Error(`line ${String(number)}: a strum's ${sign} isn't D, U, - or >`);
++      strokes.push({ direction, accent });
++      accent = false;
++    }
++  }
++  return strokes;
++}
++
+ /** A line's runs: the words before its first chord, then each chord with the words after it. */
+ function runsOf(line: string, number: number): LyricRun[] {
+   const runs: LyricRun[] = [];
+@@ -89,6 +105,7 @@ export function songOf(text: string): Song {
+       const value = colon === -1 ? "" : inside.slice(colon + 1).trim();
+       if (isFact(name)) facts[name] = value;
+       else if (name.startsWith("comment")) open.lines.push({ type: "comment", text: value });
++      else if (name === "x_strum") open.lines.push({ type: "strum", strokes: strokesOf(value, number) });
+       else if (name === "chorus") open.lines.push({ type: "chorus-again", label: value === "" ? (lastChorus ?? "Chorus") : value });
+       else if (name.startsWith("start_of_") && isPart(name.slice(9))) {
+         close();
+diff --git a/compmd-packs/chord-sheet/src/song-transposition.test.ts b/compmd-packs/chord-sheet/src/song-transposition.test.ts
+new file mode 100644
+index 00000000..cc4d2656
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/song-transposition.test.ts
+@@ -0,0 +1,29 @@
++// A song's chords moved: by `transpose`, the key with them; or alone, as a capo's shapes need.
++import { describe, expect, it } from "vitest";
++import { songOf } from "./song-reader.ts";
++import { transposed, withChordsMoved } from "./song-transposition.ts";
++
++describe("transposed", () => {
++  it("moves the chords and the key, in the new key's spelling", () => {
++    const song = transposed(songOf("{key: G}\n[G]La [C]la"), 3);
++    expect(song.key).toBe("Bb");
++    expect(song.parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "Bb", text: "La " }, { chord: "Eb", text: "la" }] });
++  });
++
++  it("keeps a song at 0, and spells as written without a key", () => {
++    const song = songOf("[Eb]La [F#]la");
++    expect(transposed(song, 0)).toBe(song);
++    expect(transposed(song, 1).parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "E", text: "La " }, { chord: "G", text: "la" }] });
++  });
++});
++
++describe("withChordsMoved", () => {
++  it("moves the chords alone, keeping the key and every other line", () => {
++    const song = withChordsMoved(songOf("{key: A}\n{c: Slowly}\n[A]La"), -2, false);
++    expect(song.key).toBe("A");
++    expect(song.parts[0]?.lines).toEqual([
++      { type: "comment", text: "Slowly" },
++      { type: "lyrics", runs: [{ chord: "G", text: "La" }] },
++    ]);
++  });
++});
+diff --git a/compmd-packs/chord-sheet/src/song-transposition.ts b/compmd-packs/chord-sheet/src/song-transposition.ts
+new file mode 100644
+index 00000000..5cf567c4
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/song-transposition.ts
+@@ -0,0 +1,32 @@
++// A song with its chords moved: by `transpose`, the key with them, or to a capo's shapes, the key kept.
++import type { Song } from "./song.ts";
++import { isFlatKey, transposeChord, transposeKey } from "./transposition.ts";
++
++/**
++ * `song` with every chord moved `semitones`, spelled with flats when `flats` says so, or as each chord was written
++ * when it is `undefined`; nothing else changes.
++ */
++export function withChordsMoved(song: Song, semitones: number, flats: boolean | undefined): Song {
++  if (semitones === 0) return song;
++  return {
++    ...song,
++    parts: song.parts.map((part) => ({
++      ...part,
++      lines: part.lines.map((line) => (line.type === "lyrics" ? { ...line, runs: line.runs.map((run) => (run.chord === undefined ? run : { ...run, chord: transposeChord(run.chord, semitones, flats) })) } : line)),
++    })),
++  };
++}
++
++/**
++ * `song` moved `semitones`: its chords and its key. Its notes are spelled with flats when the new key is a flat one,
++ * with sharps in a sharp one, and as each chord was written when the song gives no key.
++ *
++ * @example
++ * transposed(songOf("{key: G}\n[G]Amazing [C]grace"), 3).key; // "Bb"
++ */
++export function transposed(song: Song, semitones: number): Song {
++  if (semitones === 0) return song;
++  const key = song.key === undefined ? undefined : transposeKey(song.key, semitones);
++  const moved = withChordsMoved(song, semitones, key === undefined ? undefined : isFlatKey(key));
++  return key === undefined ? moved : { ...moved, key };
++}
+diff --git a/compmd-packs/chord-sheet/src/song.ts b/compmd-packs/chord-sheet/src/song.ts
+index f85fc07c..946216b0 100644
+--- a/compmd-packs/chord-sheet/src/song.ts
++++ b/compmd-packs/chord-sheet/src/song.ts
+@@ -6,13 +6,21 @@ export interface LyricRun {
+   readonly text: string;
+ }
+ 
++/** A beat of a strumming pattern: a strum down or up, accented or not, or a beat with no strum. */
++export interface Stroke {
++  readonly direction: "down" | "up" | "rest";
++  readonly accent: boolean;
++}
++
+ /**
+- * A line of a part: lyrics with their chords; a comment the song's writer adds (`{comment: …}`); a line of a tab or
+- * a grid, kept as written; a gap where a blank line was; or the chorus again (`{chorus}`).
++ * A line of a part: lyrics with their chords; a comment the song's writer adds (`{comment: …}`); a strumming pattern
++ * (`{x_strum: D - D U}`); a line of a tab or a grid, kept as written; a gap where a blank line was; or the chorus
++ * again (`{chorus}`).
+  */
+ export type SongLine =
+   | { readonly type: "lyrics"; readonly runs: readonly LyricRun[] }
+   | { readonly type: "comment"; readonly text: string }
++  | { readonly type: "strum"; readonly strokes: readonly Stroke[] }
+   | { readonly type: "verbatim"; readonly text: string }
+   | { readonly type: "gap" }
+   | { readonly type: "chorus-again"; readonly label: string };
+diff --git a/compmd-packs/chord-sheet/test/page.test.ts b/compmd-packs/chord-sheet/test/page.test.ts
+index 7f069090..97269f92 100644
+--- a/compmd-packs/chord-sheet/test/page.test.ts
++++ b/compmd-packs/chord-sheet/test/page.test.ts
+@@ -1,7 +1,8 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each song in a strict
+ // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every song draws, its chords over
+-// their words; the transposed one in D minor's flats; the song with a mistake shows its ChordPro and is reported as
+-// W118; and paper prints the sheet as it shows.
++// their words; the transposed one in D minor's flats; the menu plays a song with the easy capo; a strumming pattern
++// draws as arrows; the song with a mistake shows its ChordPro and is reported as W118; and paper prints the sheet as
++// it shows, without the menu.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+ import { problemsOn, reported } from "@compmd/pack/test-page";
+@@ -22,6 +23,7 @@ const SONGS = [
+   ["Amazing Grace, its first verse in G, with its chords", "G7"],
+   ["Oh! Susanna, a verse and its chorus in C, with its chords", "F"],
+   ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
++  ["Silent Night, its first verse in B flat, with its chords", "F7"],
+   ["Row, Row, Row Your Boat, in D, with its chords", "A"],
+ ] as const;
+ 
+@@ -96,17 +98,41 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
+   }, 60_000);
+ 
++  it("plays Silent Night with the easy capo when the reader chooses it, and back as written", async () => {
++    const [label] = SONGS[3];
++    const frame = await frameWith(page, sheet(label));
++    const chords = async () => (await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents()).filter((chord) => chord.trim() !== "");
++    const menu = frame.getByRole("combobox", { name: "Chords", exact: true });
++    await menu.selectOption({ label: "Easy (capo 1)" });
++    expect(new Set(await chords())).toEqual(new Set(["A", "E7", "D"]));
++    expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: A · Capo: 1");
++    await menu.selectOption({ label: "Original" });
++    expect(new Set(await chords())).toEqual(new Set(["Bb", "F7", "Eb"]));
++  }, 60_000);
++
++  it("draws Amazing Grace's strumming pattern, read out as words", async () => {
++    const [label] = SONGS[0];
++    const frame = await frameWith(page, sheet(label));
++    const strum = frame.locator(`${sheet(label)} .chord-sheet-strum`);
++    expect(await strum.locator(".chord-sheet-stroke").allTextContents()).toEqual(["↓", "·", "↓", "↑", "↓", "↑"]);
++    expect(await strum.getAttribute("aria-label")).toBe("Strum: accented down, rest, down, up, down, up");
++  }, 60_000);
++
+   it("shows the ChordPro of a song with a mistake, and reports its line as W118", async () => {
+     await frameWith(page, "pre >> text=[G Amazing grace");
+     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
+   }, 60_000);
+ 
+-  it("prints the sheet as it shows", async () => {
++  it("prints the sheet as it shows, without its menu", async () => {
+     const [label] = SONGS[0];
+     const frame = await frameWith(page, sheet(label));
+     await page.emulateMedia({ media: "print" });
+-    expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
+-    expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
+-    await page.emulateMedia({ media: "screen" });
++    try {
++      expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
++      expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
++      await expect.poll(() => frame.locator(`${sheet(label)} .chord-sheet-menu`).isVisible()).toBe(false);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
+   }, 60_000);
+ });
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 21620488..53afdfab 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -198,7 +198,10 @@ the calendar waits for the spec to give it one (the task before CMD-322).
+ - **Chord sheets read the ChordPro songs use** (G7). Built (CMD-329): `[C]` chords, the heading's directives, comments,
+   verses, choruses, bridges, tabs and grids, and `{chorus}`; any other directive skipped, as ChordPro's readers skip
+   what they don't know; an unclosed `[` or `{`, or a part ended that isn't open, a mistake with its line. Transposing
+-  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. 9 KB.
++  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. The reader
++  chooses the chords in a menu: as written, easy (the capo whose shapes are the most open chords), or a capo from 1
++  to 7, `{key}` and `{capo}` read as ChordPro does (the key written, sounding raised by the capo). A strumming
++  pattern is the pack's own `{x_strum}`, since ChordPro has none. Playing the chords is a backlog task.
+ - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
+   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
+ 

@@ -1,0 +1,275 @@
+diff --git a/website/scripts/check.ts b/website/scripts/check.ts
+index cc7fb0a5..ab249496 100644
+--- a/website/scripts/check.ts
++++ b/website/scripts/check.ts
+@@ -9,7 +9,7 @@
+ // - The landing page: the hero goes live, its shelf picks the book clicked, again and again, with every title fitting
+ //   its cover, and the page under it follows, stars from the data among it; the hero follows an edit; the plain toggle
+ //   switches; the input example follows its input; the JSX, code renderer and table cell examples render in the site's
+-//   sandbox; the site's own stars mount in the page and set their input; a section chosen in the contents wheel
++//   sandbox, none of them cut; the site's own stars mount in the page and set their input; a section chosen in the contents wheel
+ //   scrolls into view, and the wheel marks it.
+ // - Every link within the site resolves.
+ // - The spec: its contents and "On this page", the section and the subsection being read marked, the menu on a phone,
+@@ -279,25 +279,46 @@ async function landingPage(browser: Browser): Promise<void> {
+   await since.fill("2020");
+   await page.waitForFunction(() => !document.querySelector("#what .feature:nth-of-type(3) .proof")?.textContent.includes("Gentleman"));
+ 
+-  const framed = async (title: string) => {
++  // The examples with components in code: the page through the sandbox in this page, each use in a strict frame.
++  const sandboxed = async (title: string) => {
+     const proof = page.locator(".feature", { has: page.getByRole("heading", { name: title }) }).locator(".proof");
+     await proof.scrollIntoViewIfNeeded();
+     await proof.and(page.locator(".framed")).waitFor({ timeout: 15000 });
+-    return proof.frameLocator("iframe");
++    await page.evaluate(() => document.fonts.ready);
++    return proof;
+   };
+-  const meter = await (await framed("Components of your own")).locator("progress").getAttribute("value");
+-  check(meter === "72", `the JSX example rendered ${String(meter)} in the sandbox, not 72`);
+-  const steps = await (await framed("Code renderers")).locator('svg[aria-label="Draft, then review, then published"] text').allTextContents();
++  /** What `selector` finds in each of the example's frames, in order. */
++  const inFrames = async (title: string, selector: string) => {
++    const proof = await sandboxed(title);
++    const frames = await proof.locator("iframe").count();
++    return Array.from({ length: frames }, (_, index) => proof.frameLocator(`iframe >> nth=${String(index)}`).locator(selector));
++  };
++  const [meter] = await inFrames("Components of your own", "progress");
++  check((await meter?.getAttribute("value")) === "72", `the JSX example didn't render 72 in the sandbox`);
++  const [diagram] = await inFrames("Code renderers", 'svg[aria-label="Draft, then review, then published"] text');
++  const steps = (await diagram?.allTextContents()) ?? [];
+   check(steps.join(" ") === "Draft Review Published", `the code renderer example drew "${steps.join(", ")}" in the sandbox`);
+-  const weeks = await (await framed("Components in a table cell")).locator("svg[role=img] path").count();
++  const weeks = (await Promise.all((await inFrames("Components in a table cell", "svg[role=img] path")).map((paths) => paths.count()))).reduce((sum, count) => sum + count, 0);
+   check(weeks === 3, `the table drew ${String(weeks)} cities' weeks in the sandbox, not 3`);
++  // Nothing of an example is cut: its box holds its page, and each frame its component.
++  const cut: string[] = [];
++  for (const title of ["Components of your own", "Code renderers", "Components in a table cell"]) {
++    const proof = await sandboxed(title);
++    const [inner, box] = await proof.evaluate((element) => [element.scrollHeight, element.clientHeight]);
++    if (inner > box) cut.push(`"${title}", its page ${String(inner)}px tall in a ${String(box)}px box`);
++    for (const html of await inFrames(title, "html")) {
++      const [drawn, frame] = await html.evaluate((root) => [root.scrollHeight, root.clientHeight]);
++      if (drawn > frame) cut.push(`"${title}", a component ${String(drawn)}px tall in a ${String(frame)}px frame`);
++    }
++  }
++  check(cut.length === 0, `examples cut: ${cut.join("; ")}`);
+ 
+   // The site's own stars, trusted, in this page: a click sets the document's input.
+   const rating = page.locator(".feature", { has: page.getByRole("heading", { name: "Your own components, live" }) }).locator(".proof");
+   await rating.scrollIntoViewIfNeeded();
+   await rating.and(page.locator(".framed")).waitFor({ timeout: 15000 });
+   await rating.getByRole("radio", { name: "5 of 5" }).click();
+-  await page.waitForFunction(() => [...document.querySelectorAll(".proof.hosted")].some((proof) => proof.textContent.includes("5 of 5.")));
++  await page.waitForFunction(() => [...document.querySelectorAll(".proof.framed")].some((proof) => proof.textContent.includes("5 of 5.")));
+ 
+   // The page scrolls smoothly, so the section arrives, and the wheel marks it, a moment after the click.
+   await page.locator(".wheel a[href='#safe']").click();
+diff --git a/website/src/App.svelte b/website/src/App.svelte
+index 2644c187..8af139fc 100644
+--- a/website/src/App.svelte
++++ b/website/src/App.svelte
+@@ -62,24 +62,21 @@
+       text: "When CompMD isn't enough, write a component in JSX, TSX, Svelte or JavaScript. It runs in a sandbox, as this one does; a renderer that can't run it shows its fallback.",
+       name: "meter.comp.md",
+       snapshot: snapshots.host,
+-      live: "frame" as const,
+-      height: "7.5rem",
++      live: "host" as const,
+     },
+     {
+       title: "Code renderers",
+       text: "A component can draw the code blocks of a language, such as Mermaid diagrams. The document keeps an ordinary code block, which GitHub and other renderers show as they always have.",
+       name: "diagram.comp.md",
+       snapshot: snapshots.diagram,
+-      live: "frame" as const,
+-      height: "18rem",
++      live: "host" as const,
+     },
+     {
+       title: "Components in a table cell",
+       text: "An inline component goes wherever text goes, a table cell too: each city's week drawn by a component in a file beside the document.",
+       name: "weather.comp.md",
+       snapshot: snapshots.weather,
+-      live: "frame" as const,
+-      height: "9.5rem",
++      live: "host" as const,
+     },
+   ];
+ 
+@@ -147,7 +144,7 @@
+             <h3>{feature.title}</h3>
+             <p>{feature.text}</p>
+           </div>
+-          <Example name={feature.name} snapshot={feature.snapshot} live={feature.live} height={feature.height} />
++          <Example name={feature.name} snapshot={feature.snapshot} live={feature.live} />
+         </div>
+       {/each}
+     </div>
+diff --git a/website/src/Example.svelte b/website/src/Example.svelte
+index b9d3d0e2..f81dbfe0 100644
+--- a/website/src/Example.svelte
++++ b/website/src/Example.svelte
+@@ -1,6 +1,7 @@
+ <!-- A document beside the page it renders: its snapshot, made live once it scrolls into view. A live example with
+-     inputs renders in this page; one with components in code renders in a sandbox, as the playground does; one with the
+-     site's own components renders through the sandbox in this page, as an app with components of its own does. -->
++     inputs renders in this page; one with components renders through the sandbox in this page, as an app does: the
++     site's own trusted components inline, every other in a strict frame of its own. The page is the site's, so its box
++     takes the page's height at every width. -->
+ <script lang="ts">
+   import { onMount } from "svelte";
+   import type { Snapshot } from "../build/snapshots.ts";
+@@ -10,20 +11,15 @@
+     /** The document's file name, shown on its sheet. */
+     name: string;
+     snapshot: Snapshot;
+-    /**
+-     * How it goes live: in this page, so the reader can change its inputs; in the sandboxed frame; or through the
+-     * sandbox in this page, the site's own components inline.
+-     */
+-    live?: "page" | "frame" | "host" | undefined;
+-    /** The frame's height, for `live="frame"`, since a frame doesn't take its content's. */
+-    height?: string | undefined;
++    /** How it goes live: in this page, so the reader can change its inputs; or through the sandbox in this page. */
++    live?: "page" | "host" | undefined;
+   }
+ 
+-  let { name, snapshot, live, height = "8rem" }: Props = $props();
++  let { name, snapshot, live }: Props = $props();
+   let page: HTMLElement;
+-  /** Where the sandbox puts the page's frame, for `live="frame"`. */
++  /** Where the sandbox renders the page, for `live="host"`. */
+   let sandboxed: HTMLElement | undefined = $state();
+-  /** Whether the frame has rendered, and shows in place of the snapshot. */
++  /** Whether the sandbox's page has rendered, and shows in place of the snapshot. */
+   let framed = $state(false);
+   /** Whether the page, live in this page, has replaced the snapshot. */
+   let ready = $state(false);
+@@ -35,9 +31,9 @@
+       const { liven } = await import("./live.ts");
+       close = (await liven(page, name, snapshot.text, files)).destroy;
+       ready = true;
+-    } else if ((live === "frame" || live === "host") && sandboxed) {
+-      const { renderInFrame } = await import("./framed.ts");
+-      close = await renderInFrame(sandboxed, name, snapshot.text, files, () => (framed = true), live);
++    } else if (live === "host" && sandboxed) {
++      const { renderInSandbox } = await import("./framed.ts");
++      close = await renderInSandbox(sandboxed, name, snapshot.text, files, () => (framed = true));
+     }
+   }
+ 
+@@ -62,11 +58,11 @@
+     <figcaption>{name}</figcaption>
+     <pre>{snapshot.text}</pre>
+   </figure>
+-  <div class={["proof", (live === "page" || live === "host") && "live", ready && "ready", (live === "frame" || live === "host") && "framing", framed && "framed", live === "host" && "hosted"]}>
++  <div class={["proof", live && "live", ready && "ready", live === "host" && "framing", framed && "framed"]}>
+     <div class="compmd-page" bind:this={page} hidden={framed}>{@html snapshot.html}</div>
+-    {#if live === "frame" || live === "host"}
+-      <!-- Not `hidden` until it renders, which would keep its frame from loading: it waits invisible over the snapshot. -->
+-      <div class="sandboxed" bind:this={sandboxed} style:height={live === "frame" ? height : undefined}></div>
++    {#if live === "host"}
++      <!-- Not `hidden` until it renders, which would keep its frames from loading: it waits invisible over the snapshot. -->
++      <div class="sandboxed" bind:this={sandboxed}></div>
+     {/if}
+   </div>
+ </div>
+diff --git a/website/src/Hero.svelte b/website/src/Hero.svelte
+index d645aa49..e3faf630 100644
+--- a/website/src/Hero.svelte
++++ b/website/src/Hero.svelte
+@@ -64,7 +64,7 @@
+     {/if}
+   </figure>
+   <Renders />
+-  <div class={["proof", "live", "framing", "hosted", shown && "ready", shown && "framed"]}>
++  <div class={["proof", "live", "framing", shown && "ready", shown && "framed"]}>
+     <div class="compmd-page" hidden={shown}>{@html html}</div>
+     <!-- Not `hidden` until it renders, which would keep its frames from loading: it waits invisible over the snapshot. -->
+     <div class="sandboxed" bind:this={sandboxed}></div>
+diff --git a/website/src/framed.ts b/website/src/framed.ts
+index ee4420a0..128cc659 100644
+--- a/website/src/framed.ts
++++ b/website/src/framed.ts
+@@ -1,7 +1,7 @@
+-// A document of the page rendered in a sandbox, as a host renders it: in frame mode, the whole page in a strict frame,
+-// which runs its JSX, Svelte and JavaScript components; in host mode, in this page, the site's own trusted components
+-// inline (its `stars`) and every other component in a frame. The frame documents and the site's packs are the site's
+-// own, from `@compmd/vite`; the page processes the document and gives the sandbox its tree and its components.
++// A document of the page rendered through a sandbox, as a host renders it, in host mode: in this page, the site's own
++// trusted components inline (its `stars`) and every other component, JSX, Svelte or JavaScript, in a strict frame of its
++// own. The frame documents and the site's packs are the site's own, from `@compmd/vite`; the page processes the document
++// and gives the sandbox its tree and its components.
+ import { init, OpenDocument } from "@compmd/processor";
+ import { createSandbox } from "@compmd/sandbox";
+ import { request, sandbox } from "virtual:compmd";
+@@ -11,29 +11,29 @@ import { changed, type Live } from "./live.ts";
+ const HOST_STYLES = new URL("playground/host-styles/", location.href).href;
+ 
+ /**
+- * Renders the document `path`, whose text is `text`, in `container`, in a frame (`frame`) or in this page (`host`);
+- * `files` are the other files it reads. `onShown` is called once the page shows with its components, which load after
+- * it renders: until then its places would show empty. Gives what closes it.
++ * Renders the document `path`, whose text is `text`, in `container`; `files` are the other files it reads. `onShown` is
++ * called once the page shows with its components, which load after it renders: until then its places would show empty.
++ * Gives what closes it.
+  */
+-export async function renderInFrame(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void, page: "frame" | "host" = "frame"): Promise<() => void> {
+-  const kept = await keepInSandbox(container, path, text, files, onShown, page);
++export async function renderInSandbox(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void): Promise<() => void> {
++  const kept = await keepInSandbox(container, path, text, files, onShown);
+   return () => {
+     kept.destroy();
+   };
+ }
+ 
+ /**
+- * As {@link renderInFrame}, and kept open for edits, as the hero is: each edit of the text renders what it changed, and
++ * As {@link renderInSandbox}, and kept open for edits, as the hero is: each edit of the text renders what it changed, and
+  * gives the document's diagnostics.
+  */
+-export async function keepInSandbox(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void, page: "frame" | "host" = "host"): Promise<Live> {
++export async function keepInSandbox(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void): Promise<Live> {
+   await init();
+   let inputs: Record<string, unknown> = {};
+   /** What the reader set in each example (spec §7.8), by its number: the example's own, never the document's inputs. */
+   let exampleInputs: Record<number, Record<string, unknown>> = {};
+   const open = () => new OpenDocument({ ...request, path, files: { ...files, [path]: text }, now: new Date().toISOString(), inputs, exampleInputs });
+   let document = open();
+-  const view = createSandbox({ ...sandbox, page, stylesheets: [`${HOST_STYLES}reference.css`] }).open(container, {
++  const view = createSandbox({ ...sandbox, page: "host", stylesheets: [`${HOST_STYLES}reference.css`] }).open(container, {
+     components: document.components,
+   });
+   let rendered = false;
+diff --git a/website/src/site.css b/website/src/site.css
+index 732dd327..3d377560 100644
+--- a/website/src/site.css
++++ b/website/src/site.css
+@@ -322,7 +322,7 @@ main > section.hero {
+   inline-size: 6em;
+ }
+ 
+-/* A page in a sandbox's frame, which fills its place, whose surface is the sheet's and which pads the page itself. */
++/* The page through the sandbox, in this page, laid out as the snapshot was. */
+ .proof.framing .sandboxed {
+   display: block;
+   inline-size: 100%;
+@@ -335,17 +335,6 @@ main > section.hero {
+   pointer-events: none;
+ }
+ 
+-.proof.framed {
+-  padding: 0;
+-  overflow: hidden;
+-}
+-
+-/* Through the sandbox in this page: the page is the site's, laid out as the snapshot was. */
+-.proof.framed.hosted {
+-  padding: clamp(18px, 3vw, 32px);
+-  overflow: visible;
+-}
+-
+ /* The page assembling: once, on load, block by block, for a reader who doesn't ask for less motion. */
+ @media (prefers-reduced-motion: no-preference) {
+   .hero .proof:not(.ready) .compmd-page > * {

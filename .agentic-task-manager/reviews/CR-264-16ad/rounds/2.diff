@@ -1,0 +1,150 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index b0c1c69a..0ef7debf 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,9 +16,9 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, and a signature's examples, whose diagnostics are at their places in the signature: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (the `host-objects` feature: reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+-| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables (the `host-objects` feature) |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
+ 
+diff --git a/conformance/expand/host-objects-F024/case.json b/conformance/expand/host-objects-F024/case.json
+index 61fce9d7..cf830d91 100644
+--- a/conformance/expand/host-objects-F024/case.json
++++ b/conformance/expand/host-objects-F024/case.json
+@@ -1 +1 @@
+-{"requires":["processor","host-objects"]}
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-W128-F026/case.json b/conformance/expand/host-objects-W128-F026/case.json
+index 61fce9d7..cf830d91 100644
+--- a/conformance/expand/host-objects-W128-F026/case.json
++++ b/conformance/expand/host-objects-W128-F026/case.json
+@@ -1 +1 @@
+-{"requires":["processor","host-objects"]}
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-identity/case.json b/conformance/expand/host-objects-identity/case.json
+index 61fce9d7..cf830d91 100644
+--- a/conformance/expand/host-objects-identity/case.json
++++ b/conformance/expand/host-objects-identity/case.json
+@@ -1 +1 @@
+-{"requires":["processor","host-objects"]}
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-reads/case.json b/conformance/expand/host-objects-reads/case.json
+index 61fce9d7..cf830d91 100644
+--- a/conformance/expand/host-objects-reads/case.json
++++ b/conformance/expand/host-objects-reads/case.json
+@@ -1 +1 @@
+-{"requires":["processor","host-objects"]}
++{"requires":["processor"]}
+diff --git a/conformance/pure/host-objects-unknown-field/case.json b/conformance/pure/host-objects-unknown-field/case.json
+index 159603ab..8554927f 100644
+--- a/conformance/pure/host-objects-unknown-field/case.json
++++ b/conformance/pure/host-objects-unknown-field/case.json
+@@ -1,5 +1,5 @@
+ {
+-  "requires": ["processor", "host-objects"],
++  "requires": ["processor"],
+   "expression": "row.autor",
+   "variables": { "row": "Book" },
+   "types": [
+diff --git a/conformance/pure/host-objects/case.json b/conformance/pure/host-objects/case.json
+index e5bde384..92063373 100644
+--- a/conformance/pure/host-objects/case.json
++++ b/conformance/pure/host-objects/case.json
+@@ -1,5 +1,5 @@
+ {
+-  "requires": ["processor", "host-objects"],
++  "requires": ["processor"],
+   "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
+   "variables": { "row": "Task" },
+   "types": [
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index 01b0984f..4dfdf25b 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -17,6 +17,23 @@ use std::path::Path;
+ /// The features this processor claims besides being one (spec §13.1): all but the host languages.
+ const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
+ 
++/// Cases of the spec that this processor doesn't build yet, by folder: host object types (CMD-514), which CMD-518
++/// and CMD-519 build, each taking its cases off this list.
++const NOT_YET_BUILT: [&str; 6] = [
++    "expand/host-objects-reads",
++    "expand/host-objects-identity",
++    "expand/host-objects-F024",
++    "expand/host-objects-W128-F026",
++    "pure/host-objects",
++    "pure/host-objects-unknown-field",
++];
++
++/// Whether the case in `dir` is one this processor doesn't build yet.
++fn not_yet_built(dir: &Path) -> bool {
++    dir.strip_prefix(conformance())
++        .is_ok_and(|id| NOT_YET_BUILT.iter().any(|case| id == Path::new(case)))
++}
++
+ /// The host languages, whose components a renderer runs: the crate expands their invocations to nodes.
+ const HOST_LANGUAGES: [&str; 5] = ["jsx", "tsx", "svelte", "js", "ts"];
+ 
+@@ -244,7 +261,7 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
+     let mut ran = 0;
+     for dir in &dirs {
+         let case = read_json(&dir.join("case.json")).expect("case.json");
+-        if !chosen(&case, dir) {
++        if !chosen(&case, dir) || not_yet_built(dir) {
+             continue;
+         }
+         ran += 1;
+@@ -323,16 +340,14 @@ fn run_pure(case: &Value) -> Vec<String> {
+         .collect()
+ }
+ 
+-/// Every pure expression's case (spec §13.2), under `pure/`, that needs no feature beyond the claimed ones.
++/// Every pure expression's case (spec §13.2), under `pure/`.
+ #[test]
+ fn pure_cases_pass() {
+     let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
+         .expect("the pure cases")
+         .flatten()
+         .map(|entry| entry.path())
+-        .filter(|folder| {
+-            read_json(&folder.join("case.json")).is_some_and(|case| needs_only(&case, &FEATURES))
+-        })
++        .filter(|folder| !not_yet_built(folder))
+         .collect();
+     folders.sort();
+     let failures: Vec<String> = folders
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 16198ac0..d1ba5e01 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,7 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
+-- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. The checker types an object by its type (an unknown field is F024 with the nearest one); an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Host objects are an optional feature a processor claims (§13.1). Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
++- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. The checker types an object by its type (an unknown field is F024 with the nearest one); an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
+ 
+ - **Optional entries, and showing an optional (§8.1, §8.2, §8.4).** A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`, left out when the optional is none. Interpolation and `:value` show an optional's value, or nothing when it is none. Before, an optional entry was a syntax error, and no `{{…}}` path could end at an optional, while an optional given to `:value` was F024. Not breaking: no document that rendered changes. Conformance: `expand/host-objects-reads`.
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 1346df89..50c87297 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1757,9 +1757,7 @@ Optional features are claimed separately, each with its own test cases:
+ | ------------------ | ------------------------------------------------------------------------------- |
+ | a host language    | running components defined in that language (`js`, `ts`, `jsx`, `tsx`, `svelte`), one per claim; a component that throws while rendering is W118 |
+ | component analysis | checking each host-language component against its signature fence (W104, section 7.1) |
+-| remote data        | loading `https://` data (section 8.6)                                           |
+-| host objects       | a host's object types, in `host:` sources and pure expressions (section 8.6)    |
+-| interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
++| remote data        | loading `https://` data (section 8.6)                                           || interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
+ | origins            | `origin` on every expanded node, for editors (section 12.3)                     |
+ 
+ A claim names the class and its features, for example "compmd/1 processor with jsx and remote data".

@@ -1,0 +1,27 @@
+diff --git a/compmd-index b/compmd-index
+index 8aac7467..5f3cc97a 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit 8aac7467d3a91e77996266b8ba6dd3b1e934330e
++Subproject commit 5f3cc97a20eb001d30ae484bf7054c4f0c0cb066
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index a6ac95d5..8b9972c1 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -134,6 +134,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { page } = await open("light");
+     const label = LABELS[5] ?? "";
+     const frame = await frameWith(page, drawing(label));
++    // Settled: every frame has its last size, so a resize from here on is the zoom's, not the page's first layout.
++    await page.locator("[data-compmd-settled]").first().waitFor({ timeout: 30_000 });
+     const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+     const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
+     const button = (name: string) => box.getByRole("button", { name, exact: true });
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 9683a041..fe51488c 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["guitar-tab"]
++[]

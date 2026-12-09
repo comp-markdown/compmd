@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d7e316bb12587d088ddf0c3665ef14682e94e4ef",
+    "head": "f889ef4097d12fe5f5546fd7dd64489334af453a"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/music-abc/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T17:33:54Z"
+}

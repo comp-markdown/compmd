@@ -1,0 +1,621 @@
+diff --git a/compmd-packs/badge/package.json b/compmd-packs/badge/package.json
+index f10e9126..eb60c38a 100644
+--- a/compmd-packs/badge/package.json
++++ b/compmd-packs/badge/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "text" },
+-  "files": ["index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "text", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "stops.yaml", "labels.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/badge/preview.png b/compmd-packs/badge/preview.png
+new file mode 100644
+index 00000000..dc62aeca
+Binary files /dev/null and b/compmd-packs/badge/preview.png differ
+diff --git a/compmd-packs/calendar/package.json b/compmd-packs/calendar/package.json
+index 12f9003c..57ff3dbe 100644
+--- a/compmd-packs/calendar/package.json
++++ b/compmd-packs/calendar/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "data" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/calendar/preview.png b/compmd-packs/calendar/preview.png
+new file mode 100644
+index 00000000..12d52bcb
+Binary files /dev/null and b/compmd-packs/calendar/preview.png differ
+diff --git a/compmd-packs/card/package.json b/compmd-packs/card/package.json
+index 511c2a70..1744ae17 100644
+--- a/compmd-packs/card/package.json
++++ b/compmd-packs/card/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "layout" },
+-  "files": ["index.comp.md", "README.md", "harbour.svg"],
++  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "harbour.svg", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/card/preview.png b/compmd-packs/card/preview.png
+new file mode 100644
+index 00000000..af8d7d2b
+Binary files /dev/null and b/compmd-packs/card/preview.png differ
+diff --git a/compmd-packs/chart/package.json b/compmd-packs/chart/package.json
+index 2271bd4e..74d3e07d 100644
+--- a/compmd-packs/chart/package.json
++++ b/compmd-packs/chart/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "data" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/chart/preview.png b/compmd-packs/chart/preview.png
+new file mode 100644
+index 00000000..2d50efc3
+Binary files /dev/null and b/compmd-packs/chart/preview.png differ
+diff --git a/compmd-packs/columns/package.json b/compmd-packs/columns/package.json
+index e773db9a..6e9a39a3 100644
+--- a/compmd-packs/columns/package.json
++++ b/compmd-packs/columns/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "layout" },
+-  "files": ["index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/columns/preview.png b/compmd-packs/columns/preview.png
+new file mode 100644
+index 00000000..7d7fa16b
+Binary files /dev/null and b/compmd-packs/columns/preview.png differ
+diff --git a/compmd-packs/data-table/package.json b/compmd-packs/data-table/package.json
+index 0626a734..1ebd59cd 100644
+--- a/compmd-packs/data-table/package.json
++++ b/compmd-packs/data-table/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "data" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/data-table/preview.png b/compmd-packs/data-table/preview.png
+new file mode 100644
+index 00000000..cf822416
+Binary files /dev/null and b/compmd-packs/data-table/preview.png differ
+diff --git a/compmd-packs/figure/package.json b/compmd-packs/figure/package.json
+index cfddf756..2613f311 100644
+--- a/compmd-packs/figure/package.json
++++ b/compmd-packs/figure/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "media" },
+-  "files": ["index.comp.md", "README.md", "images/harbour.svg"],
++  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "images", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/figure/preview.png b/compmd-packs/figure/preview.png
+new file mode 100644
+index 00000000..28d98a6c
+Binary files /dev/null and b/compmd-packs/figure/preview.png differ
+diff --git a/compmd-packs/gallery/package.json b/compmd-packs/gallery/package.json
+index 7b68ecdb..522fcc74 100644
+--- a/compmd-packs/gallery/package.json
++++ b/compmd-packs/gallery/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "media" },
+-  "files": ["index.comp.md", "README.md", "images/harbour.svg", "images/lighthouse.svg"],
++  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "images", "demo.comp.md", "walks.yaml", "photos.yaml", "shapes.yaml", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/gallery/preview.png b/compmd-packs/gallery/preview.png
+new file mode 100644
+index 00000000..800655c0
+Binary files /dev/null and b/compmd-packs/gallery/preview.png differ
+diff --git a/compmd-packs/link-card/package.json b/compmd-packs/link-card/package.json
+index d474146d..bd1f66eb 100644
+--- a/compmd-packs/link-card/package.json
++++ b/compmd-packs/link-card/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "layout" },
+-  "files": ["index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/link-card/preview.png b/compmd-packs/link-card/preview.png
+new file mode 100644
+index 00000000..bf382b08
+Binary files /dev/null and b/compmd-packs/link-card/preview.png differ
+diff --git a/compmd-packs/mermaid/package.json b/compmd-packs/mermaid/package.json
+index 793d0a24..8ebd7b05 100644
+--- a/compmd-packs/mermaid/package.json
++++ b/compmd-packs/mermaid/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "diagrams" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "diagrams", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/mermaid/preview.png b/compmd-packs/mermaid/preview.png
+new file mode 100644
+index 00000000..aeb58580
+Binary files /dev/null and b/compmd-packs/mermaid/preview.png differ
+diff --git a/compmd-packs/rating/package.json b/compmd-packs/rating/package.json
+index 70fc357b..78648e95 100644
+--- a/compmd-packs/rating/package.json
++++ b/compmd-packs/rating/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "text" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "text", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/rating/preview.png b/compmd-packs/rating/preview.png
+new file mode 100644
+index 00000000..76fa37e6
+Binary files /dev/null and b/compmd-packs/rating/preview.png differ
+diff --git a/compmd-packs/sticky-note/package.json b/compmd-packs/sticky-note/package.json
+index bbc9c2fb..f20c8c44 100644
+--- a/compmd-packs/sticky-note/package.json
++++ b/compmd-packs/sticky-note/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "text" },
+-  "files": ["index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "text", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/sticky-note/preview.png b/compmd-packs/sticky-note/preview.png
+new file mode 100644
+index 00000000..41d51659
+Binary files /dev/null and b/compmd-packs/sticky-note/preview.png differ
+diff --git a/compmd-packs/timeline/package.json b/compmd-packs/timeline/package.json
+index a160de0a..c3794e2f 100644
+--- a/compmd-packs/timeline/package.json
++++ b/compmd-packs/timeline/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "layout" },
+-  "files": ["index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/timeline/preview.png b/compmd-packs/timeline/preview.png
+new file mode 100644
+index 00000000..3bcbe552
+Binary files /dev/null and b/compmd-packs/timeline/preview.png differ
+diff --git a/compmd-packs/weather/package.json b/compmd-packs/weather/package.json
+index ae526ca2..eb864334 100644
+--- a/compmd-packs/weather/package.json
++++ b/compmd-packs/weather/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "data" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/weather/preview.png b/compmd-packs/weather/preview.png
+new file mode 100644
+index 00000000..fef68818
+Binary files /dev/null and b/compmd-packs/weather/preview.png differ
+diff --git a/compmd-packs/wireframe/package.json b/compmd-packs/wireframe/package.json
+index 0c72710f..95300b6b 100644
+--- a/compmd-packs/wireframe/package.json
++++ b/compmd-packs/wireframe/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "diagrams" },
+-  "files": ["dist", "index.comp.md", "README.md", "LANGUAGE.md"],
++  "compmd": { "document": "./index.comp.md", "category": "diagrams", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "LANGUAGE.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/wireframe/preview.png b/compmd-packs/wireframe/preview.png
+new file mode 100644
+index 00000000..b8647534
+Binary files /dev/null and b/compmd-packs/wireframe/preview.png differ
+diff --git a/compmd-packs/word-cloud/package.json b/compmd-packs/word-cloud/package.json
+index f85a5483..ec8a571b 100644
+--- a/compmd-packs/word-cloud/package.json
++++ b/compmd-packs/word-cloud/package.json
+@@ -13,8 +13,8 @@
+   "author": "Hakan Serce",
+   "license": "MIT",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "data" },
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/word-cloud/preview.png b/compmd-packs/word-cloud/preview.png
+new file mode 100644
+index 00000000..c9c14528
+Binary files /dev/null and b/compmd-packs/word-cloud/preview.png differ
+diff --git a/docs/releases.md b/docs/releases.md
+index ef31aa68..1d37ea1a 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -17,6 +17,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - **`cargo make pack-placeholders <pack>...`** creates new packs on npm: for each one npm doesn't have, it publishes the `0.0.0` placeholder of *A placeholder first* (RELEASING.md), written outside the repository, then sets its trusted publisher with `npm trust github` (the repository, `release-packs.yml`, staging only, `--allow-stage-publish`). One one-time code covers the run while it is valid; npm allows about 80 packages in its 5-minute window.
+    - **`compmd-packs/versions.json` is the one place a pack's version is written** (`{ "card": "0.1.0", … }`); each pack's `package.json` and its document's `export.version` follow it, and `cargo make ci` fails when one doesn't (`cargo make pack-versions`). **`cargo make release-packs`** writes the versions into the packs' files when they differ (then stops, for a commit), asks npm which of those versions it doesn't have, shows them, and on the author's yes tags each `<pack>-v<version>` at `main`'s pushed commit, pushes the tags and starts one run of **`release-packs.yml`** (`gh workflow run`), which runs `cargo make ci` once and stages every pack tagged at its commit whose version npm doesn't have: one run for a batch, not one per tag. It is started by hand, not by the tags: GitHub starts nothing for a push of more than three tags at once.
+    - **`cargo make approve-packs`** lists what is staged for every pack as checkboxes (`@inquirer/checkbox`), all chosen; Enter approves the chosen ones (`npm stage approve`) in the order they were staged.
++   - **Each pack's picture**, the `preview.png` its `compmd.preview` names for the pack index ([its design](pack-index.md), decision 11; added 2026-12-01, CMD-502), is taken by **`node tools/packs/take-previews.ts [pack...]`**: the first screen of its demo in its test page, in Chrome, light, 960 by 540, declining any other site the demo reads. It is committed, and taken again when a demo changes what it shows first; `compmd-pack build` refuses one larger than 200 KB.
+ 
+    The Mermaid and wireframe packs are released the same way: `release-mermaid.yml` and `release-wireframe.yml` go, and their trusted publishers are revoked (`npm trust revoke`) and set again for `release-packs.yml`, since a package has one and its workflow can't be changed. The commands run a pinned npm with staging and `npm trust` (11.15 or newer), as the release workflow does.
+ 
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index 04863071..3c2604b4 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -149,6 +149,27 @@ describe("a pack's examples", () => {
+     expect(await problems()).toEqual(["demo.comp.md:8:18: F008 `note` has no param `size`, so it is ignored"]);
+   });
+ 
++  it("processes the demo with the files the pack publishes, which its examples, documents of their own, read", async () => {
++    const example = "````compmd {render=both}\n---\nmd:\n  data:\n    - from: ./rows.csv\n      as: rows\n---\n\nSome rows.\n````\n";
++    const files = [...PACK["package.json"].files, "demo.comp.md"];
++    await write(dir, {
++      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files },
++      "demo.comp.md": `# Rows\n\n${example}`,
++      "rows.csv": "n\n1\n",
++    });
++    expect(await problems()).toEqual(["demo.comp.md:7:13: F026 `rows.csv` doesn't exist; `md.data.rows` is null"]);
++    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...files, "rows.csv"] } });
++    expect(await problems()).toEqual([]);
++  });
++
++  it("leaves to the reader data from another site, which nobody is asked to allow here (F028)", async () => {
++    await write(dir, {
++      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...PACK["package.json"].files, "demo.comp.md"] },
++      "demo.comp.md": "---\nmd:\n  data:\n    - from: https://api.example.com/rows.json\n      as: rows\n---\n\nSome rows.\n",
++    });
++    expect(await problems()).toEqual([]);
++  });
++
+   it("finds a pack the host can't load as one problem", async () => {
+     await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
+     const found = await problems();
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 381a286f..7e646966 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -118,8 +118,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+   // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
+   // pack with the problems above can't be processed so.
+   if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
+-  // Then its demo, as a site or the pack index shows it: processed with the pack.
++  // Then its demo, as a site or the pack index shows it: processed with the pack and the files it publishes.
+   const demo = pack.kind === "components" ? demoOf(manifest) : undefined;
+-  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, demo)).errors);
++  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, { path: demo, published: await publishedOf(pack) })).errors);
+   return problems;
+ }
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index b39708ae..fd2c0578 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -28,7 +28,7 @@ const FILES = "/@compmd-pack/files.json";
+ const HOST_STYLES = "/@compmd-pack/host-styles/";
+ 
+ /** The files a document reads (spec §8.6): its data and the documents it imports. */
+-const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
++export const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+ /** The pack's folders that aren't the demo's: its packages and its build. */
+ const NOT_READ = new Set(["node_modules", "dist"]);
+ 
+diff --git a/npm-packages/pack/src/document-check.ts b/npm-packages/pack/src/document-check.ts
+index d8b3ee8c..64352af4 100644
+--- a/npm-packages/pack/src/document-check.ts
++++ b/npm-packages/pack/src/document-check.ts
+@@ -4,11 +4,10 @@
+ 
+ import { readFileSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+-import { join } from "node:path";
++import { join, matchesGlob } from "node:path";
+ import { initSync, process as processDocument, type Diagnostic } from "@compmd/processor";
+ import { loadApp } from "@compmd/vite";
+-import { reachOf } from "@compmd/vite/pack-folder";
+-import { pageConfig } from "./dev.ts";
++import { pageConfig, READ } from "./dev.ts";
+ import type { Pack } from "./pack.ts";
+ 
+ /** What processing a pack's document reports: its errors, which stop the build, and its warnings. */
+@@ -26,44 +25,49 @@ function loadProcessor(): void {
+ }
+ 
+ /**
+- * A document of the pack at `path` in `dir` that the pack's own document doesn't reach (its demo), with what it reads:
+- * the documents it imports and its data files, by their paths in the pack. A file that isn't there is left out, and
+- * processing reports it.
++ * What a reader of the published pack in `dir` has for a document of it to read (spec §8.6): each of the `published`
++ * files that is a document or a data file, by its path in the pack. All of them, not what a document's frontmatter
++ * names, since a demo's examples are documents of their own, each with its own imports and data.
+  */
+-async function readerFiles(dir: string, path: string): Promise<Record<string, string>> {
+-  const read = (file: string) => readFile(join(dir, ...file.split("/")), "utf8").catch(() => undefined);
+-  const reach = await reachOf(path, read);
+-  const texts = await Promise.all([path, ...reach.imports, ...reach.data].map(async (file) => [file, await read(file)] as const));
+-  return Object.fromEntries(texts.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));
++async function readerFiles(dir: string, published: readonly string[]): Promise<Record<string, string>> {
++  const texts = await Promise.all(published.filter((path) => matchesGlob(path, READ)).map(async (path) => [path, await readFile(join(dir, ...path.split("/")), "utf8")] as const));
++  return Object.fromEntries(texts);
+ }
+ 
++/**
++ * What processing reports that the reader settles, not the pack: data from another site, disallowed until the reader
++ * allows its origin (F028, spec §8.6), as it is here, where nobody is asked.
++ */
++const READER_DECIDES = new Set(["F028"]);
++
+ /** `diagnostic` as a line of the build's output: where it is in the pack, its code and its message. */
+ const lineOf = ({ code, message, file, range }: Diagnostic, document: string): string =>
+   `${file ?? document}:${String(range.start.line)}:${String(range.start.column)}: ${code} ${message}`;
+ 
+ /**
+- * Processes `pack`'s document, or another document of the pack at `path` (its demo), as the processed one, with the
+- * host its test page has: the pack as a folder pack, and the packs installed beside it, which it may import. A
+- * components pack only; a library pack has no document.
++ * Processes `pack`'s document, or another document of the pack (its demo) with the files the pack publishes, as the
++ * processed one, with the host its test page has: the pack as a folder pack, and the packs installed beside it, which
++ * it may import. A components pack only; a library pack has no document.
+  *
+  * @example
+  * const { errors } = await documentFindings(await readPack("compmd-packs/card"));
+  * // ["index.comp.md:22:23: F014 unknown interpolation path `md.doc.missing`; …"]
+  */
+-export async function documentFindings(pack: Pack, path?: string): Promise<DocumentFindings> {
++export async function documentFindings(pack: Pack, other?: { path: string; published: readonly string[] }): Promise<DocumentFindings> {
+   if (pack.kind !== "components") return { errors: [], warnings: [] };
+   // A pack the host can't load, or whose document is in error where it is imported, is that one error.
+   const app = await loadApp(pack.dir, await pageConfig(pack), { analysis: false }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+   if (app instanceof Error) return { errors: [app.message], warnings: [] };
+   const own = app.packs.find((found) => found.folder === "./");
+   loadProcessor();
+-  const document = path ?? pack.document;
++  const document = other?.path ?? pack.document;
+   const { diagnostics } = processDocument({
+     ...app.request,
+     path: document,
+-    files: { ...(own?.files ?? {}), ...(path === undefined ? {} : await readerFiles(pack.dir, path)) },
++    files: { ...(own?.files ?? {}), ...(other === undefined ? {} : await readerFiles(pack.dir, other.published)) },
+     now: new Date(0).toISOString(),
+   });
+-  const lines = (severity: Diagnostic["severity"]) => diagnostics.filter((diagnostic) => diagnostic.severity === severity).map((diagnostic) => lineOf(diagnostic, document));
++  const lines = (severity: Diagnostic["severity"]) =>
++    diagnostics.filter((diagnostic) => diagnostic.severity === severity && !READER_DECIDES.has(diagnostic.code)).map((diagnostic) => lineOf(diagnostic, document));
+   return { errors: lines("error"), warnings: lines("warning") };
+ }
+diff --git a/npm-packages/pack/src/index.ts b/npm-packages/pack/src/index.ts
+index 92ff9dc8..9e53bc85 100644
+--- a/npm-packages/pack/src/index.ts
++++ b/npm-packages/pack/src/index.ts
+@@ -4,4 +4,5 @@ export { readPack, PackError, type Manifest, type Module, type Pack } from "./pa
+ export { buildModules } from "./build.ts";
+ export { checkPack, packWarnings } from "./check.ts";
+ export { servePack, DEMO } from "./dev.ts";
++export { MAX_PREVIEW_SIZE } from "./showcase.ts";
+ export { testPack } from "./test.ts";
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index d35b1980..628b46d4 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1454,9 +1454,15 @@ importers:
+ 
+   tools/packs:
+     dependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
+       '@inquirer/checkbox':
+         specifier: 5.2.8
+         version: 5.2.8(@types/node@26.6.5)
++      playwright-core:
++        specifier: 1.64.1
++        version: 1.64.1
+     devDependencies:
+       '@types/node':
+         specifier: 26.6.5
+diff --git a/tools/packs/package.json b/tools/packs/package.json
+index 595f0592..9e5711b3 100644
+--- a/tools/packs/package.json
++++ b/tools/packs/package.json
+@@ -1,10 +1,12 @@
+ {
+   "name": "@compmd-tools/packs",
+   "private": true,
+-  "description": "The repository's own tools (docs/releases.md, decision 8), run by Node as they are (TypeScript, its types stripped). A workspace member only for its dependencies: the checkboxes the packs' release tools show, and TypeScript, which `cargo make scripts` type-checks `tools/` with (`tsconfig.json` here) before it tests it. No build, lint or test script, so the workspace's runs leave it out.",
++  "description": "The repository's own tools (docs/releases.md, decision 8), run by Node as they are (TypeScript, its types stripped). A workspace member only for its dependencies: the checkboxes the packs' release tools show, the test page and the browser the packs' pictures are taken in, and TypeScript, which `cargo make scripts` type-checks `tools/` with (`tsconfig.json` here) before it tests it. No build, lint or test script, so the workspace's runs leave it out.",
+   "type": "module",
+   "dependencies": {
+-    "@inquirer/checkbox": "5.2.8"
++    "@compmd/pack": "workspace:*",
++    "@inquirer/checkbox": "5.2.8",
++    "playwright-core": "1.64.1"
+   },
+   "devDependencies": {
+     "@types/node": "26.6.5",
+diff --git a/tools/packs/take-previews.test.ts b/tools/packs/take-previews.test.ts
+new file mode 100644
+index 00000000..e147d4bb
+--- /dev/null
++++ b/tools/packs/take-previews.test.ts
+@@ -0,0 +1,19 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip } from "./take-previews.ts";
++
++describe("the packs' pictures", () => {
++  it("are taken of every pack, or of those named", () => {
++    assert.deepEqual(packsToTake([], ["card", "chart"]), ["card", "chart"]);
++    assert.deepEqual(packsToTake(["chart"], ["card", "chart"]), ["chart"]);
++  });
++
++  it("refuse a pack that isn't one", () => {
++    assert.throws(() => packsToTake(["charts"], ["card", "chart"]), /no pack charts in compmd-packs\//);
++  });
++
++  it("show the top of the demo's page, 16:9", () => {
++    assert.deepEqual(previewClip({ x: 0, y: 41 }), { x: 0, y: 41, width: 960, height: 540 });
++    assert.equal(PREVIEW_WIDTH / PREVIEW_HEIGHT, 16 / 9);
++  });
++});
+diff --git a/tools/packs/take-previews.ts b/tools/packs/take-previews.ts
+new file mode 100644
+index 00000000..71ccafcc
+--- /dev/null
++++ b/tools/packs/take-previews.ts
+@@ -0,0 +1,82 @@
++// Each of CompMD's own packs' picture (docs/pack-index.md, task I3): `preview.png`, the first screen of its demo in its
++// test page, `compmd-pack dev`'s, in Chrome, light, 16:9, within the 200 KB the registry companion allows. Taken once
++// and again when a demo changes what it shows first; its `compmd.preview` names it.
++//
++//   node tools/packs/take-previews.ts             # every pack
++//   node tools/packs/take-previews.ts chart card  # these
++
++import { statSync } from "node:fs";
++import { join } from "node:path";
++import { MAX_PREVIEW_SIZE, readPack, servePack } from "@compmd/pack";
++import { chromium, type Page } from "playwright-core";
++import { PACKS, readPacks } from "./versions.ts";
++
++/** The picture's size in pixels: 16:9, about as wide as a reader's column. */
++export const PREVIEW_WIDTH = 960;
++export const PREVIEW_HEIGHT = 540;
++/** The test page's port while the pictures are taken. */
++const PORT = 4250;
++/** How long a demo's uses get to draw once its first heading shows: their frames load, and their modules draw. */
++const DRAWING = 3_000;
++
++/** The packs `asked` names, every pack without any; an unknown name throws. */
++export function packsToTake(asked: readonly string[], all: readonly string[]): string[] {
++  const unknown = asked.filter((name) => !all.includes(name));
++  if (unknown.length > 0) throw new Error(`no pack ${unknown.join(", ")} in ${PACKS}/`);
++  return asked.length > 0 ? [...asked] : [...all];
++}
++
++/** The page's part the picture shows: from the top of the preview's page, its width, 16:9. */
++export function previewClip(page: { x: number; y: number }): { x: number; y: number; width: number; height: number } {
++  return { x: page.x, y: page.y, width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT };
++}
++
++/** Takes the picture of the demo `page` shows, once it has drawn, to `file`. */
++async function takePicture(page: Page, file: string): Promise<void> {
++  const frame = page.locator(".page-frame");
++  await frame.locator("h1, h2, p").first().waitFor();
++  await page.waitForTimeout(DRAWING);
++  // A demo that reads another site asks first: the picture loads nothing from one.
++  const decline = page.getByRole("button", { name: "Don’t allow" }).first();
++  while (await decline.isVisible()) {
++    await decline.click();
++    await page.waitForTimeout(500);
++  }
++  const box = await frame.boundingBox();
++  if (!box) throw new Error("the preview's page isn't showing");
++  await page.screenshot({ path: file, clip: previewClip(box) });
++}
++
++/** Takes the picture of each pack `args` names (every pack without any); the exit code. */
++export async function main(args: readonly string[], root: string): Promise<number> {
++  const names = packsToTake(args, readPacks(root).packs.map((pack) => pack.name));
++  const browser = await chromium.launch({ channel: "chrome", headless: true });
++  let failed = 0;
++  try {
++    for (const name of names) {
++      const dir = join(root, PACKS, name);
++      const server = await servePack(await readPack(dir), { port: PORT });
++      try {
++        const page = await browser.newPage({ viewport: { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT * 2 }, deviceScaleFactor: 1, colorScheme: "light" });
++        await page.goto(`http://localhost:${String(PORT)}/`);
++        const file = join(dir, "preview.png");
++        await takePicture(page, file);
++        const size = statSync(file).size;
++        if (size > MAX_PREVIEW_SIZE) {
++          console.error(`${PACKS}/${name}/preview.png is ${String(size)} bytes, over the companion's ${String(MAX_PREVIEW_SIZE)}`);
++          failed += 1;
++        } else {
++          console.log(`${PACKS}/${name}/preview.png: ${String(size)} bytes`);
++        }
++        await page.close();
++      } finally {
++        await server.close();
++      }
++    }
++  } finally {
++    await browser.close();
++  }
++  return failed === 0 ? 0 : 1;
++}
++
++if (import.meta.main) process.exitCode = await main(process.argv.slice(2), join(import.meta.dirname, "../.."));

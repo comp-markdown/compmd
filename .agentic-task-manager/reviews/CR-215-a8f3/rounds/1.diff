@@ -1,0 +1,481 @@
+diff --git a/guides/authors/01-a-first-document.md b/guides/authors/01-a-first-document.md
+index 39b89046..989188b8 100644
+--- a/guides/authors/01-a-first-document.md
++++ b/guides/authors/01-a-first-document.md
+@@ -100,6 +100,6 @@ F004 12:1  `::: box` isn't closed
+ 
+ Line 12, column 1 is where the box opens, counting the frontmatter's lines too; the playground marks the place in the text, so you needn't count. A mistake gives one diagnostic, not a cascade of them: the box that runs on doesn't add a diagnostic for everything after it.
+ 
+-Whatever goes wrong, CompMD shows your text rather than hide it: a component it can't show is replaced by its fallback (chapter 3), never by a blank. [Chapter 21](21-the-diagnostics-and-their-fixes.md) lists every code with its fix.
++Whatever goes wrong, CompMD shows your text rather than hide it: a component it can't show is replaced by its fallback (chapter 3), never by a blank. [Chapter 22](22-the-diagnostics-and-their-fixes.md) lists every code with its fix.
+ 
+ Next: [the Markdown you know](02-the-markdown-you-know.md), and what CompMD adds to it.
+diff --git a/guides/authors/19-a-blog.md b/guides/authors/19-a-blog.md
+index 7cb2d6ad..b8c16279 100644
+--- a/guides/authors/19-a-blog.md
++++ b/guides/authors/19-a-blog.md
+@@ -166,4 +166,4 @@ The blog comes with a plain, readable look, light or dark as the reader's device
+ 
+ The comments load only when a reader scrolls down to them.
+ 
+-Next: the appendices, starting with [the syntax at a glance](20-the-syntax-at-a-glance.md), everything a writer types in one place.
++Next: [writing in an editor](20-writing-in-an-editor.md), CompMD in Neovim, Emacs and Helix, drawn as you type.
+diff --git a/guides/authors/20-writing-in-an-editor.md b/guides/authors/20-writing-in-an-editor.md
+new file mode 100644
+index 00000000..44fdcf11
+--- /dev/null
++++ b/guides/authors/20-writing-in-an-editor.md
+@@ -0,0 +1,105 @@
++# 20. Writing in an editor
++
++A CompMD document is a text file, so any editor opens it. Some do more: they colour its components and params, say what is wrong as you type, complete a component's name and its params, show a value beside each `{{…}}`, and draw the document in place, its headings, lists, tables and boxes as they will look, while the text you type stays as written. This chapter sets up Neovim, Emacs or Helix for CompMD, and goes through what writing there looks like.
++
++## What each editor does
++
++| Editor | What you get |
++| --- | --- |
++| **Neovim** 0.12 or later | everything: the document drawn in place, in the terminal too |
++| **Emacs** 30 or later | everything, and in a window of its own, headings larger than the text |
++| **Helix** | the colours, the mistakes, completion, the preview, tables aligned when you format; nothing drawn in place, which Helix can't do |
++
++VS Code and Zed come next. In any editor, the playground at [compmd.dev/playground](https://compmd.dev/playground/) shows a document as it renders.
++
++## The language server
++
++What the three editors share is CompMD's *language server*, `compmd-lsp`: a program the editor starts beside it, which reads your document as a site does and tells the editor what it found. Install it once, with whichever you have:
++
++```sh
++npm install -g @compmd/lsp   # with Node.js
++cargo install compmd-lsp     # with Rust
++```
++
++or download its file for your computer from the [latest release](https://github.com/comp-markdown/compmd/releases/latest). Emacs offers to download it for you the first time it is needed.
++
++The server reads your document's folder as a site would: the `compmd.config.json` it finds above the document, the packs installed there, the data files beside it (chapter 6). What it says is what the published page will show.
++
++## Neovim
++
++Add the plugin, [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), with nvim-treesitter, which it builds CompMD's grammars with. With lazy.nvim:
++
++```lua
++{ 'comp-markdown/compmd.nvim', dependencies = { 'nvim-treesitter/nvim-treesitter' } }
++```
++
++or with Neovim's own `vim.pack`:
++
++```lua
++vim.pack.add({ 'https://github.com/nvim-treesitter/nvim-treesitter', 'https://github.com/comp-markdown/compmd.nvim' })
++```
++
++Then, once, install the grammars (it needs `git` and the `tree-sitter` command):
++
++```vim
++:TSInstall compmd
++```
++
++There is nothing else to set up: open a `.comp.md` file, and the server starts with it.
++
++## Emacs
++
++Install `compmd-ts-mode`:
++
++```
++M-x package-vc-install RET https://github.com/comp-markdown/compmd-ts-mode RET
++```
++
++then its grammars, `compmd`, `compmd-inline` and `cel`, each with `M-x treesit-install-language-grammar` (it needs `git` and a C compiler). The server starts with `M-x eglot` in a CompMD buffer; to start it with every one, add to your configuration:
++
++```elisp
++(add-hook 'compmd-ts-mode-hook #'eglot-ensure)
++```
++
++## Helix
++
++Helix needs no plugin: CompMD is an entry in its `languages.toml` and a few query files, which are on their way into Helix itself. Until then, copy them from [`editors/helix/`](https://github.com/comp-markdown/compmd/tree/main/editors/helix): `languages.toml`'s entries into `~/.config/helix/languages.toml`, and the `queries/` folders into `~/.config/helix/runtime/queries/`. Then build the grammars:
++
++```sh
++hx --grammar fetch
++hx --grammar build
++```
++
++## Writing
++
++With the server running, the editor follows the document as you write:
++
++- **Mistakes** are underlined where they are, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. A fix, when there is one, is a *code action* at the mistake (Neovim's `gra`, Emacs's `M-x eglot-code-actions`, Helix's `space a`): importing the pack that has a component, adding a registry. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md) has every code.
++- **Completion** offers what fits where you type: a component's name after `::`, with the import it needs added to the frontmatter for you; its params inside `{…}` and their values; `md.` paths in an expression; a link's file after `](`, and a heading after `#`.
++- **Hover** on a component shows its signature: the params it takes and their types (chapter 15). On a link, it shows the start of the section it goes to.
++- **Values** show beside each interpolation and expression, as the last render computed them: `# {{md.doc.title}}` with `= Harbour notes` after it. Emacs shows them by default; Neovim with `vim.lsp.inlay_hint.enable()` in your configuration, Helix with `display-inlay-hints = true` under `[editor.lsp]`.
++- **Links and headings** are followed: go to a link's file or heading (Neovim's `Ctrl-]`, Emacs's `M-.`, Helix's `gd`); rename a heading, and every link to it follows; a link to a file or heading that isn't there is warned about.
++- **Tables** align as you type: a `|` typed in a table pads its cells so the pipes line up, and so does formatting the document (Helix aligns them only when you format, with `:format`). Code actions on a table insert, delete or move a row or a column.
++- **The preview** opens the document in your browser, as a site renders it, and follows as you type: the code action *Open preview* in any of them, `:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs.
++
++## The document, drawn
++
++In Neovim and Emacs, the document is drawn in place: a heading's `#`s show as its level, `H1` to `H6`, and its line in its colour; a code block's fences are set back and its language coloured; bullets and checkboxes are symbols; quotes have a bar and alerts their icon; a table has borders; a container's lines have a bar, `│`, down their left side, and its opener and closer stay as written. The line the cursor is on shows its text as written, so you always edit what is there: move off it, and it is drawn again.
++
++Nothing is changed in the file: the drawing is only how the editor shows it. Each part can be turned off, or the whole drawing; the server's settings (the [Developer's Guide](../developers/21-editors-and-the-language-server.md) lists them) go where each editor puts a server's settings. To keep a table's pipes as written, for example:
++
++```lua
++vim.lsp.config('compmd', { settings = { compmd = { render = { table = false } } } }) -- Neovim
++```
++
++```elisp
++(setq-default eglot-workspace-configuration '(:compmd (:render (:table :json-false)))) ; Emacs
++```
++
++## Markdown files
++
++The server and the drawing serve your `.md` files too. A `.md` file is CompMD when its frontmatter has an `md` key (chapter 1); otherwise it is plain Markdown, and gets what Markdown has: the drawing, tables aligned as you type, links and headings, and the preview. Its `:::` stays text, as GitHub shows it. To make a plain Markdown file a CompMD one, the code action *Read as CompMD* adds the key.
++
++If you already draw Markdown with another plugin (render-markdown.nvim, markview.nvim, `markdown-mode`'s hidden markup), turn one of the two off, or the file is drawn twice. `markdown = { enabled = false }` leaves `.md` files to your other tools entirely, and `render = { markdownFiles = false }` keeps the rest of CompMD's help in them without the drawing.
++
++Next: the appendices, starting with [the syntax at a glance](21-the-syntax-at-a-glance.md), everything a writer types in one place.
+diff --git a/guides/authors/20-the-syntax-at-a-glance.md b/guides/authors/21-the-syntax-at-a-glance.md
+similarity index 99%
+rename from guides/authors/20-the-syntax-at-a-glance.md
+rename to guides/authors/21-the-syntax-at-a-glance.md
+index a3f0cff1..434740da 100644
+--- a/guides/authors/20-the-syntax-at-a-glance.md
++++ b/guides/authors/21-the-syntax-at-a-glance.md
+@@ -1,4 +1,4 @@
+-# 20. The syntax at a glance
++# 21. The syntax at a glance
+ 
+ Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
+ 
+@@ -194,4 +194,4 @@ md:
+ 
+ A code block's text is never filled in from values. Chapter 17 has the rest.
+ 
+-Next: [the diagnostics and their fixes](21-the-diagnostics-and-their-fixes.md).
++Next: [the diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md).
+diff --git a/guides/authors/21-the-diagnostics-and-their-fixes.md b/guides/authors/22-the-diagnostics-and-their-fixes.md
+similarity index 99%
+rename from guides/authors/21-the-diagnostics-and-their-fixes.md
+rename to guides/authors/22-the-diagnostics-and-their-fixes.md
+index 18a03727..6ec91b9f 100644
+--- a/guides/authors/21-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/22-the-diagnostics-and-their-fixes.md
+@@ -1,6 +1,6 @@
+-# 21. The diagnostics and their fixes
++# 22. The diagnostics and their fixes
+ 
+-When something in a document isn't right, CompMD says so with a *diagnostic*: a code, the place, and a message that says what it found. This appendix lists the diagnostics a writer meets, grouped by what you were doing when it came up, each with what it means and how to fix it. The [spec's catalogue](https://compmd.dev/spec/#102-catalog) has every code, and the [Developer's Guide's appendix](../developers/22-the-diagnostics.md) the ones only an app or a pack's author causes.
++When something in a document isn't right, CompMD says so with a *diagnostic*: a code, the place, and a message that says what it found. This appendix lists the diagnostics a writer meets, grouped by what you were doing when it came up, each with what it means and how to fix it. The [spec's catalogue](https://compmd.dev/spec/#102-catalog) has every code, and the [Developer's Guide's appendix](../developers/23-the-diagnostics.md) the ones only an app or a pack's author causes.
+ 
+ ## Reading a diagnostic
+ 
+diff --git a/guides/authors/README.md b/guides/authors/README.md
+index ed253ae7..588560a4 100644
+--- a/guides/authors/README.md
++++ b/guides/authors/README.md
+@@ -6,7 +6,7 @@ The playground's _Learn CompMD_ tour is the five-minute introduction, hands on;
+ 
+ ## Who it is for
+ 
+-People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, and publishing your documents as a blog.
++People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, publishing your documents as a blog, and writing them in an editor.
+ 
+ Components written in code, in React, Svelte or JavaScript, are [the Developer's Guide](../developers/README.md)'s subject. So are applications that show CompMD documents. This book says only what such a component looks like to the document that uses it.
+ 
+@@ -49,10 +49,14 @@ Components written in code, in React, Svelte or JavaScript, are [the Developer's
+ 
+ 19. [A blog](19-a-blog.md)
+ 
++**Part VII. Your editor**
++
++20. [Writing in an editor](20-writing-in-an-editor.md)
++
+ **Appendices**
+ 
+-20. [The syntax at a glance](20-the-syntax-at-a-glance.md)
+-21. [The diagnostics and their fixes](21-the-diagnostics-and-their-fixes.md)
++21. [The syntax at a glance](21-the-syntax-at-a-glance.md)
++22. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md)
+ 
+ ## The examples
+ 
+diff --git a/guides/developers/01-introduction.md b/guides/developers/01-introduction.md
+index 8fd6d0f3..9dff594e 100644
+--- a/guides/developers/01-introduction.md
++++ b/guides/developers/01-introduction.md
+@@ -83,7 +83,7 @@ The processor does no I/O of its own: your application gives it the document, th
+ | host | your application: what gives the processor its request and shows the page |
+ | trust level | how far a pack's code is trusted: strict, permissive or trusted, set by your configuration ([chapter 3](03-how-it-fits-together.md)) |
+ 
+-[The glossary](23-a-glossary.md) has the rest, linked to the spec.
++[The glossary](24-a-glossary.md) has the rest, linked to the spec.
+ 
+ ## How to read this guide
+ 
+diff --git a/guides/developers/03-how-it-fits-together.md b/guides/developers/03-how-it-fits-together.md
+index 83056d0a..a680d135 100644
+--- a/guides/developers/03-how-it-fits-together.md
++++ b/guides/developers/03-how-it-fits-together.md
+@@ -51,7 +51,7 @@ Every stage reports what it finds wrong with the document as diagnostics, and no
+ | `stage` | the stage that found it: `parse`, `resolve`, `validate`, `load` or `evaluate` |
+ | `fix` | when there is one, the edit that fixes it, for a quick fix |
+ 
+-The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](22-the-diagnostics.md) lists every code.
++The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](23-the-diagnostics.md) lists every code.
+ 
+ ## The expanded tree, and the components
+ 
+diff --git a/guides/developers/18-other-hosts.md b/guides/developers/18-other-hosts.md
+index 0a0040b7..b1a2766c 100644
+--- a/guides/developers/18-other-hosts.md
++++ b/guides/developers/18-other-hosts.md
+@@ -38,7 +38,7 @@ The same `compmd.config.json` a Vite app writes, here with one pack listed, only
+ 
+ `@compmd/vite/config` reads it without Vite or Node, so it works on a server, in a worker or in a page. It reads with `compmd-project`, in `@compmd/host`'s WebAssembly module: in Node the module loads the first time a function is used; in a page or a worker, load it first, with `await init()` from `@compmd/host`.
+ 
+-- **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](21-the-configurations-reference.md) has every key and every problem.
++- **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](22-the-configurations-reference.md) has every key and every problem.
+ - **`policyOf(config, nameOf, refused?)`** gives what the processor takes: `policy` (the packs with their trust, `imports`, `deny`, and `refused` when you give it) and `ambient`, the names of the ambient packs. `nameOf` turns a key into a pack name: a pack name is its own, and a folder pack (`./components`) is its `package.json`'s `name`. `refused` holds the packs you leave out, each with why; the plugin puts there the packs larger than `maxPackSize`.
+ 
+ The module also exports `isFolder(key)`, which tells a folder key from a pack name, and the types `Config`, `ReadConfig`, `PackOptions`, `EditorOptions`, `Library` and `TrustLevel`. A host on the bundle needs `policyOf` only for documents it processes before it has a bundle: the manifest carries the policy.
+diff --git a/guides/developers/19-a-tauri-app.md b/guides/developers/19-a-tauri-app.md
+index 47a2d289..c4e41f54 100644
+--- a/guides/developers/19-a-tauri-app.md
++++ b/guides/developers/19-a-tauri-app.md
+@@ -37,7 +37,7 @@ export default defineConfig({
+ - **`out`** is where the bundle goes, in place of the web output, with its `manifest.json`. The dev server then serves no bundle, since the plugin does, and writes it when it starts. `src-tauri/compmd/` is build output: list it in `.gitignore`.
+ - **`source`** is the scheme's form, `compmd://localhost/`. WebKit (macOS, Linux) reads `'self'` in a sandboxed frame as nothing on a scheme other than http and https, so the frames' policies name the scheme instead, and the manifest records it. The plugin serves the scheme the bundle was built for.
+ 
+-Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 21](21-the-configurations-reference.md)).
++Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 22](22-the-configurations-reference.md)).
+ 
+ ## The app's side
+ 
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index 3924ef7a..80746860 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -118,7 +118,7 @@ assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
+ - `message`, for people;
+ - `file`, the document it is in when it isn't the processed one; `range`, its `start` and maybe `end` (`Location { line, column }`, from 1, columns in code points); `related` places; `stage`, a `Stage`; and `fix`, an edit, when the message suggests one.
+ 
+-A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](22-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
++A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](23-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
+ 
+ ## Checking documents in CI
+ 
+@@ -175,7 +175,7 @@ What it leaves to you:
+ - **Remote and `host:` data.** None is given, so a remote import loads its `fallback` or is F026, and a URL's origin is F028 unless you list it in `validate`. A check that should reach the network fetches what `sources` lists first.
+ - **Warnings** are printed and pass. Fail on them too, if your documents should have none.
+ 
+-The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 21](21-the-configurations-reference.md#what-the-plugin-checks)).
++The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 22](22-the-configurations-reference.md#what-the-plugin-checks)).
+ 
+ ## Expressions outside a document
+ 
+@@ -239,4 +239,4 @@ let resolved = Processor::new("a.comp.md", "# A\n")
+ 
+ The Rust crate [`compmd-pack`](https://crates.io/crates/compmd-pack) has the names packs and their files are known by (spec §6.4), each checked when it is made, so `compmd` and `compmd-host` mean one thing by each: `PackName` (`@scope/name`, as npm names scoped packages), `ReleaseId` (a pack at one version), `FilePath` (a file's path in a pack, which can't leave it), `Place` (a release and a file's path in it, `@kit/mermaid@1.2.0/dist/mermaid.js`) and `Integrity`. The processor re-exports it as `compmd::pack`, so a host rarely adds it itself. In JSON each is what the spec writes: a name, a path and an integrity are strings, and a place is `{"pack", "version", "path"}`. It isn't `compmd-pack`, the command of [`@compmd/pack`](17-testing-and-publishing.md) that builds and tests a pack, which only shares its name.
+ 
+-Next: the appendices, starting with [the configuration's reference](21-the-configurations-reference.md).
++Next: [editors and the language server](21-editors-and-the-language-server.md), CompMD in a writer's editor.
+diff --git a/guides/developers/21-editors-and-the-language-server.md b/guides/developers/21-editors-and-the-language-server.md
+new file mode 100644
+index 00000000..1b2d4dea
+--- /dev/null
++++ b/guides/developers/21-editors-and-the-language-server.md
+@@ -0,0 +1,83 @@
++# 21. Editors and the language server
++
++Writers edit CompMD in their own editors, and what an editor knows of CompMD comes from one program, the language server `compmd-lsp`: its diagnostics are the processor's, its project is read as your host reads it, and its drawing plan is what Neovim and Emacs draw in place. This chapter is the server for a developer: installing it, the project it reads, its settings in each editor, the packages that bring it to each, and the drawing protocol, for an editor that wants to draw. Writing in an editor is [the Author's Guide's chapter 20](../authors/20-writing-in-an-editor.md).
++
++## The server
++
++`compmd-lsp` is a Rust binary, released with the packages at the same version: on npm (`npm install -g @compmd/lsp`, which installs the binary for the platform through a package of its own), on crates.io (`cargo install compmd-lsp`), and as six binaries on each [GitHub release](https://github.com/comp-markdown/compmd/releases), with their `SHA256SUMS`. An editor starts it with `compmd-lsp --stdio` and speaks the Language Server Protocol with it.
++
++Each open document has a worker of its own, which keeps the document's processor and applies each edit to it incrementally, so the diagnostics follow the writer's typing. What it serves, besides the protocol's usual features (diagnostics, completion, hover, signature help, go to definition, references, rename, symbols, folding, semantic tokens, inlay hints, formatting): the preview in the browser (the command `compmd.preview`, and the code action *Open preview*), CompMD's own requests (`compmd/blocks`, `compmd/drawing`, below), and `.md` files read as the spec reads them, CompMD with an `md` key in their frontmatter and plain Markdown without.
++
++## The project it reads
++
++A document's *root* is the nearest folder above it with a `compmd.config.json`, or a `package.json` with a `compmd` object, as `@compmd/vite` finds a page's; else the workspace folder the editor gives (mostly a git repository's top); else the document's own folder. The server reads that root as `@compmd/vite` and the Tauri plugin do (`compmd-project`, chapter 20): the configuration (chapter 22), the installed packs and their signatures, the document's imports and data files, and the components in the folder, whose props it reads (W104). A change to any of them, on the disk, reloads the open documents. What the writer sees is what the app renders.
++
++A document that imports one of CompMD's own packs, which the site can't load, is warned about on its line, and the server asks once per project whether to add npm as their registry; *Add*, or the import's quick fix, writes it into the configuration.
++
++## Its settings
++
++The settings are the editor's, under `compmd`, sent as the protocol's `workspace/configuration` (or `initializationOptions`), and applied without a restart:
++
++| Setting | What it is |
++| --- | --- |
++| `packs.suggest`, `packs.network` | completing packs from the registries, and whether the server may fetch their lists |
++| `preview.browser` | the command the preview opens the page with, instead of the system's browser |
++| `render` | the drawing: `enabled`, a switch per element (`heading`, `code`, `table`, `list`, `checkbox`, `quote`, `callout`, `rule`, `container`, `component`, `param`, `frontmatter`), `glyphs` (`unicode`, `nerd`, `ascii`), `glyph`, `reveal` (`line`, `element`, `off`), `markdownFiles`, and `values` (values as inlay hints) |
++| `markdown.enabled`, `markdown.wikiLinks` | `.md` files served at all, and wiki links in them |
++| `tables.alignOnType`, `tables.alignOnFormat` | tables aligned as they are typed, and when the document is formatted |
++| `links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki` | links and headings, each part on or off |
++| `trace` | the server's log |
++
++Every switch defaults to on, but `markdown.wikiLinks`; [the server's README](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md) has each with its options. Each editor sets them where it sets any server's:
++
++```lua
++vim.lsp.config('compmd', { settings = { compmd = { render = { reveal = 'element' } } } }) -- Neovim
++```
++
++```elisp
++(setq-default eglot-workspace-configuration '(:compmd (:render (:reveal "element")))) ; Emacs
++```
++
++```toml
++# Helix: languages.toml, or a project's .helix/languages.toml
++[language-server.compmd-lsp]
++config = { render = { reveal = "element" } }
++```
++
++## The packages
++
++Each editor gets the server, CompMD's grammars and what it draws from a package of CompMD's own, developed in the repository's [`editors/`](https://github.com/comp-markdown/compmd/tree/main/editors) folder and published from it:
++
++| Editor | Package | What it adds |
++| --- | --- | --- |
++| Neovim 0.12 | [`compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) | the file type, the three grammars for nvim-treesitter (`:TSInstall compmd`), the server for `compmd` and `markdown` buffers (`lsp/compmd.lua`), `:LspCompmdPreview`, and the drawing by extmarks |
++| Emacs 30 | [`compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode) | a major mode on Emacs's tree-sitter, the server through Eglot for it and for `markdown-mode` and `markdown-ts-mode` buffers, downloaded on first use, `compmd-ts-preview`, and the drawing by overlays |
++| Helix | an entry in `languages.toml` and its queries ([`editors/helix/`](https://github.com/comp-markdown/compmd/tree/main/editors/helix)), on their way upstream | the languages, the grammars and the server, for `markdown` after Helix's own servers |
++
++Each package's README says how it is installed and what each of its files does. Each is checked in its real editor: `cargo make neovim-check` (a headless Neovim), `cargo make emacs-check` (a batch Emacs) and `cargo make emacs-terminal-check` (a terminal Emacs, its screen read through tmux), and `cargo make helix-check` (a real Helix in tmux), each against the repository's own server and grammars; the published Neovim and Emacs packages' own CI runs their checks against the released server.
++
++## Drawing in an editor
++
++The server plans what an editor draws in place of, or beside, the text; the editor's *renderer* only applies the plan, with no knowledge of Markdown or CompMD ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)). An editor that wants to draw:
++
++1. **Declares it** in `initialize`, in its capabilities' `experimental`, with the primitives it can draw and whether it takes refreshes:
++
++   ```json
++   { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true } } } }
++   ```
++
++   The server answers `"experimental": { "compmd": { "drawing": {} } }`, and plans only with the primitives declared: without `line`, a code block's language goes on its fence; without `prefix`, a container's gutter is an `insert` on each line.
++2. **Asks for the plan** of the lines it shows, with some around them, after each edit and on a scroll: `compmd/drawing`, with the document's versioned identifier and the range, and, from a renderer that draws `block`, its window's width and whether it wraps. The answer is `{ version, marks }`; a plan for an older version than the buffer's is dropped.
++3. **Draws each mark** with its own API. A mark is one of seven primitives: `hide` (a range not shown), `replace` (a range shown as a text), `insert` (a text at a position), `line` (a line of its own, above or below, filled to the window's edge), `prefix` (a text before each of some lines, wrapped ones too), `style` (a range in a style), and `block` (lines not shown, and rows in their place, for what is wider than the window). A style is a name, `compmd.heading.2`, never a colour: the renderer maps it to its highlight group or face, so a colour scheme restyles it.
++4. **Reveals**: each mark carries `reveal`, the lines it gives way on; while the cursor is on one of them, the renderer leaves the mark out, so the writer edits the text as written.
++5. **Asks again** when the server sends `compmd/drawing/refresh`: a change of the settings, or an edit that moved marks beyond the lines it changed (a closer typed, a table's column widened).
++
++Neovim's renderer draws every primitive but `prefix` (`lua/compmd/drawing.lua`), Emacs's all but `block` (`compmd-ts-drawing.el`); each is a few hundred lines, and a good start for another editor's. The server's README has the request's and each mark's JSON, the table of what is drawn for each element with and without each primitive, and the styles.
++
++## The rest of CompMD's own
++
++- **`compmd/blocks`**: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
++- **`compmd.preview`**, through `workspace/executeCommand` with the document's URI: the server serves the document's page on `127.0.0.1` under a random token, the frames on a port of their own, sends it each change, and opens the browser at it; its answer is the page's address.
++- **`compmd.addRegistry`**: writes npm as the registry of CompMD's own packs into the configuration.
++
++Next: the appendices, starting with [the configuration's reference](22-the-configurations-reference.md).
+diff --git a/guides/developers/21-the-configurations-reference.md b/guides/developers/22-the-configurations-reference.md
+similarity index 99%
+rename from guides/developers/21-the-configurations-reference.md
+rename to guides/developers/22-the-configurations-reference.md
+index a30578b3..a5c2d88d 100644
+--- a/guides/developers/21-the-configurations-reference.md
++++ b/guides/developers/22-the-configurations-reference.md
+@@ -1,4 +1,4 @@
+-# 21. The configuration's reference
++# 22. The configuration's reference
+ 
+ Every key of `compmd.config.json` and every option of `@compmd/vite`'s plugin: its type, its default, an example, and what is checked. Then what the plugin checks when the app builds, and the errors it gives. [Chapter 9](09-packs-from-npm.md) teaches the configuration; this is the list to look things up in.
+ 
+@@ -264,4 +264,4 @@ In a build, a problem stops it. On the dev server, a change that brings one is l
+ 
+ The plugin finds installed packs among the app's `dependencies` and `devDependencies`: each scoped one whose `package.json` has a `compmd` field or whose folder has `index.comp.md`. Each one's integrity comes from the nearest lock file above the app, `pnpm-lock.yaml` or `package-lock.json`; without one, a document that pins a pack's integrity gets F035.
+ 
+-Next: [the diagnostics](22-the-diagnostics.md).
++Next: [the diagnostics](23-the-diagnostics.md).
+diff --git a/guides/developers/22-the-diagnostics.md b/guides/developers/23-the-diagnostics.md
+similarity index 99%
+rename from guides/developers/22-the-diagnostics.md
+rename to guides/developers/23-the-diagnostics.md
+index 33c4d767..03a4ccbe 100644
+--- a/guides/developers/22-the-diagnostics.md
++++ b/guides/developers/23-the-diagnostics.md
+@@ -1,6 +1,6 @@
+-# 22. The diagnostics
++# 23. The diagnostics
+ 
+-Every diagnostic in the spec's [catalogue](https://compmd.dev/spec/#102-catalog), as the packages report it: its code, its severity, the stage that finds it, what causes it, who causes it, and what fixes it. Writers have their own appendix, with an example of each: [the diagnostics and their fixes](../authors/21-the-diagnostics-and-their-fixes.md) in the Author's Guide. This one is for the developer whose app shows them, or whose pack causes them.
++Every diagnostic in the spec's [catalogue](https://compmd.dev/spec/#102-catalog), as the packages report it: its code, its severity, the stage that finds it, what causes it, who causes it, and what fixes it. Writers have their own appendix, with an example of each: [the diagnostics and their fixes](../authors/22-the-diagnostics-and-their-fixes.md) in the Author's Guide. This one is for the developer whose app shows them, or whose pack causes them.
+ 
+ ## Reading a diagnostic
+ 
+@@ -154,4 +154,4 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ 
+ W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+ 
+-Next: [a glossary](23-a-glossary.md).
++Next: [a glossary](24-a-glossary.md).
+diff --git a/guides/developers/23-a-glossary.md b/guides/developers/24-a-glossary.md
+similarity index 98%
+rename from guides/developers/23-a-glossary.md
+rename to guides/developers/24-a-glossary.md
+index a939ba66..26173ef9 100644
+--- a/guides/developers/23-a-glossary.md
++++ b/guides/developers/24-a-glossary.md
+@@ -1,16 +1,16 @@
+-# 23. A glossary
++# 24. A glossary
+ 
+ The terms a developer meets in this guide and the packages, each in a sentence or two, with where the spec defines it and the chapter that teaches it. The spec's own list is its [section 1.1](https://compmd.dev/spec/#11-terms); where a term here is one of those, this is the same meaning, said for building.
+ 
+ | Term | What it is | Spec | Taught in |
+ |---|---|---|---|
+-| **Ambient pack** | A pack every document gets the names of without importing it, at the lowest priority, so a document's own names win. Its names aren't portable: another host doesn't have them (W113 when the host asks). | [§6.3](https://compmd.dev/spec/#63-resolution) | [9](09-packs-from-npm.md), [21](21-the-configurations-reference.md#packsambient) |
++| **Ambient pack** | A pack every document gets the names of without importing it, at the lowest priority, so a document's own names win. Its names aren't portable: another host doesn't have them (W113 when the host asks). | [§6.3](https://compmd.dev/spec/#63-resolution) | [9](09-packs-from-npm.md), [22](22-the-configurations-reference.md#packsambient) |
+ | **Binding** | How the host contract maps to one framework: plain JavaScript, React or Svelte 5. `@compmd/render` has `react` and `svelte`; a plain module's default export is `mount` itself. | [§7.6](https://compmd.dev/spec/#76-bindings) | [15](15-react-svelte-and-libraries.md) |
+ | **Built module** | A component file in a pack that is a built ES module, `.js`, one file with its libraries bundled in but its runtime and its `peerDependencies`. The sandbox loads it by its place, checked against its file's hash. | [§6.4](https://compmd.dev/spec/#64-packages-and-the-registry) | [17](17-testing-and-publishing.md), [18](18-other-hosts.md) |
+ | **Bundle** | Everything a host builds before anyone reads, in one folder: the frames under a hash of their files (`frames/<hash>/`), each pack's files with its source components compiled beside them (`packs/<name>@<version>/`), and `manifest.json`, its one description. `@compmd/vite` writes it, and `buildBundle` for a host without Vite; `compmd-host` reads it in Rust. | | [11](11-the-sandbox-closer.md), [18](18-other-hosts.md), [19](19-a-tauri-app.md) |
+ | **Code renderer** | A leaf whose signature `renders` a language, so it draws that language's code blocks, the block's text as its `code` param, and is still a leaf. | [§7.7](https://compmd.dev/spec/#77-code-renderers) | [16](16-code-renderers.md) |
+-| **Configuration** | `compmd.config.json`, or `package.json`'s `compmd` key: the app's policy for packs, which only the app sets, never a document or a pack. | | [9](09-packs-from-npm.md), [21](21-the-configurations-reference.md) |
+-| **Diagnostic** | What the processor, or a renderer, found wrong, by a code from the spec's catalogue: `F…` an error, `W…` a warning, with where it is and the stage that found it. | [§10](https://compmd.dev/spec/#10-errors-diagnostics-and-recovery) | [4](04-processing-documents.md), [22](22-the-diagnostics.md) |
++| **Configuration** | `compmd.config.json`, or `package.json`'s `compmd` key: the app's policy for packs, which only the app sets, never a document or a pack. | | [9](09-packs-from-npm.md), [22](22-the-configurations-reference.md) |
++| **Diagnostic** | What the processor, or a renderer, found wrong, by a code from the spec's catalogue: `F…` an error, `W…` a warning, with where it is and the stage that found it. | [§10](https://compmd.dev/spec/#10-errors-diagnostics-and-recovery) | [4](04-processing-documents.md), [23](23-the-diagnostics.md) |
+ | **Expanded tree** | What the processor gives a renderer: the document's content only, every definition, `if`, `each`, `value` and interpolation replaced by what it gives, for one render context. It names host components but holds no code. | [§12.3](https://compmd.dev/spec/#123-the-expanded-tree) | [3](03-how-it-fits-together.md), [7](07-rendering-and-styling.md) |
+ | **Fallback** | What shows where a component can't render: a leaf's or inline component's text in `[…]`, a container's slots as plain Markdown, a rendered code block's code. A component gets it as `fallback`, as its text alternative. | [§4.5](https://compmd.dev/spec/#45-fallback-rendering) | [8](08-components-and-trust.md) |
+ | **Frame documents** | `strict.html` and `permissive.html`, with the frame runtime and the runtimes' modules: the bundle's `frames/<hash>/`, which a host serves for the sandbox's frames with the serving contract's headers. The bundle's build writes them, and `buildFrames` for a host that builds its frames itself. | | [11](11-the-sandbox-closer.md), [18](18-other-hosts.md) |
+diff --git a/guides/developers/README.md b/guides/developers/README.md
+index 5c064291..d847e89f 100644
+--- a/guides/developers/README.md
++++ b/guides/developers/README.md
+@@ -47,11 +47,15 @@ If you write documents rather than code, [the Author's Guide](../authors/README.
+ 19. [A Tauri app](19-a-tauri-app.md)
+ 20. [The Rust crates](20-the-rust-crates.md)
+ 
++**Part VI. Editors**
++
++21. [Editors and the language server](21-editors-and-the-language-server.md)
++
+ **Appendices**
+ 
+-21. [The configuration's reference](21-the-configurations-reference.md)
+-22. [The diagnostics](22-the-diagnostics.md)
+-23. [A glossary](23-a-glossary.md)
++22. [The configuration's reference](22-the-configurations-reference.md)
++23. [The diagnostics](23-the-diagnostics.md)
++24. [A glossary](24-a-glossary.md)
+ 
+ ## The examples
+ 
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index 7697d23e..6f4d9592 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -159,7 +159,7 @@ describe("chapter 18, other hosts", () => {
+ });
+ 
+ describe("chapter 21, the configuration's reference", () => {
+-  const text = chapter("21-the-configurations-reference.md");
++  const text = chapter("22-the-configurations-reference.md");
+   const schema = JSON.parse(readFileSync(join(GUIDES, "node_modules/@compmd/vite/compmd.config.schema.json"), "utf8")) as {
+     properties: Record<string, unknown>;
+     $defs: { pack: { properties: Record<string, unknown> } };
+@@ -276,7 +276,7 @@ const TRIGGERS: Record<string, Trigger> = {
+ };
+ 
+ describe("chapter 22, the diagnostics", () => {
+-  const text = chapter("22-the-diagnostics.md");
++  const text = chapter("23-the-diagnostics.md");
+   /** Each code in the appendix's tables, with the severity and the stage it is listed with. */
+   const listed: { code: string; severity: string; stage: string | undefined }[] = [];
+   let stage: string | undefined;

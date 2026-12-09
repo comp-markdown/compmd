@@ -1,0 +1,102 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b61329e3e12a955fd07495252ba9084e0c3501b3",
+    "head": "8da97dac031161f80b057a2af223ea8f639fc331"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/compmd-tree.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/budget.xlsx",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/music/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/music/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/music/samples/scale.gp5",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/songs/chorus.gp5",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/file-params/songs/intro.gp5",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/file-params-F009-F037-W127/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/file-params-F009-F037-W127/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/file-params-F009-F037-W127/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T18:07:28Z"
+}

@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "eea590e6f7b6fa75a08832de1642cf44d319aac6",
+    "head": "cf277db2a9339177daa45def3cfe5fe8a099b468"
+  },
+  "files": [
+    {
+      "path": "npm-packages/devtools/preview/public/document.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T08:27:35Z"
+}

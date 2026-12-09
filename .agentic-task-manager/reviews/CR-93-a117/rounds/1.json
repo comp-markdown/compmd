@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "90e859505f4b64b43159770e87482b55bd18efca",
+    "head": "6ba51ff03037e92de7fecf319bc45fc22bc34b8b"
+  },
+  "files": [
+    {
+      "path": "npm-packages/wasm/src/index.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/open-document.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T03:06:26Z"
+}

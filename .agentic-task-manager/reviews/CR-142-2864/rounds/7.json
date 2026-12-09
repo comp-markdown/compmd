@@ -1,0 +1,17 @@
+{
+  "number": 7,
+  "kind": {
+    "kind": "range",
+    "base": "65074be751c1d36787ab0de3932d8c8aad809c1c",
+    "head": "aa32efe9dda4fb0a483197c88b5f0ae213597345"
+  },
+  "files": [
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T17:58:32Z"
+}

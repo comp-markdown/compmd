@@ -1,0 +1,17 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "c45773949985e0c97103227fcd04cf7640cccddd",
+    "head": "8c90a86ba6f216ec8fdc76cbd3784ed4bff55221"
+  },
+  "files": [
+    {
+      "path": "docs/expression-functions.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:33:47Z"
+}

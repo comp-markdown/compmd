@@ -1,0 +1,1773 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 15dc97f..a16d795 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -45,6 +45,8 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
++Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too.
++
+ ```rust
+ use compmd::{Ambient, ParseOptions, Processor, TextEdit};
+ 
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 15bceab..cf83cb8 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -5,10 +5,10 @@
+ //! [`Scope`]), and evaluated with their values ([`Values`]). The `md.` functions come from outside, through
+ //! [`FunctionTypes`] and [`Functions`]: [`crate::md`] has the spec's.
+ 
+-mod ast;
++pub(crate) mod ast;
+ mod check;
+ mod eval;
+-mod functions;
++pub(crate) mod functions;
+ mod getters;
+ mod lexer;
+ mod ops;
+@@ -139,35 +139,8 @@ impl Error {
+     }
+ }
+ 
+-/// What an editor's hint says of a function: each way to call it, and what it gives.
+-#[derive(Clone, Debug, PartialEq, Eq)]
+-pub(crate) struct Described {
+-    pub(crate) signatures: Vec<String>,
+-    pub(crate) doc: &'static str,
+-}
+-
+-/// The profile's function or macro written `name`, `has` among them.
+-pub(crate) fn described(name: &str) -> Option<Described> {
+-    if name == "has" {
+-        return Some(Described {
+-            signatures: vec!["has(x.field) → bool".to_string()],
+-            doc: "true when the map or record has the field",
+-        });
+-    }
+-    if let Some(found) = ast::Macro::from_name(name) {
+-        return Some(Described {
+-            signatures: vec![found.signature().to_string()],
+-            doc: found.doc(),
+-        });
+-    }
+-    let function = functions::Function::from_name(name)?;
+-    Some(Described {
+-        signatures: overload::signatures(function, name),
+-        doc: overload::Library::doc(function),
+-    })
+-}
+-
+-/// The names [`described`] knows: those called on a value when `method`, as `s.trim()`, and the others otherwise.
++/// The profile's functions and macros: those called on a value when `method`, as `s.trim()`, and the others
++/// otherwise.
+ pub(crate) fn function_names(method: bool) -> Vec<&'static str> {
+     let functions = functions::Function::NAMES.iter().copied().filter(|name| {
+         functions::Function::from_name(name).is_some_and(|function| {
+diff --git a/crates/processor/src/cel/ast.rs b/crates/processor/src/cel/ast.rs
+index 80d0964..d9840d3 100644
+--- a/crates/processor/src/cel/ast.rs
++++ b/crates/processor/src/cel/ast.rs
+@@ -27,32 +27,6 @@ named! {
+     }
+ }
+ 
+-impl Macro {
+-    /// How it is written, for an editor's hint.
+-    pub(crate) fn signature(self) -> &'static str {
+-        match self {
+-            Self::All => "list.all(x, predicate) → bool",
+-            Self::Exists => "list.exists(x, predicate) → bool",
+-            Self::ExistsOne => "list.exists_one(x, predicate) → bool",
+-            Self::Filter => "list.filter(x, predicate) → list",
+-            Self::Map => "list.map(x, expression) → list",
+-        }
+-    }
+-
+-    /// What it gives, in one line, for an editor's hint.
+-    pub(crate) fn doc(self) -> &'static str {
+-        match self {
+-            Self::All => "true when every element satisfies the predicate",
+-            Self::Exists => "true when any element satisfies the predicate",
+-            Self::ExistsOne => "true when exactly one element satisfies the predicate",
+-            Self::Filter => "the elements that satisfy the predicate",
+-            Self::Map => {
+-                "each element made into another; `map(x, filter, expression)` keeps those the filter keeps"
+-            }
+-        }
+-    }
+-}
+-
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) enum Expr {
+     Literal(Literal, At),
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 418faf4..651cb8d 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -6,7 +6,7 @@
+     reason = "every implementation has an overload's signature, which can fail"
+ )]
+ 
+-use super::overload::{Library, Overload, Param, Returns, text};
++use super::overload::{Entry, Library, Overload, Param, Returns, entry, example, text};
+ use super::value::Value;
+ use super::{Functions, getters, strings, time};
+ use crate::named::named;
+@@ -233,47 +233,231 @@ impl Library for Function {
+         }
+     }
+ 
+-    fn doc(self) -> &'static str {
++    #[allow(
++        clippy::too_many_lines,
++        reason = "one table of every function's documentation"
++    )]
++    fn entry(self) -> Entry {
++        const ZONE: &[&[&str]] = &[&["timeZone"]];
+         match self {
+-            Self::Size => "the length of a string, a list or a map",
+-            Self::Int => {
+-                "an int: a number without its fraction, a string read, a timestamp's seconds"
+-            }
+-            Self::Double => "a double from a number or a string",
+-            Self::String => "the value written as a string",
+-            Self::Timestamp => "a timestamp from an RFC 3339 string",
+-            Self::Duration => "a duration from a string such as `1h30m`",
+-            Self::GetFullYear => "the year, in `md.tz` or the time zone given",
+-            Self::GetMonth => "the month, from 0 for January, in `md.tz` or the time zone given",
+-            Self::GetDate => "the day of the month, from 1, in `md.tz` or the time zone given",
+-            Self::GetDayOfMonth => {
+-                "the day of the month, from 0, in `md.tz` or the time zone given"
+-            }
+-            Self::GetDayOfWeek => {
+-                "the day of the week, from 0 for Sunday, in `md.tz` or the time zone given"
+-            }
+-            Self::GetDayOfYear => "the day of the year, from 0, in `md.tz` or the time zone given",
+-            Self::GetHours => "a timestamp's hour, or a duration's whole hours",
+-            Self::GetMinutes => "a timestamp's minute, or a duration's whole minutes",
+-            Self::GetSeconds => "a timestamp's second, or a duration's whole seconds",
+-            Self::GetMilliseconds => {
+-                "a timestamp's millisecond, or a duration's whole milliseconds"
+-            }
+-            Self::Contains => "whether the string holds the other",
+-            Self::StartsWith => "whether the string starts with the other",
+-            Self::EndsWith => "whether the string ends with the other",
+-            Self::CharAt => "the character at a position, from 0",
+-            Self::IndexOf => "the first position of a substring, or -1",
+-            Self::LastIndexOf => "the last position of a substring, or -1",
+-            Self::LowerAscii => "the string with ASCII letters in lower case",
+-            Self::UpperAscii => "the string with ASCII letters in upper case",
+-            Self::Replace => {
+-                "the string with a substring replaced, every time or as many times as given"
+-            }
+-            Self::Split => "the parts between each separator",
+-            Self::Substring => "the characters from a position up to another, or to the end",
+-            Self::Trim => "the string without white space at either end",
+-            Self::Join => "the strings of the list joined, with the separator given",
++            Self::Size => entry(
++                "the length of a string, in characters, a list or a map",
++                &[&["value"]],
++                const {
++                    &[
++                        example(r#"size("héllo")"#, "5"),
++                        example("[1, 2, 3].size()", "3"),
++                    ]
++                },
++            ),
++            Self::Int => entry(
++                "an int: a number without its fraction, a string read, a timestamp's seconds",
++                &[&["value"]],
++                const { &[example("int(3.7)", "3"), example(r#"int("42")"#, "42")] },
++            ),
++            Self::Double => entry(
++                "a double from a number or a string",
++                &[&["value"]],
++                const { &[example(r#"double("2.5")"#, "2.5")] },
++            ),
++            Self::String => entry(
++                "the value written as a string, as interpolation writes it",
++                &[&["value"]],
++                const {
++                    &[
++                        example("string(1e21)", r#""1e+21""#),
++                        example("string(true)", r#""true""#),
++                    ]
++                },
++            ),
++            Self::Timestamp => entry(
++                "a timestamp from an RFC 3339 string",
++                &[&["text"]],
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T10:00:00Z")"#,
++                        r#""2026-10-21T10:00:00Z""#,
++                    )]
++                },
++            ),
++            Self::Duration => entry(
++                "a duration from a string such as `1h30m`",
++                &[&["text"]],
++                const { &[example(r#"duration("1h30m").getMinutes()"#, "90")] },
++            ),
++            Self::GetFullYear => entry(
++                "the year, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getFullYear()"#,
++                        "2026",
++                    )]
++                },
++            ),
++            Self::GetMonth => entry(
++                "the month, from 0 for January, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getMonth()"#,
++                        "9",
++                    )]
++                },
++            ),
++            Self::GetDate => entry(
++                "the day of the month, from 1, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getDate()"#,
++                        "21",
++                    )]
++                },
++            ),
++            Self::GetDayOfMonth => entry(
++                "the day of the month, from 0, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfMonth()"#,
++                        "20",
++                    )]
++                },
++            ),
++            Self::GetDayOfWeek => entry(
++                "the day of the week, from 0 for Sunday, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfWeek()"#,
++                        "3",
++                    )]
++                },
++            ),
++            Self::GetDayOfYear => entry(
++                "the day of the year, from 0, in `md.tz` or the time zone given",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfYear()"#,
++                        "293",
++                    )]
++                },
++            ),
++            Self::GetHours => entry(
++                "a timestamp's hour, in `md.tz` or the time zone given, or a duration's whole hours",
++                ZONE,
++                const {
++                    &[
++                        example(
++                            r#"timestamp("2026-10-21T23:30:00Z").getHours("+02:00")"#,
++                            "1",
++                        ),
++                        example(r#"duration("1h30m").getHours()"#, "1"),
++                    ]
++                },
++            ),
++            Self::GetMinutes => entry(
++                "a timestamp's minute, in `md.tz` or the time zone given, or a duration's whole minutes",
++                ZONE,
++                const { &[example(r#"duration("1h30m").getMinutes()"#, "90")] },
++            ),
++            Self::GetSeconds => entry(
++                "a timestamp's second, in `md.tz` or the time zone given, or a duration's whole seconds",
++                ZONE,
++                const {
++                    &[example(
++                        r#"timestamp("2026-10-21T10:00:05Z").getSeconds()"#,
++                        "5",
++                    )]
++                },
++            ),
++            Self::GetMilliseconds => entry(
++                "a timestamp's millisecond, in `md.tz` or the time zone given, or a duration's whole milliseconds",
++                ZONE,
++                const { &[example(r#"duration("1.5s").getMilliseconds()"#, "1500")] },
++            ),
++            Self::Contains => entry(
++                "whether the string holds the other",
++                &[&["substring"]],
++                const { &[example(r#""rayplay".contains("play")"#, "true")] },
++            ),
++            Self::StartsWith => entry(
++                "whether the string starts with the other",
++                &[&["prefix"]],
++                const { &[example(r#""rayplay".startsWith("ray")"#, "true")] },
++            ),
++            Self::EndsWith => entry(
++                "whether the string ends with the other",
++                &[&["suffix"]],
++                const { &[example(r#""rayplay".endsWith("play")"#, "true")] },
++            ),
++            Self::CharAt => entry(
++                "the character at a position, from 0",
++                &[&["index"]],
++                const { &[example(r#""héllo".charAt(1)"#, r#""é""#)] },
++            ),
++            Self::IndexOf => entry(
++                "the first position of a substring, or -1; from the position given",
++                &[&["substring", "start"]],
++                const {
++                    &[
++                        example(r#""banana".indexOf("an")"#, "1"),
++                        example(r#""banana".indexOf("an", 2)"#, "3"),
++                    ]
++                },
++            ),
++            Self::LastIndexOf => entry(
++                "the last position of a substring, or -1; up to the position given",
++                &[&["substring", "start"]],
++                const { &[example(r#""banana".lastIndexOf("an")"#, "3")] },
++            ),
++            Self::LowerAscii => entry(
++                "the string with ASCII letters in lower case",
++                &[],
++                const { &[example(r#""Hello".lowerAscii()"#, r#""hello""#)] },
++            ),
++            Self::UpperAscii => entry(
++                "the string with ASCII letters in upper case",
++                &[],
++                const { &[example(r#""Hello".upperAscii()"#, r#""HELLO""#)] },
++            ),
++            Self::Replace => entry(
++                "the string with a substring replaced, every time or as many times as given",
++                &[&["old", "new", "count"]],
++                const {
++                    &[
++                        example(r#""a-b-c".replace("-", " ")"#, r#""a b c""#),
++                        example(r#""a-b-c".replace("-", " ", 1)"#, r#""a b-c""#),
++                    ]
++                },
++            ),
++            Self::Split => entry(
++                "the parts between each separator; at most as many as given",
++                &[&["separator", "limit"]],
++                const { &[example(r#""a,b,c".split(",")"#, r#"["a", "b", "c"]"#)] },
++            ),
++            Self::Substring => entry(
++                "the characters from a position up to another, or to the end",
++                &[&["start", "end"]],
++                const {
++                    &[
++                        example(r#""rayplay".substring(3)"#, r#""play""#),
++                        example(r#""rayplay".substring(0, 3)"#, r#""ray""#),
++                    ]
++                },
++            ),
++            Self::Trim => entry(
++                "the string without white space at either end",
++                &[],
++                const { &[example(r#""  hi  ".trim()"#, r#""hi""#)] },
++            ),
++            Self::Join => entry(
++                "the strings of the list joined, with the separator given",
++                &[&["separator"]],
++                const { &[example(r#"["a", "b"].join(", ")"#, r#""a, b""#)] },
++            ),
+         }
+     }
+ 
+diff --git a/crates/processor/src/cel/overload.rs b/crates/processor/src/cel/overload.rs
+index 24fbd29..3f39a2d 100644
+--- a/crates/processor/src/cel/overload.rs
++++ b/crates/processor/src/cel/overload.rs
+@@ -178,6 +178,71 @@ impl<Call: Copy> Overload<Call> {
+     }
+ }
+ 
++/// What the catalog of functions says of one (`crate::functions`), written beside its overloads.
++pub(crate) struct Entry {
++    /// What it gives, in one line: "the length of a string, a list or a map".
++    pub(crate) description: &'static str,
++    /// Its params' names, by overload: overload `i` takes list `i`'s first names, or the last list's when there are
++    /// fewer lists than overloads, so one list names every overload whose params differ only in type or in number.
++    pub(crate) params: &'static [&'static [&'static str]],
++    /// What calls of it give, each checked by evaluating it.
++    pub(crate) examples: &'static [Example],
++}
++
++/// A call of a function and what it gives, at the catalog's render (`crate::functions::EXAMPLE_RENDER`).
++pub(crate) struct Example {
++    /// The expression.
++    pub(crate) expression: &'static str,
++    /// The variables it reads, each a name (`price`, `md.doc`) and its value as JSON.
++    pub(crate) given: &'static [(&'static str, &'static str)],
++    /// What it gives, as JSON.
++    pub(crate) result: &'static str,
++}
++
++/// An entry, written as a table of them reads best.
++pub(crate) const fn entry(
++    description: &'static str,
++    params: &'static [&'static [&'static str]],
++    examples: &'static [Example],
++) -> Entry {
++    Entry {
++        description,
++        params,
++        examples,
++    }
++}
++
++/// An example that reads no variables.
++pub(crate) const fn example(expression: &'static str, result: &'static str) -> Example {
++    given(expression, &[], result)
++}
++
++/// An example that reads the variables `given`.
++pub(crate) const fn given(
++    expression: &'static str,
++    given: &'static [(&'static str, &'static str)],
++    result: &'static str,
++) -> Example {
++    Example {
++        expression,
++        given,
++        result,
++    }
++}
++
++impl Entry {
++    /// The names of the params of overload `index`, which takes `count`.
++    pub(crate) fn names(&self, index: usize, count: usize) -> &'static [&'static str] {
++        let list = self
++            .params
++            .get(index)
++            .or_else(|| self.params.last())
++            .copied()
++            .unwrap_or_default();
++        &list[..count.min(list.len())]
++    }
++}
++
+ /// A family of named, overloaded functions: the profile's functions from CEL, or the `md.` functions.
+ pub(crate) trait Library: Copy + 'static {
+     /// The type of its implementations.
+@@ -195,8 +260,8 @@ pub(crate) trait Library: Copy + 'static {
+     /// Its overloads.
+     fn overloads(self) -> &'static [Overload<Self::Call>];
+ 
+-    /// What it gives, in one line, for an editor's hint: "the length of a string, a list or a map".
+-    fn doc(self) -> &'static str;
++    /// What the catalog says of it (`crate::functions`): what it gives, its params' names and its examples.
++    fn entry(self) -> Entry;
+ 
+     /// Whether its `int` arguments are positions or counts, which a `double` from data is often given for.
+     fn counts(self) -> bool {
+@@ -206,7 +271,7 @@ pub(crate) trait Library: Copy + 'static {
+ 
+ impl Param {
+     /// How a signature writes it.
+-    fn written(self) -> &'static str {
++    pub(crate) fn written(self) -> &'static str {
+         match self {
+             Self::Int => "int",
+             Self::Uint => "uint",
+@@ -225,46 +290,28 @@ impl Param {
+     }
+ }
+ 
+-/// Each way to call `L`'s function `function`, as an editor shows it: `string.indexOf(string) → int`.
+-pub(crate) fn signatures<L: Library>(function: L, name: &str) -> Vec<String> {
+-    function
+-        .overloads()
+-        .iter()
+-        .map(|overload| {
+-            let all: Vec<Param> = overload
+-                .receiver
+-                .into_iter()
+-                .chain(overload.params.iter().copied())
+-                .collect();
+-            let receiver = overload
+-                .receiver
+-                .map(|receiver| format!("{}.", receiver.written()))
+-                .unwrap_or_default();
+-            let params: Vec<&str> = overload
+-                .params
+-                .iter()
+-                .map(|param| param.written())
+-                .collect();
+-            let returns = match overload.returns {
+-                Returns::Int => "int",
+-                Returns::Double => "double",
+-                Returns::String => "string",
+-                Returns::Date => "date",
+-                Returns::Bool => "bool",
+-                Returns::Timestamp => "timestamp",
+-                Returns::Duration => "duration",
+-                Returns::Strings => "list(string)",
+-                Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+-                Returns::Values(_) => "dyn",
+-                Returns::Groups(_) => "map",
+-            };
+-            format!(
+-                "{receiver}{}{name}({}) → {returns}",
+-                L::PREFIX,
+-                params.join(", ")
+-            )
+-        })
+-        .collect()
++impl<Call> Overload<Call> {
++    /// How a signature writes what it gives.
++    pub(crate) fn returns_written(&self) -> &'static str {
++        let all: Vec<Param> = self
++            .receiver
++            .into_iter()
++            .chain(self.params.iter().copied())
++            .collect();
++        match self.returns {
++            Returns::Int => "int",
++            Returns::Double => "double",
++            Returns::String => "string",
++            Returns::Date => "date",
++            Returns::Bool => "bool",
++            Returns::Timestamp => "timestamp",
++            Returns::Duration => "duration",
++            Returns::Strings => "list(string)",
++            Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
++            Returns::Values(_) => "dyn",
++            Returns::Groups(_) => "map",
++        }
++    }
+ }
+ 
+ /// The way out when a `double` is given where an `int` is needed: numbers from data are `double`s (spec §8.2).
+@@ -423,18 +470,34 @@ mod tests {
+             }
+         }
+ 
+-        fn doc(self) -> &'static str {
+-            "a test"
++        fn entry(self) -> Entry {
++            Entry {
++                description: "a test",
++                params: &[&["n", "m"]],
++                examples: &[],
++            }
+         }
+     }
+ 
+     #[test]
+-    fn signatures_write_each_overload() {
++    fn an_overload_writes_what_it_gives_and_its_params_have_names() {
++        let [global, method] = Test.overloads() else {
++            panic!("two overloads")
++        };
++        assert_eq!(
++            (global.returns_written(), method.returns_written()),
++            ("int", "list(string)")
++        );
++        let entry = Test.entry();
++        assert_eq!(
++            (entry.names(0, 1), entry.names(1, 2)),
++            (&["n"][..], &["n", "m"][..])
++        );
+         assert_eq!(
+-            signatures(Test, "f"),
+-            ["t.f(int) → int", "string.t.f(list(string)) → list(string)"]
++            entry.names(2, 9),
++            ["n", "m"],
++            "past the lists, the last; past its names, those it has"
+         );
+-        assert_eq!(Test.doc(), "a test");
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+new file mode 100644
+index 0000000..8ea4f98
+--- /dev/null
++++ b/crates/processor/src/functions.rs
+@@ -0,0 +1,211 @@
++//! The functions an expression can call (spec §8.2), each with its signatures, what it gives and examples: the `md.`
++//! functions, the functions and methods the profile takes from CEL, and its macros. One catalog, for an editor's
++//! completion and hover, a reference page and a language server; the processor's own hints read it too.
++//!
++//! ```
++//! let functions = compmd::functions::all();
++//! let currency = functions.iter().find(|f| f.name == "md.currency").unwrap();
++//! assert_eq!(currency.signatures[0].written, "md.currency(n: number, code: string) → string");
++//! assert_eq!(currency.examples[0].expression, r#"md.currency(price * 10, "USD")"#);
++//! assert_eq!(currency.examples[0].result, serde_json::json!("$120.00"));
++//! ```
++
++mod macros;
++#[cfg(test)]
++mod tests;
++
++use crate::cel::functions::Function as CelFunction;
++use crate::cel::overload::{self, Library};
++use crate::md::MdFunction;
++use serde::Serialize;
++use serde_json::{Map, Value as Json};
++
++/// Where the catalog's examples are evaluated: at 2026-10-21T10:00:00Z, in UTC, in English (`md.lang` `en`), so
++/// those that read the render's time or language give what they say.
++pub const EXAMPLE_RENDER: ExampleRender = ExampleRender {
++    now: 1_792_576_800 * 1_000_000_000,
++    tz: "UTC",
++    lang: "en",
++};
++
++/// A render's time, time zone and language, for the catalog's examples.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ExampleRender {
++    /// The render time, in nanoseconds since 1970-01-01T00:00:00Z.
++    pub now: i128,
++    /// The render's time zone (`md.tz`).
++    pub tz: &'static str,
++    /// The document's language (`md.lang`).
++    pub lang: &'static str,
++}
++
++/// A function an expression can call.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct Function {
++    /// How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro).
++    pub name: String,
++    /// Where it comes from.
++    pub kind: Kind,
++    /// Each way to call it.
++    pub signatures: Vec<Signature>,
++    /// What it gives, in one line.
++    pub description: String,
++    /// Calls of it, and what each gives at [`EXAMPLE_RENDER`].
++    pub examples: Vec<Example>,
++    /// The spec's section that defines it: `8.2`.
++    pub section: String,
++}
++
++/// Where a function comes from.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
++#[serde(rename_all = "lowercase")]
++pub enum Kind {
++    /// One of CompMD's, called `md.<name>(…)`.
++    Md,
++    /// One the profile takes from CEL's standard definitions or its strings extension, called `name(…)` or on a
++    /// value, `value.name(…)`.
++    Cel,
++    /// A macro: `has(…)`, and the comprehensions on a list or a map (`list.map(x, …)`), whose first argument names
++    /// each element.
++    Macro,
++}
++
++/// One way to call a function.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct Signature {
++    /// The type of the value it is called on, for a method: `string`, `list(string)`; `None` for a function.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub receiver: Option<String>,
++    /// Its params, in order.
++    pub params: Vec<Param>,
++    /// The type it gives: `string`, or `dyn` where it depends on what it is given.
++    pub result: String,
++    /// The signature as an editor shows it: `string.indexOf(substring: string, start: int) → int`.
++    pub written: String,
++}
++
++/// A param of a signature.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct Param {
++    /// Its name: the spec's, for the `md.` functions.
++    pub name: String,
++    /// Its type, as CEL writes it (`number` is an `int`, a `uint` or a `double`; `name` is a macro's element).
++    #[serde(rename = "type")]
++    pub ty: String,
++}
++
++/// A call of a function, and what it gives at [`EXAMPLE_RENDER`].
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct Example {
++    /// The expression.
++    pub expression: String,
++    /// The variables it reads, by name (`price`, `md.doc`), with their values.
++    #[serde(skip_serializing_if = "Map::is_empty")]
++    pub given: Map<String, Json>,
++    /// What it gives, as JSON: a date or a timestamp as the string it is written as.
++    pub result: Json,
++}
++
++/// The spec's section of every function and macro.
++const SECTION: &str = "8.2";
++
++/// Every function an expression can call: the `md.` functions, then CEL's, then the macros, each in the order the
++/// spec lists it.
++#[must_use]
++pub fn all() -> Vec<Function> {
++    let md = MdFunction::ALL
++        .iter()
++        .map(|function| of_library(*function, function.name(), Kind::Md));
++    let cel = CelFunction::ALL
++        .iter()
++        .map(|function| of_library(*function, function.name(), Kind::Cel));
++    md.chain(cel).chain(macros::all()).collect()
++}
++
++/// The function written `name`, `md.` and all (`md.currency`, `trim`, `map`).
++pub(crate) fn named(name: &str) -> Option<Function> {
++    if let Some(name) = name.strip_prefix("md.") {
++        return MdFunction::from_name(name).map(|function| of_library(function, name, Kind::Md));
++    }
++    CelFunction::from_name(name)
++        .map(|function| of_library(function, name, Kind::Cel))
++        .or_else(|| macros::named(name))
++}
++
++/// `function` of a [`Library`], written `name`, from its overloads and its entry.
++fn of_library<L: Library>(function: L, name: &str, kind: Kind) -> Function {
++    let written_name = format!("{}{name}", L::PREFIX);
++    let entry = function.entry();
++    let signatures = function
++        .overloads()
++        .iter()
++        .enumerate()
++        .map(|(index, overload)| {
++            let names = entry.names(index, overload.params.len());
++            let params = overload
++                .params
++                .iter()
++                .enumerate()
++                .map(|(i, param)| Param {
++                    name: names
++                        .get(i)
++                        .map_or_else(|| format!("arg{i}"), |name| (*name).to_string()),
++                    ty: param.written().to_string(),
++                })
++                .collect();
++            signature(
++                &written_name,
++                overload
++                    .receiver
++                    .map(|receiver| receiver.written().to_string()),
++                params,
++                overload.returns_written(),
++            )
++        })
++        .collect();
++    Function {
++        name: written_name,
++        kind,
++        signatures,
++        description: entry.description.to_string(),
++        examples: entry.examples.iter().map(example).collect(),
++        section: SECTION.to_string(),
++    }
++}
++
++/// A signature, written as an editor shows it; the macros' are written so too.
++pub(crate) fn signature(
++    name: &str,
++    receiver: Option<String>,
++    params: Vec<Param>,
++    result: &str,
++) -> Signature {
++    let on = receiver
++        .as_ref()
++        .map(|receiver| format!("{receiver}."))
++        .unwrap_or_default();
++    let list: Vec<String> = params
++        .iter()
++        .map(|param| format!("{}: {}", param.name, param.ty))
++        .collect();
++    Signature {
++        written: format!("{on}{name}({}) → {result}", list.join(", ")),
++        receiver,
++        params,
++        result: result.to_string(),
++    }
++}
++
++/// An entry's example, its JSON read.
++fn example(example: &overload::Example) -> Example {
++    let json = |text: &str| serde_json::from_str(text).unwrap_or(Json::Null);
++    Example {
++        expression: example.expression.to_string(),
++        given: example
++            .given
++            .iter()
++            .map(|(name, value)| ((*name).to_string(), json(value)))
++            .collect(),
++        result: json(example.result),
++    }
++}
+diff --git a/crates/processor/src/functions/macros.rs b/crates/processor/src/functions/macros.rs
+new file mode 100644
+index 0000000..93ae1fd
+--- /dev/null
++++ b/crates/processor/src/functions/macros.rs
+@@ -0,0 +1,115 @@
++//! The profile's macros (spec §8.2): `has`, and the comprehensions on a list or a map, whose first argument names
++//! each element. They are syntax, not functions with overloads, so their signatures are written here.
++
++use super::{Example, Function, Kind, Param, SECTION, signature};
++use crate::cel::ast::Macro;
++use serde_json::{Map, Value as Json};
++
++/// Every macro: `has`, then the comprehensions.
++pub(super) fn all() -> Vec<Function> {
++    std::iter::once(has())
++        .chain(Macro::ALL.iter().copied().map(comprehension))
++        .collect()
++}
++
++/// The macro written `name`.
++pub(super) fn named(name: &str) -> Option<Function> {
++    if name == "has" {
++        return Some(has());
++    }
++    Macro::from_name(name).map(comprehension)
++}
++
++/// `has(x.field)`.
++fn has() -> Function {
++    Function {
++        name: "has".to_string(),
++        kind: Kind::Macro,
++        signatures: vec![signature(
++            "has",
++            None,
++            vec![param("x.field", "field")],
++            "bool",
++        )],
++        description: "true when the map or record has the field".to_string(),
++        examples: vec![example(
++            "has(md.doc.title)",
++            Some(("md.doc", serde_json::json!({ "title": "Notes" }))),
++            Json::Bool(true),
++        )],
++        section: SECTION.to_string(),
++    }
++}
++
++/// A comprehension: `list.all(x, predicate)` and the others.
++fn comprehension(found: Macro) -> Function {
++    let (body, result, description, expression, gives) = match found {
++        Macro::All => (
++            "predicate",
++            "bool",
++            "true when every element satisfies the predicate",
++            "[1, 2, 3].all(x, x > 0)",
++            Json::Bool(true),
++        ),
++        Macro::Exists => (
++            "predicate",
++            "bool",
++            "true when any element satisfies the predicate",
++            "[1, 2, 3].exists(x, x > 2)",
++            Json::Bool(true),
++        ),
++        Macro::ExistsOne => (
++            "predicate",
++            "bool",
++            "true when exactly one element satisfies the predicate",
++            "[1, 2, 3].exists_one(x, x > 2)",
++            Json::Bool(true),
++        ),
++        Macro::Filter => (
++            "predicate",
++            "list",
++            "the elements that satisfy the predicate",
++            "[1, 2, 3].filter(x, x > 1)",
++            serde_json::json!([2, 3]),
++        ),
++        Macro::Map => (
++            "expression",
++            "list",
++            "each element made into another; `map(x, filter, expression)` keeps those the filter keeps",
++            "[1, 2, 3].map(x, x * 2)",
++            serde_json::json!([2, 4, 6]),
++        ),
++    };
++    let ty = if body == "predicate" { "bool" } else { "dyn" };
++    Function {
++        name: found.name().to_string(),
++        kind: Kind::Macro,
++        signatures: vec![signature(
++            found.name(),
++            Some("list".to_string()),
++            vec![param("x", "name"), param(body, ty)],
++            result,
++        )],
++        description: description.to_string(),
++        examples: vec![example(expression, None, gives)],
++        section: SECTION.to_string(),
++    }
++}
++
++fn param(name: &str, ty: &str) -> Param {
++    Param {
++        name: name.to_string(),
++        ty: ty.to_string(),
++    }
++}
++
++fn example(expression: &str, given: Option<(&str, Json)>, result: Json) -> Example {
++    Example {
++        expression: expression.to_string(),
++        given: given
++            .into_iter()
++            .map(|(name, value)| (name.to_string(), value))
++            .collect::<Map<_, _>>(),
++        result,
++    }
++}
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+new file mode 100644
+index 0000000..deb8cd6
+--- /dev/null
++++ b/crates/processor/src/functions/tests.rs
+@@ -0,0 +1,249 @@
++//! The catalog against what it describes: each example evaluates to its result, every function the spec's tables
++//! (§8.2) list is in it with the spec's names and examples, and every `md.` function in it is in the tables.
++
++use super::{EXAMPLE_RENDER, Function, Kind, all};
++use crate::cel::{Program, Scope, Type, Value, Values};
++use crate::md::{Md, Signatures};
++use serde_json::Value as Json;
++
++/// The variables `given` names, as an expression sees them: `md.doc` and `md.data` are fields of one variable, `md`.
++fn variables(given: &serde_json::Map<String, Json>) -> serde_json::Map<String, Json> {
++    let mut variables = serde_json::Map::new();
++    let mut md = serde_json::Map::new();
++    for (name, value) in given {
++        match name.strip_prefix("md.") {
++            Some(field) => md.insert(field.to_string(), value.clone()),
++            None => variables.insert(name.clone(), value.clone()),
++        };
++    }
++    if !md.is_empty() {
++        variables.insert("md".to_string(), Json::Object(md));
++    }
++    variables
++}
++
++/// What `expression` gives with `given`, at the catalog's render, after checking it as a document's is checked.
++fn evaluate(expression: &str, given: &serde_json::Map<String, Json>) -> Result<Json, String> {
++    let program = Program::parse(expression).map_err(|e| e.message().to_string())?;
++    let given = &variables(given);
++    let scope = given.iter().fold(Scope::default(), |scope, (name, value)| {
++        scope.with(name.clone(), Type::of_json(value))
++    });
++    program
++        .check(&scope, &Signatures)
++        .map_err(|e| format!("refused: {}", e.message()))?;
++    let values = given
++        .iter()
++        .fold(Values::default(), |values, (name, value)| {
++            values.with(name.clone(), Value::from_json(value))
++        });
++    let render = Md::new(
++        EXAMPLE_RENDER.now,
++        EXAMPLE_RENDER.lang,
++        EXAMPLE_RENDER.tz,
++        &(),
++    );
++    program
++        .evaluate(&values, &render)
++        .map(|value| value.to_json())
++        .map_err(|e| e.message().to_string())
++}
++
++/// Whether two results are the same: numbers by value, so `60` is `60.0`.
++fn same(a: &Json, b: &Json) -> bool {
++    match (a, b) {
++        (Json::Number(x), Json::Number(y)) => x.as_f64() == y.as_f64(),
++        (Json::Array(x), Json::Array(y)) => {
++            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y))
++        }
++        (Json::Object(x), Json::Object(y)) => {
++            x.len() == y.len()
++                && x.iter()
++                    .zip(y)
++                    .all(|((kx, x), (ky, y))| kx == ky && same(x, y))
++        }
++        _ => a == b,
++    }
++}
++
++#[test]
++fn every_example_gives_its_result() {
++    let mut wrong = Vec::new();
++    for function in all() {
++        if function.examples.is_empty() {
++            wrong.push(format!("{} has no example", function.name));
++        }
++        for example in &function.examples {
++            let given = evaluate(&example.expression, &example.given);
++            if !given
++                .as_ref()
++                .is_ok_and(|given| same(given, &example.result))
++            {
++                wrong.push(format!(
++                    "{}: {} gives {given:?}, not {}",
++                    function.name, example.expression, example.result
++                ));
++            }
++        }
++    }
++    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
++}
++
++#[test]
++fn every_param_is_named_and_every_function_described() {
++    for function in all() {
++        assert!(!function.description.is_empty(), "{}", function.name);
++        assert_eq!(function.section, "8.2");
++        for signature in &function.signatures {
++            for param in &signature.params {
++                assert!(
++                    !param.name.starts_with("arg"),
++                    "{}: {}",
++                    function.name,
++                    signature.written
++                );
++            }
++        }
++    }
++}
++
++/// A row of one of spec §8.2's tables of `md.` functions: the signatures it lists (`md.min(list)`), its example, and
++/// its result when it is a value (`"$120.00"`).
++struct Row {
++    signatures: Vec<String>,
++    example: String,
++    result: Option<Json>,
++}
++
++/// The code spans of a table cell.
++fn spans(cell: &str) -> Vec<String> {
++    cell.split('`')
++        .skip(1)
++        .step_by(2)
++        .map(str::to_string)
++        .collect()
++}
++
++/// The rows of spec §8.2's two tables of `md.` functions.
++fn spec_rows() -> Vec<Row> {
++    let spec = std::fs::read_to_string(concat!(
++        env!("CARGO_MANIFEST_DIR"),
++        "/../../spec/compmd-spec-v1.md"
++    ))
++    .expect("the spec, beside the crate");
++    let section = spec
++        .split("### 8.2 Expressions")
++        .nth(1)
++        .and_then(|rest| rest.split("### 8.3").next())
++        .expect("section 8.2");
++    section
++        .lines()
++        .filter(|line| line.starts_with("| `md."))
++        .map(|line| {
++            let cells: Vec<&str> = line.split(" | ").collect();
++            let result = spans(cells[2])
++                .first()
++                .and_then(|value| serde_json::from_str(value).ok());
++            Row {
++                signatures: spans(cells[0]),
++                example: spans(cells[1]).remove(0),
++                result: result.filter(|_| {
++                    cells[2]
++                        .trim()
++                        .trim_end_matches('|')
++                        .trim()
++                        .starts_with('`')
++                }),
++            }
++        })
++        .collect()
++}
++
++/// A signature as the spec writes it, `md.currency(n, code)`: its function's name and its params' names, those that
++/// are names (`md.list(list, "or")` gives `list`).
++fn spec_signature(written: &str) -> (String, Vec<String>) {
++    let (name, params) = written
++        .trim_end_matches(')')
++        .split_once('(')
++        .expect("a call");
++    let names = params
++        .split(", ")
++        .filter(|param| !param.is_empty() && !param.starts_with('"'))
++        .map(str::to_string)
++        .collect();
++    (name.to_string(), names)
++}
++
++#[test]
++fn the_catalog_has_every_function_of_the_specs_tables_with_its_names_and_examples() {
++    let catalog = all();
++    let find = |name: &str| catalog.iter().find(|function| function.name == name);
++    let rows = spec_rows();
++    assert!(rows.len() > 15, "the spec's tables were read");
++    for row in &rows {
++        let functions: Vec<&Function> = row
++            .signatures
++            .iter()
++            .map(|written| {
++                let (name, names) = spec_signature(written);
++                let function = find(&name).unwrap_or_else(|| panic!("{name} is in the catalog"));
++                assert!(
++                    function.signatures.iter().any(|signature| {
++                        let ours: Vec<&str> = signature
++                            .params
++                            .iter()
++                            .map(|param| param.name.as_str())
++                            .collect();
++                        ours.starts_with(&names.iter().map(String::as_str).collect::<Vec<_>>())
++                    }),
++                    "{written}: the catalog names its params as the spec does"
++                );
++                function
++            })
++            .collect();
++        let example = functions
++            .iter()
++            .flat_map(|function| &function.examples)
++            .find(|example| example.expression == row.example)
++            .unwrap_or_else(|| panic!("{} is an example of {:?}", row.example, row.signatures));
++        if let Some(result) = &row.result {
++            assert!(
++                same(&example.result, result),
++                "{}: {} as the spec says",
++                row.example,
++                result
++            );
++        }
++    }
++    let listed: Vec<String> = rows
++        .iter()
++        .flat_map(|row| {
++            row.signatures
++                .iter()
++                .map(|written| spec_signature(written).0)
++        })
++        .collect();
++    for function in catalog.iter().filter(|function| function.kind == Kind::Md) {
++        assert!(
++            listed.contains(&function.name),
++            "{} is in the spec's tables",
++            function.name
++        );
++    }
++}
++
++#[test]
++fn the_catalog_is_json() {
++    let json = serde_json::to_value(all()).expect("JSON");
++    let size = json
++        .as_array()
++        .and_then(|functions| functions.iter().find(|function| function["name"] == "size"))
++        .expect("size");
++    assert_eq!(size["kind"], "cel");
++    assert_eq!(
++        size["signatures"][0]["params"][0],
++        serde_json::json!({ "name": "value", "type": "string | list | map" })
++    );
++    assert_eq!(size["signatures"][1]["receiver"], "string | list | map");
++    assert_eq!(size["section"], "8.2");
++}
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index f71d334..f6ed4f9 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -498,29 +498,28 @@ fn function(source: &[char], start: usize, end: usize) -> Found {
+         .expect("splitting gives at least one part");
+     let name_start = end - name.chars().count();
+     let md = receiver == ["md"];
+-    let (described, names): (Option<cel::Described>, Vec<&str>) = if md {
+-        (md::described(name), md_names().to_vec())
++    let names = if md {
++        md_names().to_vec()
+     } else {
+-        (
+-            cel::described(name),
+-            cel::function_names(!receiver.is_empty()),
+-        )
++        cel::function_names(!receiver.is_empty())
+     };
+     let shown = if md {
+         format!("md.{name}")
+     } else {
+         (*name).to_string()
+     };
++    let hint = crate::functions::named(&shown).map(|function| FunctionHint {
++        signatures: function
++            .signatures
++            .into_iter()
++            .map(|signature| signature.written)
++            .collect(),
++        doc: function.description,
++    });
+     Found {
+         start: name_start,
+         end,
+-        subject: Subject::Function {
+-            name: shown,
+-            hint: described.map(|described| FunctionHint {
+-                signatures: described.signatures,
+-                doc: described.doc.to_string(),
+-            }),
+-        },
++        subject: Subject::Function { name: shown, hint },
+         completions: names
+             .into_iter()
+             .map(|name| Completion::new(name, None))
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index 638456d..b07ff45 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -1,5 +1,4 @@
+ use super::super::tests::{CARD, CARET, hint, hint_with, range, texts};
+-use super::md;
+ use serde_json::{Value, json};
+ 
+ const BOOKS: &str = "---\ntitle: Reading\nshelf: {name: Home}\nmd:\n  data:\n    - from: ./books.csv\n      as: books\n      schema: {title: string, pages: number, read: boolean}\n  inputs:\n    since: number = 1970\n---\n\n";
+@@ -175,7 +174,7 @@ fn an_expression_names_its_paths_and_functions() {
+     );
+     assert_eq!(
+         subject["hint"]["signatures"],
+-        json!(["list.exists(x, predicate) → bool"])
++        json!(["list.exists(x: name, predicate: bool) → bool"])
+     );
+     assert_eq!(exists["range"], range(13, 29, 35));
+     assert!(texts(&exists).contains(&"filter") && !texts(&exists).contains(&"has"));
+@@ -196,14 +195,14 @@ fn an_expression_names_its_paths_and_functions() {
+     assert_eq!(md["subject"]["name"], "md.currency");
+     assert_eq!(
+         md["subject"]["hint"]["signatures"],
+-        json!(["md.currency(number, string) → string"])
++        json!(["md.currency(n: number, code: string) → string"])
+     );
+     let size = books(&format!(
+         ":value[x]{{of=(string(si{CARET}ze(md.data.books)))}}\n"
+     ));
+     assert_eq!(
+         size["subject"]["hint"]["doc"],
+-        "the length of a string, a list or a map"
++        "the length of a string, in characters, a list or a map"
+     );
+     assert!(texts(&size).contains(&"has") && !texts(&size).contains(&"trim"));
+     let unknown = books(&format!(":value[x]{{of=(nothin{CARET}g(1))}}\n"));
+@@ -363,22 +362,33 @@ fn every_function_is_described() {
+         .into_iter()
+         .chain(crate::cel::function_names(false));
+     for name in names {
+-        let described = crate::cel::described(name).expect("described");
++        let described = crate::functions::named(name).expect("described");
+         assert!(
+-            !described.doc.is_empty() && !described.signatures.is_empty(),
++            !described.description.is_empty() && !described.signatures.is_empty(),
+             "{name}"
+         );
+     }
+     for name in super::md_names() {
+-        let described = md::described(name).expect("described");
+-        assert!(described.signatures[0].starts_with(&format!("md.{name}(")));
++        let described = crate::functions::named(&format!("md.{name}")).expect("described");
++        assert!(
++            described.signatures[0]
++                .written
++                .starts_with(&format!("md.{name}("))
++        );
+     }
+-    assert_eq!(md::described("nothing"), None);
++    assert_eq!(crate::functions::named("md.nothing"), None);
++    let written: Option<Vec<String>> = crate::functions::named("indexOf").map(|described| {
++        described
++            .signatures
++            .into_iter()
++            .map(|signature| signature.written)
++            .collect()
++    });
+     assert_eq!(
+-        crate::cel::described("indexOf").map(|described| described.signatures),
++        written,
+         Some(vec![
+-            "string.indexOf(string) → int".to_string(),
+-            "string.indexOf(string, int) → int".to_string()
++            "string.indexOf(substring: string) → int".to_string(),
++            "string.indexOf(substring: string, start: int) → int".to_string()
+         ])
+     );
+ }
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index fba536b..aff1dd6 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -30,6 +30,7 @@ mod direction;
+ pub mod expand;
+ pub mod expanded;
+ pub mod frontmatter;
++pub mod functions;
+ pub mod hints;
+ pub mod host;
+ mod line_index;
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index f271e0a..a63fc35 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -6,7 +6,7 @@ mod locale;
+ #[cfg(test)]
+ mod tests;
+ 
+-use crate::cel::overload::{self, Library, Overload, Param, Returns};
++use crate::cel::overload::{self, Entry, Library, Overload, Param, Returns, entry, example, given};
+ use crate::cel::time::{self, DAY, NANOS};
+ use crate::cel::{FunctionTypes, Functions, Type, Value};
+ use crate::host::Time;
+@@ -161,45 +161,223 @@ impl Library for MdFunction {
+         }
+     }
+ 
+-    fn doc(self) -> &'static str {
++    /// The spec's examples (§8.2), with values for what they read; the params' names are the spec's.
++    #[allow(
++        clippy::too_many_lines,
++        reason = "one table of every function's documentation"
++    )]
++    fn entry(self) -> Entry {
++        const SALES: &str = r#"{"sales": [{"region": "eu", "amount": 30}, {"region": "us", "amount": 10}, {"region": "eu", "amount": 20}]}"#;
+         match self {
+-            Self::Currency => "an amount written in a currency, by `md.lang`: `\"$120.00\"`",
+-            Self::Number => "a number written with the digits given, by `md.lang`",
+-            Self::Date => {
+-                "a date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`"
+-            }
+-            Self::Plural => "the plural form for a number, by `md.lang`",
+-            Self::Today => "the render date, a `date`",
+-            Self::Now => "the render time, a `timestamp`",
+-            Self::DateOf => "the `date` of a `timestamp` in the render's time zone (`md.tz`)",
+-            Self::AddDays => "a `date` some days after another; before it for a negative number",
+-            Self::DaysBetween => "the days from one `date` to another, negative when it is before",
+-            Self::StartOf => "the first `date` of its `\"week\"`, `\"month\"` or `\"year\"`",
+-            Self::Sort => "the list in ascending order",
+-            Self::SortBy => "the list of records in ascending order of a field",
+-            Self::Reverse => "the list reversed",
+-            Self::Slice => "the elements from a position up to another",
+-            Self::Sum => "the sum of the numbers; `0` for an empty list",
+-            Self::Min => "the smallest number, or `null` for an empty list",
+-            Self::Max => "the largest number, or `null` for an empty list",
+-            Self::Unique => "each element's first occurrence, in order",
+-            Self::GroupBy => "a map from each value of a field to its records, in order",
+-            Self::List => {
+-                "the elements written as a list, by `md.lang`: `\"a, b, and c\"`, or with `\"or\"`"
+-            }
++            Self::Currency => entry(
++                "an amount written in a currency, by `md.lang`",
++                &[&["n", "code"]],
++                const {
++                    &[given(
++                        r#"md.currency(price * 10, "USD")"#,
++                        &[("price", "12")],
++                        r#""$120.00""#,
++                    )]
++                },
++            ),
++            Self::Number => entry(
++                "a number written with the digits given, by `md.lang`",
++                &[&["n", "digits"]],
++                const { &[example("md.number(0.183 * 100, 0)", r#""18""#)] },
++            ),
++            Self::Date => entry(
++                "a date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`",
++                &[&["d", "style"]],
++                const {
++                    &[given(
++                        r#"md.date(md.doc.released, "long")"#,
++                        &[("md.doc", r#"{"released": "2026-10-21"}"#)],
++                        r#""October 21, 2026""#,
++                    )]
++                },
++            ),
++            Self::Plural => entry(
++                "the plural form for a number, by `md.lang`: one of two, or by CLDR's plural category, `other` when there is no form for it",
++                &[&["n", "one", "other"], &["n", "forms"]],
++                const {
++                    &[
++                        given(
++                            r#"md.plural(count, "item", "items")"#,
++                            &[("count", "3")],
++                            r#""items""#,
++                        ),
++                        given(
++                            r#"md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"})"#,
++                            &[("n", "1")],
++                            r#""файл""#,
++                        ),
++                    ]
++                },
++            ),
++            Self::Today => entry(
++                "the render date, a `date`, in the render's time zone (`md.tz`)",
++                &[],
++                const { &[example("md.today()", r#""2026-10-21""#)] },
++            ),
++            Self::Now => entry(
++                "the render time, a `timestamp`",
++                &[],
++                const { &[example("md.now()", r#""2026-10-21T10:00:00Z""#)] },
++            ),
++            Self::DateOf => entry(
++                "the `date` of a `timestamp` in the render's time zone (`md.tz`)",
++                &[&["t"]],
++                const {
++                    &[given(
++                        "md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today())",
++                        &[("md.doc", r#"{"created": "2026-10-01T08:00:00Z"}"#)],
++                        "20",
++                    )]
++                },
++            ),
++            Self::AddDays => entry(
++                "a `date` some days after another; before it for a negative number",
++                &[&["d", "n"]],
++                const { &[example("md.addDays(md.today(), -7)", r#""2026-10-14""#)] },
++            ),
++            Self::DaysBetween => entry(
++                "the days from one `date` to another, an `int`, negative when it is before",
++                &[&["a", "b"]],
++                const {
++                    &[given(
++                        "md.daysBetween(md.today(), md.doc.launch)",
++                        &[("md.doc", r#"{"launch": "2026-11-01"}"#)],
++                        "11",
++                    )]
++                },
++            ),
++            Self::StartOf => entry(
++                "the first `date` of its `\"week\"` (by `md.lang`'s first day), `\"month\"` or `\"year\"`",
++                &[&["d", "unit"]],
++                const {
++                    &[example(
++                        r#"md.startOf(md.today(), "week")"#,
++                        r#""2026-10-18""#,
++                    )]
++                },
++            ),
++            Self::Sort => entry(
++                "the list in ascending order; strings by code point",
++                &[&["list"]],
++                const {
++                    &[given(
++                        "md.sort(md.doc.tags)",
++                        &[("md.doc", r#"{"tags": ["b", "c", "a"]}"#)],
++                        r#"["a", "b", "c"]"#,
++                    )]
++                },
++            ),
++            Self::SortBy => entry(
++                "the list of records in ascending order of a field",
++                &[&["list", "field"]],
++                const {
++                    &[given(
++                        r#"md.sortBy(md.data.sales, "amount")"#,
++                        &[("md.data", SALES)],
++                        r#"[{"region": "us", "amount": 10}, {"region": "eu", "amount": 20}, {"region": "eu", "amount": 30}]"#,
++                    )]
++                },
++            ),
++            Self::Reverse => entry(
++                "the list reversed",
++                &[&["list"]],
++                const {
++                    &[given(
++                        r#"md.reverse(md.sortBy(md.data.sales, "amount"))"#,
++                        &[("md.data", SALES)],
++                        r#"[{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}, {"region": "us", "amount": 10}]"#,
++                    )]
++                },
++            ),
++            Self::Slice => entry(
++                "the elements from a position up to another",
++                &[&["list", "start", "end"]],
++                const {
++                    &[given(
++                        "md.slice(rows, 0, 5)",
++                        &[("rows", "[1, 2, 3, 4, 5, 6, 7]")],
++                        "[1, 2, 3, 4, 5]",
++                    )]
++                },
++            ),
++            Self::Sum => entry(
++                "the sum of the numbers; `0` for an empty list",
++                &[&["list"]],
++                const {
++                    &[given(
++                        "md.sum(md.data.sales.map(s, s.amount))",
++                        &[("md.data", SALES)],
++                        "60",
++                    )]
++                },
++            ),
++            Self::Min => entry(
++                "the smallest number, or `null` for an empty list",
++                &[&["list"]],
++                const {
++                    &[given(
++                        "md.min(md.data.sales.map(s, s.amount))",
++                        &[("md.data", SALES)],
++                        "10",
++                    )]
++                },
++            ),
++            Self::Max => entry(
++                "the largest number, or `null` for an empty list",
++                &[&["list"]],
++                const {
++                    &[given(
++                        "md.max(md.data.sales.map(s, s.amount))",
++                        &[("md.data", SALES)],
++                        "30",
++                    )]
++                },
++            ),
++            Self::Unique => entry(
++                "each element's first occurrence, in order",
++                &[&["list"]],
++                const {
++                    &[given(
++                        "md.unique(md.data.sales.map(s, s.region))",
++                        &[("md.data", SALES)],
++                        r#"["eu", "us"]"#,
++                    )]
++                },
++            ),
++            Self::GroupBy => entry(
++                "a map from each value of a field to its records, in order",
++                &[&["list", "field"]],
++                const {
++                    &[given(
++                        r#"md.groupBy(md.data.sales, "region")"#,
++                        &[("md.data", SALES)],
++                        r#"{"eu": [{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}], "us": [{"region": "us", "amount": 10}]}"#,
++                    )]
++                },
++            ),
++            Self::List => entry(
++                "the elements written as a list, by `md.lang`'s list pattern; with `\"or\"`, as alternatives",
++                &[&["list", "kind"]],
++                const {
++                    &[given(
++                        "md.list(md.doc.contributors)",
++                        &[(
++                            "md.doc",
++                            r#"{"contributors": ["Ana Lima", "Kenji Sato", "Priya Nair"]}"#,
++                        )],
++                        r#""Ana Lima, Kenji Sato, and Priya Nair""#,
++                    )]
++                },
++            ),
+         }
+     }
+ }
+ 
+-/// The `md.` function written `md.<name>`, for an editor's hint.
+-pub(crate) fn described(name: &str) -> Option<crate::cel::Described> {
+-    let function = MdFunction::from_name(name)?;
+-    Some(crate::cel::Described {
+-        signatures: overload::signatures(function, name),
+-        doc: function.doc(),
+-    })
+-}
+-
+ /// The types of the `md.` functions, for checking expressions without a render, as a definition's are when it is
+ /// loaded.
+ #[derive(Clone, Copy, Debug, Default)]
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index b783cf2..c99d404 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -53,6 +53,8 @@ assert_eq!(json["children"][0]["children"][0]["value"], "Ana, Kenji");
+ 
+ Each state gives what its stage made: `tree()` after parsing (the parse tree, spec §12.1), `inputs()` after loading, and after expanding `expanded()` (the expanded tree), `host_components()` (each host-language component with its code, for a renderer), `failed()` (whether strict mode failed), `cache_keys()` (each data import's final URL or path, which a host keys its cached copies by), `frontmatter()`, `components()`, `rendered_blocks()` (each code block a code renderer renders, with its language and where its text is) and `hint_at(offset)` for editors. Every tree serializes, with serde, to the spec's JSON. From the expanded state, `reload(context, fetch, data)` renders again for other inputs or data without the first three stages, and `edit(&TextEdit)` takes an edit of the text and redoes only the blocks it touches, with `splice()` saying what changed. [The README](../../crates/processor/README.md) lists them all.
+ 
++`compmd::functions::all()` needs no document: it lists the functions an expression can call (spec §8.2), each with its signatures, params named and typed, a description and examples with their results, for an editor's completion and hover. The WebAssembly package gives it as `functions()`.
++
+ ## What the host gives
+ 
+ The processor does no I/O. What it reads comes through the traits of `compmd::host`, each stage taking only those it uses:
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index a5ced25..0047bda 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -88,6 +88,7 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
+ - **`frontmatterOf(request)`** gives what a document's frontmatter gives its render: its own fields, its settings, each data import with what was loaded, and its inputs.
+ - **`componentsOf(request)`** gives the components a document can name, grouped by the file that defines them, each with its kind, its signature, where the document uses it and, for its own, where it defines it; and the names it uses that stand for none.
+ - **`plainHtml(text)`** gives what a plain CommonMark and GFM renderer shows of a document (spec §14), as HTML, for a view of how it degrades.
++- **`functions()`** gives the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params named and typed), a description and examples with their results, for an editor's completion and hover.
+ 
+ Time zone offsets come from the page's `Intl`, so the module carries no zone data. Formatting has all of ICU4X's locales.
+ 
+diff --git a/npm-packages/wasm/src/index.test.ts b/npm-packages/wasm/src/index.test.ts
+index fbe1e13..b955071 100644
+--- a/npm-packages/wasm/src/index.test.ts
++++ b/npm-packages/wasm/src/index.test.ts
+@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { beforeAll, describe, expect, it } from "vitest";
+ import { changelog, completeExample, completeJson, longBody } from "../bench/requests.ts";
+-import { componentsOf, frontmatterOf, initSync, newestMatching, OpenDocument, OpenDocumentJson, plainHtml, process, sources, SPEC_VERSION, type Request } from "./index.ts";
++import { componentsOf, frontmatterOf, functions, initSync, newestMatching, OpenDocument, OpenDocumentJson, plainHtml, process, sources, SPEC_VERSION, type Request } from "./index.ts";
+ 
+ /** `value` without positions, as the conformance case compares it. */
+ function withoutPositions(value: unknown): unknown {
+@@ -146,6 +146,20 @@ describe("plainHtml", () => {
+   });
+ });
+ 
++describe("functions", () => {
++  it("lists every function an expression can call, with its params' names and its examples", () => {
++    const all = functions();
++    const currency = all.find((f) => f.name === "md.currency");
++    expect(currency?.kind).toBe("md");
++    expect(currency?.signatures[0]?.params).toEqual([
++      { name: "n", type: "number" },
++      { name: "code", type: "string" },
++    ]);
++    expect(currency?.examples[0]).toEqual({ expression: 'md.currency(price * 10, "USD")', given: { price: 12 }, result: "$120.00" });
++    expect(all.find((f) => f.name === "map")?.kind).toBe("macro");
++  });
++});
++
+ describe("sources", () => {
+   it("lists what the host fetches", () => {
+     expect(sources(completeExample())).toEqual({
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index ebb8005..e0f085f 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -5,6 +5,7 @@ import type { ExpandedInput, ExpandedRoot, Splice } from "@compmd/render";
+ import {
+   components as componentsJson,
+   frontmatter as frontmatterJson,
++  functions as functionsJson,
+   newestMatching as newestMatchingOf,
+   plain,
+   process as processJson,
+@@ -395,6 +396,55 @@ export interface Completion {
+   detail?: string;
+ }
+ 
++/** A function an expression can call (spec §8.2). */
++export interface ExpressionFunction {
++  /** How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro). */
++  name: string;
++  /** Where it comes from: CompMD's `md.` functions, CEL's functions and methods, or a macro. */
++  kind: "md" | "cel" | "macro";
++  /** Each way to call it. */
++  signatures: FunctionSignature[];
++  /** What it gives, in one line. */
++  description: string;
++  /** Calls of it, and what each gives at a render at 2026-10-21T10:00:00Z, in UTC, in English. */
++  examples: FunctionExample[];
++  /** The spec's section that defines it: `8.2`. */
++  section: string;
++}
++
++/** One way to call a function. */
++export interface FunctionSignature {
++  /** The type of the value it is called on, for a method: `string`, `list(string)`; absent for a function. */
++  receiver?: string;
++  /** Its params, in order, each with its name and its type as CEL writes it. */
++  params: { name: string; type: string }[];
++  /** The type it gives: `string`, or `dyn` where it depends on what it is given. */
++  result: string;
++  /** The signature as an editor shows it: `string.indexOf(substring: string, start: int) → int`. */
++  written: string;
++}
++
++/** A call of a function, and what it gives. */
++export interface FunctionExample {
++  expression: string;
++  /** The variables it reads, by name (`price`, `md.doc`), with their values; absent when it reads none. */
++  given?: Record<string, unknown>;
++  /** What it gives: a date or a timestamp as the string it is written as. */
++  result: unknown;
++}
++
++/**
++ * The functions an expression can call (spec §8.2): the `md.` functions, then CEL's, then the macros, each with its
++ * signatures, description and examples, for an editor's completion and hover. The module must be loaded first.
++ *
++ * @example
++ * functions().find((f) => f.name === "md.currency")?.signatures[0].written;
++ * // "md.currency(n: number, code: string) → string"
++ */
++export function functions(): ExpressionFunction[] {
++  return JSON.parse(functionsJson()) as ExpressionFunction[];
++}
++
+ /**
+  * What a plain CommonMark and GFM renderer shows of `text` (spec §14), as HTML: CompMD's syntax as text, raw HTML
+  * escaped. The module must be loaded first.
+diff --git a/npm-packages/wasm/src/lib.rs b/npm-packages/wasm/src/lib.rs
+index 23b410f..7268b78 100644
+--- a/npm-packages/wasm/src/lib.rs
++++ b/npm-packages/wasm/src/lib.rs
+@@ -87,6 +87,17 @@ pub fn components(request: &str) -> Result<String, JsError> {
+     Ok(request::components(request, Rc::new(Intl))?)
+ }
+ 
++/// The functions an expression can call (spec §8.2), each with its signatures, description and examples, as JSON
++/// text: `[{name, kind, signatures, description, examples, section}]`.
++///
++/// # Errors
++///
++/// None in practice: the catalog always serializes.
++#[wasm_bindgen]
++pub fn functions() -> Result<String, JsError> {
++    Ok(serde_json::to_string(&compmd::functions::all())?)
++}
++
+ /// What a plain CommonMark and GFM renderer shows of `text` (spec §14), as HTML.
+ #[wasm_bindgen]
+ #[must_use]
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 2a9ea20..655e704 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **`md.dateOf`'s example converts its string (§8.2).** The example reads `md.dateOf(timestamp(md.doc.created))`: a frontmatter value is never a `timestamp` (§2.1), and `md.dateOf` takes one, so the example as it was, `md.dateOf(md.doc.created)`, was F024. Not breaking: the example only.
++
+ ### 1.0-draft.20, 2026-11-24
+ 
+ - **A component the host implements runs only at the trusted level (§7.1).** A signature fence alone in an ambient pack declares a component whose code is the host's own, so it runs only when the configuration gives the pack the trusted level. At another level its uses render their fallbacks. Before, §7.1 said it ran at whatever level the configuration gave it, which a host can't do with its own page's code. Not breaking for a document; a host that gave such a pack a lower level now gets the fallbacks.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index b5b055e..631eb5c 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -879,7 +879,7 @@ It excludes protocol buffer messages, `matches` (regular expression dialects dif
+ | `md.plural(n, forms)`      | `md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"})` | the form for `n` |
+ | `md.today()`               | `md.today()`                                   | the render date, a `date` |
+ | `md.now()`                 | `md.now()`                                     | the render time, a `timestamp` |
+-| `md.dateOf(t)`             | `md.daysBetween(md.dateOf(md.doc.created), md.today())` | the `date` of a `timestamp` in the render's time zone (`md.tz`) |
++| `md.dateOf(t)`             | `md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today())` | the `date` of a `timestamp` in the render's time zone (`md.tz`) |
+ | `md.addDays(d, n)`         | `md.addDays(md.today(), -7)`                  | a `date`              |
+ | `md.daysBetween(a, b)`     | `md.daysBetween(md.today(), md.doc.launch)`  | an `int`, negative when `b` is before `a` |
+ | `md.startOf(d, unit)`      | `md.startOf(md.today(), "week")`              | a `date`; `unit` is `"week"`, `"month"` or `"year"` |

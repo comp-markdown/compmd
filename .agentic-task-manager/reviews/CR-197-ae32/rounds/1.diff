@@ -1,0 +1,2325 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 4055fdaa..86e55d6e 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -33,10 +33,10 @@ The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its
+ 
+ ### `compmd/drawing`
+ 
+-A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing.
++A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing. A client that draws `block` also sends its `window`: its text's width in display cells and whether it wraps long lines, and asks again when the window is resized.
+ 
+ ```json
+-{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } } }
++{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true } }
+ ```
+ 
+ The answer is the plan of the lines of the range, its marks sorted by where they start, every range and position in the encoding agreed at `initialize`:
+@@ -62,16 +62,27 @@ A mark is one primitive, named by its `kind`. Lines count from 0. `reveal` is th
+ { "kind": "line", "line": 7, "above": true, "segments": [], "fill": { "text": "─", "style": "compmd.rule" }, "reveal": { "first": 7, "last": 7 } }
+ { "kind": "prefix", "lines": { "first": 8, "last": 12 }, "text": "│ ", "style": "compmd.container.border" }
+ { "kind": "style", "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 8 } }, "style": "compmd.heading.2", "wholeLine": true }
++{ "kind": "block", "lines": { "first": 14, "last": 14 }, "rows": [[{ "text": "│ ", "style": "compmd.container.border" }, { "text": "The harbour wakes", "style": "compmd.text" }], [{ "text": "│ ", "style": "compmd.container.border" }, { "text": "before the boats", "style": "compmd.text" }]], "reveal": { "first": 14, "last": 14 } }
+ ```
+ 
+ - `hide`: the range isn't shown. A range from a line's start to the next line's start hides the whole line.
+ - `replace`: the range is shown as `text`.
+ - `insert`: `text` at `position`, shifting what follows.
+ - `line`: a line of its own above (or below) `line`: its `segments` in turn, then, when there is a `fill`, its text repeated to the window's edge. A `line` above a line that a `hide` hides whole stands in that line's place: a rule, a frontmatter's fence.
+-- `prefix`: `text` at the start of each of `lines`, on every row of a wrapped line and on the lines of their own drawn on those lines too; the text is never moved under it (Neovim draws it in the status column).
++- `prefix`: `text` at the start of each of `lines`, on every row of a wrapped line and on the lines of their own drawn on those lines too; the text is never moved under it (Emacs's `line-prefix` and `wrap-prefix`).
+ - `style`: the range in `style`, to the window's edge when `wholeLine`.
++- `block`: the whole `lines` aren't shown, and its `rows` are drawn in their place, each a line of segments no wider than the window. Neovim draws the rows as virtual lines on the next line shown.
+ 
+-Each mark's text is plain characters from the glyph set; a style is a name, never a colour: the renderer maps it to its highlight group, face or theme colour. The styles: `compmd.heading.1` to `compmd.heading.6`, `compmd.heading.marker` (a heading's level, set back), `compmd.code.language`, `compmd.code.fence` (a fence's marks, set back), `compmd.code.inline`, `compmd.rule`, `compmd.bullet.1` to `compmd.bullet.4`, `compmd.checkbox.checked`, `compmd.checkbox.unchecked`, `compmd.quote.1` and deeper, `compmd.callout.note` (`tip`, `important`, `warning`, `caution`), `compmd.table.border`, `compmd.container.border` (a container's gutter and its markers), `compmd.component`, `compmd.slot`, `compmd.param`, `compmd.frontmatter.md` (set back) and `compmd.frontmatter` (the frontmatter, set back while the cursor is outside it).
++Each mark's text is plain characters from the glyph set; a style is a name, never a colour: the renderer maps it to its highlight group, face or theme colour. The styles: `compmd.heading.1` to `compmd.heading.6`, `compmd.heading.marker` (a heading's level, set back), `compmd.code.language`, `compmd.code.fence` (a fence's marks, set back), `compmd.code.inline`, `compmd.rule`, `compmd.bullet.1` to `compmd.bullet.4`, `compmd.checkbox.checked`, `compmd.checkbox.unchecked`, `compmd.quote.1` and deeper, `compmd.callout.note` (`tip`, `important`, `warning`, `caution`), `compmd.table.border`, `compmd.container.border` (a container's gutter and its markers), `compmd.component`, `compmd.slot`, `compmd.param`, `compmd.frontmatter.md` (set back) and `compmd.frontmatter` (the frontmatter, set back while the cursor is outside it), and `compmd.text` (a `block` row's own text).
++
++### What is wider than the window
++
++For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
++
++- **a table**: each column narrowed, the widest first, down to its longest word, and each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose longest words don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
++- **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
++
++The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
+ 
+ ### What is drawn
+ 
+@@ -86,8 +97,8 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
+ | task item | `[ ]` and `[x]` `replace`d by `checkbox.unchecked` and `checkbox.checked` | no `replace`: styled |
+ | block quote | each line's `>` `replace`d by `quote`, in `compmd.quote.N` by depth | no `replace`: styled |
+ | GitHub alert | `[!NOTE]` `replace`d by its icon and title (`ℹ Note`); its `>`s in its callout style | no `replace`: styled |
+-| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
+-| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line |
++| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table; wider than the window, a `block` | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
++| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, and a line wider than the window a `block` |
+ | leaf | its name in `compmd.component`, its params (with their continuation lines) set back | |
+ | frontmatter | its fences hidden whole, a `line` filled with `rule` in each one's place (`frontmatter`); its lines between them `style`d in `compmd.frontmatter`, set back; its `md` key set back (`param`); a fence gives way while the cursor is on it, the lines' style while the cursor is anywhere in the frontmatter | no `line`: the fences' text `replace`d by `rule` glyphs |
+ 
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 15f72636..05e80ffa 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -90,10 +90,10 @@ pub(crate) enum DocumentRequest {
+     Folding,
+     /// The code blocks its code renderers render (`compmd/blocks`).
+     Blocks,
+-    /// The drawing plan of a range (`compmd/drawing`), made with `planning`, as the server's settings and the client's
+-    /// primitives are when it asks.
++    /// The drawing plan of a viewport (`compmd/drawing`), made with `planning`, as the server's settings and the
++    /// client's primitives are when it asks.
+     Drawing {
+-        range: Range,
++        viewport: drawing::Viewport,
+         planning: Arc<drawing::Planning>,
+     },
+     /// What the server offers to do at a range, of the kinds `only` names (any when `None`).
+@@ -357,8 +357,8 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+                 .map(|processor| blocks::blocks(processor, asked))
+                 .unwrap_or_default(),
+         ),
+-        DocumentRequest::Drawing { range, planning } => {
+-            serde_json::to_value(drawing::plan(*range, planning, asked))
++        DocumentRequest::Drawing { viewport, planning } => {
++            serde_json::to_value(drawing::plan(*viewport, planning, asked))
+         }
+         DocumentRequest::CodeActions { range, only } => {
+             serde_json::to_value(code_actions::code_actions(*range, only.as_deref(), asked))
+diff --git a/crates/lsp/src/features/drawing.rs b/crates/lsp/src/features/drawing.rs
+index dffd28aa..6e055982 100644
+--- a/crates/lsp/src/features/drawing.rs
++++ b/crates/lsp/src/features/drawing.rs
+@@ -1,6 +1,6 @@
+-//! `compmd/drawing` ([a document drawn in the editor], decisions 1 to 6 and 11): the drawing plan of a range of a
+-//! document, made from the processor's tree, positions and tokens, which an editor's renderer draws without knowing
+-//! Markdown or CompMD. The plan uses only the primitives the client declared at `initialize` (decision 3), each mark
++//! `compmd/drawing` ([a document drawn in the editor], decisions 1 to 6, 11 and 15): the drawing plan of a range of a
++//! document, for the window it is drawn in, made from the processor's tree, positions and tokens, which an editor's
++//! renderer draws without knowing Markdown or CompMD. The plan uses only the primitives the client declared at `initialize` (decision 3), each mark
+ //! with its style and the lines it gives way on, in the order they start; its ranges and positions are in the encoding
+ //! agreed at `initialize`.
+ //!
+@@ -15,6 +15,8 @@ mod checkbox;
+ mod client_drawing;
+ mod code_block;
+ mod container;
++mod drawn_line;
++mod fit;
+ mod frontmatter;
+ mod glyphs;
+ mod heading;
+@@ -34,13 +36,19 @@ mod rule;
+ mod source;
+ mod style;
+ mod table;
++mod viewport;
+ mod walk;
++mod wide_line;
++mod wide_table;
++mod window;
++mod word_wrap;
+ 
+ pub(crate) use client_drawing::ClientDrawing;
+ pub(crate) use layout::Layout;
+ pub(crate) use planning::Planning;
+ pub(crate) use refresh::Refresh;
+ pub(crate) use source::Source;
++pub(crate) use viewport::Viewport;
+ 
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+@@ -54,6 +62,7 @@ use line_span::LineSpan;
+ use mark::Mark;
+ use planner::Planner;
+ use walk::Nesting;
++use window::Window;
+ 
+ /// The request's method.
+ pub(crate) const METHOD: &str = "compmd/drawing";
+@@ -64,15 +73,18 @@ pub(crate) const METHOD: &str = "compmd/drawing";
+ struct DrawingParams {
+     text_document: VersionedTextDocumentIdentifier,
+     range: Range,
++    #[serde(default)]
++    window: Option<Window>,
+ }
+ 
+-/// The document and the range `params` asks the plan of.
+-pub(crate) fn read(params: Value) -> Result<(Uri, Range), serde_json::Error> {
++/// The document `params` asks the plan of, and the lines and window it asks for.
++pub(crate) fn read(params: Value) -> Result<(Uri, Viewport), serde_json::Error> {
+     serde_json::from_value(params).map(
+         |DrawingParams {
+              text_document,
+              range,
+-         }| (text_document.uri, range),
++             window,
++         }| (text_document.uri, Viewport { range, window }),
+     )
+ }
+ 
+@@ -83,13 +95,13 @@ pub(crate) struct Plan {
+     pub(crate) marks: Vec<Mark>,
+ }
+ 
+-/// The plan of the lines of `range` of the document `asked` is about, made with `planning`: no marks when the drawing
++/// The plan of `viewport`'s lines of the document `asked` is about, made with `planning`: no marks when the drawing
+ /// is off or the document couldn't be processed.
+-pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
++pub(crate) fn plan(viewport: Viewport, planning: &Planning, asked: &Asked) -> Plan {
+     let drawn =
+         planning.render.enabled && (planning.render.markdown_files || !asked.plain_markdown_file);
+     let marks = match asked.processor {
+-        Some(processor) if drawn => marks(processor, range, planning, asked),
++        Some(processor) if drawn => marks(processor, viewport, planning, asked),
+         _ => Vec::new(),
+     };
+     Plan {
+@@ -100,13 +112,14 @@ pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
+ 
+ fn marks(
+     processor: &Processor<Expanded>,
+-    range: Range,
++    viewport: Viewport,
+     planning: &Planning,
+     asked: &Asked,
+ ) -> Vec<Mark> {
+     let tokens = processor.tokens();
+-    let mut planner = Planner::new(Source::new(asked.text, asked.encoding), planning, &tokens);
+-    let lines = LineSpan::of_range(&range);
++    let source = Source::new(asked.text, asked.encoding);
++    let mut planner = Planner::new(source, (planning, viewport.window), &tokens);
++    let lines = LineSpan::of_range(&viewport.range);
+     for node in &processor.tree().children {
+         if lines_of(node).is_none_or(|of| of.meets(lines)) {
+             walk::draw(std::slice::from_ref(node), &mut planner, Nesting::default());
+diff --git a/crates/lsp/src/features/drawing/container.rs b/crates/lsp/src/features/drawing/container.rs
+index 325a43cf..b0e13a50 100644
+--- a/crates/lsp/src/features/drawing/container.rs
++++ b/crates/lsp/src/features/drawing/container.rs
+@@ -1,8 +1,9 @@
+ //! A container ([a document drawn in the editor], decision 11): a gutter, `│ `, before the lines inside it, its slots'
+ //! lines too; its opener, slots and closer left as written, their markers in the border's style, its name in the
+ //! component style, its params set back, each slot's name in the slot style. The gutter is a `prefix` for a container
+-//! at a line's start, an `insert` at its column for one further in (in a list, a quote). Nothing is hidden, so nothing
+-//! gives way. A container recovery closed has its gutter to its last line.
++//! at a line's start, an `insert` at its column for one further in (in a list, a quote) or for a client that draws no
++//! `prefix`; a line with an `insert`ed gutter wider than the window is laid out (decision 15). Nothing is hidden, so
++//! nothing gives way. A container recovery closed has its gutter to its last line.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -137,5 +138,6 @@ fn draw_gutter(planner: &mut Planner, (first, last): (usize, usize), column: usi
+             text: text.clone(),
+             style: style::CONTAINER_BORDER.to_owned(),
+         });
++        planner.may_lay_out_line(line, column);
+     }
+ }
+diff --git a/crates/lsp/src/features/drawing/drawn_line.rs b/crates/lsp/src/features/drawing/drawn_line.rs
+new file mode 100644
+index 00000000..1a72fe45
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/drawn_line.rs
+@@ -0,0 +1,277 @@
++//! A line as the plan draws it ([a document drawn in the editor], decision 15): its characters with the marks on it
++//! applied (what is hidden left out, a replacement's or an insert's text in its place, each character in its mark's
++//! style), so that a `block` shows it as the line would be shown. Each character keeps the column it stands at in the
++//! source, so a table's cells are found by their pipes.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use std::collections::BTreeMap;
++
++use lsp_types::Range;
++use unicode_width::UnicodeWidthChar;
++
++use super::line_span::lsp_line;
++use super::mark::{Drawn, Segment};
++use super::source::Source;
++use super::style;
++
++/// A character drawn: itself, its style (none for the text's own), the source column it stands at, and where it comes
++/// from.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct DrawnChar<'a> {
++    pub(crate) character: char,
++    pub(crate) style: Option<&'a str>,
++    pub(crate) column: usize,
++    pub(crate) origin: Origin,
++}
++
++/// Where a drawn character comes from.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Origin {
++    /// The source's text.
++    Text,
++    /// An `insert`'s text, before the column it is at.
++    Insert,
++    /// A `replace`'s text, in place of what it covers.
++    Replacement,
++}
++
++impl DrawnChar<'_> {
++    /// Its width in display cells.
++    pub(crate) fn width(self) -> usize {
++        self.character.width().unwrap_or(0)
++    }
++
++    /// Whether it is a space or a tab.
++    pub(crate) const fn is_space(self) -> bool {
++        matches!(self.character, ' ' | '\t')
++    }
++}
++
++/// The characters of `line` of `source` as `marks` draw them, in order.
++pub(crate) fn drawn_line<'a>(
++    source: &Source,
++    line: usize,
++    marks: impl IntoIterator<Item = &'a Drawn>,
++) -> Vec<DrawnChar<'a>> {
++    let text: Vec<char> = source.line(line).chars().collect();
++    let mut styles: Vec<Option<&'a str>> = vec![None; text.len()];
++    let mut hidden = vec![false; text.len()];
++    let mut inserted: BTreeMap<usize, Vec<DrawnChar<'a>>> = BTreeMap::new();
++    let mut insert = |column: usize, text: &str, style: &'a str, origin: Origin| {
++        let at = inserted.entry(column).or_default();
++        at.extend(text.chars().map(|character| DrawnChar {
++            character,
++            style: Some(style),
++            column,
++            origin,
++        }));
++    };
++    for drawn in marks {
++        match drawn {
++            Drawn::Style { range, style, .. } => {
++                for column in columns(source, line, range) {
++                    styles[column] = Some(style);
++                }
++            }
++            Drawn::Hide { range } => columns(source, line, range).for_each(|at| hidden[at] = true),
++            Drawn::Replace { range, text, style } => {
++                let mut covered = columns(source, line, range).peekable();
++                if let Some(&start) = covered.peek() {
++                    insert(start, text, style, Origin::Replacement);
++                }
++                covered.for_each(|at| hidden[at] = true);
++            }
++            Drawn::Insert {
++                position,
++                text,
++                style,
++            } if position.line as usize == line => {
++                insert(source.column(*position), text, style, Origin::Insert);
++            }
++            _ => {}
++        }
++    }
++    let mut drawn = Vec::new();
++    for (column, &character) in text.iter().enumerate() {
++        if let Some(before) = inserted.remove(&column) {
++            drawn.extend(before);
++        }
++        if !hidden[column] {
++            drawn.push(DrawnChar {
++                character,
++                style: styles[column],
++                column,
++                origin: Origin::Text,
++            });
++        }
++    }
++    drawn.extend(inserted.into_values().flatten());
++    drawn
++}
++
++/// The columns of `line` that `range` covers.
++fn columns(source: &Source, line: usize, range: &Range) -> std::ops::Range<usize> {
++    let lsp_line = lsp_line(line);
++    if range.start.line > lsp_line || range.end.line < lsp_line {
++        return 0..0;
++    }
++    let start = if range.start.line < lsp_line {
++        0
++    } else {
++        source.column(range.start)
++    };
++    let end = if range.end.line > lsp_line {
++        source.len(line)
++    } else {
++        source.column(range.end)
++    };
++    start..end.max(start)
++}
++
++/// The width of `chars` in display cells.
++pub(crate) fn width(chars: &[DrawnChar]) -> usize {
++    chars.iter().map(|drawn| drawn.width()).sum()
++}
++
++/// `chars` split where the source's column `column` starts: what is drawn before it (the text before it, and what an
++/// `insert` puts there, a gutter), then the rest (a replacement there is the rest's).
++pub(crate) fn split_at<'c, 'a>(
++    chars: &'c [DrawnChar<'a>],
++    column: usize,
++) -> (&'c [DrawnChar<'a>], &'c [DrawnChar<'a>]) {
++    let at = chars
++        .iter()
++        .position(|drawn| drawn.origin != Origin::Insert && drawn.column >= column)
++        .unwrap_or(chars.len());
++    chars.split_at(at)
++}
++
++/// `chars` as segments: each run of one style a segment, the text's own in [`style::TEXT`].
++pub(crate) fn segments(chars: &[DrawnChar]) -> Vec<Segment> {
++    let mut segments: Vec<Segment> = Vec::new();
++    for drawn in chars {
++        let style = drawn.style.unwrap_or(style::TEXT);
++        match segments.last_mut() {
++            Some(last) if last.style == style => last.text.push(drawn.character),
++            _ => segments.push(Segment::new(drawn.character.to_string(), style)),
++        }
++    }
++    segments
++}
++
++/// `text` in `style`, as what a layout adds: a border, the spaces that pad a cell.
++pub(crate) fn styled<'a>(text: &str, style: &'a str) -> Vec<DrawnChar<'a>> {
++    text.chars()
++        .map(|character| DrawnChar {
++            character,
++            style: Some(style),
++            column: 0,
++            origin: Origin::Insert,
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::Position;
++
++    use super::*;
++    use crate::encoding::Encoding;
++
++    fn range(line: u32, from: u32, to: u32) -> Range {
++        Range::new(Position::new(line, from), Position::new(line, to))
++    }
++
++    fn text(chars: &[DrawnChar]) -> String {
++        chars.iter().map(|drawn| drawn.character).collect()
++    }
++
++    #[test]
++    fn a_line_is_drawn_with_its_marks_applied() {
++        let source = Source::new("# Tide `low` |", Encoding::Utf16);
++        let marks = [
++            Drawn::Replace {
++                range: range(0, 0, 2),
++                text: "◎ ".into(),
++                style: "compmd.heading.1".into(),
++            },
++            Drawn::Style {
++                range: range(0, 7, 12),
++                style: "compmd.code.inline".into(),
++                whole_line: false,
++            },
++            Drawn::Hide {
++                range: range(0, 7, 8),
++            },
++            Drawn::Insert {
++                position: Position::new(0, 14),
++                text: "!".into(),
++                style: "s".into(),
++            },
++            Drawn::Insert {
++                position: Position::new(1, 0),
++                text: "elsewhere".into(),
++                style: "s".into(),
++            },
++        ];
++        let drawn = drawn_line(&source, 0, &marks);
++        assert_eq!(text(&drawn), "◎ Tide low` |!");
++        assert_eq!(
++            segments(&drawn),
++            [
++                Segment::new("◎ ", "compmd.heading.1"),
++                Segment::new("Tide ", style::TEXT),
++                Segment::new("low`", "compmd.code.inline"),
++                Segment::new(" |", style::TEXT),
++                Segment::new("!", "s"),
++            ]
++        );
++        assert_eq!(width(&drawn), 14);
++    }
++
++    #[test]
++    fn a_mark_over_several_lines_covers_its_part_of_each() {
++        let source = Source::new("ab\ncd\nef", Encoding::Utf8);
++        let across = Range::new(Position::new(0, 1), Position::new(2, 1));
++        let marks = [Drawn::Hide { range: across }];
++        assert_eq!(text(&drawn_line(&source, 0, &marks)), "a");
++        assert_eq!(text(&drawn_line(&source, 1, &marks)), "");
++        assert_eq!(text(&drawn_line(&source, 2, &marks)), "f");
++    }
++
++    #[test]
++    fn a_line_splits_where_a_source_column_starts_after_what_was_put_before_it() {
++        let source = Source::new("  ab", Encoding::Utf8);
++        let marks = [Drawn::Insert {
++            position: Position::new(0, 2),
++            text: "│ ".into(),
++            style: "s".into(),
++        }];
++        let drawn = drawn_line(&source, 0, &marks);
++        let (before, rest) = split_at(&drawn, 2);
++        assert_eq!((text(before), text(rest)), ("  │ ".into(), "ab".into()));
++        assert_eq!(text(split_at(&drawn, 9).0), "  │ ab");
++        assert_eq!(text(&styled("ok", "s")), "ok");
++        let piped = Source::new("| a |", Encoding::Utf8);
++        let pipe = [
++            Drawn::Insert {
++                position: Position::new(0, 0),
++                text: "│ ".into(),
++                style: "s".into(),
++            },
++            Drawn::Replace {
++                range: range(0, 0, 1),
++                text: "┃".into(),
++                style: "s".into(),
++            },
++        ];
++        let drawn = drawn_line(&piped, 0, &pipe);
++        let (before, rest) = split_at(&drawn, 0);
++        assert_eq!(
++            (text(before), text(rest)),
++            ("│ ".into(), "┃ a |".into()),
++            "a replacement at the column is the rest's"
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/fit.rs b/crates/lsp/src/features/drawing/fit.rs
+new file mode 100644
+index 00000000..f3e1c887
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/fit.rs
+@@ -0,0 +1,95 @@
++//! The plan's last step for a window that wraps ([a document drawn in the editor], decision 15): each table and each
++//! line in a container that is wider than the window becomes a `block`, its rows laid out to fit, in place of the
++//! marks on its lines. A table comes first; a line of a table is never laid out as a line. A line that a `line` of
++//! its own is drawn on, or that is hidden whole, is left as it is.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use std::collections::BTreeMap;
++
++use super::line_span::LineSpan;
++use super::mark::{Drawn, Mark, Segment};
++use super::planner::Part;
++use super::source::Source;
++use super::wide_line;
++use super::wide_table::{Fitting, WideTable};
++use crate::settings::Reveal;
++
++/// What may be laid out: the tables, and the lines in containers with the column of their innermost container.
++#[derive(Debug, Default)]
++pub(crate) struct Wide {
++    pub(crate) tables: Vec<WideTable>,
++    pub(crate) lines: BTreeMap<usize, usize>,
++}
++
++/// `marks` with what is wider than `fitting`'s window laid out as `block`s, which give way by `reveal`.
++pub(crate) fn lay_out(
++    mut marks: Vec<Mark>,
++    wide: &Wide,
++    source: &Source,
++    (fitting, reveal): (&Fitting, Reveal),
++) -> Vec<Mark> {
++    let mut blocks = Vec::new();
++    for table in &wide.tables {
++        let lines = LineSpan::of(table.first, table.last);
++        let fitted = table.fit(source, &on(&marks, lines), fitting);
++        if let Some(rows) = fitted {
++            marks.retain(|mark| !lines.covers(mark.drawn.lines()));
++            blocks.push(block(lines, rows, revealed(table.part, reveal)));
++        }
++    }
++    for (&line, &column) in &wide.lines {
++        let lines = LineSpan::one(line);
++        let in_table = wide
++            .tables
++            .iter()
++            .any(|table| LineSpan::of(table.first, table.last).meets(lines));
++        let fitted = {
++            let marks_on = on(&marks, lines);
++            let apart = marks_on.iter().any(|drawn| stands_apart(drawn));
++            (!in_table && !apart)
++                .then(|| wide_line::fit(source, (line, column), &marks_on, fitting.width))
++                .flatten()
++        };
++        if let Some(rows) = fitted {
++            marks.retain(|mark| mark.drawn.lines() != lines);
++            blocks.push(block(lines, rows, lines));
++        }
++    }
++    marks.extend(blocks);
++    marks
++}
++
++/// What of `marks` is drawn on `lines`.
++fn on(marks: &[Mark], lines: LineSpan) -> Vec<&Drawn> {
++    marks
++        .iter()
++        .map(|mark| &mark.drawn)
++        .filter(|drawn| drawn.lines().meets(lines))
++        .collect()
++}
++
++/// Whether `drawn` keeps its line out of a layout: a line of its own, a hiding of whole lines, a block.
++fn stands_apart(drawn: &Drawn) -> bool {
++    match drawn {
++        Drawn::Line { .. } | Drawn::Block { .. } => true,
++        Drawn::Hide { range } => range.end.line > range.start.line,
++        _ => false,
++    }
++}
++
++/// A table's block gives way as its marks would; with `render.reveal` off, on its own lines all the same, as its
++/// text is hidden whole.
++const fn revealed(part: Part, reveal: Reveal) -> LineSpan {
++    match reveal {
++        Reveal::Element => part.element,
++        Reveal::Line | Reveal::Off => part.own,
++    }
++}
++
++fn block(lines: LineSpan, rows: Vec<Vec<Segment>>, reveal: LineSpan) -> Mark {
++    Mark {
++        drawn: Drawn::Block { lines, rows },
++        reveal: Some(reveal),
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/line_span.rs b/crates/lsp/src/features/drawing/line_span.rs
+index 08d9182a..bd6ffd2e 100644
+--- a/crates/lsp/src/features/drawing/line_span.rs
++++ b/crates/lsp/src/features/drawing/line_span.rs
+@@ -47,6 +47,11 @@ impl LineSpan {
+         self.first <= line && line <= self.last
+     }
+ 
++    /// Whether every line of `other` is one of them.
++    pub(crate) const fn covers(self, other: Self) -> bool {
++        self.first <= other.first && other.last <= self.last
++    }
++
+     /// Whether the two share a line.
+     pub(crate) const fn meets(self, other: Self) -> bool {
+         self.first <= other.last && other.first <= self.last
+@@ -64,6 +69,7 @@ mod tests {
+         let span = LineSpan::of(2, 4);
+         assert!(span.contains(2) && span.contains(4) && !span.contains(5));
+         assert!(span.meets(LineSpan::one(4)) && !span.meets(LineSpan::one(1)));
++        assert!(span.covers(LineSpan::of(3, 4)) && !span.covers(LineSpan::of(3, 5)));
+         assert_eq!(LineSpan::of(3, 1), LineSpan::one(3), "never backwards");
+         assert_eq!(lsp_line(usize::MAX), u32::MAX);
+     }
+diff --git a/crates/lsp/src/features/drawing/mark.rs b/crates/lsp/src/features/drawing/mark.rs
+index 809f4f39..520a82ca 100644
+--- a/crates/lsp/src/features/drawing/mark.rs
++++ b/crates/lsp/src/features/drawing/mark.rs
+@@ -18,7 +18,7 @@ pub(crate) struct Mark {
+     pub(crate) reveal: Option<LineSpan>,
+ }
+ 
+-/// What a mark draws: one of the six primitives.
++/// What a mark draws: one of the seven primitives.
+ #[derive(Clone, Debug, PartialEq, Serialize)]
+ #[serde(tag = "kind", rename_all = "lowercase")]
+ pub(crate) enum Drawn {
+@@ -58,6 +58,11 @@ pub(crate) enum Drawn {
+         #[serde(rename = "wholeLine")]
+         whole_line: bool,
+     },
++    /// The whole `lines` not shown, and `rows` in their place, each a line of segments (decision 15).
++    Block {
++        lines: LineSpan,
++        rows: Vec<Vec<Segment>>,
++    },
+ }
+ 
+ /// A text in a style: a part of a `line`, or what fills it.
+@@ -87,6 +92,7 @@ impl Drawn {
+             Self::Line { .. } => Primitive::Line,
+             Self::Prefix { .. } => Primitive::Prefix,
+             Self::Style { .. } => Primitive::Style,
++            Self::Block { .. } => Primitive::Block,
+         }
+     }
+ 
+@@ -101,7 +107,7 @@ impl Drawn {
+                 line: *line,
+                 character: 0,
+             },
+-            Self::Prefix { lines, .. } => Position {
++            Self::Prefix { lines, .. } | Self::Block { lines, .. } => Position {
+                 line: lines.first,
+                 character: 0,
+             },
+@@ -122,7 +128,7 @@ impl Drawn {
+                 first: *line,
+                 last: *line,
+             },
+-            Self::Prefix { lines, .. } => *lines,
++            Self::Prefix { lines, .. } | Self::Block { lines, .. } => *lines,
+         }
+     }
+ }
+diff --git a/crates/lsp/src/features/drawing/planner.rs b/crates/lsp/src/features/drawing/planner.rs
+index 636359d6..3af89eee 100644
+--- a/crates/lsp/src/features/drawing/planner.rs
++++ b/crates/lsp/src/features/drawing/planner.rs
+@@ -1,17 +1,20 @@
+ //! What an element's drawing writes its marks into: the document's lines, the primitives and settings the plan
+ //! follows, the processor's tokens, and the marks so far. It gives each mark its `reveal` lines by `render.reveal`
+-//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), the marks on the lines
+-//! asked for, sorted by where they start (decision 4).
++//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), what is wider than the
++//! window laid out (decision 15), the marks on the lines asked for, sorted by where they start (decision 4).
+ 
+ use compmd::tokens::SyntaxToken;
+ use lsp_types::{Position, Range};
+ 
++use super::fit::{self, Wide};
+ use super::glyphs::Glyphs;
+ use super::line_span::{LineSpan, lsp_line};
+ use super::mark::{Drawn, Mark, Segment};
+ use super::planning::Planning;
+ use super::primitive::Primitive;
+ use super::source::Source;
++use super::wide_table::{Fitting, WideTable};
++use super::window::Window;
+ use crate::settings::{RenderSettings, Reveal};
+ 
+ /// The part of an element a mark draws, by its lines, and the element's own lines: what it gives way on.
+@@ -30,22 +33,45 @@ pub(crate) struct Planner<'a> {
+     glyphs: Glyphs<'a>,
+     tokens: &'a [SyntaxToken],
+     marks: Vec<Mark>,
++    /// The width what is wider is laid out to: `None` unless the client draws `block` in a window that wraps.
++    layout_width: Option<usize>,
++    wide: Wide,
+ }
+ 
+ impl<'a> Planner<'a> {
+-    /// A plan of `source` with `planning`, the processor's `tokens` for CompMD's own syntax.
++    /// A plan of `source` with `planning` for `window`, the processor's `tokens` for CompMD's own syntax.
+     pub(crate) fn new(
+         source: Source<'a>,
+-        planning: &'a Planning,
++        (planning, window): (&'a Planning, Option<Window>),
+         tokens: &'a [SyntaxToken],
+     ) -> Self {
+         let render = &planning.render;
++        let layout_width = window
++            .and_then(Window::layout_width)
++            .filter(|_| planning.primitives.contains(Primitive::Block));
+         Self {
+             source,
+             planning,
+             glyphs: Glyphs::new(render.glyphs, &render.glyph),
+             tokens,
+             marks: Vec::new(),
++            layout_width,
++            wide: Wide::default(),
++        }
++    }
++
++    /// `table` is laid out if it is wider than the window (decision 15).
++    pub(crate) fn may_lay_out_table(&mut self, table: WideTable) {
++        if self.layout_width.is_some() {
++            self.wide.tables.push(table);
++        }
++    }
++
++    /// `line`, in a container at `column`, is laid out if it is wider than the window (decision 15).
++    pub(crate) fn may_lay_out_line(&mut self, line: usize, column: usize) {
++        if self.layout_width.is_some() {
++            let innermost = self.wide.lines.entry(line).or_default();
++            *innermost = (*innermost).max(column);
+         }
+     }
+ 
+@@ -173,6 +199,16 @@ impl<'a> Planner<'a> {
+             .into_iter()
+             .filter(|mark| primitives.contains(mark.drawn.primitive()))
+             .collect();
++        if let Some(width) = self.layout_width {
++            let glyph = |name: &str| self.glyphs.get(name);
++            let fitting = Fitting {
++                width,
++                borders: self.planning.render.table.options.borders,
++                glyph: &glyph,
++            };
++            let reveal = self.planning.render.reveal;
++            marks = fit::lay_out(marks, &self.wide, &self.source, (&fitting, reveal));
++        }
+         marks.retain(|mark| mark.drawn.lines().meets(asked));
+         marks.sort_by_key(|mark| mark.drawn.start());
+         marks
+diff --git a/crates/lsp/src/features/drawing/primitive.rs b/crates/lsp/src/features/drawing/primitive.rs
+index 8a7d6ff8..62a9bf6b 100644
+--- a/crates/lsp/src/features/drawing/primitive.rs
++++ b/crates/lsp/src/features/drawing/primitive.rs
+@@ -1,4 +1,4 @@
+-//! The six primitives ([a document drawn in the editor], decision 2), and a set of them: what a client draws.
++//! The seven primitives ([a document drawn in the editor], decision 2), and a set of them: what a client draws.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -17,17 +17,20 @@ pub(crate) enum Primitive {
+     Prefix,
+     /// A range in a style.
+     Style,
++    /// Whole lines not shown, and rows drawn in their place.
++    Block,
+ }
+ 
+ impl Primitive {
+     /// Every primitive.
+-    pub(crate) const ALL: [Self; 6] = [
++    pub(crate) const ALL: [Self; 7] = [
+         Self::Hide,
+         Self::Replace,
+         Self::Insert,
+         Self::Line,
+         Self::Prefix,
+         Self::Style,
++        Self::Block,
+     ];
+ 
+     /// Its name, as a client declares it and a mark's `kind` gives it.
+@@ -39,6 +42,7 @@ impl Primitive {
+             Self::Line => "line",
+             Self::Prefix => "prefix",
+             Self::Style => "style",
++            Self::Block => "block",
+         }
+     }
+ 
+diff --git a/crates/lsp/src/features/drawing/source.rs b/crates/lsp/src/features/drawing/source.rs
+index 027435b7..2d35200e 100644
+--- a/crates/lsp/src/features/drawing/source.rs
++++ b/crates/lsp/src/features/drawing/source.rs
+@@ -71,6 +71,19 @@ impl<'t> Source<'t> {
+         }
+     }
+ 
++    /// The column, in characters, `position` is at on its line; past its last character, the line's length.
++    pub(crate) fn column(&self, position: Position) -> usize {
++        let mut units = 0;
++        let mut buffer = [0; 4];
++        for (column, character) in self.line(position.line as usize).chars().enumerate() {
++            if units >= position.character {
++                return column;
++            }
++            units += self.encoding.units(character.encode_utf8(&mut buffer));
++        }
++        self.len(position.line as usize)
++    }
++
+     /// The range of `line` from `from` up to `to`.
+     pub(crate) fn range(&self, line: usize, from: usize, to: usize) -> Range {
+         Range {
+@@ -117,6 +130,12 @@ mod tests {
+         assert_eq!(source.line(0), "a😀b", "without its \\r");
+         assert_eq!(source.line(9), "");
+         assert_eq!(source.position(0, 2), Position::new(0, 3));
++        assert_eq!(
++            source.column(Position::new(0, 3)),
++            2,
++            "after the emoji's two units"
++        );
++        assert_eq!(source.column(Position::new(0, 9)), 3, "past the line's end");
+         assert_eq!(
+             source.range(0, 1, 2),
+             Range::new(Position::new(0, 1), Position::new(0, 3))
+diff --git a/crates/lsp/src/features/drawing/style.rs b/crates/lsp/src/features/drawing/style.rs
+index bac03302..1e6b788d 100644
+--- a/crates/lsp/src/features/drawing/style.rs
++++ b/crates/lsp/src/features/drawing/style.rs
+@@ -5,6 +5,8 @@
+ 
+ use compmd::tree::Alert;
+ 
++/// The text itself, in a row a `block` draws: what no other mark styles.
++pub(crate) const TEXT: &str = "compmd.text";
+ /// A code block's language.
+ pub(crate) const CODE_LANGUAGE: &str = "compmd.code.language";
+ /// Inline code.
+diff --git a/crates/lsp/src/features/drawing/table.rs b/crates/lsp/src/features/drawing/table.rs
+index 5200cef3..9bb96cbe 100644
+--- a/crates/lsp/src/features/drawing/table.rs
++++ b/crates/lsp/src/features/drawing/table.rs
+@@ -1,7 +1,8 @@
+ //! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn over its text, which the formatter
+ //! aligns: each `|` replaced by `│`, the delimiter row by `├─┼─┤`, and, with `table.borders`, a border above it and
+ //! below it, each a `line`. Its marks give way on all its lines, so a cell is edited raw. Where the client draws no
+-//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders.
++//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders. A table
++//! wider than the window is laid out to fit it (decision 15, [`WideTable`]).
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -13,16 +14,17 @@ use super::planner::{Part, Planner};
+ use super::primitive::Primitive;
+ use super::source::Source;
+ use super::style;
++use super::wide_table::WideTable;
+ 
+ /// The glyphs a rule across the table is drawn with: its left end, where a pipe crosses it, its right end.
+-type Ends = [&'static str; 3];
++pub(crate) type Ends = [&'static str; 3];
+ 
+ /// The delimiter row's.
+-const DELIMITER: Ends = ["box.left", "box.cross", "box.right"];
++pub(crate) const DELIMITER: Ends = ["box.left", "box.cross", "box.right"];
+ /// The top border's.
+-const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
++pub(crate) const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
+ /// The bottom border's.
+-const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
++pub(crate) const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
+ 
+ /// Draws `table`.
+ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
+@@ -48,6 +50,13 @@ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
+             draw_pipes(planner, (line, column), part);
+         }
+     }
++    planner.may_lay_out_table(WideTable {
++        first,
++        last,
++        column,
++        align: table.align.clone(),
++        part,
++    });
+ }
+ 
+ /// The columns of the pipes of `line` from `column` on, an escaped one (`\|`) left out.
+diff --git a/crates/lsp/src/features/drawing/tests.rs b/crates/lsp/src/features/drawing/tests.rs
+index 71395b15..7594c346 100644
+--- a/crates/lsp/src/features/drawing/tests.rs
++++ b/crates/lsp/src/features/drawing/tests.rs
+@@ -16,6 +16,7 @@ mod compmd;
+ mod fallbacks;
+ mod markdown;
+ mod plan;
++mod wide;
+ 
+ /// Every primitive.
+ fn all() -> Primitives {
+@@ -43,8 +44,15 @@ fn plan_with(text: &str, primitives: Primitives, render: RenderSettings) -> Plan
+ 
+ /// The plan of `range` of `text`, made with `planning`.
+ fn plan_of(text: &str, range: Range, planning: &Planning) -> Plan {
++    plan_in(text, Viewport::lines(range), planning)
++}
++
++/// The plan of `viewport` of `text`, made with `planning`.
++fn plan_in(text: &str, viewport: Viewport, planning: &Planning) -> Plan {
+     let processor = processed(text);
+-    asking(text, &processor, &[], |asked| plan(range, planning, asked))
++    asking(text, &processor, &[], |asked| {
++        plan(viewport, planning, asked)
++    })
+ }
+ 
+ /// `text`'s plan with `primitives` and the default settings, one mark a line.
+@@ -120,6 +128,10 @@ fn describe(mark: &Mark) -> String {
+             let whole = if *whole_line { " whole" } else { "" };
+             format!("style {} {style}{whole}", range(styled))
+         }
++        Drawn::Block {
++            lines: blocked,
++            rows,
++        } => format!("block {} {} rows", lines(blocked), rows.len()),
+     };
+     match &mark.reveal {
+         Some(reveal) => format!("{written} reveal {}", lines(reveal)),
+diff --git a/crates/lsp/src/features/drawing/tests/plan.rs b/crates/lsp/src/features/drawing/tests/plan.rs
+index e1a24a1b..2657f05e 100644
+--- a/crates/lsp/src/features/drawing/tests/plan.rs
++++ b/crates/lsp/src/features/drawing/tests/plan.rs
+@@ -57,7 +57,7 @@ fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
+     };
+     let range = Range::new(Position::new(0, 0), Position::new(20, 0));
+     assert_eq!(
+-        plan(range, &Planning::default(), &asked),
++        plan(Viewport::lines(range), &Planning::default(), &asked),
+         Plan {
+             version: 7,
+             marks: Vec::new()
+@@ -253,7 +253,7 @@ fn positions_are_in_the_encoding_agreed() {
+         render: RenderSettings::default(),
+     };
+     let range = Range::new(Position::new(0, 0), Position::new(3, 0));
+-    let utf8 = described(&plan(range, &planning, &asked));
++    let utf8 = described(&plan(Viewport::lines(range), &planning, &asked));
+     assert_eq!(utf8[1], "style 0:0-0:12 compmd.heading.1 whole", "bytes");
+ }
+ 
+@@ -268,7 +268,7 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
+             render,
+         };
+         crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
+-            described(&plan(range, &planning, asked))
++            described(&plan(Viewport::lines(range), &planning, asked))
+         })
+     };
+     let markdown = drawn_in("notes.md", RenderSettings::default());
+diff --git a/crates/lsp/src/features/drawing/tests/wide.rs b/crates/lsp/src/features/drawing/tests/wide.rs
+new file mode 100644
+index 00000000..e01b2c4a
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests/wide.rs
+@@ -0,0 +1,261 @@
++//! What is wider than the window, laid out to fit it (decision 15): a table's cells wrapped in narrowed columns, a
++//! line in a container wrapped with its gutter on each row.
++
++use super::*;
++
++/// The plan of `text` for `window`, with `primitives` and the settings `value` writes.
++fn plan_for(text: &str, window: Window, primitives: Primitives, value: serde_json::Value) -> Plan {
++    let viewport = Viewport {
++        range: Range::new(Position::new(0, 0), Position::new(u32::MAX, 0)),
++        window: Some(window),
++    };
++    let planning = Planning {
++        primitives,
++        render: render(value),
++    };
++    plan_in(text, viewport, &planning)
++}
++
++/// A window of `width` that wraps.
++const fn wrapping(width: usize) -> Window {
++    Window { width, wrap: true }
++}
++
++/// Every primitive but `prefix`, as Neovim draws.
++fn neovim() -> Primitives {
++    all_but(&[Primitive::Prefix])
++}
++
++/// `text`'s plan for a window of `width` that wraps, as Neovim draws, with the default settings.
++fn neovim_plan(text: &str, width: usize) -> Plan {
++    plan_for(text, wrapping(width), neovim(), json!({}))
++}
++
++/// The rows of each block of `plan`, as text.
++fn rows(plan: &Plan) -> Vec<Vec<String>> {
++    plan.marks
++        .iter()
++        .filter_map(|mark| match &mark.drawn {
++            Drawn::Block { rows, .. } => Some(
++                rows.iter()
++                    .map(|row| row.iter().map(|segment| segment.text.as_str()).collect())
++                    .collect(),
++            ),
++            _ => None,
++        })
++        .collect()
++}
++
++const TIDES: &str = "| Port | Notes |\n| ---- | ----- |\n| Hull | The tide comes in at dawn |\n";
++
++#[test]
++fn a_table_wider_than_the_window_is_laid_out_in_narrowed_columns() {
++    let plan = neovim_plan(TIDES, 24);
++    assert_eq!(described(&plan), ["block 0-2 7 rows reveal 0-2"]);
++    assert_eq!(
++        rows(&plan),
++        [[
++            "┌──────┬───────────────┐",
++            "│ Port │ Notes         │",
++            "├──────┼───────────────┤",
++            "│ Hull │ The tide      │",
++            "│      │ comes in at   │",
++            "│      │ dawn          │",
++            "└──────┴───────────────┘",
++        ]]
++    );
++}
++
++#[test]
++fn a_laid_out_tables_rows_are_in_the_drawings_styles() {
++    let plan = neovim_plan("| A | B |\n| - | - |\n| `x` | one two three four |\n", 20);
++    let Some(Drawn::Block { rows, .. }) = plan.marks.first().map(|mark| &mark.drawn) else {
++        panic!("a block: {:?}", described(&plan));
++    };
++    let styles: Vec<(&str, &str)> = rows[3]
++        .iter()
++        .map(|segment| (segment.text.as_str(), segment.style.as_str()))
++        .collect();
++    assert_eq!(
++        styles,
++        [
++            ("│", "compmd.table.border"),
++            (" ", "compmd.text"),
++            ("`x`", "compmd.code.inline"),
++            (" ", "compmd.text"),
++            ("│", "compmd.table.border"),
++            (" one two    ", "compmd.text"),
++            ("│", "compmd.table.border"),
++        ]
++    );
++}
++
++#[test]
++fn a_column_is_aligned_as_its_delimiter_says() {
++    let plan = neovim_plan(
++        "| N | Where |\n| -: | :---: |\n| 1 | out past the bar |\n",
++        20,
++    );
++    assert_eq!(
++        rows(&plan),
++        [[
++            "┌───┬──────────────┐",
++            "│ N │    Where     │",
++            "├───┼──────────────┤",
++            "│ 1 │ out past the │",
++            "│   │     bar      │",
++            "└───┴──────────────┘",
++        ]]
++    );
++}
++
++#[test]
++fn a_table_without_borders_is_laid_out_without_them() {
++    let plan = plan_for(
++        TIDES,
++        wrapping(24),
++        neovim(),
++        json!({ "table": { "borders": false } }),
++    );
++    assert_eq!(rows(&plan)[0].len(), 5);
++    assert!(rows(&plan)[0][0].starts_with("│ Port"));
++}
++
++#[test]
++fn a_table_that_fits_or_cant_be_narrowed_enough_is_drawn_as_written() {
++    let as_written = drawn(TIDES, neovim());
++    assert_eq!(described(&neovim_plan(TIDES, 80)), as_written, "it fits");
++    assert_eq!(
++        described(&neovim_plan(TIDES, 12)),
++        as_written,
++        "its longest words don't fit"
++    );
++    let unpiped = "Port | Notes\n---- | -----\nHull | The tide comes in at dawn\n";
++    assert_eq!(
++        described(&neovim_plan(unpiped, 20)),
++        drawn(unpiped, neovim()),
++        "rows without their outer pipes"
++    );
++}
++
++#[test]
++fn nothing_is_laid_out_in_a_window_that_scrolls_or_for_a_client_without_block() {
++    let as_written = drawn(TIDES, neovim());
++    let scrolling = Window {
++        width: 24,
++        wrap: false,
++    };
++    assert_eq!(
++        described(&plan_for(TIDES, scrolling, neovim(), json!({}))),
++        as_written
++    );
++    let without_block = all_but(&[Primitive::Prefix, Primitive::Block]);
++    assert_eq!(
++        described(&plan_for(TIDES, wrapping(24), without_block, json!({}))),
++        drawn(TIDES, without_block)
++    );
++}
++
++#[test]
++fn a_tables_block_gives_way_on_the_whole_table_whatever_render_reveal_says() {
++    let element = plan_for(
++        TIDES,
++        wrapping(24),
++        neovim(),
++        json!({ "reveal": "element" }),
++    );
++    assert_eq!(described(&element), ["block 0-2 7 rows reveal 0-2"]);
++    let off = plan_for(TIDES, wrapping(24), neovim(), json!({ "reveal": "off" }));
++    assert_eq!(described(&off), ["block 0-2 7 rows reveal 0-2"]);
++}
++
++const HARBOUR: &str = "::: box\nThe harbour wakes before the boats go out\nShort.\n::: /box\n";
++
++#[test]
++fn a_line_in_a_container_wider_than_the_window_is_wrapped_with_its_gutter() {
++    let plan = neovim_plan(HARBOUR, 20);
++    assert_eq!(
++        rows(&plan),
++        [["│ The harbour wakes", "│ before the boats", "│ go out"]]
++    );
++    let drawn = described(&plan);
++    assert!(
++        drawn.contains(&"block 1 3 rows reveal 1".to_owned()),
++        "{drawn:?}"
++    );
++    assert!(
++        drawn.contains(&"insert 2:0 \"│ \" compmd.container.border".to_owned()),
++        "a line that fits keeps its gutter: {drawn:?}"
++    );
++    assert!(
++        !drawn.iter().any(|mark| mark.starts_with("insert 1:")),
++        "{drawn:?}"
++    );
++}
++
++#[test]
++fn a_nested_containers_line_has_every_gutter_on_each_row() {
++    let text = "::: box\n::: box\nThe harbour wakes early\n::: /box\n::: /box\n";
++    assert_eq!(
++        rows(&neovim_plan(text, 16)),
++        [["│ │ The harbour", "│ │ wakes early"]]
++    );
++}
++
++#[test]
++fn a_table_in_a_container_has_the_gutter_before_each_row() {
++    let text = "::: box\n| A | B |\n| - | - |\n| one two three | four |\n::: /box\n";
++    assert_eq!(
++        rows(&neovim_plan(text, 20)),
++        [[
++            "│ ┌─────────┬──────┐",
++            "│ │ A       │ B    │",
++            "│ ├─────────┼──────┤",
++            "│ │ one two │ four │",
++            "│ │ three   │      │",
++            "│ └─────────┴──────┘",
++        ]]
++    );
++}
++
++#[test]
++fn a_gutter_in_the_margin_is_never_laid_out() {
++    let plan = plan_for(HARBOUR, wrapping(20), all(), json!({}));
++    assert!(rows(&plan).is_empty(), "{:?}", described(&plan));
++}
++
++#[test]
++fn a_line_with_a_line_of_its_own_or_no_room_beside_its_gutter_is_left_as_it_is() {
++    let fence = "::: box\n```rust the harbour wakes before the boats\nlet tide = \"the harbour wakes before the boats\";\n```\n::: /box\n";
++    let above = plan_for(
++        fence,
++        wrapping(20),
++        neovim(),
++        json!({ "code": { "language": "above" } }),
++    );
++    assert_eq!(
++        rows(&above),
++        [[
++            "│ let tide = \"the",
++            "│ harbour wakes",
++            "│ before the boats\";"
++        ]],
++        "the fence, hidden with a line of its own above it, is left; the code is laid out"
++    );
++    assert!(rows(&neovim_plan(HARBOUR, 2)).is_empty(), "no room");
++}
++
++#[test]
++fn a_block_is_its_lines_and_rows_in_json() {
++    let block = Drawn::Block {
++        lines: LineSpan::of(1, 2),
++        rows: vec![vec![mark::Segment::new("│ a", "compmd.text")]],
++    };
++    assert_eq!(
++        serde_json::to_value(&block).expect("JSON"),
++        json!({ "kind": "block", "lines": { "first": 1, "last": 2 }, "rows": [[{ "text": "│ a", "style": "compmd.text" }]] })
++    );
++    let window: Window =
++        serde_json::from_value(json!({ "width": 80, "wrap": true })).expect("a window");
++    assert_eq!(window, wrapping(80));
++}
+diff --git a/crates/lsp/src/features/drawing/viewport.rs b/crates/lsp/src/features/drawing/viewport.rs
+new file mode 100644
+index 00000000..e58243c7
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/viewport.rs
+@@ -0,0 +1,26 @@
++//! What `compmd/drawing` asks the plan of ([a document drawn in the editor], decision 4): the lines a renderer shows,
++//! and the window it shows them in, from a renderer that draws `block`.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::Range;
++
++use super::window::Window;
++
++/// The lines asked for, and the window they are drawn in.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Viewport {
++    pub(crate) range: Range,
++    pub(crate) window: Option<Window>,
++}
++
++impl Viewport {
++    /// The lines of `range`, from a renderer that sends no window: nothing is laid out.
++    #[cfg(test)]
++    pub(crate) const fn lines(range: Range) -> Self {
++        Self {
++            range,
++            window: None,
++        }
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/wide_line.rs b/crates/lsp/src/features/drawing/wide_line.rs
+new file mode 100644
+index 00000000..49e09a05
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/wide_line.rs
+@@ -0,0 +1,37 @@
++//! A line in a container wider than the window with its gutters, laid out to fit it ([a document drawn in the
++//! editor], decision 15): what is drawn before the container's column (the gutters, the indentation) on every row,
++//! and the rest word-wrapped to the width left.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::drawn_line::{self, drawn_line, split_at};
++use super::mark::{Drawn, Segment};
++use super::source::Source;
++use super::word_wrap::wrap;
++
++/// The rows of `line`, in a container at `column`, drawn by `marks` and laid out to `width`; `None` when it fits, or
++/// its gutters leave no room.
++pub(crate) fn fit(
++    source: &Source,
++    (line, column): (usize, usize),
++    marks: &[&Drawn],
++    width: usize,
++) -> Option<Vec<Vec<Segment>>> {
++    let drawn = drawn_line(source, line, marks.iter().copied());
++    if drawn_line::width(&drawn) <= width {
++        return None;
++    }
++    let (gutters, rest) = split_at(&drawn, column);
++    let room = width
++        .checked_sub(drawn_line::width(gutters))
++        .filter(|room| *room > 0)?;
++    let rows = wrap(rest, room)
++        .into_iter()
++        .map(|row| {
++            let mut chars = gutters.to_vec();
++            chars.extend(row);
++            drawn_line::segments(&chars)
++        })
++        .collect();
++    Some(rows)
++}
+diff --git a/crates/lsp/src/features/drawing/wide_table.rs b/crates/lsp/src/features/drawing/wide_table.rs
+new file mode 100644
+index 00000000..6e5bedf8
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/wide_table.rs
+@@ -0,0 +1,253 @@
++//! A table wider than the window, laid out to fit it ([a document drawn in the editor], decision 15): each column's
++//! natural width is its widest cell's and its least its longest word's; the widest column is narrowed a cell at a time
++//! until the table fits, and each cell is word-wrapped in its column, aligned as the column is. The rows are the top
++//! border, the rows each as tall as its tallest cell, the delimiter row and the bottom border, at the new widths,
++//! each after what is drawn before the table on its line (a container's gutter, a quote's bar). A table whose rows
++//! aren't each a pipe, cells and a pipe, or whose least widths don't fit, isn't laid out.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Align;
++
++use super::drawn_line::{self, DrawnChar, drawn_line, split_at, styled};
++use super::mark::{Drawn, Segment};
++use super::planner::Part;
++use super::source::Source;
++use super::style;
++use super::table::{self, BOTTOM, DELIMITER, Ends, TOP};
++use super::word_wrap::{longest_word, wrap};
++
++/// A table that may be laid out: its lines, the column it starts at, its columns' alignments, and the part its
++/// marks draw.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct WideTable {
++    pub(crate) first: usize,
++    pub(crate) last: usize,
++    pub(crate) column: usize,
++    pub(crate) align: Vec<Option<Align>>,
++    pub(crate) part: Part,
++}
++
++/// A row of the table as written: what is drawn before the table on its line, and its cells.
++struct Row<'a> {
++    prefix: Vec<DrawnChar<'a>>,
++    cells: Vec<Vec<DrawnChar<'a>>>,
++}
++
++/// What a layout is drawn with: the window's width, whether the table has borders, and the glyphs.
++pub(crate) struct Fitting<'g> {
++    pub(crate) width: usize,
++    pub(crate) borders: bool,
++    pub(crate) glyph: &'g dyn Fn(&str) -> String,
++}
++
++impl WideTable {
++    /// The rows of the table laid out to `fitting`, drawn by `marks`; `None` when it fits as written, or can't be
++    /// laid out.
++    pub(crate) fn fit(
++        &self,
++        source: &Source,
++        marks: &[&Drawn],
++        fitting: &Fitting,
++    ) -> Option<Vec<Vec<Segment>>> {
++        let lines: Vec<Vec<DrawnChar>> = (self.first..=self.last)
++            .map(|line| drawn_line(source, line, marks.iter().copied()))
++            .collect();
++        if lines
++            .iter()
++            .all(|drawn| drawn_line::width(drawn) <= fitting.width)
++        {
++            return None;
++        }
++        let mut rows = Vec::new();
++        for (line, drawn) in (self.first..=self.last).zip(&lines) {
++            let (prefix, rest) = split_at(drawn, self.column);
++            let cells = if line == self.first + 1 {
++                Vec::new()
++            } else {
++                self.cells(source, line, rest)?
++            };
++            rows.push(Row {
++                prefix: prefix.to_vec(),
++                cells,
++            });
++        }
++        let widths = self.widths(&rows, fitting.width)?;
++        Some(self.laid_out(&rows, &widths, fitting))
++    }
++
++    /// The cells of the row on `line`, from its characters `rest` after what is drawn before the table, trimmed;
++    /// `None` when it doesn't start and end with a pipe, or has another number of cells than the table's columns.
++    fn cells<'a>(
++        &self,
++        source: &Source,
++        line: usize,
++        rest: &[DrawnChar<'a>],
++    ) -> Option<Vec<Vec<DrawnChar<'a>>>> {
++        let pipes = table::pipes(source, (line, self.column));
++        let ends_with_pipe = pipes
++            .last()
++            .is_some_and(|&at| at + 1 == source.trimmed_len(line));
++        if pipes.first() != Some(&self.column)
++            || !ends_with_pipe
++            || pipes.len() != self.align.len() + 1
++        {
++            return None;
++        }
++        let cells = pipes
++            .windows(2)
++            .map(|pair| {
++                let inside: Vec<DrawnChar> = rest
++                    .iter()
++                    .filter(|drawn| pair[0] < drawn.column && drawn.column < pair[1])
++                    .copied()
++                    .collect();
++                trimmed(&inside).to_vec()
++            })
++            .collect();
++        Some(cells)
++    }
++
++    /// Each column's width for the table to fit `width`: the natural widths, the widest narrowed a cell at a time down
++    /// to its least; `None` when even the least don't fit.
++    fn widths(&self, rows: &[Row], width: usize) -> Option<Vec<usize>> {
++        let columns = self.align.len();
++        let rows_with_cells = rows.iter().filter(|row| !row.cells.is_empty());
++        let mut natural = vec![0; columns];
++        let mut least = vec![1; columns];
++        for row in rows_with_cells {
++            for (column, cell) in row.cells.iter().enumerate() {
++                natural[column] = natural[column].max(drawn_line::width(cell));
++                least[column] = least[column].max(longest_word(cell));
++            }
++        }
++        let prefix = rows
++            .iter()
++            .map(|row| drawn_line::width(&row.prefix))
++            .max()
++            .unwrap_or(0);
++        let total = |widths: &[usize]| prefix + widths.iter().sum::<usize>() + 3 * columns + 1;
++        if total(&least) > width {
++            return None;
++        }
++        let mut widths: Vec<usize> = natural.iter().zip(&least).map(|(n, l)| *n.max(l)).collect();
++        while total(&widths) > width {
++            let widest = (0..columns)
++                .filter(|&column| widths[column] > least[column])
++                .max_by_key(|&column| (widths[column], std::cmp::Reverse(column)))?;
++            widths[widest] -= 1;
++        }
++        Some(widths)
++    }
++
++    /// The table's rows at `widths`.
++    fn laid_out(&self, rows: &[Row], widths: &[usize], fitting: &Fitting) -> Vec<Vec<Segment>> {
++        let glyph = fitting.glyph;
++        let mut drawn = Vec::new();
++        let first_prefix = rows
++            .first()
++            .map(|row| row.prefix.as_slice())
++            .unwrap_or_default();
++        let last_prefix = rows
++            .last()
++            .map(|row| row.prefix.as_slice())
++            .unwrap_or_default();
++        if fitting.borders {
++            drawn.push(rule(first_prefix, widths, TOP, glyph));
++        }
++        for row in rows {
++            if row.cells.is_empty() {
++                drawn.push(rule(&row.prefix, widths, DELIMITER, glyph));
++            } else {
++                drawn.extend(self.row_lines(row, widths, glyph));
++            }
++        }
++        if fitting.borders {
++            drawn.push(rule(last_prefix, widths, BOTTOM, glyph));
++        }
++        drawn
++            .iter()
++            .map(|chars| drawn_line::segments(chars))
++            .collect()
++    }
++
++    /// A row's lines: its cells wrapped in their columns, as many lines as its tallest cell needs.
++    fn row_lines<'a>(
++        &self,
++        row: &Row<'a>,
++        widths: &[usize],
++        glyph: &dyn Fn(&str) -> String,
++    ) -> Vec<Vec<DrawnChar<'a>>> {
++        let wrapped: Vec<Vec<Vec<DrawnChar>>> = row
++            .cells
++            .iter()
++            .zip(widths)
++            .map(|(cell, &width)| wrap(cell, width))
++            .collect();
++        let height = wrapped.iter().map(Vec::len).max().unwrap_or(1);
++        let pipe = glyph("box.vertical");
++        (0..height)
++            .map(|at| {
++                let mut line = row.prefix.clone();
++                line.extend(styled(&pipe, style::TABLE_BORDER));
++                for ((cell, &width), align) in wrapped.iter().zip(widths).zip(&self.align) {
++                    let text = cell.get(at).map(Vec::as_slice).unwrap_or_default();
++                    line.extend(styled(" ", style::TEXT));
++                    line.extend(aligned(text, width, *align));
++                    line.extend(styled(" ", style::TEXT));
++                    line.extend(styled(&pipe, style::TABLE_BORDER));
++                }
++                line
++            })
++            .collect()
++    }
++}
++
++/// A rule across the table at `widths`, after `prefix`, with the glyphs `ends`.
++fn rule<'a>(
++    prefix: &[DrawnChar<'a>],
++    widths: &[usize],
++    [left, cross, right]: Ends,
++    glyph: &dyn Fn(&str) -> String,
++) -> Vec<DrawnChar<'a>> {
++    let horizontal = glyph("box.horizontal");
++    let spans: Vec<String> = widths
++        .iter()
++        .map(|width| horizontal.repeat(width + 2))
++        .collect();
++    let text = format!(
++        "{}{}{}",
++        glyph(left),
++        spans.join(&glyph(cross)),
++        glyph(right)
++    );
++    let mut line = prefix.to_vec();
++    line.extend(styled(&text, style::TABLE_BORDER));
++    line
++}
++
++/// `text` padded to `width` as `align` says: to the left unless right or centre.
++fn aligned<'a>(text: &[DrawnChar<'a>], width: usize, align: Option<Align>) -> Vec<DrawnChar<'a>> {
++    let extra = width.saturating_sub(drawn_line::width(text));
++    let (before, after) = match align {
++        Some(Align::Right) => (extra, 0),
++        Some(Align::Center) => (extra / 2, extra - extra / 2),
++        _ => (0, extra),
++    };
++    let mut line = styled(&" ".repeat(before), style::TEXT);
++    line.extend_from_slice(text);
++    line.extend(styled(&" ".repeat(after), style::TEXT));
++    line
++}
++
++/// `chars` without the spaces they start and end with.
++fn trimmed<'c, 'a>(chars: &'c [DrawnChar<'a>]) -> &'c [DrawnChar<'a>] {
++    let start = chars.iter().take_while(|drawn| drawn.is_space()).count();
++    let end = chars.len()
++        - chars[start..]
++            .iter()
++            .rev()
++            .take_while(|drawn| drawn.is_space())
++            .count();
++    &chars[start..end]
++}
+diff --git a/crates/lsp/src/features/drawing/window.rs b/crates/lsp/src/features/drawing/window.rs
+new file mode 100644
+index 00000000..27d74848
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/window.rs
+@@ -0,0 +1,39 @@
++//! The window a plan is drawn in ([a document drawn in the editor], Terms and decision 4), as a renderer that draws
++//! `block` says it is: what is wider than it is laid out to fit it (decision 15).
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use serde::Deserialize;
++
++/// A window: its text's width in display cells, and whether it wraps long lines.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
++pub(crate) struct Window {
++    pub(crate) width: usize,
++    pub(crate) wrap: bool,
++}
++
++impl Window {
++    /// The width elements are laid out to: `None` for a window that doesn't wrap, whose long lines scroll.
++    pub(crate) const fn layout_width(self) -> Option<usize> {
++        if self.wrap { Some(self.width) } else { None }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn only_a_window_that_wraps_lays_out() {
++        let wrapping = Window {
++            width: 40,
++            wrap: true,
++        };
++        assert_eq!(wrapping.layout_width(), Some(40));
++        let scrolling = Window {
++            width: 40,
++            wrap: false,
++        };
++        assert_eq!(scrolling.layout_width(), None);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/word_wrap.rs b/crates/lsp/src/features/drawing/word_wrap.rs
+new file mode 100644
+index 00000000..e2d916ba
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/word_wrap.rs
+@@ -0,0 +1,104 @@
++//! Drawn characters wrapped into rows of a width ([a document drawn in the editor], decision 15): at the spaces
++//! between words, a word wider than the width broken at it. The spaces a row breaks at are left out; the first row
++//! keeps the spaces it starts with.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::drawn_line::{DrawnChar, width};
++
++/// `chars` in rows no wider than `width` (at least one cell): one empty row for no characters.
++pub(crate) fn wrap<'a>(chars: &[DrawnChar<'a>], width: usize) -> Vec<Vec<DrawnChar<'a>>> {
++    let width = width.max(1);
++    let mut rows: Vec<Vec<DrawnChar<'a>>> = vec![Vec::new()];
++    for (spaces, word) in words(chars) {
++        let first = rows.len() == 1;
++        let row = rows.last_mut().expect("a row");
++        let used = self::width(row);
++        let first = first && row.is_empty();
++        let gap = if first || !row.is_empty() {
++            spaces
++        } else {
++            &[]
++        };
++        if used + self::width(gap) + self::width(word) <= width {
++            row.extend_from_slice(gap);
++            row.extend_from_slice(word);
++            continue;
++        }
++        if !row.is_empty() {
++            rows.push(Vec::new());
++        }
++        for &drawn in word {
++            let row = rows.last_mut().expect("a row");
++            if !row.is_empty() && self::width(row) + drawn.width() > width {
++                rows.push(vec![drawn]);
++            } else {
++                row.push(drawn);
++            }
++        }
++    }
++    rows
++}
++
++/// The width of the widest word of `chars`.
++pub(crate) fn longest_word(chars: &[DrawnChar]) -> usize {
++    words(chars).map(|(_, word)| width(word)).max().unwrap_or(0)
++}
++
++/// Each word of `chars` with the spaces before it; trailing spaces are a last, empty word's.
++fn words<'c, 'a>(
++    chars: &'c [DrawnChar<'a>],
++) -> impl Iterator<Item = (&'c [DrawnChar<'a>], &'c [DrawnChar<'a>])> {
++    let mut rest = chars;
++    std::iter::from_fn(move || {
++        if rest.is_empty() {
++            return None;
++        }
++        let spaces = rest.iter().take_while(|drawn| drawn.is_space()).count();
++        let word = rest[spaces..]
++            .iter()
++            .take_while(|drawn| !drawn.is_space())
++            .count();
++        let (gap, after) = rest.split_at(spaces);
++        let (word, after) = after.split_at(word);
++        rest = after;
++        Some((gap, word))
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::features::drawing::drawn_line::styled;
++
++    fn rows(text: &str, width: usize) -> Vec<String> {
++        wrap(&styled(text, "s"), width)
++            .iter()
++            .map(|row| row.iter().map(|drawn| drawn.character).collect())
++            .collect()
++    }
++
++    #[test]
++    fn rows_break_at_the_spaces_between_words() {
++        assert_eq!(rows("the tide is low", 8), ["the tide", "is low"]);
++        assert_eq!(rows("  indented text", 10), ["  indented", "text"]);
++        assert_eq!(rows("fits", 10), ["fits"]);
++        assert_eq!(rows("", 10), [""]);
++    }
++
++    #[test]
++    fn a_word_wider_than_the_width_is_broken_at_it() {
++        assert_eq!(
++            rows("a harbourmaster", 4),
++            ["a", "harb", "ourm", "aste", "r"]
++        );
++        assert_eq!(rows("ab", 0), ["a", "b"], "at least a cell");
++    }
++
++    #[test]
++    fn wide_characters_count_their_cells() {
++        assert_eq!(rows("潮汐 表", 4), ["潮汐", "表"]);
++        assert_eq!(longest_word(&styled("a 潮汐 abc", "s")), 4);
++        assert_eq!(longest_word(&[]), 0);
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 4388be47..b6e0dd73 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -500,9 +500,9 @@ impl Server {
+             return self.will_rename_files(id, params);
+         }
+         let read = if method == drawing::METHOD {
+-            Some(drawing::read(params).map(|(uri, range)| {
++            Some(drawing::read(params).map(|(uri, viewport)| {
+                 let planning = Arc::clone(&self.planning);
+-                (uri, DocumentRequest::Drawing { range, planning })
++                (uri, DocumentRequest::Drawing { viewport, planning })
+             }))
+         } else {
+             DocumentRequest::read(&method, params)
+diff --git a/crates/lsp/src/server/tests/drawing.rs b/crates/lsp/src/server/tests/drawing.rs
+index 7df244ce..057f5a34 100644
+--- a/crates/lsp/src/server/tests/drawing.rs
++++ b/crates/lsp/src/server/tests/drawing.rs
+@@ -156,6 +156,24 @@ fn a_change_that_moves_marks_beyond_its_lines_asks_the_client_to_ask_again() {
+     client.stop();
+ }
+ 
++#[test]
++fn a_renderer_that_draws_block_sends_its_window_and_gets_what_is_wider_laid_out() {
++    let capabilities = json!({ "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "style", "block"] } } } });
++    let text = "::: box\nThe harbour wakes before the boats go out\n::: /box\n";
++    let (client, _, uri) = opened("window", &capabilities, text);
++    let mut asking = asking_plan(&uri);
++    asking["window"] = json!({ "width": 20, "wrap": true });
++    let plan = client.ask(3, METHOD, asking).result.expect("a plan");
++    let kinds: Vec<&Value> = plan["marks"]
++        .as_array()
++        .expect("marks")
++        .iter()
++        .map(|mark| &mark["kind"])
++        .collect();
++    assert!(kinds.contains(&&json!("block")), "{plan}");
++    client.stop();
++}
++
+ #[test]
+ fn a_client_that_takes_no_refreshes_is_sent_none() {
+     let (client, _, uri) = opened("no-refresh", &drawing(false), "::: box\nIn.\n::: /box\n");
+diff --git a/docs/editor-rendering.md b/docs/editor-rendering.md
+index 8091a23e..ec161c7a 100644
+--- a/docs/editor-rendering.md
++++ b/docs/editor-rendering.md
+@@ -1,6 +1,7 @@
+ # A document drawn in the editor
+ 
+-- **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below).
++- **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below). Decision 15, layouts
++  for what is wider than the window, added with CMD-462.
+ 
+ This document designs how CompMD's language server and editor packages draw a document in place, in Markdown and
+ CompMD files alike, in every editor as far as the editor allows. Headings, code blocks, tables, lists, callouts, and
+@@ -23,8 +24,13 @@ too, which no tool today draws the same in two editors.
+   disk and in the buffer stays as written.
+ - **Drawing plan**: the language server's answer for a range of a document: a list of **marks**, each one primitive
+   (below) at a range, with a style and the lines it gives way on.
+-- **Primitive**: one thing an editor can draw. There are six: `hide`, `replace`, `insert`, `line`, `prefix`, `style`
+-  (decision 2).
++- **Primitive**: one thing an editor can draw. There are seven: `hide`, `replace`, `insert`, `line`, `prefix`,
++  `style`, `block` (decision 2).
++- **Window**: what the renderer says of the window a plan is drawn in: its text's width, in display cells (the
++  window's width less its number, sign and fold columns), and whether it wraps long lines (decision 4).
++- **Layout**: an element whose lines are wider than the window drawn in rows that fit it: a table's cells wrapped in
++  columns narrowed to fit, a line in a container wrapped with its gutter on each row (decision 15). Its rows are a
++  `block`.
+ - **Style**: a name for what a mark is (`compmd.heading.2`, `compmd.container.border`), which each editor maps to its
+   own highlight group or face. Never a colour.
+ - **Renderer**: the part of an editor's package that asks for the plan and draws its marks with the editor's own API.
+@@ -37,7 +43,7 @@ too, which no tool today draws the same in two editors.
+    the plan in Rust, once, tested there. A renderer has no Markdown or CompMD knowledge: it applies marks. The logic
+    repeated per editor is the six primitives, the style table and revealing.
+ 
+-2. **Six primitives, which every editor that draws can map onto its own API:**
++2. **Seven primitives, which every editor that draws can map onto its own API:**
+ 
+    | Primitive | What it draws | Neovim | Emacs | VS Code |
+    |---|---|---|---|---|
+@@ -45,8 +51,9 @@ too, which no tool today draws the same in two editors.
+    | `replace {range, text, style}` | the range shown as `text` | `conceal` + `virt_text_pos = "inline"`, or `overlay` when the widths match | `display` string | hidden range + `before` attachment |
+    | `insert {position, text, style}` | `text` at a position, shifting what follows | `virt_text_pos = "inline"` | `before-string` / `after-string` | `before` / `after` attachment |
+    | `line {line, above, segments, fill}` | a line of its own, above or below, optionally filled to the window's width with a character | `virt_lines` (`virt_lines_above`) | `before-string` / `after-string` ending in a newline | none in the stable API: falls back (decision 3) |
+-   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | the status column (`'statuscolumn'`, after the window's own), which Neovim draws on every row of a line without moving its text (*settled with the user in CR-186, 2026-11-27*: inline text isn't repeated on wrapped rows) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
++   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for it is laid out (decision 15; *settled with the user in CMD-462, 2026-11-27*) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
+    | `style {range, style, whole_line}` | the range in a style; to the window's edge when `whole_line` | `hl_group` (`hl_eol`, `line_hl_group`) | face (`:extend`) | decoration type (`isWholeLine`) |
++   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | not yet: falls back | none: falls back |
+ 
+    A mark's text is plain characters; the server picks them from a glyph set (decision 6). A width the server can't
+    know (the window's) is a `fill`, which the renderer draws to the edge.
+@@ -58,13 +65,14 @@ too, which no tool today draws the same in two editors.
+    (`ServerCapabilities.experimental.compmd.drawing`). A client that declares nothing is never sent a drawing message.
+    Where a primitive is missing, the server draws the
+    element another way or leaves that part out: without `line`, a code block's language goes on its opening fence as
+-   a `replace`, and without `prefix` a container's gutter is an `insert` on each line. A renderer never
+-   works around a missing primitive itself.
++   a `replace`, without `prefix` a container's gutter is an `insert` on each line, and without `block` nothing is laid
++   out (decision 15). A renderer never works around a missing primitive itself.
+ 
+ 4. **The plan is asked for, by range: `compmd/drawing`.** A request of the server's own, as `compmd/blocks` is (the
+    protocol allows custom methods; `$/` is kept for the protocol's own), with the document as a
+-   `VersionedTextDocumentIdentifier` and the visible range (a renderer asks for what is on screen, with some lines
+-   around it); the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
++   `VersionedTextDocumentIdentifier`, the visible range (a renderer asks for what is on screen, with some lines
++   around it) and, from a renderer that draws `block`, the window (`window: { width, wrap }`, Terms), which it sends
++   again when the window is resized; the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
+    at `initialize`, as the server's other answers are. A plan for an older version than the buffer's is dropped. The
+    server asks the editor to ask again as the protocol's own refreshes do (`workspace/semanticTokens/refresh`,
+    `workspace/inlayHint/refresh`): a request from the server, `compmd/drawing/refresh`, with no params and no result,
+@@ -116,7 +124,8 @@ too, which no tool today draws the same in two editors.
+    align theirs by editing the text. Aligned text reads the same in every editor, on GitHub and in a diff, and Helix
+    and Zed, which can't draw, get it too. The drawing then only draws over it: the pipes as `│`, the delimiter row as
+    `├─┼─┤`, a border above and below. render-markdown pads visually instead, which needs hiding and inline text in every
+-   cell; that is kept out.
++   cell; that is kept out. A table wider than the window is the one case the drawing pads and wraps itself: it is laid
++   out (decision 15), and the text stays aligned as written.
+ 
+ 8. **VS Code hides text by CSS in a decoration's `textDecoration`, the one way it can.** Its API has no way to hide or
+    replace text; extensions that draw Markdown in place (Markless, Markdown Inline Editor) put `none; display: none`
+@@ -143,8 +152,8 @@ too, which no tool today draws the same in two editors.
+ 
+     | Editor | Draws | Level |
+     |---|---|---|
+-    | Neovim 0.12, terminal or GUI (Neovide) | all six primitives, by extmarks | full |
+-    | Emacs 30 and 31, terminal | all six, by overlays and text properties | full |
++    | Neovim 0.12, terminal or GUI (Neovide) | every primitive but `prefix`, by extmarks (decision 15) | full |
++    | Emacs 30 and 31, terminal | all but `block`, by overlays and text properties | full |
+     | Emacs GUI | the same, and its faces may be larger (a heading's `:height`), as markdown-mode's header scaling | full, richer |
+     | VS Code | `insert`, `prefix`, `style`; `hide` and `replace` by decision 8; no `line` | most |
+     | Zed | nothing: its extensions have no API to draw in a buffer, and it ignores a server's own notifications | plain LSP |
+@@ -163,13 +172,14 @@ too, which no tool today draws the same in two editors.
+       depth); GitHub alerts (`[!NOTE]` replaced by its icon and title); tables (decision 7); the frontmatter, its fences
+       as rules (each giving way on its own line) and its lines set back until the cursor is in it (*asked by the user in CR-186, 2026-11-27*).
+     - **CompMD**: a container as a gutter: the lines inside it, its slots' lines too, `prefix`ed with `│` (in
+-      Neovim's status column, so a wrapped line keeps it); its
++      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, and a line too wide
++      for the window laid out, decision 15); its
+       opener, slots and closer left as written, their markers in the border's style, its name in the component style,
+       its params set back, a slot's name in the slot style. No borders: a box's top, bottom and right side broke on a
+       line longer than the window or wrapped (*settled with the user in CR-186, 2026-11-27*). A leaf component's line
+       with its name in the component style and its params set back; the frontmatter's `md` key set back.
+     - **Left out**: images, math and HTML (no drawing at all), link icons, a heading's size in terminals, and
+-      everything that would need the window's width beyond a `fill`.
++      everything that would need the window's width beyond a `fill` and the layouts of decision 15.
+ 
+ 12. **Where it is built:**
+     - the plan in `compmd-lsp`, a module of its own on the processor's tree, its tests a set of documents and the plan
+@@ -238,6 +248,33 @@ too, which no tool today draws the same in two editors.
+     `anchor` in a CompMD file (the spec's gap, below), and the same rule on the plain tree in a `.md` file, so both kinds
+     of file link alike. These features go into the language server's design with their task.
+ 
++15. **What is wider than the window is laid out to fit it** (*settled with the user in CMD-462, 2026-11-27*; the
++    approach is render-markdown's for tables, reimplemented, none of its code copied). Neovim wraps a line wider than
++    the window but never its virtual lines, so a table's rows broke each at a different space, their parts
++    interleaved and its borders cut at the edge, and a container's gutter had to go in the status column. The server
++    plans, for a renderer that declares `block` and sends a window that wraps:
++    - **A table**: its widest row, with the column it starts at, wider than the window is laid out. Each column's
++      natural width is its widest cell's, its least its longest word's; the widest column is narrowed a cell at a
++      time until the table fits. The table is then one `block` over all its lines: the top border, each row with its
++      cells word-wrapped in their columns (as many rows as its tallest cell needs, each cell aligned as its column is),
++      the delimiter row and the bottom border, all at the new widths. When even the least widths don't fit, the table
++      is drawn as decision 7 says.
++    - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
++      is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
++      the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.
++    - **The rows' styles** are the drawing's own: the element's marks (a border, a bullet, a checkbox, inline code, a
++      component's name, params set back) are applied to its text before it is wrapped, as segments. The editor's own
++      highlighting (tree-sitter's emphasis, a link) can't reach virtual text: those rows show it as text, and the
++      cursor's line shows it again as it reveals the raw text.
++    - **Revealing**: a block gives way as its element's marks do (decision 5): a table's on all its lines, a line's on
++      its line. As a block hides its lines whole, it gives way on them with `render.reveal: off` too, so they can be
++      edited.
++    - **Widths** are display cells (Unicode's East Asian width), as Neovim counts them.
++    - **A window that doesn't wrap** has nothing laid out: its long lines scroll, and the renderer scrolls the `line`
++      marks with them (Neovim's `virt_lines_overflow = 'scroll'`), so a table's borders stay with its rows.
++    - **The window** is the one the renderer asks for: in Neovim, a plan is the buffer's, so two windows of different
++      widths on one buffer share the plan of the one that asked last.
++
+ ## Settled with the user (2026-11-26)
+ 
+ - VS Code hides text by CSS, behind `compmd.render.vscodeHiding`, on by default (decision 8).
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 9bb171a5..69859dba 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -77,13 +77,15 @@ vim.lsp.config('compmd', { settings = { compmd = { render = { markdownFiles = fa
+ 
+ The server plans what is drawn and the plugin draws it with extmarks: a heading's `#`s as its level (`H1`), a code
+ block's fences set back and its language coloured, its code left to Neovim's own highlighting of the language, bullets and checkboxes as glyphs, quotes and alerts with their bars and icons,
+-a table's borders, a container's lines with a gutter (`│`) in the status column, beside the line numbers, which a
+-wrapped line keeps on all its rows, and its opener and closer as written, a leaf's params set back, the
++a table's borders, a container's lines with a gutter (`│`) before them, and its opener and closer as written, a leaf's params set back, the
+ frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
+ line, or on its element (the frontmatter's grey while the cursor is anywhere in it); the drawing's colours are drawn
+ over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command and terminal mode, and the
+-raw text shows in visual mode. The gutter is added to the window's `'statuscolumn'` after your own, or after
+-Neovim's folds, signs and numbers when you have none. A line that stands for one it hides (a rule, a frontmatter fence) is drawn over that line, as Neovim hides a hidden line's own virtual lines with it. A table is aligned as you type `|` (on-type formatting, which the plugin turns on), or
++raw text shows in visual mode. A table, or a line in a container, wider than the window is laid out to fit it: the
++table's columns narrowed and its cells wrapped in them, the line wrapped with the gutter on each row. The laid-out
++rows are drawn as virtual lines in place of the text, so they show the drawing's colours but not tree-sitter's; the
++cursor's line shows as written. It is laid out again when the window is resized; in a window with `nowrap`, nothing is
++laid out and a table's borders scroll with its rows. A line that stands for one it hides (a rule, a frontmatter fence) is drawn over that line, as Neovim hides a hidden line's own virtual lines with it. A table is aligned as you type `|` (on-type formatting, which the plugin turns on), or
+ by formatting (`vim.lsp.buf.format()`); one that isn't aligned yet is drawn over its text as it is. Everything is a
+ server setting, under `render`:
+ 
+@@ -139,10 +141,11 @@ checkout. It checks:
+ - a container's fold;
+ - the server attaching, enabled by the plugin; its diagnostics, *Open preview*, `:LspCompmdPreview`;
+ - `compmd.preview` serving the page, with a browser that opens nothing;
+-- the drawing: a heading's glyph and its line giving way to the cursor, a container's gutter in the status column
+-  with its text as written, the highlight groups, and a `.md` file drawn as Markdown, its `:::` left as text;
++- the drawing: a heading's glyph and its line giving way to the cursor, a container's gutter before its lines and the
++  status column left as it is, the highlight groups, and a `.md` file drawn as Markdown, its `:::` left as text;
+ - tables, each line rebuilt as drawn from the text and the extmarks (a headless Neovim has no screen): an aligned
+   table's box lined up, and typing `|` aligning an unaligned one;
++- a table and a line in a box wider than the window laid out to fit it, and the cursor's line shown as written;
+ - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over
+   tree-sitter's colours and shown as written while the cursor is in it; the modes drawn in by default;
+ - a container whose opener goes on over a `::: +` line: the gutter on the lines inside only, its lines as written.
+diff --git a/editors/neovim/lua/compmd/drawing.lua b/editors/neovim/lua/compmd/drawing.lua
+index f7d018ec..19c98fb0 100644
+--- a/editors/neovim/lua/compmd/drawing.lua
++++ b/editors/neovim/lua/compmd/drawing.lua
+@@ -1,8 +1,10 @@
+--- The drawing ([a document drawn in the editor], decisions 2 to 6): the server's plan for the lines a window shows
+--- (`compmd/drawing`), drawn by extmarks, and its prefixes (a container's gutter) in the status column. A mark gives way while the cursor is on one of its `reveal` lines, in insert
+--- mode too, and the buffer is drawn only in the modes `compmd.render.modes` names (normal, insert, command and
+--- terminal by default; visual shows the raw text). Each style
+--- is a highlight group linked to the Markdown one, so a colour scheme or the writer restyles it.
++-- The drawing ([a document drawn in the editor], decisions 2 to 6 and 15): the server's plan for the lines a window
++-- shows and the window's width (`compmd/drawing`), drawn by extmarks. It draws no `prefix`: the status column has one
++-- width for the whole window, so a container's gutter is an inline insert, and what is wider than the window comes
++-- laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
++-- one of its `reveal` lines, in insert mode too, and the buffer is drawn only in the modes `compmd.render.modes` names
++-- (normal, insert, command and terminal by default; visual shows the raw text). Each style is a highlight group linked
++-- to the Markdown one, so a colour scheme or the writer restyles it.
+ --
+ -- [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -10,14 +12,15 @@ local M = {}
+ 
+ local namespace = vim.api.nvim_create_namespace('compmd.drawing')
+ 
+---- The primitives this renderer draws, all six.
+-M.primitives = { 'hide', 'replace', 'insert', 'line', 'prefix', 'style' }
++--- The primitives this renderer draws: all but `prefix`.
++M.primitives = { 'hide', 'replace', 'insert', 'line', 'style', 'block' }
+ 
+ --- How many lines around a window's are asked for, so a scroll of a few lines needs no new plan.
+ local MARGIN = 100
+ 
+ --- The highlight group of each style, and the group it is linked to by default.
+ local links = {
++  ['compmd.text'] = { 'CompmdText', 'Normal' },
+   ['compmd.heading.1'] = { 'CompmdHeading1', '@markup.heading.1.markdown' },
+   ['compmd.heading.2'] = { 'CompmdHeading2', '@markup.heading.2.markdown' },
+   ['compmd.heading.3'] = { 'CompmdHeading3', '@markup.heading.3.markdown' },
+@@ -166,8 +169,10 @@ local function stood_in_for(marks)
+   return lines
+ end
+ 
+---- Draws `mark` in `buffer`, whose window is `width` cells wide, the lines `drawn_over` drawn over.
+-local function draw(buffer, mark, encoding, width, drawn_over)
++--- Draws `mark` in `buffer`, whose window is `view` (its text's `width`, whether it wraps), the lines `drawn_over`
++--- drawn over.
++local function draw(buffer, mark, encoding, view, drawn_over)
++  local width = view.width
+   local set = function(line, col, options)
+     pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, line, col, options)
+   end
+@@ -210,7 +215,12 @@ local function draw(buffer, mark, encoding, width, drawn_over)
+     end
+     set(mark.line, 0, { virt_text = chunks, virt_text_pos = 'overlay' })
+   elseif kind == 'line' then
+-    set(mark.line, 0, { virt_lines = { line_chunks(mark, width) }, virt_lines_above = mark.above })
++    -- In a window that doesn't wrap, a line of its own scrolls with the text, so a table's borders stay with its rows.
++    set(mark.line, 0, {
++      virt_lines = { line_chunks(mark, width) },
++      virt_lines_above = mark.above,
++      virt_lines_overflow = view.wrap and 'trunc' or 'scroll',
++    })
+   elseif kind == 'style' then
+     local range = mark.range
+     set(range.start.line, column(buffer, range.start, encoding), {
+@@ -225,57 +235,84 @@ local function draw(buffer, mark, encoding, width, drawn_over)
+   end
+ end
+ 
+---- The prefixes among `marks` (a container's `│ `), each line's in turn, as the status column draws them, and the
+---- widest's width: in the margin, so a wrapped line's rows and the lines of its own drawn on it have them too, and
+---- the text is never moved under them.
+-local function gutters(marks)
+-  local by_line, widest = {}, 0
++--- The chunks of a block's row: its segments.
++local function row_chunks(row)
++  local chunks = {}
++  for _, segment in ipairs(row) do
++    table.insert(chunks, { segment.text, M.group(segment.style) })
++  end
++  return chunks
++end
++
++--- Draws the blocks among `marks` in `buffer`: each one's lines hidden, and its rows as virtual lines above the next
++--- line that is shown, or below the last one shown before it at the buffer's end. Neovim hides a hidden line's virtual
++--- lines with it, so the rows of blocks one after another go on the same line, in order.
++local function draw_blocks(buffer, marks, hidden)
++  local count = vim.api.nvim_buf_line_count(buffer)
++  local rows_at = {}
+   for _, mark in ipairs(marks) do
+-    if mark.kind == 'prefix' then
+-      local text = '%#' .. M.group(mark.style) .. '#' .. mark.text:gsub('%%', '%%%%') .. '%*'
+-      for line = mark.lines.first, mark.lines.last do
+-        local gutter = by_line[line] or { text = '', width = 0 }
+-        gutter.text = gutter.text .. text
+-        gutter.width = gutter.width + vim.fn.strdisplaywidth(mark.text)
+-        by_line[line] = gutter
+-        widest = math.max(widest, gutter.width)
++    if mark.kind == 'block' then
++      local lines = mark.lines
++      pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, lines.first, 0, {
++        end_row = lines.last,
++        conceal_lines = '',
++      })
++      local line, above = lines.last + 1, true
++      while line < count and hidden[line] do
++        line = line + 1
++      end
++      if line >= count then
++        line, above = lines.first - 1, false
++        while line >= 0 and hidden[line] do
++          line = line - 1
++        end
++      end
++      if line >= 0 then
++        local key = line .. (above and 'a' or 'b')
++        rows_at[key] = rows_at[key] or { line = line, above = above, rows = {} }
++        for _, row in ipairs(mark.rows) do
++          table.insert(rows_at[key].rows, row_chunks(row))
++        end
+       end
+     end
+   end
+-  return by_line, widest
+-end
+-
+---- The status column's part for the line being drawn: its prefixes, padded to the widest so the text stays in line.
+---- Called by `'statuscolumn'` for each screen row, with `v:lnum` the line it is a row of.
+-function M.gutter()
+-  -- `g:statusline_winid` names the window drawn; Neovim's own redraw evaluates it in that window, unnamed.
+-  local window = vim.g.statusline_winid or vim.api.nvim_get_current_win()
+-  local state = buffers[vim.api.nvim_win_get_buf(window)]
+-  if not state or not state.gutters or state.widest == 0 then
+-    return ''
++  for _, at in pairs(rows_at) do
++    pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, at.line, 0, {
++      virt_lines = at.rows,
++      virt_lines_above = at.above,
++    })
+   end
+-  local gutter = state.gutters[vim.v.lnum - 1] or { text = '', width = 0 }
+-  return gutter.text .. (' '):rep(state.widest - gutter.width)
+ end
+ 
+---- The status column a drawn buffer's window shows: the window's own (Neovim's folds, signs and numbers when it has
+---- none), then the prefixes.
+-local GUTTER = "%{%v:lua.require'compmd.drawing'.gutter()%}"
+-local function show_gutter(window)
+-  local own = vim.wo[window].statuscolumn
+-  if not own:find(GUTTER, 1, true) then
+-    -- `%=` right-aligns the number, so a wrapped row, which has none, keeps the gutter in line.
+-    vim.wo[window][0].statuscolumn = (own ~= '' and own or '%C%s%=%l ') .. GUTTER
++--- The lines `marks` hide whole: a block's, and a `hide` of whole lines but the one a `line` stands in for.
++local function hidden_lines(marks, drawn_over)
++  local hidden = {}
++  for _, mark in ipairs(marks) do
++    if mark.kind == 'block' then
++      for line = mark.lines.first, mark.lines.last do
++        hidden[line] = true
++      end
++    elseif hides_whole_lines(mark) then
++      local first = mark.range.start.line
++      for line = drawn_over[first] and first + 1 or first, mark.range['end'].line - 1 do
++        hidden[line] = true
++      end
++    end
+   end
++  return hidden
+ end
+ 
+---- The width of `window`'s text: its own less the number, sign and fold columns.
+-local function text_width(window)
++--- What the server lays out for: `window`'s text width (its own less the number, sign and fold columns) and whether
++--- it wraps.
++local function view_of(window)
+   if window == -1 then
+-    return 80
++    return { width = 80, wrap = true }
+   end
+   local info = vim.fn.getwininfo(window)[1]
+-  return vim.api.nvim_win_get_width(window) - (info and info.textoff or 0)
++  return {
++    width = vim.api.nvim_win_get_width(window) - (info and info.textoff or 0),
++    wrap = vim.wo[window].wrap,
++  }
+ end
+ 
+ --- Draws `buffer`'s last plan again, as the cursor and the mode are now: nothing outside the drawing's modes, and a
+@@ -287,25 +324,20 @@ function M.redraw(buffer)
+   end
+   vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
+   local window = vim.fn.bufwinid(buffer)
+-  -- The gutter covers no text, so it stays in every mode, and the text doesn't move as the mode does.
+-  state.gutters, state.widest = gutters(state.plan and state.plan.marks or {})
+-  if window ~= -1 and state.widest > 0 then
+-    show_gutter(window)
+-    pcall(vim.api.nvim__redraw, { win = window, statuscolumn = true })
+-  end
+   local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
+   if not state.plan or not vim.list_contains(M.modes(state.client), mode) then
+     return
+   end
+   local cursor = window ~= -1 and vim.api.nvim_win_get_cursor(window)[1] - 1 or -1
+-  local width = text_width(window)
++  local view = view_of(window)
+   local shown = vim.tbl_filter(function(mark)
+     return not revealed(mark, cursor)
+   end, state.plan.marks)
+   local drawn_over = stood_in_for(shown)
+   for _, mark in ipairs(shown) do
+-    draw(buffer, mark, state.client.offset_encoding, width, drawn_over)
++    draw(buffer, mark, state.client.offset_encoding, view, drawn_over)
+   end
++  draw_blocks(buffer, shown, hidden_lines(shown, drawn_over))
+ end
+ 
+ --- Asks for the plan of the lines `buffer`'s window shows, and draws it unless the buffer changed since.
+@@ -323,6 +355,7 @@ function M.request(buffer)
+   local params = {
+     textDocument = { uri = vim.uri_from_bufnr(buffer), version = vim.lsp.util.buf_versions[buffer] },
+     range = { start = { line = first, character = 0 }, ['end'] = { line = last, character = 0 } },
++    window = view_of(window),
+   }
+   state.client:request('compmd/drawing', params, function(err, plan)
+     if err or not plan or plan == vim.NIL or not buffers[buffer] then
+@@ -337,7 +370,8 @@ function M.request(buffer)
+ end
+ 
+ --- Draws `buffer` with `client`'s plans from now on: asked for when it opens, after each change the client sends, on
+---- a scroll, and when the server asks (`compmd/drawing/refresh`); drawn again when the cursor or the mode moves.
++--- a scroll, when its window is resized or its wrapping changes, and when the server asks (`compmd/drawing/refresh`);
++--- drawn again when the cursor or the mode moves.
+ function M.attach(client, buffer)
+   if buffers[buffer] then
+     return
+@@ -360,6 +394,26 @@ function M.attach(client, buffer)
+   on('WinScrolled', function()
+     M.request(buffer)
+   end)
++  -- A window resized, or its wrapping changed, is laid out again.
++  vim.api.nvim_create_autocmd('WinResized', {
++    group = group,
++    callback = function()
++      for _, window in ipairs(vim.v.event.windows or {}) do
++        if vim.api.nvim_win_is_valid(window) and vim.api.nvim_win_get_buf(window) == buffer then
++          return M.request(buffer)
++        end
++      end
++    end,
++  })
++  vim.api.nvim_create_autocmd('OptionSet', {
++    group = group,
++    pattern = 'wrap',
++    callback = function()
++      if vim.api.nvim_get_current_buf() == buffer then
++        M.request(buffer)
++      end
++    end,
++  })
+   on({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, function()
+     M.redraw(buffer)
+   end)
+diff --git a/editors/neovim/test/check.lua b/editors/neovim/test/check.lua
+index 0cb9726b..4e31505d 100644
+--- a/editors/neovim/test/check.lua
++++ b/editors/neovim/test/check.lua
+@@ -122,17 +122,16 @@ check(drawn, 'the buffer is drawn by the server\'s plan')
+ check(on_row(buffer, 4, function(mark)
+   return texts(mark) == 'H1' and mark.details.virt_text[1][2] == 'CompmdHeadingMarker'
+ end), "a heading's # is replaced by its level, H1, set back")
+--- The status column of line `lnum` in the current window, as Neovim draws it on each of the line's rows.
+-local function status_column(lnum)
+-  return vim.api.nvim_eval_statusline(vim.wo.statuscolumn, { winid = 0, use_statuscol_lnum = lnum }).str
++local function gutter_on(of, row)
++  return on_row(of, row, function(mark)
++    return mark.details.virt_text_pos == 'inline' and texts(mark) == '│ '
++  end)
+ end
+ check(
+-  status_column(8):find('│', 1, true) ~= nil and not status_column(7):find('│', 1, true),
+-  "a container's lines have its gutter in the status column, its opener none: " .. status_column(8)
++  gutter_on(buffer, 7) and not gutter_on(buffer, 6),
++  "a container's lines have its gutter before them, its opener none"
+ )
+-check(not on_row(buffer, 7, function(mark)
+-  return mark.details.virt_text ~= nil
+-end), 'and its text is as written, so a wrapped row keeps the gutter')
++check(vim.wo.statuscolumn == '', 'and the status column is the window\'s own, so no other line moves')
+ check(on_row(buffer, 6, function(mark)
+   return mark.details.hl_group == 'CompmdComponent'
+ end) and not on_row(buffer, 6, function(mark)
+@@ -176,8 +175,10 @@ local function drawn_lines(of)
+     local hidden, inserted, concealed, above, below, overlay = false, {}, {}, {}, {}, nil
+     for _, mark in ipairs(all) do
+       local details = mark.details
++      if details.conceal_lines and mark.row <= row - 1 and row - 1 <= (details.end_row or mark.row) then
++        hidden = true
++      end
+       if mark.row == row - 1 then
+-        hidden = hidden or details.conceal_lines ~= nil
+         if details.virt_text_pos == 'overlay' then
+           overlay = vim.trim(texts(mark))
+         end
+@@ -187,8 +188,11 @@ local function drawn_lines(of)
+         if details.virt_text_pos == 'inline' then
+           table.insert(inserted, { mark.col, texts(mark) })
+         end
+-        if details.virt_lines then
+-          table.insert(details.virt_lines_above and above or below, texts(mark))
++        for _, chunks in ipairs(details.virt_lines or {}) do
++          local text = table.concat(vim.iter(chunks):map(function(chunk)
++            return chunk[1]
++          end):totable())
++          table.insert(details.virt_lines_above and above or below, text)
+         end
+       end
+     end
+@@ -292,17 +296,44 @@ local function boxed_lines()
+   return table.concat(drawn_lines(boxed_buffer), ' / ')
+ end
+ check(vim.wait(20000, function()
+-  return status_column(3):find('│', 1, true) ~= nil
+-end, 50), 'a box has its gutter on the line inside: ' .. status_column(3))
++  return gutter_on(boxed_buffer, 2)
++end, 50), 'a box has its gutter on the line inside: ' .. boxed_lines())
+ check(
+-  not status_column(2):find('│', 1, true) and not status_column(4):find('│', 1, true),
++  not gutter_on(boxed_buffer, 1) and not gutter_on(boxed_buffer, 3),
+   'and none on its continuation line or its closer'
+ )
+ check(
+-  vim.deep_equal(drawn_lines(boxed_buffer), { '::: box {padding=s}', '::: + gap=m', 'Inside.', '::: /box', '', 'After.' }),
++  vim.deep_equal(drawn_lines(boxed_buffer), { '::: box {padding=s}', '::: + gap=m', '│ Inside.', '::: /box', '', 'After.' }),
+   'its lines as written, with no borders: ' .. boxed_lines()
+ )
+ 
++-- What is wider than the window, laid out to fit it: a table's cells wrapped in narrowed columns, a line in a box
++-- wrapped with the gutter on each row; the cursor's line shows as written.
++local wide = folder .. '/wide.comp.md'
++local long = 'The harbour wakes before the boats go out, and the gulls follow the first of them past the bar.'
++vim.fn.writefile({ 'Wide.', '', '| Port | Notes |', '| ---- | ----- |', '| Hull | ' .. long .. ' |', '', '::: box', long, '::: /box' }, wide)
++vim.cmd.edit(wide)
++local wide_buffer = vim.api.nvim_get_current_buf()
++vim.api.nvim_win_set_cursor(0, { 1, 0 })
++local window_width = vim.api.nvim_win_get_width(0)
++local function wide_lines()
++  return table.concat(drawn_lines(wide_buffer), ' / ')
++end
++local function laid_out()
++  local lines = drawn_lines(wide_buffer)
++  local narrow = vim.iter(lines):all(function(line)
++    return vim.fn.strdisplaywidth(line) <= window_width
++  end)
++  local boxed_rows = vim.iter(lines):filter(function(line)
++    return line:find('│ ', 1, true) == 1
++  end):totable()
++  return narrow and lines[3] ~= nil and lines[3]:find('┌', 1, true) == 1 and #boxed_rows >= 2
++end
++check(vim.wait(20000, laid_out, 50), 'what is wider than the window is laid out to fit it: ' .. wide_lines())
++vim.api.nvim_win_set_cursor(0, { 8, 0 })
++drawing.redraw(wide_buffer)
++check(vim.list_contains(drawn_lines(wide_buffer), long), "the cursor's line shows as written: " .. wide_lines())
++
+ -- A code block where it is written: its fence marks set back, its language coloured, its code left to Neovim.
+ local fenced = folder .. '/fenced.md'
+ vim.fn.writefile({ 'Code:', '', '```lua', 'local tide = 3', '```' }, fenced)

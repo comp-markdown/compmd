@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "7042cf0396b6eea77037659c4cd6501d5f3ee731",
+    "head": "acf77a4b3f6fa0989badf60095850afc3798ffc6"
+  },
+  "files": [
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T04:56:41Z"
+}

@@ -1,0 +1,11 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "f5654390a6d098b19a162c01808342d2788dbd0d",
+    "head": "f5654390a6d098b19a162c01808342d2788dbd0d"
+  },
+  "files": [],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T09:29:57Z"
+}

@@ -1,0 +1,162 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c4d7b50f45c7d80b3fc0538fdddb7694ddf5b88c",
+    "head": "bbaf45094a37653dc2cea73ad25f8f6d8b75db45"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config_error.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config_file.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/disk_files.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/lock_file.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/names.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/origin.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/pack_folder.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/pack_folders.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/pack_folders/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/project_error.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/project_files.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/root.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/size.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/translated.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/18-other-hosts.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/21-the-configurations-reference.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/compmd.config.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/schema.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T18:51:46Z"
+}

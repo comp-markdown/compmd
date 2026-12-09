@@ -1,0 +1,994 @@
+diff --git a/crates/lsp/.gitignore b/crates/lsp/.gitignore
+new file mode 100644
+index 0000000..b81473b
+--- /dev/null
++++ b/crates/lsp/.gitignore
+@@ -0,0 +1,2 @@
++# The preview's page and bundle, which `npm-packages/devtools/preview/` builds and `build.rs` embeds.
++/preview/
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index 0d8771b..1fa16e0 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -131,7 +131,10 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      server's binary, as `tauri-plugin-compmd` compiles the bundle into an app.
+    - **How the text reaches it:** the server sends each change, the document's text and the line being edited, to the
+      page as server-sent events; the page renders it and scrolls to the block that holds that line (the renderer marks
+-     each block with the line it starts on, from the processor's positions).
++     each block with the line it starts on, from the processor's positions). *Settled with the user (CMD-425):* the
++     events carry only those (`change`), and `reload` when what the document reads changed; the page fetches the rest
++     from the server's routes beside it, as frames fetch `packs/`: `request.json`, the document's request but its text
++     (its path, the files it reads, its policy), and `registry/`, every pack it imports, by npm's protocol.
+    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
+      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
+      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 9ffcb2e..31d17b7 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -50,6 +50,24 @@ inspector.destroy();                           // stops observing the view
+ 
+ It has the CompMD Inspector's tabs, without the page. It observes the view from when it mounts, however long the view has been open: the host's page and each frame report what is live first, so the tree is whole. Its views worker processes the request the host gives for the Components, Data, Plain Markdown and tree tabs, and for the diagnostics the Console lists; a place in the text shows as text, with no text to select it in. It fills the element the host gives it, as the editor does. [`@compmd/vite`'s example](https://github.com/comp-markdown/compmd/blob/main/npm-packages/vite/README.md#the-example) opens it under its page on the dev server.
+ 
++## The preview
++
++The page of a document the writer edits in another editor, full window, with the CompMD Inspector behind a tab: a language server's preview ([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 8). It has no text of its own: the server's events bring each change.
++
++```ts
++import { mountPreview } from "@compmd/devtools";
++
++const preview = mountPreview(document.body, {
++  sandbox,                              // as the editor's
++  events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
++  request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
++  registries: { registries: { "*": "/<token>/registry/" }, fetch: "host" },
++});
++preview.destroy();
++```
++
++The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
++
+ ## How it works
+ 
+ - **Processing runs in a worker,** never in the text area's input handler, so each key press is painted first and the page follows it. The worker keeps the document open with [`@compmd/processor`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/wasm/README.md)'s `OpenDocumentJson`, so an edit inside a block processes that block, not the document. Its nodes carry origins, which the renderer's keys come from.
+@@ -101,7 +119,7 @@ pnpm lint    # eslint, tsc, and svelte-check for the .svelte files
+ pnpm test    # edits, the session, the editor's loop, the processing, the views, the observer tabs and the Console's input, in happy-dom
+ ```
+ 
+-The inspector's browser tests are `@compmd/vite`'s, on its example's dev server, in Chrome and WebKit, in both page modes; the editor's are the playground's.
++The inspector's browser tests are `@compmd/vite`'s, on its example's dev server, in Chrome and WebKit, in both page modes; the editor's are the playground's; the preview's are `preview/`'s (`pnpm --dir preview test`), in Chrome and WebKit, the language server's routes played by the test.
+ 
+ The build is rolldown's, not Vite's: Vite's library build marks a worker's URL to be ignored, which a host's bundler then never builds.
+ 
+diff --git a/npm-packages/devtools/eslint.config.js b/npm-packages/devtools/eslint.config.js
+index b9cb20f..b7626c3 100644
+--- a/npm-packages/devtools/eslint.config.js
++++ b/npm-packages/devtools/eslint.config.js
+@@ -1,3 +1,4 @@
+ import { lintConfig } from "../../eslint.shared.js";
+ 
+-export default lintConfig(import.meta.dirname);
++// `preview/` is a package of its own, the language server's page, which lints itself.
++export default lintConfig(import.meta.dirname, ["preview"]);
+diff --git a/npm-packages/devtools/preview/.gitignore b/npm-packages/devtools/preview/.gitignore
+new file mode 100644
+index 0000000..99ed518
+--- /dev/null
++++ b/npm-packages/devtools/preview/.gitignore
+@@ -0,0 +1,2 @@
++# The browser tests' build.
++test/.out/
+diff --git a/npm-packages/devtools/preview/eslint.config.js b/npm-packages/devtools/preview/eslint.config.js
+new file mode 100644
+index 0000000..b3b8be5
+--- /dev/null
++++ b/npm-packages/devtools/preview/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname, ["test/.out"]);
+diff --git a/npm-packages/devtools/preview/index.html b/npm-packages/devtools/preview/index.html
+new file mode 100644
+index 0000000..6260b8b
+--- /dev/null
++++ b/npm-packages/devtools/preview/index.html
+@@ -0,0 +1,18 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <title>CompMD preview</title>
++    <style>
++      html,
++      body {
++        height: 100%;
++        margin: 0;
++      }
++    </style>
++  </head>
++  <body>
++    <script type="module" src="./src/main.ts"></script>
++  </body>
++</html>
+diff --git a/npm-packages/devtools/preview/package.json b/npm-packages/devtools/preview/package.json
+new file mode 100644
+index 0000000..f913ecc
+--- /dev/null
++++ b/npm-packages/devtools/preview/package.json
+@@ -0,0 +1,28 @@
++{
++  "name": "@compmd/lsp-preview",
++  "version": "0.0.0",
++  "private": true,
++  "description": "The language server's preview page: @compmd/devtools's preview, built with @compmd/vite into crates/lsp/preview/, which the server embeds.",
++  "type": "module",
++  "scripts": {
++    "build": "vite build",
++    "lint": "eslint . && tsc --noEmit",
++    "test": "vitest run"
++  },
++  "dependencies": {
++    "@compmd/devtools": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@compmd/sandbox": "workspace:*"
++  },
++  "devDependencies": {
++    "@compmd/vite": "workspace:*",
++    "@eslint/js": "10.0.1",
++    "@types/node": "26.6.5",
++    "eslint": "10.13.0",
++    "playwright-core": "1.64.1",
++    "typescript": "6.0.3",
++    "typescript-eslint": "8.72.0",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+new file mode 100644
+index 0000000..73b63ab
+--- /dev/null
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -0,0 +1,25 @@
++// The language server's preview page (docs/editor-support.md, decision 8): `@compmd/devtools`'s preview, full window,
++// on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
++// writer's editor; `request.json`, the document's request but its text; `registry/`, the packs it imports.
++
++import { mountPreview } from "@compmd/devtools";
++import type { Request } from "@compmd/processor";
++import { sandbox } from "virtual:compmd";
++
++/** The URL of the server's route `path`, beside the page. */
++const route = (path: string): string => new URL(path, new URL(".", location.href)).href;
++
++/** The document's request but its text, as the server gives it now. */
++async function request(): Promise<Request> {
++  const response = await fetch(route("request.json"));
++  if (!response.ok) throw new Error(`request.json: ${String(response.status)} ${response.statusText}`);
++  return (await response.json()) as Request;
++}
++
++mountPreview(document.body, {
++  sandbox,
++  events: route("events"),
++  request,
++  // Every pack through the server, which holds the project's and fetches the others as the configuration says.
++  registries: { registries: { "*": route("registry/") }, fetch: "host" },
++});
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+new file mode 100644
+index 0000000..f996331
+--- /dev/null
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -0,0 +1,135 @@
++// The preview page in Chrome and WebKit, built and served as a site, with the language server's routes played by the
++// test: its events (each change in the writer's editor) and the document's request. The page renders the text, follows
++// an edit, scrolls to the line being edited, and shows the CompMD Inspector behind its tab.
++import { compmd } from "@compmd/vite";
++import type { Request } from "@compmd/processor";
++import type { ServerResponse } from "node:http";
++import { rm } from "node:fs/promises";
++import { join } from "node:path";
++import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
++import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const APP = join(import.meta.dirname, "..");
++const OUT = join(import.meta.dirname, ".out");
++const PORT = 4251;
++
++/** The pages listening to the events, and the request the server gives. */
++const listening = new Set<ServerResponse>();
++const REQUEST: Request = { path: "notes.comp.md", files: {}, now: "2026-11-26T09:00:00Z" };
++
++/** The language server's routes beside the page: `events`, and `request.json`. */
++const server: Plugin = {
++  name: "language-server",
++  configurePreviewServer(preview) {
++    preview.middlewares.use((request, response, next) => {
++      if (request.url === "/events") {
++        response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
++        response.write(": open\n\n");
++        listening.add(response);
++        request.on("close", () => listening.delete(response));
++        return;
++      }
++      if (request.url === "/request.json") {
++        response.setHeader("content-type", "application/json");
++        response.end(JSON.stringify(REQUEST));
++        return;
++      }
++      next();
++    });
++  },
++};
++
++/** Sends each page listening the change `text`, with `line` being edited. */
++function change(text: string, line: number): void {
++  for (const response of listening) response.write(`event: change\ndata: ${JSON.stringify({ text, line })}\n\n`);
++}
++
++let site: PreviewServer;
++
++beforeAll(async () => {
++  await rm(OUT, { recursive: true, force: true });
++  const config: InlineConfig = {
++    configFile: false,
++    root: APP,
++    base: "./",
++    cacheDir: join(OUT, ".vite"),
++    logLevel: "warn",
++    plugins: [compmd(), server],
++    worker: { format: "es" },
++    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
++    preview: { port: PORT, strictPort: true },
++  };
++  await build(config);
++  site = await preview(config);
++});
++
++afterAll(async () => {
++  await site.close();
++});
++
++/** The document's text: a title, then `count` paragraphs, each a line of its own after a blank one. */
++const paragraphs = (count: number) => ["# Harbour notes", ...Array.from({ length: count }, (_, i) => `Paragraph ${String(i + 1)}.`)].join("\n\n") + "\n";
++
++describe.each([
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++] as [string, BrowserType, object][])("the preview in %s", (_, type, options) => {
++  let browser: Browser;
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** A new page of the preview, once it listens to the events. */
++  async function opened(): Promise<Page> {
++    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(1);
++    return page;
++  }
++
++  it("renders the writer's text, and follows an edit", async () => {
++    const page = await opened();
++    change("# Harbour notes\n\nThe tide is out.\n", 3);
++    const frame = page.frameLocator("iframe");
++    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 20_000 }).toBe(1);
++    change("# Harbour notes\n\nThe tide is in.\n", 3);
++    await expect.poll(() => frame.getByText("The tide is in.").count(), { timeout: 20_000 }).toBe(1);
++    await page.close();
++  });
++
++  it("scrolls to the block that holds the line being edited", async () => {
++    const page = await opened();
++    // Paragraph n is on line 2n + 1.
++    change(paragraphs(80), 141);
++    const frame = page.frameLocator("iframe");
++    const seventieth = frame.getByText("Paragraph 70.");
++    await expect.poll(() => seventieth.count(), { timeout: 20_000 }).toBe(1);
++    // In the frame's window, which the page scrolled: the paragraph wholly in view.
++    const inView = () =>
++      seventieth.evaluate((element) => {
++        const box = element.getBoundingClientRect();
++        return box.top >= 0 && box.bottom <= window.innerHeight;
++      });
++    await expect.poll(inView, { timeout: 20_000 }).toBe(true);
++    expect(await frame.getByRole("heading", { name: "Harbour notes" }).evaluate(() => window.scrollY)).toBeGreaterThan(0);
++    await page.close();
++  });
++
++  it("shows the CompMD Inspector behind its tab, and the page again", async () => {
++    const page = await opened();
++    change("# Harbour notes\n", 1);
++    const frame = page.frameLocator("iframe");
++    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 20_000 }).toBe(1);
++    await page.getByRole("tab", { name: "CompMD Inspector" }).click();
++    await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible(), { timeout: 20_000 }).toBe(true);
++    await page.getByRole("tab", { name: "Page" }).click();
++    await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible()).toBe(false);
++    await page.close();
++  });
++});
+diff --git a/npm-packages/devtools/preview/tsconfig.json b/npm-packages/devtools/preview/tsconfig.json
+new file mode 100644
+index 0000000..c3b3e4a
+--- /dev/null
++++ b/npm-packages/devtools/preview/tsconfig.json
+@@ -0,0 +1,17 @@
++{
++  "compilerOptions": {
++    "target": "es2024",
++    "lib": ["es2024", "dom", "dom.iterable"],
++    "module": "esnext",
++    "moduleResolution": "bundler",
++    "types": ["node", "vite/client", "@compmd/vite/client"],
++    "strict": true,
++    "noUncheckedIndexedAccess": true,
++    "verbatimModuleSyntax": true,
++    "allowImportingTsExtensions": true,
++    "noEmit": true,
++    "skipLibCheck": true
++  },
++  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"],
++  "exclude": ["test/.out"]
++}
+diff --git a/npm-packages/devtools/preview/vite.config.ts b/npm-packages/devtools/preview/vite.config.ts
+new file mode 100644
+index 0000000..388dbd7
+--- /dev/null
++++ b/npm-packages/devtools/preview/vite.config.ts
+@@ -0,0 +1,14 @@
++// The preview page's build: the page into `crates/lsp/preview/page/`, and its bundle (the sandbox's frames, the
++// manifest) into `crates/lsp/preview/compmd/`, which the language server's `build.rs` embeds and serves, the frames on a
++// port of their own; the page takes their origin from the server (`globalThis.__COMPMD__`).
++import { compmd } from "@compmd/vite";
++import { defineConfig } from "vite";
++
++export default defineConfig({
++  base: "./",
++  build: { target: "es2024", outDir: "../../../crates/lsp/preview/page", emptyOutDir: true },
++  worker: { format: "es" },
++  // The tools' workers are files beside their code, which Vite builds only from the package as it is.
++  optimizeDeps: { exclude: ["@compmd/devtools"] },
++  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" })],
++});
+diff --git a/npm-packages/devtools/preview/vitest.config.ts b/npm-packages/devtools/preview/vitest.config.ts
+new file mode 100644
+index 0000000..57f97dc
+--- /dev/null
++++ b/npm-packages/devtools/preview/vitest.config.ts
+@@ -0,0 +1,6 @@
++import { defineConfig } from "vitest/config";
++
++export default defineConfig({
++  // A build and two browsers per file: their load, not a feature, takes the time (docs/code/playwright.md).
++  test: { environment: "node", include: ["test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 180_000 },
++});
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+new file mode 100644
+index 0000000..8cd720f
+--- /dev/null
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -0,0 +1,97 @@
++<!-- The preview (docs/editor-support.md, decision 8): the document's page full window, as the writer's editor has it, and
++     the CompMD Inspector behind a tab, on the view the page renders. It has no text of its own: the server's events
++     bring each change, which the Developer Tools' worker processes and the page splices, as the editor's do. -->
++<script lang="ts">
++  import type { Request } from "@compmd/processor";
++  import { createSandbox, type SandboxOptions, type View } from "@compmd/sandbox";
++  import { untrack } from "svelte";
++  import type { DevtoolsDocument } from "./document.ts";
++  import { Editor } from "./editor.ts";
++  import { Follower, type WriterChange } from "./follow.ts";
++  import Inspector from "./Inspector.svelte";
++  import type { Registries, RegistryConfig } from "./protocol.ts";
++
++  interface Props {
++    sandbox: SandboxOptions;
++    events: string;
++    request: () => Promise<Request>;
++    registries?: Registries;
++    stylesheets?: readonly string[];
++  }
++
++  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [] }: Props = $props();
++
++  let tab: "page" | "inspector" = $state("page");
++  /** Why the document couldn't be had from the server, until the next change. */
++  let failure: string | undefined = $state();
++  /** The page, and the document as it is now, which the Inspector processes again for its views. */
++  let page: View | undefined = $state.raw();
++  let inspected: DevtoolsDocument | undefined = $state.raw();
++  let inspector: { open(document: DevtoolsDocument): void } | undefined = $state();
++
++  /** Opens the page in `container`, follows the server's events, and gives what closes them. */
++  function start(container: HTMLElement): () => void {
++    const fetchedModules = new Map<string, Blob>();
++    const sandbox = createSandbox({
++      ...sandboxOptions,
++      modules: (place) => {
++        const code = fetchedModules.get(`${place.pack}@${place.version}/${place.path}`);
++        return code ? { code } : sandboxOptions.modules?.(place);
++      },
++    });
++    const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
++    if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
++    const view = sandbox.open(container, { components: [] });
++    view.styles(stylesheets);
++    // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
++    view.on("link", ({ url }) => {
++      if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
++    });
++    const editor: Editor = new Editor(
++      worker,
++      view,
++      () => {
++        const document = editor.document;
++        if (!document) return;
++        inspected = { request: document };
++        inspector?.open(inspected);
++      },
++      fetchedModules,
++    );
++    const follower = new Follower(editor, view, request, (message) => (failure = message));
++    const source = new EventSource(events);
++    source.addEventListener("change", ({ data }: MessageEvent<string>) => {
++      failure = undefined;
++      follower.change(JSON.parse(data) as WriterChange);
++    });
++    source.addEventListener("reload", () => {
++      follower.reload();
++    });
++    page = view;
++    return () => {
++      source.close();
++      view.destroy();
++      worker.terminate();
++    };
++  }
++</script>
++
++<div class="devtools preview">
++  <div class="tab-bar">
++    <div class="tabs" role="tablist" aria-label="The preview">
++      <button type="button" role="tab" aria-selected={tab === "page"} onclick={() => (tab = "page")}>Page</button>
++      <button type="button" role="tab" aria-selected={tab === "inspector"} onclick={() => (tab = "inspector")}>CompMD Inspector</button>
++    </div>
++  </div>
++  {#if failure}
++    <p class="preview-failure" role="alert">{failure}</p>
++  {/if}
++  <div class="preview-page" hidden={tab !== "page"}>
++    <div class="page-frame" {@attach (container) => untrack(() => start(container))}></div>
++  </div>
++  {#if page && inspected}
++    <div class="preview-inspector" hidden={tab !== "inspector"}>
++      <Inspector bind:this={inspector} view={page} document={inspected} />
++    </div>
++  {/if}
++</div>
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index d9daacf..93fc736 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -647,6 +647,31 @@ textarea::selection {
+   height: 100%;
+ }
+ 
++/* The preview: the page full window under its two tabs, or the Inspector in its place. */
++.preview {
++  display: flex;
++  flex-direction: column;
++  background: var(--sheet);
++}
++
++.preview-page,
++.preview-inspector {
++  flex: 1;
++  min-height: 0;
++}
++
++.preview-page[hidden],
++.preview-inspector[hidden] {
++  display: none;
++}
++
++.preview-failure {
++  margin: 0;
++  padding: 8px 14px;
++  border-bottom: 1px solid var(--rule);
++  color: var(--error);
++}
++
+ /* The trees: JSON that folds. */
+ 
+ .tree-tools {
+diff --git a/npm-packages/devtools/src/edit.test.ts b/npm-packages/devtools/src/edit.test.ts
+index a15922a..b95a8a9 100644
+--- a/npm-packages/devtools/src/edit.test.ts
++++ b/npm-packages/devtools/src/edit.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { editOf, fixOf, offsetOf, type Edit } from "./edit.ts";
++import { changeOf, editOf, fixOf, offsetOf, type Edit } from "./edit.ts";
+ 
+ /** `before` with `edit` applied. */
+ const applied = (before: string, { start, end, text }: Edit) => before.slice(0, start) + text + before.slice(end);
+@@ -34,6 +34,19 @@ describe("editOf", () => {
+   }
+ });
+ 
++describe("changeOf", () => {
++  it("is what changed between the texts' common start and end", () => {
++    expect(changeOf("a card", "a big card")).toEqual({ start: 2, end: 2, text: "big " });
++    expect(changeOf("a big card", "a card")).toEqual({ start: 2, end: 6, text: "" });
++    expect(changeOf("a card", "a note")).toEqual({ start: 2, end: 6, text: "note" });
++    expect(changeOf("same", "same")).toEqual({ start: 4, end: 4, text: "" });
++  });
++
++  it("keeps whole characters where two differ in their second half", () => {
++    expect(changeOf("😀", "😁")).toEqual({ start: 0, end: 2, text: "😁" });
++  });
++});
++
+ describe("fixOf", () => {
+   const range = (line: number, from: number, to: number) => ({ start: { line, column: from }, end: { line, column: to } });
+ 
+diff --git a/npm-packages/devtools/src/edit.ts b/npm-packages/devtools/src/edit.ts
+index de2deaa..9fcc2df 100644
+--- a/npm-packages/devtools/src/edit.ts
++++ b/npm-packages/devtools/src/edit.ts
+@@ -39,6 +39,18 @@ export function editOf(before: string, after: string, selection: Selection): Edi
+   return { start, end, text: after.slice(start, after.length - (before.length - end)) };
+ }
+ 
++/**
++ * The edit that turned `before` into `after` when only the two texts are known, as a writer's editor elsewhere sends
++ * them: what changed between their common start and their common end.
++ *
++ * @example
++ * changeOf("a card", "a big card"); // { start: 2, end: 2, text: "big " }
++ */
++export function changeOf(before: string, after: string): Edit {
++  const prefix = commonPrefix(before, after, Math.min(before.length, after.length));
++  return editOf(before, after, { start: prefix, end: prefix });
++}
++
+ /** A place as the processor gives it: 1-based line, 1-based column in code points (spec §10.5). */
+ export interface Place {
+   line: number;
+diff --git a/npm-packages/devtools/src/editor.test.ts b/npm-packages/devtools/src/editor.test.ts
+index 7a370c6..60799a8 100644
+--- a/npm-packages/devtools/src/editor.test.ts
++++ b/npm-packages/devtools/src/editor.test.ts
+@@ -93,6 +93,19 @@ describe("Editor's caret on the page", () => {
+   });
+ });
+ 
++describe("Editor following an editor elsewhere", () => {
++  it("sends what changed between the texts as an edit, its caret past it, and nothing for the same text", () => {
++    const { worker, editor } = setup();
++    editor.open(example);
++    worker.answer(processed(["whole"], { opened: true }));
++    editor.follow("Hello, world");
++    expect(worker.received[1]).toEqual({ type: "edits", edits: [{ start: 5, end: 5, text: ", world" }], caret: 12 });
++    worker.answer(processed(["typed"]));
++    editor.follow("Hello, world");
++    expect(worker.received).toHaveLength(2);
++  });
++});
++
+ describe("Editor", () => {
+   it("opens the document with origins, then sends each input as an edit, and passes each answer's splices on", () => {
+     const { worker, frame, editor } = setup();
+diff --git a/npm-packages/devtools/src/editor.ts b/npm-packages/devtools/src/editor.ts
+index e4bd14b..fa8d519 100644
+--- a/npm-packages/devtools/src/editor.ts
++++ b/npm-packages/devtools/src/editor.ts
+@@ -7,7 +7,7 @@ import type { Diagnostic, ExpandedInput, PositionalHint, Request } from "@compmd
+ import { codePointOffset, type Change } from "@compmd/render";
+ import { loadData, type ConfiguredOrigins, type View } from "@compmd/sandbox";
+ import type { DevtoolsDocument } from "./document.ts";
+-import { editOf, fixOf, type Selection } from "./edit.ts";
++import { changeOf, editOf, fixOf, type Selection } from "./edit.ts";
+ import { Session, type Hinted, type SessionPort, type Update } from "./session.ts";
+ import { Timings } from "./timings.ts";
+ 
+@@ -158,6 +158,18 @@ export class Editor {
+     this.#session.edit(edit, text, caret, at);
+   }
+ 
++  /**
++   * The text became `text`, at `at`, in an editor elsewhere (the writer's, which the preview follows): the edit is what
++   * changed between the two texts, and the caret goes past it. The same text again changes nothing.
++   */
++  follow(text: string, at = performance.now()): void {
++    if (text === this.#text) return;
++    const edit = changeOf(this.#text, text);
++    this.#text = text;
++    this.#caret = edit.start + edit.text.length;
++    this.#session.edit(edit, text, this.#caret, at);
++  }
++
+   /**
+    * The caret moved to `caret`, a UTF-16 offset, without an input: the hint follows it, and the page shows what is
+    * at it (`View.reveal`). Typing moves it too, but the page doesn't follow that: it would mark every key press.
+diff --git a/npm-packages/devtools/src/follow.test.ts b/npm-packages/devtools/src/follow.test.ts
+new file mode 100644
+index 0000000..eceb472
+--- /dev/null
++++ b/npm-packages/devtools/src/follow.test.ts
+@@ -0,0 +1,113 @@
++import type { Request } from "@compmd/processor";
++import type { ViewEvents } from "@compmd/sandbox";
++import { describe, expect, it } from "vitest";
++import type { DevtoolsDocument } from "./document.ts";
++import { Follower, type FollowedPage, type FollowingEditor } from "./follow.ts";
++
++/** An editor that records what it is asked. */
++class FakeEditor implements FollowingEditor {
++  readonly asked: (["open", DevtoolsDocument] | ["follow", string])[] = [];
++  open(document: DevtoolsDocument): string {
++    this.asked.push(["open", document]);
++    return "";
++  }
++  follow(text: string): void {
++    this.asked.push(["follow", text]);
++  }
++}
++
++/** A page that records the lines it scrolls to, and paints when the test says. */
++class FakePage implements FollowedPage {
++  readonly scrolled: number[] = [];
++  #painted: (() => void) | undefined;
++  on<T extends keyof ViewEvents>(type: T, listener: (event: ViewEvents[T]) => void): void {
++    if (type === "rendered") {
++      this.#painted = () => {
++        listener({ ms: 1 } as ViewEvents[T]);
++      };
++    }
++  }
++  scrollToLine(line: number): void {
++    this.scrolled.push(line);
++  }
++  paint(): void {
++    this.#painted?.();
++  }
++}
++
++const REQUEST: Request = { path: "a.comp.md", files: { "data.csv": "x\n1\n" }, now: "2026-11-26T00:00:00Z" };
++
++/** A request the test gives when it likes, as the server would answer. */
++function deferred() {
++  const answers: ((request: Request) => void)[] = [];
++  const failures: ((error: Error) => void)[] = [];
++  const request = () =>
++    new Promise<Request>((resolve, reject) => {
++      answers.push(resolve);
++      failures.push(reject);
++    });
++  return { request, answers, failures };
++}
++
++function setup() {
++  const editor = new FakeEditor();
++  const page = new FakePage();
++  const failures: string[] = [];
++  const server = deferred();
++  const follower = new Follower(editor, page, server.request, (message) => failures.push(message));
++  return { editor, page, failures, server, follower };
++}
++
++const opened = (text: string): ["open", DevtoolsDocument] => ["open", { request: { ...REQUEST, files: { ...REQUEST.files, "a.comp.md": text } } }];
++
++describe("Follower", () => {
++  it("opens the document with the server's request and the latest text, then follows each change", async () => {
++    const { editor, server, follower } = setup();
++    follower.change({ text: "# A", line: 1 });
++    follower.change({ text: "# AB", line: 1 });
++    expect(server.answers).toHaveLength(1);
++    server.answers[0]?.(REQUEST);
++    await Promise.resolve();
++    expect(editor.asked).toEqual([opened("# AB")]);
++    follower.change({ text: "# ABC", line: 1 });
++    expect(editor.asked[1]).toEqual(["follow", "# ABC"]);
++  });
++
++  it("scrolls to the line once the page painted the change, and at once when only the line moved", async () => {
++    const { page, server, follower } = setup();
++    follower.change({ text: "# A\n\nText", line: 3 });
++    server.answers[0]?.(REQUEST);
++    await Promise.resolve();
++    expect(page.scrolled).toEqual([]);
++    page.paint();
++    expect(page.scrolled).toEqual([3]);
++    follower.change({ text: "# A\n\nText", line: 1 });
++    expect(page.scrolled).toEqual([3, 1]);
++  });
++
++  it("opens again with the request the server gives after a reload, the earlier fetch stale", async () => {
++    const { editor, server, follower } = setup();
++    follower.reload();
++    expect(server.answers).toHaveLength(0);
++    follower.change({ text: "# A", line: 1 });
++    follower.reload();
++    const again = { ...REQUEST, files: { "data.csv": "x\n2\n" } };
++    server.answers[1]?.(again);
++    server.answers[0]?.(REQUEST);
++    await Promise.resolve();
++    expect(editor.asked).toEqual([["open", { request: { ...again, files: { "data.csv": "x\n2\n", "a.comp.md": "# A" } } }]]);
++  });
++
++  it("says why when the request can't be had, and asks again at the next change", async () => {
++    const { editor, failures, server, follower } = setup();
++    follower.change({ text: "# A", line: 1 });
++    server.failures[0]?.(new Error("connection refused"));
++    await Promise.resolve();
++    await Promise.resolve();
++    expect(failures).toEqual(["the document couldn't be had from the language server: connection refused"]);
++    follower.change({ text: "# AB", line: 1 });
++    server.answers[1]?.(REQUEST);
++    await Promise.resolve();
++    expect(editor.asked).toEqual([opened("# AB")]);
++  });
++});
+diff --git a/npm-packages/devtools/src/follow.ts b/npm-packages/devtools/src/follow.ts
+new file mode 100644
+index 0000000..8514b58
+--- /dev/null
++++ b/npm-packages/devtools/src/follow.ts
+@@ -0,0 +1,91 @@
++// The preview's loop (docs/editor-support.md, decision 8): the writer's editor is elsewhere, and the server sends each
++// change in it, the document's text and the line being edited. The first change opens the document with the request
++// the server gives (its path, the files it reads, its policy); each one after it is an edit. Once the page painted it,
++// the page scrolls to the block that holds the line. When what the document reads changes, the server says so, and the
++// document opens again with the request it gives then.
++
++import type { Request } from "@compmd/processor";
++import type { View } from "@compmd/sandbox";
++import type { Editor } from "./editor.ts";
++
++/** A change in the writer's editor, as the server sends it. */
++export interface WriterChange {
++  /** The document's whole text. */
++  text: string;
++  /** The line being edited, from 1. */
++  line: number;
++}
++
++/** What the loop uses of the editor: opening a document, and following its text. */
++export type FollowingEditor = Pick<Editor, "open" | "follow">;
++
++/** What the loop uses of the page: its paints, and scrolling to a line. */
++export type FollowedPage = Pick<View, "on" | "scrollToLine">;
++
++export class Follower {
++  readonly #editor: FollowingEditor;
++  readonly #page: FollowedPage;
++  readonly #request: () => Promise<Request>;
++  readonly #onFailure: (message: string) => void;
++  /** The writer's text and line, as the last change gave them. */
++  #text: string | undefined;
++  #line: number | undefined;
++  /** Whether the document is open in the editor, and which request is being fetched for it. */
++  #opened = false;
++  #fetching = 0;
++  #fetched = 0;
++
++  /**
++   * Follows the writer's editor in `editor` and `page`; `request` gives the document's request but its text, from the
++   * server, and `onFailure` hears why it couldn't be had.
++   */
++  constructor(editor: FollowingEditor, page: FollowedPage, request: () => Promise<Request>, onFailure: (message: string) => void) {
++    this.#editor = editor;
++    this.#page = page;
++    this.#request = request;
++    this.#onFailure = onFailure;
++    page.on("rendered", () => {
++      if (this.#line !== undefined) page.scrollToLine(this.#line);
++    });
++  }
++
++  /**
++   * The writer's editor changed: the document opens with its text the first time, and follows it after; the page
++   * scrolls to `line` once it painted the change, or at once when the text is the same.
++   */
++  change({ text, line }: WriterChange): void {
++    const same = text === this.#text;
++    this.#text = text;
++    this.#line = line;
++    if (!this.#opened) {
++      if (this.#fetching === this.#fetched) void this.#open();
++    } else if (same) {
++      this.#page.scrollToLine(line);
++    } else {
++      this.#editor.follow(text);
++    }
++  }
++
++  /** What the document reads changed: it opens again, with the request the server gives now. */
++  reload(): void {
++    this.#opened = false;
++    if (this.#text !== undefined) void this.#open();
++  }
++
++  /** Fetches the request and opens the document with the latest text; a later fetch makes this one stale. */
++  async #open(): Promise<void> {
++    const fetching = ++this.#fetching;
++    let request: Request;
++    try {
++      request = await this.#request();
++    } catch (error) {
++      if (fetching === this.#fetching) this.#fetched = fetching;
++      this.#onFailure(`the document couldn't be had from the language server: ${error instanceof Error ? error.message : String(error)}`);
++      return;
++    }
++    if (fetching !== this.#fetching || this.#text === undefined) return;
++    this.#fetched = fetching;
++    this.#editor.open({ request: { ...request, files: { ...request.files, [request.path]: this.#text } } });
++    this.#opened = true;
++  }
++}
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index b97716a..1a55729 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -1,8 +1,10 @@
+ // @compmd/devtools: the CompMD Developer Tools as a part any page embeds (docs/devtools.md). Written in Svelte, compiled
+ // into the package, so a page embeds it with a function, whatever it is written in; it renders in a shadow root, so the
+ // page's styles can't reach in, and its own can't leak out. Two ways to embed it (decision 3): the editor, with a
+-// document's text and its page, and the inspector, attached to a view a host app already renders.
++// document's text and its page, and the inspector, attached to a view a host app already renders. And the preview, a
++// language server's page of the document a writer edits elsewhere (docs/editor-support.md, decision 8).
+ 
++import type { Request } from "@compmd/processor";
+ import type { SandboxOptions, View } from "@compmd/sandbox";
+ import { mount, unmount } from "svelte";
+ import Devtools from "./Devtools.svelte";
+@@ -10,10 +12,12 @@ import css from "./devtools.css?inline";
+ import type { DevtoolsDocument } from "./document.ts";
+ import type { EditorState } from "./editor.ts";
+ import Inspector from "./Inspector.svelte";
++import Preview from "./Preview.svelte";
+ import type { Registries } from "./protocol.ts";
+ 
+ export type { DevtoolsDocument, SupportingFile } from "./document.ts";
+ export type { EditorState } from "./editor.ts";
++export type { WriterChange } from "./follow.ts";
+ export type { Registries } from "./protocol.ts";
+ export type { Timings } from "./timings.ts";
+ 
+@@ -67,6 +71,62 @@ export interface DevtoolsHandle {
+   destroy(): void;
+ }
+ 
++/**
++ * The preview (docs/editor-support.md, decision 8): the page of a document the writer edits in an editor elsewhere,
++ * full window, with the CompMD Inspector behind a tab. A language server serves it, and sends each change.
++ */
++export interface PreviewOptions {
++  /** The sandbox the page renders in, as `createSandbox` takes it (`@compmd/sandbox`). */
++  sandbox: SandboxOptions;
++  /**
++   * The URL of the server's events (`EventSource`): `change`, whose data is the JSON `{ "text", "line" }`, the
++   * document's text and the line being edited (from 1), for each change in the writer's editor; and `reload`, when
++   * what the document reads changed.
++   */
++  events: string;
++  /**
++   * The document's request but its text, from the server: its path, the files it reads, its policy and allowed
++   * origins. Asked when the first change comes, and again at each `reload`.
++   */
++  request: () => Promise<Request>;
++  /** Where to fetch the packs a document imports that its request doesn't hold; without it, those are F026. */
++  registries?: Registries;
++  /** The host's stylesheets for the page, served from the frames' origin. */
++  stylesheets?: readonly string[];
++}
++
++/** The preview, mounted. */
++export interface PreviewHandle {
++  /** Removes it: the events stop, and its page and worker end. */
++  destroy(): void;
++}
++
++/**
++ * Mounts the preview in `target`'s shadow root, which it makes. Its worker is a file of its own next to it, as
++ * {@link mountDevtools}'s are.
++ *
++ * @example
++ * const base = new URL(".", location.href);
++ * const preview = mountPreview(document.body, {
++ *   sandbox,
++ *   events: new URL("events", base).href,
++ *   request: async () => (await fetch(new URL("request.json", base))).json(),
++ * });
++ * preview.destroy();
++ */
++export function mountPreview(target: HTMLElement, options: PreviewOptions): PreviewHandle {
++  const root = target.shadowRoot ?? target.attachShadow({ mode: "open" });
++  const sheet = new CSSStyleSheet();
++  sheet.replaceSync(css);
++  root.adoptedStyleSheets = [sheet];
++  const preview = mount(Preview, { target: root, props: options });
++  return {
++    destroy: () => {
++      void unmount(preview);
++    },
++  };
++}
++
+ /** What `Devtools.svelte` and `Inspector.svelte` export, typed here: only svelte-check reads a `.svelte` file's own. */
+ interface ToolsExports {
+   open(document: DevtoolsDocument): void;
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 8c9dc2b..a6252f1 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -725,6 +725,46 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  npm-packages/devtools/preview:
++    dependencies:
++      '@compmd/devtools':
++        specifier: workspace:*
++        version: link:..
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../wasm
++      '@compmd/sandbox':
++        specifier: workspace:*
++        version: link:../../sandbox
++    devDependencies:
++      '@compmd/vite':
++        specifier: workspace:*
++        version: link:../../vite
++      '@eslint/js':
++        specifier: 10.0.1
++        version: 10.0.1(eslint@10.13.0)
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      eslint:
++        specifier: 10.13.0
++        version: 10.13.0
++      playwright-core:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      typescript-eslint:
++        specifier: 8.72.0
++        version: 8.72.0(eslint@10.13.0)(typescript@6.0.3)
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   npm-packages/host-js:
+     devDependencies:
+       '@eslint/js':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index a69036d..c92ff1c 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -2,6 +2,7 @@ packages:
+   - npm-packages/render
+   - npm-packages/sandbox
+   - npm-packages/devtools
++  - npm-packages/devtools/preview
+   - npm-packages/registry
+   - npm-packages/host-js
+   - npm-packages/vite

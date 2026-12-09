@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "11d256b21b95791cf9d1730b1d08f151243d419c",
+    "head": "48c5437d263fe59f8b219860bbab0e9d919b49b0"
+  },
+  "files": [
+    {
+      "path": "crates/processor/src/cel/overload.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/examples.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T16:00:45Z"
+}

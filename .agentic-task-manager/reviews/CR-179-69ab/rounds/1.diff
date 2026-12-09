@@ -1,0 +1,4415 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 077449eb..a04807a5 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -4,14 +4,111 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ 
+ - Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+-- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser` and `trace`.
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), and `markdown.enabled`.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
++- The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ - The preview: the command `compmd.preview` (`workspace/executeCommand`, the document's URI its argument) and the code action *Open preview* open the document's page in the browser, the system's or `preview.browser`. The server serves it on `127.0.0.1` under a random token, the frames on a port of their own, and sends it each change; its page is `@compmd/devtools`'s preview, built into `preview/` (`pnpm --dir npm-packages/devtools/preview build`) and embedded by `build.rs`. A build without it says so when the preview is asked for.
+ 
++## The drawing plan
++
++What an editor's renderer implements to draw a document in place ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decisions 1 to 6 and 11). The server makes the plan from the processor's tree; the renderer applies its marks with the editor's own API, and reveals them.
++
++### Capabilities
++
++The client declares the drawing in `initialize`, in its capabilities' `experimental`: the primitives it draws, and whether it takes refreshes. A name that is no primitive is let go.
++
++```json
++{ "capabilities": { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true } } } } }
++```
++
++The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its capabilities. A client that declares nothing gets neither, is sent no drawing message, and a plan it asks for anyway has no marks.
++
++### `compmd/drawing`
++
++A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing.
++
++```json
++{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } } }
++```
++
++The answer is the plan of the lines of the range, its marks sorted by where they start, every range and position in the encoding agreed at `initialize`:
++
++```json
++{ "version": 4, "marks": [ … ] }
++```
++
++The plan is always of the text as the server holds it, which has every change the client sent before the request; `version` says which. A renderer drops a plan whose version is older than its buffer's; the request's own version isn't checked. A document that isn't open is answered with `null`.
++
++### `compmd/drawing/refresh`
++
++A request from the server, with no params and no result, as `workspace/inlayHint/refresh` is: the client asks again for the plans of the documents it draws. It is sent only to a client that declared `refreshSupport`, when the drawing settings change, and after a change that moved marks beyond the lines it edited: the lines of an element that spans lines (a container from its opener to its closer, a fenced code block, a table, a block quote, a setext heading, the frontmatter) aren't where they were moved by the lines the change added or removed, or a table's header's pipes moved (a fence opened, a closer typed, a column widened). It may be sent more often than needed.
++
++### Marks
++
++A mark is one primitive, named by its `kind`. Lines count from 0. `reveal` is the lines the mark gives way on: while the cursor is on one of them, the renderer shows the raw text instead (decision 5). A mark that only decorates (a `style`, a `prefix`, an `insert` of a box's side) has no `reveal` and never gives way.
++
++```json
++{ "kind": "hide", "range": { "start": { "line": 4, "character": 0 }, "end": { "line": 4, "character": 7 } }, "reveal": { "first": 4, "last": 4 } }
++{ "kind": "replace", "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 2 } }, "text": "◎", "style": "compmd.heading.2", "reveal": { "first": 0, "last": 0 } }
++{ "kind": "insert", "position": { "line": 3, "character": 2 }, "text": "│ ", "style": "compmd.container.border" }
++{ "kind": "line", "line": 4, "above": true, "segments": [{ "text": "rust", "style": "compmd.code.language" }], "fill": { "text": " ", "style": "compmd.code" }, "reveal": { "first": 4, "last": 4 } }
++{ "kind": "prefix", "lines": { "first": 8, "last": 12 }, "text": "│ ", "style": "compmd.container.border" }
++{ "kind": "style", "range": { "start": { "line": 6, "character": 0 }, "end": { "line": 8, "character": 3 } }, "style": "compmd.code", "wholeLine": true }
++```
++
++- `hide`: the range isn't shown. A range from a line's start to the next line's start hides the whole line.
++- `replace`: the range is shown as `text`.
++- `insert`: `text` at `position`, shifting what follows.
++- `line`: a line of its own above (or below) `line`: its `segments` in turn, then, when there is a `fill`, its text repeated to the window's edge. A `line` above a line that a `hide` hides whole stands in that line's place: a container's borders, a rule.
++- `prefix`: `text` at the start of each of `lines`, wrapped lines too. Where a `line` is on one of those lines, the server puts the prefix's text first in its segments.
++- `style`: the range in `style`, to the window's edge when `wholeLine`.
++
++Each mark's text is plain characters from the glyph set; a style is a name, never a colour: the renderer maps it to its highlight group, face or theme colour. The styles: `compmd.heading.1` to `compmd.heading.6`, `compmd.code`, `compmd.code.language`, `compmd.code.inline`, `compmd.rule`, `compmd.bullet.1` to `compmd.bullet.4`, `compmd.checkbox.checked`, `compmd.checkbox.unchecked`, `compmd.quote.1` and deeper, `compmd.callout.note` (`tip`, `important`, `warning`, `caution`), `compmd.table.border`, `compmd.container.border`, `compmd.container.top`, `compmd.container.divider`, `compmd.container.bottom` (a container's opener, slot line and closer drawn as borders on their own lines, for a client without `line`), `compmd.component`, `compmd.slot`, `compmd.param` and `compmd.frontmatter.md` (set back).
++
++### What is drawn
++
++| Element | With every primitive | Without one |
++|---|---|---|
++| ATX heading | the `#`s `replace`d by `heading.N`; the line `style`d to the edge (`heading.fill`) | no `replace`: the `#`s stay |
++| setext heading | `heading.N` `insert`ed before the text; the underline hidden; the lines styled | |
++| fenced code block | the fences hidden; the language on a `line` above (`code.language: above`), its icon first with `nerd`; the lines in `compmd.code` to the edge | no `line`, or `code.language: fence`: the opening fence `replace`d by the language; no `replace` either: the fence's marks hidden, the language left |
++| inline code | the span styled | |
++| thematic break | hidden whole, a `line` in its place filled with `rule` | no `line`: its text `replace`d by as many `rule` glyphs, the line styled |
++| list item | a bullet `replace`d by `bullet.N` by depth (four, then again); a number stays | no `replace`: the bullet styled |
++| task item | `[ ]` and `[x]` `replace`d by `checkbox.unchecked` and `checkbox.checked` | no `replace`: styled |
++| block quote | each line's `>` `replace`d by `quote`, in `compmd.quote.N` by depth | no `replace`: styled |
++| GitHub alert | `[!NOTE]` `replace`d by its icon and title (`ℹ Note`); its `>`s in its callout style | no `replace`: styled |
++| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
++| container | the opener hidden whole, a top border `line` in its place titled with its name and params (`┌─ box {padding=m} ───`); each slot a divider (`├─ footer ───`); the closer a bottom border (`└────`); the lines between with `│ ` (`prefix` at a line's start, `insert` at the box's column further in) | no `line`: the marker `replace`d by the corner, the name and params styled, the line in `compmd.container.top`, `divider` or `bottom`; no `prefix`: the side `insert`ed on each line |
++| leaf | its name in `compmd.component`, its params (with their continuation lines) set back | |
++| frontmatter | its `md` key set back | |
++
++Images, math, HTML, component definitions and link icons are left as written.
++
++### Settings
++
++Under `compmd.render`, applied at the next request, a change of them followed by a refresh:
++
++| Setting | Default | |
++|---|---|---|
++| `enabled` | `true` | documents drawn at all |
++| `heading`, `code`, `table`, `list`, `checkbox`, `quote`, `callout`, `rule`, `container`, `component`, `param` | `true` | each element's switch: `true`, `false` or its options, which turn it on |
++| `heading.fill` | `true` | a heading's line in its style to the edge |
++| `code.language` | `above` | `above`, `fence` or `off` |
++| `table.borders` | `true` | a border above and below a table |
++| `glyphs` | `unicode` | `unicode` (`─ │ ┌ ● ☐ ☑`), `nerd` (Nerd Font icons for headings, languages and callouts) or `ascii` |
++| `glyph` | | the writer's own text for a glyph, by its name |
++| `reveal` | `line` | `line` (a mark's part: a heading's line, a fence's, a table's lines), `element` (the whole element) or `off` (no mark gives way) |
++| `markdownFiles` | `true` | `.md` files drawn (with `compmd.markdown.enabled`, for the Markdown files' task) |
++
++`render.modes` (the modes a renderer draws in) is the renderer's own, read from the same namespace; the server ignores it.
++
++The glyphs' names: `heading.1` to `heading.6`, `bullet.1` to `bullet.4`, `checkbox.unchecked`, `checkbox.checked`, `quote`, `callout.note` (`tip`, `important`, `warning`, `caution`), `rule`, `box.horizontal`, `box.vertical`, `box.top-left`, `box.top`, `box.top-right`, `box.left`, `box.cross`, `box.right`, `box.bottom-left`, `box.bottom`, `box.bottom-right`, and `language.<name>` (a code block's language, by its info string: `language.rust`), which only `nerd` has.
++
+ ## Status
+ 
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+diff --git a/crates/lsp/src/encoding.rs b/crates/lsp/src/encoding.rs
+index 1088cf75..f2cae104 100644
+--- a/crates/lsp/src/encoding.rs
++++ b/crates/lsp/src/encoding.rs
+@@ -52,6 +52,12 @@ impl Encoding {
+         }
+     }
+ 
++    /// How many units `text` takes.
++    pub(crate) fn units(self, text: &str) -> u32 {
++        let units: usize = text.chars().map(|c| self.width(c)).sum();
++        u32::try_from(units).unwrap_or(u32::MAX)
++    }
++
+     /// The code point offset in `text` of `position`; a position past its line's end is the line's end, and one past
+     /// the text's last line is its end.
+     pub(crate) fn offset(self, text: &str, position: Position) -> usize {
+@@ -184,6 +190,13 @@ mod tests {
+         assert_eq!(Encoding::Utf16.offset(TEXT, at(0, 0)), 0);
+     }
+ 
++    #[test]
++    fn a_text_takes_units_by_the_encoding() {
++        assert_eq!(Encoding::Utf8.units("a😀"), 5);
++        assert_eq!(Encoding::Utf16.units("a😀"), 3);
++        assert_eq!(Encoding::Utf32.units("a😀"), 2);
++    }
++
+     #[test]
+     fn a_processor_place_is_a_position_in_each_encoding() {
+         assert_eq!(
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 773e8696..1e25ea7e 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -7,6 +7,7 @@ pub(crate) mod blocks;
+ pub(crate) mod code_actions;
+ mod completion;
+ mod definition;
++pub(crate) mod drawing;
+ mod folding;
+ mod hover;
+ mod import_edit;
+@@ -17,6 +18,8 @@ mod symbols;
+ #[cfg(test)]
+ mod testing;
+ 
++use std::sync::Arc;
++
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+@@ -55,6 +58,12 @@ pub(crate) enum DocumentRequest {
+     Folding,
+     /// The code blocks its code renderers render (`compmd/blocks`).
+     Blocks,
++    /// The drawing plan of a range (`compmd/drawing`), made with `planning`, as the server's settings and the client's
++    /// primitives are when it asks.
++    Drawing {
++        range: Range,
++        planning: Arc<drawing::Planning>,
++    },
+     /// What the server offers to do at a range, of the kinds `only` names (any when `None`).
+     CodeActions {
+         range: Range,
+@@ -144,6 +153,8 @@ pub(crate) struct Asked<'a> {
+     pub(crate) uri: &'a Uri,
+     /// Its text.
+     pub(crate) text: &'a str,
++    /// The editor's version of the text.
++    pub(crate) version: i32,
+     /// How the client counts positions.
+     pub(crate) encoding: Encoding,
+     /// Where the files the processor names are.
+@@ -209,6 +220,9 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+                 .map(|processor| blocks::blocks(processor, asked))
+                 .unwrap_or_default(),
+         ),
++        DocumentRequest::Drawing { range, planning } => {
++            serde_json::to_value(drawing::plan(*range, planning, asked))
++        }
+         DocumentRequest::CodeActions { range, only } => {
+             serde_json::to_value(code_actions::code_actions(*range, only.as_deref(), asked))
+         }
+diff --git a/crates/lsp/src/features/definition/tests.rs b/crates/lsp/src/features/definition/tests.rs
+index 6fc7ca6e..bc3e7af6 100644
+--- a/crates/lsp/src/features/definition/tests.rs
++++ b/crates/lsp/src/features/definition/tests.rs
+@@ -22,6 +22,7 @@ fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
+         processor: None,
+         uri: &uri,
+         text,
++        version: 1,
+         encoding: Encoding::Utf16,
+         places: &places,
+         pack_components: &[],
+diff --git a/crates/lsp/src/features/drawing.rs b/crates/lsp/src/features/drawing.rs
+new file mode 100644
+index 00000000..90bd1103
+--- /dev/null
++++ b/crates/lsp/src/features/drawing.rs
+@@ -0,0 +1,128 @@
++//! `compmd/drawing` ([a document drawn in the editor], decisions 1 to 6 and 11): the drawing plan of a range of a
++//! document, made from the processor's tree, positions and tokens, which an editor's renderer draws without knowing
++//! Markdown or CompMD. The plan uses only the primitives the client declared at `initialize` (decision 3), each mark
++//! with its style and the lines it gives way on, in the order they start; its ranges and positions are in the encoding
++//! agreed at `initialize`.
++//!
++//! The plan is always of the document as the server holds it, which has every change the client sent before the
++//! request; its `version` says which, and a renderer drops a plan older than its buffer (decision 4). The request's
++//! own version isn't checked.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++mod box_border;
++mod callout;
++mod checkbox;
++mod client_drawing;
++mod code_block;
++mod container;
++mod frontmatter;
++mod glyphs;
++mod heading;
++mod inline_code;
++mod layout;
++mod leaf;
++mod line_span;
++mod list;
++mod mark;
++mod param_spans;
++mod planner;
++mod planning;
++mod primitive;
++mod quote;
++mod refresh;
++mod rule;
++mod source;
++mod style;
++mod table;
++mod walk;
++
++pub(crate) use client_drawing::ClientDrawing;
++pub(crate) use layout::Layout;
++pub(crate) use planning::Planning;
++pub(crate) use refresh::Refresh;
++
++use compmd::Processor;
++use compmd::processor::Expanded;
++use compmd::tree::Node;
++use lsp_types::{Range, Uri, VersionedTextDocumentIdentifier};
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++
++use super::Asked;
++use line_span::LineSpan;
++use mark::Mark;
++use planner::Planner;
++use source::Source;
++use walk::Nesting;
++
++/// The request's method.
++pub(crate) const METHOD: &str = "compmd/drawing";
++
++/// The request's parameters.
++#[derive(Deserialize)]
++#[serde(rename_all = "camelCase")]
++struct DrawingParams {
++    text_document: VersionedTextDocumentIdentifier,
++    range: Range,
++}
++
++/// The document and the range `params` asks the plan of.
++pub(crate) fn read(params: Value) -> Result<(Uri, Range), serde_json::Error> {
++    serde_json::from_value(params).map(
++        |DrawingParams {
++             text_document,
++             range,
++         }| (text_document.uri, range),
++    )
++}
++
++/// The answer: the plan of the document at `version`.
++#[derive(Debug, PartialEq, Serialize)]
++pub(crate) struct Plan {
++    pub(crate) version: i32,
++    pub(crate) marks: Vec<Mark>,
++}
++
++/// The plan of the lines of `range` of the document `asked` is about, made with `planning`: no marks when the drawing
++/// is off or the document couldn't be processed.
++pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
++    let marks = match asked.processor {
++        Some(processor) if planning.render.enabled => marks(processor, range, planning, asked),
++        _ => Vec::new(),
++    };
++    Plan {
++        version: asked.version,
++        marks,
++    }
++}
++
++fn marks(
++    processor: &Processor<Expanded>,
++    range: Range,
++    planning: &Planning,
++    asked: &Asked,
++) -> Vec<Mark> {
++    let tokens = processor.tokens();
++    let mut planner = Planner::new(Source::new(asked.text, asked.encoding), planning, &tokens);
++    let lines = LineSpan::of_range(&range);
++    for node in &processor.tree().children {
++        if lines_of(node).is_none_or(|of| of.meets(lines)) {
++            walk::draw(std::slice::from_ref(node), &mut planner, Nesting::default());
++        }
++    }
++    planner.finish(lines)
++}
++
++/// The lines a block of the document's top level is drawn on: a container's from its opener to its closer.
++fn lines_of(node: &Node) -> Option<LineSpan> {
++    let end = match node {
++        Node::ComponentContainer(container) => container.close_position?.end,
++        _ => node.position()?.end,
++    };
++    let start = node.position()?.start;
++    Some(LineSpan::of(Source::place(start).0, Source::place(end).0))
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/drawing/box_border.rs b/crates/lsp/src/features/drawing/box_border.rs
+new file mode 100644
+index 00000000..a88e9e0d
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/box_border.rs
+@@ -0,0 +1,89 @@
++//! A border of a container's box ([a document drawn in the editor], decisions 3 and 11): its top border in place of
++//! its opener, a slot's divider in place of the slot's line, its bottom border in place of its closer, each titled
++//! with what its line names. The client that draws `line` gets a line of its own in place of the written lines, which
++//! are hidden: the corner, the title, then the border to the window's edge. One that doesn't gets the marker replaced
++//! by the corner, the title styled where it is written, and the line in the border's style (a renderer's top border,
++//! divider or bottom border).
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::line_span::LineSpan;
++use super::mark::Segment;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::style;
++
++/// A part of a border's title, as it is written: a line, its columns, and its style.
++pub(crate) struct Titled {
++    pub(crate) line: usize,
++    pub(crate) from: usize,
++    pub(crate) to: usize,
++    pub(crate) style: &'static str,
++}
++
++/// A border, and the written lines it stands for.
++pub(crate) struct BoxBorder {
++    /// The lines it stands for: an opener and its continuation lines, a slot's line, a closer.
++    pub(crate) lines: LineSpan,
++    /// The column the written lines start at.
++    pub(crate) column: usize,
++    /// Where the marker before the title ends on the first line (`:::`, `:: #`): all of a closer.
++    pub(crate) marker_end: usize,
++    /// The glyph its corner is.
++    pub(crate) corner: &'static str,
++    /// Its title.
++    pub(crate) title: Vec<Titled>,
++    /// The style of its line where it isn't a line of its own.
++    pub(crate) line_style: &'static str,
++    /// The box's lines.
++    pub(crate) element: LineSpan,
++}
++
++impl BoxBorder {
++    /// Draws the border.
++    pub(crate) fn draw(&self, planner: &mut Planner) {
++        let part = Part {
++            own: self.lines,
++            element: self.element,
++        };
++        let horizontal = planner.glyph("box.horizontal");
++        let corner = planner.glyph(self.corner);
++        let (first, last) = (self.lines.first as usize, self.lines.last as usize);
++        if planner.has(Primitive::Line) {
++            let source = planner.source();
++            let hidden = if self.column == 0 {
++                source.whole_lines(self.lines)
++            } else {
++                source.to_end((first, self.column), last)
++            };
++            let mut segments = vec![self.lead(&corner, &horizontal)];
++            for titled in &self.title {
++                let text = source.slice(titled.line, titled.from, titled.to);
++                segments.push(Segment::new(text, titled.style));
++                segments.push(Segment::new(" ", style::CONTAINER_BORDER));
++            }
++            planner.hide(hidden, part);
++            let fill = Segment::new(horizontal, style::CONTAINER_BORDER);
++            planner.line((first, true), segments, Some(fill), part);
++        } else {
++            let marker = planner.source().range(first, self.column, self.marker_end);
++            let lead = self.lead(&corner, &horizontal);
++            planner.replace(marker, lead.text, lead.style, part);
++            for titled in &self.title {
++                let range = planner.source().range(titled.line, titled.from, titled.to);
++                planner.style(range, titled.style, false);
++            }
++            let written = planner.source().to_end((first, self.column), first);
++            planner.style(written, self.line_style, true);
++        }
++    }
++
++    /// What comes before the title: the corner and a stretch of the border, and a space before a title.
++    fn lead(&self, corner: &str, horizontal: &str) -> Segment {
++        let space = if self.title.is_empty() { "" } else { " " };
++        Segment::new(
++            format!("{corner}{horizontal}{space}"),
++            style::CONTAINER_BORDER,
++        )
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/callout.rs b/crates/lsp/src/features/drawing/callout.rs
+new file mode 100644
+index 00000000..cafc4926
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/callout.rs
+@@ -0,0 +1,51 @@
++//! A GitHub alert's title ([a document drawn in the editor], decision 11): its `[!NOTE]` replaced by its type's icon
++//! and title (`ℹ Note`) in its callout's style; styled where the client draws no `replace`.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Alert;
++
++use super::line_span::LineSpan;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::style;
++
++/// Draws the title of an `alert` whose quote's first `>` is at `column` of `line`, a quote on `element`'s lines.
++pub(crate) fn draw(
++    alert: Alert,
++    (line, column): (usize, usize),
++    element: LineSpan,
++    planner: &mut Planner,
++) {
++    let source = planner.source();
++    let open = source.skip_spaces(line, column + 1);
++    let rest = source.slice(line, open, source.len(line));
++    let Some(inside) = rest.strip_prefix("[!").and_then(|title| title.find(']')) else {
++        return;
++    };
++    let end = open + rest[..inside + "[!]".len()].chars().count();
++    let range = source.range(line, open, end);
++    let part = Part {
++        own: LineSpan::one(line),
++        element,
++    };
++    let style = style::callout(alert);
++    if planner.has(Primitive::Replace) {
++        let name = style::alert_name(alert);
++        let icon = planner.glyph(&format!("callout.{name}"));
++        planner.replace(range, format!("{icon} {}", title(alert)), style, part);
++    } else {
++        planner.style(range, style, false);
++    }
++}
++
++/// The title an alert of `alert`'s type shows.
++const fn title(alert: Alert) -> &'static str {
++    match alert {
++        Alert::Note => "Note",
++        Alert::Tip => "Tip",
++        Alert::Important => "Important",
++        Alert::Warning => "Warning",
++        Alert::Caution => "Caution",
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/checkbox.rs b/crates/lsp/src/features/drawing/checkbox.rs
+new file mode 100644
+index 00000000..84fe7d19
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/checkbox.rs
+@@ -0,0 +1,46 @@
++//! A task item's checkbox ([a document drawn in the editor], decision 11): its `[ ]` or `[x]` replaced by the glyph of
++//! its state, styled where the client draws no `replace`.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::style;
++
++/// Draws the checkbox of a task item whose marker is at `column` of `line`, checked or not, as a mark of `part`.
++pub(crate) fn draw(
++    checked: bool,
++    (line, column): (usize, usize),
++    part: Part,
++    planner: &mut Planner,
++) {
++    let source = planner.source();
++    let marker_end = column
++        + source
++            .line(line)
++            .chars()
++            .skip(column)
++            .take_while(|c| !c.is_whitespace())
++            .count();
++    let open = source.skip_spaces(line, marker_end);
++    let written = source.slice(line, open, open + 3);
++    let Some(range) = is_box(&written).then(|| source.range(line, open, open + 3)) else {
++        return;
++    };
++    let (name, style) = if checked {
++        ("checkbox.checked", style::CHECKBOX_CHECKED)
++    } else {
++        ("checkbox.unchecked", style::CHECKBOX_UNCHECKED)
++    };
++    if planner.has(Primitive::Replace) {
++        let glyph = planner.glyph(name);
++        planner.replace(range, glyph, style, part);
++    } else {
++        planner.style(range, style, false);
++    }
++}
++
++/// Whether `written` is a checkbox.
++fn is_box(written: &str) -> bool {
++    matches!(written, "[ ]" | "[x]" | "[X]")
++}
+diff --git a/crates/lsp/src/features/drawing/client_drawing.rs b/crates/lsp/src/features/drawing/client_drawing.rs
+new file mode 100644
+index 00000000..f6ff05dc
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/client_drawing.rs
+@@ -0,0 +1,79 @@
++//! What a client declares of the drawing in `initialize` ([a document drawn in the editor], decision 3), in its
++//! capabilities' `experimental`: `compmd.drawing: { primitives, refreshSupport }`. A client that declares nothing is
++//! never sent a drawing message.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::ClientCapabilities;
++use serde_json::Value;
++
++use super::primitive::{Primitive, Primitives};
++
++/// The drawing a client declared.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub(crate) struct ClientDrawing {
++    /// The primitives it draws; a name that is no primitive is let go.
++    pub(crate) primitives: Primitives,
++    /// Whether it takes `compmd/drawing/refresh`.
++    pub(crate) refresh_support: bool,
++}
++
++impl ClientDrawing {
++    /// What a client of `capabilities` declared of the drawing; `None` when it declared nothing.
++    pub(crate) fn of(capabilities: &ClientCapabilities) -> Option<Self> {
++        let declared = capabilities
++            .experimental
++            .as_ref()?
++            .pointer("/compmd/drawing")
++            .filter(|declared| declared.is_object())?;
++        let primitives = declared
++            .get("primitives")
++            .and_then(Value::as_array)
++            .into_iter()
++            .flatten()
++            .filter_map(Value::as_str)
++            .filter_map(Primitive::named)
++            .collect();
++        let refresh_support = declared.get("refreshSupport").and_then(Value::as_bool) == Some(true);
++        Some(Self {
++            primitives,
++            refresh_support,
++        })
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    fn declared(experimental: Value) -> Option<ClientDrawing> {
++        ClientDrawing::of(&ClientCapabilities {
++            experimental: Some(experimental),
++            ..ClientCapabilities::default()
++        })
++    }
++
++    #[test]
++    fn a_client_declares_its_primitives_and_whether_it_takes_refreshes() {
++        let drawing = declared(json!({ "compmd": { "drawing": { "primitives": ["hide", "line", "image", 3], "refreshSupport": true } } }))
++            .expect("declared");
++        assert!(drawing.primitives.contains(Primitive::Hide));
++        assert!(drawing.primitives.contains(Primitive::Line));
++        assert!(!drawing.primitives.contains(Primitive::Style));
++        assert!(drawing.refresh_support);
++        assert_eq!(
++            declared(json!({ "compmd": { "drawing": {} } })),
++            Some(ClientDrawing::default()),
++            "nothing drawn, no refreshes"
++        );
++    }
++
++    #[test]
++    fn a_client_that_declares_nothing_has_no_drawing() {
++        assert_eq!(ClientDrawing::of(&ClientCapabilities::default()), None);
++        assert_eq!(declared(json!({ "compmd": {} })), None);
++        assert_eq!(declared(json!({ "compmd": { "drawing": true } })), None);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/code_block.rs b/crates/lsp/src/features/drawing/code_block.rs
+new file mode 100644
+index 00000000..c0029d17
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/code_block.rs
+@@ -0,0 +1,96 @@
++//! A fenced code block ([a document drawn in the editor], decisions 3 and 11): its fences hidden, its language on a
++//! line above (`code.language: above`) or on its opening fence (`fence`, and where the client draws no `line`), and its
++//! lines in the code style to the window's edge. An indented code block has no fences, and is left as written.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Code;
++
++use super::line_span::LineSpan;
++use super::mark::Segment;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++use crate::settings::LanguagePlace;
++
++/// Draws `code`, when it is fenced.
++pub(crate) fn draw(code: &Code, planner: &mut Planner) {
++    let Some(at) = code.position else { return };
++    let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++    let source = planner.source();
++    let Some(fence) = source
++        .char_at(first, column)
++        .filter(|c| matches!(c, '`' | '~'))
++    else {
++        return;
++    };
++    let fence_len = source
++        .line(first)
++        .chars()
++        .skip(column)
++        .take_while(|c| *c == fence)
++        .count();
++    let element = LineSpan::of(first, last);
++    let opening = Part {
++        own: LineSpan::one(first),
++        element,
++    };
++    planner.style(source.to_end((first, column), last), style::CODE, true);
++    let opener = planner
++        .source()
++        .range(first, column, planner.source().len(first));
++    let place = planner.settings().code.options.language;
++    match code.lang.as_deref() {
++        Some(language) if place != LanguagePlace::Off => {
++            let text = language_text(planner, language);
++            if place == LanguagePlace::Above && planner.has(Primitive::Line) {
++                planner.hide(opener, opening);
++                let segments = vec![Segment::new(text, style::CODE_LANGUAGE)];
++                let fill = Segment::new(" ", style::CODE);
++                planner.line((first, true), segments, Some(fill), opening);
++            } else if planner.has(Primitive::Replace) {
++                planner.replace(opener, text, style::CODE_LANGUAGE, opening);
++            } else {
++                let marker = planner.source().range(first, column, column + fence_len);
++                planner.hide(marker, opening);
++            }
++        }
++        _ => planner.hide(opener, opening),
++    }
++    if let Some(closing) = closing_fence(planner.source(), (last, column), (fence, fence_len))
++        && last > first
++    {
++        let range = planner
++            .source()
++            .range(last, closing, planner.source().len(last));
++        let part = Part {
++            own: LineSpan::one(last),
++            element,
++        };
++        planner.hide(range, part);
++    }
++}
++
++/// The column where the closing fence of a block whose last line is `last` starts, when that line is one: the block's
++/// fence character, at least as many as its opening fence has.
++fn closing_fence(
++    source: &Source,
++    (last, column): (usize, usize),
++    (fence, fence_len): (char, usize),
++) -> Option<usize> {
++    let start = source.skip_spaces(last, column.min(source.len(last)));
++    let rest = source.slice(last, start, source.len(last));
++    let rest = rest.trim_end();
++    (rest.chars().count() >= fence_len && rest.chars().all(|c| c == fence)).then_some(start)
++}
++
++/// A language as its line or its fence shows it: its icon first, when the glyphs have one.
++fn language_text(planner: &Planner, language: &str) -> String {
++    let icon = planner.glyph(&format!("language.{language}"));
++    if icon.is_empty() {
++        language.to_owned()
++    } else {
++        format!("{icon} {language}")
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/container.rs b/crates/lsp/src/features/drawing/container.rs
+new file mode 100644
+index 00000000..8698d636
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/container.rs
+@@ -0,0 +1,196 @@
++//! A container as a box ([a document drawn in the editor], decision 11): its opener as a top border titled with its
++//! name and its params, set back; each slot as a divider titled with the slot's name; its closer as the bottom border;
++//! and its other lines with `│ ` before them, a `prefix` for a box at a line's start, an `insert` at its column for a
++//! box further in (in a list, a quote). A container recovery closed has no bottom border.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::{Container, Node};
++use lsp_types::Position;
++
++use super::box_border::{BoxBorder, Titled};
++use super::line_span::LineSpan;
++use super::mark::Drawn;
++use super::param_spans;
++use super::planner::Planner;
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++
++/// Draws `container`'s box.
++pub(crate) fn draw(container: &Container, planner: &mut Planner) {
++    let Some(opener) = container.position else {
++        return;
++    };
++    let ((first, column), (opener_end, _)) =
++        (Source::place(opener.start), Source::place(opener.end));
++    let opener_last = param_spans::last_line(&container.params, opener_end);
++    let closer = container
++        .close_position
++        .map(|closer| Source::place(closer.start));
++    let last = closer.map_or_else(|| content_end(container).max(opener_last), |(line, _)| line);
++    let element = LineSpan::of(first, last);
++    let opener_lines = LineSpan::of(first, opener_last);
++    draw_top(container, planner, (opener_lines, column), element);
++    let slot_lines = draw_dividers(container, planner, element);
++    let inside_end = match closer {
++        Some(closer) => {
++            draw_bottom(planner, closer, element);
++            closer.0
++        }
++        None => last + 1,
++    };
++    draw_sides(planner, (opener_last + 1, inside_end), &slot_lines, column);
++}
++
++/// Draws the top border in place of the opener's `lines`, starting at `column`: the name, then the params.
++fn draw_top(
++    container: &Container,
++    planner: &mut Planner,
++    (lines, column): (LineSpan, usize),
++    element: LineSpan,
++) {
++    let (first, last) = (lines.first as usize, lines.last as usize);
++    let params = if planner.settings().param.on {
++        style::PARAM
++    } else {
++        style::CONTAINER_BORDER
++    };
++    let name = named(
++        planner.source(),
++        (first, column),
++        &container.name,
++        style::COMPONENT,
++    );
++    let marker_end = name.from;
++    let written = param_spans::on_lines(planner.tokens(), planner.source(), (first, last));
++    let title = std::iter::once(name)
++        .chain(written.into_iter().map(|(line, from, to)| Titled {
++            line,
++            from,
++            to,
++            style: params,
++        }))
++        .collect();
++    let top = BoxBorder {
++        lines,
++        column,
++        marker_end,
++        corner: "box.top-left",
++        title,
++        line_style: style::CONTAINER_TOP,
++        element,
++    };
++    top.draw(planner);
++}
++
++/// Draws a divider in place of each slot's line, titled with its name; gives the slots' lines.
++fn draw_dividers(container: &Container, planner: &mut Planner, element: LineSpan) -> Vec<usize> {
++    let mut slot_lines = Vec::new();
++    for slot in &container.slots {
++        let Some(at) = slot.position else { continue };
++        let (line, column) = Source::place(at.start);
++        slot_lines.push(line);
++        let name = named(planner.source(), (line, column), &slot.name, style::SLOT);
++        let divider = BoxBorder {
++            lines: LineSpan::one(line),
++            column,
++            marker_end: name.from,
++            corner: "box.left",
++            title: vec![name],
++            line_style: style::CONTAINER_DIVIDER,
++            element,
++        };
++        divider.draw(planner);
++    }
++    slot_lines
++}
++
++/// Draws the bottom border in place of the closer at `column` of `line`.
++fn draw_bottom(planner: &mut Planner, (line, column): (usize, usize), element: LineSpan) {
++    let bottom = BoxBorder {
++        lines: LineSpan::one(line),
++        column,
++        marker_end: planner.source().trimmed_len(line),
++        corner: "box.bottom-left",
++        title: Vec::new(),
++        line_style: style::CONTAINER_BOTTOM,
++        element,
++    };
++    bottom.draw(planner);
++}
++
++/// Where `name` is written on `line` after the marker that starts at `column` (`:::`, `:: #`), as a title's part.
++fn named(
++    source: &Source,
++    (line, column): (usize, usize),
++    name: &str,
++    style: &'static str,
++) -> Titled {
++    let from = column
++        + source
++            .line(line)
++            .chars()
++            .skip(column)
++            .take_while(|c| matches!(c, ':' | '#' | ' ' | '\t'))
++            .count();
++    Titled {
++        line,
++        from,
++        to: from + name.chars().count(),
++        style,
++    }
++}
++
++/// The last line of what a container recovery closed holds.
++fn content_end(container: &Container) -> usize {
++    let nodes = container
++        .children
++        .iter()
++        .chain(container.slots.iter().flat_map(|slot| &slot.children));
++    nodes
++        .filter_map(Node::position)
++        .map(|at| Source::place(at.end).0)
++        .max()
++        .unwrap_or_default()
++}
++
++/// Draws `│ ` before each line from `from` up to `to` but the slots' lines, at `column`.
++fn draw_sides(planner: &mut Planner, (from, to): (usize, usize), slots: &[usize], column: usize) {
++    let text = format!("{} ", planner.glyph("box.vertical"));
++    let mut run: Option<(usize, usize)> = None;
++    for line in from..=to {
++        let inside = line < to && !slots.contains(&line);
++        match (inside, run) {
++            (true, Some((start, _))) => run = Some((start, line)),
++            (true, None) => run = Some((line, line)),
++            (false, Some(lines)) => {
++                draw_run(planner, lines, column, &text);
++                run = None;
++            }
++            (false, None) => {}
++        }
++    }
++}
++
++/// Draws `text` before the lines `first` to `last`.
++fn draw_run(planner: &mut Planner, (first, last): (usize, usize), column: usize, text: &str) {
++    if column == 0 && planner.has(Primitive::Prefix) {
++        planner.prefix(
++            LineSpan::of(first, last),
++            text.to_owned(),
++            style::CONTAINER_BORDER,
++        );
++        return;
++    }
++    for line in first..=last {
++        let position: Position = planner
++            .source()
++            .position(line, column.min(planner.source().len(line)));
++        planner.decorate(Drawn::Insert {
++            position,
++            text: text.to_owned(),
++            style: style::CONTAINER_BORDER.to_owned(),
++        });
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/frontmatter.rs b/crates/lsp/src/features/drawing/frontmatter.rs
+new file mode 100644
+index 00000000..cf4b978e
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/frontmatter.rs
+@@ -0,0 +1,35 @@
++//! The frontmatter ([a document drawn in the editor], decision 11): its `md` key set back, where the processor's tokens
++//! say it is.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tokens::TokenKind;
++use compmd::tree::Yaml;
++use lsp_types::Range;
++
++use super::line_span::{LineSpan, lsp_line};
++use super::planner::Planner;
++use super::source::Source;
++use super::style;
++
++/// Draws `frontmatter`'s `md` key.
++pub(crate) fn draw(frontmatter: &Yaml, planner: &mut Planner) {
++    let Some(at) = frontmatter.position else {
++        return;
++    };
++    let lines = LineSpan::of(Source::place(at.start).0, Source::place(at.end).0);
++    let keys: Vec<Range> = planner
++        .tokens()
++        .iter()
++        .filter(|token| token.kind == TokenKind::FrontmatterKey)
++        .filter(|token| lines.contains(lsp_line(token.range.start.line - 1)))
++        .map(|token| {
++            let (line, from) = (token.range.start.line - 1, token.range.start.column - 1);
++            let to = token.range.end.map_or(from, |end| end.column - 1);
++            planner.source().range(line, from, to)
++        })
++        .collect();
++    for key in keys {
++        planner.style(key, style::FRONTMATTER_MD, false);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/glyphs.rs b/crates/lsp/src/features/drawing/glyphs.rs
+new file mode 100644
+index 00000000..4d63394a
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/glyphs.rs
+@@ -0,0 +1,144 @@
++//! The glyphs a mark's text comes from ([a document drawn in the editor], decision 6): a set of them (`unicode`,
++//! `nerd` or `ascii`), each by its name, and the writer's own text for any of them (`render.glyph`).
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use std::collections::BTreeMap;
++
++use crate::settings::GlyphSet;
++
++/// The glyphs of a set, with the writer's own.
++pub(crate) struct Glyphs<'s> {
++    set: GlyphSet,
++    own: &'s BTreeMap<String, String>,
++}
++
++impl<'s> Glyphs<'s> {
++    /// The glyphs of `set`, those `own` names as the writer writes them.
++    pub(crate) const fn new(set: GlyphSet, own: &'s BTreeMap<String, String>) -> Self {
++        Self { set, own }
++    }
++
++    /// The glyph `name` names; empty for a name the set has no glyph for.
++    pub(crate) fn get(&self, name: &str) -> String {
++        self.own
++            .get(name)
++            .cloned()
++            .unwrap_or_else(|| of_set(self.set, name).to_owned())
++    }
++}
++
++/// The glyph `name` names in `set`.
++fn of_set(set: GlyphSet, name: &str) -> &'static str {
++    if let Some(language) = name.strip_prefix("language.") {
++        return match set {
++            GlyphSet::Nerd => language_icon(language),
++            GlyphSet::Unicode | GlyphSet::Ascii => "",
++        };
++    }
++    let (unicode, nerd, ascii) = match name {
++        "heading.1" => ("◉", "\u{F0CA1}", "#"),
++        "heading.2" => ("◎", "\u{F0CA3}", "##"),
++        "heading.3" => ("○", "\u{F0CA5}", "###"),
++        "heading.4" => ("◆", "\u{F0CA7}", "####"),
++        "heading.5" => ("◇", "\u{F0CA9}", "#####"),
++        "heading.6" => ("·", "\u{F0CAB}", "######"),
++        "bullet.1" => ("●", "●", "*"),
++        "bullet.2" => ("○", "○", "-"),
++        "bullet.3" => ("◆", "◆", "+"),
++        "bullet.4" => ("◇", "◇", "-"),
++        "checkbox.unchecked" => ("☐", "\u{F0131}", "[ ]"),
++        "checkbox.checked" => ("☑", "\u{F0C52}", "[x]"),
++        "quote" => ("▋", "▋", "|"),
++        "callout.note" => ("ℹ", "\u{F02FD}", "i"),
++        "callout.tip" => ("✦", "\u{F0336}", "*"),
++        "callout.important" => ("‼", "\u{F017E}", "!"),
++        "callout.warning" => ("⚠", "\u{F002A}", "!"),
++        "callout.caution" => ("✖", "\u{F0CE6}", "x"),
++        "rule" | "box.horizontal" => ("─", "─", "-"),
++        "box.vertical" => ("│", "│", "|"),
++        "box.top-left" => ("┌", "┌", "+"),
++        "box.top" => ("┬", "┬", "+"),
++        "box.top-right" => ("┐", "┐", "+"),
++        "box.left" => ("├", "├", "+"),
++        "box.cross" => ("┼", "┼", "+"),
++        "box.right" => ("┤", "┤", "+"),
++        "box.bottom-left" => ("└", "└", "+"),
++        "box.bottom" => ("┴", "┴", "+"),
++        "box.bottom-right" => ("┘", "┘", "+"),
++        _ => ("", "", ""),
++    };
++    match set {
++        GlyphSet::Unicode => unicode,
++        GlyphSet::Nerd => nerd,
++        GlyphSet::Ascii => ascii,
++    }
++}
++
++/// A language's Nerd Font icon, by its name in a code block's info string.
++fn language_icon(language: &str) -> &'static str {
++    match language {
++        "rust" => "\u{E7A8}",
++        "python" => "\u{E73C}",
++        "javascript" | "js" => "\u{E74E}",
++        "typescript" | "ts" => "\u{E628}",
++        "lua" => "\u{E620}",
++        "json" => "\u{E60B}",
++        "sh" | "bash" | "shell" => "\u{E795}",
++        "html" => "\u{E736}",
++        "css" => "\u{E749}",
++        "markdown" | "md" | "compmd" => "\u{E73E}",
++        _ => "",
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn each_set_has_its_glyphs() {
++        let none = BTreeMap::new();
++        let unicode = Glyphs::new(GlyphSet::Unicode, &none);
++        let nerd = Glyphs::new(GlyphSet::Nerd, &none);
++        let ascii = Glyphs::new(GlyphSet::Ascii, &none);
++        assert_eq!(unicode.get("heading.2"), "◎");
++        assert_eq!(nerd.get("heading.2"), "\u{F0CA3}");
++        assert_eq!(ascii.get("heading.2"), "##");
++        assert_eq!(
++            (unicode.get("box.cross"), ascii.get("box.cross")),
++            ("┼".into(), "+".into())
++        );
++        assert_eq!(unicode.get("nothing"), "");
++    }
++
++    #[test]
++    fn languages_have_icons_in_nerd_only() {
++        let none = BTreeMap::new();
++        let nerd = Glyphs::new(GlyphSet::Nerd, &none);
++        let icons: Vec<String> = [
++            "rust", "python", "js", "ts", "lua", "json", "bash", "html", "css", "md",
++        ]
++        .iter()
++        .map(|language| nerd.get(&format!("language.{language}")))
++        .collect();
++        assert!(icons.iter().all(|icon| !icon.is_empty()), "{icons:?}");
++        assert_eq!(nerd.get("language.cobol"), "");
++        assert_eq!(
++            Glyphs::new(GlyphSet::Unicode, &none).get("language.rust"),
++            ""
++        );
++    }
++
++    #[test]
++    fn the_writers_own_glyph_comes_first() {
++        let own = BTreeMap::from([
++            ("heading.2".to_owned(), "H2".to_owned()),
++            ("language.rust".to_owned(), "rs".to_owned()),
++        ]);
++        let glyphs = Glyphs::new(GlyphSet::Ascii, &own);
++        assert_eq!(glyphs.get("heading.2"), "H2");
++        assert_eq!(glyphs.get("language.rust"), "rs");
++        assert_eq!(glyphs.get("heading.1"), "#");
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/heading.rs b/crates/lsp/src/features/drawing/heading.rs
+new file mode 100644
+index 00000000..f28e856b
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/heading.rs
+@@ -0,0 +1,44 @@
++//! A heading ([a document drawn in the editor], decision 11): an ATX heading's `#`s replaced by its level's glyph, a
++//! setext heading's glyph inserted before its text and its underline hidden, and its lines in the level's style, to
++//! the window's edge with `heading.fill`.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Heading;
++
++use super::line_span::LineSpan;
++use super::planner::{Part, Planner};
++use super::source::Source;
++use super::style;
++
++/// Draws `heading`.
++pub(crate) fn draw(heading: &Heading, planner: &mut Planner) {
++    let Some(at) = heading.position else { return };
++    let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++    let lines = LineSpan::of(first, last);
++    let part = Part {
++        own: lines,
++        element: lines,
++    };
++    let style = style::heading(heading.depth);
++    let glyph = planner.glyph(&format!("heading.{}", heading.depth));
++    let source = planner.source();
++    let marker = source
++        .line(first)
++        .chars()
++        .skip(column)
++        .take_while(|c| *c == '#')
++        .count();
++    if marker > 0 {
++        let range = source.range(first, column, column + marker);
++        planner.replace(range, glyph, style.clone(), part);
++    } else {
++        let position = source.position(first, column);
++        let underline = source.skip_spaces(last, 0);
++        let hidden = source.range(last, underline, source.len(last));
++        planner.insert(position, format!("{glyph} "), style.clone(), part);
++        planner.hide(hidden, part);
++    }
++    let range = planner.source().to_end((first, column), last);
++    planner.style(range, style, planner.settings().heading.options.fill);
++}
+diff --git a/crates/lsp/src/features/drawing/inline_code.rs b/crates/lsp/src/features/drawing/inline_code.rs
+new file mode 100644
+index 00000000..e269d3e0
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/inline_code.rs
+@@ -0,0 +1,22 @@
++//! Inline code ([a document drawn in the editor], decision 11): its span, backticks and all, in the inline code style.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Literal;
++use lsp_types::Range;
++
++use super::planner::Planner;
++use super::source::Source;
++use super::style;
++
++/// Draws the code span `code`.
++pub(crate) fn draw(code: &Literal, planner: &mut Planner) {
++    let Some(at) = code.position else { return };
++    let ((first, from), (last, to)) = (Source::place(at.start), Source::place(at.end));
++    let source = planner.source();
++    let range = Range {
++        start: source.position(first, from),
++        end: source.position(last, to),
++    };
++    planner.style(range, style::CODE_INLINE, false);
++}
+diff --git a/crates/lsp/src/features/drawing/layout.rs b/crates/lsp/src/features/drawing/layout.rs
+new file mode 100644
+index 00000000..f413b70e
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/layout.rs
+@@ -0,0 +1,168 @@
++//! What tells whether a change moved marks beyond the lines it edited ([a document drawn in the editor], decision 4):
++//! the document's elements that span lines (containers, fenced code blocks, tables, block quotes, setext headings,
++//! the frontmatter), by their lines, and each table's columns by its header's pipes. The layout before a change,
++//! moved by the lines the change adds or removes, is the layout after it unless the change moved what else is drawn:
++//! a closer typed, a fence opened, a column widened. The server then asks the client to ask for the plan again
++//! (`compmd/drawing/refresh`). It may ask more often than needed, never less.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::{Node, Root};
++use lsp_types::TextDocumentContentChangeEvent;
++
++use super::source::Source;
++use super::table;
++use crate::encoding::Encoding;
++
++/// The lines of a document's elements that span lines, in the order they start.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub(crate) struct Layout(Vec<Extent>);
++
++/// An element's lines (from 0), and a table's header's pipes.
++#[derive(Clone, Debug, PartialEq, Eq)]
++struct Extent {
++    first: usize,
++    last: usize,
++    columns: Vec<usize>,
++}
++
++impl Layout {
++    /// The layout of `tree`, the tree of `text`.
++    pub(crate) fn of(tree: &Root, text: &str) -> Self {
++        let source = Source::new(text, Encoding::Utf32);
++        let mut extents = Vec::new();
++        walk(&tree.children, &source, &mut extents);
++        Self(extents)
++    }
++
++    /// The layout as it is once `change` moved its lines; `None` for a change of the whole text.
++    pub(crate) fn moved(&self, change: &TextDocumentContentChangeEvent) -> Option<Self> {
++        let range = change.range?;
++        let (start, end) = (range.start.line as usize, range.end.line as usize);
++        let added = change.text.matches('\n').count();
++        let shift = |line: usize| (line + added).saturating_sub(end - start);
++        let extents = self
++            .0
++            .iter()
++            .map(|extent| Extent {
++                first: if extent.first > end {
++                    shift(extent.first)
++                } else {
++                    extent.first
++                },
++                last: if extent.last >= end {
++                    shift(extent.last)
++                } else {
++                    extent.last
++                },
++                columns: extent.columns.clone(),
++            })
++            .collect();
++        Some(Self(extents))
++    }
++}
++
++fn walk(nodes: &[Node], source: &Source, extents: &mut Vec<Extent>) {
++    for node in nodes {
++        let lines = match node {
++            Node::ComponentContainer(container) => container.position.map(|opener| {
++                let closer = container.close_position.unwrap_or(opener);
++                (opener.start, closer.end)
++            }),
++            Node::Code(_)
++            | Node::Table(_)
++            | Node::Blockquote(_)
++            | Node::Heading(_)
++            | Node::Yaml(_)
++            | Node::Toml(_) => node.position().map(|at| (at.start, at.end)),
++            _ => None,
++        };
++        if let Some((start, end)) = lines {
++            let ((first, column), (last, _)) = (Source::place(start), Source::place(end));
++            let columns = if matches!(node, Node::Table(_)) {
++                table::pipes(source, (first, column))
++            } else {
++                Vec::new()
++            };
++            if last > first || !columns.is_empty() {
++                extents.push(Extent {
++                    first,
++                    last,
++                    columns,
++                });
++            }
++        }
++        walk(node.children(), source, extents);
++        if let Node::ComponentContainer(container) = node {
++            for slot in &container.slots {
++                walk(&slot.children, source, extents);
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::{Position, Range};
++
++    use super::*;
++    use crate::features::testing::processed;
++
++    fn layout(text: &str) -> Layout {
++        Layout::of(processed(text).tree(), text)
++    }
++
++    /// The change of the lines `start` to `end` (their starts) into `text`.
++    fn change(start: u32, end: u32, text: &str) -> TextDocumentContentChangeEvent {
++        TextDocumentContentChangeEvent {
++            range: Some(Range::new(Position::new(start, 0), Position::new(end, 0))),
++            range_length: None,
++            text: text.into(),
++        }
++    }
++
++    #[test]
++    fn the_layout_is_the_lines_of_what_spans_lines_and_a_tables_columns() {
++        let text = "---\nmd: {}\n---\n# One line\n\n| A | B |\n| - | - |\n\n::: box\n:: #s\n> q\n> r\n::: /box\n";
++        let Layout(extents) = layout(text);
++        let lines: Vec<(usize, usize)> = extents
++            .iter()
++            .map(|extent| (extent.first, extent.last))
++            .collect();
++        assert_eq!(lines, [(0, 2), (5, 6), (8, 12), (10, 11)]);
++        assert_eq!(extents[1].columns, [0, 4, 8]);
++    }
++
++    #[test]
++    fn a_change_inside_an_element_or_after_it_moves_it_as_expected() {
++        let before = layout("::: box\nIn.\n::: /box\n\n```\nx\n```\n");
++        let typed = change(1, 1, "More.\n");
++        assert_eq!(
++            before.moved(&typed),
++            Some(layout("::: box\nMore.\nIn.\n::: /box\n\n```\nx\n```\n")),
++            "a line added in the box"
++        );
++        let removed = change(1, 2, "");
++        assert_eq!(
++            before.moved(&removed),
++            Some(layout("::: box\n::: /box\n\n```\nx\n```\n")),
++            "a line removed"
++        );
++    }
++
++    #[test]
++    fn a_change_that_moves_what_else_is_drawn_is_another_layout() {
++        let before = layout("::: box\nIn.\n::: /box\n");
++        let opened = change(0, 0, "```\n");
++        assert_ne!(
++            before.moved(&opened),
++            Some(layout("```\n::: box\nIn.\n::: /box\n"))
++        );
++        let whole = TextDocumentContentChangeEvent {
++            range: None,
++            range_length: None,
++            text: String::new(),
++        };
++        assert_eq!(before.moved(&whole), None);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/leaf.rs b/crates/lsp/src/features/drawing/leaf.rs
+new file mode 100644
+index 00000000..207cc3d1
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/leaf.rs
+@@ -0,0 +1,39 @@
++//! A leaf component's line ([a document drawn in the editor], decision 11): its name in the component style
++//! (`component`), its params set back (`param`). Nothing is hidden, so nothing gives way.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Leaf;
++
++use super::param_spans;
++use super::planner::Planner;
++use super::source::Source;
++use super::style;
++
++/// Draws `leaf`'s lines.
++pub(crate) fn draw(leaf: &Leaf, planner: &mut Planner) {
++    let Some(at) = leaf.position else { return };
++    let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++    let last = param_spans::last_line(&leaf.params, last);
++    let settings = planner.settings();
++    if settings.component.on {
++        let source = planner.source();
++        let marker = source
++            .line(first)
++            .chars()
++            .skip(column)
++            .take_while(|c| *c == ':')
++            .count();
++        let from = source.skip_spaces(first, column + marker);
++        let range = source.range(first, from, from + leaf.name.chars().count());
++        planner.style(range, style::COMPONENT, false);
++    }
++    if settings.param.on {
++        for (line, from, to) in
++            param_spans::on_lines(planner.tokens(), planner.source(), (first, last))
++        {
++            let range = planner.source().range(line, from, to);
++            planner.style(range, style::PARAM, false);
++        }
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/line_span.rs b/crates/lsp/src/features/drawing/line_span.rs
+new file mode 100644
+index 00000000..08d9182a
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/line_span.rs
+@@ -0,0 +1,87 @@
++//! A run of a document's lines, from 0 as LSP counts them: the lines a mark gives way on, or a prefix's lines.
++
++use lsp_types::Range;
++use serde::Serialize;
++
++/// The lines `first` to `last`, both included.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
++pub(crate) struct LineSpan {
++    pub(crate) first: u32,
++    pub(crate) last: u32,
++}
++
++/// `line` as LSP's.
++pub(crate) fn lsp_line(line: usize) -> u32 {
++    u32::try_from(line).unwrap_or(u32::MAX)
++}
++
++impl LineSpan {
++    /// The lines `first` to `last`.
++    pub(crate) fn of(first: usize, last: usize) -> Self {
++        Self {
++            first: lsp_line(first),
++            last: lsp_line(last.max(first)),
++        }
++    }
++
++    /// The line `line` alone.
++    pub(crate) fn one(line: usize) -> Self {
++        Self::of(line, line)
++    }
++
++    /// The lines `range` is on: a range that ends at the start of a later line ends on the line before.
++    pub(crate) fn of_range(range: &Range) -> Self {
++        let last = if range.end.character == 0 && range.end.line > range.start.line {
++            range.end.line - 1
++        } else {
++            range.end.line
++        };
++        Self {
++            first: range.start.line,
++            last: last.max(range.start.line),
++        }
++    }
++
++    /// Whether `line` is one of them.
++    pub(crate) const fn contains(self, line: u32) -> bool {
++        self.first <= line && line <= self.last
++    }
++
++    /// Whether the two share a line.
++    pub(crate) const fn meets(self, other: Self) -> bool {
++        self.first <= other.last && other.first <= self.last
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::Position;
++
++    use super::*;
++
++    #[test]
++    fn a_span_holds_its_lines_and_meets_those_it_shares_one_with() {
++        let span = LineSpan::of(2, 4);
++        assert!(span.contains(2) && span.contains(4) && !span.contains(5));
++        assert!(span.meets(LineSpan::one(4)) && !span.meets(LineSpan::one(1)));
++        assert_eq!(LineSpan::of(3, 1), LineSpan::one(3), "never backwards");
++        assert_eq!(lsp_line(usize::MAX), u32::MAX);
++    }
++
++    #[test]
++    fn a_range_ending_at_a_lines_start_ends_on_the_line_before() {
++        let range = |start: (u32, u32), end: (u32, u32)| Range {
++            start: Position::new(start.0, start.1),
++            end: Position::new(end.0, end.1),
++        };
++        assert_eq!(
++            LineSpan::of_range(&range((1, 0), (3, 0))),
++            LineSpan::of(1, 2)
++        );
++        assert_eq!(
++            LineSpan::of_range(&range((1, 0), (3, 2))),
++            LineSpan::of(1, 3)
++        );
++        assert_eq!(LineSpan::of_range(&range((1, 0), (1, 0))), LineSpan::one(1));
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/list.rs b/crates/lsp/src/features/drawing/list.rs
+new file mode 100644
+index 00000000..7370f3e0
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/list.rs
+@@ -0,0 +1,61 @@
++//! A list ([a document drawn in the editor], decision 11): each bulleted item's `-`, `*` or `+` replaced by the glyph of
++//! its depth (`bullet.1` to `bullet.4`, again from 1 below that), styled where the client draws no `replace`; a task
++//! item's checkbox drawn too. A numbered item keeps its number.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::{List, ListItem, Node};
++
++use super::checkbox;
++use super::line_span::LineSpan;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++use super::walk::{self, Nesting};
++
++/// How many bullet glyphs there are before they repeat.
++const BULLETS: usize = 4;
++
++/// Draws `list`'s items, and what they hold, at `nesting`.
++pub(crate) fn draw(list: &List, planner: &mut Planner, nesting: Nesting) {
++    let lists = if list.ordered {
++        nesting.lists
++    } else {
++        nesting.lists + 1
++    };
++    let inner = Nesting { lists, ..nesting };
++    for node in &list.children {
++        if let Node::ListItem(item) = node {
++            draw_item(item, list.ordered, lists, planner);
++        }
++        walk::draw(node.children(), planner, inner);
++    }
++}
++
++/// Draws `item`'s bullet, at the bulleted lists' `depth`, and its checkbox.
++fn draw_item(item: &ListItem, ordered: bool, depth: usize, planner: &mut Planner) {
++    let Some(at) = item.position else { return };
++    let ((line, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++    let part = Part {
++        own: LineSpan::one(line),
++        element: LineSpan::of(line, last),
++    };
++    let bullet = planner.source().char_at(line, column);
++    if !ordered && planner.settings().list.on && matches!(bullet, Some('-' | '*' | '+')) {
++        let level = (depth.max(1) - 1) % BULLETS + 1;
++        let range = planner.source().range(line, column, column + 1);
++        let style = style::bullet(level);
++        if planner.has(Primitive::Replace) {
++            let glyph = planner.glyph(&format!("bullet.{level}"));
++            planner.replace(range, glyph, style, part);
++        } else {
++            planner.style(range, style, false);
++        }
++    }
++    if let Some(checked) = item.checked
++        && planner.settings().checkbox.on
++    {
++        checkbox::draw(checked, (line, column), part, planner);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/mark.rs b/crates/lsp/src/features/drawing/mark.rs
+new file mode 100644
+index 00000000..809f4f39
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/mark.rs
+@@ -0,0 +1,230 @@
++//! A mark of the drawing plan ([a document drawn in the editor], Terms and decision 2): one primitive at a place, with
++//! its style and the lines it gives way on. Its JSON is what a renderer draws: `kind` names the primitive.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::{Position, Range};
++use serde::Serialize;
++
++use super::line_span::LineSpan;
++use super::primitive::Primitive;
++
++/// A mark: what it draws, and the lines it gives way on (decision 5), absent when it never does.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub(crate) struct Mark {
++    #[serde(flatten)]
++    pub(crate) drawn: Drawn,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub(crate) reveal: Option<LineSpan>,
++}
++
++/// What a mark draws: one of the six primitives.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++#[serde(tag = "kind", rename_all = "lowercase")]
++pub(crate) enum Drawn {
++    /// `range` not shown; a range from a line's start to the next line's start hides the whole line.
++    Hide { range: Range },
++    /// `range` shown as `text`.
++    Replace {
++        range: Range,
++        text: String,
++        style: String,
++    },
++    /// `text` at `position`, shifting what follows.
++    Insert {
++        position: Position,
++        text: String,
++        style: String,
++    },
++    /// A line of its own above or below `line`: its segments, then `fill`'s text repeated to the window's edge. Above
++    /// a line that a `hide` hides whole, it stands in that line's place.
++    Line {
++        line: u32,
++        above: bool,
++        segments: Vec<Segment>,
++        #[serde(skip_serializing_if = "Option::is_none")]
++        fill: Option<Segment>,
++    },
++    /// `text` at the start of each of `lines`, wrapped ones too.
++    Prefix {
++        lines: LineSpan,
++        text: String,
++        style: String,
++    },
++    /// `range` in `style`; to the window's edge when `whole_line`.
++    Style {
++        range: Range,
++        style: String,
++        #[serde(rename = "wholeLine")]
++        whole_line: bool,
++    },
++}
++
++/// A text in a style: a part of a `line`, or what fills it.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub(crate) struct Segment {
++    pub(crate) text: String,
++    pub(crate) style: String,
++}
++
++impl Segment {
++    /// `text` in `style`.
++    pub(crate) fn new(text: impl Into<String>, style: impl Into<String>) -> Self {
++        Self {
++            text: text.into(),
++            style: style.into(),
++        }
++    }
++}
++
++impl Drawn {
++    /// The primitive it is.
++    pub(crate) const fn primitive(&self) -> Primitive {
++        match self {
++            Self::Hide { .. } => Primitive::Hide,
++            Self::Replace { .. } => Primitive::Replace,
++            Self::Insert { .. } => Primitive::Insert,
++            Self::Line { .. } => Primitive::Line,
++            Self::Prefix { .. } => Primitive::Prefix,
++            Self::Style { .. } => Primitive::Style,
++        }
++    }
++
++    /// Where it starts, which orders the plan.
++    pub(crate) const fn start(&self) -> Position {
++        match self {
++            Self::Hide { range } | Self::Replace { range, .. } | Self::Style { range, .. } => {
++                range.start
++            }
++            Self::Insert { position, .. } => *position,
++            Self::Line { line, .. } => Position {
++                line: *line,
++                character: 0,
++            },
++            Self::Prefix { lines, .. } => Position {
++                line: lines.first,
++                character: 0,
++            },
++        }
++    }
++
++    /// The lines it is drawn on.
++    pub(crate) fn lines(&self) -> LineSpan {
++        match self {
++            Self::Hide { range } | Self::Replace { range, .. } | Self::Style { range, .. } => {
++                LineSpan::of_range(range)
++            }
++            Self::Insert { position, .. } => LineSpan {
++                first: position.line,
++                last: position.line,
++            },
++            Self::Line { line, .. } => LineSpan {
++                first: *line,
++                last: *line,
++            },
++            Self::Prefix { lines, .. } => *lines,
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    fn at(line: u32, character: u32) -> Position {
++        Position { line, character }
++    }
++
++    #[test]
++    fn a_mark_is_its_primitive_by_kind_with_its_reveal_lines_when_it_has_them() {
++        let range = Range {
++            start: at(1, 0),
++            end: at(1, 2),
++        };
++        let replace = Mark {
++            drawn: Drawn::Replace {
++                range,
++                text: "◎".into(),
++                style: "compmd.heading.2".into(),
++            },
++            reveal: Some(LineSpan::one(1)),
++        };
++        assert_eq!(
++            serde_json::to_value(&replace).expect("JSON"),
++            json!({ "kind": "replace", "range": { "start": { "line": 1, "character": 0 }, "end": { "line": 1, "character": 2 } }, "text": "◎", "style": "compmd.heading.2", "reveal": { "first": 1, "last": 1 } })
++        );
++        let style = Mark {
++            drawn: Drawn::Style {
++                range,
++                style: "compmd.code".into(),
++                whole_line: true,
++            },
++            reveal: None,
++        };
++        assert_eq!(
++            serde_json::to_value(&style).expect("JSON"),
++            json!({ "kind": "style", "range": { "start": { "line": 1, "character": 0 }, "end": { "line": 1, "character": 2 } }, "style": "compmd.code", "wholeLine": true })
++        );
++        let line = Drawn::Line {
++            line: 4,
++            above: true,
++            segments: vec![Segment::new("rust", "compmd.code.language")],
++            fill: None,
++        };
++        assert_eq!(
++            serde_json::to_value(&line).expect("JSON"),
++            json!({ "kind": "line", "line": 4, "above": true, "segments": [{ "text": "rust", "style": "compmd.code.language" }] })
++        );
++    }
++
++    #[test]
++    fn a_mark_starts_and_is_drawn_on_its_lines() {
++        let range = Range {
++            start: at(2, 1),
++            end: at(3, 0),
++        };
++        let marks = [
++            Drawn::Hide { range },
++            Drawn::Insert {
++                position: at(5, 2),
++                text: "◎ ".into(),
++                style: "s".into(),
++            },
++            Drawn::Line {
++                line: 6,
++                above: false,
++                segments: Vec::new(),
++                fill: None,
++            },
++            Drawn::Prefix {
++                lines: LineSpan::of(7, 9),
++                text: "│ ".into(),
++                style: "s".into(),
++            },
++        ];
++        let starts: Vec<Position> = marks.iter().map(Drawn::start).collect();
++        assert_eq!(starts, [at(2, 1), at(5, 2), at(6, 0), at(7, 0)]);
++        let lines: Vec<LineSpan> = marks.iter().map(Drawn::lines).collect();
++        assert_eq!(
++            lines,
++            [
++                LineSpan::one(2),
++                LineSpan::one(5),
++                LineSpan::one(6),
++                LineSpan::of(7, 9)
++            ]
++        );
++        let primitives: Vec<Primitive> = marks.iter().map(Drawn::primitive).collect();
++        assert_eq!(
++            primitives,
++            [
++                Primitive::Hide,
++                Primitive::Insert,
++                Primitive::Line,
++                Primitive::Prefix
++            ]
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/param_spans.rs b/crates/lsp/src/features/drawing/param_spans.rs
+new file mode 100644
+index 00000000..dd8513e2
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/param_spans.rs
+@@ -0,0 +1,70 @@
++//! Where a component's params are written on a line, from the processor's tokens (decision 1): from the first param's
++//! token to the last's, with the braces around them.
++
++use compmd::tokens::{SyntaxToken, TokenKind};
++use compmd::tree::Param;
++
++use super::source::Source;
++
++/// The last line a component's line runs to: `last`, or its params' last continuation line.
++pub(crate) fn last_line(params: &[Param], last: usize) -> usize {
++    params
++        .iter()
++        .filter_map(|param| param.position)
++        .map(|at| Source::place(at.end).0)
++        .fold(last, usize::max)
++}
++
++/// Whether a token of `kind` is part of a param, an interpolation in a quoted value being inside the value's token.
++const fn is_param(kind: TokenKind) -> bool {
++    matches!(
++        kind,
++        TokenKind::ParamKey
++            | TokenKind::Breakpoint
++            | TokenKind::ParamClass
++            | TokenKind::ParamId
++            | TokenKind::ParamString
++            | TokenKind::ParamBare
++            | TokenKind::ExpressionParen
++    )
++}
++
++/// The columns of `line` its params are written on, braces and all; `None` when it has none.
++pub(crate) fn on_line(
++    tokens: &[SyntaxToken],
++    source: &Source,
++    line: usize,
++) -> Option<(usize, usize)> {
++    let mut spans = tokens
++        .iter()
++        .filter(|token| is_param(token.kind) && token.range.start.line == line + 1)
++        .map(|token| {
++            let start = token.range.start.column - 1;
++            let end = token.range.end.map_or(start, |end| end.column - 1);
++            (start, end)
++        });
++    let (mut from, mut to) = spans.next()?;
++    for (_, end) in spans {
++        to = to.max(end);
++    }
++    let before = source.line(line).chars().take(from).collect::<String>();
++    if before.trim_end().ends_with('{') {
++        from = before.trim_end().chars().count() - 1;
++    }
++    let after = source.skip_spaces(line, to);
++    if source.char_at(line, after) == Some('}') {
++        to = after + 1;
++    }
++    Some((from, to))
++}
++
++/// The params of each of the lines `first` to `last`, each a line and its columns.
++pub(crate) fn on_lines(
++    tokens: &[SyntaxToken],
++    source: &Source,
++    (first, last): (usize, usize),
++) -> Vec<(usize, usize, usize)> {
++    (first..=last)
++        .filter_map(|line| on_line(tokens, source, line).map(|(from, to)| (line, from, to)))
++        .collect()
++}
+diff --git a/crates/lsp/src/features/drawing/planner.rs b/crates/lsp/src/features/drawing/planner.rs
+new file mode 100644
+index 00000000..34d48d1a
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/planner.rs
+@@ -0,0 +1,199 @@
++//! What an element's drawing writes its marks into: the document's lines, the primitives and settings the plan
++//! follows, the processor's tokens, and the marks so far. It gives each mark its `reveal` lines by `render.reveal`
++//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), the marks on the lines
++//! asked for, sorted by where they start (decision 4).
++
++use compmd::tokens::SyntaxToken;
++use lsp_types::{Position, Range};
++
++use super::glyphs::Glyphs;
++use super::line_span::{LineSpan, lsp_line};
++use super::mark::{Drawn, Mark, Segment};
++use super::planning::Planning;
++use super::primitive::Primitive;
++use super::source::Source;
++use crate::settings::{RenderSettings, Reveal};
++
++/// The part of an element a mark draws, by its lines, and the element's own lines: what it gives way on.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Part {
++    /// The part's lines: a heading's line, a fence's, a table's lines.
++    pub(crate) own: LineSpan,
++    /// The whole element's lines.
++    pub(crate) element: LineSpan,
++}
++
++/// A plan being made.
++pub(crate) struct Planner<'a> {
++    source: Source<'a>,
++    planning: &'a Planning,
++    glyphs: Glyphs<'a>,
++    tokens: &'a [SyntaxToken],
++    marks: Vec<Mark>,
++}
++
++impl<'a> Planner<'a> {
++    /// A plan of `source` with `planning`, the processor's `tokens` for CompMD's own syntax.
++    pub(crate) fn new(
++        source: Source<'a>,
++        planning: &'a Planning,
++        tokens: &'a [SyntaxToken],
++    ) -> Self {
++        let render = &planning.render;
++        Self {
++            source,
++            planning,
++            glyphs: Glyphs::new(render.glyphs, &render.glyph),
++            tokens,
++            marks: Vec::new(),
++        }
++    }
++
++    /// The document's lines.
++    pub(crate) const fn source(&self) -> &Source<'a> {
++        &self.source
++    }
++
++    /// The drawing's settings.
++    pub(crate) const fn settings(&self) -> &'a RenderSettings {
++        &self.planning.render
++    }
++
++    /// The processor's tokens.
++    pub(crate) const fn tokens(&self) -> &'a [SyntaxToken] {
++        self.tokens
++    }
++
++    /// Whether the client draws `primitive`.
++    pub(crate) const fn has(&self, primitive: Primitive) -> bool {
++        self.planning.primitives.contains(primitive)
++    }
++
++    /// The glyph `name` names.
++    pub(crate) fn glyph(&self, name: &str) -> String {
++        self.glyphs.get(name)
++    }
++
++    /// A mark that draws `part`: it gives way on the part's lines, or the element's, or never, by `render.reveal`.
++    pub(crate) fn draw(&mut self, drawn: Drawn, part: Part) {
++        let reveal = match self.planning.render.reveal {
++            Reveal::Line => Some(part.own),
++            Reveal::Element => Some(part.element),
++            Reveal::Off => None,
++        };
++        self.marks.push(Mark { drawn, reveal });
++    }
++
++    /// A mark that only decorates the text, which never gives way: a style, a prefix.
++    pub(crate) fn decorate(&mut self, drawn: Drawn) {
++        self.marks.push(Mark {
++            drawn,
++            reveal: None,
++        });
++    }
++
++    /// `range` hidden.
++    pub(crate) fn hide(&mut self, range: Range, part: Part) {
++        self.draw(Drawn::Hide { range }, part);
++    }
++
++    /// `range` shown as `text` in `style`.
++    pub(crate) fn replace(
++        &mut self,
++        range: Range,
++        text: String,
++        style: impl Into<String>,
++        part: Part,
++    ) {
++        let style = style.into();
++        self.draw(Drawn::Replace { range, text, style }, part);
++    }
++
++    /// `text` in `style` at `position`.
++    pub(crate) fn insert(
++        &mut self,
++        position: Position,
++        text: String,
++        style: impl Into<String>,
++        part: Part,
++    ) {
++        let style = style.into();
++        self.draw(
++            Drawn::Insert {
++                position,
++                text,
++                style,
++            },
++            part,
++        );
++    }
++
++    /// A line of its own above (or below) `line`: `segments`, then `fill` to the window's edge.
++    pub(crate) fn line(
++        &mut self,
++        (line, above): (usize, bool),
++        segments: Vec<Segment>,
++        fill: Option<Segment>,
++        part: Part,
++    ) {
++        let line = lsp_line(line);
++        self.draw(
++            Drawn::Line {
++                line,
++                above,
++                segments,
++                fill,
++            },
++            part,
++        );
++    }
++
++    /// `range` in `style`, to the window's edge when `whole_line`.
++    pub(crate) fn style(&mut self, range: Range, style: impl Into<String>, whole_line: bool) {
++        let style = style.into();
++        self.decorate(Drawn::Style {
++            range,
++            style,
++            whole_line,
++        });
++    }
++
++    /// `text` in `style` before each of `lines`.
++    pub(crate) fn prefix(&mut self, lines: LineSpan, text: String, style: impl Into<String>) {
++        let style = style.into();
++        self.decorate(Drawn::Prefix { lines, text, style });
++    }
++
++    /// The plan of the lines `asked`: the marks of the primitives the client draws on those lines, sorted by where
++    /// they start (an element's before what it holds where they start alike). A `line` within a prefix's lines starts
++    /// with that prefix's text, so a box's `│` runs past a line of its own.
++    pub(crate) fn finish(self, asked: LineSpan) -> Vec<Mark> {
++        let primitives = self.planning.primitives;
++        let mut marks: Vec<Mark> = self
++            .marks
++            .into_iter()
++            .filter(|mark| primitives.contains(mark.drawn.primitive()))
++            .collect();
++        let prefixes: Vec<(LineSpan, Segment)> = marks
++            .iter()
++            .filter_map(|mark| match &mark.drawn {
++                Drawn::Prefix { lines, text, style } => {
++                    Some((*lines, Segment::new(text.clone(), style.clone())))
++                }
++                _ => None,
++            })
++            .collect();
++        for mark in &mut marks {
++            if let Drawn::Line { line, segments, .. } = &mut mark.drawn {
++                let before = prefixes
++                    .iter()
++                    .filter(|(lines, _)| lines.contains(*line))
++                    .map(|(_, segment)| segment.clone());
++                *segments = before.chain(segments.drain(..)).collect();
++            }
++        }
++        marks.retain(|mark| mark.drawn.lines().meets(asked));
++        marks.sort_by_key(|mark| mark.drawn.start());
++        marks
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/planning.rs b/crates/lsp/src/features/drawing/planning.rs
+new file mode 100644
+index 00000000..91082896
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/planning.rs
+@@ -0,0 +1,14 @@
++//! What a plan is made with: the primitives the client draws and the drawing's settings, as they are when the client
++//! asks, so a change of either applies at the next request.
++
++use super::primitive::Primitives;
++use crate::settings::RenderSettings;
++
++/// The primitives a plan may use and the settings it follows.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub(crate) struct Planning {
++    /// What the client declared it draws; nothing for a client that declared no drawing.
++    pub(crate) primitives: Primitives,
++    /// The `compmd.render` settings.
++    pub(crate) render: RenderSettings,
++}
+diff --git a/crates/lsp/src/features/drawing/primitive.rs b/crates/lsp/src/features/drawing/primitive.rs
+new file mode 100644
+index 00000000..8a7d6ff8
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/primitive.rs
+@@ -0,0 +1,97 @@
++//! The six primitives ([a document drawn in the editor], decision 2), and a set of them: what a client draws.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++/// One thing an editor can draw.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Primitive {
++    /// A range not shown.
++    Hide,
++    /// A range shown as a text.
++    Replace,
++    /// A text at a position, shifting what follows.
++    Insert,
++    /// A line of its own, above or below a line.
++    Line,
++    /// A text at the start of each of some lines.
++    Prefix,
++    /// A range in a style.
++    Style,
++}
++
++impl Primitive {
++    /// Every primitive.
++    pub(crate) const ALL: [Self; 6] = [
++        Self::Hide,
++        Self::Replace,
++        Self::Insert,
++        Self::Line,
++        Self::Prefix,
++        Self::Style,
++    ];
++
++    /// Its name, as a client declares it and a mark's `kind` gives it.
++    pub(crate) const fn name(self) -> &'static str {
++        match self {
++            Self::Hide => "hide",
++            Self::Replace => "replace",
++            Self::Insert => "insert",
++            Self::Line => "line",
++            Self::Prefix => "prefix",
++            Self::Style => "style",
++        }
++    }
++
++    /// The primitive `name` names; `None` for a name that is no primitive.
++    pub(crate) fn named(name: &str) -> Option<Self> {
++        Self::ALL
++            .into_iter()
++            .find(|primitive| primitive.name() == name)
++    }
++
++    const fn bit(self) -> u8 {
++        1 << self as u8
++    }
++}
++
++/// A set of primitives.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub(crate) struct Primitives(u8);
++
++impl Primitives {
++    /// Whether the set holds `primitive`.
++    pub(crate) const fn contains(self, primitive: Primitive) -> bool {
++        self.0 & primitive.bit() != 0
++    }
++}
++
++impl FromIterator<Primitive> for Primitives {
++    fn from_iter<I: IntoIterator<Item = Primitive>>(primitives: I) -> Self {
++        Self(
++            primitives
++                .into_iter()
++                .fold(0, |set, primitive| set | primitive.bit()),
++        )
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_primitive_is_known_by_its_name() {
++        for primitive in Primitive::ALL {
++            assert_eq!(Primitive::named(primitive.name()), Some(primitive));
++        }
++        assert_eq!(Primitive::named("image"), None);
++    }
++
++    #[test]
++    fn a_set_holds_what_it_is_made_of() {
++        let set: Primitives = [Primitive::Hide, Primitive::Style].into_iter().collect();
++        assert!(set.contains(Primitive::Hide) && set.contains(Primitive::Style));
++        assert!(!set.contains(Primitive::Line));
++        assert!(!Primitives::default().contains(Primitive::Hide));
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/quote.rs b/crates/lsp/src/features/drawing/quote.rs
+new file mode 100644
+index 00000000..e1624b99
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/quote.rs
+@@ -0,0 +1,57 @@
++//! A block quote ([a document drawn in the editor], decision 11): each line's `>` replaced by the quote glyph, `▋`, in
++//! the style of its depth (`compmd.quote.1`, …), or of its callout for a GitHub alert; styled where the client draws no
++//! `replace`. A lazy line, without its `>`, has nothing to replace.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Blockquote;
++
++use super::callout;
++use super::line_span::LineSpan;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++use super::walk::{self, Nesting};
++
++/// Draws `quote`, and what it holds, at `nesting`.
++pub(crate) fn draw(quote: &Blockquote, planner: &mut Planner, nesting: Nesting) {
++    let depth = nesting.quotes + 1;
++    if let Some(at) = quote.position {
++        let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++        let element = LineSpan::of(first, last);
++        let alert = quote.alert.filter(|_| planner.settings().callout.on);
++        if planner.settings().quote.on {
++            let style = alert.map_or_else(|| style::quote(depth), style::callout);
++            draw_bars(planner, (element, column), &style);
++        }
++        if let Some(alert) = alert {
++            callout::draw(alert, (first, column), element, planner);
++        }
++    }
++    let inner = Nesting {
++        quotes: depth,
++        ..nesting
++    };
++    walk::draw(&quote.children, planner, inner);
++}
++
++/// Draws the `>` at `column` of each of `element`'s lines in `style`.
++fn draw_bars(planner: &mut Planner, (element, column): (LineSpan, usize), style: &str) {
++    let glyph = planner.glyph("quote");
++    for line in element.first as usize..=element.last as usize {
++        if planner.source().char_at(line, column) != Some('>') {
++            continue;
++        }
++        let range = planner.source().range(line, column, column + 1);
++        let part = Part {
++            own: LineSpan::one(line),
++            element,
++        };
++        if planner.has(Primitive::Replace) {
++            planner.replace(range, glyph.clone(), style, part);
++        } else {
++            planner.style(range, style, false);
++        }
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/refresh.rs b/crates/lsp/src/features/drawing/refresh.rs
+new file mode 100644
+index 00000000..175125d6
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/refresh.rs
+@@ -0,0 +1,14 @@
++//! `compmd/drawing/refresh` ([a document drawn in the editor], decision 4): the server asks the client to ask for the
++//! plans of the documents it draws again, as `workspace/inlayHint/refresh` does; no params, no result. It is sent only
++//! to a client that declared `refreshSupport`.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++/// The request.
++pub(crate) enum Refresh {}
++
++impl lsp_types::request::Request for Refresh {
++    type Params = ();
++    type Result = ();
++    const METHOD: &'static str = "compmd/drawing/refresh";
++}
+diff --git a/crates/lsp/src/features/drawing/rule.rs b/crates/lsp/src/features/drawing/rule.rs
+new file mode 100644
+index 00000000..fb98e29d
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/rule.rs
+@@ -0,0 +1,51 @@
++//! A thematic break ([a document drawn in the editor], decisions 3 and 11): a `line` in its place, filled to the
++//! window's edge with the rule glyph; where the client draws no `line`, its text replaced by as many rule glyphs and
++//! its line in the rule style.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Void;
++
++use super::line_span::LineSpan;
++use super::mark::Segment;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++
++/// Draws the thematic break `rule`.
++pub(crate) fn draw(rule: &Void, planner: &mut Planner) {
++    let Some(at) = rule.position else { return };
++    let (line, column) = Source::place(at.start);
++    let part = Part {
++        own: LineSpan::one(line),
++        element: LineSpan::one(line),
++    };
++    let glyph = planner.glyph("rule");
++    let source = planner.source();
++    let written = source.range(line, column, source.trimmed_len(line));
++    if planner.has(Primitive::Line) {
++        let hidden = if column == 0 {
++            source.whole_lines(LineSpan::one(line))
++        } else {
++            written
++        };
++        planner.hide(hidden, part);
++        let indent = Segment::new(" ".repeat(column), style::RULE);
++        let segments = if column == 0 {
++            Vec::new()
++        } else {
++            vec![indent]
++        };
++        planner.line(
++            (line, true),
++            segments,
++            Some(Segment::new(glyph, style::RULE)),
++            part,
++        );
++    } else {
++        let width = source.trimmed_len(line).saturating_sub(column);
++        planner.replace(written, glyph.repeat(width), style::RULE, part);
++        planner.style(written, style::RULE, true);
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/source.rs b/crates/lsp/src/features/drawing/source.rs
+new file mode 100644
+index 00000000..027435b7
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/source.rs
+@@ -0,0 +1,160 @@
++//! A document's text by its lines, for the plan: each line's characters, and a place in it as LSP's position, in the
++//! encoding agreed at `initialize`. Lines and columns count from 0, columns in code points, as the processor's.
++
++use compmd::tree::Point;
++use lsp_types::{Position, Range};
++
++use super::line_span::{LineSpan, lsp_line};
++use crate::encoding::Encoding;
++
++/// A document's text, by its lines.
++pub(crate) struct Source<'t> {
++    lines: Vec<&'t str>,
++    encoding: Encoding,
++}
++
++impl<'t> Source<'t> {
++    /// The lines of `text`, a `\r` before each line's end let go, its positions counted in `encoding`.
++    pub(crate) fn new(text: &'t str, encoding: Encoding) -> Self {
++        let lines = text
++            .split('\n')
++            .map(|line| line.strip_suffix('\r').unwrap_or(line))
++            .collect();
++        Self { lines, encoding }
++    }
++
++    /// The line `line`; empty past the text's end.
++    pub(crate) fn line(&self, line: usize) -> &'t str {
++        self.lines.get(line).copied().unwrap_or_default()
++    }
++
++    /// The characters of `line` from `from` up to `to`.
++    pub(crate) fn slice(&self, line: usize, from: usize, to: usize) -> String {
++        self.line(line)
++            .chars()
++            .skip(from)
++            .take(to.saturating_sub(from))
++            .collect()
++    }
++
++    /// The character of `line` at `column`.
++    pub(crate) fn char_at(&self, line: usize, column: usize) -> Option<char> {
++        self.line(line).chars().nth(column)
++    }
++
++    /// How many characters `line` has.
++    pub(crate) fn len(&self, line: usize) -> usize {
++        self.line(line).chars().count()
++    }
++
++    /// The column past `line`'s last character that isn't a space.
++    pub(crate) fn trimmed_len(&self, line: usize) -> usize {
++        self.line(line).trim_end().chars().count()
++    }
++
++    /// The column of `line`'s first character from `from` on that isn't a space or a tab.
++    pub(crate) fn skip_spaces(&self, line: usize, from: usize) -> usize {
++        from + self
++            .line(line)
++            .chars()
++            .skip(from)
++            .take_while(|c| *c == ' ' || *c == '\t')
++            .count()
++    }
++
++    /// The position of `column` on `line`.
++    pub(crate) fn position(&self, line: usize, column: usize) -> Position {
++        let before: String = self.line(line).chars().take(column).collect();
++        Position {
++            line: lsp_line(line),
++            character: self.encoding.units(&before),
++        }
++    }
++
++    /// The range of `line` from `from` up to `to`.
++    pub(crate) fn range(&self, line: usize, from: usize, to: usize) -> Range {
++        Range {
++            start: self.position(line, from),
++            end: self.position(line, to),
++        }
++    }
++
++    /// The range from `column` on `first` to the end of `last`.
++    pub(crate) fn to_end(&self, (first, column): (usize, usize), last: usize) -> Range {
++        Range {
++            start: self.position(first, column),
++            end: self.position(last, self.len(last)),
++        }
++    }
++
++    /// The range of the whole lines `lines`: to the start of the line after, or the last line's end at the text's.
++    pub(crate) fn whole_lines(&self, lines: LineSpan) -> Range {
++        let (first, last) = (lines.first as usize, lines.last as usize);
++        let end = if last + 1 < self.lines.len() {
++            self.position(last + 1, 0)
++        } else {
++            self.position(last, self.len(last))
++        };
++        Range {
++            start: self.position(first, 0),
++            end,
++        }
++    }
++
++    /// A point of the processor's tree (from 1) as a line and a column (from 0).
++    pub(crate) const fn place(point: Point) -> (usize, usize) {
++        (point.line.saturating_sub(1), point.column.saturating_sub(1))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_place_is_a_position_in_the_encoding() {
++        let source = Source::new("a😀b\r\n  ok \nend", Encoding::Utf16);
++        assert_eq!(source.line(0), "a😀b", "without its \\r");
++        assert_eq!(source.line(9), "");
++        assert_eq!(source.position(0, 2), Position::new(0, 3));
++        assert_eq!(
++            source.range(0, 1, 2),
++            Range::new(Position::new(0, 1), Position::new(0, 3))
++        );
++        assert_eq!(
++            source.to_end((1, 2), 2),
++            Range::new(Position::new(1, 2), Position::new(2, 3))
++        );
++        assert_eq!(
++            Source::place(Point {
++                line: 2,
++                column: 3,
++                offset: 0
++            }),
++            (1, 2)
++        );
++    }
++
++    #[test]
++    fn a_line_is_read_by_its_characters() {
++        let source = Source::new("a😀b\n  ok \nend", Encoding::Utf8);
++        assert_eq!(source.slice(0, 1, 3), "😀b");
++        assert_eq!(source.char_at(1, 2), Some('o'));
++        assert_eq!(source.char_at(1, 9), None);
++        assert_eq!((source.len(1), source.trimmed_len(1)), (5, 4));
++        assert_eq!(source.skip_spaces(1, 0), 2);
++    }
++
++    #[test]
++    fn whole_lines_end_at_the_next_lines_start_or_the_texts_end() {
++        let source = Source::new("one\ntwo\nthree", Encoding::Utf32);
++        assert_eq!(
++            source.whole_lines(LineSpan::one(0)),
++            Range::new(Position::new(0, 0), Position::new(1, 0))
++        );
++        assert_eq!(
++            source.whole_lines(LineSpan::one(2)),
++            Range::new(Position::new(2, 0), Position::new(2, 5))
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/style.rs b/crates/lsp/src/features/drawing/style.rs
+new file mode 100644
+index 00000000..d05bb3a7
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/style.rs
+@@ -0,0 +1,100 @@
++//! The styles a mark names ([a document drawn in the editor], Terms): what a mark is, never a colour. Each editor maps
++//! them to its own highlight group, face or theme colour.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Alert;
++
++/// A fenced code block's lines.
++pub(crate) const CODE: &str = "compmd.code";
++/// A code block's language.
++pub(crate) const CODE_LANGUAGE: &str = "compmd.code.language";
++/// Inline code.
++pub(crate) const CODE_INLINE: &str = "compmd.code.inline";
++/// A thematic break.
++pub(crate) const RULE: &str = "compmd.rule";
++/// A table's pipes, delimiter row and borders.
++pub(crate) const TABLE_BORDER: &str = "compmd.table.border";
++/// A checked task's checkbox.
++pub(crate) const CHECKBOX_CHECKED: &str = "compmd.checkbox.checked";
++/// An unchecked task's checkbox.
++pub(crate) const CHECKBOX_UNCHECKED: &str = "compmd.checkbox.unchecked";
++/// A container's box: its borders and the `│` before its lines.
++pub(crate) const CONTAINER_BORDER: &str = "compmd.container.border";
++/// A container's opening line, as its top border, where no line of its own is drawn.
++pub(crate) const CONTAINER_TOP: &str = "compmd.container.top";
++/// A slot's line, as a divider, where no line of its own is drawn.
++pub(crate) const CONTAINER_DIVIDER: &str = "compmd.container.divider";
++/// A container's closer, as its bottom border, where no line of its own is drawn.
++pub(crate) const CONTAINER_BOTTOM: &str = "compmd.container.bottom";
++/// A component's name: a container's title, a leaf's name.
++pub(crate) const COMPONENT: &str = "compmd.component";
++/// A slot's name, its divider's title.
++pub(crate) const SLOT: &str = "compmd.slot";
++/// A component's params, set back.
++pub(crate) const PARAM: &str = "compmd.param";
++/// The frontmatter's `md` key, set back.
++pub(crate) const FRONTMATTER_MD: &str = "compmd.frontmatter.md";
++
++/// A heading of `depth`.
++pub(crate) fn heading(depth: u8) -> String {
++    format!("compmd.heading.{depth}")
++}
++
++/// A list bullet at `depth`, from 1.
++pub(crate) fn bullet(depth: usize) -> String {
++    format!("compmd.bullet.{depth}")
++}
++
++/// A block quote's bar at `depth`, from 1.
++pub(crate) fn quote(depth: usize) -> String {
++    format!("compmd.quote.{depth}")
++}
++
++/// A GitHub alert of `alert`'s type: its title and its bars.
++pub(crate) fn callout(alert: Alert) -> String {
++    format!("compmd.callout.{}", alert_name(alert))
++}
++
++/// The name of `alert`'s type, as glyphs and styles name it.
++pub(crate) const fn alert_name(alert: Alert) -> &'static str {
++    match alert {
++        Alert::Note => "note",
++        Alert::Tip => "tip",
++        Alert::Important => "important",
++        Alert::Warning => "warning",
++        Alert::Caution => "caution",
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn leveled_styles_name_their_level() {
++        assert_eq!(heading(2), "compmd.heading.2");
++        assert_eq!(bullet(1), "compmd.bullet.1");
++        assert_eq!(quote(3), "compmd.quote.3");
++        let callouts: Vec<String> = [
++            Alert::Note,
++            Alert::Tip,
++            Alert::Important,
++            Alert::Warning,
++            Alert::Caution,
++        ]
++        .into_iter()
++        .map(callout)
++        .collect();
++        assert_eq!(
++            callouts,
++            [
++                "compmd.callout.note",
++                "compmd.callout.tip",
++                "compmd.callout.important",
++                "compmd.callout.warning",
++                "compmd.callout.caution"
++            ]
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/drawing/table.rs b/crates/lsp/src/features/drawing/table.rs
+new file mode 100644
+index 00000000..5200cef3
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/table.rs
+@@ -0,0 +1,115 @@
++//! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn over its text, which the formatter
++//! aligns: each `|` replaced by `│`, the delimiter row by `├─┼─┤`, and, with `table.borders`, a border above it and
++//! below it, each a `line`. Its marks give way on all its lines, so a cell is edited raw. Where the client draws no
++//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Table;
++
++use super::line_span::LineSpan;
++use super::mark::Segment;
++use super::planner::{Part, Planner};
++use super::primitive::Primitive;
++use super::source::Source;
++use super::style;
++
++/// The glyphs a rule across the table is drawn with: its left end, where a pipe crosses it, its right end.
++type Ends = [&'static str; 3];
++
++/// The delimiter row's.
++const DELIMITER: Ends = ["box.left", "box.cross", "box.right"];
++/// The top border's.
++const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
++/// The bottom border's.
++const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
++
++/// Draws `table`.
++pub(crate) fn draw(table: &Table, planner: &mut Planner) {
++    let Some(at) = table.position else { return };
++    let ((first, column), (last, _)) = (Source::place(at.start), Source::place(at.end));
++    let lines = LineSpan::of(first, last);
++    let part = Part {
++        own: lines,
++        element: lines,
++    };
++    if planner.settings().table.options.borders {
++        for (line, above, ends) in [(first, true, TOP), (last, false, BOTTOM)] {
++            let border = rule_across(planner, (line, column), ends);
++            let text = format!("{}{border}", " ".repeat(column));
++            let segments = vec![Segment::new(text, style::TABLE_BORDER)];
++            planner.line((line, above), segments, None, part);
++        }
++    }
++    for line in first..=last {
++        if line == first + 1 {
++            draw_delimiter(planner, (line, column), part);
++        } else {
++            draw_pipes(planner, (line, column), part);
++        }
++    }
++}
++
++/// The columns of the pipes of `line` from `column` on, an escaped one (`\|`) left out.
++pub(crate) fn pipes(source: &Source, (line, column): (usize, usize)) -> Vec<usize> {
++    let mut found = Vec::new();
++    let mut escaped = false;
++    for (at, c) in source.line(line).chars().enumerate().skip(column) {
++        if c == '|' && !escaped {
++            found.push(at);
++        }
++        escaped = c == '\\' && !escaped;
++    }
++    found
++}
++
++/// Draws each pipe of a row.
++fn draw_pipes(planner: &mut Planner, (line, column): (usize, usize), part: Part) {
++    let glyph = planner.glyph("box.vertical");
++    for pipe in pipes(planner.source(), (line, column)) {
++        let range = planner.source().range(line, pipe, pipe + 1);
++        if planner.has(Primitive::Replace) {
++            planner.replace(range, glyph.clone(), style::TABLE_BORDER, part);
++        } else {
++            planner.style(range, style::TABLE_BORDER, false);
++        }
++    }
++}
++
++/// Draws the delimiter row.
++fn draw_delimiter(planner: &mut Planner, (line, column): (usize, usize), part: Part) {
++    let source = planner.source();
++    let range = source.range(line, column, source.trimmed_len(line));
++    if planner.has(Primitive::Replace) {
++        let rule = rule_across(planner, (line, column), DELIMITER);
++        planner.replace(range, rule, style::TABLE_BORDER, part);
++    } else {
++        planner.style(range, style::TABLE_BORDER, false);
++    }
++}
++
++/// A rule across `line` from `column` to its last character that isn't a space: each pipe a crossing (or an end, at
++/// either end), anything else the horizontal glyph.
++fn rule_across(
++    planner: &Planner,
++    (line, column): (usize, usize),
++    [left, cross, right]: Ends,
++) -> String {
++    let source = planner.source();
++    let pipes = pipes(source, (line, column));
++    let end = source.trimmed_len(line);
++    let horizontal = planner.glyph("box.horizontal");
++    (column..end)
++        .map(|at| {
++            if !pipes.contains(&at) {
++                horizontal.clone()
++            } else if at == column {
++                planner.glyph(left)
++            } else if at + 1 == end {
++                planner.glyph(right)
++            } else {
++                planner.glyph(cross)
++            }
++        })
++        .collect()
++}
+diff --git a/crates/lsp/src/features/drawing/tests.rs b/crates/lsp/src/features/drawing/tests.rs
+new file mode 100644
+index 00000000..8940cb17
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests.rs
+@@ -0,0 +1,134 @@
++//! The drawing's test set ([a document drawn in the editor], decision 12): documents and the plan each gives, by the
++//! primitives the client draws and the settings. A plan is written one mark a line, as `describe` writes it.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::Position;
++use serde_json::json;
++
++use super::mark::Drawn;
++use super::primitive::{Primitive, Primitives};
++use super::*;
++use crate::features::testing::{asking, processed};
++use crate::settings::RenderSettings;
++
++mod compmd;
++mod fallbacks;
++mod markdown;
++mod plan;
++
++/// Every primitive.
++fn all() -> Primitives {
++    Primitive::ALL.into_iter().collect()
++}
++
++/// Every primitive but `without`.
++fn all_but(without: &[Primitive]) -> Primitives {
++    Primitive::ALL
++        .into_iter()
++        .filter(|primitive| !without.contains(primitive))
++        .collect()
++}
++
++/// The settings `value` writes, as `compmd.render`.
++fn render(value: serde_json::Value) -> RenderSettings {
++    serde_json::from_value(value).expect("render settings")
++}
++
++/// The whole of `text`'s plan with `primitives` and `render`.
++fn plan_with(text: &str, primitives: Primitives, render: RenderSettings) -> Plan {
++    let everything = Range::new(Position::new(0, 0), Position::new(u32::MAX, 0));
++    plan_of(text, everything, &Planning { primitives, render })
++}
++
++/// The plan of `range` of `text`, made with `planning`.
++fn plan_of(text: &str, range: Range, planning: &Planning) -> Plan {
++    let processor = processed(text);
++    asking(text, &processor, &[], |asked| plan(range, planning, asked))
++}
++
++/// `text`'s plan with `primitives` and the default settings, one mark a line.
++fn drawn(text: &str, primitives: Primitives) -> Vec<String> {
++    described(&plan_with(text, primitives, RenderSettings::default()))
++}
++
++/// `text`'s plan with every primitive and the settings `value` writes, one mark a line.
++fn drawn_with(text: &str, value: serde_json::Value) -> Vec<String> {
++    described(&plan_with(text, all(), render(value)))
++}
++
++fn described(plan: &Plan) -> Vec<String> {
++    plan.marks.iter().map(describe).collect()
++}
++
++/// A mark in a line: its kind, where it is, what it draws, and the lines it gives way on.
++fn describe(mark: &Mark) -> String {
++    let at = |position: &Position| format!("{}:{}", position.line, position.character);
++    let range = |range: &Range| format!("{}-{}", at(&range.start), at(&range.end));
++    let lines = |lines: &LineSpan| {
++        if lines.first == lines.last {
++            lines.first.to_string()
++        } else {
++            format!("{}-{}", lines.first, lines.last)
++        }
++    };
++    let segment = |segment: &mark::Segment| format!("{:?} {}", segment.text, segment.style);
++    let written = match &mark.drawn {
++        Drawn::Hide { range: hidden } => format!("hide {}", range(hidden)),
++        Drawn::Replace {
++            range: replaced,
++            text,
++            style,
++        } => {
++            format!("replace {} {text:?} {style}", range(replaced))
++        }
++        Drawn::Insert {
++            position,
++            text,
++            style,
++        } => format!("insert {} {text:?} {style}", at(position)),
++        Drawn::Line {
++            line,
++            above,
++            segments,
++            fill,
++        } => {
++            let segments: Vec<String> = segments.iter().map(segment).collect();
++            let fill = fill
++                .as_ref()
++                .map(|fill| format!(" fill {}", segment(fill)))
++                .unwrap_or_default();
++            let place = if *above { "above" } else { "below" };
++            format!("line {place} {line} [{}]{fill}", segments.join(", "))
++        }
++        Drawn::Prefix {
++            lines: prefixed,
++            text,
++            style,
++        } => format!("prefix {} {text:?} {style}", lines(prefixed)),
++        Drawn::Style {
++            range: styled,
++            style,
++            whole_line,
++        } => {
++            let whole = if *whole_line { " whole" } else { "" };
++            format!("style {} {style}{whole}", range(styled))
++        }
++    };
++    match &mark.reveal {
++        Some(reveal) => format!("{written} reveal {}", lines(reveal)),
++        None => written,
++    }
++}
++
++#[test]
++fn a_plan_is_its_version_and_its_marks_in_json() {
++    let plan = plan_with("# A\n", all(), RenderSettings::default());
++    let value = serde_json::to_value(&plan).expect("JSON");
++    assert_eq!(value["version"], json!(1));
++    assert_eq!(value["marks"][0]["kind"], json!("replace"));
++    assert_eq!(
++        value["marks"][0]["reveal"],
++        json!({ "first": 0, "last": 0 })
++    );
++}
+diff --git a/crates/lsp/src/features/drawing/tests/compmd.rs b/crates/lsp/src/features/drawing/tests/compmd.rs
+new file mode 100644
+index 00000000..dd8cea86
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests/compmd.rs
+@@ -0,0 +1,119 @@
++//! CompMD's elements, with every primitive (decision 11).
++
++use super::*;
++
++#[test]
++fn a_container_is_a_box_titled_with_its_name_and_params_and_a_slot_a_divider() {
++    let text = "::: box {padding=m .wide}\nInside.\n:: #footer\nBelow.\n::: /box\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "hide 0:0-1:0 reveal 0",
++            "line above 0 [\"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border, \"{padding=m .wide}\" compmd.param, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 0",
++            "prefix 1 \"│ \" compmd.container.border",
++            "hide 2:0-3:0 reveal 2",
++            "line above 2 [\"├─ \" compmd.container.border, \"footer\" compmd.slot, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 2",
++            "prefix 3 \"│ \" compmd.container.border",
++            "hide 4:0-5:0 reveal 4",
++            "line above 4 [\"└─\" compmd.container.border] fill \"─\" compmd.container.border reveal 4",
++        ]
++    );
++}
++
++#[test]
++fn a_box_in_a_box_starts_its_lines_of_its_own_with_the_outer_side() {
++    let text = "::: box\n::: box\nIn.\n::: /box\n```\ncode\n```\n::: /box\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "hide 0:0-1:0 reveal 0",
++            "line above 0 [\"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 0",
++            "prefix 1-6 \"│ \" compmd.container.border",
++            "hide 1:0-2:0 reveal 1",
++            "line above 1 [\"│ \" compmd.container.border, \"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 1",
++            "prefix 2 \"│ \" compmd.container.border",
++            "hide 3:0-4:0 reveal 3",
++            "line above 3 [\"│ \" compmd.container.border, \"└─\" compmd.container.border] fill \"─\" compmd.container.border reveal 3",
++            "style 4:0-6:3 compmd.code whole",
++            "hide 4:0-4:3 reveal 4",
++            "hide 6:0-6:3 reveal 6",
++            "hide 7:0-8:0 reveal 7",
++            "line above 7 [\"└─\" compmd.container.border] fill \"─\" compmd.container.border reveal 7",
++        ]
++    );
++}
++
++#[test]
++fn a_box_further_in_than_a_lines_start_inserts_its_side_at_its_column() {
++    let text = "- Item\n\n  ::: box\n  Inside.\n  ::: /box\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "replace 0:0-0:1 \"●\" compmd.bullet.1 reveal 0",
++            "line above 2 [\"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 2",
++            "hide 2:2-2:9 reveal 2",
++            "insert 3:2 \"│ \" compmd.container.border",
++            "line above 4 [\"└─\" compmd.container.border] fill \"─\" compmd.container.border reveal 4",
++            "hide 4:2-4:10 reveal 4",
++        ]
++    );
++}
++
++#[test]
++fn a_container_recovery_closed_has_no_bottom_border() {
++    let text = "::: box\nOpen.\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "hide 0:0-1:0 reveal 0",
++            "line above 0 [\"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 0",
++            "prefix 1 \"│ \" compmd.container.border",
++        ]
++    );
++}
++
++#[test]
++fn a_component_definition_is_left_as_written() {
++    let text = "```compmd component=note\n---\n# Note\n```\n";
++    assert_eq!(drawn(text, all()), Vec::<String>::new());
++}
++
++#[test]
++fn a_leafs_name_is_in_the_component_style_and_its_params_and_the_md_key_are_set_back() {
++    let text = "---\ntitle: Notes\nmd:\n  lang: en\n---\n\n:: box[A note] {padding=s}\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "style 2:0-2:2 compmd.frontmatter.md",
++            "style 6:3-6:6 compmd.component",
++            "style 6:15-6:26 compmd.param",
++        ]
++    );
++}
++
++#[test]
++fn a_leaf_with_a_param_list_broken_over_lines_sets_back_each_line() {
++    let text = ":: box {padding=s}\n::: + gap=m\n";
++    assert_eq!(
++        drawn(text, all()),
++        [
++            "style 0:3-0:6 compmd.component",
++            "style 0:7-0:18 compmd.param",
++            "style 1:6-1:11 compmd.param",
++        ]
++    );
++}
++
++#[test]
++fn a_containers_continuation_lines_are_in_its_top_border() {
++    let text = "::: box {padding=s}\n::: + gap=m\nIn.\n::: /box\n";
++    let marks = drawn(text, all());
++    assert_eq!(
++        marks[..3],
++        [
++            "hide 0:0-2:0 reveal 0-1",
++            "line above 0 [\"┌─ \" compmd.container.border, \"box\" compmd.component, \" \" compmd.container.border, \"{padding=s}\" compmd.param, \" \" compmd.container.border, \"gap=m\" compmd.param, \" \" compmd.container.border] fill \"─\" compmd.container.border reveal 0-1",
++            "prefix 2 \"│ \" compmd.container.border",
++        ]
++    );
++}
+diff --git a/crates/lsp/src/features/drawing/tests/fallbacks.rs b/crates/lsp/src/features/drawing/tests/fallbacks.rs
+new file mode 100644
+index 00000000..ce824360
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests/fallbacks.rs
+@@ -0,0 +1,127 @@
++//! What a client that lacks a primitive gets (decision 3): the element drawn another way, or that part left out,
++//! never a primitive it didn't declare.
++
++use super::*;
++
++/// VS Code's primitives (decision 10): no `line`.
++fn without_lines() -> Primitives {
++    all_but(&[Primitive::Line])
++}
++
++#[test]
++fn without_line_a_code_blocks_language_goes_on_its_opening_fence() {
++    assert_eq!(
++        drawn("```rust\nlet tide = 3;\n```\n", without_lines()),
++        [
++            "style 0:0-2:3 compmd.code whole",
++            "replace 0:0-0:7 \"rust\" compmd.code.language reveal 0",
++            "hide 2:0-2:3 reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn without_line_or_replace_a_code_blocks_fence_marks_are_hidden_and_its_language_stays() {
++    let hiding = [Primitive::Hide, Primitive::Style].into_iter().collect();
++    assert_eq!(
++        drawn("```rust\nlet tide = 3;\n```\n", hiding),
++        [
++            "style 0:0-2:3 compmd.code whole",
++            "hide 0:0-0:3 reveal 0",
++            "hide 2:0-2:3 reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn without_line_a_containers_borders_are_styles_on_its_own_lines() {
++    let text = "::: box {padding=m}\nInside.\n:: #footer\nBelow.\n::: /box\n";
++    assert_eq!(
++        drawn(text, without_lines()),
++        [
++            "replace 0:0-0:4 \"┌─ \" compmd.container.border reveal 0",
++            "style 0:0-0:19 compmd.container.top whole",
++            "style 0:4-0:7 compmd.component",
++            "style 0:8-0:19 compmd.param",
++            "prefix 1 \"│ \" compmd.container.border",
++            "replace 2:0-2:4 \"├─ \" compmd.container.border reveal 2",
++            "style 2:0-2:10 compmd.container.divider whole",
++            "style 2:4-2:10 compmd.slot",
++            "prefix 3 \"│ \" compmd.container.border",
++            "replace 4:0-4:8 \"└─\" compmd.container.border reveal 4",
++            "style 4:0-4:8 compmd.container.bottom whole",
++        ]
++    );
++}
++
++#[test]
++fn without_prefix_a_boxs_side_is_inserted_on_each_line() {
++    let text = "::: box\nOne.\nTwo.\n::: /box\n";
++    let inserting = all_but(&[Primitive::Prefix]);
++    let marks = drawn(text, inserting);
++    assert_eq!(
++        marks[2..4],
++        [
++            "insert 1:0 \"│ \" compmd.container.border",
++            "insert 2:0 \"│ \" compmd.container.border",
++        ]
++    );
++}
++
++#[test]
++fn without_line_a_rule_is_its_text_replaced_and_its_line_styled() {
++    assert_eq!(
++        drawn("***\n", without_lines()),
++        [
++            "replace 0:0-0:3 \"───\" compmd.rule reveal 0",
++            "style 0:0-0:3 compmd.rule whole",
++        ]
++    );
++}
++
++#[test]
++fn without_line_a_table_has_no_borders_and_without_replace_its_pipes_are_styled() {
++    let text = "| A | B |\n| - | - |\n";
++    assert_eq!(
++        drawn(text, without_lines()),
++        [
++            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-1",
++            "replace 0:4-0:5 \"│\" compmd.table.border reveal 0-1",
++            "replace 0:8-0:9 \"│\" compmd.table.border reveal 0-1",
++            "replace 1:0-1:9 \"├───┼───┤\" compmd.table.border reveal 0-1",
++        ]
++    );
++    let styling = [Primitive::Style].into_iter().collect();
++    assert_eq!(
++        drawn(text, styling),
++        [
++            "style 0:0-0:1 compmd.table.border",
++            "style 0:4-0:5 compmd.table.border",
++            "style 0:8-0:9 compmd.table.border",
++            "style 1:0-1:9 compmd.table.border",
++        ]
++    );
++}
++
++#[test]
++fn without_replace_markers_are_styled_where_they_are() {
++    let text = "## Tides\n\n- [x] ropes\n\n> [!TIP]\n> Early.\n";
++    let styling = all_but(&[Primitive::Replace]);
++    assert_eq!(
++        drawn(text, styling),
++        [
++            "style 0:0-0:8 compmd.heading.2 whole",
++            "style 2:0-2:1 compmd.bullet.1",
++            "style 2:2-2:5 compmd.checkbox.checked",
++            "style 4:0-4:1 compmd.callout.tip",
++            "style 4:2-4:8 compmd.callout.tip",
++            "style 5:0-5:1 compmd.callout.tip",
++        ]
++    );
++}
++
++#[test]
++fn a_client_that_draws_nothing_gets_no_marks() {
++    let text = "# A\n\n::: box\nIn.\n::: /box\n";
++    assert_eq!(drawn(text, Primitives::default()), Vec::<String>::new());
++}
+diff --git a/crates/lsp/src/features/drawing/tests/markdown.rs b/crates/lsp/src/features/drawing/tests/markdown.rs
+new file mode 100644
+index 00000000..1c9c40ea
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests/markdown.rs
+@@ -0,0 +1,155 @@
++//! Markdown's elements, with every primitive (decision 11).
++
++use super::*;
++
++#[test]
++fn an_atx_headings_marker_is_its_levels_glyph_and_its_line_its_style() {
++    assert_eq!(
++        drawn("## Harbour notes\n", all()),
++        [
++            "replace 0:0-0:2 \"◎\" compmd.heading.2 reveal 0",
++            "style 0:0-0:16 compmd.heading.2 whole",
++        ]
++    );
++}
++
++#[test]
++fn a_setext_heading_has_its_glyph_inserted_and_its_underline_hidden() {
++    assert_eq!(
++        drawn("Harbour notes\n===\n\nTides\n---\n", all()),
++        [
++            "insert 0:0 \"◉ \" compmd.heading.1 reveal 0-1",
++            "style 0:0-1:3 compmd.heading.1 whole",
++            "hide 1:0-1:3 reveal 0-1",
++            "insert 3:0 \"◎ \" compmd.heading.2 reveal 3-4",
++            "style 3:0-4:3 compmd.heading.2 whole",
++            "hide 4:0-4:3 reveal 3-4",
++        ]
++    );
++}
++
++#[test]
++fn a_fenced_code_blocks_fences_are_hidden_and_its_language_is_on_a_line_above() {
++    assert_eq!(
++        drawn("```rust\nlet tide = 3;\n```\n", all()),
++        [
++            "style 0:0-2:3 compmd.code whole",
++            "hide 0:0-0:7 reveal 0",
++            "line above 0 [\"rust\" compmd.code.language] fill \" \" compmd.code reveal 0",
++            "hide 2:0-2:3 reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn a_code_block_without_a_language_or_a_closing_fence_hides_what_it_has() {
++    assert_eq!(
++        drawn("~~~~\nplain\n", all()),
++        ["style 0:0-2:0 compmd.code whole", "hide 0:0-0:4 reveal 0"]
++    );
++}
++
++#[test]
++fn an_indented_code_block_is_left_as_written() {
++    assert_eq!(drawn("    let tide = 3;\n", all()), Vec::<String>::new());
++}
++
++#[test]
++fn inline_code_is_styled_and_a_rule_is_a_line_in_its_place() {
++    assert_eq!(
++        drawn("Run `make`.\n\n---\n", all()),
++        [
++            "style 0:4-0:10 compmd.code.inline",
++            "hide 2:0-3:0 reveal 2",
++            "line above 2 [] fill \"─\" compmd.rule reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn a_rule_further_in_starts_its_line_with_the_indent() {
++    assert_eq!(
++        drawn("- a\n\n  ***\n", all())[1..],
++        [
++            "line above 2 [\"  \" compmd.rule] fill \"─\" compmd.rule reveal 2",
++            "hide 2:2-2:5 reveal 2",
++        ]
++    );
++}
++
++#[test]
++fn bullets_are_glyphs_by_depth_and_checkboxes_by_state() {
++    assert_eq!(
++        drawn(
++            "- [ ] ropes\n  * [x] sails\n    + tea\n      - cups\n        - mugs\n1. [ ] one\n",
++            all()
++        ),
++        [
++            "replace 0:0-0:1 \"●\" compmd.bullet.1 reveal 0",
++            "replace 0:2-0:5 \"☐\" compmd.checkbox.unchecked reveal 0",
++            "replace 1:2-1:3 \"○\" compmd.bullet.2 reveal 1",
++            "replace 1:4-1:7 \"☑\" compmd.checkbox.checked reveal 1",
++            "replace 2:4-2:5 \"◆\" compmd.bullet.3 reveal 2",
++            "replace 3:6-3:7 \"◇\" compmd.bullet.4 reveal 3",
++            "replace 4:8-4:9 \"●\" compmd.bullet.1 reveal 4",
++            "replace 5:3-5:6 \"☐\" compmd.checkbox.unchecked reveal 5",
++        ]
++    );
++}
++
++#[test]
++fn a_quotes_bars_are_by_depth_and_an_alerts_title_is_its_icon_and_name() {
++    assert_eq!(
++        drawn(
++            "> [!WARNING]\n> High tide at six.\n>\n> > Inner\nlazy\n",
++            all()
++        ),
++        [
++            "replace 0:0-0:1 \"▋\" compmd.callout.warning reveal 0",
++            "replace 0:2-0:12 \"⚠ Warning\" compmd.callout.warning reveal 0",
++            "replace 1:0-1:1 \"▋\" compmd.callout.warning reveal 1",
++            "replace 2:0-2:1 \"▋\" compmd.callout.warning reveal 2",
++            "replace 3:0-3:1 \"▋\" compmd.callout.warning reveal 3",
++            "replace 3:2-3:3 \"▋\" compmd.quote.2 reveal 3",
++        ]
++    );
++}
++
++#[test]
++fn a_table_is_drawn_over_its_aligned_text() {
++    assert_eq!(
++        drawn(
++            "| Boat | Crew |\n| ---- | ---: |\n| A\\|B |    3 |\n",
++            all()
++        ),
++        [
++            "line above 0 [\"┌──────┬──────┐\" compmd.table.border] reveal 0-2",
++            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-2",
++            "replace 0:7-0:8 \"│\" compmd.table.border reveal 0-2",
++            "replace 0:14-0:15 \"│\" compmd.table.border reveal 0-2",
++            "replace 1:0-1:15 \"├──────┼──────┤\" compmd.table.border reveal 0-2",
++            "line below 2 [\"└──────┴──────┘\" compmd.table.border] reveal 0-2",
++            "replace 2:0-2:1 \"│\" compmd.table.border reveal 0-2",
++            "replace 2:7-2:8 \"│\" compmd.table.border reveal 0-2",
++            "replace 2:14-2:15 \"│\" compmd.table.border reveal 0-2",
++        ]
++    );
++}
++
++#[test]
++fn a_table_without_outer_pipes_and_in_a_list_is_drawn_where_it_is() {
++    assert_eq!(
++        drawn(
++            "- Boats\n\n  Boat | Crew\n  ---- | ----\n  Ada  | 3\n",
++            all()
++        ),
++        [
++            "replace 0:0-0:1 \"●\" compmd.bullet.1 reveal 0",
++            "line above 2 [\"  ─────┬─────\" compmd.table.border] reveal 2-4",
++            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2-4",
++            "replace 3:2-3:13 \"─────┼─────\" compmd.table.border reveal 2-4",
++            "line below 4 [\"  ─────┴──\" compmd.table.border] reveal 2-4",
++            "replace 4:7-4:8 \"│\" compmd.table.border reveal 2-4",
++        ]
++    );
++}
+diff --git a/crates/lsp/src/features/drawing/tests/plan.rs b/crates/lsp/src/features/drawing/tests/plan.rs
+new file mode 100644
+index 00000000..11e07409
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/tests/plan.rs
+@@ -0,0 +1,206 @@
++//! The plan as a whole: the lines asked for, its version, the settings (decision 6), reveal modes (decision 5) and glyph
++//! sets.
++
++use lsp_types::Uri;
++
++use super::*;
++use crate::encoding::Encoding;
++use crate::places::Places;
++
++/// A document with an element of each kind decision 11 names.
++const NOTES: &str = "# Notes\n\n- [ ] ropes\n\n> [!NOTE]\n> Tide.\n\n---\n\n| A |\n| - |\n\n```rust\nx\n```\n\n::: box {padding=s}\n:: box[A] {padding=s}\n::: /box\n";
++
++#[test]
++fn only_the_lines_asked_for_are_planned() {
++    let lines = |first, last| Range::new(Position::new(first, 0), Position::new(last, 0));
++    let planning = Planning {
++        primitives: all(),
++        render: RenderSettings::default(),
++    };
++    assert_eq!(
++        described(&plan_of(NOTES, lines(4, 6), &planning)),
++        [
++            "replace 4:0-4:1 \"▋\" compmd.callout.note reveal 4",
++            "replace 4:2-4:9 \"ℹ Note\" compmd.callout.note reveal 4",
++            "replace 5:0-5:1 \"▋\" compmd.callout.note reveal 5",
++        ]
++    );
++    let in_the_box = described(&plan_of(NOTES, lines(17, 18), &planning));
++    assert_eq!(
++        in_the_box,
++        [
++            "prefix 17 \"│ \" compmd.container.border",
++            "style 17:3-17:6 compmd.component",
++            "style 17:10-17:21 compmd.param",
++        ],
++        "a box's marks on those lines only"
++    );
++}
++
++#[test]
++fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
++    let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
++    let places = Places::default();
++    let asked = Asked {
++        processor: None,
++        uri: &uri,
++        text: NOTES,
++        version: 7,
++        encoding: Encoding::Utf16,
++        places: &places,
++        pack_components: &[],
++        unregistered: None,
++    };
++    let range = Range::new(Position::new(0, 0), Position::new(20, 0));
++    assert_eq!(
++        plan(range, &Planning::default(), &asked),
++        Plan {
++            version: 7,
++            marks: Vec::new()
++        }
++    );
++}
++
++#[test]
++fn render_enabled_false_draws_nothing() {
++    assert_eq!(
++        drawn_with(NOTES, json!({ "enabled": false })),
++        Vec::<String>::new()
++    );
++}
++
++#[test]
++fn each_elements_switch_turns_it_off() {
++    let off = json!({
++        "heading": false, "code": false, "table": false, "list": false, "checkbox": false, "quote": false,
++        "callout": false, "rule": false, "container": false, "component": false, "param": false,
++    });
++    assert_eq!(drawn_with(NOTES, off), Vec::<String>::new());
++    let frontmatter = "---\nmd:\n  lang: en\n---\n";
++    assert_eq!(
++        drawn_with(frontmatter, json!({ "param": false })),
++        Vec::<String>::new()
++    );
++    assert_eq!(
++        drawn_with(frontmatter, json!({})),
++        ["style 1:0-1:2 compmd.frontmatter.md"]
++    );
++}
++
++#[test]
++fn a_callout_switched_off_is_a_plain_quote_and_a_quote_switched_off_keeps_its_callouts_title() {
++    let alert = "> [!NOTE]\n> Tide.\n";
++    assert_eq!(
++        drawn_with(alert, json!({ "callout": false })),
++        [
++            "replace 0:0-0:1 \"▋\" compmd.quote.1 reveal 0",
++            "replace 1:0-1:1 \"▋\" compmd.quote.1 reveal 1",
++        ]
++    );
++    assert_eq!(
++        drawn_with(alert, json!({ "quote": false })),
++        ["replace 0:2-0:9 \"ℹ Note\" compmd.callout.note reveal 0"]
++    );
++}
++
++#[test]
++fn an_elements_options_change_how_it_is_drawn() {
++    let code = "```rust\nx\n```\n";
++    assert_eq!(
++        drawn_with(code, json!({ "code": { "language": "fence" } }))[1],
++        "replace 0:0-0:7 \"rust\" compmd.code.language reveal 0"
++    );
++    assert_eq!(
++        drawn_with(code, json!({ "code": { "language": "off" } }))[1],
++        "hide 0:0-0:7 reveal 0"
++    );
++    assert_eq!(
++        drawn_with("# A\n", json!({ "heading": { "fill": false } }))[1],
++        "style 0:0-0:3 compmd.heading.1"
++    );
++    let table = "| A |\n| - |\n";
++    assert!(
++        drawn_with(table, json!({ "table": { "borders": false } }))
++            .iter()
++            .all(|mark| !mark.starts_with("line")),
++        "no borders"
++    );
++    let container = "::: box {padding=s}\n::: /box\n";
++    assert!(
++        drawn_with(container, json!({ "param": false }))[1]
++            .contains("\"{padding=s}\" compmd.container.border"),
++        "the params in the border's style"
++    );
++}
++
++#[test]
++fn reveal_names_the_parts_lines_the_elements_or_none() {
++    let quote = "> One\n> Two\n";
++    assert_eq!(
++        drawn_with(quote, json!({ "reveal": "element" })),
++        [
++            "replace 0:0-0:1 \"▋\" compmd.quote.1 reveal 0-1",
++            "replace 1:0-1:1 \"▋\" compmd.quote.1 reveal 0-1",
++        ]
++    );
++    assert_eq!(
++        drawn_with(quote, json!({ "reveal": "off" })),
++        [
++            "replace 0:0-0:1 \"▋\" compmd.quote.1",
++            "replace 1:0-1:1 \"▋\" compmd.quote.1",
++        ]
++    );
++}
++
++#[test]
++fn glyphs_come_from_the_set_and_the_writers_own() {
++    let text = "## A\n\n```rust\nx\n```\n\n> [!TIP]\n> Early.\n";
++    // A mark's text is written as Rust writes a string, a Nerd Font's icons escaped.
++    let nerd = drawn_with(text, json!({ "glyphs": "nerd" }));
++    assert_eq!(
++        nerd[0],
++        "replace 0:0-0:2 \"\\u{f0ca3}\" compmd.heading.2 reveal 0"
++    );
++    assert_eq!(
++        nerd[4],
++        "line above 2 [\"\\u{e7a8} rust\" compmd.code.language] fill \" \" compmd.code reveal 2"
++    );
++    assert_eq!(
++        nerd[7],
++        "replace 6:2-6:8 \"\\u{f0336} Tip\" compmd.callout.tip reveal 6"
++    );
++    let ascii = drawn_with(
++        text,
++        json!({ "glyphs": "ascii", "glyph": { "heading.2": "H2" } }),
++    );
++    assert_eq!(ascii[0], "replace 0:0-0:2 \"H2\" compmd.heading.2 reveal 0");
++    assert_eq!(
++        ascii[6],
++        "replace 6:0-6:1 \"|\" compmd.callout.tip reveal 6"
++    );
++}
++
++#[test]
++fn positions_are_in_the_encoding_agreed() {
++    let text = "# Été 😀\n\n`a`\n";
++    let processor = processed(text);
++    let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
++    let places = Places::default();
++    let asked = Asked {
++        processor: Some(&processor),
++        uri: &uri,
++        text,
++        version: 1,
++        encoding: Encoding::Utf8,
++        places: &places,
++        pack_components: &[],
++        unregistered: None,
++    };
++    let planning = Planning {
++        primitives: all(),
++        render: RenderSettings::default(),
++    };
++    let range = Range::new(Position::new(0, 0), Position::new(3, 0));
++    let utf8 = described(&plan(range, &planning, &asked));
++    assert_eq!(utf8[1], "style 0:0-0:12 compmd.heading.1 whole", "bytes");
++}
+diff --git a/crates/lsp/src/features/drawing/walk.rs b/crates/lsp/src/features/drawing/walk.rs
+new file mode 100644
+index 00000000..47251c0f
+--- /dev/null
++++ b/crates/lsp/src/features/drawing/walk.rs
+@@ -0,0 +1,53 @@
++//! The walk over the processor's tree that draws each element decision 11 names, when its switch is on, and what it
++//! holds. Images, math, HTML and component definitions are left as written.
++
++use compmd::tree::Node;
++
++use super::planner::Planner;
++use super::{
++    code_block, container, frontmatter, heading, inline_code, leaf, list, quote, rule, table,
++};
++
++/// How deep an element is: in how many bulleted lists, and in how many block quotes.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub(crate) struct Nesting {
++    pub(crate) lists: usize,
++    pub(crate) quotes: usize,
++}
++
++/// Draws the elements `nodes`, and what they hold, at `nesting`.
++pub(crate) fn draw(nodes: &[Node], planner: &mut Planner, nesting: Nesting) {
++    for node in nodes {
++        draw_node(node, planner, nesting);
++    }
++}
++
++fn draw_node(node: &Node, planner: &mut Planner, nesting: Nesting) {
++    let settings = planner.settings();
++    match node {
++        Node::Heading(heading) if settings.heading.on => heading::draw(heading, planner),
++        Node::Code(code) if settings.code.on => code_block::draw(code, planner),
++        Node::InlineCode(code) if settings.code.on => inline_code::draw(code, planner),
++        Node::ThematicBreak(rule) if settings.rule.on => rule::draw(rule, planner),
++        Node::List(list) => return list::draw(list, planner, nesting),
++        Node::Blockquote(quote) => return quote::draw(quote, planner, nesting),
++        Node::Table(table) if settings.table.on => table::draw(table, planner),
++        Node::ComponentContainer(container) => {
++            if settings.container.on {
++                container::draw(container, planner);
++            }
++            draw(&container.children, planner, nesting);
++            for slot in &container.slots {
++                draw(&slot.children, planner, nesting);
++            }
++            return;
++        }
++        Node::ComponentLeaf(leaf) => leaf::draw(leaf, planner),
++        Node::Yaml(frontmatter) | Node::Toml(frontmatter) if settings.param.on => {
++            frontmatter::draw(frontmatter, planner);
++        }
++        Node::ComponentDefinition(_) | Node::ComponentSignature(_) => return,
++        _ => {}
++    }
++    draw(node.children(), planner, nesting);
++}
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+index f5b0d6c3..30cd1210 100644
+--- a/crates/lsp/src/features/testing.rs
++++ b/crates/lsp/src/features/testing.rs
+@@ -41,6 +41,7 @@ pub(crate) fn asking<R>(
+         processor: Some(processor),
+         uri: &uri,
+         text,
++        version: 1,
+         encoding: Encoding::Utf16,
+         places: &places,
+         pack_components: components,
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index ca454ebf..2e070293 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -7,6 +7,7 @@
+ use std::collections::{HashMap, HashSet};
+ use std::io;
+ use std::path::PathBuf;
++use std::sync::Arc;
+ use std::thread;
+ 
+ use compmd_project::{DiskFiles, root_of};
+@@ -41,6 +42,7 @@ use crate::document_preview::PreviewSource;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::code_actions::open_preview;
++use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+ use crate::features::{DocumentRequest, code_actions, semantic_tokens};
+ use crate::files::OpenTexts;
+ use crate::own_packs::NPM;
+@@ -82,6 +84,10 @@ struct Server {
+     open_page: Opener,
+     /// Where a document's preview gets its page and bundle.
+     previews: PreviewSource,
++    /// The drawing the client declared, if any.
++    drawing: Option<ClientDrawing>,
++    /// What a drawing plan is made with now: the client's primitives and the drawing's settings.
++    planning: Arc<Planning>,
+ }
+ 
+ /// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
+@@ -100,8 +106,14 @@ fn params<T: DeserializeOwned>(notification: Notification) -> Option<T> {
+     serde_json::from_value(notification.params).ok()
+ }
+ 
+-/// What the server can do, its positions counted in `encoding`.
+-fn capabilities(encoding: Encoding) -> ServerCapabilities {
++/// What the server can do, its positions counted in `encoding`; the drawing plan when the client declared it `draws`.
++fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
++    // `compmd/blocks` (content languages in editors, decision 3) and `compmd/drawing` (a document drawn in the editor,
++    // decision 3), requests of CompMD's own.
++    let mut experimental = serde_json::json!({ "compmdBlocks": true });
++    if draws {
++        experimental["compmd"] = serde_json::json!({ "drawing": {} });
++    }
+     ServerCapabilities {
+         position_encoding: Some(encoding.kind()),
+         text_document_sync: Some(TextDocumentSyncCapability::Options(
+@@ -136,8 +148,7 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+             commands: vec![open_preview::COMMAND.to_owned()],
+             ..ExecuteCommandOptions::default()
+         }),
+-        // `compmd/blocks`, a request of CompMD's own (content languages in editors, decision 3).
+-        experimental: Some(serde_json::json!({ "compmdBlocks": true })),
++        experimental: Some(experimental),
+         signature_help_provider: Some(SignatureHelpOptions {
+             // A call's arguments, a param list's params.
+             trigger_characters: Some(["(", ",", "{", " "].map(String::from).to_vec()),
+@@ -238,7 +249,8 @@ impl Server {
+         }
+     }
+ 
+-    /// Takes the client's `settings`: new suggested scopes make every document's suggestions asked again.
++    /// Takes the client's `settings`: new suggested scopes make every document's suggestions asked again, and new
++    /// drawing settings every open document's plan.
+     fn set_settings(&mut self, settings: Settings) {
+         self.registry.set_network(settings.packs.network);
+         if self
+@@ -247,9 +259,25 @@ impl Server {
+         {
+             self.reload_all();
+         }
++        if settings.render != self.planning.render {
++            self.planning = Arc::new(Planning {
++                primitives: self.planning.primitives,
++                render: settings.render.clone(),
++            });
++            if !self.documents.is_empty() {
++                self.refresh_drawing();
++            }
++        }
+         self.settings = settings;
+     }
+ 
++    /// Asks the client to ask for its documents' plans again, when it takes refreshes.
++    fn refresh_drawing(&mut self) {
++        if self.drawing.is_some_and(|drawing| drawing.refresh_support) {
++            self.request::<Refresh>(());
++        }
++    }
++
+     fn notify<N: lsp_types::notification::Notification>(&self, params: N::Params) {
+         let _ = self.sender.send(Message::Notification(Notification::new(
+             N::METHOD.to_owned(),
+@@ -282,6 +310,7 @@ impl Server {
+             Output::Response(response) => self.respond(response),
+             Output::Question { root, add } => self.ask_to_add(root, &add),
+             Output::Preview { id, url } => self.open_preview(id, &url),
++            Output::DrawingMoved => self.refresh_drawing(),
+         }
+     }
+ 
+@@ -334,7 +363,15 @@ impl Server {
+         if method == ExecuteCommand::METHOD {
+             return self.command(id, params);
+         }
+-        let Some(asked) = DocumentRequest::read(&method, params) else {
++        let read = if method == drawing::METHOD {
++            Some(drawing::read(params).map(|(uri, range)| {
++                let planning = Arc::clone(&self.planning);
++                (uri, DocumentRequest::Drawing { range, planning })
++            }))
++        } else {
++            DocumentRequest::read(&method, params)
++        };
++        let Some(asked) = read else {
+             let message = format!("`{method}` isn't a request this server answers");
+             return self.respond(Response::new_err(
+                 id,
+@@ -473,8 +510,9 @@ fn serve_with(
+     let (id, params) = connection.initialize_start()?;
+     let initialize: InitializeParams = serde_json::from_value(params)?;
+     let encoding = Encoding::negotiate(&initialize.capabilities);
++    let drawing = ClientDrawing::of(&initialize.capabilities);
+     let result = InitializeResult {
+-        capabilities: capabilities(encoding),
++        capabilities: capabilities(encoding, drawing.is_some()),
+         server_info: Some(ServerInfo {
+             name: "compmd-lsp".into(),
+             version: Some(env!("CARGO_PKG_VERSION").into()),
+@@ -520,6 +558,13 @@ fn serve_with(
+         questions: HashMap::new(),
+         open_page,
+         previews,
++        drawing,
++        planning: Arc::new(Planning {
++            primitives: drawing
++                .map(|drawing| drawing.primitives)
++                .unwrap_or_default(),
++            render: settings.render.clone(),
++        }),
+     };
+     server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index c9bbc0f0..bd5001af 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -215,6 +215,7 @@ fn uri_of(path: &std::path::Path) -> String {
+         .to_string()
+ }
+ 
++mod drawing;
+ mod own_packs;
+ mod preview;
+ mod registry;
+diff --git a/crates/lsp/src/server/tests/drawing.rs b/crates/lsp/src/server/tests/drawing.rs
+new file mode 100644
+index 00000000..112f3d57
+--- /dev/null
++++ b/crates/lsp/src/server/tests/drawing.rs
+@@ -0,0 +1,165 @@
++//! The drawing plan through the protocol ([a document drawn in the editor], decisions 3, 4 and 6): the capabilities
++//! both sides declare, `compmd/drawing`, and `compmd/drawing/refresh`, sent only to a client that takes it.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::*;
++use crate::features::drawing::METHOD;
++
++/// A client's capabilities with the drawing declared: every primitive, and refreshes when `refreshes`.
++fn drawing(refreshes: bool) -> Value {
++    let primitives = ["hide", "replace", "insert", "line", "prefix", "style"];
++    json!({ "experimental": { "compmd": { "drawing": { "primitives": primitives, "refreshSupport": refreshes } } } })
++}
++
++/// The plan request for the first lines of `uri`.
++fn asking_plan(uri: &str) -> Value {
++    let range =
++        json!({ "start": { "line": 0, "character": 0 }, "end": { "line": 20, "character": 0 } });
++    json!({ "textDocument": { "uri": uri, "version": 1 }, "range": range })
++}
++
++/// A client with `capabilities` and a document `a.comp.md` open with `text`, once it is processed.
++fn opened(name: &str, capabilities: &Value, text: &str) -> (Client, Value, String) {
++    let uri = uri_of(&folder(name).join("a.comp.md"));
++    let (client, initialized) = Client::start(json!({ "capabilities": capabilities }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
++    let _ = client.diagnostics();
++    (client, initialized, uri)
++}
++
++impl Client {
++    /// Sends `change` to the line `line` of `uri` at `version`.
++    fn change_line(&self, uri: &str, version: i32, line: u32, text: &str) {
++        let at = json!({ "line": line, "character": 0 });
++        let change = json!({ "range": { "start": at, "end": at }, "text": text });
++        self.notify(
++            "textDocument/didChange",
++            json!({ "textDocument": { "uri": uri, "version": version }, "contentChanges": [change] }),
++        );
++    }
++
++    /// The plan of `uri` as request `id`; the server sending a request first fails the test.
++    fn plan_unrefreshed(&self, id: i32, uri: &str) -> Value {
++        self.send(Message::Request(Request::new(
++            id.into(),
++            METHOD.into(),
++            asking_plan(uri),
++        )));
++        loop {
++            match self.next() {
++                Message::Response(response) => return response.result.expect("a plan"),
++                Message::Request(request) => panic!("the server asked {}", request.method),
++                Message::Notification(_) => {}
++            }
++        }
++    }
++
++    /// Answers the server's next request, which is a refresh of the drawing.
++    fn refreshed(&self) {
++        let refresh = self.next_request();
++        assert_eq!(refresh.method, "compmd/drawing/refresh");
++        assert_eq!(refresh.params, Value::Null, "no params");
++        self.send(Message::Response(Response::new_ok(refresh.id, json!(null))));
++    }
++}
++
++#[test]
++fn the_server_draws_only_for_a_client_that_declared_the_drawing() {
++    let (client, initialized) = Client::start(json!({ "capabilities": drawing(false) }));
++    assert_eq!(
++        initialized["capabilities"]["experimental"]["compmd"]["drawing"],
++        json!({})
++    );
++    assert_eq!(
++        initialized["capabilities"]["experimental"]["compmdBlocks"],
++        json!(true)
++    );
++    client.stop();
++    let (client, initialized, uri) = opened("undeclared", &json!({}), "# Notes\n");
++    assert_eq!(
++        initialized["capabilities"]["experimental"]["compmd"],
++        Value::Null
++    );
++    let plan = client.plan_unrefreshed(3, &uri);
++    assert_eq!(
++        plan,
++        json!({ "version": 1, "marks": [] }),
++        "nothing it draws"
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "render": { "glyphs": "ascii" } } } }),
++    );
++    assert_eq!(
++        client.plan_unrefreshed(4, &uri)["marks"],
++        json!([]),
++        "and no refresh"
++    );
++    client.stop();
++}
++
++#[test]
++fn the_plan_is_asked_for_by_range_and_follows_the_settings_live() {
++    let (client, _, uri) = opened("drawing", &drawing(true), "# Notes\n");
++    let plan = client.plan_unrefreshed(3, &uri);
++    assert_eq!(plan["version"], json!(1));
++    assert_eq!(
++        plan["marks"][0],
++        json!({ "kind": "replace", "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 1 } }, "text": "◉", "style": "compmd.heading.1", "reveal": { "first": 0, "last": 0 } })
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "render": { "glyphs": "ascii" } } } }),
++    );
++    client.refreshed();
++    assert_eq!(
++        client.plan_unrefreshed(4, &uri)["marks"][0]["text"],
++        json!("#")
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "render": { "glyphs": "ascii" }, "trace": "off" } } }),
++    );
++    assert_eq!(
++        client.plan_unrefreshed(5, &uri)["marks"][0]["text"],
++        json!("#"),
++        "the same drawing settings ask for no refresh"
++    );
++    let wrong = client.ask(6, METHOD, json!({ "textDocument": { "uri": uri } }));
++    assert_eq!(
++        wrong.error.map(|error| error.code),
++        Some(ErrorCode::InvalidParams as i32)
++    );
++    let elsewhere = client.ask(7, METHOD, asking_plan("file:///nowhere.comp.md"));
++    assert_eq!(
++        elsewhere.result,
++        Some(Value::Null),
++        "a document that isn't open"
++    );
++    client.stop();
++}
++
++#[test]
++fn a_change_that_moves_marks_beyond_its_lines_asks_the_client_to_ask_again() {
++    let text = "::: box\nIn.\n::: /box\n";
++    let (client, _, uri) = opened("refresh", &drawing(true), text);
++    client.change_line(&uri, 2, 1, "More.\n");
++    assert_eq!(
++        client.plan_unrefreshed(3, &uri)["version"],
++        json!(2),
++        "a line in the box moves nothing else"
++    );
++    client.change_line(&uri, 3, 0, "```\n");
++    client.refreshed();
++    assert_eq!(client.plan_unrefreshed(4, &uri)["version"], json!(3));
++    client.stop();
++}
++
++#[test]
++fn a_client_that_takes_no_refreshes_is_sent_none() {
++    let (client, _, uri) = opened("no-refresh", &drawing(false), "::: box\nIn.\n::: /box\n");
++    client.change_line(&uri, 2, 0, "```\n");
++    assert_eq!(client.plan_unrefreshed(3, &uri)["version"], json!(2));
++    client.stop();
++}
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index 97e66545..4469c753 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -1,8 +1,14 @@
+ //! The editor's settings ([the language server], decision 12), in one namespace, `compmd`: the suggested scopes and
+-//! the network switch (decision 7), the preview's browser (decision 13), the trace level. How a document renders
+-//! comes from its `compmd.config.json`, never from settings.
++//! the network switch (decision 7), the preview's browser (decision 13), the trace level, and the drawing's
++//! ([a document drawn in the editor], decision 6). How a document renders comes from its `compmd.config.json`, never
++//! from settings.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++mod render;
++
++pub(crate) use render::{GlyphSet, LanguagePlace, RenderSettings, Reveal};
+ 
+ use serde::Deserialize;
+ use serde_json::Value;
+@@ -47,6 +53,20 @@ pub(crate) struct PreviewSettings {
+     pub(crate) browser: Option<String>,
+ }
+ 
++/// Markdown files' settings ([a document drawn in the editor], decision 13; read by the Markdown files' task).
++#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct MarkdownSettings {
++    /// Whether `.md` files are served at all.
++    pub(crate) enabled: bool,
++}
++
++impl Default for MarkdownSettings {
++    fn default() -> Self {
++        Self { enabled: true }
++    }
++}
++
+ /// The `compmd` settings, every default filled in; what isn't a setting is ignored.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+ #[serde(default)]
+@@ -54,6 +74,8 @@ pub(crate) struct Settings {
+     pub(crate) packs: PackSettings,
+     pub(crate) preview: PreviewSettings,
+     pub(crate) trace: Trace,
++    pub(crate) render: RenderSettings,
++    pub(crate) markdown: MarkdownSettings,
+ }
+ 
+ impl Settings {
+@@ -102,4 +124,14 @@ mod tests {
+             "a wrong value"
+         );
+     }
++
++    #[test]
++    fn markdown_files_are_served_and_drawn_by_default() {
++        let settings = Settings::default();
++        assert!(settings.markdown.enabled && settings.render.markdown_files);
++        let off = Settings::from_value(
++            &json!({ "markdown": { "enabled": false }, "render": { "markdownFiles": false } }),
++        );
++        assert!(!off.markdown.enabled && !off.render.markdown_files);
++    }
+ }
+diff --git a/crates/lsp/src/settings/render.rs b/crates/lsp/src/settings/render.rs
+new file mode 100644
+index 00000000..3259d9fa
+--- /dev/null
++++ b/crates/lsp/src/settings/render.rs
+@@ -0,0 +1,256 @@
++//! The drawing's settings ([a document drawn in the editor], decision 6), under `compmd.render`: whether a document
++//! is drawn, each element's switch and its options, the glyphs, and when a mark gives way to the raw text. The server
++//! plans with them; `render.modes`, the renderer's own, is read by the editor's package from the same namespace and
++//! ignored here.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use std::collections::BTreeMap;
++
++use serde::{Deserialize, Deserializer};
++
++/// The drawing's settings, every default filled in.
++#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default, rename_all = "camelCase")]
++pub(crate) struct RenderSettings {
++    /// Whether documents are drawn at all.
++    pub(crate) enabled: bool,
++    /// Whether `.md` files are drawn (decision 13; read by the Markdown files' task).
++    pub(crate) markdown_files: bool,
++    /// Headings: the `#`s as the level's glyph, the line in its style.
++    pub(crate) heading: Switch<HeadingOptions>,
++    /// Fenced code blocks and inline code.
++    pub(crate) code: Switch<CodeOptions>,
++    /// Tables drawn over their aligned text.
++    pub(crate) table: Switch<TableOptions>,
++    /// List bullets by depth.
++    pub(crate) list: Toggle,
++    /// Task list checkboxes.
++    pub(crate) checkbox: Toggle,
++    /// Block quotes' `>` by depth.
++    pub(crate) quote: Toggle,
++    /// GitHub alerts' `[!NOTE]` as their icon and title.
++    pub(crate) callout: Toggle,
++    /// Thematic breaks.
++    pub(crate) rule: Toggle,
++    /// Containers as boxes, their slots as dividers.
++    pub(crate) container: Toggle,
++    /// A leaf component's name in the component style.
++    pub(crate) component: Toggle,
++    /// Params, and the frontmatter's `md` key, set back.
++    pub(crate) param: Toggle,
++    /// The glyph set the marks' text comes from.
++    pub(crate) glyphs: GlyphSet,
++    /// The writer's own text for a glyph, by the glyph's name (`heading.2`, `bullet.1`).
++    pub(crate) glyph: BTreeMap<String, String>,
++    /// When a mark gives way to the raw text.
++    pub(crate) reveal: Reveal,
++}
++
++impl Default for RenderSettings {
++    fn default() -> Self {
++        Self {
++            enabled: true,
++            markdown_files: true,
++            heading: Switch::default(),
++            code: Switch::default(),
++            table: Switch::default(),
++            list: Toggle::default(),
++            checkbox: Toggle::default(),
++            quote: Toggle::default(),
++            callout: Toggle::default(),
++            rule: Toggle::default(),
++            container: Toggle::default(),
++            component: Toggle::default(),
++            param: Toggle::default(),
++            glyphs: GlyphSet::default(),
++            glyph: BTreeMap::new(),
++            reveal: Reveal::default(),
++        }
++    }
++}
++
++/// The switch of an element that has no options of its own: `true`, `false`, or `{}`.
++pub(crate) type Toggle = Switch<NoOptions>;
++
++/// An element's options when it has none.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++pub(crate) struct NoOptions {}
++
++/// An element's switch: `true`, `false`, or its options, which turn it on.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Switch<T> {
++    /// Whether the element is drawn.
++    pub(crate) on: bool,
++    /// How it is drawn.
++    pub(crate) options: T,
++}
++
++impl<T: Default> Default for Switch<T> {
++    fn default() -> Self {
++        Self {
++            on: true,
++            options: T::default(),
++        }
++    }
++}
++
++impl<'de, T: Deserialize<'de> + Default> Deserialize<'de> for Switch<T> {
++    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
++        /// A switch as the writer writes it.
++        #[derive(Deserialize)]
++        #[serde(untagged)]
++        enum Written<T> {
++            On(bool),
++            Options(T),
++        }
++        Ok(match Written::deserialize(deserializer)? {
++            Written::On(on) => Self {
++                on,
++                options: T::default(),
++            },
++            Written::Options(options) => Self { on: true, options },
++        })
++    }
++}
++
++/// A heading's options.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct HeadingOptions {
++    /// Whether the heading's line is in its style to the window's edge.
++    pub(crate) fill: bool,
++}
++
++impl Default for HeadingOptions {
++    fn default() -> Self {
++        Self { fill: true }
++    }
++}
++
++/// A code block's options.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct CodeOptions {
++    /// Where its language is shown.
++    pub(crate) language: LanguagePlace,
++}
++
++/// Where a code block's language is shown.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum LanguagePlace {
++    /// On a line of its own above the block.
++    #[default]
++    Above,
++    /// On the opening fence, in place of it.
++    Fence,
++    /// Not shown.
++    Off,
++}
++
++/// A table's options.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct TableOptions {
++    /// Whether a border is drawn above and below it.
++    pub(crate) borders: bool,
++}
++
++impl Default for TableOptions {
++    fn default() -> Self {
++        Self { borders: true }
++    }
++}
++
++/// The glyph set a mark's text comes from.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum GlyphSet {
++    /// Box drawing and plain symbols.
++    #[default]
++    Unicode,
++    /// Nerd Font icons for headings, languages and callouts.
++    Nerd,
++    /// ASCII only, for terminals and fonts without either.
++    Ascii,
++}
++
++/// When a mark gives way to the raw text.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum Reveal {
++    /// On the cursor's line: each mark names the lines of the part it draws.
++    #[default]
++    Line,
++    /// While the cursor is in the element: each mark names the element's lines.
++    Element,
++    /// Never: no mark names lines.
++    Off,
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    fn read(value: serde_json::Value) -> RenderSettings {
++        serde_json::from_value(value).expect("render settings")
++    }
++
++    #[test]
++    fn everything_is_drawn_by_default() {
++        let settings = read(json!({}));
++        assert_eq!(settings, RenderSettings::default());
++        assert!(settings.enabled && settings.markdown_files && settings.heading.on);
++        assert!(settings.heading.options.fill && settings.table.options.borders);
++        assert_eq!(settings.code.options.language, LanguagePlace::Above);
++        assert_eq!(
++            (settings.glyphs, settings.reveal),
++            (GlyphSet::Unicode, Reveal::Line)
++        );
++    }
++
++    #[test]
++    fn a_switch_is_a_boolean_or_its_options() {
++        let settings = read(json!({
++            "heading": false,
++            "code": { "language": "fence" },
++            "table": { "borders": false },
++            "list": false,
++            "glyphs": "nerd",
++            "glyph": { "heading.2": "H2" },
++            "reveal": "element",
++            "modes": ["n"],
++        }));
++        assert!(!settings.heading.on);
++        assert_eq!(
++            settings.code,
++            Switch {
++                on: true,
++                options: CodeOptions {
++                    language: LanguagePlace::Fence
++                }
++            }
++        );
++        assert!(settings.table.on && !settings.table.options.borders);
++        assert!(!settings.list.on && settings.checkbox.on);
++        assert!(
++            read(json!({ "quote": {} })).quote.on,
++            "no options turn it on"
++        );
++        assert_eq!(settings.glyphs, GlyphSet::Nerd);
++        assert_eq!(settings.glyph["heading.2"], "H2");
++        assert_eq!(settings.reveal, Reveal::Element);
++        assert_eq!(read(json!({ "reveal": "off" })).reveal, Reveal::Off);
++        assert_eq!(
++            read(json!({ "code": { "language": "off" }, "glyphs": "ascii" }))
++                .code
++                .options
++                .language,
++            LanguagePlace::Off
++        );
++        assert!(serde_json::from_value::<RenderSettings>(json!({ "heading": 3 })).is_err());
++    }
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index bb9e8d74..edda55e8 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -28,6 +28,7 @@ use crate::add_registry::AddRegistry;
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
+ use crate::encoding::Encoding;
++use crate::features::drawing::Layout;
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
+@@ -90,6 +91,9 @@ pub(crate) enum Output {
+     Question { root: PathBuf, add: AddRegistry },
+     /// The document's preview is served at `url`: the server opens the browser at it, and answers the request `id`.
+     Preview { id: RequestId, url: String },
++    /// A change moved the document's drawing beyond the lines it edited: the server asks the client to ask for its
++    /// plan again (`compmd/drawing/refresh`).
++    DrawingMoved,
+ }
+ 
+ /// A document as its worker knows it.
+@@ -242,6 +246,8 @@ struct Worker {
+     registry: RegistryPacks,
+     /// The worker's own queue, which the fetch thread answers on.
+     jobs: Sender<Job>,
++    /// The lines of the document's elements that span lines, as it was last processed.
++    layout: Layout,
+ }
+ 
+ impl Worker {
+@@ -378,6 +384,30 @@ impl Worker {
+         });
+     }
+ 
++    /// The document's layout as it is processed now.
++    fn current_layout(&self) -> Layout {
++        self.processor
++            .as_ref()
++            .map(|processor| Layout::of(processor.tree(), &self.document.text))
++            .unwrap_or_default()
++    }
++
++    /// The document was processed again: when its layout isn't the one `expected` (none for a change of the whole
++    /// text), the drawing moved.
++    fn laid_out(&mut self, expected: Option<&Layout>) {
++        let layout = self.current_layout();
++        if expected != Some(&layout) {
++            let _ = self.output.send(Output::DrawingMoved);
++        }
++        self.layout = layout;
++    }
++
++    /// The document was processed again with the same text: when its layout changed, the drawing moved.
++    fn relaid(&mut self) {
++        let before = std::mem::take(&mut self.layout);
++        self.laid_out(Some(&before));
++    }
++
+     /// Processing panicked: logged, and the document processed from scratch at its next change.
+     fn panicked(&mut self) {
+         self.processor = None;
+@@ -393,7 +423,9 @@ impl Worker {
+         self.document.version = version;
+         let line = line_of(&changes);
+         let mut whole = self.processor.is_none();
++        let mut expected = Some(self.layout.clone());
+         for change in changes {
++            expected = expected.and_then(|layout| layout.moved(&change));
+             let Some(range) = change.range else {
+                 self.document.text = change.text;
+                 whole = true;
+@@ -429,18 +461,21 @@ impl Worker {
+             .set(self.document.path.clone(), self.document.text.clone());
+         self.preview.changed(&self.document.text, line);
+         if whole {
+-            return self.process_whole();
++            self.process_whole();
++            return self.laid_out(expected.as_ref());
+         }
+         let Some(processor) = self.processor.take() else {
+             return;
+         };
+         if self.ask_missing(&processor) {
+-            return self.process_whole();
++            self.process_whole();
++            return self.laid_out(expected.as_ref());
+         }
+         let diagnostics = self.diagnostics_of(&processor);
+         self.processor = Some(processor);
+         self.post(diagnostics);
+         self.preview.read_more();
++        self.laid_out(expected.as_ref());
+     }
+ 
+     /// The writer asks for the preview, as the request `id`: opened if it isn't, and its address posted for the
+@@ -467,6 +502,7 @@ impl Worker {
+             )));
+         }
+         self.process_whole();
++        self.relaid();
+     }
+ }
+ 
+@@ -504,8 +540,10 @@ pub(crate) fn run(
+         preview: DocumentPreview::new(previews),
+         registry,
+         jobs: queue.sender,
++        layout: Layout::default(),
+     };
+     worker.process_whole();
++    worker.layout = worker.current_layout();
+     for job in queue.jobs {
+         match job {
+             Job::Change { version, changes } => worker.change(version, changes),
+@@ -513,6 +551,7 @@ pub(crate) fn run(
+                 worker.fetched.ask_again();
+                 worker.suggested.ask_again();
+                 worker.process_whole();
++                worker.relaid();
+             }
+             Job::Fetched { packs, resolved } => worker.fetched(&packs, resolved),
+             Job::Suggested {
+@@ -535,6 +574,7 @@ pub(crate) fn run(
+                     processor: worker.processor.as_ref(),
+                     uri: &worker.document.uri,
+                     text: &worker.document.text,
++                    version: worker.document.version,
+                     encoding: worker.encoding,
+                     places: &worker.places,
+                     pack_components: worker.pack_components.as_deref().unwrap_or_default(),
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index d74756a6..d118b537 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -80,7 +80,8 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+             Output::Log(_)
+             | Output::Response(_)
+             | Output::Question { .. }
+-            | Output::Preview { .. } => {}
++            | Output::Preview { .. }
++            | Output::DrawingMoved => {}
+         }
+     }
+ }
+diff --git a/docs/language-server.md b/docs/language-server.md
+index b398968c..771c4a41 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -126,6 +126,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ - `compmd/blocks` (a custom request): `rendered_blocks`, each block's language `id`, its range and the language's other names (content languages, decision 3), for an editor package to forward requests inside it to the writer's server for that language.
+ - `textDocument/documentSymbol`: headings, containers, leaves and definitions, nested as the document nests them.
+ - `textDocument/foldingRange`: the frontmatter, containers (an opener to its closer), definition fences, rendered blocks.
++- `compmd/drawing` (a custom request) and `compmd/drawing/refresh`: the plan an editor draws a document in place with, in [a document drawn in the editor](editor-rendering.md).
+ 
+ ### Templates, code actions, refactorings (IN-1)
+ 

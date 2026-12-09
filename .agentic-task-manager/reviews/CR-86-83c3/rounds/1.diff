@@ -1,0 +1,663 @@
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 9c4927f..6810712 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -182,6 +182,15 @@ pub trait Functions {
+     /// What went wrong, reported at the call.
+     fn call(&self, name: &str, args: &[Value]) -> Result<Value, String>;
+ 
++    /// The size of the value `md.<name>` would give for `args`, in the evaluator's steps (a string's characters, a
++    /// list's elements), worked out without building it, so the budget is spent before the call: for a function whose
++    /// result can be far larger than its arguments. `None`, the default, for one whose result is no larger than they
++    /// are, which is spent for once built.
++    fn result_size(&self, name: &str, args: &[Value]) -> Option<usize> {
++        let _ = (name, args);
++        None
++    }
++
+     /// The offset from UTC, in seconds east, of `zone` at `at` (seconds since 1970-01-01T00:00:00Z). `zone` is an
+     /// IANA name or an offset such as `"+02:00"`; `None` is `md.tz`.
+     ///
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 7fd334c..55a1b55 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -8,9 +8,10 @@ use super::{Error, Functions, Values};
+ use indexmap::IndexMap;
+ use std::rc::Rc;
+ 
+-/// The steps an evaluation may take: one for each node evaluated, and one for each character or element of a string
+-/// or list it builds. A document's expressions take far fewer (a filter takes about six steps a record), and a
+-/// runaway one is stopped.
++/// The steps an evaluation may take: one for each node evaluated, one for each character of a string literal, one for
++/// each character or element of a string or list it builds, spent before building it where it can be far larger than
++/// what it is built of, and one for each pair of values `==`, `!=` and `in` compare. A document's expressions take far
++/// fewer (a filter takes about six steps a record), and a runaway one is stopped before it allocates much.
+ pub const BUDGET: u64 = 100_000;
+ 
+ /// Evaluates `expr` within `budget` steps.
+@@ -58,10 +59,27 @@ impl<'a> Evaluator<'a> {
+         Ok(value)
+     }
+ 
++    /// The value `build` gives: spent for before it is built when its `size` is known, and once built otherwise.
++    fn built_by(
++        &mut self,
++        at: usize,
++        size: Option<usize>,
++        build: impl FnOnce() -> Result<Value, String>,
++    ) -> Result<Value, Error> {
++        if let Some(size) = size {
++            self.spend(at, size)?;
++        }
++        let value = build().map_err(|message| Error::evaluation(at, message))?;
++        match size {
++            Some(_) => Ok(value),
++            None => self.built(at, value),
++        }
++    }
++
+     fn eval(&mut self, expr: &'a Expr) -> Result<Value, Error> {
+         self.spend(expr.at(), 1)?;
+         match expr {
+-            Expr::Literal(literal, _) => Ok(Value::from(literal)),
++            Expr::Literal(literal, at) => self.built(*at, Value::from(literal)),
+             Expr::Ident(name, at) => self
+                 .lookup(name)
+                 .ok_or_else(|| Error::evaluation(*at, format!("unknown name '{name}'"))),
+@@ -86,10 +104,15 @@ impl<'a> Evaluator<'a> {
+             }
+             Expr::Binary(op, left, right, at) => {
+                 let (left, right) = (self.eval(left)?, self.eval(right)?);
++                if let Some(size) = op.result_size(&left, &right) {
++                    self.spend(*at, size)?;
++                }
++                let mut visited = 0;
+                 let value = op
+-                    .apply(&left, &right)
++                    .apply(&left, &right, &mut visited)
+                     .map_err(|message| Error::evaluation(*at, message))?;
+-                self.built(*at, value)
++                self.spend(*at, visited)?;
++                Ok(value)
+             }
+             Expr::Call {
+                 target,
+@@ -279,28 +302,21 @@ impl<'a> Evaluator<'a> {
+             .iter()
+             .map(|a| self.eval(a))
+             .collect::<Result<Vec<_>, _>>()?;
+-        let result = if md {
+-            self.functions.call(name, &args)
+-        } else {
+-            call(self.functions, name, receiver.as_ref(), &args)
+-        };
+-        let value = result.map_err(|message| Error::evaluation(at, message))?;
+-        self.built(at, value)
++        let functions = self.functions;
++        if md {
++            let size = functions.result_size(name, &args);
++            return self.built_by(at, size, || functions.call(name, &args));
++        }
++        // One of the profile's functions from CEL, by the overload its arguments' values select.
++        let overload = overload::select::<Function>(name, receiver.as_ref(), &args)
++            .map_err(|message| Error::evaluation(at, message))?;
++        let all: Vec<Value> = receiver.into_iter().chain(args).collect();
++        self.built_by(at, overload.result_size(&all), || {
++            (overload.call)(functions, &all)
++        })
+     }
+ }
+ 
+-/// Calls one of the profile's functions from CEL, by the overload its arguments' values select.
+-fn call(
+-    render: &dyn Functions,
+-    name: &str,
+-    receiver: Option<&Value>,
+-    args: &[Value],
+-) -> Result<Value, String> {
+-    let overload = overload::select::<Function>(name, receiver, args)?;
+-    let all: Vec<Value> = receiver.into_iter().chain(args).cloned().collect();
+-    (overload.call)(render, &all)
+-}
+-
+ fn index(operand: &Value, index: &Value, at: usize) -> Result<Value, Error> {
+     match (operand, index) {
+         (Value::List(items), Value::Int(i)) => usize::try_from(*i)
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 7b11a6f..418faf4 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -190,16 +190,20 @@ impl Library for Function {
+             Self::Replace => {
+                 const {
+                     &[
+-                        on_string(&[P::String, P::String], R::String, strings::replace),
+-                        on_string(&[P::String, P::String, P::Int], R::String, strings::replace),
++                        on_string(&[P::String, P::String], R::String, strings::replace)
++                            .sized(strings::replace_size),
++                        on_string(&[P::String, P::String, P::Int], R::String, strings::replace)
++                            .sized(strings::replace_size),
+                     ]
+                 }
+             }
+             Self::Split => {
+                 const {
+                     &[
+-                        on_string(&[P::String], R::Strings, strings::split),
+-                        on_string(&[P::String, P::Int], R::Strings, strings::split),
++                        on_string(&[P::String], R::Strings, strings::split)
++                            .sized(strings::split_size),
++                        on_string(&[P::String, P::Int], R::Strings, strings::split)
++                            .sized(strings::split_size),
+                     ]
+                 }
+             }
+@@ -214,8 +218,15 @@ impl Library for Function {
+             Self::Join => {
+                 const {
+                     &[
+-                        Overload::method(P::Strings, &[], R::String, strings::join),
+-                        Overload::method(P::Strings, &[P::String], R::String, strings::join),
++                        Overload::method(P::Strings, &[], R::String, strings::join as Call)
++                            .sized(strings::join_size),
++                        Overload::method(
++                            P::Strings,
++                            &[P::String],
++                            R::String,
++                            strings::join as Call,
++                        )
++                        .sized(strings::join_size),
+                     ]
+                 }
+             }
+diff --git a/crates/processor/src/cel/ops.rs b/crates/processor/src/cel/ops.rs
+index 44a4f76..fdf2c52 100644
+--- a/crates/processor/src/cel/ops.rs
++++ b/crates/processor/src/cel/ops.rs
+@@ -79,8 +79,9 @@ impl BinaryOp {
+         }
+     }
+ 
+-    /// Applies it to `a` and `b`.
+-    pub(crate) fn apply(self, a: &Value, b: &Value) -> Result<Value, String> {
++    /// Applies it to `a` and `b`, adding to `visited` each pair of values `==`, `!=` and `in` compare, for the
++    /// evaluator's budget.
++    pub(crate) fn apply(self, a: &Value, b: &Value, visited: &mut usize) -> Result<Value, String> {
+         match self {
+             Self::Add | Self::Subtract | Self::Multiply | Self::Divide | Self::Remainder => {
+                 self.arithmetic(a, b)
+@@ -88,9 +89,21 @@ impl BinaryOp {
+             Self::Less | Self::LessOrEqual | Self::Greater | Self::GreaterOrEqual => {
+                 self.compare(a, b)
+             }
+-            Self::Equal => Ok(Value::Bool(a.equals(b))),
+-            Self::NotEqual => Ok(Value::Bool(!a.equals(b))),
+-            Self::In => contains(a, b),
++            Self::Equal => Ok(Value::Bool(a.equals_visiting(b, visited))),
++            Self::NotEqual => Ok(Value::Bool(!a.equals_visiting(b, visited))),
++            Self::In => contains(a, b, visited),
++        }
++    }
++
++    /// The size of the string or list it would build of `a` and `b`, in the evaluator's steps (characters or
++    /// elements), worked out without building it; `None` when it builds neither.
++    pub(crate) fn result_size(self, a: &Value, b: &Value) -> Option<usize> {
++        match (self, a, b) {
++            (Self::Add, Value::String(x), Value::String(y)) => {
++                Some(x.chars().count().saturating_add(y.chars().count()))
++            }
++            (Self::Add, Value::List(x), Value::List(y)) => Some(x.len().saturating_add(y.len())),
++            _ => None,
+         }
+     }
+ 
+@@ -229,12 +242,17 @@ fn duration(nanos: i128) -> Result<Value, String> {
+     }
+ }
+ 
+-fn contains(element: &Value, collection: &Value) -> Result<Value, String> {
++fn contains(element: &Value, collection: &Value, visited: &mut usize) -> Result<Value, String> {
+     match collection {
+-        Value::List(items) => Ok(Value::Bool(items.iter().any(|item| element.equals(item)))),
+-        Value::Map(entries) => Ok(Value::Bool(
+-            Key::to_find(element).is_some_and(|key| entries.contains_key(&key)),
++        Value::List(items) => Ok(Value::Bool(
++            items
++                .iter()
++                .any(|item| element.equals_visiting(item, visited)),
+         )),
++        Value::Map(entries) => Ok(Value::Bool(Key::to_find(element).is_some_and(|key| {
++            *visited += 1;
++            entries.contains_key(&key)
++        }))),
+         other => Err(format!("'in' needs a list or a map, not {}", other.kind())),
+     }
+ }
+diff --git a/crates/processor/src/cel/overload.rs b/crates/processor/src/cel/overload.rs
+index 8b480ed..a794499 100644
+--- a/crates/processor/src/cel/overload.rs
++++ b/crates/processor/src/cel/overload.rs
+@@ -116,12 +116,19 @@ impl Returns {
+     }
+ }
+ 
++/// The size of a call's result, from its arguments (the receiver first), in the evaluator's steps: a string's
++/// characters or a list's elements. Worked out without building the result.
++pub(crate) type Size = fn(&[Value]) -> usize;
++
+ /// One way to call a function. `Call` is its implementation's type, which takes the receiver, if any, first.
+ pub(crate) struct Overload<Call> {
+     pub(crate) receiver: Option<Param>,
+     pub(crate) params: &'static [Param],
+     pub(crate) returns: Returns,
+     pub(crate) call: Call,
++    /// The size of its result, for a function whose result can be far larger than its arguments, which the
++    /// evaluator spends before the call; `None` for one whose result is no larger than they are.
++    pub(crate) size: Option<Size>,
+ }
+ 
+ impl<Call> Overload<Call> {
+@@ -132,6 +139,7 @@ impl<Call> Overload<Call> {
+             params,
+             returns,
+             call,
++            size: None,
+         }
+     }
+ 
+@@ -147,6 +155,22 @@ impl<Call> Overload<Call> {
+             params,
+             returns,
+             call,
++            size: None,
++        }
++    }
++
++    /// The size of its result for `args` (the receiver first), when it declares one.
++    pub(crate) fn result_size(&self, args: &[Value]) -> Option<usize> {
++        self.size.map(|size| size(args))
++    }
++}
++
++impl<Call: Copy> Overload<Call> {
++    /// This overload, its result's size given by `size`.
++    pub(crate) const fn sized(self, size: Size) -> Self {
++        Self {
++            size: Some(size),
++            ..self
+         }
+     }
+ }
+diff --git a/crates/processor/src/cel/strings.rs b/crates/processor/src/cel/strings.rs
+index 66c090e..91d413a 100644
+--- a/crates/processor/src/cel/strings.rs
++++ b/crates/processor/src/cel/strings.rs
+@@ -75,6 +75,19 @@ pub(crate) fn replace(_: &dyn Functions, args: &[Value]) -> Result<Value, String
+     ))
+ }
+ 
++/// The characters `replace` gives: the string's, less the occurrences' it replaces, plus their replacements'.
++pub(crate) fn replace_size(args: &[Value]) -> usize {
++    let (s, old, new) = (text(args, 0), text(args, 1), text(args, 2));
++    let found = s.matches(old).count();
++    let replaced = int(args, 3)
++        .and_then(|n| usize::try_from(n).ok())
++        .map_or(found, |n| found.min(n));
++    let length = |s: &str| s.chars().count();
++    // An empty `old` is found at every character boundary, and takes no characters away.
++    (length(s).saturating_sub(replaced * length(old)))
++        .saturating_add(replaced.saturating_mul(length(new)))
++}
++
+ /// Splits as Go's `strings.SplitN` does: into at most `n` parts when `n` is positive, every part when it is
+ /// negative or not given, none when it is zero. An empty separator splits into code points.
+ pub(crate) fn split(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+@@ -100,6 +113,18 @@ pub(crate) fn split(_: &dyn Functions, args: &[Value]) -> Result<Value, String>
+     Ok(Value::list(parts.into_iter().map(Value::string).collect()))
+ }
+ 
++/// The parts `split` gives.
++pub(crate) fn split_size(args: &[Value]) -> usize {
++    let (s, separator) = (text(args, 0), text(args, 1));
++    let limit = int(args, 2).map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
++    let parts = if separator.is_empty() {
++        s.chars().count()
++    } else {
++        s.matches(separator).count() + 1
++    };
++    parts.min(limit)
++}
++
+ /// The code points from the start up to the end, or to the end of the string when it isn't given.
+ pub(crate) fn substring(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+     let chars = chars(args);
+@@ -125,6 +150,20 @@ pub(crate) fn join(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+     Ok(Value::string(&parts.join(text(args, 1))))
+ }
+ 
++/// The characters `join` gives: each string's, and the separator's between each two.
++pub(crate) fn join_size(args: &[Value]) -> usize {
++    let items = list(args, 0);
++    let parts = items
++        .iter()
++        .map(|item| match item {
++            Value::String(s) => s.chars().count(),
++            _ => 0,
++        })
++        .fold(0, usize::saturating_add);
++    let separators = items.len().saturating_sub(1);
++    parts.saturating_add(separators.saturating_mul(text(args, 1).chars().count()))
++}
++
+ fn chars(args: &[Value]) -> Vec<char> {
+     text(args, 0).chars().collect()
+ }
+diff --git a/crates/processor/src/cel/tests/errors.rs b/crates/processor/src/cel/tests/errors.rs
+index d77788f..c358a11 100644
+--- a/crates/processor/src/cel/tests/errors.rs
++++ b/crates/processor/src/cel/tests/errors.rs
+@@ -1,6 +1,7 @@
+ //! What F024 says, and where: type errors the checker finds, and errors only evaluation finds, as when a value's type
+ //! is known only then (`dyn`, as in data whose records differ). This file holds the helpers; each module is one group.
+ 
++mod budget;
+ mod functions;
+ mod operators;
+ mod structures;
+diff --git a/crates/processor/src/cel/tests/errors/budget.rs b/crates/processor/src/cel/tests/errors/budget.rs
+new file mode 100644
+index 0000000..a36bcde
+--- /dev/null
++++ b/crates/processor/src/cel/tests/errors/budget.rs
+@@ -0,0 +1,193 @@
++//! The budget: what would build a string or a list far larger than what it is built of is stopped before it is built,
++//! and comparisons cost what they visit. Each runaway case here would allocate gigabytes, or run for minutes, if it
++//! were spent for only after it ran.
++
++use super::*;
++use crate::cel::eval::evaluate as evaluate_within;
++use crate::cel::functions::Call;
++use crate::cel::overload::Size;
++use crate::cel::strings;
++use serde_json::Value as Json;
++
++/// The budget's error, at `column`.
++fn too_much_work(column: usize) -> Result<Json, (usize, String)> {
++    Err(says(column, "the expression takes too much work"))
++}
++
++/// A string of `n` `a`s.
++fn letters(n: usize) -> Json {
++    Json::String("a".repeat(n))
++}
++
++#[test]
++fn a_replacement_is_spent_for_before_it_is_built() {
++    // 50,000 replacements of 50,000 characters each: 2.5 billion characters.
++    assert_eq!(
++        evaluate("x.replace('a', x)", letters(50_000), Json::Null),
++        too_much_work(3)
++    );
++    assert_eq!(
++        evaluate("x.replace('a', 'bb', 2).size()", letters(5), Json::Null),
++        Ok(json!(7))
++    );
++}
++
++#[test]
++fn a_join_is_spent_for_before_it_is_built() {
++    // 50,000 parts with the 50,000-character string between each two.
++    assert_eq!(
++        evaluate("x.split('').join(x)", letters(50_000), Json::Null),
++        too_much_work(13)
++    );
++    assert_eq!(
++        evaluate("x.split('').join('-')", letters(3), Json::Null),
++        Ok(json!("a-a-a"))
++    );
++}
++
++#[test]
++fn a_split_is_spent_for_by_its_parts_before_they_are_built() {
++    assert_eq!(
++        evaluate("x.split('')", letters(100_001), Json::Null),
++        too_much_work(3)
++    );
++    assert_eq!(
++        evaluate("x.split('a', 3).size()", letters(5), Json::Null),
++        Ok(json!(3))
++    );
++}
++
++#[test]
++fn concatenation_is_spent_for_before_it_is_built() {
++    assert_eq!(
++        evaluate("x + x", letters(50_001), Json::Null),
++        too_much_work(3)
++    );
++    assert_eq!(
++        evaluate("[x, x] + [x]", letters(1), Json::Null),
++        Ok(json!(["a", "a", "a"]))
++    );
++}
++
++#[test]
++fn a_written_list_is_spent_for_before_it_is_written() {
++    // Three elements of 40,000 characters each, written as one string.
++    assert_eq!(
++        evaluate("md.list([y, y, y])", Json::Null, letters(40_000)),
++        too_much_work(4)
++    );
++    assert_eq!(
++        evaluate("md.list([y, y, y])", Json::Null, letters(1)),
++        Ok(json!("a, a, and a"))
++    );
++}
++
++#[test]
++fn a_string_literal_costs_its_length() {
++    let long = format!("'{}'", "a".repeat(100_001));
++    assert_eq!(evaluate(&long, Json::Null, Json::Null), too_much_work(1));
++}
++
++#[test]
++fn membership_and_equality_cost_the_values_they_compare() {
++    // 1,000 records, each looked for in the 1,000: half a million comparisons.
++    let rows = Json::Array((0..1_000).map(|n| json!(n)).collect());
++    assert_eq!(
++        evaluate("x.filter(r, r in x).size()", rows, Json::Null),
++        too_much_work(15)
++    );
++    let long = Json::Array((0..100_000).map(|n| json!([n])).collect());
++    assert_eq!(evaluate("x == y", long.clone(), long), too_much_work(3));
++    assert_eq!(
++        evaluate(
++            "[[1, 2]] == [[1, 2]] && 2 in [1, 2] && 'a' in {'a': 1}",
++            Json::Null,
++            Json::Null
++        ),
++        Ok(json!(true))
++    );
++}
++
++#[test]
++fn the_sizes_spent_for_are_the_results_sizes() {
++    let md = Md::new(NOW, "en", "UTC", &());
++    let size = |value: Value| match value {
++        Value::String(s) => s.chars().count(),
++        Value::List(items) => items.len(),
++        other => panic!("{other:?} has no size"),
++    };
++    let texts = |items: &[&str]| Value::list(items.iter().map(|s| Value::string(s)).collect());
++    let cases: [(Call, Size, Vec<Value>); 9] = [
++        (
++            strings::replace,
++            strings::replace_size,
++            vec![
++                Value::string("aéa"),
++                Value::string("a"),
++                Value::string("xyz"),
++            ],
++        ),
++        (
++            strings::replace,
++            strings::replace_size,
++            vec![Value::string("ab"), Value::string(""), Value::string("-")],
++        ),
++        (
++            strings::replace,
++            strings::replace_size,
++            vec![
++                Value::string("aaa"),
++                Value::string("a"),
++                Value::string(""),
++                Value::Int(2),
++            ],
++        ),
++        (
++            strings::split,
++            strings::split_size,
++            vec![Value::string("a,b,,c"), Value::string(",")],
++        ),
++        (
++            strings::split,
++            strings::split_size,
++            vec![Value::string("aéb"), Value::string("")],
++        ),
++        (
++            strings::split,
++            strings::split_size,
++            vec![Value::string(""), Value::string(",")],
++        ),
++        (
++            strings::split,
++            strings::split_size,
++            vec![Value::string("a,b,c"), Value::string(","), Value::Int(0)],
++        ),
++        (
++            strings::join,
++            strings::join_size,
++            vec![texts(&["ab", "é"]), Value::string("--")],
++        ),
++        (strings::join, strings::join_size, vec![texts(&[])]),
++    ];
++    for (call, declared, args) in cases {
++        let result = call(&md, &args).expect("calls");
++        assert_eq!(declared(&args), size(result), "{args:?}");
++    }
++}
++
++#[test]
++fn what_is_spent_for_before_a_call_is_its_result_s_size() {
++    let md = Md::new(NOW, "en", "UTC", &());
++    // The fewest steps it evaluates within.
++    let steps = |source: &str| {
++        let program = Program::parse(source).expect("parses");
++        (0..=BUDGET)
++            .find(|&budget| evaluate_within(&program.expr, &Values::default(), &md, budget).is_ok())
++            .expect("within the budget")
++    };
++    // Each call costs its nodes, its literals' characters, and its result's characters or elements.
++    assert_eq!(steps("'abc'.replace('b', 'xyz')"), 4 + 3 + 1 + 3 + 5);
++    assert_eq!(steps("'a,b'.split(',')"), 3 + 3 + 1 + 2);
++    assert_eq!(steps("['ab', 'c'].join('--')"), 5 + 2 + 1 + 2 + 2 + 5);
++    assert_eq!(steps("md.list(['ab'])"), 3 + 2 + 1 + 18);
++}
+diff --git a/crates/processor/src/cel/value.rs b/crates/processor/src/cel/value.rs
+index a013b19..bae99c2 100644
+--- a/crates/processor/src/cel/value.rs
++++ b/crates/processor/src/cel/value.rs
+@@ -258,12 +258,24 @@ impl Value {
+     /// unequal; `NaN` equals nothing.
+     #[must_use]
+     pub fn equals(&self, other: &Self) -> bool {
++        self.equals_visiting(other, &mut 0)
++    }
++
++    /// Whether two values are equal, as [`Value::equals`] says, adding to `visited` each pair of values it compares,
++    /// for the evaluator's budget.
++    pub(crate) fn equals_visiting(&self, other: &Self, visited: &mut usize) -> bool {
++        *visited += 1;
+         match (self, other) {
+             (Self::List(a), Self::List(b)) => {
+-                a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.equals(y))
++                a.len() == b.len()
++                    && a.iter()
++                        .zip(b.iter())
++                        .all(|(x, y)| x.equals_visiting(y, visited))
+             }
+             (Self::Map(a), Self::Map(b)) => {
+-                a.len() == b.len() && a.iter().all(|(k, v)| b.get(k).is_some_and(|w| v.equals(w)))
++                a.len() == b.len()
++                    && a.iter()
++                        .all(|(k, v)| b.get(k).is_some_and(|w| v.equals_visiting(w, visited)))
+             }
+             (Self::Null, Self::Null) => true,
+             _ => self.order(other) == Ok(Some(Ordering::Equal)),
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index fc6a10f..bf9e4fa 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -163,8 +163,10 @@ impl Library for MdFunction {
+             Self::List => {
+                 const {
+                     &[
+-                        Overload::global(&[P::List], R::String, list),
+-                        Overload::global(&[P::List, P::String], R::String, list),
++                        Overload::global(&[P::List], R::String, list as Call)
++                            .sized(lists::written_size),
++                        Overload::global(&[P::List, P::String], R::String, list as Call)
++                            .sized(lists::written_size),
+                     ]
+                 }
+             }
+@@ -240,6 +242,12 @@ impl Functions for Md<'_> {
+         (overload::select::<MdFunction>(name, None, args)?.call)(self, args)
+     }
+ 
++    fn result_size(&self, name: &str, args: &[Value]) -> Option<usize> {
++        overload::select::<MdFunction>(name, None, args)
++            .ok()?
++            .result_size(args)
++    }
++
+     fn offset(&self, zone: Option<&str>, at: i64) -> Result<i32, String> {
+         let zone = zone.unwrap_or(&self.tz);
+         time::parse_offset(zone)
+diff --git a/crates/processor/src/md/lists.rs b/crates/processor/src/md/lists.rs
+index 214405e..bbf05f3 100644
+--- a/crates/processor/src/md/lists.rs
++++ b/crates/processor/src/md/lists.rs
+@@ -68,6 +68,31 @@ pub(super) fn written(items: &[Value]) -> Result<Vec<String>, String> {
+         .collect()
+ }
+ 
++/// The most characters a scalar other than a string is written with: a timestamp's 30, a `double`'s 24.
++const SCALAR_LENGTH: usize = 32;
++
++/// What a list pattern is counted to add for each element, well over the separators CLDR's patterns have (`", and "`,
++/// English's longest, is 6).
++const SEPARATOR_LENGTH: usize = 16;
++
++/// The most characters `md.list` gives for the list: each element as `written` writes it, and a separator after it.
++pub(super) fn written_size(args: &[Value]) -> usize {
++    list(args, 0)
++        .iter()
++        .map(|item| {
++            let element = match item {
++                Value::String(s) => s.chars().count(),
++                Value::Map(entries) => match entries.get(&Key::String(Rc::from("name"))) {
++                    Some(Value::String(name)) => name.chars().count(),
++                    _ => 0,
++                },
++                _ => SCALAR_LENGTH,
++            };
++            element.saturating_add(SEPARATOR_LENGTH)
++        })
++        .fold(0, usize::saturating_add)
++}
++
+ /// The `field` of a record.
+ fn field_of<'v>(item: &'v Value, field: &str) -> Result<&'v Value, String> {
+     let Value::Map(entries) = item else {

@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "759c452e5320da8923a98492daabe1af58b777af",
+    "head": "1c687b3b76677cac630bacd16612450fcaa24881"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/publish-crates.sh",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-29T00:08:39Z"
+}

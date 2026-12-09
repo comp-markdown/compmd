@@ -1,0 +1,102 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "00f25c96aaa6978a1cb42ce9d06381cb4a60c5c0",
+    "head": "3237c86ad702d15662ac3de9eeb05df7ea148d84"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/embed-pdf/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/files/programme.pdf",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/embed-pdf/src/embed-pdf.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/src/embed-pdf.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/src/pdf-worker.d.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T00:44:48Z"
+}

@@ -1,0 +1,70 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "bb93bb421292d6fce0db37c6b72335735bed915a",
+    "head": "e57e6c3a6646f23324e2e23b535c78e6cec4690f"
+  },
+  "files": [
+    {
+      "path": "guides/authors/01-a-first-document.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/19-a-blog.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/20-writing-in-neovim.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/21-writing-in-emacs.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/22-writing-in-helix.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/23-writing-in-vs-code.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/24-the-syntax-at-a-glance.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/23-the-syntax-at-a-glance.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/25-the-diagnostics-and-their-fixes.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/24-the-diagnostics-and-their-fixes.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T10:09:14Z"
+}

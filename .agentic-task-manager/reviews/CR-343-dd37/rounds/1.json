@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "7fd8cd12dadb6899d26e8b422967c726a3203c30",
+    "head": "52bc09c2bc0d8d6018deae12a3e7666e4c1fb1d0"
+  },
+  "files": [
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-registry-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/llms.txt",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/entry.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/packs.schema.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:53:43Z"
+}

@@ -1,0 +1,166 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "26df50016b0629c79441cd7f5c44c39677426877",
+    "head": "2053673522808ddf65d3dd869a67c457dc603983"
+  },
+  "files": [
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/build/build.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/build/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/build/libraries.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/.gitignore",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/docs/design.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/eslint.config.js",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/.gitignore",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/bench/run.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/eslint.config.js",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/package.json",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/diagnostics.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/npm.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/tsconfig.json",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/vite.config.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/vitest.config.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/public/playground/frame.css",
+      "status": {
+        "renamed": {
+          "from": "website/playground/public/frame.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/scripts/assemble.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/scripts/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T17:10:20Z"
+}

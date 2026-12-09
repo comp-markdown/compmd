@@ -1,0 +1,187 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "0143f7e34a6d9ff9d5b8c801e59b080df09d3c86",
+    "head": "f6acd4e54af21d4a6c4bb9e5609728a50377363c"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/book.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/broken.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/bad.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/books.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/none.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/task.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/tasks.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/author.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/books.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/other.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects-unknown-field/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/conformance.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/host-object-types.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T15:42:52Z"
+}

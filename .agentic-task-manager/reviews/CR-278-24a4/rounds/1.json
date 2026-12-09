@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "263b6ca3853c5d80b7f5a3ffa7a6fc872af663b2",
+    "head": "c0f49a88c7efee23cd0005bd4204f98c983b118d"
+  },
+  "files": [
+    {
+      "path": "website/components/src/PackList.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-02T05:51:14Z"
+}

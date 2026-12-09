@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ad650c49b49d8dec4e41bbc165b7d33458e74eff",
+    "head": "5907a8541cfb4cc0dadc7e34c48777112cbb117e"
+  },
+  "files": [
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/foldable.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/basics.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/basics/basics.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T04:49:08Z"
+}

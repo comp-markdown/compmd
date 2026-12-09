@@ -1,0 +1,380 @@
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index f84a9c0..ee81d9f 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,6 +18,7 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.18** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.11.0:** `safeUrl(url, schemes)`, the rule a page follows a link or shows an image by (relative, a fragment, `https:`, `http:` or `mailto:`, or one of the host's own schemes), for a host that gets a URL from elsewhere, as the sandbox gets a frame's `link`.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)): the type params (`font-size`, `font-weight`, `font-family`, `color` and the others), with their tokens as custom properties (`--compmd-text-*`, `--compmd-font-*`, `--compmd-leading-*`, `--compmd-tracking-*`); a document's own fonts as `@font-face` rules with `font-display: swap`, their fallback showing until they load, which a print waits for (`fonts`, for a page that can't load them itself, and `fontSources`); gradients in `background`, a logical direction turned to its physical side and mirrored in right-to-left text; `grid-auto-rows`; `shadow`, `rotate`, `border`'s logical sides and `stretch-link`; an image box, which fits its image by `object-fit` and `object-position`; an inline invocation's box; a document's `lang` and `dir` on the element it renders into, and an example's on its box; a pack's links and images by the URL `packFile` gives their place, which `imageSources` takes too. A host-language component's box is a grid of one column, and the host contract gives the component `fit` (`object-fit` and `object-position`, the box's direction counted in) and `type`, its box's type as it shows, each with an `update` when it changes, which the React and Svelte bindings pass in `compmd`; `restyle()` reads the boxes' type again. Every code block is in a frame, a bar naming its language and its lines, with Copy; a `render=both` block's code is folded under Show code until the reader asks for it, and printed (`CodeFrame`, `followCodeFrames` and `CODE_FRAME_RULES`, for a page of HTML written ahead). Breaking, for a host's own CSS and a harness of its own: a host-language component's box is `display: grid` (`inline-grid` inline), a code block's `pre` is inside `div.compmd-code` after its bar, and `.compmd-both` has no `gap`; a `MountContext` built by hand needs `fit` and `type`.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, whose changes are the processor's and the sandbox's; `codeBlocks`, a tree's code blocks as a highlighter is asked for them, and `nextTask`, for a host that answers its frames' highlighting.
+ - **0.8.0:** the spec's draft as of 2026-11-19, `1.0-draft.16` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)): printing (`page.print()`, `printsFallback`, the print styles); a host's own URL schemes for links and images (`ownSchemes`); a remote image shown as its alt text, with a button, until the reader allows its origin (`page.imagesAllowed`); examples, ` ```compmd ` blocks that render, and `render=source|output|both` on a rendered code block. A code block's lines are elements of their own, with their boxes in `lines()` and `page.lineHeights()` to size them. A highlighter gives tokens and the page draws them, a block at a time, those on screen first, and `page.drawn()` waits for them. Many pages in one document share one stylesheet, and read the colour scheme only when a component needs it, so a page of text and code costs only its content. Breaking: `highlight` is `(code, language) => lines` of tokens, no longer a function that writes into the block; the frame protocol is version 5 (`lineHeights`), so a page and a frame of 0.7 refuse each other.
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index 1498529..175b6b9 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -20,7 +20,7 @@ export type { CodeHighlighter, CodeLines, CodeToken } from "./highlight.ts";
+ export { nextTask } from "./next-task.ts";
+ export { imageSources, type ImageSource, type Refused } from "./images.ts";
+ export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
+-export { ownSchemes, urlScheme } from "./html.ts";
++export { ownSchemes, safeUrl, urlScheme } from "./html.ts";
+ export type * from "./contract.ts";
+ export type * from "./tree.ts";
+ export { contentOf, isComponent, rendererOf, walk } from "./tree.ts";
+diff --git a/npm-packages/sandbox/src/host-api.ts b/npm-packages/sandbox/src/host-api.ts
+index 8d98f6a..5d56190 100644
+--- a/npm-packages/sandbox/src/host-api.ts
++++ b/npm-packages/sandbox/src/host-api.ts
+@@ -22,6 +22,10 @@ type Event = { event: string; data: unknown };
+ /** A function of `api` by `name`, its own, never one every object has (`toString`). */
+ const functionOf = (api: HostApi, name: string) => (Object.hasOwn(api, name) ? api[name] : undefined);
+ 
++/** Whether `data` has a call's shape: an id, a function's name and its arguments. */
++const isCall = (data: unknown): data is Call =>
++  typeof data === "object" && data !== null && "id" in data && "name" in data && "args" in data && typeof data.name === "string" && Array.isArray(data.args);
++
+ /** What `api` doesn't have, as a call to it fails. */
+ const missing = (name: string) => `the host has no \`${name}\``;
+ 
+@@ -104,7 +108,9 @@ export function localHost(api: HostApi): { client: HostClient; emit: (event: str
+  * event. A name `api` doesn't have, or a function that throws, answers with an error.
+  */
+ export function serveHost(port: MessagePort, api: HostApi): (event: string, data: unknown) => void {
+-  port.addEventListener("message", ({ data }: MessageEvent<Call>) => {
++  port.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
++    // The frame's code may have written anything: only a call, a name with its arguments, is answered.
++    if (!isCall(data)) return;
+     const answer = (message: Answer) => {
+       port.postMessage(message);
+     };
+diff --git a/npm-packages/sandbox/src/page-inputs.test.ts b/npm-packages/sandbox/src/page-inputs.test.ts
+new file mode 100644
+index 0000000..ab237e5
+--- /dev/null
++++ b/npm-packages/sandbox/src/page-inputs.test.ts
+@@ -0,0 +1,39 @@
++// Which inputs the page's frame may set (S16): an input of the document, by its own key, that a use sent binds.
++
++import type { ExpandedComponent, ExpandedRoot, Splice } from "@compmd/render";
++import { describe, expect, it } from "vitest";
++import { PageInputs } from "./page-inputs.ts";
++
++/** A use binding its param `value` to `input`. */
++const binding = (input: string): ExpandedComponent => ({ type: "componentLeaf", name: "slider", params: [{ key: "value", breakpoint: null, value: "", input }], fallback: [] });
++
++const inputs = { region: { type: "string" as const, value: "eu" }, secret: { type: "string" as const, value: "" } };
++
++const tree = (children: ExpandedComponent[]): ExpandedRoot => ({ type: "root", children, inputs });
++
++describe("PageInputs", () => {
++  it("takes an input the document declares and a use sent binds, and no other", () => {
++    const page = new PageInputs();
++    page.rendered(tree([binding("region")]));
++    expect(page.binds("region")).toBe(true);
++    expect(page.binds("secret"), "declared, but no use binds it").toBe(false);
++    expect(page.binds("other"), "bound by none, declared by none").toBe(false);
++  });
++
++  it("never takes a name every object has: an input is the document's own key", () => {
++    const page = new PageInputs();
++    page.rendered(tree([binding("__proto__"), binding("constructor")]));
++    expect(page.binds("__proto__")).toBe(false);
++    expect(page.binds("constructor")).toBe(false);
++  });
++
++  it("follows the uses a splice brings, as an object or as JSON text, and the inputs it gives", () => {
++    const page = new PageInputs();
++    page.rendered(tree([]));
++    const splice: Splice = { from: 0, to: 0, nodes: [binding("secret")], lines: 0, offset: 0 };
++    page.spliced([JSON.stringify(splice)]);
++    expect(page.binds("secret")).toBe(true);
++    page.spliced([], {});
++    expect(page.binds("secret"), "the document declares no inputs now").toBe(false);
++  });
++});
+diff --git a/npm-packages/sandbox/src/page-inputs.ts b/npm-packages/sandbox/src/page-inputs.ts
+new file mode 100644
+index 0000000..5b5dd9a
+--- /dev/null
++++ b/npm-packages/sandbox/src/page-inputs.ts
+@@ -0,0 +1,39 @@
++// Which inputs the page's frame may set, in frame mode (docs/sandbox-protocol.md, decision 7): an input of the
++// document, by its own key, that a use of the trees and splices sent binds, as a use frame's `set` is checked against
++// its use. Strict code in the page may have named any.
++
++import type { ExpandedInput, ExpandedRoot, Splice } from "@compmd/render";
++import { boundInputs } from "./protocol/inputs.ts";
++import { SentNodes } from "./sent-nodes.ts";
++
++/**
++ * The document's inputs and those its uses bind, from what was sent the page's frame.
++ *
++ * @example
++ * const inputs = new PageInputs();
++ * inputs.rendered(tree);
++ * inputs.binds("region"); // true when an input `region` is declared and a use binds it
++ */
++export class PageInputs {
++  /** The document's inputs, from the last tree or splice that gave them. */
++  #declared: Readonly<Record<string, ExpandedInput>> = {};
++  readonly #bound = new SentNodes(boundInputs);
++
++  /** The page's frame renders `tree`, in place of all it had. */
++  rendered(tree: ExpandedRoot): void {
++    this.#declared = tree.inputs ?? {};
++    this.#bound.rendered(tree.children);
++  }
++
++  /** The page's frame applies `splices`, beside what it had; `inputs`, when given, are the document's now. */
++  spliced(splices: readonly (Splice | string)[], inputs?: Readonly<Record<string, ExpandedInput>>): void {
++    for (const splice of splices) if (typeof splice !== "string" && splice.inputs) this.#declared = splice.inputs;
++    if (inputs) this.#declared = inputs;
++    this.#bound.spliced(splices);
++  }
++
++  /** Whether the page may set `input`: the document declares it, as its own key, and a use sent binds it. */
++  binds(input: string): boolean {
++    return Object.hasOwn(this.#declared, input) && this.#bound.has(input);
++  }
++}
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index 0ff38d3..13eb817 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -1,7 +1,7 @@
+ // Where a view's page renders (docs/running-components-in-the-sandbox.md, Q1, Q7): in the host's page, with the
+ // runtime's components, or in one strict frame, which renders it through `@compmd/render`'s frame protocol.
+ 
+-import { createPage, reveal, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
++import { createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+ import { connectFrame, type FrameConnection } from "@compmd/render/frame";
+ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+ import { frameUrl } from "./frame-url.ts";
+@@ -11,6 +11,7 @@ import { framesMath } from "./from-frames.ts";
+ import type { HostRuntime } from "./host/runtime.ts";
+ import { hostFonts, hostImages, PageImages } from "./images.ts";
+ import { codeFor } from "./mounts.ts";
++import { PageInputs } from "./page-inputs.ts";
+ import type { Observer } from "./observer.ts";
+ import { diagnosticOf, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
+ import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
+@@ -159,8 +160,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+   const iframe = sandboxedFrame(document, "The rendered page");
+   iframe.className = "compmd-page-frame";
+   iframe.style.cssText = "border: 0; width: 100%; height: 100%; display: block;";
+-  /** The document's inputs, which its page may set, from the last tree or splice. */
+-  let inputs: Readonly<Record<string, ExpandedInput>> = {};
++  /** The inputs the page may set. */
++  const inputs = new PageInputs();
+   const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
+   const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs);
+   /** The code blocks of the trees and splices sent, which alone the frame gets tokens for. */
+@@ -172,7 +173,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+     level: "strict",
+     ...(runtime.schemes.length ? { schemes: runtime.schemes } : {}),
+     ...(options.packs === undefined ? {} : { packs: options.packs }),
+-    binds: (input) => input in inputs,
++    binds: (input) => inputs.binds(input),
+     ping: { every: 1000, timeout: options.timeout ?? 5000 },
+     image: (url) => images.file(url),
+     allowOrigin: (origin) => void images.allowOrigin(origin),
+@@ -240,14 +241,13 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+   container.append(iframe);
+   return {
+     render: (tree, change) => {
+-      inputs = tree.inputs ?? {};
++      inputs.rendered(tree);
+       images.rendered(tree);
+       blocks.rendered(tree.children);
+       frame.render(tree, change);
+     },
+     splice: (splices, change, spliceOptions = {}) => {
+-      for (const splice of splices) if (typeof splice !== "string" && splice.inputs) inputs = splice.inputs;
+-      if (spliceOptions.inputs) inputs = spliceOptions.inputs;
++      inputs.spliced(splices, spliceOptions.inputs);
+       images.spliced(splices);
+       blocks.spliced(splices);
+       frame.splice(splices, change, spliceOptions.replace ? { replace: true } : {});
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.test.ts b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+index 5ef0c62..3d89f03 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+@@ -4,6 +4,7 @@
+ import { afterEach, describe, expect, it, vi } from "vitest";
+ import { chart, settle, types } from "./channels.testing.ts";
+ import { boundInputs, connectChild, failureText, LOAD_MS, SANDBOX_VERSION, type Port } from "./index.ts";
++import { MAX_SIZE } from "./parent-end.ts";
+ 
+ /** A parent's port, and the frame's end of it, which records every message the parent sends, with its ports. */
+ function parentChannel() {
+@@ -174,6 +175,29 @@ describe("the parent's end (connectChild)", () => {
+     ]);
+   });
+ 
++  it("drops what strict code may have written that isn't the protocol's: a `link` no page may follow, a malformed error, a size or time that isn't a number (S17, S28)", async () => {
++    const { parent, frame } = parentChannel();
++    const child = connectChild(parent, { level: "strict", binds: () => false, schemes: ["app"] });
++    const events: unknown[] = [];
++    for (const type of ["error", "link", "rendered", "size", "refused"] as const) child.on(type, (event) => events.push([type, event]));
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    frame.postMessage({ type: "link", url: "javascript:alert(1)" });
++    frame.postMessage({ type: "link", url: { toString: "https://example.com" } });
++    frame.postMessage({ type: "link", url: "app:notes/1" });
++    frame.postMessage({ type: "error", reason: "stolen", component: "chart", message: "boom" });
++    frame.postMessage({ type: "error", reason: "threw", component: 7, message: "boom" });
++    frame.postMessage({ type: "rendered", ms: "soon" });
++    frame.postMessage({ type: "size", width: Number.NaN, height: 20 });
++    frame.postMessage({ type: "size", width: -5, height: 1e12 });
++    frame.postMessage({ type: "set", input: { name: "region" }, value: "eu" });
++    await settle();
++    expect(events).toEqual([
++      ["link", { url: "app:notes/1" }],
++      ["size", { width: 0, height: MAX_SIZE }],
++      ["refused", { input: "[object Object]" }],
++    ]);
++  });
++
+   it("gives `host` to a permissive frame, after its level, with the port", async () => {
+     const { parent, frame, got, ports } = parentChannel();
+     connectChild(parent, { level: "permissive", binds: () => false, host: new MessageChannel().port1 });
+@@ -214,6 +238,24 @@ describe("the parent's end (connectChild)", () => {
+     expect(failed).toEqual([{ reason: "hung" }]);
+   });
+ 
++  it("stops a hung frame whatever its code answers for it: a `pong` of a ping never sent keeps nothing alive", async () => {
++    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
++    const { port1: parent, port2: frame } = new MessageChannel();
++    frame.start();
++    const child = connectChild(parent, { level: "strict", binds: () => false, ping: { every: 1000, timeout: 3000 } });
++    const failed: unknown[] = [];
++    child.on("failed", (failure) => failed.push(failure));
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    await settle();
++    // Strict code answers once, for every ping to come, and never again.
++    frame.postMessage({ type: "pong", n: Infinity });
++    for (let second = 0; second < 5; second += 1) {
++      vi.advanceTimersByTime(1000);
++      await settle();
++    }
++    expect(failed).toEqual([{ reason: "hung" }]);
++  });
++
+   it("doesn't count the time its own thread was busy against a frame: the frame may share the thread, and couldn't answer either", async () => {
+     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+     const { port1: parent, port2: frame } = new MessageChannel();
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index 7afd38c..7a3b69c 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -1,7 +1,7 @@
+ // The parent's end of the protocol, one per frame it made: it waits for the frame's `ready`, gives it its level first,
+ // checks what the frame sends against the part it gave it, and stops a frame that stops answering.
+ 
+-import { BUSY_MS, type CodeLines, type TypeStyle } from "@compmd/render";
++import { BUSY_MS, safeUrl, type CodeLines, type TypeStyle } from "@compmd/render";
+ import { afterAwake } from "./awake.ts";
+ import { FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+ 
+@@ -99,6 +99,17 @@ export interface ChildEvents {
+ /** The most events a parent takes from one `observed` message; a frame that has more reports them later. */
+ const BATCH = 2000;
+ 
++/** The largest width or height a frame may report for its content, in CSS pixels: a long page, never an endless one. */
++export const MAX_SIZE = 1_000_000;
++
++/** `size` as a box's width or height: from 0 to `MAX_SIZE`. */
++const within = (size: number): number => Math.min(Math.max(size, 0), MAX_SIZE);
++
++const REASONS: readonly ErrorReason[] = ["missing", "threw", "failed", "not-here"];
++
++/** Whether `reason` is one of the protocol's reasons a component shows its fallback. */
++const isReason = (reason: unknown): reason is ErrorReason => REASONS.includes(reason as ErrorReason);
++
+ export interface ChildEnd {
+   code(components: ComponentCode[]): void;
+   part(part: Part): void;
+@@ -235,39 +246,49 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+     if (waiting) return;
+     switch (data.type) {
+       case "pong":
+-        answered = Math.max(answered, data.n);
+-        silentFor = 0;
++        // Only an answer to a ping sent and not answered yet: `Infinity` or a made-up count would keep a hung frame alive.
++        if (Number.isInteger(data.n) && data.n > answered && data.n <= sent) {
++          answered = data.n;
++          silentFor = 0;
++        }
+         break;
+-      case "set":
++      case "set": {
+         // A frame may set only what one of its uses is bound to; strict code may have written this message.
+-        if (options.binds(data.input)) emit("set", { input: data.input, value: data.value });
++        const input = data.input as unknown;
++        if (typeof input === "string" && options.binds(input)) emit("set", { input, value: data.value });
+         // As text: strict code may have written anything as the input's name.
+-        else emit("refused", { input: String(data.input as unknown) });
++        else emit("refused", { input: String(input) });
+         break;
+-      case "error":
+-        emit("error", {
+-          reason: data.reason,
+-          message: data.message,
+-          ...(data.component === undefined ? {} : { component: data.component }),
+-          ...(typeof data.use === "string" ? { use: data.use } : {}),
+-        });
++      }
++      case "error": {
++        // Strict code may have written it: only an error of the protocol's shape reaches the host.
++        const { reason, message, component, use } = data as { reason: unknown; message: unknown; component: unknown; use: unknown };
++        if (!isReason(reason) || typeof message !== "string" || (component !== undefined && typeof component !== "string")) break;
++        emit("error", { reason, message, ...(component === undefined ? {} : { component }), ...(typeof use === "string" ? { use } : {}) });
+         break;
++      }
+       case "recovered": {
+         const { component, use } = data as { component: unknown; use: unknown };
+         if (typeof component === "string" && typeof use === "string") emit("recovered", { component, use });
+         break;
+       }
+-      case "link":
+-        emit("link", { url: data.url });
++      case "link": {
++        // The URL and when it comes are the frame's code's, not a reader's click: only one a page may follow goes on,
++        // and the host shows it to the reader before anything opens (spec §15 rule 4).
++        const url = data.url as unknown;
++        const safe = typeof url === "string" ? safeUrl(url, options.schemes) : undefined;
++        if (safe !== undefined) emit("link", { url: safe });
+         break;
++      }
+       case "loaded":
+         emit("loaded", {});
+         break;
+       case "rendered":
+-        emit("rendered", { ms: data.ms });
++        if (Number.isFinite(data.ms)) emit("rendered", { ms: data.ms });
+         break;
+       case "size":
+-        emit("size", { width: data.width, height: data.height });
++        // A size the page can lay out: a number from 0 up to `MAX_SIZE`, so a frame can't make its box endless.
++        if (Number.isFinite(data.width) && Number.isFinite(data.height)) emit("size", { width: within(data.width), height: within(data.height) });
+         break;
+       case "observed":
+         // Unasked, it is a report no one wants, and code of the frame's level may have sent it.
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index 0e5d2c8..bcbed60 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -36,7 +36,11 @@ export interface ViewEvents {
+    * the request's `exampleInputs`, never in the document's own `inputs`.
+    */
+   exampleSet: { example: number; input: string; value: unknown };
+-  /** A reader clicked a link in the page; the host shows its URL before it opens (spec §15 rule 4). */
++  /**
++   * A link to open, which a page may follow (relative, `https:`, `http:`, `mailto:` or one of the host's schemes). The
++   * URL, and when it comes, are from the page's or a frame's code, which may send it without any click: the host shows
++   * the reader the URL, and opens it only when they say so (spec §15 rule 4).
++   */
+   link: { url: string };
+   /**
+    * A component shows its fallback, why, and the diagnostic it is when it is one (`diagnosticOf`). `use` names the

@@ -1,0 +1,150 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index f6db6ebd..17dc8d64 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -256,7 +256,7 @@ script = [
+ ]
+ 
+ [tasks.pack-versions]
+-description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there"
++description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there; or when a pack is neither in the pack index's listing.json nor named in compmd-packs/unreleased.json, or in both"
+ clear = true
+ command = "node"
+ args = ["tools/packs/versions.ts"]
+diff --git a/RELEASING.md b/RELEASING.md
+index bc4903ab..74bd2e7d 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -112,6 +112,8 @@ Run them from this repository's root, where its tags are. Git won't remove a wor
+ 
+ ## A new pack
+ 
++Every pack in `compmd-packs/` is in the pack index: `cargo make ci` fails for one that the index's `listing.json` doesn't list. While a new pack is being built, before its first release, its folder's name is in `compmd-packs/unreleased.json`; the commit that moves the index submodule to its listing takes the name out, and `ci` fails while a listed pack is still named there.
++
+ A pack in `compmd-packs/` is created on npm before its first release ([releases](docs/releases.md), decision 8), by one command for any number of packs:
+ 
+ ```sh
+@@ -121,7 +123,7 @@ cargo make pack-placeholders card chart
+ 
+ For each pack npm doesn't have, it publishes a placeholder `0.0.0` (`@comp-markdown/<pack>`, with no code: a `package.json` that says so and names the pack's folder, a README pointing to the real versions, and the code's `LICENSE`, Apache 2.0), then sets its trusted publisher with `npm trust github`: the repository `comp-markdown/compmd`, the workflow `release-packs.yml`, staging only. A pack npm has is left as it is. It runs a pinned npm (11.21.1) from a folder outside the repository, in the terminal, so npm asks for the one-time code itself; npm's two-factor window covers about 80 packages, with the pause between packages that npm asks for.
+ 
+-A new trusted publisher that hasn't published in 2 days expires, so the pack's first release follows soon after. Deprecate each placeholder once its first version is out, so installs and the pack index skip it: `cargo make deprecate-placeholders` does it for every pack (or those named), `0.0.0` and the `0.0.0-…` staging left, each pointing to the pack's first version, with `--dry-run` to see what it would run. It runs the pinned npm in the terminal, as `pack-placeholders` does, so npm asks for the one-time code itself.
++A new trusted publisher that hasn't published in 2 days expires, so the pack's first release follows soon after. Once npm has its first version, list it: its entry in `compmd-index/listing.json`, in name order (`{ "name": "@comp-markdown/<pack>", "listed": "<today>", "by": "comp-markdown" }`), the index pushed, then the submodule moved here with the pack's name taken out of `compmd-packs/unreleased.json`. Deprecate each placeholder once its first version is out, so installs and the pack index skip it: `cargo make deprecate-placeholders` does it for every pack (or those named), `0.0.0` and the `0.0.0-…` staging left, each pointing to the pack's first version, with `--dry-run` to see what it would run. It runs the pinned npm in the terminal, as `pack-placeholders` does, so npm asks for the one-time code itself.
+ 
+ ## The packs
+ 
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+new file mode 100644
+index 00000000..fe51488c
+--- /dev/null
++++ b/compmd-packs/unreleased.json
+@@ -0,0 +1 @@
++[]
+diff --git a/tools/packs/index-listing.test.ts b/tools/packs/index-listing.test.ts
+new file mode 100644
+index 00000000..55536230
+--- /dev/null
++++ b/tools/packs/index-listing.test.ts
+@@ -0,0 +1,25 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { listingErrors } from "./index-listing.ts";
++
++const LISTED = new Set(["@comp-markdown/card", "@comp-markdown/chart"]);
++
++describe("every pack in the pack index", () => {
++  it("passes a listed pack", () => {
++    assert.deepEqual(listingErrors(["card", "chart"], LISTED, []), []);
++  });
++
++  it("fails a pack the index doesn't list, naming it and what to do", () => {
++    assert.deepEqual(listingErrors(["card", "dial"], LISTED, []), [
++      "compmd-packs/dial isn't in the pack index: release it and list it (RELEASING.md, *A new pack*), or name it in compmd-packs/unreleased.json until its first release",
++    ]);
++  });
++
++  it("passes a pack before its first release, named unreleased", () => {
++    assert.deepEqual(listingErrors(["card", "dial"], LISTED, ["dial"]), []);
++  });
++
++  it("fails a pack named unreleased that the index lists: its first release is out", () => {
++    assert.deepEqual(listingErrors(["card"], LISTED, ["card"]), ["compmd-packs/unreleased.json names card, which the pack index lists: its first release is out, so take it out"]);
++  });
++});
+diff --git a/tools/packs/index-listing.ts b/tools/packs/index-listing.ts
+new file mode 100644
+index 00000000..3e9bc903
+--- /dev/null
++++ b/tools/packs/index-listing.ts
+@@ -0,0 +1,41 @@
++// Every pack is in the pack index (RELEASING.md, *A new pack*): each pack of `compmd-packs/` is listed in the index's
++// `listing.json`, whose own check refuses a pack npm doesn't have, so a finished pack can't be left unpublished. A pack
++// before its first release is named in `compmd-packs/unreleased.json` instead, and its first release removes it there.
++
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { packageOf } from "./placeholder.ts";
++
++/** The packs' folder; `versions.ts` names it too, and imports this module, so it isn't imported from there. */
++const PACKS = "compmd-packs";
++/** The pack index's listing, the submodule's, relative to the repository. */
++export const LISTING = "compmd-index/listing.json";
++/** The packs before their first release, by their folders' names, relative to the repository. */
++export const UNRELEASED = `${PACKS}/unreleased.json`;
++
++/**
++ * What keeps `packs` from being each either listed or unreleased: a pack in neither, or one in both (its first release
++ * is out, so the name is left over). `listed` holds npm names, `@comp-markdown/card`; `packs` and `unreleased` folders'.
++ *
++ * @example
++ * listingErrors(["card", "dial"], new Set(["@comp-markdown/card"]), []);
++ * // ["compmd-packs/dial isn't in the pack index: …"]
++ */
++export function listingErrors(packs: readonly string[], listed: ReadonlySet<string>, unreleased: readonly string[]): string[] {
++  return packs.flatMap((pack) => {
++    const isListed = listed.has(packageOf(pack));
++    const isUnreleased = unreleased.includes(pack);
++    if (!isListed && !isUnreleased) {
++      return [`${PACKS}/${pack} isn't in the pack index: release it and list it (RELEASING.md, *A new pack*), or name it in ${UNRELEASED} until its first release`];
++    }
++    if (isListed && isUnreleased) return [`${UNRELEASED} names ${pack}, which the pack index lists: its first release is out, so take it out`];
++    return [];
++  });
++}
++
++/** The npm names `listing.json` lists, and the packs `unreleased.json` names, in the repository at `root`. */
++export function readListing(root: string): { listed: Set<string>; unreleased: string[] } {
++  const listing = JSON.parse(readFileSync(join(root, LISTING), "utf8")) as { packs: { name: string }[] };
++  const unreleased = JSON.parse(readFileSync(join(root, UNRELEASED), "utf8")) as string[];
++  return { listed: new Set(listing.packs.map(({ name }) => name)), unreleased };
++}
+diff --git a/tools/packs/versions.ts b/tools/packs/versions.ts
+index 9fb177af..43a69f54 100644
+--- a/tools/packs/versions.ts
++++ b/tools/packs/versions.ts
+@@ -3,6 +3,7 @@
+ 
+ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
++import { listingErrors, readListing } from "./index-listing.ts";
+ 
+ /** The packs' folder, and the file of their versions in it, relative to the repository. */
+ export const PACKS = "compmd-packs";
+@@ -89,11 +90,16 @@ export function writePack(root: string, pack: Pack): void {
+   writeFileSync(join(root, PACKS, pack.name, "index.comp.md"), pack.document);
+ }
+ 
+-/** `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree. */
++/**
++ * `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree, or a pack is neither in
++ * the pack index nor unreleased.
++ */
+ export function check(root: string): number {
+   const { versions, packs } = readPacks(root);
++  const { listed, unreleased } = readListing(root);
+   const found = [
+     ...errors(versions, packs),
++    ...listingErrors(packs.map(({ name }) => name), listed, unreleased),
+     ...differing(versions, packs).map(({ pack, version, written }) => `${PACKS}/${pack.name} has ${written.join(" and ")}, ${VERSIONS} ${version}: \`cargo make release-packs\` writes it`),
+   ];
+   for (const problem of found) console.error(problem);

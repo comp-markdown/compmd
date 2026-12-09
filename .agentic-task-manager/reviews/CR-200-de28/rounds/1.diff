@@ -1,0 +1,275 @@
+diff --git a/crates/host/src/registry/proxy/tests.rs b/crates/host/src/registry/proxy/tests.rs
+index 5b775c71..fa305982 100644
+--- a/crates/host/src/registry/proxy/tests.rs
++++ b/crates/host/src/registry/proxy/tests.rs
+@@ -61,6 +61,22 @@ fn a_tarball_passes_on_as_its_bytes_up_to_the_size_cap() {
+     assert_eq!(capped.status(), StatusCode::BAD_GATEWAY);
+ }
+ 
++#[test]
++fn a_tarball_its_metadata_puts_on_another_origin_is_never_fetched() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    // The same registry named by another host: its metadata puts the tarball on `127.0.0.1`, another origin.
++    let elsewhere = registry.url().replace("127.0.0.1", "localhost");
++    let options = Options::new(BTreeMap::from([("@kit".to_owned(), elsewhere)]));
++    let proxy = Proxy::new(options, Client::new(Duration::from_secs(5)));
++    let answer = proxy.answer("-/tarball/@kit/notes/1.0.0", BASE);
++    assert_eq!(answer.status(), StatusCode::BAD_GATEWAY);
++    assert_eq!(
++        registry.asked(),
++        ["/@kit%2fnotes"],
++        "its metadata asked, its tarball not"
++    );
++}
++
+ #[test]
+ fn what_no_registry_has_is_not_found_and_a_failing_registry_is_a_bad_gateway() {
+     let registry = LocalRegistry::serve(&[notes()]).expect("served");
+diff --git a/docs/hosting.md b/docs/hosting.md
+index 0d8e3f39..f4f6d7cd 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -83,7 +83,7 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+ 
+ 10. **The page's content security policy comes from the bundle too.** `cspFor(origin)` gives the sources a host's page adds: `frame-src` the origin, `script-src` and `connect-src` `<origin>/frames/` (a host-mode page loads Shiki and Temml from there), `script-src` `'wasm-unsafe-eval'` (a host-mode page highlights code with Oniguruma, as WebAssembly, outside Chromium; added 2026-11-19), `connect-src` `<origin>/registry/` with `fetch: "host"`, and `frame-ancestors 'none'`. `'wasm-unsafe-eval'` lets the host's page compile WebAssembly, and nothing else (no `eval`); the page runs only its own code and the frames' highlighter, never a pack's. A host may leave it out: its code blocks are then highlighted with Shiki's JavaScript engine, which in WebKit blocks the page for about a second on a first TypeScript block. Never `<origin>/packs/` and never the whole origin: a pack's code runs in frames only. A host whose policy is compiled from a file (`tauri.conf.json`) pastes it; a server sets it from the function. The page's `frame-src` is a requirement, not advice (2026-11-24, [the sandbox](running-components-in-the-sandbox.md), decision 10): it is what keeps a frame that navigates itself from carrying data to another origin.
+ 
+-11. **Every host runs one check, in its real browser.** `@compmd/sandbox/check` is a page and a document that exercise the host: a strict frame loads from the origin; in it the origin is opaque, a navigation of its own to another origin is refused by the page's `frame-src` (added 2026-11-24), there is no host API (the adapter names what to look for: `__TAURI_INTERNALS__`, Electron's `ipcRenderer`), and `fetch` is refused; WebKit's `ipc` message handler is absent, or, where WebKit gives it to every frame and the host refuses a frame's messages (Tauri, by its invoke key), the adapter's check posts a call through it that must run nothing ([the Tauri plugin](tauri-plugin.md#appendix-webkits-ipc-handler-in-a-frame)); a code block is highlighted; a bundled pack's module and a stored one load by URL and draw; files arrive with exactly the contract's headers; a path outside the contract is `404`. It reports passed or failed with what failed, for the adapter to turn into an exit code (the Tauri example's `--check`) or a test. An adapter's CI runs it in the webview or browser that matters (WebKit first, which has the hard cases).
++11. **Every host runs one check, in its real browser.** `@compmd/sandbox/check` is a page and a document that exercise the host: a strict frame loads from the origin; in it the origin is opaque, a navigation of its own to another origin is refused by the page's `frame-src` (added 2026-11-24), there is no host API (the adapter names what to look for: `__TAURI_INTERNALS__`, Electron's `ipcRenderer`), and `fetch` is refused; WebKit's `ipc` message handler is absent, or, where WebKit gives it to every frame and the host refuses a frame's messages (Tauri, by its invoke key), the adapter's check posts a call through it that must run nothing ([the Tauri plugin](tauri-plugin.md#appendix-webkits-ipc-handler-in-a-frame)); a code block is highlighted; a bundled pack's module and a stored one load by URL and draw; files arrive with exactly the contract's headers; a path outside the contract is `404`; and, for a host that fetches registry packs through itself (`fetch: "host"`), its `registry/` proxy, given a pack its registries have: the page gets the pack's metadata there, every tarball's URL the proxy's own, and a tarball through it (added 2026-11-27, CMD-465). What the proxy sends the registry, and that it never fetches a tarball from another origin, the page can't see: those are the proxy's own, tested with each proxy (`registryProxy`, `compmd_host::registry::Proxy`). It reports passed or failed with what failed, and as skipped the proxy when the adapter names no pack, for the adapter to turn into an exit code (the Tauri example's `--check`) or a test. An adapter's CI runs it in the webview or browser that matters (WebKit first, which has the hard cases).
+ 
+ 12. **The spec stays as it is, but for one clarification.** It already says what a sandbox guarantees and not how it is built (§15), and lets a processor load a built module by its place, checked, and cache it by that place (§6.4). It gains, in §6.4: a pack an application installs, or a host serves from its own store, is a registry pack all the same: it keeps its integrity and its trust is the configuration's; caching by place holds however the processor got the pack.
+ 
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 185ea76c..b5db52b9 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder.
++- **0.12.0:** the spec's draft `1.0-draft.21`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder. `runCheck` checks a host's `registry/` proxy, given a pack its registries have (`registry`), and its report lists what it skipped (`skipped`).
+ - **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once. A frame that navigates itself gets nothing more: a use frame is given its own document again, and fails after three such loads in 10 s; the page and compile frames fail at once; `runCheck` checks the page's `frame-src`. A permissive pack's frame runs only its own pack's code (`HostComponent.pack`). A document's component and an example's of one name each compile to their own code, and a compile that never answers fails after 30 s. Every message from a frame is checked against one table before the parent acts on it; a frame's `link` goes through `safeUrl` with the host's schemes; a page frame sets only inputs a use it was sent binds. The frame runtime starts only in a sandboxed frame (an opaque origin), and where a host can set headers it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. `trusted` mounts the components the host implements (spec §7.1); of a strict or permissive pack, their uses show their fallbacks with `not-here`. A frame that navigated itself fails as `navigated`. The spec's drafts `1.0-draft.19` and `1.0-draft.20`. Breaking: the frames speak the sandbox protocol's version 4 (`compile`, `compiled` and `failed` carry an `id`, and code's components their `pack`), so a host's page and the frame documents it serves are upgraded together; a frame document embedded without `sandbox`, or opened on its own, runs nothing; an `ImageGate` outside a page throws without `base`.
+ - **0.10.0:** the spec's draft `1.0-draft.18`. A framed use is laid out as in the page: its frame sits over a box the page sizes, which takes the component's natural size, so a use with a `width` and a border no longer scrolls ([sizing a component in its box](https://github.com/comp-markdown/compmd/blob/main/docs/sizing-components.md)). A frame's root takes its box's type, and a document's own fonts reach the frames: a page frame gets their files from the host's page, as it gets images, and a use frame those its box's type names; the frames' policies allow fonts as `blob:`. A pack's links and images reach its files in both page modes and in every frame, from where the bundle serves the packs, and the images of a pack fetched from a registry while the document is open show from `blob:` URLs (`packImages`, which `@compmd/registry`'s `resolvePacks` gives as `images`). `refusedStyle`, in `HostEvents` and as a view's event, reports an inline style the host's page refused while trusted components were mounted there, naming the component whose box holds it, since the spec now promises that inline styles apply in a component's box. Breaking: the frames speak the sandbox protocol's version 3 (a use's `size` is its component's natural size; `box`, `type-style`, and the level's `packs`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.9.0:** the spec's draft `1.0-draft.17`. The host's own code highlighter, `highlight`, in both page modes, so a page shows its editor's colours; without it, Shiki, now made once in the host's page for the page and all its frames, which ask it for each block's tokens, only of what it sent them, one block a task ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)): in WebKit, ten frames block the page 0.4 s instead of 2.8 s. A host may allow every origin for documents it publishes itself (`origins: { configured: "any" }`, and `"any"` in `allowOrigins` and `loadData`), so no image or data asks the reader. Breaking: the frames speak the sandbox protocol's version 2 (`highlight`, `highlighted`), so a host's page and the frame documents it serves are upgraded together; the frames load no highlighter and their policies no longer allow `'wasm-unsafe-eval'`; a host's page in frame mode loads `highlight.js` from where the frames are served, which `cspFor` allows.
+@@ -88,12 +88,15 @@ const report = await runCheck({
+   modules: sandbox.modules,                    // and the host's store's, for a stored pack
+   hostApi: ["__TAURI_INTERNALS__"],            // what a frame must not see: the host's API
+   packs: [{ place: bundled, params }, { place: stored, params }],   // modules that must load by URL and draw
++  registry: { pack: "@comp-markdown/badge" },  // with `fetch: "host"`: a pack its registries have
+ });
+-// report: { ok, passed: [...], failed: ["a strict frame's `fetch` is refused: it fetched the frames' own document", ...], message }
++// report: { ok, passed: [...], failed: ["a strict frame's `fetch` is refused: it fetched the frames' own document", ...], skipped: [...], message }
+ ```
+ 
+ It checks that the page's `frame-src` refuses a frame of another origin, since only the page's policy keeps a frame that navigates itself from taking data elsewhere in its URL; that a strict frame loads from the origin, and that in it the origin is opaque, `fetch` is refused, and neither the host's API nor WebKit's `ipc` message handler is there (which no policy governs); that a code block is highlighted, so the page loads the frames' `highlight.js`; that each pack's module comes by its URL and draws; that the frames' files arrive with the contract's headers (`CONTRACT_HEADERS`), and that a path outside the contract is a `404` the page can read. The host's page allows `connect-src` and `script-src` to the frames (`cspFor`) for it, as it must anyway.
+ 
++A host that fetches registry packs through itself (`fetch: "host"`) names a pack its registries have (`registry`), and the check asks its `registry/` proxy for it: the pack's metadata comes, every tarball's URL is the proxy's own, and a tarball comes through it. Without `registry`, the report lists the proxy under `skipped`. What the proxy sends the registry, and that it never fetches a tarball from another origin, the page can't see: those are the proxy's own, tested with `@compmd/registry`'s `registryProxy` and `compmd-host`'s `registry::Proxy`.
++
+ ## A document's page
+ 
+ ```ts
+diff --git a/npm-packages/sandbox/src/check/check.ts b/npm-packages/sandbox/src/check/check.ts
+index 5cabb301..47c999ac 100644
+--- a/npm-packages/sandbox/src/check/check.ts
++++ b/npm-packages/sandbox/src/check/check.ts
+@@ -1,7 +1,7 @@
+ // The hosting check (docs/hosting.md, decision 11): what every host runs in its real browser or webview, so a host
+ // knows it serves the bundle as the sandbox needs: a strict frame from its origin, opaque, with no host API and no
+ // network; a page whose `frame-src` keeps frames there; a highlighted code block; packs' modules by URL; the
+-// contract's headers, and nothing outside it.
++// contract's headers, and nothing outside it; and, given a pack, the `registry/` proxy as the page reaches it.
+ 
+ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedComponent, ExpandedRoot } from "@compmd/render";
+@@ -40,15 +40,22 @@ export interface CheckOptions {
+   webkitIpc?: "absent" | "guarded";
+   /** Packs' modules that must load by their URL and draw: a bundled pack's, and one from the host's store. */
+   packs?: readonly CheckedPack[];
++  /**
++   * For a host that fetches registry packs through itself (`fetch: "host"`): a pack its registries have, by name
++   * (`@scope/pack`), which the page asks its `registry/` proxy for. Without it, the proxy is skipped.
++   */
++  registry?: { pack: string };
+   /** How long the check waits for what it looks at, in ms (30 000 unless given). */
+   timeout?: number;
+ }
+ 
+-/** What the check found: whether every check passed, each check that passed and each that failed, with why. */
++/** What the check found: whether every check passed, each check that passed, each that failed with why, and what it skipped. */
+ export interface CheckReport {
+   ok: boolean;
+   passed: string[];
+   failed: string[];
++  /** What wasn't checked, with why: the `registry/` proxy when the adapter names no pack. */
++  skipped: string[];
+   /** One line for an adapter's output: what passed, or what failed. */
+   message: string;
+ }
+@@ -56,11 +63,12 @@ export interface CheckReport {
+ /** A hash no build of the frames has, for a path outside the contract. */
+ const NO_BUILD = "frames/0000000000000000/strict.html";
+ 
+-/** One check's outcome: a description, and why it failed when it did. */
+-type Outcome = { check: string; failure?: string };
++/** One check's outcome: a description, and why it failed when it did, or why it was skipped. */
++type Outcome = { check: string; failure?: string; skipped?: string };
+ 
+ const passing = (check: string): Outcome => ({ check });
+ const failing = (check: string, failure: string): Outcome => ({ check, failure });
++const skipping = (check: string, why: string): Outcome => ({ check, skipped: why });
+ 
+ /** Waits until `done` holds, or `ms` has passed. */
+ async function until(done: () => boolean, ms: number): Promise<void> {
+@@ -96,6 +104,42 @@ async function refused(url: string): Promise<Outcome> {
+   return answer.status === 404 ? passing(check) : failing(check, `it answered ${String(answer.status)}`);
+ }
+ 
++/** A pack's versions' tarball URLs in its metadata `body`; `undefined` when it isn't a pack's metadata. */
++function tarballsOf(body: unknown): string[] | undefined {
++  const versions = (body as { versions?: unknown } | null)?.versions;
++  if (typeof versions !== "object" || versions === null) return undefined;
++  return Object.values(versions).map((version) => {
++    const tarball = (version as { dist?: { tarball?: unknown } } | null)?.dist?.tarball;
++    return typeof tarball === "string" ? tarball : "";
++  });
++}
++
++/**
++ * Whether the host's `registry/` proxy, at `base`, passes `pack`'s metadata on with every tarball's URL its own (a
++ * path or a URL under `base`), and a tarball through it. What it sends the registry, and that it never fetches a
++ * tarball from another origin, the page can't see: those are tested with each proxy.
++ */
++async function proxied(base: string, pack: string): Promise<Outcome[]> {
++  const metadataCheck = `\`registry/\` passes on \`${pack}\`'s metadata, every tarball's URL its own`;
++  const tarballCheck = "a tarball comes through `registry/`";
++  const url = `${base}${pack.replace("/", "%2f")}`;
++  let body: unknown;
++  try {
++    const response = await fetch(url, { cache: "no-store", headers: { accept: "application/vnd.npm.install-v1+json" } });
++    if (response.status !== 200) return [failing(metadataCheck, `it answered ${String(response.status)}`), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
++    body = await response.json();
++  } catch (error) {
++    return [failing(metadataCheck, `the page couldn't fetch it: ${messageOf(error)} (does its policy allow \`connect-src\` to \`registry/\`?)`), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
++  }
++  const tarballs = (tarballsOf(body) ?? []).map((tarball) => new URL(tarball, url).href);
++  if (tarballs.length === 0) return [failing(metadataCheck, "its answer has no versions"), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
++  const elsewhere = tarballs.filter((tarball) => !tarball.startsWith(`${base}-/tarball/`));
++  const metadata = elsewhere.length === 0 ? passing(metadataCheck) : failing(metadataCheck, `tarballs are at ${elsewhere.join(", ")}: the page would fetch them from the registry itself`);
++  const answer = await asked(tarballs[0] ?? "");
++  const tarball = "error" in answer ? failing(tarballCheck, `the page couldn't fetch it: ${answer.error}`) : answer.status === 200 ? passing(tarballCheck) : failing(tarballCheck, `it answered ${String(answer.status)}`);
++  return [metadata, tarball];
++}
++
+ /** An origin no frame may load from, for the `frame-src` check: `.invalid` never resolves. */
+ const ELSEWHERE = "https://frame-src.compmd-check.invalid/";
+ 
+@@ -165,6 +209,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
+   // A refusal comes at once; a page that lets the frame go has nothing to wait for.
+   const confined = await framesConfined(options.container, Math.min(ms, 2000));
+   const outside = await Promise.all([refused(new URL(NO_BUILD, at).href), refused(`${base}not-a-file-of-the-frames.js`)]);
++  const proxy = options.registry ? await proxied(new URL("registry/", at).href, options.registry.pack) : [skipping("the `registry/` proxy", "the adapter named no pack its registries have (`registry`)")];
+ 
+   // The packs' modules, asked of the host: each must come by its URL, not as code.
+   const byUrl = new Map<string, boolean>();
+@@ -217,12 +262,13 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
+     }),
+   ];
+   const other = errors.filter(({ component }) => !/^pack-\d+$/.test(component));
+-  return report([...served, ...outside, confined, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
++  return report([...served, ...outside, confined, ...proxy, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
+ }
+ 
+ /** The report of `outcomes`. */
+ function report(outcomes: readonly Outcome[]): CheckReport {
+   const failed = outcomes.filter((outcome) => outcome.failure !== undefined).map(({ check, failure }) => `${check}: ${failure ?? ""}`);
+-  const passed = outcomes.filter((outcome) => outcome.failure === undefined).map(({ check }) => check);
+-  return { ok: failed.length === 0, passed, failed, message: failed.length === 0 ? `passed: ${passed.join("; ")}` : `failed: ${failed.join("; ")}` };
++  const skipped = outcomes.filter((outcome) => outcome.skipped !== undefined).map(({ check, skipped }) => `${check}: ${skipped ?? ""}`);
++  const passed = outcomes.filter((outcome) => outcome.failure === undefined && outcome.skipped === undefined).map(({ check }) => check);
++  return { ok: failed.length === 0, passed, failed, skipped, message: failed.length === 0 ? `passed: ${passed.join("; ")}` : `failed: ${failed.join("; ")}` };
+ }
+diff --git a/npm-packages/sandbox/test/check.test.ts b/npm-packages/sandbox/test/check.test.ts
+index 8d256309..9a598166 100644
+--- a/npm-packages/sandbox/test/check.test.ts
++++ b/npm-packages/sandbox/test/check.test.ts
+@@ -63,6 +63,25 @@ describe("the hosting check", () => {
+       ]),
+     );
+     expect(report.message).toMatch(/^passed: /);
++    expect(report.skipped).toEqual(["the `registry/` proxy: the adapter named no pack its registries have (`registry`)"]);
++  }, 30_000);
++
++  it("passes a host's `registry/` proxy that gives the pack's metadata, its tarballs its own, and a tarball", async () => {
++    const report = await checked("good", { registry: { pack: "@kit/drawn" } });
++    expect(report.failed).toEqual([]);
++    expect(report.skipped).toEqual([]);
++    expect(report.passed).toEqual(expect.arrayContaining(["`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own", "a tarball comes through `registry/`"]));
++  }, 30_000);
++
++  it("fails a proxy that leaves the registry's tarball URLs, and a host with none", async () => {
++    const unrewritten = await checked("unrewritten", { registry: { pack: "@kit/drawn" } });
++    expect(unrewritten.failed).toEqual([
++      "`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own: tarballs are at https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz: the page would fetch them from the registry itself",
++      expect.stringMatching(/^a tarball comes through `registry\/`: /),
++    ]);
++    const none = await checked("plain", { registry: { pack: "@kit/drawn" } });
++    expect(none.failed).toContain("`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own: it answered 404");
++    expect(none.skipped).toEqual(["a tarball comes through `registry/`: no metadata to take a tarball's URL from"]);
+   }, 30_000);
+ 
+   it("fails a host that leaves out the contract's headers", async () => {
+@@ -112,6 +131,7 @@ describe("the hosting check", () => {
+       ok: false,
+       passed: [],
+       failed: ["the bundle has an origin: neither the options nor the host's adapter (`__COMPMD__`) give one"],
++      skipped: [],
+       message: "failed: the bundle has an origin: neither the options nor the host's adapter (`__COMPMD__`) give one",
+     });
+   });
+diff --git a/npm-packages/sandbox/test/setup.ts b/npm-packages/sandbox/test/setup.ts
+index dd955728..11ac903f 100644
+--- a/npm-packages/sandbox/test/setup.ts
++++ b/npm-packages/sandbox/test/setup.ts
+@@ -28,7 +28,8 @@ declare module "vitest" {
+     /**
+      * Hosts serving the frames in the bundle's layout, `<host>/frames/${CHECK_HASH}/` and `<host>/packs/`, one per
+      * folder: `good/` serves the contract; `loose/` without its headers; `lax/` answers 200 for any path; `plain/`
+-     * has no `highlight.js`; `open/` serves frames whose policy lets them fetch.
++     * has no `highlight.js`; `open/` serves frames whose policy lets them fetch. `good/` serves a `registry/` proxy
++     * with `@kit/drawn`; `unrewritten/`, one that leaves the registry's tarball URL.
+      */
+     hosts: string;
+   }
+@@ -65,9 +66,22 @@ function recording(hits: Hits, respond: (path: string, answer: (status: number,
+   });
+ }
+ 
++/**
++ * A `registry/` proxy's answer to `path` on `host`, which has `@kit/drawn` at 1.0.0: `good/`'s passes its metadata on
++ * with its tarball's URL its own and the tarball through; `unrewritten/`'s leaves the registry's URL. `undefined` for
++ * any other host or path.
++ */
++function proxyAnswer(host: string, path: string): { body: string; type: string } | undefined {
++  if (host !== "good" && host !== "unrewritten") return undefined;
++  if (path === "registry/-/tarball/@kit/drawn/1.0.0") return { body: "a tarball", type: "application/octet-stream" };
++  if (path !== "registry/@kit%2fdrawn") return undefined;
++  const tarball = host === "good" ? `/${host}/registry/-/tarball/@kit/drawn/1.0.0` : "https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz";
++  return { body: JSON.stringify({ name: "@kit/drawn", versions: { "1.0.0": { version: "1.0.0", dist: { tarball } } } }), type: "application/vnd.npm.install-v1+json" };
++}
++
+ /**
+  * The hosts the check is tried on: each serves `sandbox` (or, for `open/`, `open`) at `frames/${CHECK_HASH}/` and its
+- * `packs/` at `packs/`, as its folder says it breaks the contract.
++ * `packs/` at `packs/`, as its folder says it breaks the contract; `good/` and `unrewritten/` serve `registry/` too.
+  */
+ function hostsServer(sandbox: string, open: string): Server {
+   const contract = Object.fromEntries(Object.entries(CONTRACT_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
+@@ -75,6 +89,8 @@ function hostsServer(sandbox: string, open: string): Server {
+     const [, host = "", ...parts] = new URL(request.url ?? "/", "http://localhost").pathname.split("/");
+     const path = parts.join("/");
+     const frames = `frames/${CHECK_HASH}/`;
++    const proxied = proxyAnswer(host, path);
++    if (proxied) return response.writeHead(200, { "access-control-allow-origin": "*", "content-type": proxied.type }).end(proxied.body);
+     const refuse = () => response.writeHead(host === "lax" ? 200 : 404, { "access-control-allow-origin": "*", "content-type": "text/plain" }).end("not a file of the frames or packs this host serves");
+     const file = path.startsWith(frames) ? join(host === "open" ? open : sandbox, path.slice(frames.length)) : path.startsWith("packs/") ? join(sandbox, path) : undefined;
+     if (file === undefined || parts.includes("..") || (host === "plain" && path.endsWith("highlight.js"))) return refuse();

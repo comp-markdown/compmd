@@ -1,0 +1,74 @@
+diff --git a/website/blog/posts/mdx-and-compmd.comp.md b/website/blog/posts/mdx-and-compmd.comp.md
+index 54b4eb53..d5df1ec6 100644
+--- a/website/blog/posts/mdx-and-compmd.comp.md
++++ b/website/blog/posts/mdx-and-compmd.comp.md
+@@ -29,7 +29,7 @@ import { Steps } from "../components/Steps";
+ import { Foldable } from "../components/Foldable";
+ import { QRCode } from "../components/QRCode";
+ import { Calendar } from "../components/Calendar";
+-import games from "./games.json";
++import games from "./mdx-and-compmd/games.json";
+ 
+ # Riverside Youth Basketball: week 3
+ 
+@@ -84,12 +84,9 @@ md:
+       names: [calendar]
+     - from: "@comp-markdown/qr-code@0"
+       names: [qr-code]
+-games:
+-  - { day: "2027-04-10", time: "10:00", match: "Hornets vs Comets", court: "Court 1" }
+-  - { day: "2027-04-10", time: "11:30", match: "Rockets vs Lions", court: "Court 2" }
+-  - { day: "2027-04-11", time: "10:00", match: "Comets vs Rockets", court: "Court 1" }
+-  - { day: "2027-04-17", time: "10:00", match: "Lions vs Hornets", court: "Court 1" }
+-  - { day: "2027-04-24", time: "10:00", match: "Hornets vs Rockets", court: "Court 2" }
++  data:
++    - from: ./mdx-and-compmd/games.json
++      as: games
+ ---
+ 
+ # Riverside Youth Basketball: week 3
+@@ -100,14 +97,14 @@ parent who drove, scored, or sold cakes: the bake sale raised enough for new net
+ 
+ ## This week's games
+ 
+-::: each {in=(md.slice(md.doc.games, 0, 3)) as=game join=list}
++::: each {in=(md.slice(md.data.games, 0, 3)) as=game join=list}
+ - **{{game.match}}**, {{game.day}} at {{game.time}}, {{game.court}}
+ ::: /each
+ 
+ Doors open half an hour before the first game. The car park behind the gym is closed for resurfacing, so please park
+ on Mill Lane and walk through the playground.
+ 
+-::: calendar {rows=(md.doc.games) date=day title=match month=2027-04}
++::: calendar {rows=(md.data.games) date=day title=match month=2027-04}
+ - 10 April: Hornets vs Comets, Rockets vs Lions
+ - 11 April: Comets vs Rockets
+ - 17 April: Lions vs Hornets
+@@ -133,10 +130,10 @@ the bench, and only for good play: no coaching from the sidelines.
+ ::: /foldable
+ ```
+ 
+-The text is the same in both, and most of each file is text. The difference is in the parts between: the MDX page
+-imports four components and a data file, and shows the games with a JavaScript `map`; the CompMD page names its two
+-packs in its frontmatter (`steps` and `foldable` are built in), keeps the games there as data, and repeats a Markdown
+-line for each with `::: each`. In a plain Markdown reader, the CompMD page's calendar is the list of dates written in
++The text is the same in both, and most of each file is text. The difference is in the parts between: both read the
++season's games from the same `games.json`. The MDX page imports four components and the file, and shows the games
++with a JavaScript `map`; the CompMD page names its two packs and the file in its frontmatter (`steps` and `foldable`
++are built in), and repeats a Markdown line for each game with `::: each`. In a plain Markdown reader, the CompMD page's calendar is the list of dates written in
+ it, and the QR code is the link.
+ 
+ ## A program, or a document
+diff --git a/website/blog/posts/mdx-and-compmd/games.json b/website/blog/posts/mdx-and-compmd/games.json
+new file mode 100644
+index 00000000..9560e02e
+--- /dev/null
++++ b/website/blog/posts/mdx-and-compmd/games.json
+@@ -0,0 +1,7 @@
++[
++  { "day": "2027-04-10", "time": "10:00", "match": "Hornets vs Comets", "court": "Court 1" },
++  { "day": "2027-04-10", "time": "11:30", "match": "Rockets vs Lions", "court": "Court 2" },
++  { "day": "2027-04-11", "time": "10:00", "match": "Comets vs Rockets", "court": "Court 1" },
++  { "day": "2027-04-17", "time": "10:00", "match": "Lions vs Hornets", "court": "Court 1" },
++  { "day": "2027-04-24", "time": "10:00", "match": "Hornets vs Rockets", "court": "Court 2" }
++]

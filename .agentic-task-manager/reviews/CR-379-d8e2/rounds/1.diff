@@ -1,0 +1,505 @@
+diff --git a/compmd-packs/qr-code/README.md b/compmd-packs/qr-code/README.md
+index eed154bb..ec0e7530 100644
+--- a/compmd-packs/qr-code/README.md
++++ b/compmd-packs/qr-code/README.md
+@@ -69,5 +69,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms. `cargo make release-packs` tags it `qr-code-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
+-- **0.2.0:** `qr-email`, a code that starts an e-mail, its subject and text percent-encoded with `md.encodeUriComponent`.
++- **0.2.0:** `qr-email`, a code that starts an e-mail, its subject and text percent-encoded with `md.encodeUriComponent`. Lists of components show the kinds on `qr-code`'s card (`compmd.cards`), not each on a card of its own.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/qr-code/package.json b/compmd-packs/qr-code/package.json
+index 3ac9abc4..48e013a6 100644
+--- a/compmd-packs/qr-code/package.json
++++ b/compmd-packs/qr-code/package.json
+@@ -13,7 +13,13 @@
+   "author": "Hakan Serce",
+   "license": "Apache-2.0",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "media",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png",
++    "cards": { "qr-code": ["qr-wifi", "qr-contact", "qr-phone", "qr-sms", "qr-email", "qr-event", "qr-place"] }
++  },
+   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index 7a19a474..5f154abd 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -117,7 +117,11 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+     with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
+     fails is left out, with a line in the report. A pack of several components may name one for each too,
+     `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
+-    component's card, under the same rules. The builder copies the demo and those files
++    component's card, under the same rules. A pack whose components are kinds of one may share that one's card,
++    `"cards": {"qr-code": ["qr-wifi", "qr-event"]}` (decided by the user, 2026-12-07, CMD-624): a list of components
++    names them on its card, as *Also*, and gives them none of their own, so qr-code's eight components are one card. A
++    field of the pack's, not a signature key: spec §7.3's `parent` would also mean "used only inside", W129 elsewhere.
++    The builder copies the demo and those files
+     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
+     a playground can open it. A pack without one has examples only (its signatures' `examples`).
+ 
+@@ -172,7 +176,7 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+     and draws what the address names:
+     - `/components/`, the list: `packs.json` alone, a card per component from each pack's `componentSummaries`
+       (decided in CR-284 and CMD-530; a pack listed before them, from its newest entry), grouped by category, each
+-      card the component's picture, else its pack's (decision 11), name, summary and parts; a component with no
++      card the component's picture, else its pack's (decision 11), name, summary, parts and the kinds on its card; a component with no
+       picture has a card of words alone. The list draws no demo;
+     - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
+       components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 89541953..04c35fd6 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -9,6 +9,7 @@ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vi
+ import { documentFindings } from "./document-check.ts";
+ import { languageProblems, renderedLanguages } from "./languages.ts";
+ import type { Pack } from "./pack.ts";
++import { sharedCardProblems } from "./shared-cards.ts";
+ import { demoOf, showcaseProblems } from "./showcase.ts";
+ 
+ /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
+@@ -99,6 +100,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+     }
+     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+     problems.push(...showcaseProblems(dir, manifest, published, exportedNames(text)));
++    problems.push(...sharedCardProblems(typeof manifest.compmd === "object" ? manifest.compmd.cards : undefined, exportedNames(text)));
+     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
+     if (category !== undefined && !isCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give a short label of lowercase words joined by -, such as data or maps`);
+     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
+diff --git a/npm-packages/pack/src/pack.ts b/npm-packages/pack/src/pack.ts
+index a6aed1a1..3045135b 100644
+--- a/npm-packages/pack/src/pack.ts
++++ b/npm-packages/pack/src/pack.ts
+@@ -15,10 +15,10 @@ export interface Manifest {
+   name: string;
+   version: string;
+   /**
+-   * The pack's document, or an object: its `document`, `languages`, `category`, `demo`, `preview` and `previews`, or
++   * The pack's document, or an object: its `document`, `languages`, `category`, `demo`, `preview`, `previews` and `cards`, or
+    * a library pack's `library` (spec §6.4, the registry companion).
+    */
+-  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; previews?: unknown; library?: string };
++  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; previews?: unknown; cards?: unknown; library?: string };
+   files?: string[];
+   peerDependencies?: Record<string, string>;
+ }
+diff --git a/npm-packages/pack/src/shared-cards.test.ts b/npm-packages/pack/src/shared-cards.test.ts
+new file mode 100644
+index 00000000..ad7c5f80
+--- /dev/null
++++ b/npm-packages/pack/src/shared-cards.test.ts
+@@ -0,0 +1,26 @@
++import { describe, expect, it } from "vitest";
++import { sharedCardProblems } from "./shared-cards.ts";
++
++const EXPORTED = ["qr-code", "qr-wifi", "qr-event", "qr-place"];
++
++describe("sharedCardProblems", () => {
++  it("finds nothing wrong with cards of exported components, or with none", () => {
++    expect(sharedCardProblems({ "qr-code": ["qr-wifi", "qr-event"] }, EXPORTED)).toEqual([]);
++    expect(sharedCardProblems(undefined, EXPORTED)).toEqual([]);
++    expect(sharedCardProblems({ "qr-code": ["qr-fax"] }, "*")).toEqual([]);
++  });
++
++  it("finds a name the document doesn't export, a card on a card and a component on two cards", () => {
++    expect(sharedCardProblems({ "qr-code": ["qr-fax", "qr-place", "qr-wifi"], "qr-place": ["qr-wifi"], "qr-pager": ["qr-event"] }, EXPORTED)).toEqual([
++      "package.json's `compmd.cards` names qr-fax, which the document doesn't export: tools ignore it",
++      "package.json's `compmd.cards.qr-code` names qr-place, which has a card of its own: tools ignore it there",
++      "package.json's `compmd.cards` puts qr-wifi on two cards: tools show it on the first",
++      "package.json's `compmd.cards` names qr-pager, which the document doesn't export: tools ignore it",
++    ]);
++  });
++
++  it("finds a field that isn't a map of lists of names", () => {
++    expect(sharedCardProblems(["qr-code"], EXPORTED)).toEqual(["package.json's `compmd.cards` is [\"qr-code\"]: give each component's name to the list of components on its card"]);
++    expect(sharedCardProblems({ "qr-code": "qr-wifi" }, EXPORTED)).toEqual(["package.json's `compmd.cards.qr-code` is \"qr-wifi\": give each component's name to the list of components on its card"]);
++  });
++});
+diff --git a/npm-packages/pack/src/shared-cards.ts b/npm-packages/pack/src/shared-cards.ts
+new file mode 100644
+index 00000000..75413b25
+--- /dev/null
++++ b/npm-packages/pack/src/shared-cards.ts
+@@ -0,0 +1,35 @@
++// A pack's shared cards, its `compmd` object's `cards` (the registry companion, *A registry pack*): kinds of one
++// component, which lists of components name on its card. The publish check finds what tools would ignore.
++
++/**
++ * What is wrong with `cards`, each saying what to fix: a field that isn't a map of lists of names, a name the document
++ * doesn't export (`exported`, its `export.names`; `*` exports every one), a card named on another card, and a component
++ * on two cards. Whether a component names a `parent`, which tools ignore here too, is for its signature to say.
++ *
++ * @example
++ * sharedCardProblems({ "qr-code": ["qr-wifi", "qr-fax"] }, ["qr-code", "qr-wifi"]);
++ * // ["package.json's `compmd.cards` names qr-fax, which the document doesn't export: tools ignore it"]
++ */
++export function sharedCardProblems(cards: unknown, exported: readonly string[] | "*"): string[] {
++  if (cards === undefined) return [];
++  const shape = "give each component's name to the list of components on its card";
++  if (typeof cards !== "object" || cards === null || Array.isArray(cards)) return [`package.json's \`compmd.cards\` is ${JSON.stringify(cards)}: ${shape}`];
++  const problems: string[] = [];
++  const owners = Object.keys(cards);
++  const placed = new Set<string>();
++  const notExported = (name: string) => exported !== "*" && !exported.includes(name);
++  for (const [owner, names] of Object.entries(cards as Record<string, unknown>)) {
++    if (notExported(owner)) problems.push(`package.json's \`compmd.cards\` names ${owner}, which the document doesn't export: tools ignore it`);
++    if (!Array.isArray(names) || !names.every((name) => typeof name === "string")) {
++      problems.push(`package.json's \`compmd.cards.${owner}\` is ${JSON.stringify(names)}: ${shape}`);
++      continue;
++    }
++    for (const name of names) {
++      if (notExported(name)) problems.push(`package.json's \`compmd.cards\` names ${name}, which the document doesn't export: tools ignore it`);
++      else if (owners.includes(name)) problems.push(`package.json's \`compmd.cards.${owner}\` names ${name}, which has a card of its own: tools ignore it there`);
++      else if (placed.has(name)) problems.push(`package.json's \`compmd.cards\` puts ${name} on two cards: tools show it on the first`);
++      placed.add(name);
++    }
++  }
++  return problems;
++}
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 00692b99..8d04bf67 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -61,7 +61,7 @@ const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, f
+ importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
+ ```
+ 
+-A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known categories in `KNOWN_CATEGORIES`' order, then any other by name, then `other`, each group's by name; `categoryHeading(category)` heads one. A component's `parent`, `category` and `keywords` come from its signature (spec §7.3; `Listing`), or, in the entries CompMD's own index wrote for the built-ins before signatures gave them, from the entry's component.
++A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, `parts`, the components meaningful only inside it, and `also`, the kinds of it its pack's `cards` puts on its card, their keywords among its own: neither gets a card of its own), and `groupCards(cards, filter)` groups those a filter keeps, the known categories in `KNOWN_CATEGORIES`' order, then any other by name, then `other`, each group's by name; `categoryHeading(category)` heads one. A component's `parent`, `category` and `keywords` come from its signature (spec §7.3; `Listing`), or, in the entries CompMD's own index wrote for the built-ins before signatures gave them, from the entry's component.
+ 
+ `isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
+ 
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 7f9d9bf1..31707276 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -64,6 +64,7 @@ describe("cardsOf", () => {
+       group: "layout",
+       picture: "packs/@compmd/core/0.15.0/preview.png",
+       parts: [],
++      also: [],
+       keywords: ["columns", "design"],
+     });
+     expect(cardsOf(CORE)[1]?.picture).toBe("packs/@compmd/core/0.15.0/previews/box.png");
+@@ -88,6 +89,22 @@ describe("cardsOf", () => {
+     expect(cardsOf(TIMELINE)[0]?.keywords).toEqual(["history", "dates"]);
+   });
+ 
++  it("names the components on a shared card on it, their keywords among its own, with no card of their own", () => {
++    const qr: Entry = {
++      name: "@comp-markdown/qr-code",
++      version: "0.2.0",
++      keywords: ["compmd-pack", "print"],
++      components: [
++        { name: "qr-code", kind: "compmd", signature: { ...signature("A QR code."), keywords: ["qr"] } },
++        { name: "qr-wifi", kind: "compmd", signature: { ...signature("A QR code that joins a network."), keywords: ["wifi"] } },
++        { name: "qr-event", kind: "compmd", signature: { ...signature(), keywords: ["calendar"] } },
++      ],
++      cards: { "qr-code": ["qr-wifi", "qr-event"] },
++    };
++    expect(cardsOf(qr)).toEqual([expect.objectContaining({ name: "qr-code", also: ["qr-wifi", "qr-event"], keywords: ["qr", "wifi", "calendar", "print"] })]);
++    expect(groupCards(cardsOf(qr), "calendar").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["qr-code"]);
++  });
++
+   it("gives a pack's functions one card after its components, named by their namespace, in the pack's group", () => {
+     const text: Entry = {
+       name: "@kit/text-tools",
+@@ -101,7 +118,7 @@ describe("cardsOf", () => {
+     };
+     expect(cardsOf(text, { week: 5, month: 20 })).toEqual([
+       expect.objectContaining({ name: "pull-quote" }),
+-      { name: "textTools", functions: ["slug"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "text", picture: "packs/@kit/text-tools/1.0.0/preview.png", parts: [], keywords: ["writing"], weeklyDownloads: 5 },
++      { name: "textTools", functions: ["slug"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "text", picture: "packs/@kit/text-tools/1.0.0/preview.png", parts: [], also: [], keywords: ["writing"], weeklyDownloads: 5 },
+     ]);
+     expect(groupCards(cardsOf(text), "SLUG").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["textTools"]);
+   });
+@@ -124,14 +141,20 @@ describe("cardsOfListed", () => {
+ 
+   it("gives the cards packs.json summarises, as an entry's would be, with no entry read", () => {
+     expect(cardsOfListed(listed)).toEqual([
+-      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"], weeklyDownloads: 12 },
+-      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], keywords: [], weeklyDownloads: 12 },
++      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], also: [], keywords: ["panels"], weeklyDownloads: 12 },
++      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], also: [], keywords: [], weeklyDownloads: 12 },
+     ]);
+   });
+ 
++  it("gives a card the components packs.json names on it", () => {
++    const qr: ListedPack = { name: "@comp-markdown/qr-code", components: ["qr-code", "qr-wifi"], componentSummaries: [{ name: "qr-code", also: ["qr-wifi"] }], versions: ["0.2.0"] };
++    expect(cardsOfListed(qr)).toEqual([expect.objectContaining({ name: "qr-code", also: ["qr-wifi"] })]);
++    expect(groupCards(cardsOfListed(qr), "wifi").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["qr-code"]);
++  });
++
+   it("gives a pack's functions one card, a pack of functions alone too", () => {
+     const text: ListedPack = { name: "@kit/text-tools", category: "nothing known", summary: "Text, tidied.", components: [], componentSummaries: [], functions: ["slug", "initials"], versions: ["1.0.0"] };
+-    expect(cardsOfListed(text)).toEqual([{ name: "textTools", functions: ["slug", "initials"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "other", parts: [], keywords: [] }]);
++    expect(cardsOfListed(text)).toEqual([{ name: "textTools", functions: ["slug", "initials"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "other", parts: [], also: [], keywords: [] }]);
+   });
+ 
+   it("gives none for a packs.json written before summaries, or a pack with no version", () => {
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index f6f17b8d..92af088e 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -32,7 +32,10 @@ export interface ListedPack {
+   downloads?: Downloads;
+ }
+ 
+-/** A component as `packs.json` summarises it (section 6.3): one that names no parent, its parts named on it. */
++/**
++ * A component as `packs.json` summarises it (section 6.3): one that names no parent and is on no other's card, its parts
++ * and the components on its card named on it.
++ */
+ export interface ComponentSummary {
+   name: string;
+   /** The first line of its signature's `doc`. */
+@@ -41,7 +44,9 @@ export interface ComponentSummary {
+   preview?: string;
+   category?: string;
+   parts?: string[];
+-  /** Its signature's keywords, then its pack's, `compmd` and `compmd-pack` aside. */
++  /** The components on its card (the entry's `cards`), in order. */
++  also?: string[];
++  /** Its signature's keywords, then those of the components in `also`, then its pack's, `compmd` and `compmd-pack` aside. */
+   keywords?: string[];
+ }
+ 
+@@ -106,6 +111,8 @@ export interface Entry {
+   preview?: string;
+   /** A picture of each component by its name, a path in the pack (section 6.4). */
+   previews?: Record<string, string>;
++  /** Each shared card by its component's name: the components on it, in order (section 6.4). */
++  cards?: Record<string, string[]>;
+ }
+ 
+ /**
+@@ -127,7 +134,9 @@ export interface ComponentCard {
+   picture?: string;
+   /** The components meaningful only inside it (`tab` in `tabs`), which have no card of their own. */
+   parts: string[];
+-  /** Words a search finds it by: its own and its pack's, `compmd` and `compmd-pack` aside. */
++  /** Kinds of it its pack shares its card with (`qr-wifi` on `qr-code`'s), which have no card of their own. */
++  also: string[];
++  /** Words a search finds it by: its own, those of the components in `also`, and its pack's, `compmd` and `compmd-pack` aside. */
+   keywords: string[];
+   /** Its pack's npm downloads over the last week, when counted. */
+   weeklyDownloads?: number;
+@@ -138,8 +147,8 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
+ 
+ /**
+  * The cards of `entry`'s components, in its order: each its own picture, else the pack's; a component with a parent
+- * named among its parent's `parts`, with no card of its own. `downloads` are its pack's, from `packs.json`, which each
+- * card shows: a component's are its pack's.
++ * named among its parent's `parts`, and one on another's shared card among its `also`, with no card of its own.
++ * `downloads` are its pack's, from `packs.json`, which each card shows: a component's are its pack's.
+  */
+ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
+@@ -148,12 +157,18 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+     { name: entry.name, version: entry.version, category: entry.category, summary: entry.description, picture: entry.preview === undefined ? undefined : under(entry.preview), keywords: packKeywords, downloads },
+     (entry.functions ?? []).map(({ name }) => name),
+   );
++  const onCards = new Set(Object.values(entry.cards ?? {}).flat());
++  const keywordsOf = (name: string): string[] => {
++    const component = entry.components.find((other) => other.name === name);
++    return component === undefined ? [] : (listingOf(component).keywords ?? []);
++  };
+   const components = entry.components
+-    .filter((component) => listingOf(component).parent === undefined)
++    .filter((component) => listingOf(component).parent === undefined && !onCards.has(component.name))
+     .map((component) => {
+       const listing = listingOf(component);
+       const summary = component.signature.doc?.split("\n")[0]?.trim();
+       const picture = entry.previews?.[component.name] ?? entry.preview;
++      const also = entry.cards?.[component.name] ?? [];
+       return {
+         name: component.name,
+         ...(summary ? { summary } : {}),
+@@ -162,7 +177,8 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+         group: [listing.category, entry.category].find(isCategory) ?? "other",
+         ...(picture === undefined ? {} : { picture: under(picture) }),
+         parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
+-        keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
++        also: [...also],
++        keywords: [...new Set([...(listing.keywords ?? []), ...also.flatMap(keywordsOf), ...packKeywords])],
+         ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
+       };
+     });
+@@ -194,6 +210,7 @@ function functionsCard(pack: FunctionsPack, functions: readonly string[]): Compo
+       group: isCategory(pack.category) ? pack.category : "other",
+       ...(pack.picture === undefined ? {} : { picture: pack.picture }),
+       parts: [],
++      also: [],
+       keywords: pack.keywords,
+       ...(pack.downloads === undefined ? {} : { weeklyDownloads: pack.downloads.week }),
+     },
+@@ -219,6 +236,7 @@ export function cardsOfListed(listed: ListedPack): ComponentCard[] {
+       group: [component.category, listed.category].find(isCategory) ?? "other",
+       ...(picture === undefined ? {} : { picture }),
+       parts: component.parts ?? [],
++      also: component.also ?? [],
+       keywords: component.keywords ?? [],
+       ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
+     };
+@@ -234,7 +252,8 @@ export interface CardSection {
+ 
+ /**
+  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
+- * kept when each of `filter`'s words is in its name, summary, pack, group, parts, functions or keywords, ignoring case.
++ * kept when each of `filter`'s words is in its name, summary, pack, group, parts, kinds, functions or keywords, ignoring
++ * case.
+  */
+ export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
+   const kept = filterCards(cards, filter);
+@@ -255,11 +274,11 @@ export function sortCards(cards: readonly ComponentCard[], filter: string, order
+   return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
+ }
+ 
+-/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, functions or keywords, ignoring case. */
++/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, kinds, functions or keywords, ignoring case. */
+ function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+   return cards.filter((card) => {
+-    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
++    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.also, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+ }
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 2e847dc3..f7102a70 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **Shared cards (companion, *A registry pack*, §6.3, §6.4, §6.7).** A pack's `compmd` object may name `cards`, a map from a component it exports to others it exports that are kinds of it (`qr-code` and `qr-wifi`, `qr-event`, …): a list of components names those on that component's card and gives them none of their own, and a search finds the card by their names and keywords too. Unlike a `parent`, they are used anywhere. An entry gains `cards`, keeping only what section 2 allows; `componentSummaries` leaves the components on another's card out, and gives the card `also`, with their keywords among its own. Before, every component without a parent had a card, so a pack of eight kinds of QR code filled a row of the list. Not breaking: no document or host changes, and a client ignores the keys it doesn't know.
++
+ ### 1.0-draft.29, 2026-12-07
+ 
+ - **A box's view starts fitted (§9.2).** `zoom`'s default is `fit`: a box with the `zoom` control first shows all of what it holds, scaled down to its width and never enlarged; `zoom=natural` starts it at its natural size, the box scrolling a drawing wider than it, as without controls. Before, a diagram wider than its column started cut off at its edge, and a reader had to scroll or press *Fit* to see it whole. Not breaking for any document's validity; a box that says neither starts fitted where it started at its natural size, and one that wants the old start says `zoom=natural`. Conformance: the renderer's, as for `sized` (`npm-packages/render`, `control-params.test.ts`); the processor's tree is unchanged, since it never writes `zoom`'s default.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index d192e8fa..13478b32 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -24,6 +24,7 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
+ - **Its demo** MAY be named, for sites, playgrounds and editors that show packs: `"compmd": { "document": "index.comp.md", "demo": "demo.comp.md" }`. It is a CompMD document of the pack that shows its components, each use with its source, importing the pack by its name as any document does. The files it reads (data, documents it imports) are files of the pack beside it. It never changes how a document renders, and a processor ignores it.
+ - **Its picture** MAY be named, for lists of packs: `"compmd": { "document": "index.comp.md", "preview": "preview.png" }`. It is an image file of the pack, PNG, WebP or JPEG, of at most 200 KB, shown at an aspect ratio of 16:9, of what its components draw. A tool that finds another kind of file, or a larger one, shows none.
+ - **Its components' pictures** MAY be named, for lists of components: `"compmd": { "document": "index.comp.md", "previews": { "timeline": "previews/timeline.png", "event": "previews/event.png" } }`, a map from a component its document exports to an image file of the pack, each as its picture is (PNG, WebP or JPEG, at most 200 KB, 16:9), of what that component draws. A list of components shows a component's own picture, else the pack's. A tool shows none for a name the pack doesn't export, or for a file that isn't such an image.
++- **Its components' cards** MAY be shared, for lists of components, when several components are kinds of one: `"compmd": { "document": "index.comp.md", "cards": { "qr-code": ["qr-wifi", "qr-contact", "qr-event"] } }`, a map from a component its document exports to others it exports, in the order a card names them. A list of components names those on that component's card and gives them none of their own; a search finds the card by their names and keywords too. Unlike a `parent` (spec §7.3), they are used anywhere. A tool ignores a name the pack doesn't export and a component that names a `parent`, in either place; a card named on another card, as its own name in its list; and a component named on a card before, so each is on one card at most.
+ - **Each built module SHOULD be one file**, with no relative imports, so it loads where it is passed as text (spec §6.4). Its imports are only its binding's runtime and the libraries its pack names in `peerDependencies` (spec §7.6); every other library it uses is bundled in. A pack whose modules import files of their own is still a pack, but a host that can't load them renders those components' fallbacks with W121.
+ - **Its `dependencies` are never installed** by a host. What its components use is bundled into their modules, and the packs it imports are its document's `md.import`, which the host resolves (section 3). `dependencies` MAY still list what its build used.
+ - **Its `files`** SHOULD leave out what a host never reads (sources, tests), so its tarball is small. A host reads only `package.json`, the pack's documents and the files they import.
+@@ -95,7 +96,7 @@ A client reads `packs.json` (or `names.json`) first, then the entry of a pack it
+ | `category` | its newest version's category (section 2), absent when it gives none or a value not of a category's form |
+ | `summary` | its newest version's description, one line |
+ | `components` | its newest version's component names, in its document's order |
+-| `componentSummaries` | its newest version's components as a list of components shows them, so a client shows one without reading the entry: each that names no `parent` (spec §7.3), in its document's order, as `{name, summary, preview, category, parts, keywords}`, each key but `name` absent when it has nothing to say: `summary`, the first line of its signature's `doc`; `preview`, its own picture (section 6.4's `previews`), a path under the root; `category`, its signature's, when it is of a category's form; `parts`, the names of the components whose `parent` names it, in order; `keywords`, its signature's, then its pack's `package.json` keywords but `compmd` and `compmd-pack`, each once |
++| `componentSummaries` | its newest version's components as a list of components shows them, so a client shows one without reading the entry: each that names no `parent` (spec §7.3) and isn't on another's card (section 6.4's `cards`), in its document's order, as `{name, summary, preview, category, parts, also, keywords}`, each key but `name` absent when it has nothing to say: `summary`, the first line of its signature's `doc`; `preview`, its own picture (section 6.4's `previews`), a path under the root; `category`, its signature's, when it is of a category's form; `parts`, the names of the components whose `parent` names it, in order; `also`, the components on its card, in its `cards` order; `keywords`, its signature's, then those of the components in `also`, then its pack's `package.json` keywords but `compmd` and `compmd-pack`, each once |
+ | `functions` | its newest version's function names (spec §7.9), in its document's order; absent when it exports none |
+ | `functionSummaries` | its newest version's functions as a list shows them, in the same order, as `{name, summary}`: `summary`, the first line of the function's `doc`, absent when it has none; absent when it exports none |
+ | `preview` | its newest version's picture, a path under the root, absent when it names none |
+@@ -125,6 +126,7 @@ An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says co
+ | `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 6.5 says |
+ | `preview` | its picture's path in the pack, served as section 6.5 says |
+ | `previews` | its components' pictures: each component's name to its picture's path in the pack, served as section 6.5 says |
++| `cards` | its components' shared cards (section 2): each component's name to the components on its card, in order, as section 6.7 keeps them |
+ | `withdrawn` | `{reason, at}`, when the version is withdrawn (section 6.6) |
+ 
+ ### 6.5 A version's files
+@@ -144,6 +146,7 @@ What follows is how an index stays truthful; how packs come to be listed (a revi
+ - **The builder SHOULD run no pack code.** It reads a version's files and processes its documents, as a processor validates a document, which runs no component. What an entry says of a component is what its signature says.
+ - **It checks what it reads**, as a host does (section 3): a tarball against its registry's `integrity`, before reading any file of it, and its size against the cap a host applies (spec §6.4); a version that fails either has no entry. So does a version whose document has an F diagnostic (spec §10): an index describes packs a host can load.
+ - **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`. The same holds for each of `previews`, which also keeps only the components the entry lists.
++- **Shared cards** are kept as section 2 says: `cards` leaves out what a tool ignores, and a card left with no component on it; the entry has no `cards` when none is left.
+ - **Listing grants no trust.** An index says what a pack is and that it is described truthfully. A host runs a listed pack's code at the level its own configuration gives (spec §15), strict by default, as any registry pack's.
+ 
+ ### 6.8 What a client does
+diff --git a/spec/schemas/index-v1/entry.schema.json b/spec/schemas/index-v1/entry.schema.json
+index 5dd1f1c0..a918afd4 100644
+--- a/spec/schemas/index-v1/entry.schema.json
++++ b/spec/schemas/index-v1/entry.schema.json
+@@ -66,6 +66,7 @@
+     },
+     "preview": { "type": "string" },
+     "previews": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Each component's picture, by its name: a path in the pack." },
++    "cards": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "description": "Each shared card, by its component's name: the components on it, in order." },
+     "withdrawn": {
+       "type": "object",
+       "required": ["reason", "at"],
+diff --git a/spec/schemas/index-v1/packs.schema.json b/spec/schemas/index-v1/packs.schema.json
+index 1a1facb4..94b32040 100644
+--- a/spec/schemas/index-v1/packs.schema.json
++++ b/spec/schemas/index-v1/packs.schema.json
+@@ -22,7 +22,7 @@
+           "components": { "type": "array", "items": { "type": "string" } },
+           "componentSummaries": {
+             "type": "array",
+-            "description": "The newest version's components that name no parent, in its document's order, as a list of components shows them.",
++            "description": "The newest version's components that name no parent and aren't on another's card, in its document's order, as a list of components shows them.",
+             "items": {
+               "type": "object",
+               "required": ["name"],
+@@ -32,7 +32,8 @@
+                 "preview": { "type": "string", "description": "Its own picture, a path under the root." },
+                 "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                 "parts": { "type": "array", "items": { "type": "string" }, "description": "The components whose parent names it, in order." },
+-                "keywords": { "type": "array", "items": { "type": "string" }, "description": "Its signature's, then its pack's but compmd and compmd-pack, each once." }
++                "also": { "type": "array", "items": { "type": "string" }, "description": "The components on its card (the entry's cards), in order." },
++                "keywords": { "type": "array", "items": { "type": "string" }, "description": "Its signature's, then those of the components in also, then its pack's but compmd and compmd-pack, each once." }
+               }
+             }
+           },
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 293b437c..8beaa506 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -87,6 +87,7 @@
+           {#if card.summary}<br />{card.summary}{/if}
+           {#if card.functions}<br />Functions: {#each card.functions as name, at (name)}{at > 0 ? ", " : ""}<code>{name}</code>{/each}.{/if}
+           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
++          {#if card.also.length > 0}<br />Also {#each card.also as kind, at (kind)}{at > 0 ? ", " : ""}<a href="?pack={card.pack}#component-{kind}"><code>{kind}</code></a>{/each}.{/if}
+           <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
+         </li>
+       {/each}
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index b37974c3..1209b924 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -105,7 +105,7 @@ function indexFiles(): Record<string, Buffer | string> {
+   const coreSummaries = [
+     { name: "box", summary: "A box around anything.", preview: "packs/@compmd/core/0.15.0/previews/box.png", category: "layout", keywords: ["panel"] },
+     { name: "tabs", summary: "Panels a reader switches between.", category: "layout", parts: ["tab"] },
+-    { name: "if", summary: "A part shown when true.", category: "logic" },
++    { name: "if", summary: "A part shown when true.", category: "logic", also: ["unless"] },
+   ];
+   return {
+     "packs.json": JSON.stringify({
+@@ -255,6 +255,17 @@ describe("the list of components", () => {
+     await page.close();
+   });
+ 
++  it("names on a card the kinds of it its pack shares the card with, each linking to its pack's page, found by their names", async () => {
++    const page = await opened("");
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
++    const card = page.locator(".card", { hasText: "A part shown when true." });
++    expect(await card.textContent()).toContain("Also unless.");
++    expect(await card.getByRole("link", { name: "unless" }).getAttribute("href")).toBe("?pack=@compmd/core#component-unless");
++    await page.locator("input[type=search]").fill("unless");
++    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["if"]);
++    await page.close();
++  });
++
+   it("gives a pack's functions one card, named by their namespace, found by a function's name, opening the page's functions", async () => {
+     const page = await opened("");
+     const card = page.locator(".card", { hasText: "@kit/text-tools" });

@@ -1,0 +1,37 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "85966d8c66ef541bb252a90a60079b055291b8d7",
+    "head": "f96065214bbe993294a1a339345b24123f3ef977"
+  },
+  "files": [
+    {
+      "path": "editors/neovim/.github/workflows/ci.yml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/setup.lua",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T19:00:32Z"
+}

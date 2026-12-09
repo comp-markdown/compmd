@@ -1,0 +1,790 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index b514f8ff..7c62aa49 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -20,7 +20,8 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`. The legend also has `keyword`, `comment`, `number`, `function`, `regexp`, `class` and `enumMember`, which an editor package gives a rendered block's tokens from its pack's own grammar.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+ - The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
+-- Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting (`textDocument/formatting`, and `rangeFormatting` for the tables a range meets), and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
++- **Formatting** (`textDocument/formatting`, and `rangeFormatting` for the lines a range meets), by [the formatter's rules](https://github.com/comp-markdown/compmd/blob/main/docs/formatting.md): each component line written again from the processor's tree, one space after `:::` and `::`, one before a block line's `{`, none inside braces, one between params, its values as written; a list item's or a quote's indentation kept, other indentation dropped; a definition fence's info string one space between its words; an inline component's param list with no space inside it; a blank line between a block component line and Markdown text, and no other added or removed; tables aligned. Markdown's own text and whitespace stay as written, a line that recovery made or whose rewrite would change more than its spaces is left alone, and each changed line is one edit.
++- Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting, and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
+ - Markdown files ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 13): a `.md` file is read as the spec reads it (section 2). With an `md` key in its frontmatter it is CompMD, served as a `.comp.md` file is. Without one it is CommonMark and GFM: `:::`, `{…}` and `{{…}}` stay text, and it has Markdown's features only: the drawing, tables aligned and their code actions, folding, symbols, and the preview, which renders it as CommonMark and GFM; no CompMD diagnostic, completion, hover or inlay hint. Its one other code action, *Read as CompMD* (`refactor.rewrite`), adds `md.version: 1` to its frontmatter, or a frontmatter with it. `compmd.markdown.enabled` (`true`) set to `false` switches `.md` files off: no answers and no diagnostics, live; `compmd.render.markdownFiles` (`true`) set to `false` switches off only their drawing.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ - The preview: the command `compmd.preview` (`workspace/executeCommand`, the document's URI its argument) and the code action *Open preview* open the document's page in the browser, the system's or `preview.browser`. The server serves it on `127.0.0.1` under a random token, the frames on a port of their own, and sends it each change; its page is `@compmd/devtools`'s preview, built into `preview/` (`pnpm --dir npm-packages/devtools/preview build`) and embedded by `build.rs`. A build without it says so when the preview is asked for.
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index 961a4ac4..25cca338 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -11,7 +11,7 @@ mod frontmatter_keys;
+ mod frontmatter_syntax;
+ mod inline_use;
+ mod language_imports;
+-mod leaf_container;
++pub(crate) mod leaf_container;
+ pub(crate) mod open_preview;
+ mod organize_frontmatter;
+ mod organize_imports;
+diff --git a/crates/lsp/src/features/code_actions/leaf_container.rs b/crates/lsp/src/features/code_actions/leaf_container.rs
+index da94eb17..a638e537 100644
+--- a/crates/lsp/src/features/code_actions/leaf_container.rs
++++ b/crates/lsp/src/features/code_actions/leaf_container.rs
+@@ -101,7 +101,7 @@ fn takes_default_slot(signature: Option<&Signature>) -> bool {
+ 
+ /// The first and last line (from 1) of a component line at `position` with `params`: its continuation lines, which
+ /// only its params' positions reach, with it.
+-pub(super) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
++pub(crate) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
+     let position = position?;
+     let last = params
+         .iter()
+@@ -175,7 +175,7 @@ fn as_leaf(container: &Container, lines: &Lines) -> Option<Vec<String>> {
+ }
+ 
+ /// The column just past `name` in `line`, written after the colons that end at `from` and the spaces after them.
+-fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
++pub(crate) fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
+     let spaces = line
+         .chars()
+         .skip(from)
+@@ -191,7 +191,7 @@ fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
+ }
+ 
+ /// The text inside the brackets that open at column `at` of `line`, and the column past them.
+-fn bracketed(line: &str, at: usize) -> Option<(String, usize)> {
++pub(crate) fn bracketed(line: &str, at: usize) -> Option<(String, usize)> {
+     let chars: Vec<char> = line.chars().collect();
+     if chars.get(at) != Some(&'[') {
+         return None;
+diff --git a/crates/lsp/src/features/formatting.rs b/crates/lsp/src/features/formatting.rs
+index bf5bbf00..d97b8fdb 100644
+--- a/crates/lsp/src/features/formatting.rs
++++ b/crates/lsp/src/features/formatting.rs
+@@ -1,48 +1,170 @@
+-//! Formatting (`textDocument/formatting` and `rangeFormatting`): for now, the document's tables aligned
+-//! ([a document drawn in the editor], decision 7), those the range meets when there is one. The formatter of the whole
+-//! document (the language server's design, *Formatting*) comes with its own rules.
++//! Formatting (`textDocument/formatting` and `rangeFormatting`), by [the formatter's rules]: CompMD's lines in their
++//! canonical form (`component_lines`), a blank line between a block component line and Markdown text (rule 4), and the
++//! tables aligned ([a document drawn in the editor], decision 7). Markdown's own text and whitespace stay as written.
++//! Each changed line is one edit, so an editor keeps its cursor and undo history; a range formats the lines it meets.
+ //!
++//! [the formatter's rules]: https://github.com/comp-markdown/compmd/blob/main/docs/formatting.md
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+-use lsp_types::{Range, TextEdit};
++mod component_lines;
+ 
++use std::collections::BTreeSet;
++use std::ops::RangeInclusive;
++
++use compmd::diagnostic::Code;
++use compmd::tree::Node;
++use lsp_types::{Position, Range, TextEdit};
++
++use self::component_lines::Rewritten;
+ use super::Asked;
+ use super::tables::alignment_edits;
+ 
+ /// The edits that format the document `asked` is about: all of it, or the lines of `range`.
+ pub(crate) fn formatting(range: Option<Range>, asked: &Asked) -> Vec<TextEdit> {
+     let lines = range.map(|range| range.start.line as usize..=range.end.line as usize);
+-    alignment_edits(asked, lines.as_ref())
++    let mut edits = alignment_edits(asked, lines.as_ref());
++    if let Some(processor) = asked.processor
++        && !processor.is_plain_markdown()
++    {
++        edits.extend(compmd_edits(processor, asked, lines.as_ref()));
++    }
++    edits
+ }
+ 
+-#[cfg(test)]
+-mod tests {
+-    use lsp_types::Position;
++/// The edits of CompMD's lines and their blank lines, on the lines (from 0) of `within`, or all of them.
++fn compmd_edits(
++    processor: &compmd::Processor<compmd::processor::Expanded>,
++    asked: &Asked,
++    within: Option<&RangeInclusive<usize>>,
++) -> Vec<TextEdit> {
++    let text = asked.text;
++    let lines: Vec<&str> = text.split('\n').collect();
++    let nodes = &processor.tree().children;
++    let rewritten = Rewritten::of(nodes, text);
++    let in_range = |line: usize| within.is_none_or(|within| within.contains(&(line - 1)));
++    // Rule 4: before an opener or a leaf right after a paragraph line (W108), and after a closer a paragraph follows.
++    let blank_before: BTreeSet<usize> = processor
++        .diagnostics()
++        .iter()
++        .filter(|diagnostic| diagnostic.code == Code::W108 && diagnostic.file.is_none())
++        .map(|diagnostic| diagnostic.range.start.line)
++        .collect();
++    let blank_after = closers_before_text(nodes, &lines);
++    let position = |line: usize, character: usize| {
++        Position::new(
++            u32::try_from(line).unwrap_or(u32::MAX),
++            u32::try_from(character).unwrap_or(u32::MAX),
++        )
++    };
++    let mut edits = Vec::new();
++    let changed: BTreeSet<usize> = rewritten
++        .lines_written
++        .keys()
++        .copied()
++        .chain(blank_before.iter().copied())
++        .collect();
++    for line in changed.into_iter().filter(|line| in_range(*line)) {
++        let old = lines.get(line - 1).copied().unwrap_or_default();
++        let blank = if blank_before.contains(&line) {
++            "\n"
++        } else {
++            ""
++        };
++        let written = rewritten
++            .lines_written
++            .get(&line)
++            .map(String::as_str)
++            .filter(|written| only_spacing(old, written))
++            .unwrap_or(old);
++        if old == written && blank.is_empty() {
++            continue;
++        }
++        edits.push(TextEdit {
++            range: Range::new(
++                position(line - 1, 0),
++                Position::new(position(line - 1, 0).line, asked.encoding.units(old)),
++            ),
++            new_text: format!("{blank}{written}"),
++        });
++    }
++    for &line in blank_after.iter().filter(|line| in_range(**line)) {
++        edits.push(TextEdit {
++            range: Range::new(position(line, 0), position(line, 0)),
++            new_text: "\n".to_owned(),
++        });
++    }
++    for ((start, end), written) in &rewritten.spans_written {
++        let old: String = text.chars().skip(*start).take(end - start).collect();
++        let (from, to) = (place(text, *start), place(text, *end));
++        if old != *written && only_spacing(&old, written) && in_range(from.0) {
++            edits.push(TextEdit {
++                range: Range::new(
++                    asked.encoding.position(text, from.0, from.1),
++                    asked.encoding.position(text, to.0, to.1),
++                ),
++                new_text: written.clone(),
++            });
++        }
++    }
++    edits
++}
+ 
+-    use super::*;
+-    use crate::features::testing::{asking, processed};
++/// Whether `written` differs from `old` only in spaces and tabs: the formatter's promise (rule 6), checked on each
++/// line it writes, so a line the tree doesn't hold whole (a duplicate param, F017) is left as written.
++fn only_spacing(old: &str, written: &str) -> bool {
++    let visible = |text: &str| {
++        text.chars()
++            .filter(|c| !matches!(c, ' ' | '\t'))
++            .collect::<String>()
++    };
++    visible(old) == visible(written)
++}
++
++/// The line and column (from 1, in code points) of the code point `offset` of `text`.
++fn place(text: &str, offset: usize) -> (usize, usize) {
++    let before: Vec<char> = text.chars().take(offset).collect();
++    let line_start = before
++        .iter()
++        .rposition(|c| *c == '\n')
++        .map_or(0, |newline| newline + 1);
++    (
++        before.iter().filter(|c| **c == '\n').count() + 1,
++        offset - line_start + 1,
++    )
++}
+ 
+-    fn formatted(text: &str, range: Option<Range>) -> Vec<TextEdit> {
+-        asking(text, &processed(text), &[], |asked| {
+-            formatting(range, asked)
++/// The closers' lines (from 1) that a paragraph's first line follows directly.
++fn closers_before_text(nodes: &[Node], lines: &[&str]) -> BTreeSet<usize> {
++    let mut paragraphs = BTreeSet::new();
++    let mut closers = BTreeSet::new();
++    collect(nodes, &mut paragraphs, &mut closers);
++    closers
++        .into_iter()
++        .filter(|line| {
++            paragraphs.contains(&(line + 1))
++                && lines.get(*line).is_some_and(|next| !next.trim().is_empty())
+         })
+-    }
++        .collect()
++}
+ 
+-    #[test]
+-    fn the_document_has_its_tables_aligned_or_those_its_range_meets() {
+-        let text = "| a | bb |\n|-|-|\n\nText.\n\n| c |\n|-|\n";
+-        let all = formatted(text, None);
+-        assert_eq!(
+-            all.iter()
+-                .map(|edit| edit.range.start.line)
+-                .collect::<Vec<_>>(),
+-            [0, 0, 1, 5, 6],
+-            "only the lines that change"
+-        );
+-        let lines = |first, last| Some(Range::new(Position::new(first, 0), Position::new(last, 0)));
+-        assert_eq!(formatted(text, lines(5, 5)).len(), 2);
+-        assert_eq!(formatted(text, lines(2, 4)), []);
+-        assert_eq!(formatted(text, lines(1, 6)).len(), all.len());
+-        assert_eq!(formatted("No table.\n", None), []);
++/// The lines (from 1) paragraphs start on, and closers are on, in `nodes`.
++fn collect(nodes: &[Node], paragraphs: &mut BTreeSet<usize>, closers: &mut BTreeSet<usize>) {
++    for node in nodes {
++        match node {
++            Node::Paragraph(_) => {
++                paragraphs.extend(node.position().map(|at| at.start.line));
++            }
++            Node::ComponentContainer(container) => {
++                closers.extend(container.close_position.map(|at| at.start.line));
++                collect(&container.children, paragraphs, closers);
++                for slot in &container.slots {
++                    collect(&slot.children, paragraphs, closers);
++                }
++            }
++            other => collect(other.children(), paragraphs, closers),
++        }
+     }
+ }
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/formatting/component_lines.rs b/crates/lsp/src/features/formatting/component_lines.rs
+new file mode 100644
+index 00000000..7a3231ef
+--- /dev/null
++++ b/crates/lsp/src/features/formatting/component_lines.rs
+@@ -0,0 +1,276 @@
++//! Component lines written in their canonical form ([the formatter's rules], decisions 2, 3 and 5), from the
++//! processor's tree: each line made again of its marker, its name, its fallback and its params as written, one space
++//! where the syntax takes space. A list item's or a block quote's indentation is kept; elsewhere a line loses its own.
++//! A line that recovery made (a param list that broke) is left as written.
++//!
++//! [the formatter's rules]: https://github.com/comp-markdown/compmd/blob/main/docs/formatting.md
++
++use std::collections::BTreeMap;
++
++use compmd::tree::{Container, Definition, Leaf, Node, Param};
++
++use crate::features::code_actions::leaf_container::{bracketed, name_end, opener_lines};
++
++/// A document's lines, from 1, and each line's canonical text where the formatter writes one.
++pub(super) struct Rewritten<'a> {
++    lines: Vec<&'a str>,
++    text: &'a str,
++    /// The new text of a line (from 1).
++    pub(super) lines_written: BTreeMap<usize, String>,
++    /// The new text of a part of a line: an inline component's param list, by its code point span.
++    pub(super) spans_written: Vec<((usize, usize), String)>,
++}
++
++impl<'a> Rewritten<'a> {
++    /// The component lines of `nodes`, the children of a document whose text is `text`, written again.
++    pub(super) fn of(nodes: &[Node], text: &'a str) -> Self {
++        let mut rewritten = Self {
++            lines: text.split('\n').collect(),
++            text,
++            lines_written: BTreeMap::new(),
++            spans_written: Vec::new(),
++        };
++        rewritten.walk(nodes, false);
++        // An inline component in a line written whole (a leaf's fallback) is written with it.
++        let spans = std::mem::take(&mut rewritten.spans_written);
++        rewritten.spans_written = spans
++            .into_iter()
++            .filter(|((start, _), _)| {
++                !rewritten
++                    .lines_written
++                    .contains_key(&rewritten.line_of(*start))
++            })
++            .collect();
++        rewritten
++    }
++
++    fn walk(&mut self, nodes: &[Node], nested: bool) {
++        for node in nodes {
++            match node {
++                Node::ComponentContainer(container) => self.container(container, nested),
++                Node::ComponentLeaf(leaf) => {
++                    self.leaf(leaf, nested);
++                }
++                Node::ComponentInline(inline) => {
++                    self.inline(inline);
++                }
++                Node::ComponentDefinition(definition) => {
++                    self.definition(definition);
++                }
++                Node::ListItem(_) | Node::Blockquote(_) => self.walk(node.children(), true),
++                other => self.walk(other.children(), nested),
++            }
++        }
++    }
++
++    /// The line `line` (from 1).
++    fn line(&self, line: usize) -> &'a str {
++        self.lines
++            .get(line.wrapping_sub(1))
++            .copied()
++            .unwrap_or_default()
++    }
++
++    /// The line (from 1) the code point `offset` is on.
++    fn line_of(&self, offset: usize) -> usize {
++        self.text
++            .chars()
++            .take(offset)
++            .filter(|c| *c == '\n')
++            .count()
++            + 1
++    }
++
++    /// What comes before a component line at `column` (from 1) of `line`: kept in a list item or a quote, dropped
++    /// elsewhere, where it is at most three spaces.
++    fn prefix(&self, line: usize, column: usize, nested: bool) -> String {
++        if nested {
++            self.line(line).chars().take(column - 1).collect()
++        } else {
++            String::new()
++        }
++    }
++
++    /// What comes before the colons of `line` (from 1), as `prefix` keeps it: each line its own, since an opener on a
++    /// list item's first line has the item's marker before it, and its closer only the item's indentation.
++    fn own_prefix(&self, line: usize, nested: bool) -> String {
++        let column = self.line(line).chars().position(|c| c == ':').unwrap_or(0) + 1;
++        self.prefix(line, column, nested)
++    }
++
++    /// The params of `params` written on `line` (from 1), each as written, one space between them.
++    fn params_on(&self, params: &[Param], line: usize) -> String {
++        params
++            .iter()
++            .filter_map(|param| param.position)
++            .filter(|at| at.start.line == line)
++            .map(|at| {
++                self.text
++                    .chars()
++                    .skip(at.start.offset)
++                    .take(at.end.offset - at.start.offset)
++                    .collect::<String>()
++            })
++            .collect::<Vec<_>>()
++            .join(" ")
++    }
++
++    /// An opener's or a leaf's first line, from its colons to its params: `marker name`, the leaf's fallback right
++    /// after the name, and ` {params}` when the line has braces.
++    fn first_line(
++        &self,
++        line: usize,
++        column: usize,
++        marker: &str,
++        name: &str,
++        params: &[Param],
++        prefix: &str,
++    ) -> Option<String> {
++        let written = self.line(line);
++        let after_name = name_end(written, column - 1 + marker.len(), name)?;
++        let (fallback, after) = if marker == "::" {
++            bracketed(written, after_name).map_or((String::new(), after_name), |(inside, after)| {
++                (format!("[{inside}]"), after)
++            })
++        } else {
++            (String::new(), after_name)
++        };
++        let rest: String = written.chars().skip(after).collect();
++        let braces = if rest.trim_start().starts_with('{') {
++            format!(" {{{}}}", self.params_on(params, line))
++        } else if rest.trim().is_empty() {
++            String::new()
++        } else {
++            // Something the forms don't have: the line is left alone.
++            return None;
++        };
++        Some(format!("{prefix}{marker} {name}{fallback}{braces}"))
++    }
++
++    /// An opener's or a leaf's continuation lines, each `::: + params`.
++    fn continuations(&mut self, first: usize, last: usize, params: &[Param], nested: bool) {
++        for line in first + 1..=last {
++            let prefix = self.own_prefix(line, nested);
++            let params = self.params_on(params, line);
++            self.lines_written
++                .insert(line, format!("{prefix}::: + {params}"));
++        }
++    }
++
++    fn container(&mut self, container: &Container, nested: bool) {
++        self.container_lines(container, nested);
++        self.walk(&container.children, nested);
++        for slot in &container.slots {
++            self.walk(&slot.children, nested);
++        }
++    }
++
++    /// A container's own lines: its opener and continuations, its closer and its slot lines; none when recovery made
++    /// or closed it, or its opener holds what the forms don't.
++    fn container_lines(&mut self, container: &Container, nested: bool) -> Option<()> {
++        let opener = container
++            .position
++            .filter(|_| !container.recovered && !container.auto_closed)?;
++        let closer = container.close_position?;
++        let (first, last) = opener_lines(container.position, &container.params)?;
++        let prefix = self.prefix(first, opener.start.column, nested);
++        let written = self.first_line(
++            first,
++            opener.start.column,
++            ":::",
++            &container.name,
++            &container.params,
++            &prefix,
++        )?;
++        self.lines_written.insert(first, written);
++        self.continuations(first, last, &container.params, nested);
++        let prefix = self.prefix(closer.start.line, closer.start.column, nested);
++        self.lines_written.insert(
++            closer.start.line,
++            format!("{prefix}::: /{}", container.name),
++        );
++        for (at, name) in container
++            .slots
++            .iter()
++            .filter_map(|slot| Some((slot.position?, &slot.name)))
++        {
++            let prefix = self.prefix(at.start.line, at.start.column, nested);
++            self.lines_written
++                .insert(at.start.line, format!("{prefix}:: #{name}"));
++        }
++        Some(())
++    }
++
++    fn leaf(&mut self, leaf: &Leaf, nested: bool) -> Option<()> {
++        let at = leaf.position.filter(|_| !leaf.recovered)?;
++        let (first, last) = opener_lines(leaf.position, &leaf.params)?;
++        let prefix = self.prefix(first, at.start.column, nested);
++        let written = self.first_line(
++            first,
++            at.start.column,
++            "::",
++            &leaf.name,
++            &leaf.params,
++            &prefix,
++        )?;
++        self.lines_written.insert(first, written);
++        self.continuations(first, last, &leaf.params, nested);
++        Some(())
++    }
++
++    /// An inline component's param list, `{params}` with no space inside it, right after its fallback, when its params
++    /// are all on its line.
++    fn inline(&mut self, inline: &Leaf) -> Option<()> {
++        let at = inline.position.filter(|_| !inline.recovered)?;
++        let first_param = inline.params.first()?.position?;
++        let on_its_line = inline.params.iter().all(|param| {
++            param
++                .position
++                .is_some_and(|p| p.start.line == at.start.line)
++        });
++        let written: Vec<char> = self
++            .text
++            .chars()
++            .skip(at.start.offset)
++            .take(at.end.offset - at.start.offset)
++            .collect();
++        let open = (0..first_param.start.offset - at.start.offset)
++            .rev()
++            .find(|&index| written[index] == '{')
++            .filter(|_| on_its_line && written.last() == Some(&'}'))?;
++        let params = self.params_on(&inline.params, at.start.line);
++        self.spans_written.push((
++            (at.start.offset + open, at.end.offset),
++            format!("{{{params}}}"),
++        ));
++        Some(())
++    }
++
++    /// A definition fence's info string: its words one space apart, and its param list as a block line's.
++    fn definition(&mut self, definition: &Definition) -> Option<()> {
++        let at = definition.position?;
++        let line = self.line(at.start.line);
++        let fence: String = line
++            .trim_start()
++            .chars()
++            .take_while(|c| matches!(c, '`' | '~'))
++            .collect();
++        let indent: String = line.chars().take_while(|c| *c == ' ').collect();
++        let info: String = line
++            .trim_start()
++            .chars()
++            .skip(fence.chars().count())
++            .collect();
++        let (words, params) = match info.find('{') {
++            Some(brace) => (
++                &info[..brace],
++                format!(" {{{}}}", self.params_on(&definition.params, at.start.line)),
++            ),
++            None => (info.as_str(), String::new()),
++        };
++        let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
++        self.lines_written
++            .insert(at.start.line, format!("{indent}{fence}{words}{params}"));
++        Some(())
++    }
++}
+diff --git a/crates/lsp/src/features/formatting/tests.rs b/crates/lsp/src/features/formatting/tests.rs
+new file mode 100644
+index 00000000..9a2b7f40
+--- /dev/null
++++ b/crates/lsp/src/features/formatting/tests.rs
+@@ -0,0 +1,208 @@
++use lsp_types::{Position, Range, TextEdit};
++
++use super::formatting;
++use crate::features::testing::{asking, processed};
++
++/// The edits that format `text`, or the lines of `range`.
++fn edits(text: &str, range: Option<Range>) -> Vec<TextEdit> {
++    asking(text, &processed(text), &[], |asked| {
++        formatting(range, asked)
++    })
++}
++
++/// `text` with `edits` made, their positions in UTF-16 as the tests' client counts them.
++fn applied(text: &str, edits: &[TextEdit]) -> String {
++    let chars: Vec<char> = text.chars().collect();
++    let offset = |position: Position| crate::encoding::Encoding::Utf16.offset(text, position);
++    let mut edits = edits.to_vec();
++    edits.sort_by_key(|edit| std::cmp::Reverse(offset(edit.range.start)));
++    let mut chars = chars;
++    for edit in edits {
++        let (start, end) = (offset(edit.range.start), offset(edit.range.end));
++        chars.splice(start..end, edit.new_text.chars());
++    }
++    chars.into_iter().collect()
++}
++
++/// `text` formatted whole.
++fn formatted(text: &str) -> String {
++    applied(text, &edits(text, None))
++}
++
++const CARD: &str = "```compmd component=card\nparams:\n  title: string = \"\"\n  tone: info | warn = info\nslots: [default, footer]\n---\n{{md.slot}}\n```\n\n";
++
++#[test]
++fn the_document_has_its_tables_aligned_or_those_its_range_meets() {
++    let text = "| a | bb |\n|-|-|\n\nText.\n\n| c |\n|-|\n";
++    let all = edits(text, None);
++    assert_eq!(
++        all.iter()
++            .map(|edit| edit.range.start.line)
++            .collect::<Vec<_>>(),
++        [0, 0, 1, 5, 6],
++        "only the lines that change"
++    );
++    let lines = |first, last| Some(Range::new(Position::new(first, 0), Position::new(last, 0)));
++    assert_eq!(edits(text, lines(5, 5)).len(), 2);
++    assert_eq!(edits(text, lines(2, 4)), []);
++    assert_eq!(edits(text, lines(1, 6)).len(), all.len());
++    assert_eq!(edits("No table.\n", None), []);
++}
++
++#[test]
++fn a_component_line_has_one_space_where_the_syntax_takes_one() {
++    assert_eq!(
++        formatted(&format!(
++            "{CARD}:::   card   {{  title=\"A\"   tone=warn }}\nText.\n\n::   #footer\nFoot.\n:::   /card\n"
++        )),
++        format!(
++            "{CARD}::: card {{title=\"A\" tone=warn}}\nText.\n\n:: #footer\nFoot.\n::: /card\n"
++        )
++    );
++    assert_eq!(
++        formatted(&format!("{CARD}::  card[Some text]   {{title=\"A\"}}   \n")),
++        format!("{CARD}:: card[Some text] {{title=\"A\"}}\n")
++    );
++}
++
++#[test]
++fn values_are_left_as_written() {
++    let text =
++        format!("{CARD}::: card {{title=\"A   b\" tone=(1  +  2) data=[1,  2]}}\n::: /card\n");
++    assert_eq!(formatted(&text), text);
++}
++
++#[test]
++fn continuation_lines_take_their_openers_indentation() {
++    assert_eq!(
++        formatted(&format!(
++            "{CARD}  ::: card\n  :::   +   title=\"A\"    tone=warn\n::: /card\n"
++        )),
++        format!("{CARD}::: card\n::: + title=\"A\" tone=warn\n::: /card\n")
++    );
++}
++
++#[test]
++fn a_list_items_indentation_is_kept() {
++    let text = format!("{CARD}- Item\n\n  :::  card {{title=\"A\"}}\n  Text.\n  :::  /card\n");
++    assert_eq!(
++        formatted(&text),
++        format!("{CARD}- Item\n\n  ::: card {{title=\"A\"}}\n  Text.\n  ::: /card\n")
++    );
++}
++
++#[test]
++fn an_inline_components_params_have_no_space_inside_their_braces() {
++    let badge = "```compmd component=badge\nparams:\n  tone: string = \"\"\n  count: number = 0\n---\n{{md.fallback}}\n```\n\n";
++    assert_eq!(
++        formatted(&format!(
++            "{badge}Mail :badge[new]{{  tone=info   count=2 }} today.\n"
++        )),
++        format!("{badge}Mail :badge[new]{{tone=info count=2}} today.\n")
++    );
++}
++
++#[test]
++fn a_definitions_info_string_has_its_words_one_space_apart() {
++    assert_eq!(
++        formatted("```compmd   component=card    {  padding=s }\n---\nx\n```\n"),
++        "```compmd component=card {padding=s}\n---\nx\n```\n"
++    );
++}
++
++#[test]
++fn a_blank_line_between_a_component_line_and_text_and_no_other() {
++    assert_eq!(
++        formatted(&format!(
++            "{CARD}Text.\n::: card\nInside.\n::: /card\nAfter.\n"
++        )),
++        format!("{CARD}Text.\n\n::: card\nInside.\n::: /card\n\nAfter.\n")
++    );
++    let spaced =
++        format!("{CARD}::: card\n\n\n::: card\nInside.\n::: /card\n::: /card\n\n\n\nAfter.\n");
++    assert_eq!(
++        formatted(&spaced),
++        spaced,
++        "spacing between components is the writer's"
++    );
++}
++
++#[test]
++fn markdowns_own_text_and_whitespace_stay_as_written() {
++    let text = "# Notes  \n\nA line with a hard break  \nand   spaces.\n\n- item\n";
++    assert_eq!(edits(text, None), []);
++}
++
++#[test]
++fn a_range_formats_only_the_lines_it_meets() {
++    let text = format!("{CARD}:::  card\n:::  /card\n\n:::  card\n:::  /card\n");
++    let first = u32::try_from(CARD.matches('\n').count()).expect("lines");
++    let range = Range::new(Position::new(first, 0), Position::new(first + 1, 0));
++    assert_eq!(
++        applied(&text, &edits(&text, Some(range))),
++        format!("{CARD}::: card\n::: /card\n\n:::  card\n:::  /card\n")
++    );
++}
++
++#[test]
++fn a_line_recovery_made_is_left_alone() {
++    let text = format!("{CARD}:::  card {{title=\"A\"\n::: /card\n");
++    let after = formatted(&text);
++    assert!(after.contains(":::  card {title=\"A\"\n"), "{after}");
++}
++
++#[test]
++fn formatting_twice_changes_nothing_the_second_time_and_keeps_every_conformance_cases_meaning() {
++    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance");
++    let mut checked = 0;
++    for group in std::fs::read_dir(&root).expect("the conformance set") {
++        let Ok(group) = group else { continue };
++        for case in std::fs::read_dir(group.path())
++            .into_iter()
++            .flatten()
++            .flatten()
++        {
++            let input = case.path().join("input.comp.md");
++            let Ok(text) = std::fs::read_to_string(&input) else {
++                continue;
++            };
++            let once = formatted(&text);
++            assert_eq!(formatted(&once), once, "idempotent: {}", input.display());
++            assert_eq!(
++                meaning(&once),
++                meaning(&text),
++                "the same meaning: {}",
++                input.display()
++            );
++            checked += 1;
++        }
++    }
++    assert!(checked > 100, "{checked} cases");
++}
++
++/// What processing `text` gives, places aside: its expanded tree and its diagnostics' codes, W108 left out, which the
++/// formatter fixes.
++fn meaning(text: &str) -> (serde_json::Value, Vec<String>) {
++    fn without_places(value: &mut serde_json::Value) {
++        match value {
++            serde_json::Value::Object(object) => {
++                object.retain(|key, _| {
++                    !matches!(key.as_str(), "position" | "origin" | "closePosition")
++                });
++                object.values_mut().for_each(without_places);
++            }
++            serde_json::Value::Array(items) => items.iter_mut().for_each(without_places),
++            _ => {}
++        }
++    }
++    let processor = processed(text);
++    let mut tree = serde_json::to_value(processor.expanded()).expect("JSON");
++    without_places(&mut tree);
++    let codes = processor
++        .diagnostics()
++        .iter()
++        .map(|diagnostic| diagnostic.code.as_str().to_owned())
++        .filter(|code| code != "W108")
++        .collect();
++    (tree, codes)
++}
+diff --git a/docs/formatting.md b/docs/formatting.md
+index ae20ef9e..af6727f1 100644
+--- a/docs/formatting.md
++++ b/docs/formatting.md
+@@ -1,6 +1,6 @@
+ # The formatter's rules
+ 
+-- **Status:** Proposed (2026-12-03, CMD-34), for the maintainer's review before it is built.
++- **Status:** Approved (2026-12-03, CR-298), decisions 2, 3 and 5 kept; built in CMD-34. Open question 1 is not built.
+ 
+ The language server's formatter (`textDocument/formatting`, and `rangeFormatting` for the lines a range meets) writes a
+ document in one canonical form ([editor support](editor-support.md), decision 5). The spec's *Canonical form* (§3.3,
+@@ -17,7 +17,7 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
+    frontmatter* stay code actions, not formatting.
+ 
+ 2. **Inside a line, one space where the syntax allows space, and none where it allows none** (§3.1, §3.3):
+-   - one space after `:::` and `::`, and after `::: +`: `:::   card` is `::: card`, `:::+  gap=l` is `::: + gap=l`;
++   - one space after `:::` and `::`, and after `::: +`: `:::   card` is `::: card`, `:::   +  gap=l` is `::: + gap=l`;
+    - a closer as `::: /name`, a slot as `:: #name`;
+    - on a block line, one space before `{`; on an inline component, none (`:badge[x]{tone=info}`);
+    - inside a param list, no space after `{` or before `}`, and one between params: `{  title="A"   tone=warn }` is
+@@ -45,7 +45,8 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
+    pattern over the text; it is idempotent (formatting twice changes nothing the second time), and a test formats every
+    example of the spec, the guides and the conformance set and checks that the processor's result (the tree and the
+    diagnostics, positions aside) is the same before and after. A line the processor marks as broken (a param list
+-   that isn't closed, F016) is left as it is.
++   that isn't closed, F016) is left as it is, and so is any line whose rewrite would change more than its spaces
++   (a duplicate param, F017, which the tree holds once).
+ 
+ 7. **Edits only where something changes**, line by line, so an editor keeps the cursor and the undo history; a range
+    formats the lines it meets.

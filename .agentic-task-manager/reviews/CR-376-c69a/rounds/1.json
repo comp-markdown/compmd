@@ -1,0 +1,62 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c2cf0ea7de585c0401ee1df73da23d480894194e",
+    "head": "1d5f18bacbe9a3faa1500a0c71c075c7cbfdb401"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/data-table/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/data/quakes.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/table-css.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T08:46:07Z"
+}

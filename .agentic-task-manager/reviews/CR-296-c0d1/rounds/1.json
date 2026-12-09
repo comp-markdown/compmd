@@ -1,0 +1,122 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5bcd49ba0cb6088c12521c681716e5835f8e9cdc",
+    "head": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/Cargo.lock",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/extension.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/cel/config.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/cel/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd-inline/config.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd-inline/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd-inline/injections.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/brackets.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/config.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/injections.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/outline.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/src/install.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/src/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/src/release.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/check.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/interactive.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T05:45:46Z"
+}

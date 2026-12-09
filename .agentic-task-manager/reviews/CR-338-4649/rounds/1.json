@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "df870eae0ed70ac3ff72d4830cc5dd157f2bc461",
+    "head": "6fd5d760fa7f9d3527a52eed82b9363b56294703"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/pages.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/ci.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/docs/design.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T03:52:18Z"
+}

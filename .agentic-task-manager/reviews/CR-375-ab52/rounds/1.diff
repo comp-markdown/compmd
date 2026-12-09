@@ -1,0 +1,1347 @@
+diff --git a/compmd-packs/chord-sheet/.gitignore b/compmd-packs/chord-sheet/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/chord-sheet/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/chord-sheet/LICENSE b/compmd-packs/chord-sheet/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/chord-sheet/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/chord-sheet/README.md b/compmd-packs/chord-sheet/README.md
+new file mode 100644
+index 00000000..d5c1b35c
+--- /dev/null
++++ b/compmd-packs/chord-sheet/README.md
+@@ -0,0 +1,54 @@
++# @comp-markdown/chord-sheet
++
++A [CompMD](https://compmd.dev/) pack that draws chord sheets from ```` ```chordpro ```` blocks: a song's lyrics in [ChordPro](https://www.chordpro.org/), each chord drawn over the word it is played on, transposable, in any document that imports it, with no support from the host. Its ChordPro reader is its own, and it bundles nothing; it runs in the host's strict sandbox and fetches nothing.
++
++## Use it in a document
++
++````md
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {alt="Amazing Grace, first verse, in G: G, C, G, D"}
++{title: Amazing Grace}
++{key: G}
++A[G]mazing [G7]grace, how [C]sweet the [G]sound
++That saved a wretch like [D]me
++```
++````
++
++- **A block** of ```` ```chordpro ```` is drawn; its `alt` is the sheet's text alternative. A reader without the pack, and GitHub, see the ChordPro, which reads as a chord sheet too.
++- **A leaf** takes the song as its `code` param, for a song made from data or inputs: a code block is never interpolated.
++- **`transpose`** moves every chord and the key by semitones (`transpose=-2` from E minor is D minor), for another voice or a capo. Notes are spelled with flats in a flat key and with sharps in a sharp one; without a key, as each chord was written.
++- **The ChordPro it reads** is what songs use: `[C]` chords in a line (`[*riff]` an annotation, drawn as written); `{title}` (`{t}`), `{subtitle}` (`{st}`), `{artist}`, `{key}`, `{capo}` and `{tempo}` above the sheet; `{comment}` (`{c}`, `{ci}`, `{cb}`) in italics; `{start_of_verse}`, `{start_of_chorus}`, `{start_of_bridge}`, `{start_of_tab}` and `{start_of_grid}` and their ends (`{sov}`, `{soc}`, …), a label after a colon; `{chorus}` to sing the last chorus again; `#` lines, which aren't drawn. Other directives are skipped, as ChordPro's own readers skip what they don't know.
++- **The look** is the page's: its text, font and colours, in light and dark; chords in bold over their words, a chorus set off by a rule beside it, tabs and grids in a monospaced font. It prints as it shows, a line never split across pages.
++- **A song with a mistake** (a `[` or a `{` not closed, a part ended that isn't open) shows its ChordPro, and the host reports the line as W118 (`line 2: a chord's [ isn't closed by ]`).
++
++## Size
++
++`dist/chord-sheet.js` is 9 KB minified (measured 2026-12-07): the reader, the transposing and the drawing, with no library.
++
++## Licences
++
++The pack is Apache 2.0. It bundles nothing of anyone else's: the complete ChordPro parser, `chordsheetjs`, is GPL-2.0, which a pack can't ship, so this one reads the part of ChordPro songs use itself.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/chord-sheet dev     # the test page, demo.comp.md in host mode, each song in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/chord-sheet test    # the build, the reader, the transposing and the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/chord-sheet lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord-sheet.ts`, on `draw`), the song as read (`src/song.ts`), its reader (`src/song-reader.ts`), the transposing (`src/transposition.ts`), the sheet as HTML (`src/sheet.ts`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version. `cargo make release-packs` tags it `chord-sheet-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/chord-sheet/demo.comp.md b/compmd-packs/chord-sheet/demo.comp.md
+new file mode 100644
+index 00000000..d2ec9722
+--- /dev/null
++++ b/compmd-packs/chord-sheet/demo.comp.md
+@@ -0,0 +1,130 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++Each example of `chord-sheet` shows its source, then what it draws. The songs are in the public domain.
++
++# A verse
++
++A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {alt="Amazing Grace, its first verse in G, with its chords"}
++{title: Amazing Grace}
++{subtitle: John Newton, 1779}
++{key: G}
++{tempo: 3/4}
++
++A[G]mazing [G7]grace, how [C]sweet the [G]sound
++That saved a wretch like [D]me;
++I [G]once was [G7]lost, but [C]now am [G]found,
++Was [Em]blind, but [D]now I [G]see.
++```
++````
++
++# A verse and its chorus
++
++`{start_of_chorus}` and `{end_of_chorus}` (or `{soc}` and `{eoc}`) set off the chorus; `{chorus}` sings it again. A line starting with `#` is a note for the writer, not drawn, and `{comment: …}` one for the singer.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {alt="Oh! Susanna, a verse and its chorus in C, with its chords"}
++{title: Oh! Susanna}
++{artist: Stephen Foster, 1848}
++{key: C}
++# The second verse is left out.
++
++{start_of_verse: Verse 1}
++I [C]come from Alabama with my [G7]banjo on my knee,
++I'm [C]going to Louisi[G7]ana, my true love for to [C]see.
++It [C]rained all night the day I left, the [G7]weather it was dry,
++The [C]sun so hot I froze to death; Su[G7]sanna, don't you [C]cry.
++{end_of_verse}
++
++{start_of_chorus}
++[F]Oh! Su[C]sanna, oh [G7]don't you cry for me,
++For I [C]come from Alabama with my [G7]banjo on my [C]knee.
++{end_of_chorus}
++
++{comment: Twice, the second time slower}
++{chorus}
++```
++````
++
++# Transposed
++
++`transpose` moves every chord and the key by semitones: here two down, from E minor to D minor, for a lower voice. A flat key's notes are spelled with flats.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {transpose=-2 alt="Scarborough Fair, its first verse, two semitones down in D minor, with its chords"}
++{title: Scarborough Fair}
++{subtitle: Traditional}
++{key: Em}
++{capo: 2}
++
++[Em]Are you going to [D]Scarborough [Em]Fair?
++[C]Parsley, [Em]sage, rose[A]mary and [Em]thyme;
++Re[Em]member [G]me to one who lives [D]there,
++[Em]She once [D]was a true love of [Em]mine.
++```
++````
++
++# A song from the document's data
++
++As a leaf, its `code` computed: here a round from the frontmatter.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++round:
++  title: Row, Row, Row Your Boat
++  key: D
++  lines: ["[D]Row, row, row your boat", "Gently down the stream;", "[D]Merrily, merrily, [A]merrily, merrily,", "[D]Life is but a [A]dream."]
++---
++
++:: chord-sheet[Row, Row, Row Your Boat, in D, with its chords] {code=("{title: " + md.doc.round.title + "}\n{key: " + md.doc.round.key + "}\n" + md.doc.round.lines.join("\n"))}
++````
++
++# A song with a mistake
++
++A chord's `[` not closed: its ChordPro shows instead, and the host reports the line.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord-sheet@0"
++      names: [chord-sheet]
++---
++
++```chordpro {alt="A song with a chord left open"}
++{title: Unfinished}
++[G Amazing grace
++```
++````
+diff --git a/compmd-packs/chord-sheet/eslint.config.js b/compmd-packs/chord-sheet/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/chord-sheet/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/chord-sheet/index.comp.md b/compmd-packs/chord-sheet/index.comp.md
+new file mode 100644
+index 00000000..901d6bf2
+--- /dev/null
++++ b/compmd-packs/chord-sheet/index.comp.md
+@@ -0,0 +1,40 @@
++---
++md:
++  import:
++    - from: ./dist/chord-sheet.js
++      names: [chord-sheet]
++  export:
++    pack: "@comp-markdown/chord-sheet"
++    version: "0.1.0"
++    names: [chord-sheet]
++---
++
++# @comp-markdown/chord-sheet
++
++`chord-sheet` draws every ` ```chordpro ` block, a song's lyrics in [ChordPro](https://www.chordpro.org/), of a document that imports it as a chord sheet: each chord over the word it is played on, the chorus set off, its title, key and capo above. `transpose` moves every chord and the key, for another voice or a capo; a reader without the pack sees the ChordPro, which reads as a chord sheet too. Written as a leaf, its `code` is a param, for a song made from data.
++
++It reads the ChordPro songs use: `[C]` chords in a line, the title, subtitle, artist, key, capo and tempo, comments, verses, choruses, bridges, tabs and grids, and `{chorus}` to repeat one. Other directives are skipped, as ChordPro's own readers skip what they don't know. The sheet is in the page's text and colours, and prints as it shows, a line never split across pages. A song with a mistake (a `[` or a `{` not closed, a part ended that isn't open) shows its ChordPro, and the host reports the line.
++
++```compmd component=chord-sheet signature
++keywords: [chords, lyrics, chordpro, song, chord sheet, lead sheet, guitar, transpose, music]
++doc: |
++  Draws every ` ```chordpro ` block of the document, a song's lyrics in ChordPro, as a chord sheet: each chord over
++  the word it is played on. A reader without it sees the ChordPro. Written as a leaf, its `code` is a param, for a
++  song made from data.
++renders: [chordpro]
++params:
++  transpose:
++    type: number
++    default: 0
++    doc: |
++      Semitones to move every chord and the key, up when positive (`transpose=2` from G is A); notes are spelled with
++      flats in a flat key.
++examples:
++  - |
++    ```chordpro {alt="Amazing Grace, first verse, in G: G, C, G, D"}
++    {title: Amazing Grace}
++    {key: G}
++    A[G]mazing [G7]grace, how [C]sweet the [G]sound
++    That saved a wretch like [D]me
++    ```
++```
+diff --git a/compmd-packs/chord-sheet/package.json b/compmd-packs/chord-sheet/package.json
+new file mode 100644
+index 00000000..83a51441
+--- /dev/null
++++ b/compmd-packs/chord-sheet/package.json
+@@ -0,0 +1,39 @@
++{
++  "name": "@comp-markdown/chord-sheet",
++  "version": "0.1.0",
++  "description": "A CompMD pack that draws ```chordpro blocks, a song's lyrics in ChordPro, with its chords over the words, transposable, in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "chordpro", "chords", "lyrics", "music"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/chord-sheet"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "music",
++    "demo": "./demo.comp.md",
++    "languages": [{ "id": "chordpro", "extensions": [".cho", ".chordpro", ".chopro", ".crd"] }]
++  },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/chord-sheet/src/chord-sheet.test.ts b/compmd-packs/chord-sheet/src/chord-sheet.test.ts
+new file mode 100644
+index 00000000..accdcb5d
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/chord-sheet.test.ts
+@@ -0,0 +1,84 @@
++// The component and the sheet it draws: the heading, chords over their words, the chorus set off, transposing, and
++// how it fails on a song with a mistake.
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import component, { type Params, transposed } from "./chord-sheet.ts";
++import { songOf } from "./song-reader.ts";
++
++const SONG = `{title: Amazing Grace}
++{subtitle: John Newton, 1779}
++{key: G}
++{capo: 2}
++{tempo: 3/4}
++
++A[G]mazing [G7]grace, how sweet the sound
++That saved a wretch like me;
++
++{soc: Refrain}
++[C]La la
++{eoc}
++{comment: Slower}
++{chorus}
++
++{sot}
++e|--0--|
++{eot}`;
++
++/** The component drawing `params`. */
++const drawing = (params: Partial<Params>) => mountForTest(component, { params: { code: SONG, transpose: 0, ...params }, fallback: "Amazing Grace" });
++
++/** The chords the sheet shows, in order. */
++const chordsIn = (target: Element) => [...target.querySelectorAll(".chord-sheet-run .chord-sheet-chord")].map((chord) => chord.textContent).filter((chord) => chord !== " ");
++
++describe("chord-sheet", () => {
++  it("draws the heading, each chord over its words, the parts and their notes, labelled with the fallback text", async () => {
++    const shown = drawing({});
++    await shown.settled();
++    const sheet = shown.target.querySelector(".chord-sheet");
++    expect(sheet?.getAttribute("aria-label")).toBe("Amazing Grace");
++    expect(sheet?.querySelector(".chord-sheet-title")?.textContent).toBe("Amazing Grace");
++    expect(sheet?.querySelector(".chord-sheet-subtitle")?.textContent).toBe("John Newton, 1779");
++    expect(sheet?.querySelector(".chord-sheet-facts")?.textContent).toBe("Key: G · Capo: 2 · Tempo: 3/4");
++    const [first, second] = [...(sheet?.querySelectorAll(".chord-sheet-line") ?? [])];
++    expect([...(first?.querySelectorAll(".chord-sheet-run") ?? [])].map((run) => [run.firstChild?.textContent, run.lastChild?.textContent])).toEqual([
++      [" ", "A"],
++      ["G", "mazing "],
++      ["G7", "grace, how sweet the sound"],
++    ]);
++    // A line without chords is its words alone.
++    expect(second?.querySelector(".chord-sheet-run")).toBeNull();
++    expect(second?.textContent).toBe("That saved a wretch like me;");
++    const chorus = sheet?.querySelector(".chord-sheet-chorus");
++    expect(chorus?.getAttribute("aria-label")).toBe("Refrain");
++    expect(chorus?.querySelector(".chord-sheet-label")?.textContent).toBe("Refrain");
++    expect(sheet?.querySelector(".chord-sheet-comment")?.textContent).toBe("Slower");
++    expect(sheet?.querySelector(".chord-sheet-again")?.textContent).toBe("Refrain");
++    expect(sheet?.querySelector(".chord-sheet-verbatim")?.textContent).toBe("e|--0--|");
++    expect(shown.failures).toEqual([]);
++    shown.destroy();
++  });
++
++  it("transposes every chord and the key, in the new key's spelling", async () => {
++    const shown = drawing({ transpose: 3 });
++    await shown.settled();
++    expect(chordsIn(shown.target)).toEqual(["Bb", "Bb7", "Eb"]);
++    expect(shown.target.querySelector(".chord-sheet-facts")?.textContent).toContain("Key: Bb");
++    shown.destroy();
++  });
++
++  it("fails on a song with a mistake, showing the fallback", async () => {
++    const shown = drawing({ code: "{title: A}\n[G Amazing" });
++    await shown.settled();
++    expect(shown.failures).toEqual(["line 2: a chord's [ isn't closed by ]"]);
++    expect(shown.target.textContent).toBe("Amazing Grace");
++    shown.destroy();
++  });
++});
++
++describe("transposed", () => {
++  it("keeps a song at 0, and spells as written without a key", () => {
++    const song = songOf("[Eb]La [F#]la");
++    expect(transposed(song, 0)).toBe(song);
++    expect(transposed(song, 1).parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "E", text: "La " }, { chord: "G", text: "la" }] });
++  });
++});
+diff --git a/compmd-packs/chord-sheet/src/chord-sheet.ts b/compmd-packs/chord-sheet/src/chord-sheet.ts
+new file mode 100644
+index 00000000..8056aa43
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/chord-sheet.ts
+@@ -0,0 +1,52 @@
++// `chord-sheet`: draws a ```chordpro block, a song in ChordPro, its text the `code` param, as a chord sheet: each chord
++// over the word it is played on, moved by `transpose` semitones. A reader without the pack sees the ChordPro, which
++// reads as a chord sheet too.
++import { draw, DrawingSheet } from "@compmd/pack/component";
++import { CSS, sheetOf } from "./sheet.ts";
++import type { Song } from "./song.ts";
++import { songOf } from "./song-reader.ts";
++import { isFlatKey, transposeChord, transposeKey } from "./transposition.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The song in ChordPro: the code block's text, or the leaf's param. */
++  code: string;
++  /** How many semitones to move every chord and the key, up when positive. */
++  transpose: number;
++}
++
++/**
++ * `song` moved `semitones`: its chords and its key. Its notes are spelled with flats when the new key is a flat one,
++ * with sharps in a sharp one, and as each chord was written when the song gives no key.
++ *
++ * @example
++ * transposed(songOf("{key: G}\n[G]Amazing [C]grace"), 3).key; // "Bb"
++ */
++export function transposed(song: Song, semitones: number): Song {
++  if (semitones === 0) return song;
++  const key = song.key === undefined ? undefined : transposeKey(song.key, semitones);
++  const flats = key === undefined ? undefined : isFlatKey(key);
++  return {
++    ...song,
++    ...(key === undefined ? {} : { key }),
++    parts: song.parts.map((part) => ({
++      ...part,
++      lines: part.lines.map((line) => (line.type === "lyrics" ? { ...line, runs: line.runs.map((run) => (run.chord === undefined ? run : { ...run, chord: transposeChord(run.chord, semitones, flats) })) } : line)),
++    })),
++  };
++}
++
++/** The pack's stylesheet, adopted by the frame once. */
++let sheet: DrawingSheet | undefined;
++
++export default draw<Params>(({ code, transpose }, { fallback }) => {
++  const document = globalThis.document;
++  const drawing = sheetOf(transposed(songOf(code), Math.trunc(transpose)), document);
++  drawing.setAttribute("role", "document");
++  drawing.setAttribute("aria-label", fallback);
++  if (sheet === undefined) {
++    sheet = new DrawingSheet(document.documentElement);
++    sheet.replace(CSS, document.head);
++  }
++  return drawing;
++});
+diff --git a/compmd-packs/chord-sheet/src/sheet.ts b/compmd-packs/chord-sheet/src/sheet.ts
+new file mode 100644
+index 00000000..74ca8a1d
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/sheet.ts
+@@ -0,0 +1,94 @@
++// A song drawn as a chord sheet, in HTML: its heading, then each part, every chord over the word it is played on. The
++// text is the page's, in its colours and type; a chorus is set off by a rule beside it, comments are in italics, tabs
++// and grids in a monospaced font. On paper it prints as shown, a line never split across pages.
++import type { LyricRun, Song, SongLine, SongPart } from "./song.ts";
++
++/** The class every element of the sheet has a name under. */
++export const SHEET = "chord-sheet";
++
++/** The sheet's stylesheet. */
++export const CSS = `
++.${SHEET} { line-height: 1.35; }
++.${SHEET}-title { font-size: 1.25em; font-weight: 600; margin: 0; }
++.${SHEET}-subtitle { margin: 0.1em 0 0; opacity: 0.8; }
++.${SHEET}-facts { margin: 0.3em 0 0; font-size: 0.9em; opacity: 0.8; }
++.${SHEET}-part { margin: 1em 0 0; }
++.${SHEET}-label { margin: 0 0 0.2em; font-size: 0.85em; font-weight: 600; opacity: 0.8; }
++.${SHEET}-chorus { border-inline-start: 2px solid currentColor; padding-inline-start: 0.8em; }
++.${SHEET}-line { break-inside: avoid; margin: 0; }
++.${SHEET}-run { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: pre; }
++.${SHEET}-chord { font-weight: 700; padding-inline-end: 0.4em; }
++.${SHEET}-gap { height: 0.8em; }
++.${SHEET}-comment { font-style: italic; opacity: 0.85; margin: 0.2em 0; }
++.${SHEET}-again { font-weight: 600; margin: 0.2em 0; }
++.${SHEET}-verbatim { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; white-space: pre; margin: 0; }
++`;
++
++/** An element `tag` of the sheet's class `name`, with `text`. */
++function element(document: Document, tag: string, name: string, text?: string): HTMLElement {
++  const made = document.createElement(tag);
++  made.className = `${SHEET}-${name}`;
++  if (text !== undefined) made.textContent = text;
++  return made;
++}
++
++/** A run: its chord over its words, the chord's place kept, blank, where the line has chords but this run hasn't. */
++function runElement(document: Document, { chord, text }: LyricRun): HTMLElement {
++  const run = element(document, "span", "run");
++  run.append(element(document, "span", "chord", chord ?? " "), element(document, "span", "lyric", text === "" ? " " : text));
++  return run;
++}
++
++/** A line of a part. */
++function lineElement(document: Document, line: SongLine): HTMLElement {
++  switch (line.type) {
++    case "lyrics": {
++      const shown = element(document, "p", "line");
++      if (line.runs.some((run) => run.chord !== undefined)) shown.append(...line.runs.map((run) => runElement(document, run)));
++      else shown.textContent = line.runs.map((run) => run.text).join("");
++      return shown;
++    }
++    case "comment":
++      return element(document, "p", "comment", line.text);
++    case "verbatim":
++      return element(document, "pre", "verbatim", line.text === "" ? " " : line.text);
++    case "gap":
++      return element(document, "div", "gap");
++    case "chorus-again":
++      return element(document, "p", "again", line.label);
++  }
++}
++
++/** The label a part shows: its own, or a chorus's or a bridge's name. */
++const labelOf = ({ kind, label }: SongPart): string | undefined => label ?? (kind === "chorus" ? "Chorus" : kind === "bridge" ? "Bridge" : undefined);
++
++/** A part of the song, labelled when it has a label, a chorus set off by a rule. */
++function partElement(document: Document, part: SongPart): HTMLElement {
++  const shown = element(document, "section", "part");
++  if (part.kind === "chorus") shown.classList.add(`${SHEET}-chorus`);
++  const label = labelOf(part);
++  if (label !== undefined) {
++    shown.append(element(document, "p", "label", label));
++    shown.setAttribute("aria-label", label);
++  }
++  shown.append(...part.lines.map((line) => lineElement(document, line)));
++  return shown;
++}
++
++/**
++ * `song` as a chord sheet in `document`.
++ *
++ * @example
++ * target.append(sheetOf(songOf("{title: Amazing Grace}\n[G]Amazing [C]grace"), document));
++ */
++export function sheetOf(song: Song, document: Document): HTMLElement {
++  const sheet = document.createElement("div");
++  sheet.className = SHEET;
++  if (song.title !== undefined) sheet.append(element(document, "p", "title", song.title));
++  const by = song.subtitle ?? song.artist;
++  if (by !== undefined) sheet.append(element(document, "p", "subtitle", by));
++  const facts = [song.key === undefined ? undefined : `Key: ${song.key}`, song.capo === undefined ? undefined : `Capo: ${song.capo}`, song.tempo === undefined ? undefined : `Tempo: ${song.tempo}`].filter((fact) => fact !== undefined);
++  if (facts.length > 0) sheet.append(element(document, "p", "facts", facts.join(" · ")));
++  sheet.append(...song.parts.map((part) => partElement(document, part)));
++  return sheet;
++}
+diff --git a/compmd-packs/chord-sheet/src/song-reader.test.ts b/compmd-packs/chord-sheet/src/song-reader.test.ts
+new file mode 100644
+index 00000000..44dfe85b
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/song-reader.test.ts
+@@ -0,0 +1,77 @@
++// The ChordPro reader over the songs' own ChordPro: chords in a line, the heading, parts, comments, tabs, and the
++// lines it refuses.
++import { describe, expect, it } from "vitest";
++import { songOf } from "./song-reader.ts";
++
++const SUSANNA = `{title: Oh! Susanna}
++{artist: Stephen Foster}
++{key: C}
++{capo: 2}
++{tempo: 120}
++# The second verse is left out.
++
++{start_of_verse: Verse 1}
++I [C]come from Alabama with my [G7]banjo on my knee,
++I'm [C]going to Louisi[G7]ana, my true love for to [C]see.
++{end_of_verse}
++
++{soc}
++[F]Oh! Su[C]sanna
++{eoc}
++
++{c: Twice}
++{chorus}`;
++
++describe("songOf", () => {
++  it("reads the heading's facts, by their long and short names", () => {
++    const song = songOf(SUSANNA);
++    expect(song).toMatchObject({ title: "Oh! Susanna", artist: "Stephen Foster", key: "C", capo: "2", tempo: "120" });
++    expect(songOf("{t: A}\n{st: B}").subtitle).toBe("B");
++  });
++
++  it("reads a line's runs: the words before its first chord, then each chord with the words after it", () => {
++    const [verse] = songOf(SUSANNA).parts;
++    expect(verse?.kind).toBe("verse");
++    expect(verse?.label).toBe("Verse 1");
++    expect(verse?.lines[0]).toEqual({
++      type: "lyrics",
++      runs: [{ text: "I " }, { chord: "C", text: "come from Alabama with my " }, { chord: "G7", text: "banjo on my knee," }],
++    });
++    expect(verse?.lines[1]).toMatchObject({ runs: [{ text: "I'm " }, { chord: "C" }, { chord: "G7", text: "ana, my true love for to " }, { chord: "C", text: "see." }] });
++  });
++
++  it("reads a chord at the line's end, two chords together, and a chord marked as an annotation", () => {
++    expect(songOf("[Am][G]Go [*riff]").parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "Am", text: "" }, { chord: "G", text: "Go " }, { chord: "riff", text: "" }] });
++  });
++
++  it("reads the parts in order, the chorus sung again by its label, and comments", () => {
++    const { parts } = songOf(SUSANNA);
++    expect(parts.map((part) => part.kind)).toEqual(["verse", "chorus", "none"]);
++    expect(parts[2]?.lines).toEqual([
++      { type: "comment", text: "Twice" },
++      { type: "chorus-again", label: "Chorus" },
++    ]);
++    expect(songOf("{soc: Refrain}\n[C]La\n{eoc}\n{chorus}").parts[1]?.lines).toEqual([{ type: "chorus-again", label: "Refrain" }]);
++  });
++
++  it("keeps one gap for blank lines within a part and none at its ends, and skips comment lines", () => {
++    const { parts } = songOf("\n\nOne\n\n\nTwo\n# a note\n\n");
++    expect(parts).toEqual([{ kind: "none", lines: [{ type: "lyrics", runs: [{ text: "One" }] }, { type: "gap" }, { type: "lyrics", runs: [{ text: "Two" }] }] }]);
++  });
++
++  it("keeps a tab's and a grid's lines as written, a # in them too", () => {
++    const tab = songOf("{sot}\ne|--0--3--|\n#  x\n{eot}").parts[0];
++    expect(tab).toEqual({ kind: "tab", lines: [{ type: "verbatim", text: "e|--0--3--|" }, { type: "verbatim", text: "#  x" }] });
++    expect(songOf("{start_of_grid}\n| G . | C . |\n{end_of_grid}").parts[0]?.kind).toBe("grid");
++  });
++
++  it("skips a directive it doesn't know, and reads Windows line ends", () => {
++    expect(songOf("{new_song}\r\n{x_custom: 1}\r\n[G]La").parts).toEqual([{ kind: "none", lines: [{ type: "lyrics", runs: [{ chord: "G", text: "La" }] }] }]);
++  });
++
++  it("refuses an unclosed chord or directive, and a part ended that isn't open, naming the line", () => {
++    expect(() => songOf("{title: A}\n[G Amazing")).toThrow("line 2: a chord's [ isn't closed by ]");
++    expect(() => songOf("{title: A")).toThrow("line 1: a directive's { isn't closed by }");
++    expect(() => songOf("{sov}\nLa\n{eoc}")).toThrow("line 3: {eoc} ends a chorus that isn't open");
++  });
++});
+diff --git a/compmd-packs/chord-sheet/src/song-reader.ts b/compmd-packs/chord-sheet/src/song-reader.ts
+new file mode 100644
+index 00000000..5400d392
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/song-reader.ts
+@@ -0,0 +1,110 @@
++// Reads the part of ChordPro songs use: `[C]` chords in a line of lyrics, the heading's directives (title, subtitle,
++// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid, and
++// `{chorus}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
++// can't be (an unclosed `[` or `{`, a part ended that isn't open) is an error, with its line number.
++import type { LyricRun, PartKind, Song, SongLine, SongPart } from "./song.ts";
++
++/** Each directive's long name, by its short one. */
++const SHORT_NAMES: Readonly<Record<string, string>> = {
++  t: "title",
++  st: "subtitle",
++  su: "subtitle",
++  c: "comment",
++  ci: "comment_italic",
++  cb: "comment_box",
++  soc: "start_of_chorus",
++  eoc: "end_of_chorus",
++  sov: "start_of_verse",
++  eov: "end_of_verse",
++  sob: "start_of_bridge",
++  eob: "end_of_bridge",
++  sot: "start_of_tab",
++  eot: "end_of_tab",
++  sog: "start_of_grid",
++  eog: "end_of_grid",
++};
++
++/** The parts a start directive opens, by the name after `start_of_`. */
++const PARTS: readonly PartKind[] = ["verse", "chorus", "bridge", "tab", "grid"];
++
++/** The heading's facts, by their directive. */
++const FACTS = ["title", "subtitle", "artist", "key", "capo", "tempo"] as const;
++type Fact = (typeof FACTS)[number];
++
++const isPart = (name: string): name is PartKind => (PARTS as readonly string[]).includes(name);
++const isFact = (name: string): name is Fact => (FACTS as readonly string[]).includes(name);
++
++/** A line's runs: the words before its first chord, then each chord with the words after it. */
++function runsOf(line: string, number: number): LyricRun[] {
++  const runs: LyricRun[] = [];
++  let rest = line;
++  const before = rest.indexOf("[");
++  if (before !== 0) {
++    runs.push({ text: before === -1 ? rest : rest.slice(0, before) });
++    rest = before === -1 ? "" : rest.slice(before);
++  }
++  while (rest.startsWith("[")) {
++    const close = rest.indexOf("]");
++    if (close === -1) throw new Error(`line ${String(number)}: a chord's [ isn't closed by ]`);
++    const chord = rest.slice(1, close).trim();
++    const next = rest.indexOf("[", close);
++    runs.push({ chord: chord.startsWith("*") ? chord.slice(1) : chord, text: next === -1 ? rest.slice(close + 1) : rest.slice(close + 1, next) });
++    rest = next === -1 ? "" : rest.slice(next);
++  }
++  return runs;
++}
++
++/**
++ * The song `text` writes in ChordPro.
++ *
++ * @example
++ * songOf("{title: Amazing Grace}\n[G]Amazing [C]grace").parts[0]?.lines[0];
++ * // { type: "lyrics", runs: [{ chord: "G", text: "Amazing " }, { chord: "C", text: "grace" }] }
++ * @throws Error naming the line, when a chord's `[` or a directive's `{` isn't closed, or a part ends that isn't open.
++ */
++export function songOf(text: string): Song {
++  const facts: Partial<Record<Fact, string>> = {};
++  const parts: SongPart[] = [];
++  let open: { kind: PartKind; label?: string; lines: SongLine[] } = { kind: "none", lines: [] };
++  let lastChorus: string | undefined;
++  const close = () => {
++    // Trailing gaps belong to no part: the space between parts is the sheet's.
++    while (open.lines.at(-1)?.type === "gap") open.lines.pop();
++    if (open.lines.length > 0 || open.kind !== "none") parts.push(open);
++    open = { kind: "none", lines: [] };
++  };
++  const lines = text.replace(/\r\n?/g, "\n").split("\n");
++  lines.forEach((raw, index) => {
++    const number = index + 1;
++    const line = raw.trimEnd();
++    const verbatim = open.kind === "tab" || open.kind === "grid";
++    if (line.trimStart().startsWith("#") && !verbatim) return;
++    const trimmed = line.trim();
++    if (trimmed.startsWith("{")) {
++      if (!trimmed.endsWith("}")) throw new Error(`line ${String(number)}: a directive's { isn't closed by }`);
++      const inside = trimmed.slice(1, -1);
++      const colon = inside.search(/[:\s]/);
++      const given = (colon === -1 ? inside : inside.slice(0, colon)).trim().toLowerCase();
++      const name = SHORT_NAMES[given] ?? given;
++      const value = colon === -1 ? "" : inside.slice(colon + 1).trim();
++      if (isFact(name)) facts[name] = value;
++      else if (name.startsWith("comment")) open.lines.push({ type: "comment", text: value });
++      else if (name === "chorus") open.lines.push({ type: "chorus-again", label: value === "" ? (lastChorus ?? "Chorus") : value });
++      else if (name.startsWith("start_of_") && isPart(name.slice(9))) {
++        close();
++        open = value === "" ? { kind: name.slice(9) as PartKind, lines: [] } : { kind: name.slice(9) as PartKind, label: value, lines: [] };
++        if (open.kind === "chorus") lastChorus = value === "" ? "Chorus" : value;
++      } else if (name.startsWith("end_of_") && isPart(name.slice(7))) {
++        if (open.kind !== name.slice(7)) throw new Error(`line ${String(number)}: {${given}} ends a ${name.slice(7)} that isn't open`);
++        close();
++      }
++      return;
++    }
++    if (verbatim) open.lines.push({ type: "verbatim", text: line });
++    else if (trimmed === "") {
++      if (open.lines.length > 0 && open.lines.at(-1)?.type !== "gap") open.lines.push({ type: "gap" });
++    } else open.lines.push({ type: "lyrics", runs: runsOf(line, number) });
++  });
++  close();
++  return { ...facts, parts };
++}
+diff --git a/compmd-packs/chord-sheet/src/song.ts b/compmd-packs/chord-sheet/src/song.ts
+new file mode 100644
+index 00000000..f85fc07c
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/song.ts
+@@ -0,0 +1,39 @@
++// A song as ChordPro writes it, read: its heading's facts, then its parts in order, each a run of lines.
++
++/** A run of a lyric line: the chord played where it starts, if one is, and the words up to the next chord. */
++export interface LyricRun {
++  readonly chord?: string;
++  readonly text: string;
++}
++
++/**
++ * A line of a part: lyrics with their chords; a comment the song's writer adds (`{comment: …}`); a line of a tab or
++ * a grid, kept as written; a gap where a blank line was; or the chorus again (`{chorus}`).
++ */
++export type SongLine =
++  | { readonly type: "lyrics"; readonly runs: readonly LyricRun[] }
++  | { readonly type: "comment"; readonly text: string }
++  | { readonly type: "verbatim"; readonly text: string }
++  | { readonly type: "gap" }
++  | { readonly type: "chorus-again"; readonly label: string };
++
++/** What a part of the song is: a verse, a chorus or a bridge, a tab or a grid, or lines in none of them. */
++export type PartKind = "verse" | "chorus" | "bridge" | "tab" | "grid" | "none";
++
++/** A part of the song, its label the one its start directive gives (`{start_of_chorus: Chorus 2}`), when it gives one. */
++export interface SongPart {
++  readonly kind: PartKind;
++  readonly label?: string;
++  readonly lines: readonly SongLine[];
++}
++
++/** A song: its title, subtitle or artist, key, capo and tempo as its directives give them, and its parts in order. */
++export interface Song {
++  readonly title?: string;
++  readonly subtitle?: string;
++  readonly artist?: string;
++  readonly key?: string;
++  readonly capo?: string;
++  readonly tempo?: string;
++  readonly parts: readonly SongPart[];
++}
+diff --git a/compmd-packs/chord-sheet/src/transposition.test.ts b/compmd-packs/chord-sheet/src/transposition.test.ts
+new file mode 100644
+index 00000000..f917f4aa
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/transposition.test.ts
+@@ -0,0 +1,62 @@
++// Moving chords and keys by semitones, and how their notes are spelled.
++import { describe, expect, it } from "vitest";
++import { isFlatKey, transposeChord, transposeKey } from "./transposition.ts";
++
++describe("transposeChord", () => {
++  it("moves the root and keeps the quality", () => {
++    expect(transposeChord("Am7", 2, undefined)).toBe("Bm7");
++    expect(transposeChord("Csus4", 7, undefined)).toBe("Gsus4");
++    expect(transposeChord("Gmaj9", -2, undefined)).toBe("Fmaj9");
++  });
++
++  it("moves the bass after a slash", () => {
++    expect(transposeChord("G/B", 2, undefined)).toBe("A/C#");
++    expect(transposeChord("G/B", 3, true)).toBe("Bb/D");
++  });
++
++  it("spells with flats or sharps as asked, else as the chord was written", () => {
++    expect(transposeChord("C", 1, true)).toBe("Db");
++    expect(transposeChord("C", 1, false)).toBe("C#");
++    expect(transposeChord("Eb", 2, undefined)).toBe("F");
++    expect(transposeChord("Eb", 1, undefined)).toBe("E");
++    expect(transposeChord("Bb", 1, undefined)).toBe("B");
++    expect(transposeChord("Ab", 2, undefined)).toBe("Bb");
++    expect(transposeChord("F#m", 1, undefined)).toBe("Gm");
++    expect(transposeChord("F#m", 2, undefined)).toBe("G#m");
++  });
++
++  it("wraps around the octave, both ways", () => {
++    expect(transposeChord("B", 1, undefined)).toBe("C");
++    expect(transposeChord("C", -1, undefined)).toBe("B");
++    expect(transposeChord("D", 14, undefined)).toBe("E");
++    expect(transposeChord("D", -14, undefined)).toBe("C");
++  });
++
++  it("keeps what isn't a chord, and every chord at 0", () => {
++    expect(transposeChord("N.C.", 2, undefined)).toBe("N.C.");
++    expect(transposeChord("riff", 2, undefined)).toBe("riff");
++    expect(transposeChord("Bb", 0, false)).toBe("Bb");
++  });
++});
++
++describe("transposeKey", () => {
++  it("moves a key, written as keys usually are", () => {
++    expect(transposeKey("G", 3)).toBe("Bb");
++    expect(transposeKey("C", 1)).toBe("Db");
++    expect(transposeKey("C", 6)).toBe("F#");
++    expect(transposeKey("Em", 2)).toBe("F#m");
++    expect(transposeKey("Em", -2)).toBe("Dm");
++    expect(transposeKey("Am", 1)).toBe("Bbm");
++  });
++
++  it("keeps a key that isn't a note", () => {
++    expect(transposeKey("Dorian", 2)).toBe("Dorian");
++  });
++});
++
++describe("isFlatKey", () => {
++  it("is true for the flat keys, by their name or by a flat in it", () => {
++    for (const key of ["F", "Bb", "Eb", "Ab", "Db", "Dm", "Gm", "Cm", "Fm", "Bbm"]) expect(isFlatKey(key)).toBe(true);
++    for (const key of ["C", "G", "D", "A", "E", "B", "F#", "Am", "Em", "F#m"]) expect(isFlatKey(key)).toBe(false);
++  });
++});
+diff --git a/compmd-packs/chord-sheet/src/transposition.ts b/compmd-packs/chord-sheet/src/transposition.ts
+new file mode 100644
+index 00000000..eed789e5
+--- /dev/null
++++ b/compmd-packs/chord-sheet/src/transposition.ts
+@@ -0,0 +1,59 @@
++// Moves chord names and a key by semitones. A chord's root and its bass (`/B`) move; what follows the root, its
++// quality (`m7`, `sus4`, `maj9`), stays. Notes are spelled with flats in a flat key (F, B♭, …, D minor, G minor, …)
++// and with sharps otherwise; without a key, as the chord itself was spelled.
++
++const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
++const FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
++const NATURALS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
++
++/** The keys spelled with flats that have none in their name. */
++const FLAT_KEYS = new Set(["F", "Dm", "Gm", "Cm", "Fm"]);
++
++/** A chord name: its root, what follows it, and its bass after a `/`. */
++const CHORD = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/;
++
++/** The pitch class of a note, 0 for C. */
++const pitchOf = (letter: string, accidental: string): number => ((NATURALS[letter] ?? 0) + (accidental === "#" ? 1 : accidental === "b" ? -1 : 0) + 12) % 12;
++
++/** The note `semitones` above the pitch class `pitch`, spelled with flats or sharps. */
++const noteAt = (pitch: number, semitones: number, flats: boolean): string => (flats ? FLATS : SHARPS)[(((pitch + semitones) % 12) + 12) % 12] ?? "C";
++
++/** Whether `key` (`Bb`, `F`, `Dm`, `F#m`) is spelled with flats. */
++export const isFlatKey = (key: string): boolean => FLAT_KEYS.has(key) || /^[A-G]b/.test(key);
++
++/**
++ * The chord `name` moved `semitones` (up when positive), spelled with flats when `flats` says so, or as `name` was
++ * when it is `undefined`. A name that isn't a chord (`N.C.`, a riff's label) is kept as written.
++ *
++ * @example
++ * transposeChord("Am7", 2, undefined); // "Bm7"
++ * transposeChord("G/B", 3, true); // "Bb/D"
++ */
++export function transposeChord(name: string, semitones: number, flats: boolean | undefined): string {
++  const match = CHORD.exec(name);
++  if (semitones === 0 || match === null) return name;
++  const [, letter = "C", accidental = "", quality = "", bassLetter, bassAccidental = ""] = match;
++  const spelled = flats ?? accidental === "b";
++  const root = noteAt(pitchOf(letter, accidental), semitones, spelled);
++  return bassLetter === undefined ? `${root}${quality}` : `${root}${quality}/${noteAt(pitchOf(bassLetter, bassAccidental), semitones, spelled)}`;
++}
++
++/** The major keys and the minor keys by their tonic's pitch class, as they are usually written. */
++const MAJOR_KEYS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
++const MINOR_KEYS = ["Cm", "C#m", "Dm", "Ebm", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"];
++
++/**
++ * The key `key` moved `semitones`, as it is usually written (`Bb`, not `A#`); a key that isn't a note, with `m` for a
++ * minor one, is kept as written.
++ *
++ * @example
++ * transposeKey("G", 3); // "Bb"
++ * transposeKey("Em", 2); // "F#m"
++ */
++export function transposeKey(key: string, semitones: number): string {
++  const match = /^([A-G])([#b]?)(m?)$/.exec(key.trim());
++  if (match === null) return key;
++  const [, letter = "C", accidental = "", minor = ""] = match;
++  const pitch = (((pitchOf(letter, accidental) + semitones) % 12) + 12) % 12;
++  return (minor === "m" ? MINOR_KEYS : MAJOR_KEYS)[pitch] ?? key;
++}
+diff --git a/compmd-packs/chord-sheet/test/page.test.ts b/compmd-packs/chord-sheet/test/page.test.ts
+new file mode 100644
+index 00000000..7f069090
+--- /dev/null
++++ b/compmd-packs/chord-sheet/test/page.test.ts
+@@ -0,0 +1,112 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each song in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every song draws, its chords over
++// their words; the transposed one in D minor's flats; the song with a mistake shows its ChordPro and is reported as
++// W118; and paper prints the sheet as it shows.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4257;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++/** Each song's label, and a chord its sheet shows. */
++const SONGS = [
++  ["Amazing Grace, its first verse in G, with its chords", "G7"],
++  ["Oh! Susanna, a verse and its chorus in C, with its chords", "F"],
++  ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
++  ["Row, Row, Row Your Boat, in D, with its chords", "A"],
++] as const;
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The sheet labelled `label`. */
++const sheet = (label: string) => `.chord-sheet[aria-label="${label}"]`;
++
++/** The frame whose content matches `selector`, once there is one; on a timeout the error names the page's diagnostics. */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  let found: Frame | undefined;
++  try {
++    await expect
++      .poll(
++        async () => {
++          // The frames alone: the page shows each example's source too.
++          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++          return found !== undefined;
++        },
++        { timeout: 30_000 },
++      )
++      .toBe(true);
++  } catch (error) {
++    const diagnostics = await page.evaluate(reported).catch(() => []);
++    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`, { cause: error });
++  }
++  return found as Frame;
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let problems: string[];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage();
++    problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws every song, as a block and as a leaf, each chord over its words, with nothing refused", async () => {
++    for (const [label, chord] of SONGS) {
++      const frame = await frameWith(page, sheet(label));
++      const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
++      expect(chords).toContain(chord);
++      // A chord stands over its words: its box's bottom is their box's top.
++      const run = frame.locator(`${sheet(label)} .chord-sheet-run`).nth(1);
++      const [above, below] = await Promise.all([run.locator(".chord-sheet-chord").boundingBox(), run.locator(".chord-sheet-lyric").boundingBox()]);
++      expect(Math.round((above?.y ?? 0) + (above?.height ?? 0))).toBeLessThanOrEqual(Math.round(below?.y ?? 0) + 1);
++    }
++    expect(problems).toEqual([]);
++  }, 90_000);
++
++  it("transposes Scarborough Fair to D minor, its chords in flats", async () => {
++    const [label] = SONGS[2];
++    const frame = await frameWith(page, sheet(label));
++    const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
++    expect(chords.filter((chord) => chord.trim() !== "")).toEqual(["Dm", "C", "Dm", "Bb", "Dm", "G", "Dm", "Dm", "F", "C", "Dm", "C", "Dm"]);
++    expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
++  }, 60_000);
++
++  it("shows the ChordPro of a song with a mistake, and reports its line as W118", async () => {
++    await frameWith(page, "pre >> text=[G Amazing grace");
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
++  }, 60_000);
++
++  it("prints the sheet as it shows", async () => {
++    const [label] = SONGS[0];
++    const frame = await frameWith(page, sheet(label));
++    await page.emulateMedia({ media: "print" });
++    expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
++    expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
++    await page.emulateMedia({ media: "screen" });
++  }, 60_000);
++});
+diff --git a/compmd-packs/chord-sheet/tsconfig.json b/compmd-packs/chord-sheet/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/chord-sheet/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 7148dcdf..71137260 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["chord", "music-abc"]
++["chord", "chord-sheet", "music-abc"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index eec45a04..290632f1 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -4,6 +4,7 @@
+   "card": "0.3.0",
+   "chart": "0.2.0",
+   "chord": "0.1.0",
++  "chord-sheet": "0.1.0",
+   "columns": "0.3.0",
+   "data-table": "0.1.0",
+   "figure": "0.4.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 96546835..21620488 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -195,6 +195,10 @@ the calendar waits for the spec to give it one (the task before CMD-322).
+   intervals and bass rather than its spelling (`Am7`, `Amin7` and `A-7` are one chord), and transposes it before the
+   lookup. Built (CMD-328): the voicings are filed by chord at build time, since every use's frame runs the module
+   and reading chords-db's 4,000 names in each cost about 45 ms; 498 KB, its 12-diagram test page drawn in 0.7 s.
++- **Chord sheets read the ChordPro songs use** (G7). Built (CMD-329): `[C]` chords, the heading's directives, comments,
++  verses, choruses, bridges, tabs and grids, and `{chorus}`; any other directive skipped, as ChordPro's readers skip
++  what they don't know; an unclosed `[` or `{`, or a part ended that isn't open, a mistake with its line. Transposing
++  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. 9 KB.
+ - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
+   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
+ 
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 245a2e63..367690fd 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -308,6 +308,30 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/chord-sheet:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/columns:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 99ee400f..28e69960 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -17,6 +17,7 @@ packages:
+   - compmd-packs/calendar
+   - compmd-packs/card
+   - compmd-packs/chord
++  - compmd-packs/chord-sheet
+   - compmd-packs/chart
+   - compmd-packs/columns
+   - compmd-packs/data-table

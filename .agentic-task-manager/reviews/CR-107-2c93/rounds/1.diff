@@ -1,0 +1,1267 @@
+diff --git a/docs/hosting.md b/docs/hosting.md
+index d8f12e0..775c565 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -40,7 +40,7 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+    compmd/
+      manifest.json
+      frames/<hash>/              strict.html, permissive.html, runtime.js, highlight.js, math.js, chunks/, libs/
+-     packs/<name>@<version>/     each installed and folder pack's files, as published
++     packs/<name>@<version>/     each installed and folder pack's files, as published (a folder pack without `files`: what its documents name)
+    ```
+ 
+    - **The frames' policies name where they are served** when the origin is a custom scheme, whose `'self'` WebKit reads as nothing in a sandboxed frame: the bundle is built with that scheme's form as `source` (`compmd({ source: "compmd://localhost/" })`), which the manifest records, so an adapter serves the scheme it was built for. On http and https origins no source is needed.
+diff --git a/guides/developers/17-testing-and-publishing.md b/guides/developers/17-testing-and-publishing.md
+index d6751be..e5c3637 100644
+--- a/guides/developers/17-testing-and-publishing.md
++++ b/guides/developers/17-testing-and-publishing.md
+@@ -109,7 +109,8 @@ Params come from documents, so test what a document may give: here a value past
+ `npm run build` runs `compmd-pack build`: each component's module, built from `src/` into `dist/` as one minified ES module, with every library bundled in but the runtimes the frames give (React, React DOM and Svelte, which it adds to `peerDependencies` at the version it was built with). Then it checks the pack as a host would, and fails, saying what to fix, when:
+ 
+ - the document's `export.version` isn't `package.json`'s version: a host reports `F022`;
+-- a file the document imports isn't there, or isn't in `package.json`'s `files`, so it wouldn't be published;
++- a file its documents name isn't there, or `package.json`'s `files` doesn't publish it (globs such as `dist/*.js` count): what they import, their data files, their fonts' files, and the images and links in their definitions;
++- a path its documents name leaves the pack;
+ - a module isn't one file: a host that loads it as text can't load its chunks;
+ - the pack is over 10 MB unpacked, the size a host takes by default;
+ - a library pack's version isn't its library's.
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index edce8f0..7aedb13 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -43,7 +43,7 @@ A pack's scripts run it in the pack's folder:
+ 
+ **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own.
+ 
+-**What it checks.** That the document's `export.version` is `package.json`'s (F022 otherwise); that every file the document imports is there, and in `files`; that each module is one file, with no chunk beside it; that the pack is under the 10 MB a host takes by default; and that a library pack's version is its library's. Each problem says what to fix, and the build fails.
++**What it checks.** That the document's `export.version` is `package.json`'s (F022 otherwise); that every file its documents name is there, and published by `files` (read as npm reads it, globs and folders, or the whole folder without it): what they import, their data files, their fonts' files, and the images and links in their definitions; that none of them leaves the pack; that each module is one file, with no chunk beside it; that the pack is under the 10 MB a host takes by default; and that a library pack's version is its library's. Each problem says what to fix, and the build fails.
+ 
+ **A pack of an npm package.** A pack `npm create @compmd/pack -- --from <package>` wrote has a `compmd.wrap.json` ([wrapping an npm package](https://github.com/comp-markdown/compmd/blob/main/docs/wrapping-an-npm-package.md)). Its build writes the signature fence between the document's `compmd-pack:generated` comments first, from the package's TypeScript types (its own props only, never React's or the DOM's), kept to the props `params` lists, with `overrides` over them, and says what changed: a param added, one gone, one whose type changed, and a prop the package has that isn't a param. A param that went fails the build while the demo or the overrides still name it. Without the comments the fence is the author's: the build leaves it, and says where the types differ. A Svelte package's sources are compiled with the Svelte the frames provide, their CSS injected by the module. Then each module is checked for what a strict frame refuses: a URL of another origin, a worker, code made from text, WebGL. `@compmd/pack/wrap` has the parts, for tools.
+ 
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index fff3b57..988e574 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -47,6 +47,23 @@ describe("checkPack", () => {
+     expect(await problems()).toEqual(["index.comp.md imports ./dist/line.js, which package.json's `files` doesn't publish"]);
+   });
+ 
++  it("reads `files` as npm does: globs, and the whole folder without it", async () => {
++    await write(dir, { "package.json": { ...PACK["package.json"], files: ["dist/*.js", "index.comp.md"] } });
++    expect(await problems()).toEqual([]);
++    await write(dir, { "package.json": { ...PACK["package.json"], files: undefined } });
++    expect(await problems()).toEqual([]);
++  });
++
++  it("finds a data file, an image or a path outside the pack that a document names", async () => {
++    const definition = "```compmd component=star\n---\n![](./star.svg) [Up](../../x.md)\n```\n";
++    await write(dir, { "index.comp.md": `${documentOf(["dist/line.js"]).replace(/---\n$/, "")}  data:\n    - from: ./rows.csv\n      as: rows\n---\n\n${definition}` });
++    expect(await problems()).toEqual([
++      "index.comp.md reads ./rows.csv, which isn't there: add it, or fix the path",
++      "index.comp.md links to ./star.svg, which isn't there: add it, or fix the path",
++      "index.comp.md names ../../x.md, which leaves the pack or isn't a path in it",
++    ]);
++  });
++
+   it("finds a chunk beside the modules, which a host couldn't load", async () => {
+     await write(dir, { "dist/chunk-a1.js": "" });
+     expect(await problems()).toEqual(["dist/ has dist/chunk-a1.js beside the pack's modules: a built module is one file (W121 otherwise); remove what an old build left"]);
+@@ -77,7 +94,7 @@ describe("a pack's fonts", () => {
+     await write(dir, { "index.comp.md": withFont(), "fonts/serif.woff2": "wOF2" });
+     expect(await problems()).toEqual([
+       "index.comp.md declares a font file ./fonts/serif.woff2, which package.json's `files` doesn't publish",
+-      "index.comp.md declares a font file ./fonts/serif-bold.woff2, which isn't there",
++      "index.comp.md declares a font file ./fonts/serif-bold.woff2, which isn't there: add it, or fix the path",
+     ]);
+   });
+ 
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 4aec0e0..be681e8 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -5,26 +5,27 @@ import { existsSync, statSync } from "node:fs";
+ import { readdir, readFile } from "node:fs/promises";
+ import { join, posix } from "node:path";
+ import { DEFAULT_MAX_PACK_SIZE } from "@compmd/registry";
+-import { fontFiles, importedFiles, mdOf, type Pack } from "./pack.ts";
++import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
++import type { Pack } from "./pack.ts";
+ 
+-/** The size of `path` in `dir`, a file or a folder of them. */
+-async function sizeOf(dir: string, path: string): Promise<number> {
+-  const at = join(dir, ...path.split("/"));
+-  if (!existsSync(at)) return 0;
+-  if (!statSync(at).isDirectory()) return statSync(at).size;
+-  const entries = await readdir(at, { recursive: true, withFileTypes: true });
+-  return entries.filter((entry) => entry.isFile()).reduce((total, entry) => total + statSync(join(entry.parentPath, entry.name)).size, 0);
++/** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
++async function everyFile(dir: string): Promise<string[]> {
++  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
++  const pathOf = (entry: { parentPath: string; name: string }) => posix.relative(dir.split("\\").join("/"), join(entry.parentPath, entry.name).split("\\").join("/"));
++  return entries.filter((entry) => entry.isFile()).map(pathOf).filter((path) => !path.split("/").some(isSkipped));
+ }
+ 
+-/** About what npm unpacks of the pack, which a registry's `unpackedSize` says: `files`, the manifest, the README and the licence. */
+-export async function publishedSize({ dir, manifest }: Pack): Promise<number> {
+-  const always = (await readdir(dir)).filter((name) => /^(package\.json|readme|license|licence)/i.test(name));
+-  const paths = [...new Set([...(manifest.files ?? []), ...always])];
+-  let total = 0;
+-  for (const path of paths) total += await sizeOf(dir, path.replace(/^\.\//, "").replace(/\/$/, ""));
+-  return total;
++/** What npm publishes of the pack, by path in it: what `files` matches, with globs, or its whole folder without `files`. */
++const publishedOf = async ({ dir, manifest }: Pack): Promise<string[]> => (await publishedFiles(dir, manifest.files)) ?? (await everyFile(dir));
++
++/** About what npm unpacks of the pack, which a registry's `unpackedSize` says: what it publishes. */
++export async function publishedSize(pack: Pack): Promise<number> {
++  return (await publishedOf(pack)).reduce((total, path) => total + statSync(join(pack.dir, ...path.split("/"))).size, 0);
+ }
+ 
++/** What the documents of the pack at `dir`, from `document`, reach. */
++const reachFrom = (dir: string, document: string): Promise<Reach> => reachOf(document, (path) => readFile(join(dir, ...path.split("/")), "utf8").catch(() => undefined));
++
+ /** The version a pack's document exports, if it says one. */
+ function exportedVersion(text: string): unknown {
+   return (mdOf(text).export as { version?: unknown } | undefined)?.version;
+@@ -42,9 +43,8 @@ const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
+  */
+ export async function packWarnings(pack: Pack): Promise<string[]> {
+   if (pack.kind !== "components") return [];
+-  const text = await readFile(join(pack.dir, pack.document), "utf8");
+   const warnings: string[] = [];
+-  for (const path of fontFiles(pack.document, text)) {
++  for (const path of (await reachFrom(pack.dir, pack.document)).fonts) {
+     const folder = posix.dirname(path);
+     const at = join(pack.dir, ...folder.split("/"));
+     if (!existsSync(at)) continue;
+@@ -67,17 +67,20 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+     const text = await readFile(join(dir, pack.document), "utf8");
+     const version = exportedVersion(text);
+     if (version !== manifest.version) problems.push(`${pack.document}'s export.version is ${typeof version === "string" ? version : "missing"}, package.json's version is ${manifest.version}: write the same in both (F022 otherwise)`);
+-    const published = manifest.files ?? [];
+-    const isPublished = (path: string) => published.some((entry) => path === posix.normalize(entry) || path.startsWith(`${posix.normalize(entry).replace(/\/$/, "")}/`));
+-    for (const path of importedFiles(pack.document, text)) {
+-      if (!existsSync(join(dir, ...path.split("/")))) problems.push(`${pack.document} imports ./${path}, which isn't there: run the build, or fix the import`);
+-      else if (!isPublished(path)) problems.push(`${pack.document} imports ./${path}, which package.json's \`files\` doesn't publish`);
+-    }
+-    // A font file a host can't serve shows the font's fallback (spec §9.4): found here instead.
+-    for (const path of fontFiles(pack.document, text)) {
+-      if (!existsSync(join(dir, ...path.split("/")))) problems.push(`${pack.document} declares a font file ./${path}, which isn't there`);
+-      else if (!isPublished(path)) problems.push(`${pack.document} declares a font file ./${path}, which package.json's \`files\` doesn't publish`);
++    const published = new Set(await publishedOf(pack));
++    const reach = await reachFrom(dir, pack.document);
++    // What a host can't serve: an import fails, a data file is null, a font shows its fallback, an image is missing.
++    const named = [
++      ...reach.imports.map((path) => ({ path, says: `imports ./${path}`, missing: "run the build, or fix the import" })),
++      ...reach.data.map((path) => ({ path, says: `reads ./${path}`, missing: "add it, or fix the path" })),
++      ...reach.fonts.map((path) => ({ path, says: `declares a font file ./${path}`, missing: "add it, or fix the path" })),
++      ...reach.destinations.map((path) => ({ path, says: `links to ./${path}`, missing: "add it, or fix the path" })),
++    ];
++    for (const { path, says, missing } of named) {
++      if (!existsSync(join(dir, ...path.split("/")))) problems.push(`${pack.document} ${says}, which isn't there: ${missing}`);
++      else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
+     }
++    for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+   } else {
+     const library = join(dir, "node_modules", ...pack.library.split("/"), "package.json");
+     const version = existsSync(library) ? (JSON.parse(await readFile(library, "utf8")) as { version: string }).version : undefined;
+diff --git a/npm-packages/pack/src/pack.ts b/npm-packages/pack/src/pack.ts
+index 0d13c0b..3b47b1d 100644
+--- a/npm-packages/pack/src/pack.ts
++++ b/npm-packages/pack/src/pack.ts
+@@ -6,7 +6,9 @@
+ import { existsSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+ import { join, posix } from "node:path";
+-import { parse as parseYaml } from "yaml";
++import { documentOf, PackError, referencesOf } from "@compmd/vite/pack-folder";
++
++export { PackError };
+ 
+ /** The parts of `package.json` the command reads. */
+ export interface Manifest {
+@@ -28,52 +30,9 @@ export type Pack =
+   | { kind: "components"; dir: string; manifest: Manifest; document: string; modules: Module[] }
+   | { kind: "library"; dir: string; manifest: Manifest; library: string; modules: [Module] };
+ 
+-/** What is wrong with a pack's folder, saying what to fix. */
+-export class PackError extends Error {
+-  constructor(message: string) {
+-    super(message);
+-    this.name = "PackError";
+-  }
+-}
+-
+ const SOURCES = [".ts", ".tsx", ".js", ".jsx"];
+-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+ const BUILT = /^dist\/[^/]+\.js$/;
+ 
+-/** The `md` key of a document's frontmatter, or an empty one. */
+-export function mdOf(text: string): Record<string, unknown> {
+-  try {
+-    const md = (parseYaml(FRONTMATTER.exec(text)?.[1] ?? "") as { md?: unknown } | null)?.md;
+-    return typeof md === "object" && md !== null ? (md as Record<string, unknown>) : {};
+-  } catch {
+-    return {};
+-  }
+-}
+-
+-/** The files of the fonts a document declares under `md.fonts` (spec §9.4), as paths in the pack. */
+-export function fontFiles(document: string, text: string): string[] {
+-  const fonts = mdOf(text).fonts;
+-  if (typeof fonts !== "object" || fonts === null) return [];
+-  return Object.values(fonts).flatMap((font: unknown) => {
+-    const files = typeof font === "object" && font !== null ? (font as { files?: unknown }).files : undefined;
+-    if (!Array.isArray(files)) return [];
+-    return files.flatMap((file: unknown) => {
+-      const from = typeof file === "object" && file !== null ? (file as { from?: unknown }).from : undefined;
+-      return typeof from === "string" ? [posix.normalize(posix.join(posix.dirname(document), from))] : [];
+-    });
+-  });
+-}
+-
+-/** The relative `from`s of a document's imports, as paths in the pack. */
+-export function importedFiles(document: string, text: string): string[] {
+-  const imports = mdOf(text).import;
+-  if (!Array.isArray(imports)) return [];
+-  return imports.flatMap((entry: unknown) => {
+-    const from = typeof entry === "object" && entry !== null ? (entry as { from?: unknown }).from : undefined;
+-    return typeof from === "string" && (from.startsWith("./") || from.startsWith("../")) ? [posix.normalize(posix.join(posix.dirname(document), from))] : [];
+-  });
+-}
+-
+ /** The source a built module at `out` (`dist/<name>.js`) is built from. */
+ function sourceOf(dir: string, out: string): string {
+   const stem = `src/${posix.basename(out, ".js")}`;
+@@ -109,8 +68,8 @@ export async function readPack(dir: string): Promise<Pack> {
+     return { kind: "library", dir, manifest, library, modules: [{ source, out: compmd.library }] };
+   }
+   if (typeof compmd !== "string") throw new PackError('package.json\'s `compmd` names the pack\'s document ("./index.comp.md") or, for a library pack, its module ({ "library": "dist/index.js" })');
+-  const document = posix.normalize(compmd);
++  const document = documentOf(manifest);
+   if (!existsSync(join(dir, document))) throw new PackError(`package.json's \`compmd\` is ${compmd}, which isn't there`);
+-  const built = importedFiles(document, await readFile(join(dir, document), "utf8")).filter((path) => BUILT.test(path));
++  const built = referencesOf(document, await readFile(join(dir, document), "utf8")).imports.filter((path) => BUILT.test(path));
+   return { kind: "components", dir, manifest, document, modules: built.map((out) => ({ source: sourceOf(dir, out), out })) };
+ }
+diff --git a/npm-packages/registry/src/registry.test.ts b/npm-packages/registry/src/registry.test.ts
+index 3a81c51..a5056fe 100644
+--- a/npm-packages/registry/src/registry.test.ts
++++ b/npm-packages/registry/src/registry.test.ts
+@@ -51,6 +51,9 @@ describe("NpmRegistry: a pack's versions", () => {
+     expect(isPackName("@kit/charts/../x"), "a path").toBe(false);
+     expect(isPackName("@Kit/charts"), "upper case").toBe(false);
+     expect(isPackName("charts"), "unscoped").toBe(false);
++    expect(isPackName("@kit/_charts"), "a part starting with `_`").toBe(false);
++    expect(isPackName(`@kit/${"a".repeat(209)}`), "214 characters").toBe(true);
++    expect(isPackName(`@kit/${"a".repeat(210)}`), "longer than npm takes").toBe(false);
+   });
+ 
+   it("fails when the registry fails, naming it and the pack", async () => {
+diff --git a/npm-packages/registry/src/registry.ts b/npm-packages/registry/src/registry.ts
+index 212b2b2..3b3e87b 100644
+--- a/npm-packages/registry/src/registry.ts
++++ b/npm-packages/registry/src/registry.ts
+@@ -39,8 +39,15 @@ const SHORT = "application/vnd.npm.install-v1+json";
+ /** A scoped npm name, which is all a pack's name may be (spec §6.4); anything else never reaches a URL. */
+ const SCOPED = /^@[a-z0-9~-][a-z0-9._~-]*\/[a-z0-9~-][a-z0-9._~-]*$/;
+ 
+-/** Whether `name` is a pack's name: scoped, in npm's characters. */
+-export const isPackName = (name: string): boolean => SCOPED.test(name);
++/** The longest name npm takes. */
++const LONGEST = 214;
++
++/**
++ * Whether `name` is a pack's name, as the processor reads one: scoped, in npm's characters, neither part starting with
++ * `.` or `_`, at most 214 characters. The one rule for a pack's name in the packages: the configuration, the Vite
++ * plugin and the registry use it.
++ */
++export const isPackName = (name: string): boolean => name.length <= LONGEST && SCOPED.test(name);
+ 
+ /** The URL of the page this runs in; `undefined` on a server or in a worker without one. */
+ export const pageHref = (): string | undefined => (globalThis as { location?: { href: string } }).location?.href;
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index d7b731f..6ab6edd 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -97,6 +97,8 @@ view.render(document.expanded);
+ 
+ `@compmd/vite/config` reads and translates the same configuration without Vite or Node, for a host that isn't a Vite app: `readConfig(json)` checks it and lists every problem, and `policyOf(config, nameOf)` gives the processor's `policy`, `ambient` and `allowedOrigins`.
+ 
++`@compmd/vite/pack-folder` reads a pack's folder, in Node, as the plugin and `@compmd/pack` both do: its manifest (`identityOf`, `documentOf`), what its documents name in the pack (`referencesOf`, `reachOf`), each path confined to the pack (`joinedInPack`: no `..` out of it, no `\`, `:` or NUL), and what it publishes (`publishedFiles`, `files` read as npm reads it).
++
+ ## The app's own components
+ 
+ A folder of the app is a pack: a `package.json` with a name, and a document that imports the components and states their signatures.
+@@ -126,7 +128,7 @@ Listed as `trusted`, its components are compiled by the app's own build, with it
+ The plugin writes the bundle ([hosting](https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md), decision 3), which a web app serves under its base, in `compmd/` (the `folder` option changes it):
+ 
+ - `frames/<hash>/`, the sandbox's frame documents and their files (`buildFrames`), with the libraries the configuration offers, under a hash of their files: a new build is a new path, so no cache serves an old frame;
+-- `packs/<name>@<version>/<path>`, each installed and folder pack's files, as published (a denied pack's none); the frames load its built modules checked against the hash `sandbox.modules` gives;
++- `packs/<name>@<version>/<path>`, each installed and folder pack's files, as published (a denied pack's none): what its `package.json`'s `files` matches inside the pack, what npm always adds, and every file its documents name. A folder pack without `files` publishes only what its documents name (their imports, data, fonts' files, and the images and links in their definitions), so the build stops when a definition names a path that interpolates after literal text (`./icons/{{icon}}.svg`), which `files` must list; an installed one without `files` is its whole folder, as npm published it; the frames load its built modules checked against the hash `sandbox.modules` gives;
+ - `registry/`, with registries and `fetch: "host"`, the proxy (below), on the dev server and `vite preview` only.
+ 
+ The dev server serves them; the build writes them into the output, with a `_headers` file for a static host that reads one. Every file is served with the serving contract's headers (`Content-Security-Policy: sandbox allow-scripts`, `Access-Control-Allow-Origin: *`, `Access-Control-Expose-Headers: *`, `X-Content-Type-Options: nosniff`, `Cache-Control: max-age=31536000, immutable`), as the dev server and `vite preview` do: the frames have an opaque origin, and a frame document is sandboxed even when opened on its own. `cspFor(origin, config)` gives what the app's page adds to its own content security policy.
+diff --git a/npm-packages/vite/package.json b/npm-packages/vite/package.json
+index 3fb7f08..503a21a 100644
+--- a/npm-packages/vite/package.json
++++ b/npm-packages/vite/package.json
+@@ -35,6 +35,10 @@
+       "types": "./dist/config.d.ts",
+       "default": "./dist/config.js"
+     },
++    "./pack-folder": {
++      "types": "./dist/pack-folder.d.ts",
++      "default": "./dist/pack-folder.js"
++    },
+     "./react": {
+       "types": "./dist/react.d.ts",
+       "default": "./dist/react.js"
+diff --git a/npm-packages/vite/src/analysis.test.ts b/npm-packages/vite/src/analysis.test.ts
+index 8d0170c..1d0f9a3 100644
+--- a/npm-packages/vite/src/analysis.test.ts
++++ b/npm-packages/vite/src/analysis.test.ts
+@@ -61,7 +61,7 @@ function pack(files: Record<string, string>): Pack {
+   const components = Object.keys(files)
+     .filter((path) => /\.(jsx|tsx|svelte)$/.test(path))
+     .map((path) => ({ path, language: path.slice(path.lastIndexOf(".") + 1) as "jsx" | "tsx" | "svelte" }));
+-  return { name: "@kit/badge", version: "1.0.0", dir: "/kit", document: "index.comp.md", files, components, size: 0 };
++  return { name: "@kit/badge", version: "1.0.0", dir: "/kit", document: "index.comp.md", files, assets: [], unlisted: [], components, size: 0 };
+ }
+ 
+ describe("analysePack", () => {
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 0d81a93..04adf98 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -9,10 +9,10 @@ import { join, relative, sep } from "node:path";
+ import { initSync, process as processDocument, type Diagnostic, type PackRelease } from "@compmd/processor";
+ import type { LibraryDefinition } from "@compmd/sandbox/build";
+ import semver from "semver";
+-import { parse as parseYaml } from "yaml";
+ import { isFolder, policyOf, readConfig, type ReadConfig, type Translated } from "./config.ts";
+ import { analysePack, loadCompilers } from "./analysis.ts";
+ import { messageOf } from "./message-of.ts";
++import { mdOf } from "./pack-folder.ts";
+ import { findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
+ 
+ /** A trusted component, which the app's own build compiles and the sandbox mounts in the page. */
+@@ -56,7 +56,6 @@ export class AppError extends Error {
+ 
+ /** The bindings by component file language (spec §7.6). */
+ const BINDINGS: Record<ComponentFile["language"], TrustedComponent["binding"]> = { jsx: "react", tsx: "react", svelte: "svelte", js: "plain", ts: "plain" };
+-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+ 
+ /**
+  * The app's configuration: `given`, when the plugin's options give one; else `compmd.config.json` at `root`, or the
+@@ -85,16 +84,6 @@ export async function configOf(root: string, given?: unknown): Promise<ReadConfi
+   return readConfig(configured ?? {}, "package.json (`compmd`)");
+ }
+ 
+-/** A pack document's frontmatter `md` key, or an empty one. */
+-function mdOf(text: string): Record<string, unknown> {
+-  try {
+-    const md = (parseYaml(FRONTMATTER.exec(text)?.[1] ?? "") as { md?: unknown } | null)?.md;
+-    return typeof md === "object" && md !== null ? (md as Record<string, unknown>) : {};
+-  } catch {
+-    return {};
+-  }
+-}
+-
+ /** A trusted pack's components, by the names its document exports, each with its file and binding. */
+ export function trustedComponents(pack: Pack): TrustedComponent[] {
+   const md = mdOf(pack.files[pack.document] ?? "");
+diff --git a/npm-packages/vite/src/bundle.test.ts b/npm-packages/vite/src/bundle.test.ts
+index dc81ddc..d3f5c7f 100644
+--- a/npm-packages/vite/src/bundle.test.ts
++++ b/npm-packages/vite/src/bundle.test.ts
+@@ -145,7 +145,8 @@ describe("buildBundle", () => {
+   it("copies an app whose own folder is the pack, leaving out the bundle written inside it", async () => {
+     const own = join(dirname(root), "own");
+     const files: Record<string, string> = {
+-      "package.json": JSON.stringify({ name: "@acme/own", version: "1.0.0" }),
++      // The bundle is written into `dist/`, a folder the pack publishes.
++      "package.json": JSON.stringify({ name: "@acme/own", version: "1.0.0", files: ["dist/"] }),
+       "index.comp.md": "---\nmd:\n  export:\n    names: []\n---\n",
+       "dist/keep.js": "export {};\n",
+     };
+@@ -176,6 +177,52 @@ describe("buildBundle", () => {
+     expect(await filesUnder(join(out, "packs"))).toEqual(["@acme/kit@2.0.0/LICENSE", "@acme/kit@2.0.0/README.md", "@acme/kit@2.0.0/dist/kit.js", "@acme/kit@2.0.0/index.comp.md", "@acme/kit@2.0.0/package.json"]);
+   }, 60_000);
+ 
++  it("copies what a folder pack without `files` names, and nothing else of its folder", async () => {
++    const card = join(dirname(root), "card");
++    const definition = ["```compmd component=card", "params:", "  href: string", "---", "![A star](./icons/star.svg) [More]({{href}}) [Guide][guide]", "", "[guide]: ../guide.comp.md#start", "```"].join("\n");
++    const files: Record<string, string> = {
++      "package.json": JSON.stringify({ name: "@acme/card", version: "1.0.0", compmd: "./parts/index.comp.md" }),
++      "parts/index.comp.md": `---\nmd:\n  export:\n    names: "*"\n  data:\n    - from: ./rows.csv\n      as: rows\n      fallback: ./none.csv\n  fonts:\n    Harbour:\n      fallback: body\n      files:\n        - from: ../fonts/harbour.woff2\n---\n\n${definition}\n`,
++      "parts/rows.csv": "n\n1\n",
++      "parts/none.csv": "n\n",
++      "parts/icons/star.svg": "<svg/>",
++      "guide.comp.md": "# Guide\n",
++      "fonts/harbour.woff2": "woff2",
++      "fonts/OFL.txt": "a licence nothing names",
++      "notes/draft.md": "not the pack's",
++    };
++    for (const [path, text] of Object.entries(files)) {
++      await mkdir(dirname(join(card, path)), { recursive: true });
++      await writeFile(join(card, path), text);
++    }
++    const out = join(card, "out");
++    await buildBundle({ root: card, config: { packs: { "./": {} } }, out });
++    expect(await filesUnder(join(out, "packs/@acme/card@1.0.0"))).toEqual(["fonts/harbour.woff2", "guide.comp.md", "package.json", "parts/icons/star.svg", "parts/index.comp.md", "parts/none.csv", "parts/rows.csv"]);
++  }, 60_000);
++
++  it("refuses a folder pack without `files` whose definitions name a path no one can list", async () => {
++    const icons = join(dirname(root), "icons");
++    const definition = ["```compmd component=icon", "params:", "  name: string", "---", "![]({{name}}.svg) ![](./icons/{{name}}.svg)", "```"].join("\n");
++    await mkdir(icons, { recursive: true });
++    await writeFile(join(icons, "package.json"), JSON.stringify({ name: "@acme/icons", version: "1.0.0" }));
++    await writeFile(join(icons, "index.comp.md"), `---\nmd:\n  export:\n    names: "*"\n---\n\n${definition}\n`);
++    await expect(buildBundle({ root: icons, config: { packs: { "./": {} } }, out: join(icons, "out") })).rejects.toThrow(
++      "@acme/icons: `./icons/{{name}}.svg` can't be known until the pack is used, so its package.json's `files` must list what it may name",
++    );
++  }, 60_000);
++
++  it("copies nothing a pack's `files` matches outside its folder", async () => {
++    const parent = join(dirname(root), "parent");
++    const inner = join(parent, "inner");
++    await mkdir(inner, { recursive: true });
++    await writeFile(join(parent, "secret.txt"), "the folder above the pack");
++    await writeFile(join(inner, "package.json"), JSON.stringify({ name: "@acme/inner", version: "1.0.0", files: ["../**", "/index.comp.md"] }));
++    await writeFile(join(inner, "index.comp.md"), "---\nmd:\n  export:\n    names: []\n---\n");
++    const out = join(inner, "out");
++    await buildBundle({ root: inner, config: { packs: { "./": {} } }, out });
++    expect(await filesUnder(join(out, "packs"))).toEqual(["@acme/inner@1.0.0/index.comp.md", "@acme/inner@1.0.0/package.json"]);
++  }, 60_000);
++
+   it("stops at a pack's component that doesn't compile", async () => {
+     const broken = join(dirname(root), "broken");
+     await cp(root, broken, { recursive: true });
+diff --git a/npm-packages/vite/src/bundle.ts b/npm-packages/vite/src/bundle.ts
+index ea8de31..f796300 100644
+--- a/npm-packages/vite/src/bundle.ts
++++ b/npm-packages/vite/src/bundle.ts
+@@ -2,14 +2,15 @@
+ // `manifest.json`, written into a folder a host serves or embeds. The plugin writes it for its own servers and output,
+ // or into its `out`; `buildBundle` writes it for a host built without Vite. Node only.
+ 
+-import { cp, glob, mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
++import { existsSync } from "node:fs";
++import { cp, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+ import { dirname, join, posix, resolve, sep } from "node:path";
+-import type { Policy } from "@compmd/processor";
++import { newestMatching, type Policy } from "@compmd/processor";
+ import { buildFrames, buildLibraries, compile, hashOf, readLibraries, RUNTIMES, type Compiled, type LibraryDefinition } from "@compmd/sandbox/build";
+-import semver from "semver";
+ import { AppError, loadApp, requestWith, sha384Of, type App, type ServedModule } from "./app.ts";
+ import { headersFile } from "./headers.ts";
+ import { messageOf } from "./message-of.ts";
++import { isSkipped, PackError, publishedFiles } from "./pack-folder.ts";
+ import type { ComponentFile, Pack } from "./packs.ts";
+ 
+ /** The manifest's file in the bundle. */
+@@ -52,9 +53,6 @@ export interface BundledFrames {
+ /** What the bundle owns in its folder: everything else there is left alone. */
+ const OWNED = ["frames", "packs", MANIFEST, "_headers", ".staging"];
+ 
+-/** What in a pack's folder isn't its files: its own dependencies, and hidden files and folders (`.git`). */
+-const isSkipped = (name: string): boolean => name === "node_modules" || name.startsWith(".");
+-
+ /** The custom scheme's form `source` names, ending in `/`. */
+ export const sourceOf = (source: string): string => source.replace(/\/*$/, "/");
+ 
+@@ -79,8 +77,11 @@ export async function writeFrames(app: App, { root, out, source }: { root: strin
+   return { hash, definition };
+ }
+ 
+-/** Whether the configuration denies `pack` at `version`: its files are never served, and its uses fall back. */
+-const isDenied = (app: App, pack: string, version: string): boolean => app.config.deny.some((denied) => denied.pack === pack && (denied.version === undefined || semver.satisfies(version, denied.version)));
++/**
++ * Whether the configuration denies `pack` at `version`: its files are never served, and its uses fall back. A range
++ * is read as the processor reads it (`newestMatching`), so what the bundle leaves out is what the processor refuses.
++ */
++const isDenied = (app: App, pack: string, version: string): boolean => app.config.deny.some((denied) => denied.pack === pack && (denied.version === undefined || newestMatching(denied.version, [version]) === version));
+ 
+ /** Copies the folder `dir` into `to`: all but its own dependencies, hidden files, and `bundle` when it is inside. */
+ async function copyFolder(dir: string, to: string, bundle: string): Promise<void> {
+@@ -94,24 +95,23 @@ async function copyFolder(dir: string, to: string, bundle: string): Promise<void
+   }
+ }
+ 
+-/** The files npm puts in every package, whatever its `files` says. */
+-const ALWAYS = /^(readme|license|licence|changelog)(\..*)?$/i;
+-
+ /**
+- * What a pack publishes, by `/`-separated path, as npm packs it: what its `package.json`'s `files` names, what npm
+- * always adds, and every file its documents need; `undefined` for all of its folder, when `files` names nothing.
++ * What a pack publishes, by its paths in the pack: what its `package.json`'s `files` matches inside the pack, what npm
++ * always adds, and every file its documents name. Without `files`, a folder pack publishes what its documents name,
++ * and an installed one is all of its folder, as npm published it (`undefined`).
++ *
++ * @throws PackError when a folder pack without `files` names a path no one can list before it is used.
+  */
+ async function publishedOf(pack: Pack): Promise<string[] | undefined> {
+   const { files } = JSON.parse(pack.files["package.json"] ?? "{}") as { files?: unknown };
+-  if (!Array.isArray(files)) return undefined;
+-  const published = new Set(Object.keys(pack.files));
+-  for (const entry of await readdir(pack.dir)) if (ALWAYS.test(entry)) published.add(entry);
+-  // A `!` entry leaves files out in npm; leaving none out only serves more of what the pack holds.
+-  const patterns = files.filter((entry): entry is string => typeof entry === "string" && !entry.startsWith("!"));
+-  for (const pattern of patterns) {
+-    for await (const match of glob(pattern.replace(/^\.\//, "").replace(/\/+$/, ""), { cwd: pack.dir })) published.add(match.split(sep).join("/"));
++  const named = [...Object.keys(pack.files), ...pack.assets];
++  const listed = await publishedFiles(pack.dir, files);
++  if (listed === undefined && pack.folder === undefined) return undefined;
++  if (listed === undefined && pack.unlisted.length > 0) {
++    const paths = pack.unlisted.map((path) => `\`${path}\``).join(", ");
++    throw new PackError(`${pack.name}: ${paths} can't be known until the pack is used, so its package.json's \`files\` must list what it may name, such as \`"icons/"\``);
+   }
+-  return [...published].sort();
++  return [...new Set([...(listed ?? (await publishedFiles(pack.dir, [])) ?? []), ...named])].sort();
+ }
+ 
+ /** Copies the pack's files into `to`, as published (`publishedOf`), leaving out `bundle` when it is inside. */
+@@ -120,11 +120,10 @@ async function copyPack(pack: Pack, to: string, bundle: string): Promise<void> {
+   if (published === undefined) return copyFolder(pack.dir, to, bundle);
+   for (const path of published) {
+     const [from, into] = [join(pack.dir, ...path.split("/")), join(to, ...path.split("/"))];
+-    if ((await stat(from)).isDirectory()) await copyFolder(from, into, bundle);
+-    else {
+-      await mkdir(dirname(into), { recursive: true });
+-      await cp(from, into);
+-    }
++    // A font's file or an image a document names that isn't there: the processor and the renderer say so.
++    if (!existsSync(from) || resolve(from).startsWith(`${bundle}${sep}`)) continue;
++    await mkdir(dirname(into), { recursive: true });
++    await cp(from, into);
+   }
+ }
+ 
+diff --git a/npm-packages/vite/src/config.test.ts b/npm-packages/vite/src/config.test.ts
+index b86eb33..10bd6db 100644
+--- a/npm-packages/vite/src/config.test.ts
++++ b/npm-packages/vite/src/config.test.ts
+@@ -138,6 +138,14 @@ describe("readConfig", () => {
+     ]);
+   });
+ 
++  it("names a pack as the processor and the registry do, so any pack a registry serves can be listed or denied", () => {
++    expect(problemsOf({ packs: { "@-x/y": {} }, deny: [{ pack: "@~kit/old", reason: "it is old" }] })).toEqual([]);
++    expect(problemsOf({ packs: { "@_x/y": {} }, deny: [{ pack: `@kit/${"a".repeat(210)}`, reason: "too long" }] })).toEqual([
++      'packs["@_x/y"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)',
++      "deny[0].pack: a scoped name, `@scope/pack`",
++    ]);
++  });
++
+   it("refuses what isn't the shape it takes", () => {
+     expect(problemsOf([])).toEqual(["the configuration is an object"]);
+     expect(problemsOf({ packs: [], deny: {}, libraries: "d3", maxPackSize: 0 })).toEqual([
+diff --git a/npm-packages/vite/src/config.ts b/npm-packages/vite/src/config.ts
+index 40164ab..bf220ab 100644
+--- a/npm-packages/vite/src/config.ts
++++ b/npm-packages/vite/src/config.ts
+@@ -3,6 +3,7 @@
+ // the playground, reads the same configuration with these functions.
+ 
+ import type { Policy } from "@compmd/processor";
++import { isPackName } from "@compmd/registry";
+ import semver from "semver";
+ 
+ export { cspFor, type Csp } from "./csp.ts";
+@@ -95,7 +96,6 @@ export class ConfigError extends Error {
+ /** Whether a pack key is a folder path, `./components`, rather than a pack name. */
+ export const isFolder = (key: string): boolean => key.startsWith("./") || key.startsWith("../");
+ 
+-const SCOPED = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;
+ const PACKAGE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+ const SIZE = /^(\d+(?:\.\d+)?)\s*(B|KB|MB|GB)$/i;
+ const UNITS: Record<string, number> = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9 };
+@@ -180,7 +180,7 @@ function bytesOf(size: unknown): number | undefined {
+ /** The pack `key`'s options read, adding what's wrong with them to `problems`. */
+ function readPack(key: string, options: unknown, problems: string[]): ReadPack {
+   const at = `packs["${key}"]`;
+-  if (!isFolder(key) && !SCOPED.test(key)) problems.push(`${at}: a pack is a scoped name (\`@scope/pack\`) or a folder path (\`./components\`)`);
++  if (!isFolder(key) && !isPackName(key)) problems.push(`${at}: a pack is a scoped name (\`@scope/pack\`) or a folder path (\`./components\`)`);
+   if (!isRecord(options)) {
+     problems.push(`${at}: its options are an object, \`{}\` for none`);
+     return { trust: { level: "strict" }, ambient: false };
+@@ -251,7 +251,7 @@ export function readConfig(value: unknown, where = "compmd.config.json"): ReadCo
+       problems.push(`${at}: \`{pack, reason}\`, and \`version\` for some versions only`);
+       return [];
+     }
+-    if (!SCOPED.test(entry.pack)) problems.push(`${at}.pack: a scoped name, \`@scope/pack\``);
++    if (!isPackName(entry.pack)) problems.push(`${at}.pack: a scoped name, \`@scope/pack\``);
+     if (entry.version !== undefined && (typeof entry.version !== "string" || semver.validRange(entry.version) === null)) problems.push(`${at}.version: a semver range, such as \`<2\``);
+     return [{ pack: entry.pack, reason: entry.reason, ...(typeof entry.version === "string" ? { version: entry.version } : {}) }];
+   });
+diff --git a/npm-packages/vite/src/pack-folder.ts b/npm-packages/vite/src/pack-folder.ts
+new file mode 100644
+index 0000000..a1731d8
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder.ts
+@@ -0,0 +1,10 @@
++// A pack's folder, read one way for the Vite plugin and the bundle (`@compmd/vite`) and for the pack command
++// (`@compmd/pack`): its manifest and name, its document, what its documents name, confined to the pack, and what it
++// publishes. Node only.
++
++export { isPackPath, joinedInPack } from "./pack-folder/confined.ts";
++export { documentOf, identityOf, manifestAt } from "./pack-folder/manifest.ts";
++export { PackError } from "./pack-folder/pack-error.ts";
++export { isSkipped, publishedFiles } from "./pack-folder/published.ts";
++export { reachOf, type Reach } from "./pack-folder/reach.ts";
++export { mdOf, referencesOf, type References } from "./pack-folder/references.ts";
+diff --git a/npm-packages/vite/src/pack-folder/confined.test.ts b/npm-packages/vite/src/pack-folder/confined.test.ts
+new file mode 100644
+index 0000000..633085d
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/confined.test.ts
+@@ -0,0 +1,21 @@
++import { describe, expect, it } from "vitest";
++import { isPackPath, joinedInPack } from "./confined.ts";
++
++describe("isPackPath", () => {
++  it("takes `/`-separated names, and refuses what could leave the pack", () => {
++    expect(isPackPath("dist/chart.js")).toBe(true);
++    for (const path of ["", "./a.js", "../a.js", "/a.js", "a//b.js", "a\\b.js", "C:/a.js", "a\0b"]) expect(isPackPath(path), path).toBe(false);
++  });
++});
++
++describe("joinedInPack", () => {
++  it("resolves a relative path against the folder of the file it is written in", () => {
++    expect(joinedInPack("index.comp.md", "./parts/card.comp.md")).toBe("parts/card.comp.md");
++    expect(joinedInPack("parts/cards.comp.md", "../icons/star.svg")).toBe("icons/star.svg");
++    expect(joinedInPack("a/b.comp.md", "./x/../y.csv")).toBe("a/y.csv");
++  });
++
++  it("refuses a path that leaves the pack, names its folder, starts at a root or has a Windows name", () => {
++    for (const relative of ["../x.csv", "./", "/etc/passwd", "./..\\..\\secrets.txt", "./c:/x.jsx", "./a\0.csv"]) expect(joinedInPack("index.comp.md", relative), relative).toBeUndefined();
++  });
++});
+diff --git a/npm-packages/vite/src/pack-folder/confined.ts b/npm-packages/vite/src/pack-folder/confined.ts
+new file mode 100644
+index 0000000..f11fe15
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/confined.ts
+@@ -0,0 +1,36 @@
++// A path in a pack, as the processor's `FilePath` reads one (spec §8.6): `/`-separated names that can't leave the
++// pack's folder. A name with `\` or `:` is a Windows path of its own, which a host joining it to a folder would follow
++// out of the pack.
++
++/** Whether `name` is a file's or a folder's name in a pack: not empty, `.` or `..`, with no `\`, `:` or NUL. */
++const isName = (name: string): boolean => name !== "" && name !== "." && name !== ".." && !/[\\:\0]/.test(name);
++
++/**
++ * Whether `path` is a file's path in a pack: `dist/chart.js`, never `./a.js`, `../a.js`, `/a.js`, `a\b.js` or `C:/a.js`.
++ *
++ * @example
++ * isPackPath("dist/chart.js"); // true
++ * isPackPath("..\\secrets.txt"); // false
++ */
++export const isPackPath = (path: string): boolean => path.split("/").every(isName);
++
++/**
++ * The path in the pack that `relative` (`./card.comp.md`, `../icons/star.svg`) names, seen from the folder of the file
++ * at `from`, a path in the pack; `undefined` when it starts at a root (`/`), leaves the pack,
++ * names its folder, or a name isn't a file's name.
++ *
++ * @example
++ * joinedInPack("parts/cards.comp.md", "../icons/star.svg"); // "icons/star.svg"
++ * joinedInPack("index.comp.md", "./..\\..\\secrets.txt"); // undefined
++ */
++export function joinedInPack(from: string, relative: string): string | undefined {
++  if (relative.startsWith("/")) return undefined;
++  const names = from.split("/").slice(0, -1);
++  for (const part of relative.split("/")) {
++    if (part === "" || part === ".") continue;
++    if (part !== "..") names.push(part);
++    else if (names.pop() === undefined) return undefined;
++  }
++  const path = names.join("/");
++  return isPackPath(path) ? path : undefined;
++}
+diff --git a/npm-packages/vite/src/pack-folder/manifest.ts b/npm-packages/vite/src/pack-folder/manifest.ts
+new file mode 100644
+index 0000000..df18c0b
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/manifest.ts
+@@ -0,0 +1,48 @@
++// A pack folder's `package.json` (spec §6.4): its name, a scoped npm name as the processor reads one; its version; and
++// its document, the `compmd` field or `index.comp.md`, a path in the pack.
++
++import { readFile } from "node:fs/promises";
++import { join, posix } from "node:path";
++import { isPackName } from "@compmd/registry";
++import semver from "semver";
++import { isPackPath } from "./confined.ts";
++import { PackError } from "./pack-error.ts";
++
++/** The `package.json` at `dir`, parsed; `undefined` when there is none, or it isn't a JSON object. */
++export async function manifestAt(dir: string): Promise<Record<string, unknown> | undefined> {
++  let manifest: unknown;
++  try {
++    manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
++  } catch {
++    return undefined;
++  }
++  return typeof manifest === "object" && manifest !== null && !Array.isArray(manifest) ? (manifest as Record<string, unknown>) : undefined;
++}
++
++/**
++ * The pack's name and version in `manifest`, read from `dir`: a pack's name is a scoped npm name, and its version
++ * semver, `0.0.0` when it has none; either becomes a folder of the bundle (`packs/<name>@<version>/`).
++ *
++ * @throws PackError when the name isn't a pack's, or the version isn't semver.
++ */
++export function identityOf(manifest: Record<string, unknown>, dir: string): { name: string; version: string } {
++  const { name, version = "0.0.0" } = manifest;
++  if (typeof name !== "string") throw new PackError(`${dir} isn't a pack: it has no package.json with a name`);
++  if (!isPackName(name)) throw new PackError(`${dir}: \`${name}\` isn't a pack's name: a pack is a scoped npm name, \`@scope/pack\``);
++  if (typeof version !== "string" || semver.valid(version) !== version) throw new PackError(`${name}: its version, \`${String(version)}\`, isn't a semver version such as \`1.2.0\``);
++  return { name, version };
++}
++
++/**
++ * A pack's document path, from its manifest's `compmd` (spec §6.4), or `index.comp.md`.
++ *
++ * @throws PackError when `compmd` names a path outside the pack.
++ * @example
++ * documentOf({ compmd: "./index.comp.md" }); // "index.comp.md"
++ */
++export function documentOf(manifest: { compmd?: unknown }): string {
++  if (typeof manifest.compmd !== "string") return "index.comp.md";
++  const document = posix.normalize(manifest.compmd);
++  if (!isPackPath(document)) throw new PackError(`package.json's \`compmd\` is ${manifest.compmd}, which isn't a file of the pack`);
++  return document;
++}
+diff --git a/npm-packages/vite/src/pack-folder/pack-error.ts b/npm-packages/vite/src/pack-folder/pack-error.ts
+new file mode 100644
+index 0000000..9142b13
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/pack-error.ts
+@@ -0,0 +1,7 @@
++/** What is wrong with a pack's folder, saying what to fix: a folder that isn't a pack, a file that isn't in it. */
++export class PackError extends Error {
++  constructor(message: string) {
++    super(message);
++    this.name = "PackError";
++  }
++}
+diff --git a/npm-packages/vite/src/pack-folder/published.test.ts b/npm-packages/vite/src/pack-folder/published.test.ts
+new file mode 100644
+index 0000000..482b404
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/published.test.ts
+@@ -0,0 +1,35 @@
++import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { publishedFiles } from "./published.ts";
++
++let pack: string;
++
++beforeEach(async () => {
++  pack = join(await mkdtemp(join(tmpdir(), "compmd-published-")), "pack");
++  const files = ["package.json", "README.md", "LICENSE", "index.comp.md", "dist/a.js", "dist/b.js", "dist/chunks/c.js", "dist/.cache/x", "src/a.ts", "node_modules/x/index.js"];
++  for (const path of [...files, "../secret.txt"]) {
++    await mkdir(dirname(join(pack, path)), { recursive: true });
++    await writeFile(join(pack, path), path);
++  }
++});
++
++afterEach(async () => {
++  await rm(dirname(pack), { recursive: true, force: true });
++});
++
++describe("publishedFiles", () => {
++  it("is what `files` matches, globs and folders, and what npm always adds", async () => {
++    expect(await publishedFiles(pack, ["dist/*.js", "./index.comp.md"])).toEqual(["LICENSE", "README.md", "dist/a.js", "dist/b.js", "index.comp.md", "package.json"]);
++    expect(await publishedFiles(pack, ["dist/", "!dist/b.js"])).toEqual(["LICENSE", "README.md", "dist/a.js", "dist/b.js", "dist/chunks/c.js", "package.json"]);
++  });
++
++  it("drops a match outside the pack, and its own dependencies", async () => {
++    expect(await publishedFiles(pack, ["../**", "../secret.txt", "/index.comp.md", "node_modules/**"])).toEqual(["LICENSE", "README.md", "index.comp.md", "package.json"]);
++  });
++
++  it("is undefined without a list: npm publishes the whole folder", async () => {
++    expect(await publishedFiles(pack, undefined)).toBeUndefined();
++  });
++});
+diff --git a/npm-packages/vite/src/pack-folder/published.ts b/npm-packages/vite/src/pack-folder/published.ts
+new file mode 100644
+index 0000000..c21c49c
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/published.ts
+@@ -0,0 +1,57 @@
++// What a pack publishes, as npm packs it: what `package.json`'s `files` names (globs and folders), and what npm always
++// adds. Only the pack's own files: a match outside its folder is dropped.
++
++import { glob, readdir, stat } from "node:fs/promises";
++import { join, relative, resolve, sep } from "node:path";
++import { isPackPath } from "./confined.ts";
++
++/** The files npm puts in every package, whatever its `files` says. */
++const ALWAYS = /^(package\.json|readme|license|licence|changelog)(\..*)?$/i;
++
++/** What in a pack's folder isn't its files: its own dependencies, and hidden files and folders (`.git`). */
++export const isSkipped = (name: string): boolean => name === "node_modules" || name.startsWith(".");
++
++/** Every file under the folder `path` of the pack at `dir`, by its path in the pack, but skipped ones. */
++async function filesUnder(dir: string, path: string): Promise<string[]> {
++  const files: string[] = [];
++  for (const entry of await readdir(join(dir, ...path.split("/")), { withFileTypes: true })) {
++    if (isSkipped(entry.name)) continue;
++    const inside = `${path}/${entry.name}`;
++    if (entry.isDirectory()) files.push(...(await filesUnder(dir, inside)));
++    else if (entry.isFile()) files.push(inside);
++  }
++  return files;
++}
++
++/** `match`, a path `glob` gave from `dir`, as a path in the pack; `undefined` for one outside it. */
++function inPack(dir: string, match: string): string | undefined {
++  const path = relative(dir, resolve(dir, match)).split(sep).join("/");
++  return isPackPath(path) ? path : undefined;
++}
++
++/**
++ * The files the pack at `dir` publishes, by their paths in the pack, sorted: those its `files` entries match, a folder's
++ * files under it, and what npm always adds; `undefined` when `files` is no list, which publishes the whole folder.
++ * A `!` entry, which leaves files out in npm, is ignored: leaving none out only serves more of what the pack holds. A
++ * match outside the pack, which a link or a pattern through `..` could give, is dropped.
++ *
++ * @example
++ * await publishedFiles("compmd-packs/mermaid", ["dist/*.js", "index.comp.md"]);
++ * // ["README.md", "dist/mermaid.js", "index.comp.md", "package.json"]
++ */
++export async function publishedFiles(dir: string, files: unknown): Promise<string[] | undefined> {
++  if (!Array.isArray(files)) return undefined;
++  const published = new Set<string>();
++  for (const entry of await readdir(dir)) if (ALWAYS.test(entry)) published.add(entry);
++  // A pattern through `..` names nothing of the pack, as in npm.
++  const patterns = files.filter((entry): entry is string => typeof entry === "string" && !entry.startsWith("!") && !entry.split(/[\\/]/).includes(".."));
++  for (const pattern of patterns) {
++    for await (const match of glob(pattern.replace(/^\.?\/+/, "").replace(/\/+$/, ""), { cwd: dir })) {
++      const path = inPack(dir, match);
++      if (path === undefined || path.split("/").some(isSkipped)) continue;
++      if ((await stat(join(dir, ...path.split("/")))).isDirectory()) for (const file of await filesUnder(dir, path)) published.add(file);
++      else published.add(path);
++    }
++  }
++  return [...published].sort();
++}
+diff --git a/npm-packages/vite/src/pack-folder/reach.ts b/npm-packages/vite/src/pack-folder/reach.ts
+new file mode 100644
+index 0000000..9f19bf6
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/reach.ts
+@@ -0,0 +1,33 @@
++// What a pack's documents reach (spec §8.6): its document's references, and those of each document it imports, in
++// turn. What a folder pack without `files` publishes, and what the publish check finds missing.
++
++import { referencesOf, type References } from "./references.ts";
++
++/** What a pack's documents reach, each by its path in the pack, with the documents' texts. */
++export interface Reach extends References {
++  /** Each document read, by its path in the pack, with its text. */
++  documents: Map<string, string>;
++}
++
++/**
++ * What the documents reach from `document`, reading each with `read`; a document `read` has no text for is left for
++ * the caller to report.
++ *
++ * @example
++ * const reach = await reachOf("index.comp.md", (path) => readFile(join(dir, path), "utf8").catch(() => undefined));
++ * reach.fonts; // ["fonts/harbour.woff2"]
++ */
++export async function reachOf(document: string, read: (path: string) => Promise<string | undefined>): Promise<Reach> {
++  const reach: Reach = { imports: [], data: [], fonts: [], destinations: [], outside: [], unlisted: [], documents: new Map() };
++  const queue = [document];
++  for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
++    if (reach.documents.has(path)) continue;
++    const text = await read(path);
++    if (text === undefined) continue;
++    reach.documents.set(path, text);
++    const references = referencesOf(path, text);
++    for (const kind of ["imports", "data", "fonts", "destinations", "outside", "unlisted"] as const) reach[kind].push(...references[kind].filter((found) => !reach[kind].includes(found)));
++    queue.push(...references.imports.filter((imported) => imported.endsWith(".comp.md")));
++  }
++  return reach;
++}
+diff --git a/npm-packages/vite/src/pack-folder/references.test.ts b/npm-packages/vite/src/pack-folder/references.test.ts
+new file mode 100644
+index 0000000..7fdcc68
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/references.test.ts
+@@ -0,0 +1,62 @@
++import { describe, expect, it } from "vitest";
++import { mdOf, referencesOf } from "./references.ts";
++
++const DOCUMENT = `---
++md:
++  import:
++    - from: ./chart.jsx
++      names: [chart]
++    - from: "@kit/theme@1"
++      names: "*"
++  data:
++    - from: ./rows.csv
++      as: rows
++      fallback: ./none.csv
++    - from: https://a.org/x.json
++      as: remote
++    - from: ./{{md.input.region}}.csv
++      as: region
++  fonts:
++    Harbour:
++      files:
++        - from: ../fonts/harbour.woff2
++---
++
++An example's image isn't the pack's: ![](./not-a-definition.png)
++
++\`\`\`compmd component=card
++params:
++  href: string
++---
++![A star](./icons/star.svg "Star") [More]({{href}}) [Up](../) [Top](#top) [Site](https://compmd.dev/)
++[Spaced](<./a b.svg>) ![](./icons/{{icon}}.svg) [Escape](../../x.svg)
++
++[guide]: ./guide.comp.md#start
++\`\`\`
++`;
++
++describe("referencesOf", () => {
++  it("names what a document's frontmatter and definitions name in its pack, by kind", () => {
++    expect(referencesOf("parts/index.comp.md", DOCUMENT)).toEqual({
++      imports: ["parts/chart.jsx"],
++      data: ["parts/rows.csv", "parts/none.csv"],
++      fonts: ["fonts/harbour.woff2"],
++      destinations: ["parts/icons/star.svg", "parts/a b.svg", "parts/guide.comp.md"],
++      outside: ["../../x.svg"],
++      unlisted: ["./{{md.input.region}}.csv", "./icons/{{icon}}.svg"],
++    });
++  });
++
++  it("finds nothing in a document without frontmatter or definitions", () => {
++    expect(referencesOf("index.comp.md", "# A pack\n")).toEqual({ imports: [], data: [], fonts: [], destinations: [], outside: [], unlisted: [] });
++  });
++});
++
++describe("mdOf", () => {
++  it("is the frontmatter's `md` key, or an empty one for a broken or missing one", () => {
++    expect(mdOf("---\nmd:\n  version: 1\n---\n")).toEqual({ version: 1 });
++    expect(mdOf("---\nmd: [unclosed\n---\n")).toEqual({});
++    expect(mdOf("---\nmd: [1]\n---\n")).toEqual({});
++    expect(mdOf("# No frontmatter\n")).toEqual({});
++  });
++});
+diff --git a/npm-packages/vite/src/pack-folder/references.ts b/npm-packages/vite/src/pack-folder/references.ts
+new file mode 100644
+index 0000000..1af30b0
+--- /dev/null
++++ b/npm-packages/vite/src/pack-folder/references.ts
+@@ -0,0 +1,105 @@
++// What a pack's document names relative to itself, as spec §8.6 resolves it against the pack: the documents and
++// component files it imports, its data files and their fallbacks, its fonts' files, and the link and image
++// destinations in its `compmd` definitions.
++
++import { parse as parseYaml } from "yaml";
++import { joinedInPack } from "./confined.ts";
++
++/** What a document names in its pack, each by its path in the pack. */
++export interface References {
++  /** Its relative imports: documents (`.comp.md`) and component files. */
++  imports: string[];
++  /** Its data files and their fallbacks. */
++  data: string[];
++  /** Its fonts' files. */
++  fonts: string[];
++  /** The files its definitions' links and images name. */
++  destinations: string[];
++  /** What it writes that leaves the pack, or isn't a path in it, as written. */
++  outside: string[];
++  /**
++   * The paths no one can list before the pack is used, as written: a definition's destination or a data `from` that
++   * interpolates after literal text (`./icons/{{icon}}.svg`).
++   */
++  unlisted: string[];
++}
++
++const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
++/** A ` ```compmd ` (or `~~~`) block and its info string, which a definition's has `component=` in. */
++const COMPMD_BLOCK = /^(`{3,}|~{3,})compmd\b([^\n]*)\n([\s\S]*?)^\1[ \t]*$/gm;
++/** An inline link's or image's destination: `[text](./a.svg "title")`, `![](<./b c.png>)`. */
++const INLINE_DESTINATION = /\]\(\s*(?:<([^>\n]*)>|([^)\s]+))/g;
++/** A link reference definition's destination: `[star]: ./icons/star.svg`. */
++const DEFINED_DESTINATION = /^[ ]{0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]*)>|(\S+))/gm;
++
++/** The `md` key of a document's frontmatter, or an empty one; the processor reports a broken frontmatter. */
++export function mdOf(text: string): Record<string, unknown> {
++  try {
++    const md = (parseYaml(FRONTMATTER.exec(text)?.[1] ?? "") as { md?: unknown } | null)?.md;
++    return typeof md === "object" && md !== null && !Array.isArray(md) ? (md as Record<string, unknown>) : {};
++  } catch {
++    return {};
++  }
++}
++
++/** Whether `from` is a relative path, `./x` or `../x`, as an import's or a data entry's is. */
++const isRelative = (from: string): boolean => from.startsWith("./") || from.startsWith("../");
++
++/** The entries of a list, `[]` for anything else. */
++const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
++
++/** `entry[key]` when it is a string. */
++function stringAt(entry: unknown, key: string): string | undefined {
++  const value = typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>)[key] : undefined;
++  return typeof value === "string" ? value : undefined;
++}
++
++/** Each written path the frontmatter names relative to the document, by what it is. */
++function frontmatterPaths(md: Record<string, unknown>): { imports: string[]; data: string[]; fonts: string[] } {
++  const imports = listOf(md.import).flatMap((entry) => stringAt(entry, "from") ?? []).filter(isRelative);
++  const data = listOf(md.data).flatMap((entry) => [stringAt(entry, "from"), stringAt(entry, "fallback")].filter((from): from is string => from !== undefined && isRelative(from)));
++  const fonts = Object.values(typeof md.fonts === "object" && md.fonts !== null ? md.fonts : {}).flatMap((font: unknown) => listOf((font as { files?: unknown } | null)?.files).flatMap((file) => stringAt(file, "from") ?? []));
++  return { imports, data, fonts };
++}
++
++/** The relative link and image destinations the `compmd` definitions in `text` write, without query or fragment. */
++function definitionDestinations(text: string): string[] {
++  const destinations: string[] = [];
++  for (const [, , info = "", body = ""] of text.matchAll(COMPMD_BLOCK)) {
++    if (!/\bcomponent=/.test(info)) continue;
++    for (const pattern of [INLINE_DESTINATION, DEFINED_DESTINATION]) {
++      for (const [, angled, bare] of body.matchAll(pattern)) {
++        const path = (angled ?? bare ?? "").split(/[?#]/)[0] ?? "";
++        // A destination with a scheme, from a root, or a fragment alone isn't the pack's; one that starts with an
++        // interpolation is the caller's (spec §8.6).
++        if (path !== "" && !/^[a-z][a-z0-9+.-]*:|^\/|^\{\{/i.test(path)) destinations.push(path);
++      }
++    }
++  }
++  return destinations;
++}
++
++/**
++ * What the document at `document` (a path in its pack), with `text`, names in its pack.
++ *
++ * @example
++ * referencesOf("index.comp.md", text).imports; // ["parts/cards.comp.md", "dist/chart.js"]
++ */
++export function referencesOf(document: string, text: string): References {
++  const references: References = { imports: [], data: [], fonts: [], destinations: [], outside: [], unlisted: [] };
++  const written = { ...frontmatterPaths(mdOf(text)), destinations: definitionDestinations(text) };
++  for (const kind of ["imports", "data", "fonts", "destinations"] as const) {
++    for (const path of written[kind]) {
++      // A destination ending in `/` names a folder, which publishes nothing of its own.
++      if (kind === "destinations" && path.endsWith("/")) continue;
++      if (path.includes("{{")) {
++        references.unlisted.push(path);
++        continue;
++      }
++      const joined = joinedInPack(document, path);
++      if (joined === undefined) references.outside.push(path);
++      else references[kind].push(joined);
++    }
++  }
++  return references;
++}
+diff --git a/npm-packages/vite/src/packs.test.ts b/npm-packages/vite/src/packs.test.ts
+index 022bc4b..2f76b7d 100644
+--- a/npm-packages/vite/src/packs.test.ts
++++ b/npm-packages/vite/src/packs.test.ts
+@@ -90,6 +90,35 @@ describe("findPacks", () => {
+     await expect(readPack(join(root, "empty"))).rejects.toThrow("@acme/empty: `index.comp.md` isn't in the pack, which needs its document");
+   });
+ 
++  it("refuses a path with a Windows name, which would lead out of the pack on Windows", async () => {
++    for (const from of ["./..\\..\\secrets.comp.md", "./c:/x.jsx"]) {
++      await write({ "windows/package.json": { name: "@acme/windows" }, "windows/index.comp.md": `---\nmd:\n  import:\n    - from: "${from.replaceAll("\\", "\\\\")}"\n      names: "*"\n---\n` });
++      await expect(readPack(join(root, "windows"))).rejects.toThrow(`@acme/windows: \`${from}\` leaves the pack, or isn't a path in it`);
++    }
++    await write({ "document/package.json": { name: "@acme/document", compmd: "../index.comp.md" } });
++    await expect(readPack(join(root, "document"))).rejects.toThrow("package.json's `compmd` is ../index.comp.md, which isn't a file of the pack");
++  });
++
++  it("refuses a pack whose name or version would name another folder of the bundle", async () => {
++    await write({ "named/package.json": { name: "../../named" }, "named/index.comp.md": "" });
++    await expect(readPack(join(root, "named"))).rejects.toThrow("`../../named` isn't a pack's name: a pack is a scoped npm name, `@scope/pack`");
++    await write({ "named/package.json": { name: "@acme/named", version: "1.0.0/../../x" } });
++    await expect(readPack(join(root, "named"))).rejects.toThrow("@acme/named: its version, `1.0.0/../../x`, isn't a semver version such as `1.2.0`");
++  });
++
++  it("refuses an installed package whose manifest names another pack", async () => {
++    await write({ "node_modules/@kit/mermaid/package.json": { name: "@acme/charts", version: "9.0.0" } });
++    await expect(findPacks(root, [])).rejects.toThrow("@kit/mermaid is installed, but its package.json names it `@acme/charts`: a pack is served by its own name");
++  });
++
++  it("names the files a pack's definitions and fonts name, which it serves as they are", async () => {
++    const definition = "```compmd component=star\n---\n![](./star.svg) ![](https://a.org/x.png) ![]({{src}}) ![](./{{name}}.svg)\n```\n";
++    await write({ "assets/package.json": { name: "@acme/assets" }, "assets/index.comp.md": `---\nmd:\n  fonts:\n    Harbour:\n      files:\n        - from: ./harbour.woff2\n---\n\n${definition}` });
++    const pack = await readPack(join(root, "assets"));
++    expect(pack.assets).toEqual(["harbour.woff2", "star.svg"]);
++    expect(pack.unlisted).toEqual(["./{{name}}.svg"]);
++  });
++
+   it("leaves a broken frontmatter to the processor", async () => {
+     await write({ "odd/package.json": { name: "@acme/odd" }, "odd/index.comp.md": "---\nmd: [unclosed\n---\n" });
+     expect(Object.keys((await readPack(join(root, "odd"))).files)).toEqual(["package.json", "index.comp.md"]);
+diff --git a/npm-packages/vite/src/packs.ts b/npm-packages/vite/src/packs.ts
+index 52c38b4..ad09fa3 100644
+--- a/npm-packages/vite/src/packs.ts
++++ b/npm-packages/vite/src/packs.ts
+@@ -6,7 +6,10 @@ import { existsSync } from "node:fs";
+ import { readFile, realpath, stat } from "node:fs/promises";
+ import { dirname, join, posix, resolve } from "node:path";
+ import type { PackRelease } from "@compmd/processor";
+-import { parseAllDocuments, parse as parseYaml } from "yaml";
++import { parseAllDocuments } from "yaml";
++import { documentOf, identityOf, joinedInPack, manifestAt, PackError, reachOf } from "./pack-folder.ts";
++
++export { PackError };
+ 
+ /** A component file a pack's document imports, by its path in the pack. */
+ export interface ComponentFile {
+@@ -26,8 +29,12 @@ export interface Pack {
+   folder?: string;
+   /** Its document's path in the pack: the `compmd` field of `package.json`, or `index.comp.md`. */
+   document: string;
+-  /** Every file its documents need, by path in the pack, with its text. */
++  /** Every file its documents need as text, by path in the pack, with its text: documents, imports and data. */
+   files: Record<string, string>;
++  /** The other files its documents name, which the bundle serves as they are: fonts' files, definitions' images and links. */
++  assets: string[];
++  /** The paths its definitions or data write that no one can list before the pack is used (`./icons/{{icon}}.svg`). */
++  unlisted: string[];
+   /** The component files its documents import: built modules (`.js`) and source. */
+   components: ComponentFile[];
+   /** The integrity the registry published for it, from the app's lock file. */
+@@ -36,82 +43,42 @@ export interface Pack {
+   size: number;
+ }
+ 
+-/** What went wrong finding a pack: a folder that isn't one, a file a document imports that isn't there. */
+-export class PackError extends Error {
+-  constructor(message: string) {
+-    super(message);
+-    this.name = "PackError";
+-  }
+-}
+-
+ const LANGUAGES: Record<string, ComponentFile["language"]> = { ".jsx": "jsx", ".tsx": "tsx", ".svelte": "svelte", ".js": "js", ".ts": "ts" };
+-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+ 
+ /** The language of a component file by its extension, or `undefined` for a file that isn't one. */
+ const languageOf = (path: string): ComponentFile["language"] | undefined => LANGUAGES[posix.extname(path)];
+ 
+-/** The relative paths a document's frontmatter names: its component and document imports, its data files. */
+-function importsOf(text: string): string[] {
+-  const frontmatter = FRONTMATTER.exec(text)?.[1];
+-  if (frontmatter === undefined) return [];
+-  let md: unknown;
+-  try {
+-    md = (parseYaml(frontmatter) as { md?: unknown } | null)?.md;
+-  } catch {
+-    // The processor reports a broken frontmatter, from the text it is given.
+-    return [];
+-  }
+-  if (typeof md !== "object" || md === null) return [];
+-  const { import: imports, data } = md as { import?: unknown; data?: unknown };
+-  const entries: unknown[] = [imports, data].flatMap((list): unknown[] => (Array.isArray(list) ? (list as unknown[]) : []));
+-  const froms = entries.map((entry) => (typeof entry === "object" && entry !== null ? (entry as { from?: unknown }).from : undefined));
+-  return froms.filter((from): from is string => typeof from === "string" && (from.startsWith("./") || from.startsWith("../")));
+-}
+-
+-/** The `package.json` at `dir`, or `undefined` when there is none. */
+-async function manifestAt(dir: string): Promise<Record<string, unknown> | undefined> {
+-  try {
+-    return JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as Record<string, unknown>;
+-  } catch {
+-    return undefined;
+-  }
+-}
+-
+-/** A pack's document path, from its manifest (spec §6.4). */
+-const documentOf = (manifest: Record<string, unknown>): string => (typeof manifest.compmd === "string" ? posix.normalize(manifest.compmd) : "index.comp.md");
+-
+ /**
+- * Reads the pack at `dir`: its manifest, its document, and every file its documents import, recursively.
++ * Reads the pack at `dir`: its manifest, its document, and every file its documents name, recursively; the text of
++ * its documents, imports and data. `dependency` is the name the app installed it by, for a package in `node_modules`.
+  *
+- * @throws PackError when `dir` has no `package.json` with a name and a version, or a document imports a file that isn't
+- *   in the pack.
++ * @throws PackError when `dir` has no `package.json` with a pack's name and a semver version, its name isn't
++ *   `dependency`, a document names a path outside the pack, or one it imports or reads isn't in the pack.
+  */
+-export async function readPack(dir: string): Promise<Pack> {
++export async function readPack(dir: string, dependency?: string): Promise<Pack> {
+   const manifest = await manifestAt(dir);
+-  if (!manifest || typeof manifest.name !== "string") throw new PackError(`${dir} isn't a pack: it has no package.json with a name`);
+-  const name = manifest.name;
+-  const version = typeof manifest.version === "string" ? manifest.version : "0.0.0";
++  if (!manifest) throw new PackError(`${dir} isn't a pack: it has no package.json with a name`);
++  const { name, version } = identityOf(manifest, dir);
++  if (dependency !== undefined && name !== dependency) throw new PackError(`${dependency} is installed, but its package.json names it \`${name}\`: a pack is served by its own name`);
+   const document = documentOf(manifest);
++  const read = (path: string) => readFile(join(dir, ...path.split("/")), "utf8").catch(() => undefined);
++  const reach = await reachOf(document, read);
++  const [outside] = reach.outside;
++  if (outside !== undefined) throw new PackError(`${name}: \`${outside}\` leaves the pack, or isn't a path in it`);
+   const files: Record<string, string> = { "package.json": await readFile(join(dir, "package.json"), "utf8") };
+-  const components: ComponentFile[] = [];
+-  let size = Buffer.byteLength(files["package.json"] ?? "");
+-  const queue = [document];
+-  for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
++  for (const path of [document, ...reach.documents.keys(), ...reach.imports, ...reach.data]) {
+     if (path in files) continue;
+-    if (path.startsWith("../")) throw new PackError(`${name}: \`${path}\` leaves the pack`);
+-    let text: string;
+-    try {
+-      text = await readFile(join(dir, ...path.split("/")), "utf8");
+-    } catch {
+-      throw new PackError(`${name}: \`${path}\` isn't in the pack${path === document ? ", which needs its document (package.json's `compmd`, or index.comp.md)" : ""}`);
+-    }
+-    size += Buffer.byteLength(text);
+-    const language = languageOf(path);
+-    if (language) components.push({ path, language });
++    const text = reach.documents.get(path) ?? (await read(path));
++    if (text === undefined) throw new PackError(`${name}: \`${path}\` isn't in the pack${path === document ? ", which needs its document (package.json's `compmd`, or index.comp.md)" : ""}`);
+     files[path] = text;
+-    if (path.endsWith(".comp.md")) queue.push(...importsOf(text).map((from) => posix.normalize(posix.join(posix.dirname(path), from))));
+   }
+-  return { name, version, dir, document, files, components, size };
++  const components = Object.keys(files).flatMap((path): ComponentFile[] => {
++    const language = languageOf(path);
++    return language ? [{ path, language }] : [];
++  });
++  const size = Object.values(files).reduce((total, text) => total + Buffer.byteLength(text), 0);
++  const assets = [...new Set([...reach.fonts, ...reach.destinations])].filter((path) => !(path in files)).sort();
++  return { name, version, dir, document, files, assets, unlisted: reach.unlisted, components, size };
+ }
+ 
+ /** Whether the package at `dir` is a pack: its manifest names a document, or it has `index.comp.md`. */
+@@ -137,7 +104,7 @@ export async function findPacks(root: string, folders: readonly string[]): Promi
+   const packs: Pack[] = [];
+   for (const name of await dependenciesOf(root)) {
+     const dir = join(root, "node_modules", ...name.split("/"));
+-    if (name.startsWith("@") && existsSync(dir) && (await isPack(dir))) packs.push(await readPack(await realpath(dir)));
++    if (name.startsWith("@") && existsSync(dir) && (await isPack(dir))) packs.push(await readPack(await realpath(dir), name));
+   }
+   for (const folder of folders) {
+     const dir = resolve(root, folder);
+@@ -205,10 +172,10 @@ export function localComponents(pack: Pack, md: Record<string, unknown>): Map<st
+   for (const entry of Array.isArray(md.import) ? (md.import as unknown[]) : []) {
+     const { from, names } = (typeof entry === "object" && entry !== null ? entry : {}) as { from?: unknown; names?: unknown };
+     if (typeof from !== "string") continue;
+-    const path = posix.normalize(posix.join(posix.dirname(pack.document), from));
++    const path = joinedInPack(pack.document, from);
+     const file = pack.components.find((component) => component.path === path);
+     if (!file) continue;
+-    const stem = posix.basename(path).replace(/\.[^.]+$/, "");
++    const stem = posix.basename(file.path).replace(/\.[^.]+$/, "");
+     for (const [, as] of names === "*" ? [[stem, stem] as [string, string]] : namesOf(names)) local.set(as, file);
+   }
+   return local;

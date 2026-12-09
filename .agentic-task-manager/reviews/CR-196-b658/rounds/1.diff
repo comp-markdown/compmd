@@ -1,0 +1,116 @@
+diff --git a/guides/developers/10-your-apps-own-components.md b/guides/developers/10-your-apps-own-components.md
+index 69192b3f..52b4234c 100644
+--- a/guides/developers/10-your-apps-own-components.md
++++ b/guides/developers/10-your-apps-own-components.md
+@@ -168,7 +168,7 @@ The same holds for anything the component reads through `set`'s bound input: it
+ }
+ ```
+ 
+-A folder pack is listed by its path, from your app's root; documents can also import it by its name, `@you/app`. When two ambient packs export the same name, a document that uses it gets F023, naming both, and the component's fallback, whatever order the configuration lists them in; importing the name from one of them (`from: "@you/app"`, `names: [stars]`) chooses it. `@compmd/vite` reads it when your app builds: it checks the pack's document through the processor, imports `Stars.tsx` and `Spoiler.svelte` into your app's bundle, each wrapped in its binding (a plain file stays as it is), and gives them to the sandbox in `virtual:compmd`'s `sandbox.trusted`. Their code is never sent to a frame.
++A folder pack is listed by its path, from your app's root; documents can also import it by its name, `@you/app`. When two ambient packs export the same name, a document that uses it gets F023, naming both, and the component's fallback, whatever order the configuration lists them in; importing the name from one of them (`from: "@you/app"`, `names: [stars]`) chooses it. `@compmd/vite` warns of such a name when it builds, naming both packs, before any document meets it. `@compmd/vite` reads it when your app builds: it checks the pack's document through the processor, imports `Stars.tsx` and `Spoiler.svelte` into your app's bundle, each wrapped in its binding (a plain file stays as it is), and gives them to the sandbox in `virtual:compmd`'s `sandbox.trusted`. Their code is never sent to a frame.
+ 
+ ## The document
+ 
+diff --git a/npm-packages/vite/src/ambient-clashes.ts b/npm-packages/vite/src/ambient-clashes.ts
+new file mode 100644
+index 00000000..1d977c58
+--- /dev/null
++++ b/npm-packages/vite/src/ambient-clashes.ts
+@@ -0,0 +1,48 @@
++// A name two ambient packs export (spec §6.3): a document that uses it gets F023 and the component's fallback, whatever
++// order the configuration lists the packs in. The build says so when it loads the app, so a host sees the clash before
++// any document does. Each ambient pack's names are what the processor lists for a document with that pack alone
++// ambient, each by the file that defines it, so a pack that re-exports another's component is no clash.
++
++import { componentsOf, type PackRelease, type Policy } from "@compmd/processor";
++
++/** What the processor is given to list a pack's names: the app's packs and policy. */
++export interface ClashRequest {
++  packs: Record<string, PackRelease[]>;
++  policy: Policy;
++  ambient: string[];
++}
++
++/** `@compmd/core`, which the processor provides to every document and which is no ambient pack. */
++const CORE = "@compmd/core@";
++
++/**
++ * A warning for each name two of `request`'s ambient packs export, naming the packs; none when they share no name.
++ *
++ * @example
++ * ambientClashes({ packs, policy, ambient: ["@acme/fields", "@kit/fields"] });
++ * // ["`field` is exported by two ambient packs, @acme/fields and @kit/fields: …"]
++ */
++export function ambientClashes(request: ClashRequest): string[] {
++  if (request.ambient.length < 2) return [];
++  /** Each name's defining files, and the ambient packs that give it. */
++  const byName = new Map<string, { files: Set<string>; packs: string[] }>();
++  for (const pack of request.ambient) {
++    const { groups } = componentsOf({ path: "clash.comp.md", files: { "clash.comp.md": "" }, packs: request.packs, policy: request.policy, ambient: [pack], now: new Date(0).toISOString() });
++    for (const { file, provided, components } of groups) {
++      if (!provided || file === undefined || file.startsWith(CORE)) continue;
++      for (const { name } of components) {
++        const found = byName.get(name) ?? { files: new Set<string>(), packs: [] };
++        found.files.add(file);
++        if (!found.packs.includes(pack)) found.packs.push(pack);
++        byName.set(name, found);
++      }
++    }
++  }
++  return [...byName]
++    .filter(([, { files }]) => files.size > 1)
++    .map(([name, { packs }]) => {
++      const sorted = [...packs].sort();
++      const listed = sorted.length === 2 ? sorted.join(" and ") : `${sorted.slice(0, -1).join(", ")} and ${sorted.at(-1) ?? ""}`;
++      return `\`${name}\` is exported by ${String(sorted.length)} ambient packs, ${listed}: a document that uses it gets F023 and its fallback, until it imports the name from one of them`;
++    });
++}
+diff --git a/npm-packages/vite/src/app.test.ts b/npm-packages/vite/src/app.test.ts
+index ba4579f0..ff3b1bfe 100644
+--- a/npm-packages/vite/src/app.test.ts
++++ b/npm-packages/vite/src/app.test.ts
+@@ -212,6 +212,24 @@ describe("loadApp", () => {
+     expect(app.warnings).toEqual([`@acme/charts is left out: ${app.request.policy.refused?.["@acme/charts"] ?? ""}`]);
+   });
+ 
++  it("warns of a name two ambient packs export, naming both, and of none they don't share", async () => {
++    const fields = (name: string, components: string[]) => ({
++      [`${name}/package.json`]: { name: `@kit/${name}`, version: "1.0.0" },
++      [`${name}/index.comp.md`]: `---\nmd:\n  export:\n    names: "*"\n---\n\n${components.map((component) => `\`\`\`compmd component=${component}\n---\nA ${component}.\n\`\`\`\n`).join("\n")}`,
++    });
++    await write({
++      ...fields("fields", ["field", "label"]),
++      ...fields("forms", ["field", "form"]),
++      ...fields("notes", ["note"]),
++      "compmd.config.json": { packs: { "./fields": { ambient: true }, "./forms": { ambient: true }, "./notes": { ambient: true } } },
++    });
++    expect((await loadApp(root)).warnings).toEqual([
++      "`field` is exported by 2 ambient packs, @kit/fields and @kit/forms: a document that uses it gets F023 and its fallback, until it imports the name from one of them",
++    ]);
++    await write({ "compmd.config.json": { packs: { "./fields": { ambient: true }, "./notes": { ambient: true } } } });
++    expect((await loadApp(root)).warnings).toEqual([]);
++  });
++
+   it("stops at a listed pack that isn't installed or of the version asked, and a library that isn't installed", async () => {
+     await write({ "compmd.config.json": { packs: { "@kit/mermaid": {}, "@acme/maps": { version: "^4" } }, libraries: ["d3"] } });
+     await expect(loadApp(root)).rejects.toThrow(
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 7dc5f522..91272f7b 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -10,6 +10,7 @@ import { initSync, process as processDocument, type ComponentReader, type Diagno
+ import { initSync as initComponents, readProps } from "@compmd/processor/components";
+ import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
+ import semver from "semver";
++import { ambientClashes } from "./ambient-clashes.ts";
+ import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type ReadConfig, type Translated } from "./config.ts";
+ import { nodeFiles } from "./node-files.ts";
+ import { mdOf } from "./pack-folder.ts";
+@@ -203,6 +204,7 @@ export async function loadApp(root: string, given?: unknown, { analysis = true,
+   for (const pack of packs.filter((pack) => !(pack.name in refused))) (sources[pack.name] ??= []).push(releaseOf(pack, { trusted: false }));
+   if (analysis) check(listed, { ...request, packs: sources }, warnings, componentReader());
+   else check(listed, request, warnings, undefined);
++  warnings.push(...ambientClashes(request));
+   for (const [name, why] of Object.entries(refused)) warnings.push(`${name} is left out: ${why}`);
+   // docs/vite.md, V1: the lock file holds every package installed from a registry, so a pack it lacks is a sign the
+   // plugin didn't read it right, which would otherwise show only as documents that pin the pack failing to load it.

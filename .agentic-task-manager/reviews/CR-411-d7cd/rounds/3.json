@@ -1,0 +1,36 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "commits",
+    "base": "2235db2f5047a6919ea3f368594bf2507320ebdf",
+    "head": "0c79ef243d819f7c0957e5ae8d0dd735266b1dc4",
+    "commits": [
+      "b0e80aeefcbb2e80e5207c0e20225f1ade92c01d",
+      "0c79ef243d819f7c0957e5ae8d0dd735266b1dc4"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/embed-pdf/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/src/embed-pdf.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/src/embed-pdf.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-pdf/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T09:01:45Z"
+}

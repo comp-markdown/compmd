@@ -1,0 +1,148 @@
+diff --git a/compmd-packs/embed-pdf/README.md b/compmd-packs/embed-pdf/README.md
+index 66a5a25b..c6efb32d 100644
+--- a/compmd-packs/embed-pdf/README.md
++++ b/compmd-packs/embed-pdf/README.md
+@@ -19,6 +19,7 @@ md:
+ - **Its fallback** is what a reader without the pack gets: write it as a link to the PDF, as above, so they can still open it. Its text titles the card (the file's name when it has none) and labels the pages for a screen reader.
+ - **The preview** is 320 pixels tall and scrolls; it shows the first five pages, each drawn as it comes into view, as wide as the card and sharp on the screen's pixels. A longer PDF ends with a note of how many pages are left.
+ - **Expand** makes the preview as tall as a whole page; **Collapse** puts it back.
++- **The buttons** are icons, named on hover and for a screen reader.
+ - **Open** shows the PDF in the browser's own viewer, in a new tab, and **Download** saves it. The host does both, from where the PDF is (`open`, spec §7.4); a PDF on another site goes through the host's link handling.
+ - **A PDF that can't be had** shows the fallback, the link, and the host reports it; one pdf.js can't read shows the fallback too, and the host reports why.
+ - **On paper** the card prints with its first page, without the buttons.
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.test.ts b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+index 46747c86..4c76d52f 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.test.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+@@ -69,7 +69,7 @@ async function card(fallback = "The regatta's programme") {
+   } as unknown as MountContext;
+   const mounted = component(target, context) as MountedDrawing;
+   await mounted[SETTLED]();
+-  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.textContent === name);
++  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.getAttribute("aria-label")?.startsWith(name));
+   return { target, opened, buttons, mounted };
+ }
+ 
+@@ -134,9 +134,18 @@ describe("embed-pdf", () => {
+     expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
+   });
+ 
++  it("has icon buttons, each named for a screen reader and on hover", async () => {
++    const { target } = await card();
++    const named = Array.from(target.querySelectorAll("button"), (button) => [button.getAttribute("aria-label"), button.title, button.textContent, button.querySelector("svg") !== null]);
++    expect(named).toEqual([
++      ["Expand the preview", "Expand the preview", "", true],
++      ["Open programme.pdf", "Open programme.pdf", "", true],
++      ["Download programme.pdf", "Download programme.pdf", "", true],
++    ]);
++  });
++
+   it("asks the host to show the PDF in the browser's viewer on Open, and to save it on Download", async () => {
+     const { opened, buttons } = await card();
+-    expect(buttons("Open")?.getAttribute("aria-label")).toBe("Open programme.pdf");
+     buttons("Open")?.click();
+     buttons("Download")?.click();
+     expect(opened).toEqual([
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.ts b/compmd-packs/embed-pdf/src/embed-pdf.ts
+index ac597d08..308d3104 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.ts
+@@ -39,8 +39,12 @@ const AHEAD = 200;
+ /** The widest a page is drawn, in CSS pixels, when the frame doesn't say its width. */
+ const DEFAULT_WIDTH = 720;
+ 
+-/** The pack's stylesheet: on paper, the head and the first page whole, with no buttons, scroll or further pages. */
+-const CSS = `@media print {
++/**
++ * The pack's stylesheet: a button shaded under the pointer or the keyboard's focus; on paper, the head and the first
++ * page whole, with no buttons, scroll or further pages.
++ */
++const CSS = `.${CLASSES.buttons} button:hover, .${CLASSES.buttons} button:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent) !important; }
++@media print {
+   .${CLASSES.buttons}, .${CLASSES.more} { display: none !important; }
+   .${CLASSES.preview} { height: auto !important; overflow: visible !important; }
+   .${CLASSES.page} ~ .${CLASSES.page} { display: none !important; }
+@@ -112,19 +116,41 @@ class PreviewPage {
+   }
+ }
+ 
+-/** A button of the card's head. */
+-function button(document: Document, text: string, label: string, onClick: () => void): HTMLButtonElement {
++const SVG = "http://www.w3.org/2000/svg";
++
++/** The buttons' icons, as strokes on a 24-unit square: arrows out and in, a box with an arrow leaving it, an arrow down to a tray. */
++const ICONS = {
++  expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
++  collapse: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
++  open: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
++  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
++} as const;
++
++/** Shows `icon` on `element`, `label` its name for a screen reader and its hover text. */
++function showIcon(element: HTMLButtonElement, icon: keyof typeof ICONS, label: string): void {
++  const document = element.ownerDocument;
++  const svg = document.createElementNS(SVG, "svg");
++  svg.setAttribute("viewBox", "0 0 24 24");
++  svg.setAttribute("aria-hidden", "true");
++  svg.style.cssText = "display: block; width: 1.25em; height: 1.25em;";
++  const path = svg.appendChild(document.createElementNS(SVG, "path"));
++  path.setAttribute("d", ICONS[icon]);
++  path.setAttribute("style", "fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;");
++  element.replaceChildren(svg);
++  element.setAttribute("aria-label", label);
++  element.title = label;
++}
++
++/** An icon button of the card's head, named by `label` for a screen reader and on hover. */
++function button(document: Document, icon: keyof typeof ICONS, label: string, onClick: () => void): HTMLButtonElement {
+   const element = document.createElement("button");
+   element.type = "button";
+-  element.textContent = text;
+-  element.setAttribute("aria-label", label);
+-  element.style.cssText = "font: inherit; font-size: 0.9em; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 0.2em 0.9em; cursor: pointer;";
++  showIcon(element, icon, label);
++  element.style.cssText = "font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.3em; cursor: pointer; line-height: 0;";
+   element.addEventListener("click", onClick);
+   return element;
+ }
+ 
+-const SVG = "http://www.w3.org/2000/svg";
+-
+ /** A page with its corner folded and "PDF" on it, in the text colour: drawn, as an emoji may show as a blank. */
+ function pdfIcon(document: Document): SVGSVGElement {
+   const svg = document.createElementNS(SVG, "svg");
+@@ -219,17 +245,16 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
+   // Expanded, the preview is as tall as the first page drawn at the preview's width, so a whole page shows at once.
+   const firstRatio = pages[0]?.ratio ?? 1;
+   let expanded = false;
+-  const expand = button(document, "Expand", "Expand the preview", () => {
++  const expand = button(document, "expand", "Expand the preview", () => {
+     expanded = !expanded;
+     const page = Math.ceil((preview.clientWidth - 2 * PREVIEW_PADDING) / firstRatio);
+     preview.style.height = `${String(expanded ? page + 2 * PREVIEW_PADDING : PREVIEW_HEIGHT)}px`;
+-    expand.textContent = expanded ? "Collapse" : "Expand";
+-    expand.setAttribute("aria-label", expanded ? "Collapse the preview" : "Expand the preview");
++    showIcon(expand, expanded ? "collapse" : "expand", expanded ? "Collapse the preview" : "Expand the preview");
+     expand.setAttribute("aria-expanded", String(expanded));
+   });
+   expand.setAttribute("aria-expanded", "false");
+-  const opener = button(document, "Open", `Open ${src.name}`, () => { open?.("src", "view"); });
+-  const download = button(document, "Download", `Download ${src.name}`, () => { open?.("src", "save"); });
++  const opener = button(document, "open", `Open ${src.name}`, () => { open?.("src", "view"); });
++  const download = button(document, "download", `Download ${src.name}`, () => { open?.("src", "save"); });
+ 
+   card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [expand, opener, download]), preview);
+   await pages[0]?.draw();
+diff --git a/compmd-packs/embed-pdf/test/page.test.ts b/compmd-packs/embed-pdf/test/page.test.ts
+index a5a6ffae..f01e7306 100644
+--- a/compmd-packs/embed-pdf/test/page.test.ts
++++ b/compmd-packs/embed-pdf/test/page.test.ts
+@@ -118,7 +118,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   it("opens the PDF at its own address in a new tab on Open", async () => {
+     await page.evaluate(() => {
+       const opened: string[] = [];
+-      Object.assign(window, { opened, openBefore: window.open });
++      Object.assign(window, { opened, openBefore: window.open.bind(window) });
+       window.open = (url) => {
+         opened.push(String(url));
+         return null;

@@ -1,0 +1,97 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "0e39d9b39e33f879cb0d438fd2a1759f046b7037",
+    "head": "06bf37f59a09becd4ee90c629798a2d4f75b7a4d"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/work-limit-F034/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/work-limit-F034/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/work-limit-F034/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/work-limit-F034/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/blocks.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/flow.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/limits.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/text.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/common.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/limits.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/main.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/tree.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T19:11:55Z"
+}

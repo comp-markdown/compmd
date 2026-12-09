@@ -1,0 +1,433 @@
+diff --git a/crates/processor/src/cel/lexer.rs b/crates/processor/src/cel/lexer.rs
+index b642409..b552335 100644
+--- a/crates/processor/src/cel/lexer.rs
++++ b/crates/processor/src/cel/lexer.rs
+@@ -214,12 +214,13 @@ fn string(chars: &[char], start: usize, raw: bool) -> Result<(String, usize), Er
+ fn escape(chars: &[char], at: usize) -> Result<(char, usize), Error> {
+     let bad = || Error::syntax(at, "bad escape sequence");
+     let code = |from: usize, digits: usize, radix: u32| -> Result<(char, usize), Error> {
+-        let text: String = chars
++        // Digits only: `from_str_radix` would take a sign, which no escape has (`\x+1` isn't `\x01`).
++        let n = chars
+             .get(from..from + digits)
+             .ok_or_else(bad)?
+             .iter()
+-            .collect();
+-        let n = u32::from_str_radix(&text, radix).map_err(|_| bad())?;
++            .try_fold(0_u32, |n, c| c.to_digit(radix).map(|d| n * radix + d))
++            .ok_or_else(bad)?;
+         char::from_u32(n)
+             .map(|c| (c, from + digits))
+             .ok_or_else(bad)
+@@ -312,6 +313,10 @@ mod tests {
+         assert_eq!(kinds(r"'\ud800'").map_err(|e| e.0), Err(1));
+         assert_eq!(kinds(r"'\u12'").map_err(|e| e.0), Err(1));
+         assert_eq!(kinds(r"'\x4g'").map_err(|e| e.0), Err(1));
++        // An escape's digits never take a sign.
++        for signed in [r"'\x+1'", r"'\u+041'", r"'\U+001F600'", r"'\x-1'"] {
++            assert_eq!(kinds(signed).map_err(|e| e.0), Err(1), "{signed}");
++        }
+         assert_eq!(
+             kinds("b'abc'").map_err(|e| e.1),
+             Err("bytes literals aren't in the CompMD CEL profile".into())
+diff --git a/crates/processor/src/cel/value.rs b/crates/processor/src/cel/value.rs
+index bae99c2..4f10020 100644
+--- a/crates/processor/src/cel/value.rs
++++ b/crates/processor/src/cel/value.rs
+@@ -159,9 +159,12 @@ impl Value {
+     /// text otherwise.
+     pub(crate) fn bare(text: &str, declared: Option<&DeclaredType>) -> Self {
+         match declared {
++            // Finite, as validation takes a number (F009 for `inf`, `nan`, `1e999`).
+             Some(DeclaredType::Name(TypeName::Number)) => text
+                 .parse::<f64>()
+-                .map_or_else(|_| Self::string(text), Self::Double),
++                .ok()
++                .filter(|n| n.is_finite())
++                .map_or_else(|| Self::string(text), Self::Double),
+             Some(DeclaredType::Name(TypeName::Boolean)) => match text {
+                 "true" => Self::Bool(true),
+                 "false" => Self::Bool(false),
+@@ -436,6 +439,20 @@ mod tests {
+     use super::*;
+     use serde_json::json;
+ 
++    #[test]
++    fn a_bare_number_is_a_finite_double_and_anything_else_its_text() {
++        let number = DeclaredType::Name(TypeName::Number);
++        assert!(
++            matches!(Value::bare("2.5", Some(&number)), Value::Double(n) if n.to_bits() == 2.5_f64.to_bits())
++        );
++        for not_finite in ["inf", "nan", "1e999", "three"] {
++            assert!(
++                matches!(Value::bare(not_finite, Some(&number)), Value::String(text) if &*text == not_finite),
++                "{not_finite}"
++            );
++        }
++    }
++
+     #[test]
+     fn json_numbers_are_doubles_and_come_back_as_javascript_writes_them() {
+         let value = Value::from_json(&json!({ "n": 1, "list": [1.5, "a", null, true] }));
+diff --git a/crates/processor/src/expand/fonts.rs b/crates/processor/src/expand/fonts.rs
+index ec1f8fb..e3f6fd1 100644
+--- a/crates/processor/src/expand/fonts.rs
++++ b/crates/processor/src/expand/fonts.rs
+@@ -10,6 +10,7 @@ use crate::expanded::{self, Content};
+ use crate::resolve::{Fallback, FontBinding, Resolved};
+ use crate::tree::Param;
+ use crate::validate::params::value_at;
++use indexmap::IndexSet;
+ 
+ /// The param that names a font.
+ pub(super) const FONT_FAMILY: &str = "font-family";
+@@ -48,7 +49,7 @@ impl Expander<'_> {
+ /// The fonts the params of `nodes` name, in the order they first do, each with its files resolved for the processed
+ /// document of `resolved` (spec §8.6).
+ pub(super) fn used(nodes: &[expanded::Node], resolved: &Resolved) -> Vec<expanded::Font> {
+-    let mut families: Vec<&str> = Vec::new();
++    let mut families: IndexSet<&str> = IndexSet::new();
+     named(nodes, &mut families);
+     let main = &resolved.document(resolved.main).origin;
+     families
+@@ -79,7 +80,7 @@ pub(super) fn used(nodes: &[expanded::Node], resolved: &Resolved) -> Vec<expande
+ 
+ /// Adds the values of the `font-family` params of `nodes` and what they hold to `families`, each once. An example's
+ /// root lists its own.
+-fn named<'n>(nodes: &'n [expanded::Node], families: &mut Vec<&'n str>) {
++fn named<'n>(nodes: &'n [expanded::Node], families: &mut IndexSet<&'n str>) {
+     for node in nodes {
+         let params: Vec<&[expanded::Param]> = match &node.content {
+             Content::ComponentContainer(container) => vec![&container.params],
+@@ -100,11 +101,7 @@ fn named<'n>(nodes: &'n [expanded::Node], families: &mut Vec<&'n str>) {
+             .flatten()
+             .filter(|param| param.key == FONT_FAMILY)
+             .filter_map(|param| param.value.as_str());
+-        for family in values {
+-            if !families.contains(&family) {
+-                families.push(family);
+-            }
+-        }
++        families.extend(values);
+         for list in node.content.lists() {
+             named(list, families);
+         }
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 398cb51..4f53dea 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -157,7 +157,7 @@ pub struct CacheKey {
+ }
+ 
+ /// A pack import, or a library a pack names, that [`Packs`] has no release for.
+-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+ pub struct NeededPack {
+     /// The pack, `@acme/kit`.
+     pub pack: PackName,
+diff --git a/crates/processor/src/load.rs b/crates/processor/src/load.rs
+index a19f346..dab6156 100644
+--- a/crates/processor/src/load.rs
++++ b/crates/processor/src/load.rs
+@@ -23,7 +23,7 @@ use crate::settings::DataSource;
+ use crate::validate::Validated;
+ use format::{Format, Parsed};
+ use from::Target;
+-use indexmap::IndexMap;
++use indexmap::{IndexMap, IndexSet};
+ use std::collections::HashMap;
+ use std::rc::Rc;
+ 
+@@ -62,29 +62,31 @@ pub(crate) fn sources(
+ ) -> Needed {
+     let (inputs, _) = inputs::of(resolved, context);
+     let input = inputs.value();
+-    let mut needed = Needed {
+-        packs: resolved.missing.clone(),
+-        ..Needed::default()
+-    };
++    let mut remote = IndexSet::new();
++    let mut disallowed = IndexSet::new();
++    let mut host = IndexSet::new();
+     for (id, index, import) in all_imports(resolved) {
+         let refused = validated.refuses_data(id, index);
+         let (list, source) = match from::target(resolved, id, import, &input) {
+-            Ok(Target::Remote(url)) if !refused => (&mut needed.remote, url),
++            Ok(Target::Remote(url)) if !refused => (&mut remote, url),
+             Ok(Target::Remote(url))
+                 if DataSource::Remote
+                     .origin(&url)
+                     .is_some_and(|origin| !allowed_origins.allows(origin)) =>
+             {
+-                (&mut needed.disallowed, url)
++                (&mut disallowed, url)
+             }
+-            Ok(Target::Host(source)) if !refused => (&mut needed.host, source),
++            Ok(Target::Host(source)) if !refused => (&mut host, source),
+             Ok(_) | Err(_) => continue,
+         };
+-        if !list.contains(&source) {
+-            list.push(source);
+-        }
++        list.insert(source);
++    }
++    Needed {
++        remote: remote.into_iter().collect(),
++        host: host.into_iter().collect(),
++        disallowed: disallowed.into_iter().collect(),
++        packs: resolved.missing.clone(),
+     }
+-    needed
+ }
+ 
+ /// The cache key of each of the processed document's data imports, for the values `inputs` hold, in written order;
+diff --git a/crates/processor/src/parse/inlines.rs b/crates/processor/src/parse/inlines.rs
+index 634124d..863da0c 100644
+--- a/crates/processor/src/parse/inlines.rs
++++ b/crates/processor/src/parse/inlines.rs
+@@ -158,9 +158,14 @@ impl Converter<'_, '_> {
+         let start = position.map_or(super::START, |position| position.start);
+         let name_end = 1 + name_len(&text, 1).unwrap_or(0);
+         let close = matching_bracket(&text, name_end).unwrap_or(text.len().saturating_sub(1));
+-        let fallback_text: String = text[name_end + 1..close].iter().collect();
++        // Checked slices: the parser that found the component and `matching_bracket` may disagree on its `]`.
++        let fallback_text: String = text
++            .get(name_end + 1..close)
++            .unwrap_or_default()
++            .iter()
++            .collect();
+         let mut component = Leaf {
+-            name: text[1..name_end].iter().collect(),
++            name: text.get(1..name_end).unwrap_or_default().iter().collect(),
+             fallback: self.fallback(&fallback_text, right(start, name_end + 1)),
+             params: Vec::new(),
+             position,
+@@ -342,6 +347,28 @@ mod tests {
+         assert_eq!(unescape_pipes(&chars, false).0, chars);
+     }
+ 
++    #[test]
++    fn a_component_whose_bracket_the_matcher_cant_close_has_an_empty_fallback_and_no_panic() {
++        let mut diagnostics = Vec::new();
++        let mut converter = Converter {
++            source: super::super::Source::new(":a[", super::super::START),
++            syntax: super::super::Syntax {
++                compmd: true,
++                wiki_links: false,
++            },
++            labels: &super::super::Labels::NONE,
++            frontmatter: None,
++            diagnostics: &mut diagnostics,
++        };
++        for raw in [":a[", ":ab", ":"] {
++            let nodes = converter.component(raw, None, None, false);
++            assert!(
++                matches!(nodes.as_slice(), [Node::ComponentInline(leaf)] if leaf.fallback.is_empty()),
++                "{raw}"
++            );
++        }
++    }
++
+     #[test]
+     fn wiki_links_split_target_and_label() {
+         let link = |raw: &str| {
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index fc2206c..8c70888 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -14,7 +14,9 @@ use crate::load;
+ use crate::resolve::{HostComponent, Resolved};
+ use crate::tree::{self, Node, Point};
+ use crate::{context::RenderContext, expand};
++use indexmap::IndexSet;
+ use std::collections::HashMap;
++use std::hash::Hash;
+ use std::rc::Rc;
+ 
+ /// The language whose blocks are examples.
+@@ -398,11 +400,9 @@ impl Example {
+     }
+ }
+ 
+-/// `theirs` added to `ours`, each once.
+-fn add<T: PartialEq>(ours: &mut Vec<T>, theirs: Vec<T>) {
+-    for item in theirs {
+-        if !ours.contains(&item) {
+-            ours.push(item);
+-        }
+-    }
++/// `theirs` added to `ours`, each once, `ours` first, in order.
++fn add<T: Eq + Hash>(ours: &mut Vec<T>, theirs: Vec<T>) {
++    let mut each: IndexSet<T> = ours.drain(..).collect();
++    each.extend(theirs);
++    ours.extend(each);
+ }
+diff --git a/crates/processor/src/resolve/libraries.rs b/crates/processor/src/resolve/libraries.rs
+index cdb2385..c68f43f 100644
+--- a/crates/processor/src/resolve/libraries.rs
++++ b/crates/processor/src/resolve/libraries.rs
+@@ -8,6 +8,7 @@ use crate::diagnostic::Location;
+ use crate::host::{NeededPack, Release};
+ use crate::policy::Policy;
+ use compmd_pack::{FilePath, PackName, Place, ReleaseId};
++use indexmap::IndexSet;
+ use semver::VersionReq;
+ use serde_json::Value;
+ use std::collections::{BTreeMap, HashMap, HashSet};
+@@ -82,7 +83,8 @@ pub(super) struct Unmet {
+ pub(super) struct Chosen {
+     pub(super) libraries: Libraries,
+     pub(super) unmet: Vec<Unmet>,
+-    pub(super) needed: Vec<NeededPack>,
++    /// Each once, in the order they are asked for.
++    pub(super) needed: IndexSet<NeededPack>,
+ }
+ 
+ /// Why an ask has no library.
+@@ -136,12 +138,7 @@ impl Chooser<'_, '_> {
+     /// Each ask's library, as one round chooses it: each library's asks together.
+     fn round(&self, asks: &[Ask]) -> Vec<Outcome> {
+         let mut outcomes = vec![Err(Unhad::Absent); asks.len()];
+-        let mut names: Vec<&PackName> = Vec::new();
+-        for ask in asks {
+-            if !names.contains(&&ask.library) {
+-                names.push(&ask.library);
+-            }
+-        }
++        let names: IndexSet<&PackName> = asks.iter().map(|ask| &ask.library).collect();
+         for name in names {
+             let indices: Vec<usize> = (0..asks.len())
+                 .filter(|index| asks[*index].library == *name)
+@@ -279,7 +276,7 @@ impl Chooser<'_, '_> {
+     fn chosen(&self, asks: &[Ask], outcomes: &[Outcome]) -> Chosen {
+         let mut libraries: HashMap<ReleaseId, BTreeMap<String, Place>> = HashMap::new();
+         let mut unmet = Vec::new();
+-        let mut needed: Vec<NeededPack> = Vec::new();
++        let mut needed: IndexSet<NeededPack> = IndexSet::new();
+         for (ask, outcome) in asks.iter().zip(outcomes) {
+             let why = match outcome {
+                 Ok(place) => {
+@@ -290,15 +287,12 @@ impl Chooser<'_, '_> {
+                     continue;
+                 }
+                 Err(Unhad::Absent) => {
+-                    let pack = NeededPack {
++                    needed.insert(NeededPack {
+                         pack: ask.library.clone(),
+                         range: ask.written.clone(),
+                         integrity: None,
+                         library: true,
+-                    };
+-                    if !needed.contains(&pack) {
+-                        needed.push(pack);
+-                    }
++                    });
+                     "which this host couldn't get"
+                 }
+                 Err(Unhad::Why(why)) => why,
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 48f4cfc..86c0542 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -25,6 +25,7 @@ use crate::reserved;
+ use crate::settings::{self, Import};
+ use crate::tree::start_of as location;
+ use compmd_pack::{PackName, ReleaseId};
++use indexmap::IndexSet;
+ use std::collections::{BTreeMap, HashMap, HashSet};
+ 
+ /// Why an import loads nothing: the diagnostic it gets, where, and what it says. Its names are dropped.
+@@ -64,10 +65,10 @@ pub(super) struct Loader<'h, 'p> {
+     ambient_names: Vec<PackName>,
+     /// The host's policy, which may refuse a pack.
+     policy: &'h Policy,
+-    /// The pack imports the host has no release for, in the order they are loaded.
+-    missing: Vec<NeededPack>,
+-    /// The pack imports that are pending, by pack, in the order they are loaded.
+-    pending: Vec<PackName>,
++    /// The pack imports the host has no release for, each once, in the order they are loaded.
++    missing: IndexSet<NeededPack>,
++    /// The pack imports that are pending, by pack, each once, in the order they are loaded.
++    pending: IndexSet<PackName>,
+     /// The library packs the loaded packs name, in the order they are loaded.
+     asks: Vec<Ask>,
+     /// Where each component file import is written, its `names` entry: it has no definition fence to report at.
+@@ -95,8 +96,8 @@ impl<'h, 'p> Loader<'h, 'p> {
+             ambient: Vec::new(),
+             ambient_names: Vec::new(),
+             policy,
+-            missing: Vec::new(),
+-            pending: Vec::new(),
++            missing: IndexSet::new(),
++            pending: IndexSet::new(),
+             asks: Vec::new(),
+             file_imports: HashMap::new(),
+         }
+@@ -119,11 +120,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             let (id, at) = unmet.at;
+             self.unmet(id, &unmet.asker, at, &unmet.missing);
+         }
+-        for needed in chosen.needed {
+-            if !self.missing.contains(&needed) {
+-                self.missing.push(needed);
+-            }
+-        }
++        self.missing.extend(chosen.needed);
+         fonts::name_families(&mut self.fonts, main);
+         let mut resolved = Resolved {
+             documents: self.documents,
+@@ -132,8 +129,8 @@ impl<'h, 'p> Loader<'h, 'p> {
+             main,
+             cycles: HashSet::new(),
+             policy: self.policy.clone(),
+-            missing: self.missing,
+-            pending: self.pending,
++            missing: self.missing.into_iter().collect(),
++            pending: self.pending.into_iter().collect(),
+             libraries: chosen.libraries,
+             diagnostics: Found {
+                 before: self.diagnostics,
+@@ -265,9 +262,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             }
+             Ok(Source::Pack(spec)) if self.pending(&spec) => {
+                 self.missing(&spec, import);
+-                if !self.pending.contains(&spec.name) {
+-                    self.pending.push(spec.name.clone());
+-                }
++                self.pending.insert(spec.name.clone());
+                 pend_names(import.names.as_ref(), &spec.name, names);
+                 self.import_fonts(id, import, None, fonts);
+                 return;
+diff --git a/crates/processor/src/resolve/load/packs.rs b/crates/processor/src/resolve/load/packs.rs
+index 78e2d6d..dec119d 100644
+--- a/crates/processor/src/resolve/load/packs.rs
++++ b/crates/processor/src/resolve/load/packs.rs
+@@ -115,9 +115,7 @@ impl Loader<'_, '_> {
+                 .and_then(|integrity| integrity.value.parse().ok()),
+             library: false,
+         };
+-        if !self.missing.contains(&needed) {
+-            self.missing.push(needed);
+-        }
++        self.missing.insert(needed);
+     }
+ 
+     /// W121: what the pack's `release` needs from the host, its `peerDependencies` (spec §6.4), that the host's
+diff --git a/crates/processor/src/validate/params.rs b/crates/processor/src/validate/params.rs
+index 10e0703..d25acc0 100644
+--- a/crates/processor/src/validate/params.rs
++++ b/crates/processor/src/validate/params.rs
+@@ -675,7 +675,12 @@ mod tests {
+     fn kinds_accept_what_their_type_reads() {
+         assert!(accepts(TypeName::Number, &bare("3")));
+         assert!(!accepts(TypeName::Number, &bare("three")));
+-        assert!(!accepts(TypeName::Number, &bare("inf")));
++        for not_finite in ["inf", "-infinity", "nan", "NaN", "1e999"] {
++            assert!(
++                !accepts(TypeName::Number, &bare(not_finite)),
++                "{not_finite}"
++            );
++        }
+         assert!(accepts(TypeName::Boolean, &ParamValue::Flag));
+         assert!(accepts(TypeName::Boolean, &bare("false")));
+         assert!(accepts(TypeName::Date, &bare("2026-10-21")));

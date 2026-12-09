@@ -1,0 +1,37 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "55eabbe08f3e5e3c5569c4dc2a7fb5512a37c66d",
+    "head": "798f025b1a740c2303817df48d262297a64881ca"
+  },
+  "files": [
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/index.html",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/src/main.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/index.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T20:56:14Z"
+}

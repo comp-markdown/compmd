@@ -1,0 +1,262 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "bbaf45094a37653dc2cea73ad25f8f6d8b75db45",
+    "head": "c75cc48a7d12f40c51970107a519c3f3b049e008"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/binding.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/react.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/svelte.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/components/src/types.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/analysis.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/analysis/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/diagnostic.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/analysis.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/vite.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/20-the-rust-crates.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/22-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/worker.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/analysis.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/analysis.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/props.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/props.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/components/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/components/src/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/components.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/components.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/document.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/open-document.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/reader-json.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/reader.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/request.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/app/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/diagnostics.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T19:27:41Z"
+}

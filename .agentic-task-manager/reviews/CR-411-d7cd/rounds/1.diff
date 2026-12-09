@@ -1,0 +1,1006 @@
+diff --git a/compmd-packs/embed-pdf/.gitignore b/compmd-packs/embed-pdf/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/embed-pdf/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/embed-pdf/LICENSE b/compmd-packs/embed-pdf/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/embed-pdf/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/embed-pdf/README.md b/compmd-packs/embed-pdf/README.md
+new file mode 100644
+index 00000000..d8b85f8b
+--- /dev/null
++++ b/compmd-packs/embed-pdf/README.md
+@@ -0,0 +1,51 @@
++# @comp-markdown/embed-pdf
++
++A [CompMD](https://compmd.dev/) pack: `embed-pdf`, a PDF the document links, drawn in place a page at a time, with Previous and Next and the page's number. For minutes under a newsletter, a programme with a post, the slides after a talk. It draws with [pdf.js](https://mozilla.github.io/pdf.js/), in the host's strict sandbox.
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-pdf@0"
++      names: [embed-pdf]
++---
++
++:: embed-pdf[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
++```
++
++- **`src`** is the PDF, written as a link's address: in the document's folder, or on another site, which the reader allows first, as for an image.
++- **`page`** is the page it opens at, counted from 1 (the first by default; a page past the end opens the last).
++- **Its fallback** is what a reader without the pack gets: write it as a link to the PDF, as above, so they can still open it. It labels the viewer for a screen reader, with the page shown.
++- **Previous and Next** turn the pages; a one-page PDF has no buttons. Each page is drawn as wide as the column, sharp on the screen's pixels.
++- **A PDF that can't be had** shows the fallback, the link, and the host reports it; one pdf.js can't read shows the fallback too, and the host reports why.
++- **On paper** the page shown prints, without the buttons.
++
++pdf.js parses a PDF in a worker when it can. A strict frame allows no worker, so the pack hands pdf.js its parser to run in the page: a large PDF takes the frame's time while it is read, not the host page's.
++
++## Size
++
++`dist/embed-pdf.js` is 1.6 MB minified, 490 KB gzipped (measured 2026-12-08): pdf.js's parser and drawer, which make up nearly all of it. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. It bundles pdf.js (`pdfjs-dist`, Apache 2.0); the build lists it with its licence in `dist/LICENSES.md`.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/embed-pdf dev     # the test page, demo.comp.md in host mode, each viewer in a strict frame
++pnpm --dir compmd-packs/embed-pdf test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/embed-pdf lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its one component in code (`src/embed-pdf.ts`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version, for its component's params. `cargo make release-packs` tags it `embed-pdf-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/embed-pdf/demo.comp.md b/compmd-packs/embed-pdf/demo.comp.md
+new file mode 100644
+index 00000000..54fb53c5
+--- /dev/null
++++ b/compmd-packs/embed-pdf/demo.comp.md
+@@ -0,0 +1,53 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-pdf@0"
++      names: [embed-pdf]
++---
++
++Each example of `embed-pdf` shows its source, then what it draws.
++
++# A PDF in the post
++
++An `embed-pdf` leaf draws the PDF its `src` names, a page at a time: Previous and Next turn the pages. Write the fallback as a link to the PDF: a reader without the pack follows it.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-pdf@0"
++      names: [embed-pdf]
++---
++
++:: embed-pdf[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
++````
++
++# From a later page
++
++`page` opens it at another page.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-pdf@0"
++      names: [embed-pdf]
++---
++
++:: embed-pdf[[How to enter the regatta](./files/programme.pdf)] {src=./files/programme.pdf page=2}
++````
++
++# A PDF that isn't there
++
++The fallback, the link, shows instead, and the host reports the missing file.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-pdf@0"
++      names: [embed-pdf]
++---
++
++:: embed-pdf[[The November minutes](./files/minutes.pdf)] {src=./files/minutes.pdf}
++````
+diff --git a/compmd-packs/embed-pdf/eslint.config.js b/compmd-packs/embed-pdf/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/embed-pdf/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/embed-pdf/files/programme.pdf b/compmd-packs/embed-pdf/files/programme.pdf
+new file mode 100644
+index 00000000..7624b78e
+--- /dev/null
++++ b/compmd-packs/embed-pdf/files/programme.pdf
+@@ -0,0 +1,57 @@
++%PDF-1.4
++1 0 obj
++<< /Type /Catalog /Pages 2 0 R >>
++endobj
++2 0 obj
++<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 595 420] >>
++endobj
++3 0 obj
++<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 7 0 R >>
++endobj
++4 0 obj
++<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 8 0 R >>
++endobj
++5 0 obj
++<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
++endobj
++6 0 obj
++<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
++endobj
++7 0 obj
++<< /Length 452 >>
++stream
++0.31 0.49 0.59 rg 0 360 595 60 re f
++1 1 1 rg BT /F1 24 Tf 40 380 Td (Harbour Rowing Club) Tj ET
++0.12 0.14 0.16 rg BT /F1 18 Tf 40 315 Td (The regatta, 14 June 2027) Tj ET
++BT /F2 13 Tf 40 280 Td (From the north quay, all day.) Tj ET
++BT /F2 13 Tf 40 245 Td (10:00  Junior sculls) Tj ET
++BT /F2 13 Tf 40 222 Td (11:30  Coastal fours) Tj ET
++BT /F2 13 Tf 40 199 Td (14:00  The harbour race) Tj ET
++BT /F2 13 Tf 40 176 Td (16:30  Prizes at the clubhouse) Tj ET
++endstream
++endobj
++8 0 obj
++<< /Length 224 >>
++stream
++0.31 0.49 0.59 rg 0 360 595 60 re f
++1 1 1 rg BT /F1 24 Tf 40 380 Td (Harbour Rowing Club) Tj ET
++0.12 0.14 0.16 rg BT /F1 18 Tf 40 315 Td (Entries) Tj ET
++BT /F2 13 Tf 40 280 Td (Entries open in March, at the clubhouse.) Tj ET
++endstream
++endobj
++xref
++0 9
++0000000000 65535 f
++0000000009 00000 n
++0000000058 00000 n
++0000000145 00000 n
++0000000257 00000 n
++0000000369 00000 n
++0000000444 00000 n
++0000000514 00000 n
++0000001017 00000 n
++trailer
++<< /Size 9 /Root 1 0 R >>
++startxref
++1292
++%%EOF
+diff --git a/compmd-packs/embed-pdf/index.comp.md b/compmd-packs/embed-pdf/index.comp.md
+new file mode 100644
+index 00000000..c836091d
+--- /dev/null
++++ b/compmd-packs/embed-pdf/index.comp.md
+@@ -0,0 +1,33 @@
++---
++md:
++  import:
++    - from: ./dist/embed-pdf.js
++      names: [embed-pdf]
++  export:
++    pack: "@comp-markdown/embed-pdf"
++    version: "0.1.0"
++    names: [embed-pdf]
++---
++
++# @comp-markdown/embed-pdf
++
++`embed-pdf` draws a PDF the document links in place, a page at a time, with Previous and Next and the page's number: minutes under a newsletter, a programme with a post, the slides after a talk. The PDF is a file the document names, in its folder or allowed as remote images are, drawn with pdf.js in the host's strict sandbox. Its fallback, a link to the PDF, is what a reader without the pack follows. On paper the page shown prints, without the buttons.
++
++```compmd component=embed-pdf signature
++keywords: [pdf, document, embed, pages, viewer, slides, minutes]
++doc: |
++  A PDF's pages drawn in place, one at a time, with Previous and Next.
++  Write its fallback as a link to the PDF: a reader without the pack follows it, and a screen reader reads it.
++params:
++  src:
++    type: file
++    accept: [application/pdf, .pdf]
++    doc: The PDF.
++  page:
++    type: number
++    default: 1
++    doc: The page shown first, counted from 1.
++examples:
++  - |
++    :: embed-pdf[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
++```
+diff --git a/compmd-packs/embed-pdf/package.json b/compmd-packs/embed-pdf/package.json
+new file mode 100644
+index 00000000..47b01a38
+--- /dev/null
++++ b/compmd-packs/embed-pdf/package.json
+@@ -0,0 +1,55 @@
++{
++  "name": "@comp-markdown/embed-pdf",
++  "version": "0.1.0",
++  "description": "A CompMD pack: embed-pdf, a PDF the document links drawn in place, a page at a time, with pdf.js, in the host's strict sandbox; its fallback is a link to the PDF.",
++  "keywords": [
++    "compmd",
++    "compmd-pack",
++    "embed",
++    "pdf",
++    "pdf.js",
++    "document"
++  ],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/embed-pdf"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "media",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png"
++  },
++  "files": [
++    "dist",
++    "index.comp.md",
++    "README.md",
++    "demo.comp.md",
++    "preview.png",
++    "files"
++  ],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "pdfjs-dist": "6.5.438",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/embed-pdf/preview.png b/compmd-packs/embed-pdf/preview.png
+new file mode 100644
+index 00000000..d84d6a18
+Binary files /dev/null and b/compmd-packs/embed-pdf/preview.png differ
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.test.ts b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+new file mode 100644
+index 00000000..b929da66
+--- /dev/null
++++ b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+@@ -0,0 +1,117 @@
++// The component in happy-dom, with pdf.js stood in for: happy-dom has no canvas to draw on. What is tested here is the
++// component's own: the page it opens at, Previous and Next, the page's number, a one-page PDF without the bar, and a
++// file pdf.js can't read. The browser tests draw real pages with pdf.js, in the strict sandbox.
++import { mountForTest } from "@compmd/pack/testing";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++const drawn: number[] = [];
++const pdf = { numPages: 3, getPage: vi.fn() };
++const loading = { promise: Promise.resolve(pdf), destroy: vi.fn(async () => {}) };
++
++vi.mock("pdfjs-dist", () => ({ getDocument: vi.fn(() => loading), RenderingCancelledException: class extends Error {} }));
++vi.mock("pdfjs-dist/build/pdf.worker.min.mjs", () => ({ WorkerMessageHandler: {} }));
++
++const { default: component, CLASSES, countText, pageIn } = await import("./embed-pdf.ts");
++
++pdf.getPage.mockImplementation((number: number) => Promise.resolve({
++  getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 420 * scale }),
++  render: () => {
++    drawn.push(number);
++    return { promise: Promise.resolve(), cancel: () => {} };
++  },
++}));
++
++const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
++
++/** The component showing the programme, opened at `page`. */
++const drawing = (page = 1) => mountForTest(component, { params: { src: programme, page }, fallback: "The regatta's programme" });
++
++/** The bar's buttons and the page's number. */
++function bar(target: HTMLElement) {
++  const [previous, next] = Array.from(target.querySelectorAll<HTMLButtonElement>("button"));
++  return { previous, next, count: target.querySelector(`.${CLASSES.count}`)?.textContent };
++}
++
++afterEach(() => {
++  drawn.length = 0;
++  pdf.numPages = 3;
++});
++
++describe("pageIn and countText", () => {
++  it("holds a page to the document's, the first for one that isn't a number", () => {
++    expect([pageIn(0, 3), pageIn(2, 3), pageIn(9, 3), pageIn(2.4, 3), pageIn(Number.NaN, 3)]).toEqual([1, 2, 3, 2, 1]);
++  });
++
++  it("writes the page's number and the count", () => {
++    expect(countText(2, 5)).toBe("Page 2 of 5");
++  });
++});
++
++describe("embed-pdf", () => {
++  it("draws the first page, labelled by the fallback, with Previous disabled", async () => {
++    const shown = drawing();
++    await shown.settled();
++    expect(drawn).toEqual([1]);
++    expect(shown.target.querySelector(`.${CLASSES.root}`)?.getAttribute("aria-label")).toBe("The regatta's programme");
++    expect(shown.target.querySelector(`.${CLASSES.page}`)?.getAttribute("aria-label")).toBe("The regatta's programme, page 1 of 3");
++    const { previous, next, count } = bar(shown.target);
++    expect([previous?.disabled, next?.disabled, count]).toEqual([true, false, "Page 1 of 3"]);
++    shown.destroy();
++  });
++
++  it("turns the pages with Next and Previous, Next disabled on the last", async () => {
++    const shown = drawing(2);
++    await shown.settled();
++    bar(shown.target).next?.click();
++    await vi.waitFor(() => { expect(drawn).toEqual([2, 3]); });
++    expect([bar(shown.target).next?.disabled, bar(shown.target).count]).toEqual([true, "Page 3 of 3"]);
++    bar(shown.target).previous?.click();
++    await vi.waitFor(() => { expect(drawn).toEqual([2, 3, 2]); });
++    expect(bar(shown.target).count).toBe("Page 2 of 3");
++    shown.destroy();
++  });
++
++  it("draws only the last page asked for when the reader clicks faster than pages come", async () => {
++    const shown = drawing();
++    await shown.settled();
++    bar(shown.target).next?.click();
++    bar(shown.target).next?.click();
++    await vi.waitFor(() => { expect(bar(shown.target).count).toBe("Page 3 of 3"); });
++    await vi.waitFor(() => { expect(drawn).toEqual([1, 3]); });
++    shown.destroy();
++  });
++
++  it("opens at the last page for a page past the end", async () => {
++    const shown = drawing(7);
++    await shown.settled();
++    expect(drawn).toEqual([3]);
++    shown.destroy();
++  });
++
++  it("shows a one-page PDF without the bar", async () => {
++    pdf.numPages = 1;
++    const shown = drawing();
++    await shown.settled();
++    expect(shown.target.querySelector<HTMLElement>(`.${CLASSES.bar}`)?.hidden).toBe(true);
++    shown.destroy();
++  });
++
++  it("fails on a file pdf.js can't read, naming it, and shows the fallback", async () => {
++    const unreadable = Promise.reject(new Error("Invalid PDF structure"));
++    unreadable.catch(() => {});
++    const { getDocument } = await import("pdfjs-dist");
++    vi.mocked(getDocument).mockReturnValueOnce({ ...loading, promise: unreadable } as unknown as ReturnType<typeof getDocument>);
++    const shown = drawing();
++    await shown.settled();
++    expect(shown.failures).toEqual(["programme.pdf isn't a PDF pdf.js can read"]);
++    expect(shown.target.textContent).toBe("The regatta's programme");
++    shown.destroy();
++  });
++
++  it("stops pdf.js when the drawing goes", async () => {
++    const shown = drawing();
++    await shown.settled();
++    shown.destroy();
++    expect(loading.destroy).toHaveBeenCalled();
++  });
++});
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.ts b/compmd-packs/embed-pdf/src/embed-pdf.ts
+new file mode 100644
+index 00000000..f7ee73b1
+--- /dev/null
++++ b/compmd-packs/embed-pdf/src/embed-pdf.ts
+@@ -0,0 +1,147 @@
++// `embed-pdf`: a PDF the document links, drawn in place a page at a time with pdf.js, with Previous and Next and the
++// page's number. The PDF is a file param, read in the strict frame (docs/component-files.md). pdf.js parses in a worker
++// when it can; a strict frame allows no worker, so its parser runs in the page, handed to it as `pdfjsWorker`. On
++// paper, the page shown, without the buttons.
++import { draw, DrawingSheet } from "@compmd/pack/component";
++import { getDocument, RenderingCancelledException, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
++import * as parser from "pdfjs-dist/build/pdf.worker.min.mjs";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The PDF. */
++  src: File;
++  /** The page shown first, counted from 1. */
++  page: number;
++}
++
++/** The classes the pack's stylesheet styles. */
++export const CLASSES = { root: "embed-pdf", page: "embed-pdf-page", bar: "embed-pdf-bar", count: "embed-pdf-count" } as const;
++
++/** The pack's stylesheet: on paper, the page alone. */
++const CSS = `@media print {
++  .${CLASSES.bar} { display: none !important; }
++  .${CLASSES.root} { border: none !important; }
++}`;
++
++/** The widest a page is drawn, in CSS pixels, when the frame doesn't say its width. */
++const DEFAULT_WIDTH = 720;
++
++(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = parser;
++
++/**
++ * `page` held to the document's pages: a number between 1 and `count`, the first page for one that isn't a number.
++ *
++ * @example
++ * pageIn(9, 4); // 4
++ */
++export function pageIn(page: number, count: number): number {
++  return Number.isFinite(page) ? Math.min(count, Math.max(1, Math.round(page))) : 1;
++}
++
++/** The words under the page: "Page 2 of 5". */
++export function countText(page: number, count: number): string {
++  return `Page ${String(page)} of ${String(count)}`;
++}
++
++/** The PDF in `file`, parsed; destroyed when `signal` aborts. */
++async function documentOf(file: File, signal: AbortSignal): Promise<PDFDocumentProxy> {
++  const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWasm: false, isOffscreenCanvasSupported: false });
++  signal.addEventListener("abort", () => { void task.destroy(); }, { once: true });
++  try {
++    return await task.promise;
++  } catch {
++    throw new Error(`${file.name} isn't a PDF pdf.js can read`);
++  }
++}
++
++/**
++ * Draws the pages of `pdf` on `canvas`, one at a time, as wide as `width` CSS pixels, sharp on the screen's pixels.
++ * pdf.js draws one page on a canvas at a time: a page asked for while another draws cancels it.
++ */
++class PageCanvas {
++  #drawing: RenderTask | undefined;
++
++  constructor(readonly pdf: PDFDocumentProxy, readonly canvas: HTMLCanvasElement, readonly width: number) {}
++
++  /** The pages asked for so far: a page whose data comes after a later page was asked for isn't drawn. */
++  #asked = 0;
++
++  async draw(number: number): Promise<void> {
++    const asked = ++this.#asked;
++    const page = await this.pdf.getPage(number);
++    if (asked !== this.#asked) return;
++    const natural = page.getViewport({ scale: 1 });
++    const viewport = page.getViewport({ scale: (this.width / natural.width) * (globalThis.devicePixelRatio || 1) });
++    this.#drawing?.cancel();
++    this.canvas.width = Math.ceil(viewport.width);
++    this.canvas.height = Math.ceil(viewport.height);
++    this.canvas.style.aspectRatio = `${String(natural.width)} / ${String(natural.height)}`;
++    const drawing = page.render({ canvas: this.canvas, viewport });
++    this.#drawing = drawing;
++    try {
++      await drawing.promise;
++    } catch (error) {
++      if (!(error instanceof RenderingCancelledException)) throw error;
++    }
++  }
++}
++
++/** A button of the bar. */
++function button(document: Document, text: string, label: string): HTMLButtonElement {
++  const element = document.createElement("button");
++  element.type = "button";
++  element.textContent = text;
++  element.setAttribute("aria-label", label);
++  element.style.cssText = "font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 0.15em 0.8em; cursor: pointer;";
++  return element;
++}
++
++/** The pack's stylesheet, adopted by the frame once. */
++let sheet: DrawingSheet | undefined;
++
++export default draw<Params>(async ({ src, page }, { fallback, signal }) => {
++  const document = globalThis.document;
++  const pdf = await documentOf(src, signal);
++  const count = pdf.numPages;
++  const width = Math.min(document.documentElement.clientWidth || DEFAULT_WIDTH, DEFAULT_WIDTH * 2);
++
++  const root = document.createElement("figure");
++  root.className = CLASSES.root;
++  root.setAttribute("aria-label", fallback);
++  root.style.cssText = "margin: 0; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; overflow: hidden;";
++  const canvas = root.appendChild(document.createElement("canvas"));
++  canvas.className = CLASSES.page;
++  canvas.setAttribute("role", "img");
++  canvas.style.cssText = "display: block; width: 100%; height: auto; background: #ffffff;";
++
++  const bar = root.appendChild(document.createElement("figcaption"));
++  bar.className = CLASSES.bar;
++  bar.style.cssText = "display: flex; align-items: center; justify-content: center; gap: 0.75em; padding: 0.5em; font-size: 0.9em;";
++  const previous = button(document, "‹ Previous", "Previous page");
++  const shown = document.createElement("span");
++  shown.className = CLASSES.count;
++  shown.setAttribute("aria-live", "polite");
++  const next = button(document, "Next ›", "Next page");
++  bar.append(previous, shown, next);
++
++  const pages = new PageCanvas(pdf, canvas, width);
++  let current = pageIn(page, count);
++  const show = async (number: number) => {
++    current = number;
++    shown.textContent = countText(current, count);
++    canvas.setAttribute("aria-label", `${fallback}, ${countText(current, count).toLowerCase()}`);
++    previous.disabled = current === 1;
++    next.disabled = current === count;
++    await pages.draw(current);
++  };
++  previous.addEventListener("click", () => { void show(current - 1); });
++  next.addEventListener("click", () => { void show(current + 1); });
++  if (count === 1) bar.hidden = true;
++  await show(current);
++
++  if (sheet === undefined) {
++    sheet = new DrawingSheet(document.documentElement);
++    sheet.replace(CSS, document.head);
++  }
++  return root;
++});
+diff --git a/compmd-packs/embed-pdf/src/pdf-worker.d.ts b/compmd-packs/embed-pdf/src/pdf-worker.d.ts
+new file mode 100644
+index 00000000..a9541f1e
+--- /dev/null
++++ b/compmd-packs/embed-pdf/src/pdf-worker.d.ts
+@@ -0,0 +1,4 @@
++// pdf.js ships its parser's module without types: the pack only hands it to pdf.js, which runs it in the page.
++declare module "pdfjs-dist/build/pdf.worker.min.mjs" {
++  export const WorkerMessageHandler: unknown;
++}
+diff --git a/compmd-packs/embed-pdf/test/page.test.ts b/compmd-packs/embed-pdf/test/page.test.ts
+new file mode 100644
+index 00000000..da345884
+--- /dev/null
++++ b/compmd-packs/embed-pdf/test/page.test.ts
+@@ -0,0 +1,123 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. pdf.js draws the PDF's pages in
++// the frame, its parser in the page as the frame allows no worker, with nothing refused; Next and Previous turn the
++// pages; `page` opens at another; the missing PDF shows the fallback, the link, and is reported as W133; and on paper
++// the page prints without the bar.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4262;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const PROGRAMME = "The regatta's programme";
++const ENTRIES = "How to enter the regatta";
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The viewer labelled `label`. */
++const viewer = (label: string) => `.embed-pdf[aria-label="${label}"]`;
++
++/**
++ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
++ * only in a test: `beforeAll` waits with it for the page's viewers.
++ */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  const deadline = Date.now() + 8_000;
++  while (Date.now() < deadline) {
++    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
++    await page.waitForTimeout(50);
++  }
++  throw new Error(`No frame has ${selector} after 8 s`);
++}
++
++/** How many of the canvas's pixels, sampled across it, aren't white: ink on the page. */
++const inked = (frame: Frame, label: string) =>
++  frame.locator(`${viewer(label)} canvas`).evaluate((canvas: HTMLCanvasElement) => {
++    const context = canvas.getContext("2d");
++    if (context === null) return 0;
++    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
++    let count = 0;
++    for (let index = 0; index < data.length; index += 4 * 97) if ((data[index] ?? 255) < 200) count += 1;
++    return count;
++  });
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let problems: string[];
++  let programme: Frame;
++
++  // One page, loaded once and every viewer drawn: a test that changes it (a page turned, print) puts it back, and
++  // waits until it is, even when it fails.
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light" });
++    problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    programme = await frameWith(page, viewer(PROGRAMME));
++    await frameWith(page, viewer(ENTRIES));
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws the PDF's first page, with ink on it, with nothing refused, and reports the missing one", async () => {
++    expect(await programme.locator(`${viewer(PROGRAMME)} .embed-pdf-count`).textContent()).toBe("Page 1 of 2");
++    expect(await inked(programme, PROGRAMME)).toBeGreaterThan(20);
++    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W133 /)]);
++    // The missing minutes are the browser's only complaint: their 404.
++    expect(problems.filter((problem) => !problem.includes("404 (Not Found)"))).toEqual([]);
++  });
++
++  it("turns the pages with Next and Previous", async () => {
++    const count = programme.locator(`${viewer(PROGRAMME)} .embed-pdf-count`);
++    try {
++      await programme.getByRole("button", { name: "Next page" }).click();
++      await expect.poll(() => count.textContent()).toBe("Page 2 of 2");
++      expect(await programme.getByRole("button", { name: "Next page" }).isDisabled()).toBe(true);
++    } finally {
++      await programme.getByRole("button", { name: "Previous page" }).click();
++      await expect.poll(() => count.textContent()).toBe("Page 1 of 2");
++    }
++  });
++
++  it("opens at the page `page` names", async () => {
++    const entries = await frameWith(page, viewer(ENTRIES));
++    expect(await entries.locator(`${viewer(ENTRIES)} .embed-pdf-count`).textContent()).toBe("Page 2 of 2");
++  });
++
++  it("shows the fallback, the link, in the page, for the PDF that isn't there", async () => {
++    await expect.poll(() => page.getByRole("link", { name: "The November minutes" }).isVisible(), { timeout: 4_000 }).toBe(true);
++  });
++
++  it("prints the page without the bar", async () => {
++    const printing = () => page.evaluate(() => matchMedia("print").matches);
++    try {
++      await page.emulateMedia({ media: "print" });
++      await expect.poll(printing).toBe(true);
++      expect(await programme.locator(`${viewer(PROGRAMME)} canvas`).isVisible()).toBe(true);
++      expect(await programme.locator(`${viewer(PROGRAMME)} .embed-pdf-bar`).isVisible()).toBe(false);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++      await expect.poll(printing).toBe(false);
++    }
++  });
++});
+diff --git a/compmd-packs/embed-pdf/tsconfig.json b/compmd-packs/embed-pdf/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/embed-pdf/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 24a1b5f7..ed9d3fb2 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["before-after", "embed-file"]
++["before-after", "embed-file", "embed-pdf"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 21bf8012..b59e50db 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -9,6 +9,7 @@
+   "columns": "0.3.0",
+   "data-table": "0.2.0",
+   "embed-file": "0.1.0",
++  "embed-pdf": "0.1.0",
+   "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index e02068b9..84efed85 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -437,6 +437,36 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/embed-pdf:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      pdfjs-dist:
++        specifier: 6.5.438
++        version: 6.5.438
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/figure:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index b61fbb7e..c07b8506 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -23,6 +23,7 @@ packages:
+   - compmd-packs/columns
+   - compmd-packs/data-table
+   - compmd-packs/embed-file
++  - compmd-packs/embed-pdf
+   - compmd-packs/figure
+   - compmd-packs/gallery
+   - compmd-packs/graphviz

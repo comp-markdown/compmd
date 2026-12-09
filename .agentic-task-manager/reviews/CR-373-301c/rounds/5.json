@@ -1,0 +1,20 @@
+{
+  "number": 5,
+  "kind": {
+    "kind": "commits",
+    "base": "46b462ec7ef7d53cea4c766f4200a17149a0fe2b",
+    "head": "9c927f438e425afd59bf768074d618c6279d0016",
+    "commits": [
+      "9c927f438e425afd59bf768074d618c6279d0016"
+    ]
+  },
+  "files": [
+    {
+      "path": "website/blog/posts/data-processing-with-compmd.comp.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T09:35:11Z"
+}

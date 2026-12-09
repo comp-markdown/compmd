@@ -1,0 +1,57 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "1c687b3b76677cac630bacd16612450fcaa24881",
+    "head": "85966d8c66ef541bb252a90a60079b055291b8d7"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-rendering.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-drawing.el",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/interactive.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/lint.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/terminal.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T01:08:38Z"
+}

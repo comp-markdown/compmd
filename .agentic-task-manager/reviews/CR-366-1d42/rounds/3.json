@@ -1,0 +1,25 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "commits",
+    "base": "313d822bf716ab505b8f8897d2a5d66a209653a1",
+    "head": "f889ef4097d12fe5f5546fd7dd64489334af453a",
+    "commits": [
+      "f889ef4097d12fe5f5546fd7dd64489334af453a"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/music-abc/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T06:43:43Z"
+}

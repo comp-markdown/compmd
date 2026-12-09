@@ -1,0 +1,1224 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index f9cb29e..c515e71 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -139,6 +139,12 @@ version = "0.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
+ 
++[[package]]
++name = "ascii"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d92bec98840b8f03a5ff5413de5293bfcd8bf96467cf5452609f939ec6f5de16"
++
+ [[package]]
+ name = "autocfg"
+ version = "1.5.1"
+@@ -364,6 +370,12 @@ dependencies = [
+  "phf 0.12.1",
+ ]
+ 
++[[package]]
++name = "chunked_transfer"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e4de3bc4ea267985becf712dc6d9eed8b04c953b3fcfb339ebc87acd9804901"
++
+ [[package]]
+ name = "ciborium"
+ version = "0.2.2"
+@@ -541,12 +553,15 @@ dependencies = [
+  "compmd-host",
+  "compmd-project",
+  "crossbeam-channel",
++ "getrandom 0.4.3",
++ "http",
+  "lsp-server",
+  "lsp-types",
+  "proptest",
+  "serde",
+  "serde_json",
+  "thiserror",
++ "tiny_http",
+  "url",
+ ]
+ 
+@@ -1028,6 +1043,12 @@ version = "1.10.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+ 
++[[package]]
++name = "httpdate"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
++
+ [[package]]
+ name = "iana-time-zone"
+ version = "0.1.65"
+@@ -2619,6 +2640,18 @@ dependencies = [
+  "syn 3.0.9",
+ ]
+ 
++[[package]]
++name = "tiny_http"
++version = "0.12.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "389915df6413a2e74fb181895f933386023c71110878cd0825588928e64cdc82"
++dependencies = [
++ "ascii",
++ "chunked_transfer",
++ "httpdate",
++ "log",
++]
++
+ [[package]]
+ name = "tinystr"
+ version = "0.8.5"
+diff --git a/Cargo.toml b/Cargo.toml
+index e722095..bf44732 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -52,6 +52,8 @@ crossbeam-channel = "0.5.15"
+ criterion = { version = "0.8.2", default-features = false }
+ csv = "1.3.1"
+ fixed_decimal = "0.7.3"
++# The preview's token, from the system's randomness (the language server's preview; already in the tree through ring).
++getrandom = "0.4.3"
+ http = "1.3.1"
+ icu = "2.4.0"
+ # ICU4X's currency formatter is still experimental, so its version is pinned.
+@@ -80,6 +82,8 @@ serde_json = "1.0.145"
+ # A tarball's SHA-512, against the integrity its registry publishes (`compmd-host`'s registry rules).
+ sha2 = "0.10.9"
+ thiserror = "2.0.18"
++# The language server's preview: a small synchronous HTTP server on 127.0.0.1 (docs/editor-support.md, decision 8).
++tiny_http = "0.12.0"
+ toml = { version = "0.9", default-features = false }
+ # The libraries' spans and events (docs/code/rust.md); only a binary installs a subscriber.
+ tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 4017b5b..931a84e 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -10,7 +10,8 @@ edition.workspace = true
+ license.workspace = true
+ repository.workspace = true
+ rust-version.workspace = true
+-include = ["/src/**", "/README.md", "/LICENSE"]
++# The preview's page and bundle, built by `npm-packages/devtools/preview/` before a release, which `build.rs` embeds.
++include = ["/src/**", "/build.rs", "/preview/**", "/README.md", "/LICENSE"]
+ 
+ [[bin]]
+ name = "compmd-lsp"
+@@ -24,11 +25,14 @@ compmd-components.workspace = true
+ compmd-host = { workspace = true, features = ["processor", "client"] }
+ compmd-project.workspace = true
+ crossbeam-channel.workspace = true
++getrandom.workspace = true
++http.workspace = true
+ lsp-server.workspace = true
+ lsp-types.workspace = true
+ serde = { workspace = true, features = ["derive"] }
+ serde_json.workspace = true
+ thiserror.workspace = true
++tiny_http.workspace = true
+ url.workspace = true
+ 
+ [dev-dependencies]
+diff --git a/crates/lsp/build.rs b/crates/lsp/build.rs
+new file mode 100644
+index 0000000..636b666
+--- /dev/null
++++ b/crates/lsp/build.rs
+@@ -0,0 +1,76 @@
++//! Embeds the preview's page and its bundle (docs/editor-support.md, decision 8), which `npm-packages/devtools/preview/`
++//! builds into `preview/`: the page's files under `page/`, the bundle's manifest and frames under `compmd/`. Without
++//! them the server is built with no preview, which it then says, and Cargo prints a warning.
++
++use std::fmt::Write as _;
++use std::path::{Path, PathBuf};
++use std::{env, fs};
++
++/// Every file under `dir`, with its path there, `/`-separated, sorted.
++fn files_under(dir: &Path) -> Vec<(String, PathBuf)> {
++    fn collect(dir: &Path, at: &str, files: &mut Vec<(String, PathBuf)>) {
++        let Ok(entries) = fs::read_dir(dir) else {
++            return;
++        };
++        for entry in entries.flatten() {
++            let (path, name) = (entry.path(), entry.file_name());
++            let named = if at.is_empty() {
++                name.to_string_lossy().into_owned()
++            } else {
++                format!("{at}/{}", name.to_string_lossy())
++            };
++            if path.is_dir() {
++                collect(&path, &named, files);
++            } else {
++                files.push((named, path));
++            }
++        }
++    }
++    let mut files = Vec::new();
++    collect(dir, "", &mut files);
++    files.sort();
++    files
++}
++
++/// `files` as a slice of paths and their bytes.
++fn slice_of(files: &[(String, PathBuf)]) -> String {
++    let mut code = String::from("&[\n");
++    for (path, file) in files {
++        let _ = writeln!(
++            code,
++            "    ({path:?}, include_bytes!({:?})),",
++            file.display().to_string()
++        );
++    }
++    code.push(']');
++    code
++}
++
++fn main() {
++    let crate_dir =
++        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets CARGO_MANIFEST_DIR"));
++    let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
++    let preview = crate_dir.join("preview");
++    println!("cargo:rerun-if-changed={}", preview.display());
++    let (page, bundle) = (
++        files_under(&preview.join("page")),
++        files_under(&preview.join("compmd")),
++    );
++    let built = page.iter().any(|(path, _)| path == "index.html")
++        && bundle.iter().any(|(path, _)| path == "manifest.json");
++    let code = if built {
++        format!(
++            "::core::option::Option::Some(({}, {}))\n",
++            slice_of(&page),
++            slice_of(&bundle)
++        )
++    } else {
++        println!(
++            "cargo:warning=compmd-lsp: no preview in {}: build it with `pnpm --dir npm-packages/devtools/preview build`; this server has none",
++            preview.display()
++        );
++        "::core::option::Option::None\n".to_owned()
++    };
++    fs::write(out.join("preview.rs"), code)
++        .expect("the preview's files can be written into OUT_DIR");
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 4919ead..3bc6501 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -19,6 +19,11 @@ mod json_object;
+ mod own_packs;
+ mod pack_components;
+ mod places;
++#[expect(
++    dead_code,
++    reason = "the preview is opened by its command, CMD-30, which comes next"
++)]
++mod preview;
+ mod project;
+ mod registry_packs;
+ mod server;
+diff --git a/crates/lsp/src/preview.rs b/crates/lsp/src/preview.rs
+new file mode 100644
+index 0000000..318ca70
+--- /dev/null
++++ b/crates/lsp/src/preview.rs
+@@ -0,0 +1,272 @@
++//! The preview's server ([editor support], decision 8; [the language server], decision 13): a document's page in the
++//! browser, a host of its own. It listens on `127.0.0.1` alone, on two ports chosen when it starts: the page's, under a
++//! random token, with the routes the page reads beside it (`events`, `request.json`, `registry/`); and the frames', so
++//! they have an origin of their own, served by `compmd-host`'s routes and headers. A request whose `Host` isn't the
++//! port's own is refused, so a page elsewhere can't reach it by naming `127.0.0.1` otherwise.
++//!
++//! [editor support]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++mod events;
++mod files;
++mod page_route;
++mod token;
++
++use std::io::{self, Cursor};
++use std::sync::{Arc, Mutex, PoisonError};
++use std::thread;
++
++use compmd_host::registry::Proxy;
++use compmd_host::{Store, content_type, respond};
++use serde_json::Value;
++use tiny_http::{Header, Request, Response, Server};
++
++pub(crate) use files::PreviewFiles;
++
++use events::Events;
++use page_route::{PageRoute, page_route, with_origin};
++use token::token;
++
++/// What the page's requests and the frames' are answered from.
++struct Served {
++    token: String,
++    files: PreviewFiles,
++    /// The packs the bundle doesn't hold, which the frames load: the project's.
++    store: Box<dyn Store>,
++    /// The proxy of the registries the document's configuration names; `None` when it names none.
++    proxy: Option<Proxy>,
++    events: Events,
++    /// The document's request but its text, as JSON; `None` until it is given.
++    request: Mutex<Option<String>>,
++    page_port: u16,
++    frames_port: u16,
++}
++
++/// A document's preview, served until it is dropped.
++pub(crate) struct Preview {
++    served: Arc<Served>,
++    page: Arc<Server>,
++    frames: Arc<Server>,
++}
++
++/// A server on `127.0.0.1`, on a port the system chooses, and its port.
++fn listening() -> io::Result<(Server, u16)> {
++    let server = Server::http("127.0.0.1:0").map_err(io::Error::other)?;
++    let port = server
++        .server_addr()
++        .to_ip()
++        .map(|address| address.port())
++        .ok_or_else(|| io::Error::other("the preview's server has no port"))?;
++    Ok((server, port))
++}
++
++/// Whether `request` names the server on `port` as its `Host`, as a browser that opened it at `127.0.0.1` does.
++fn is_own_host(request: &Request, port: u16) -> bool {
++    let own = format!("127.0.0.1:{port}");
++    request
++        .headers()
++        .iter()
++        .find(|header| header.field.equiv("Host"))
++        .is_some_and(|header| header.value.as_str() == own)
++}
++
++/// A header, from a name and a value both valid in one.
++fn header(name: &str, value: &str) -> Option<Header> {
++    Header::from_bytes(name.as_bytes(), value.as_bytes()).ok()
++}
++
++/// A plain-text answer with `status`, saying `why`.
++fn plain(status: u16, why: &str) -> Response<Cursor<Vec<u8>>> {
++    let response = Response::from_data(why.as_bytes().to_vec()).with_status_code(status);
++    match header("Content-Type", "text/plain; charset=utf-8") {
++        Some(header) => response.with_header(header),
++        None => response,
++    }
++}
++
++/// `body` with its `media_type`.
++fn typed(body: Vec<u8>, media_type: &str) -> Response<Cursor<Vec<u8>>> {
++    let response = Response::from_data(body);
++    match header("Content-Type", media_type) {
++        Some(header) => response.with_header(header),
++        None => response,
++    }
++}
++
++/// `response`, `compmd-host`'s, as the server sends it.
++fn sent(response: http::Response<Vec<u8>>) -> Response<Cursor<Vec<u8>>> {
++    let status = response.status().as_u16();
++    let headers: Vec<Header> = response
++        .headers()
++        .iter()
++        .filter_map(|(name, value)| header(name.as_str(), value.to_str().ok()?))
++        .collect();
++    headers.into_iter().fold(
++        Response::from_data(response.into_body()).with_status_code(status),
++        Response::with_header,
++    )
++}
++
++impl Served {
++    /// Answers `request` on the page's port.
++    fn page(self: &Arc<Self>, request: Request) {
++        if !is_own_host(&request, self.page_port) {
++            return drop(request.respond(plain(403, "this isn't the preview's host")));
++        }
++        if request.method().as_str() != "GET" {
++            return drop(request.respond(plain(405, "the preview answers GET only")));
++        }
++        let response = match page_route(request.url(), &self.token) {
++            PageRoute::File(path) => self.page_file(path),
++            PageRoute::Events => return self.events.listen(request.into_writer()),
++            PageRoute::Request => self.request(),
++            PageRoute::Registry(path) => {
++                let (served, path) = (Arc::clone(self), path.to_owned());
++                // A registry can be slow: the page's other requests aren't held up by it.
++                thread::spawn(move || {
++                    let answer = served.registry(&path);
++                    drop(request.respond(answer));
++                });
++                return;
++            }
++            PageRoute::Unknown => plain(404, "not the preview's"),
++        };
++        drop(request.respond(response));
++    }
++
++    /// The page's file at `path`: the page itself with the frames' origin.
++    fn page_file(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
++        let Some(bytes) = self.files.page_file(path) else {
++            return plain(404, "no such file in the preview");
++        };
++        if path == "index.html" {
++            let origin = format!("http://127.0.0.1:{}", self.frames_port);
++            let page = with_origin(&String::from_utf8_lossy(bytes), &origin);
++            return typed(page.into_bytes(), content_type(path));
++        }
++        typed(bytes.to_vec(), content_type(path))
++    }
++
++    /// The document's request but its text, once it is given.
++    fn request(&self) -> Response<Cursor<Vec<u8>>> {
++        let request = self.request.lock().unwrap_or_else(PoisonError::into_inner);
++        match request.as_deref() {
++            Some(json) => typed(json.as_bytes().to_vec(), "application/json"),
++            None => plain(503, "the document isn't processed yet"),
++        }
++    }
++
++    /// The registries' proxy's answer to `path`; a 404 when the configuration names no registry.
++    fn registry(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
++        let Some(proxy) = &self.proxy else {
++            return plain(404, "the document's configuration names no registry");
++        };
++        let base = format!(
++            "http://127.0.0.1:{}/{}/registry/",
++            self.page_port, self.token
++        );
++        sent(proxy.answer(path, &base))
++    }
++
++    /// Answers `request` on the frames' port, by the serving contract.
++    fn frames(&self, request: Request) {
++        if !is_own_host(&request, self.frames_port) {
++            return drop(request.respond(plain(403, "this isn't the preview's host")));
++        }
++        let asked = http::Request::builder()
++            .method(request.method().as_str())
++            .uri(request.url())
++            .body(());
++        let response = match asked {
++            Ok(asked) => sent(respond(&self.files.bundle, self.store.as_ref(), &asked)),
++            Err(_) => plain(400, "not a request the preview reads"),
++        };
++        drop(request.respond(response));
++    }
++}
++
++impl Preview {
++    /// Starts the preview of `files`, the frames loading the packs the bundle doesn't hold from `store`, and the page's
++    /// `registry/` passing on to `proxy`'s registries.
++    ///
++    /// # Errors
++    ///
++    /// When no port can be had, or the system gives no randomness for the token.
++    pub(crate) fn start(
++        files: PreviewFiles,
++        store: Box<dyn Store>,
++        proxy: Option<Proxy>,
++    ) -> io::Result<Self> {
++        let (page, page_port) = listening()?;
++        let (frames, frames_port) = listening()?;
++        let served = Arc::new(Served {
++            token: token().map_err(io::Error::other)?,
++            files,
++            store,
++            proxy,
++            events: Events::default(),
++            request: Mutex::new(None),
++            page_port,
++            frames_port,
++        });
++        let (page, frames) = (Arc::new(page), Arc::new(frames));
++        let (on_page, page_served) = (Arc::clone(&page), Arc::clone(&served));
++        thread::spawn(move || {
++            for request in on_page.incoming_requests() {
++                page_served.page(request);
++            }
++        });
++        let (on_frames, frames_served) = (Arc::clone(&frames), Arc::clone(&served));
++        thread::spawn(move || {
++            for request in on_frames.incoming_requests() {
++                frames_served.frames(request);
++            }
++        });
++        Ok(Self {
++            served,
++            page,
++            frames,
++        })
++    }
++
++    /// The page's address, with its token, which the browser opens.
++    pub(crate) fn url(&self) -> String {
++        format!(
++            "http://127.0.0.1:{}/{}/",
++            self.served.page_port, self.served.token
++        )
++    }
++
++    /// The document changed: its `text`, and the `line` being edited, from 1.
++    pub(crate) fn change(&self, text: &str, line: usize) {
++        self.served.events.change(text, line);
++    }
++
++    /// The document's request but its text: the page fetches it when it opens, and again, told by a `reload`, when it
++    /// changes.
++    pub(crate) fn set_request(&self, request: &Value) {
++        let json = request.to_string();
++        let mut held = self
++            .served
++            .request
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner);
++        let changed = held.as_ref().is_some_and(|before| *before != json);
++        *held = Some(json);
++        drop(held);
++        if changed {
++            self.served.events.reload();
++        }
++    }
++}
++
++/// Stops serving: both ports close.
++impl Drop for Preview {
++    fn drop(&mut self) {
++        self.page.unblock();
++        self.frames.unblock();
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/preview/events.rs b/crates/lsp/src/preview/events.rs
+new file mode 100644
+index 0000000..7961613
+--- /dev/null
++++ b/crates/lsp/src/preview/events.rs
+@@ -0,0 +1,164 @@
++//! The preview's server-sent events (docs/editor-support.md, decision 8): `change`, the document's text and the line
++//! being edited, and `reload`, when what it reads changed. Every page listening gets each one; a page that starts
++//! listening gets the last change first, so it shows the document as it is.
++
++use std::io::Write;
++use std::sync::{Mutex, PoisonError};
++
++use serde_json::json;
++
++/// What starts an event stream on a connection.
++const HEAD: &str = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n";
++
++/// A page's connection the events are written to.
++type Stream = Box<dyn Write + Send>;
++
++/// The pages listening, and the last change.
++#[derive(Default)]
++struct Listening {
++    streams: Vec<Stream>,
++    last_change: Option<String>,
++}
++
++/// The preview's events, to the pages listening.
++#[derive(Default)]
++pub(crate) struct Events {
++    listening: Mutex<Listening>,
++}
++
++/// The event `name` with `data`, one line of JSON, as a stream writes it.
++fn event(name: &str, data: &serde_json::Value) -> String {
++    format!("event: {name}\ndata: {data}\n\n")
++}
++
++/// Writes `text` to `stream` at once; gives whether it could.
++fn written(stream: &mut Stream, text: &str) -> bool {
++    stream
++        .write_all(text.as_bytes())
++        .and_then(|()| stream.flush())
++        .is_ok()
++}
++
++impl Events {
++    /// A page starts listening on `stream`, a connection whose request asked for the events: it gets the last change
++    /// first.
++    pub(crate) fn listen(&self, mut stream: Stream) {
++        let mut listening = self.lock();
++        let opened = written(&mut stream, HEAD)
++            && listening
++                .last_change
++                .as_deref()
++                .is_none_or(|change| written(&mut stream, change));
++        if opened {
++            listening.streams.push(stream);
++        }
++    }
++
++    /// The document changed: its `text`, and the `line` being edited, from 1.
++    pub(crate) fn change(&self, text: &str, line: usize) {
++        let change = event("change", &json!({ "text": text, "line": line }));
++        let mut listening = self.lock();
++        listening.last_change = Some(change.clone());
++        Self::send(&mut listening, &change);
++    }
++
++    /// What the document reads changed.
++    pub(crate) fn reload(&self) {
++        Self::send(&mut self.lock(), &event("reload", &json!({})));
++    }
++
++    /// How many pages listen.
++    #[cfg(test)]
++    pub(crate) fn listening(&self) -> usize {
++        self.lock().streams.len()
++    }
++
++    /// Sends `text` to each page listening; a page gone stops listening.
++    fn send(listening: &mut Listening, text: &str) {
++        listening.streams.retain_mut(|stream| written(stream, text));
++    }
++
++    fn lock(&self) -> std::sync::MutexGuard<'_, Listening> {
++        self.listening
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::sync::Arc;
++    use std::sync::atomic::{AtomicBool, Ordering};
++
++    use super::*;
++
++    /// A stream that keeps what is written, until it is gone: then every write fails.
++    #[derive(Clone, Default)]
++    struct Kept(Arc<Mutex<Vec<u8>>>, Arc<AtomicBool>);
++
++    impl Write for Kept {
++        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
++            if self.1.load(Ordering::Relaxed) {
++                return Err(std::io::Error::other("gone"));
++            }
++            self.0.lock().expect("kept").extend_from_slice(bytes);
++            Ok(bytes.len())
++        }
++        fn flush(&mut self) -> std::io::Result<()> {
++            Ok(())
++        }
++    }
++
++    impl Kept {
++        fn gone() -> Self {
++            Self(Arc::default(), Arc::new(AtomicBool::new(true)))
++        }
++
++        fn text(&self) -> String {
++            String::from_utf8(self.0.lock().expect("kept").clone()).expect("UTF-8")
++        }
++    }
++
++    #[test]
++    fn each_page_gets_each_event_and_a_new_one_the_last_change_first() {
++        let events = Events::default();
++        let first = Kept::default();
++        events.listen(Box::new(first.clone()));
++        events.change("# A", 1);
++        events.change("# AB", 1);
++        let late = Kept::default();
++        events.listen(Box::new(late.clone()));
++        events.reload();
++        let change = "event: change\ndata: {\"text\":\"# AB\",\"line\":1}\n\n";
++        assert!(first.text().starts_with(HEAD));
++        assert!(
++            first
++                .text()
++                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n")),
++            "{}",
++            first.text()
++        );
++        assert_eq!(
++            late.text(),
++            format!("{HEAD}{change}event: reload\ndata: {{}}\n\n")
++        );
++    }
++
++    #[test]
++    fn a_page_gone_stops_listening() {
++        let events = Events::default();
++        events.listen(Box::new(Kept::default()));
++        events.listen(Box::new(Kept::gone()));
++        assert_eq!(
++            events.listening(),
++            1,
++            "a stream that can't be written never listens"
++        );
++        let going = Kept::default();
++        events.listen(Box::new(going.clone()));
++        assert_eq!(events.listening(), 2);
++        going.1.store(true, Ordering::Relaxed);
++        events.reload();
++        assert_eq!(events.listening(), 1, "gone at the next event");
++    }
++}
+diff --git a/crates/lsp/src/preview/files.rs b/crates/lsp/src/preview/files.rs
+new file mode 100644
+index 0000000..b4ee88a
+--- /dev/null
++++ b/crates/lsp/src/preview/files.rs
+@@ -0,0 +1,70 @@
++//! The preview's files: its page, and its bundle (the sandbox's frames and the manifest), which `build.rs` embeds in the
++//! binary, or a test gives.
++
++use std::borrow::Cow;
++use std::collections::BTreeMap;
++
++use compmd_host::Bundle;
++
++/// Files by path, `/`-separated, and their bytes.
++type Embedded = &'static [(&'static str, &'static [u8])];
++
++/// What `build.rs` embedded: the page's files and the bundle's; `None` in a build without them.
++const EMBEDDED: Option<(Embedded, Embedded)> = include!(concat!(env!("OUT_DIR"), "/preview.rs"));
++
++/// The preview's page and bundle.
++pub(crate) struct PreviewFiles {
++    page: BTreeMap<String, Cow<'static, [u8]>>,
++    /// The bundle the frames are served from.
++    pub(crate) bundle: Bundle,
++}
++
++impl PreviewFiles {
++    /// The files embedded in the binary: `None` in a build without them, an error when their bundle can't be used.
++    pub(crate) fn embedded() -> Option<Result<Self, String>> {
++        let (page, bundle) = EMBEDDED?;
++        let page = page
++            .iter()
++            .map(|(path, bytes)| ((*path).to_owned(), Cow::Borrowed(*bytes)))
++            .collect();
++        Some(
++            Bundle::embedded(bundle)
++                .map(|bundle| Self { page, bundle })
++                .map_err(|error| format!("the preview's bundle can't be used: {error}")),
++        )
++    }
++
++    /// The page's `files`, by path, and `bundle`.
++    pub(crate) fn new<P: Into<String>>(
++        files: impl IntoIterator<Item = (P, Vec<u8>)>,
++        bundle: Bundle,
++    ) -> Self {
++        let page = files
++            .into_iter()
++            .map(|(path, bytes)| (path.into(), Cow::Owned(bytes)))
++            .collect();
++        Self { page, bundle }
++    }
++
++    /// The page's file at `path`.
++    pub(crate) fn page_file(&self, path: &str) -> Option<&[u8]> {
++        self.page.get(path).map(AsRef::as_ref)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn what_build_rs_embedded_is_a_page_and_a_bundle_or_nothing() {
++        match PreviewFiles::embedded() {
++            None => assert!(EMBEDDED.is_none(), "a build without the preview"),
++            Some(files) => {
++                let files = files.expect("a bundle that can be used");
++                assert!(files.page_file("index.html").is_some());
++                assert_eq!(files.page_file("none.html"), None);
++            }
++        }
++    }
++}
+diff --git a/crates/lsp/src/preview/page_route.rs b/crates/lsp/src/preview/page_route.rs
+new file mode 100644
+index 0000000..4e5dda3
+--- /dev/null
++++ b/crates/lsp/src/preview/page_route.rs
+@@ -0,0 +1,110 @@
++//! What a request on the preview page's port asks for (docs/editor-support.md, decision 8): everything is under the
++//! token, `/<token>/`: the page and its files, and the routes it reads beside it, `events`, `request.json` and
++//! `registry/`.
++
++/// A request on the page's port.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) enum PageRoute<'a> {
++    /// The page's file at this path; `index.html` for the page itself.
++    File(&'a str),
++    /// The events.
++    Events,
++    /// The document's request but its text.
++    Request,
++    /// A path of the registries' proxy, under `registry/`.
++    Registry(&'a str),
++    /// Anything else, a path without the token among it.
++    Unknown,
++}
++
++/// The route of `url`, a request's path with its query, on the page whose token is `token`.
++pub(crate) fn page_route<'a>(url: &'a str, token: &str) -> PageRoute<'a> {
++    let path = url.split(['?', '#']).next().unwrap_or_default();
++    let Some(rest) = path
++        .strip_prefix('/')
++        .and_then(|path| path.strip_prefix(token))
++        .and_then(|path| path.strip_prefix('/'))
++    else {
++        return PageRoute::Unknown;
++    };
++    match rest {
++        "" => PageRoute::File("index.html"),
++        "events" => PageRoute::Events,
++        "request.json" => PageRoute::Request,
++        _ => match rest.strip_prefix("registry/") {
++            Some(registry) => PageRoute::Registry(registry),
++            None if rest.split('/').any(|part| part.is_empty() || part == "..") => {
++                PageRoute::Unknown
++            }
++            None => PageRoute::File(rest),
++        },
++    }
++}
++
++/// The page `html` with the script that gives it the frames' `origin`, as `createSandbox` reads it, first in its head.
++pub(crate) fn with_origin(html: &str, origin: &str) -> String {
++    let origin = serde_json::Value::String(origin.to_owned());
++    let script =
++        format!("<script>globalThis.__COMPMD__ = Object.freeze({{ origin: {origin} }});</script>");
++    match html.find("<head>") {
++        Some(at) => {
++            let after = at + "<head>".len();
++            format!("{}{script}{}", &html[..after], &html[after..])
++        }
++        None => format!("{script}{html}"),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn everything_is_under_the_token() {
++        let token = "0123abcd";
++        assert_eq!(
++            page_route("/0123abcd/", token),
++            PageRoute::File("index.html")
++        );
++        assert_eq!(
++            page_route("/0123abcd/assets/index.js?v=1", token),
++            PageRoute::File("assets/index.js")
++        );
++        assert_eq!(page_route("/0123abcd/events", token), PageRoute::Events);
++        assert_eq!(
++            page_route("/0123abcd/request.json", token),
++            PageRoute::Request
++        );
++        assert_eq!(
++            page_route("/0123abcd/registry/@kit%2fnotes", token),
++            PageRoute::Registry("@kit%2fnotes")
++        );
++        for elsewhere in [
++            "/",
++            "/0123abcd",
++            "/other/",
++            "/0123abcdx/",
++            "/0123abcd/../x",
++            "/0123abcd/a//b",
++        ] {
++            assert_eq!(
++                page_route(elsewhere, token),
++                PageRoute::Unknown,
++                "{elsewhere}"
++            );
++        }
++    }
++
++    #[test]
++    fn the_page_gets_the_frames_origin_first_in_its_head() {
++        let page = with_origin(
++            "<!doctype html><html><head><title>P</title></head></html>",
++            "http://127.0.0.1:4000",
++        );
++        assert_eq!(
++            page,
++            "<!doctype html><html><head><script>globalThis.__COMPMD__ = Object.freeze({ origin: \"http://127.0.0.1:4000\" });</script><title>P</title></head></html>"
++        );
++        assert!(with_origin("<p>", "x").starts_with("<script>"));
++    }
++}
+diff --git a/crates/lsp/src/preview/tests.rs b/crates/lsp/src/preview/tests.rs
+new file mode 100644
+index 0000000..ed203f5
+--- /dev/null
++++ b/crates/lsp/src/preview/tests.rs
+@@ -0,0 +1,278 @@
++//! The preview's server over HTTP on `127.0.0.1`, as a browser asks it: the page under its token, the frames by the
++//! serving contract, the `Host` check, the events, `request.json` and `registry/`.
++
++use std::io::{BufRead, BufReader, Read, Write};
++use std::net::TcpStream;
++use std::time::Duration;
++
++use compmd_host::registry::{Client, LocalRegistry, Options, ServedPack};
++use compmd_host::{Bundle, MANIFEST, NoStore};
++use serde_json::json;
++
++use super::*;
++
++const HASH: &str = "1df336e75685de8c";
++
++/// A preview with a page (`index.html`, `assets/index.js`) and a bundle of one frame, its registries `proxy`'s.
++fn preview(proxy: Option<Proxy>) -> Preview {
++    let manifest = format!(r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}}}"#);
++    let bundle = Bundle::from_files([
++        (MANIFEST.to_owned(), manifest.into_bytes()),
++        (
++            format!("frames/{HASH}/strict.html"),
++            b"<!doctype html>".to_vec(),
++        ),
++    ])
++    .expect("a bundle");
++    let page = [
++        (
++            "index.html",
++            b"<!doctype html><html><head><title>Preview</title></head></html>".to_vec(),
++        ),
++        ("assets/index.js", b"export {};".to_vec()),
++    ];
++    Preview::start(PreviewFiles::new(page, bundle), Box::new(NoStore), proxy).expect("started")
++}
++
++/// The page's port and the path under its token, from the preview's address.
++fn page_of(preview: &Preview) -> (u16, String) {
++    let url = preview.url();
++    let rest = url.strip_prefix("http://127.0.0.1:").expect("on 127.0.0.1");
++    let (port, path) = rest.split_once('/').expect("a path");
++    (port.parse().expect("a port"), format!("/{path}"))
++}
++
++/// What a request of `method` and `path` on `port`, with `host` as its `Host` (none when `None`), was answered: its
++/// status, its head and its body.
++fn ask(port: u16, method: &str, path: &str, host: Option<&str>) -> (u16, String, String) {
++    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected");
++    stream
++        .set_read_timeout(Some(Duration::from_secs(30)))
++        .expect("a timeout");
++    let host = host
++        .map(|host| format!("Host: {host}\r\n"))
++        .unwrap_or_default();
++    write!(
++        stream,
++        "{method} {path} HTTP/1.1\r\n{host}Connection: close\r\n\r\n"
++    )
++    .expect("asked");
++    let mut bytes = Vec::new();
++    stream.read_to_end(&mut bytes).expect("an answer");
++    // A tarball isn't text: what isn't is replaced, as the tests only read text bodies.
++    let answer = String::from_utf8_lossy(&bytes);
++    let (head, body) = answer.split_once("\r\n\r\n").expect("a head and a body");
++    let status = head
++        .split(' ')
++        .nth(1)
++        .and_then(|status| status.parse().ok())
++        .expect("a status");
++    (status, head.to_owned(), body.to_owned())
++}
++
++/// A `GET` of `path` on `port`, as the browser that opened it asks.
++fn get(port: u16, path: &str) -> (u16, String, String) {
++    ask(port, "GET", path, Some(&format!("127.0.0.1:{port}")))
++}
++
++/// The frames' port, from the origin the page is given.
++fn frames_port(preview: &Preview) -> u16 {
++    let (port, token) = page_of(preview);
++    let (_, _, page) = get(port, &token);
++    let origin = page
++        .split("origin: \"http://127.0.0.1:")
++        .nth(1)
++        .expect("the frames' origin");
++    origin
++        .split('"')
++        .next()
++        .and_then(|port| port.parse().ok())
++        .expect("a port")
++}
++
++#[test]
++fn the_page_is_under_its_token_and_given_the_frames_origin() {
++    let preview = preview(None);
++    let (port, token) = page_of(&preview);
++    assert_eq!(token.len(), "/".len() + 32 + "/".len());
++    let (status, head, page) = get(port, &token);
++    assert_eq!(status, 200);
++    assert!(head.contains("text/html"), "{head}");
++    assert!(
++        page.starts_with("<!doctype html><html><head><script>globalThis.__COMPMD__"),
++        "{page}"
++    );
++    assert_ne!(frames_port(&preview), port, "an origin of their own");
++    let (status, head, script) = get(port, &format!("{token}assets/index.js"));
++    assert_eq!((status, script.as_str()), (200, "export {};"));
++    assert!(head.contains("text/javascript"), "{head}");
++    for elsewhere in [
++        "/",
++        "/assets/index.js",
++        &format!("{token}none.js"),
++        &format!("{token}../x"),
++    ] {
++        assert_eq!(get(port, elsewhere).0, 404, "{elsewhere}");
++    }
++    assert_eq!(
++        ask(port, "POST", &token, Some(&format!("127.0.0.1:{port}"))).0,
++        405
++    );
++}
++
++#[test]
++fn a_request_whose_host_isnt_the_servers_own_is_refused() {
++    let preview = preview(None);
++    let (port, token) = page_of(&preview);
++    let frames = frames_port(&preview);
++    for host in [
++        Some(format!("localhost:{port}")),
++        Some("evil.example".to_owned()),
++        None,
++    ] {
++        assert_eq!(ask(port, "GET", &token, host.as_deref()).0, 403, "{host:?}");
++    }
++    let frame = format!("/frames/{HASH}/strict.html");
++    assert_eq!(
++        ask(frames, "GET", &frame, Some(&format!("127.0.0.1:{port}"))).0,
++        403,
++        "the page's host"
++    );
++}
++
++#[test]
++fn the_frames_are_served_by_the_contract_on_their_port() {
++    let preview = preview(None);
++    let frames = frames_port(&preview);
++    let (status, head, body) = get(frames, &format!("/frames/{HASH}/strict.html"));
++    assert_eq!((status, body.as_str()), (200, "<!doctype html>"));
++    assert!(
++        head.to_ascii_lowercase()
++            .contains("content-security-policy"),
++        "{head}"
++    );
++    assert_eq!(get(frames, "/frames/other/strict.html").0, 404);
++    assert_eq!(
++        get(frames, "/packs/@kit/notes@1.0.0/index.comp.md").0,
++        404,
++        "no store"
++    );
++}
++
++#[test]
++fn the_request_is_served_once_given() {
++    let preview = preview(None);
++    let (port, token) = page_of(&preview);
++    let path = format!("{token}request.json");
++    assert_eq!(get(port, &path).0, 503, "not yet");
++    preview.set_request(&json!({ "path": "notes.comp.md", "files": {} }));
++    let (status, head, body) = get(port, &path);
++    assert_eq!(status, 200);
++    assert!(head.contains("application/json"), "{head}");
++    assert_eq!(
++        serde_json::from_str::<Value>(&body).expect("JSON")["path"],
++        "notes.comp.md"
++    );
++}
++
++/// The page's events stream, its head read.
++fn listen(port: u16, token: &str) -> BufReader<TcpStream> {
++    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected");
++    stream
++        .set_read_timeout(Some(Duration::from_secs(30)))
++        .expect("a timeout");
++    write!(
++        stream,
++        "GET {token}events HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
++    )
++    .expect("asked");
++    let mut reader = BufReader::new(stream);
++    let mut line = String::new();
++    reader.read_line(&mut line).expect("a status");
++    assert_eq!(line, "HTTP/1.1 200 OK\r\n");
++    while line != "\r\n" {
++        line.clear();
++        reader.read_line(&mut line).expect("a header");
++    }
++    reader
++}
++
++/// The next event on `events`: its name and its data.
++fn next_event(events: &mut BufReader<TcpStream>) -> (String, Value) {
++    let mut lines = Vec::new();
++    loop {
++        let mut line = String::new();
++        events.read_line(&mut line).expect("an event's line");
++        if line == "\n" {
++            break;
++        }
++        lines.push(line.trim_end().to_owned());
++    }
++    let field = |name: &str| {
++        lines
++            .iter()
++            .find_map(|line| line.strip_prefix(name))
++            .unwrap_or_default()
++            .to_owned()
++    };
++    (
++        field("event: "),
++        serde_json::from_str(&field("data: ")).expect("JSON"),
++    )
++}
++
++#[test]
++fn each_change_and_a_new_request_are_events_and_a_new_page_gets_the_last_change() {
++    let preview = preview(None);
++    let (port, token) = page_of(&preview);
++    let mut first = listen(port, &token);
++    preview.change("# Harbour notes\n", 1);
++    assert_eq!(
++        next_event(&mut first),
++        (
++            "change".to_owned(),
++            json!({ "text": "# Harbour notes\n", "line": 1 })
++        )
++    );
++    preview.set_request(&json!({ "path": "notes.comp.md" }));
++    preview.set_request(&json!({ "path": "notes.comp.md" }));
++    preview.set_request(&json!({ "path": "notes.comp.md", "files": { "tide.csv": "level\n2\n" } }));
++    assert_eq!(
++        next_event(&mut first),
++        ("reload".to_owned(), json!({})),
++        "once, when it changed"
++    );
++    let mut late = listen(port, &token);
++    assert_eq!(next_event(&mut late).1["text"], "# Harbour notes\n");
++}
++
++#[test]
++fn the_registries_are_passed_on_under_registry() {
++    let without = preview(None);
++    let (port, token) = page_of(&without);
++    assert_eq!(
++        get(port, &format!("{token}registry/@kit%2fnotes")).0,
++        404,
++        "no registry named"
++    );
++    let notes = ServedPack::new("@kit/notes").version("1.0.0", &[("package.json", "{}")]);
++    let registry = LocalRegistry::serve(&[notes]).expect("served");
++    let options = Options::new([("@kit".to_owned(), registry.url().to_owned())].into());
++    let with = preview(Some(Proxy::new(
++        options,
++        Client::new(Duration::from_secs(10)),
++    )));
++    let (port, token) = page_of(&with);
++    let (status, _, body) = get(port, &format!("{token}registry/@kit%2fnotes"));
++    assert_eq!(status, 200, "{body}");
++    let metadata: Value = serde_json::from_str(&body).expect("JSON");
++    let tarball = metadata["versions"]["1.0.0"]["dist"]["tarball"]
++        .as_str()
++        .unwrap_or_default();
++    assert_eq!(
++        tarball,
++        format!("http://127.0.0.1:{port}{token}registry/-/tarball/@kit/notes/1.0.0")
++    );
++    let (status, _, _) = get(port, &format!("{token}registry/-/tarball/@kit/notes/1.0.0"));
++    assert_eq!(status, 200);
++}
+diff --git a/crates/lsp/src/preview/token.rs b/crates/lsp/src/preview/token.rs
+new file mode 100644
+index 0000000..8ecb66e
+--- /dev/null
++++ b/crates/lsp/src/preview/token.rs
+@@ -0,0 +1,31 @@
++//! The token in the preview page's path (docs/editor-support.md, decision 8): 128 bits from the system's randomness, so
++//! only the editor that opened the page, which the server gave the path, can reach it.
++
++use std::fmt::Write as _;
++
++/// A new token: 32 hexadecimal digits.
++///
++/// # Errors
++///
++/// When the system gives no randomness.
++pub(crate) fn token() -> Result<String, getrandom::Error> {
++    let mut bytes = [0u8; 16];
++    getrandom::fill(&mut bytes)?;
++    Ok(bytes.iter().fold(String::new(), |mut token, byte| {
++        let _ = write!(token, "{byte:02x}");
++        token
++    }))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_token_is_32_hexadecimal_digits_and_new_each_time() {
++        let (first, second) = (token().expect("a token"), token().expect("a token"));
++        assert_eq!(first.len(), 32);
++        assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
++        assert_ne!(first, second);
++    }
++}
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index 1fa16e0..19f2638 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -134,7 +134,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      each block with the line it starts on, from the processor's positions). *Settled with the user (CMD-425):* the
+      events carry only those (`change`), and `reload` when what the document reads changed; the page fetches the rest
+      from the server's routes beside it, as frames fetch `packs/`: `request.json`, the document's request but its text
+-     (its path, the files it reads, its policy), and `registry/`, every pack it imports, by npm's protocol.
++     (its path, the files and the packs' files the server's processor read, its policy), and `registry/`, the proxy of
++     the registries its configuration names (`compmd-host`'s `registry::Proxy`), for a pack the request doesn't hold yet.
++     The frames' port serves the project's packs to the frames, by the serving contract.
+    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
+      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
+      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index 73b63ab..480d99f 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -1,6 +1,7 @@
+ // The language server's preview page (docs/editor-support.md, decision 8): `@compmd/devtools`'s preview, full window,
+ // on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
+-// writer's editor; `request.json`, the document's request but its text; `registry/`, the packs it imports.
++// writer's editor; `request.json`, the document's request but its text, with the files and packs it reads;
++// `registry/`, the proxy of the registries its configuration names.
+ 
+ import { mountPreview } from "@compmd/devtools";
+ import type { Request } from "@compmd/processor";
+@@ -20,6 +21,6 @@ mountPreview(document.body, {
+   sandbox,
+   events: route("events"),
+   request,
+-  // Every pack through the server, which holds the project's and fetches the others as the configuration says.
++  // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
+   registries: { registries: { "*": route("registry/") }, fetch: "host" },
+ });

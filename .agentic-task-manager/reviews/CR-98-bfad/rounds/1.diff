@@ -1,0 +1,290 @@
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 1260545..6ce5807 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -381,6 +381,7 @@ impl Processor<Resolved> {
+                     &store,
+                     &edit_context,
+                     &allowed_origins,
++                    examples::Examples::default(),
+                     diagnostics,
+                 );
+                 Validated {
+diff --git a/crates/processor/src/processor/edit.rs b/crates/processor/src/processor/edit.rs
+index f4f0c94..02ad023 100644
+--- a/crates/processor/src/processor/edit.rs
++++ b/crates/processor/src/processor/edit.rs
+@@ -1,7 +1,8 @@
+ //! An edit of the text an expanded processor holds, processed again only as far as it reaches (spec §10.5).
+ 
+ use super::examples::Examples;
+-use super::{EditContext, Expanded, Parsed, Processor, Validated};
++use super::{EditContext, Expanded, Parsed, Processor, RenderInputs, Resolved, Validated};
++use crate::AllowedOrigins;
+ use crate::diagnostic::Diagnostic;
+ use crate::expand;
+ use crate::parse::{self, Change, TextEdit};
+@@ -54,6 +55,7 @@ impl Processor<Expanded> {
+             store,
+             mut resolved,
+             mut checks,
++            examples,
+             edit_context: context,
+             allowed_origins,
+             ..
+@@ -72,16 +74,12 @@ impl Processor<Expanded> {
+                 context.options,
+                 &mut diagnostics,
+             );
+-            let mut processor = Processor {
++            let resolved = Processor {
+                 diagnostics,
+                 state: parsed,
+             }
+-            .resolve_in(store, context.ambient, context.policy, context.parses)
+-            .validate(&allowed_origins)
+-            .load_with(render)
+-            .expand(&options);
+-            processor.state.replaced.nodes = 0..before;
+-            return processor;
++            .resolve_in(store, context.ambient, context.policy, context.parses);
++            return replacing_all(resolved, &allowed_origins, render, &options, before);
+         };
+         let report = context.ambient.report;
+         resolved.splice((text, lines), Rc::clone(&document.root), &spliced, report);
+@@ -102,6 +100,7 @@ impl Processor<Expanded> {
+                 },
+                 allowed_origins,
+             },
++            examples,
+             &mut diagnostics,
+         );
+         // A block the edit didn't touch may hold an example whose number or place it changed: a document with
+@@ -148,14 +147,37 @@ impl Processor<Expanded> {
+     }
+ }
+ 
+-/// `validated` with its document's examples (spec §7.8), each processed again: an example is small, and its text may
+-/// have changed with its block. Their diagnostics go to `diagnostics`, which stages 1 to 3 then end with.
+-fn with_examples(mut validated: Validated, diagnostics: &mut Vec<Diagnostic>) -> Validated {
++/// `resolved`, the whole document after an edit its blocks alone couldn't take, validated, loaded and expanded again:
++/// its tree replaces all `before` nodes of the last one.
++fn replacing_all(
++    resolved: Processor<Resolved>,
++    allowed_origins: &AllowedOrigins,
++    render: RenderInputs,
++    options: &expand::Options,
++    before: usize,
++) -> Processor<Expanded> {
++    let mut processor = resolved
++        .validate(allowed_origins)
++        .load_with(render)
++        .expand(options);
++    processor.state.replaced.nodes = 0..before;
++    processor
++}
++
++/// `validated` with its document's examples (spec §7.8): each of `before` whose number and text the edit left as they
++/// were is kept, and the others are processed again. Their diagnostics go to `diagnostics`, which stages 1 to 3 then
++/// end with.
++fn with_examples(
++    mut validated: Validated,
++    before: Examples,
++    diagnostics: &mut Vec<Diagnostic>,
++) -> Validated {
+     validated.examples = Examples::of(
+         &validated.resolved,
+         &validated.store,
+         &validated.edit_context,
+         &validated.allowed_origins,
++        before,
+         diagnostics,
+     );
+     validated.kept = diagnostics.len();
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index 5b93f9f..fc2206c 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -11,7 +11,7 @@ use crate::expanded::{self, Root};
+ use crate::host::{Needed, Pending};
+ use crate::line_index::LineIndex;
+ use crate::load;
+-use crate::resolve::{self, HostComponent, Resolved};
++use crate::resolve::{HostComponent, Resolved};
+ use crate::tree::{self, Node, Point};
+ use crate::{context::RenderContext, expand};
+ use std::collections::HashMap;
+@@ -32,6 +32,8 @@ struct Example {
+     fence: Point,
+     /// Where its text is in the processed document.
+     place: Place,
++    /// Its text, by which an edit elsewhere keeps it (audit B5).
++    text: String,
+     /// Its processing, at the stage the processed document is at; `None` only while it moves to the next.
+     stage: Option<Stage>,
+     /// How many of its diagnostics the processed document has taken so far.
+@@ -176,11 +178,16 @@ impl Examples {
+     /// The examples of `resolved`'s processed document, each processed through stage 3 with the processed document's
+     /// `store`, `context` and `allowed_origins`, their diagnostics added to `diagnostics`. An example makes none: its
+     /// blocks that would render are W123.
++    ///
++    /// Each resolves with the processed document's parses, so what they import alike (`@compmd/core`, the ambient
++    /// packs, a shared file) isn't parsed again. One of `kept`, the examples before an edit, whose number and text
++    /// are the same, is taken back to stage 3 rather than processed again; only its place moves.
+     pub(super) fn of(
+         resolved: &Resolved,
+         store: &HostFiles,
+         context: &EditContext,
+         allowed_origins: &AllowedOrigins,
++        mut kept: Self,
+         diagnostics: &mut Vec<Diagnostic>,
+     ) -> Self {
+         let document = resolved.document(resolved.main);
+@@ -205,22 +212,26 @@ impl Examples {
+             .filter_map(|(index, code)| {
+                 let fence = code.position?.start;
+                 let lines = code.value.split('\n').count();
+-                let processor = Processor::new(context.path.clone(), code.value.clone())
+-                    .parse_example(&context.options)
+-                    .resolve_in(
+-                        HostFiles {
+-                            files: Rc::clone(&store.files),
+-                            packs: Rc::clone(&store.packs),
+-                        },
+-                        context.ambient.clone(),
+-                        context.policy.clone(),
+-                        resolve::Parses::default(),
+-                    )
+-                    .validate(allowed_origins);
++                let number = index + 1;
++                let processor = kept.take(number, &code.value).unwrap_or_else(|| {
++                    Processor::new(context.path.clone(), code.value.clone())
++                        .parse_example(&context.options)
++                        .resolve_in(
++                            HostFiles {
++                                files: Rc::clone(&store.files),
++                                packs: Rc::clone(&store.packs),
++                            },
++                            context.ambient.clone(),
++                            context.policy.clone(),
++                            context.parses.clone(),
++                        )
++                        .validate(allowed_origins)
++                });
+                 let mut example = Example {
+-                    number: index + 1,
++                    number,
+                     fence,
+                     place: Place::new(fence, lines, &document.line_starts),
++                    text: code.value.clone(),
+                     stage: Some(Stage::Validated(Box::new(processor))),
+                     reported: 0,
+                 };
+@@ -236,6 +247,24 @@ impl Examples {
+         self.0.is_empty()
+     }
+ 
++    /// The example numbered `number` whose text is `text`, taken out and back to stage 3 with all its diagnostics, as
++    /// a new one's would be; `None` when there is none.
++    fn take(&mut self, number: usize, text: &str) -> Option<Processor<Validated>> {
++        let example = self
++            .0
++            .iter_mut()
++            .find(|example| example.number == number && example.text == text)?;
++        match example.stage.take()? {
++            Stage::Loaded(processor) => {
++                Some(processor.then(|loaded, found| back(loaded.validated, found)))
++            }
++            Stage::Expanded(processor) => {
++                Some(processor.then(|expanded, found| back(expanded.validated, found)))
++            }
++            Stage::Validated(processor) => Some(*processor),
++        }
++    }
++
+     /// Stage 4a for each example, with `render`'s context and data, but the example's own inputs: the values `render`
+     /// gives for its number, or else their defaults.
+     pub(super) fn load(&mut self, render: &RenderInputs, diagnostics: &mut Vec<Diagnostic>) {
+diff --git a/crates/processor/tests/examples.rs b/crates/processor/tests/examples.rs
+index b0e88cf..073f945 100644
+--- a/crates/processor/tests/examples.rs
++++ b/crates/processor/tests/examples.rs
+@@ -26,6 +26,78 @@ fn process(text: &str, options: &Options) -> Processor<compmd::processor::Expand
+         .expand(options)
+ }
+ 
++/// The host's files, recording each path read.
++struct Counting {
++    files: HashMap<String, String>,
++    read: std::cell::RefCell<Vec<String>>,
++}
++
++impl compmd::host::Files for Counting {
++    fn file(&self, path: &str) -> Option<String> {
++        self.read.borrow_mut().push(path.to_string());
++        self.files.get(path).cloned()
++    }
++}
++
++#[test]
++fn an_edit_resolves_again_only_the_examples_it_changed() {
++    let card = "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=card\n---\nA card.\n```\n";
++    let example = |n: usize| {
++        format!(
++            "````compmd {{render=output}}\n---\nmd:\n  import:\n    - from: ./card.comp.md\n      names: \"*\"\n---\n\n:: card[Card {n}]\n````\n"
++        )
++    };
++    let text = format!("Intro.\n\n{}\n{}\nLast.\n", example(1), example(2));
++    let files = Rc::new(Counting {
++        files: HashMap::from([("card.comp.md".to_string(), card.to_string())]),
++        read: std::cell::RefCell::default(),
++    });
++    let processor = Processor::new("post.comp.md", text.as_str())
++        .parse(&ParseOptions::default())
++        .resolve(Rc::clone(&files), (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default());
++    let reads = || files.read.borrow().len();
++    assert_eq!(reads(), 2, "each example reads the card");
++    let last = text.find("Last").expect("a paragraph");
++    let edited = processor.edit(&compmd::TextEdit {
++        start: last,
++        end: last + 4,
++        text: "End".into(),
++    });
++    assert_eq!(
++        reads(),
++        2,
++        "an edit of a paragraph resolves no example again"
++    );
++    let second = text.rfind("Card 2").expect("the second example") + 5;
++    let edited = edited.edit(&compmd::TextEdit {
++        start: second,
++        end: second + 1,
++        text: "two".into(),
++    });
++    assert_eq!(
++        reads(),
++        3,
++        "an edit inside the second resolves it alone again"
++    );
++    let fresh = Processor::new(
++        "post.comp.md",
++        text.replace("Last", "End").replace("Card 2", "Card two"),
++    )
++    .parse(&ParseOptions::default())
++    .resolve(Rc::clone(&files), (), &Ambient::default())
++    .validate(&[])
++    .load(context(), (), ())
++    .expand(&Options::default());
++    assert_eq!(edited.diagnostics(), fresh.diagnostics());
++    assert_eq!(
++        serde_json::to_value(edited.expanded()).expect("a tree"),
++        serde_json::to_value(fresh.expanded()).expect("a tree")
++    );
++}
++
+ const HELLO: &str = "```js component=hello\nexport default (target) => { target.textContent = \"the post's\"; };\n```\n\n:: hello[Hi]\n";
+ 
+ #[test]

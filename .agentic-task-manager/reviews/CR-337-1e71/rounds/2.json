@@ -1,0 +1,22 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "19c43bc1cd673d2882d5c051f1dc090e444279f1",
+    "head": "9caa69adc7cbe59a2ec38327ffb6e5f3f3d59205"
+  },
+  "files": [
+    {
+      "path": "npm-packages/pack/src/testing.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame/components.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T03:51:37Z"
+}

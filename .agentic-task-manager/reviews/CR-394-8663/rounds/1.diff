@@ -1,0 +1,89 @@
+diff --git a/docs/files-in-the-sandbox.md b/docs/files-in-the-sandbox.md
+new file mode 100644
+index 00000000..5b957242
+--- /dev/null
++++ b/docs/files-in-the-sandbox.md
+@@ -0,0 +1,83 @@
++# A use's files in the renderer and the sandbox
++
++- **Status:** Proposed (2026-12-07, CMD-634). How `@compmd/render` and `@compmd/sandbox` build [a component's
++  files](component-files.md), which spec §7.4, §12.3 and §15 settle: what a component gets, and when. This note
++  settles how the files reach it in both page modes, and how `open` is kept to a reader's click.
++
++## Terms
++
++- **A file answer** is what a host gives the renderer for one file param: the `File`, the file's details (`read:
++  false`), `{ refused: origin }` when the reader hasn't allowed its origin, or `{ unavailable: why }`, `why` one of
++  `missing`, `type` (not a type `accept` lists), `too-large` (over the cap of a read file).
++- **The cap** is the largest file read for a component, 25 MB unless the host sets `fileCap` (in bytes).
++- **A file's name** is the last segment of its destination's path, percent-decoded (`wonderwall.gp5`).
++
++## Decisions
++
++1. **The renderer asks a `FileSource`, as it asks an `ImageSource`.** `SurfaceOptions.files` is
++   `(param: FileParam) => Promise<FileAnswer>`, `FileParam` being the tree's marks: `{ url, pack, accept, read }`.
++   `mountComponent` gathers a use's `file` params from the tree (`destination: "file"`), shows the fallback until every
++   answer is in, then mounts with each param's value replaced by its `File` or details; an optional one with no value
++   is `null`. A `url` param asks the image gate only: its value is the address once its origin is allowed. Without a
++   `files` source, a use with a file param shows its fallback with W133 (`missing`): the host gives no files.
++2. **W133 is a component error.** `ComponentError.reason` gains `"file"`, with `param` and `why`; the sandbox's
++   `diagnosticOf("file")` is W133. The fallback stays until the next update with a new value, or an origin allowed.
++3. **Refused, the fallback and a button.** A `{ refused }` answer shows the fallback with "Show files from
++   example.org", which calls the surface's `allowOrigin`, as a refused image's button does. The renderer's list of
++   refused images keeps the uses too, so `images-allowed` (frame mode) or the gate (host mode) asks their files again.
++   No W133.
++4. **The host's page gets every file; frames never fetch.** Both modes answer through one class in the sandbox,
++   `UseFiles`, in the host's page, in `PageImages`' order: one of the host's own schemes from the `file` the host
++   gives with its schemes (`OwnImages.file`, which gives any file of them, not only images); a registry pack's file the host holds; the file the host's document folder
++   gives (`DocumentFolder.file`, which gains the kind `file`); else fetched once the gate allows its origin, without
++   credentials or a `Referer`.
++5. **Frame mode: the page frame asks, as for images.** P sends `file {url, read}` for a file param of its page; H
++   answers `file-given {url, file?, details?, refused?, unavailable?}`, only for a destination of a file param of the
++   trees and splices it sent P (a `SentNodes` of `fileSources(nodes)`, beside `imageSources`), so code in P can't ask
++   for anything else.
++6. **Host mode: a use frame gets its files with its part.** H answers the use's file params before it sends `part`,
++   and sends them in it: `part {node, inputs, files}`, `files` by param key. U never asks, so there is no message a
++   use's code could send for another use's file. A trusted component in the host's page gets them from the same
++   `UseFiles`.
++7. **Type and cap are checked in the host's page.** A file's type is the response's `Content-Type`, else the type its
++   host gives (`Blob.type`), else its name's extension's (a short table: `.pdf`, `.gp*`, `.musicxml`, `.xlsx`, …).
++   `accept` matches a media type exactly or by `type/*`, or an extension against the name. For the cap, a
++   `Content-Length` over it is `too-large` without reading; otherwise the body is read as a stream and dropped once
++   it passes the cap. A file the host gives is checked by its `size`.
++8. **Details without the contents.** For `read: false`: a host-given file's or held pack file's `size`, `type` and
++   `lastModified` (a `File`'s, else `null`); a remote one by a `HEAD` request, after the gate as for a fetch:
++   `Content-Length`, `Content-Type`, `Last-Modified`. A size the server doesn't give is `0`.
++9. **`open` goes to the host's page, which checks the click.** The component's `open(param)` sends `open {url}` (P,
++   the param's destination) or `open {param}` (U). H acts only when (a) the destination is a file param of what it sent
++   that frame (U: of its use), and (b) its own window has a transient user activation
++   (`navigator.userActivation.isActive`): a click in a frame activates its ancestors too (HTML's *user activation*),
++   so a frame's code can't fake it, and a click elsewhere on the page doesn't count for long (Chrome about 5 s, WebKit
++   1 s). It then calls the host's `openFile(url, name)` when given, else offers it itself: a host-given or held file,
++   or a same-origin one, as a download from a `blob:` URL of a fresh copy with the file's name; a remote one as the
++   host's page opens a link (the URL shown to the reader first, spec §15 rule 4). Never the frame's copy.
++10. **Settling waits for the files.** A use waiting for its files is a use not drawn yet, so `settled` and print wait
++    for it as for any other (§7.4); a refused or unavailable one has drawn its fallback.
++
++## Gaps, listed up front
++
++- **A click in a frame of another use** also activates the host's page, so within that second a use could `open` its
++  own file after a click elsewhere. It can only offer its own use's file, which the reader sees offered; that is
++  accepted, not closed.
++- **A remote file's download** opens the URL as a link does: the browser decides whether it saves or shows it, since
++  `download` doesn't apply across origins. A host that wants a save every time gives `openFile`.
++- **Streaming a file larger than the cap** isn't offered (component-files.md decision 8).
++- **Extensions' types** are a short table, not the whole of the media types' registry; a server's `Content-Type`
++  comes first, and `accept` can list extensions.
++
++## Changes
++
++- `render`: `FileSource`, `FileParam`, `FileAnswer`, `ExpandedParam`'s `destination`, `pack`, `accept`, `read`;
++  `mountComponent` waiting for the files; `ComponentError`'s `file`; the refused file's button; `fileSources(nodes)`.
++- `sandbox`: `UseFiles` (fetch, cap, type, details, `open`); the messages `file`, `file-given` and `open`, and
++  `part`'s `files`, in `messages.ts`, the schema and [the protocol](sandbox-protocol.md); `diagnosticOf("file")`;
++  `createSandbox`'s `fileCap` and `openFile`.
++- Tests in Chrome and WebKit, both modes: a pack's file, a folder's file, an own scheme's, a remote one asked about
++  (refused shows the button, allowed draws); `read: false` with no fetch of the contents; the cap; `accept`; a frame
++  that asks for a file it wasn't sent, or another use's, gets none; `open` without a click is ignored, with one offers
++  the file; W133 for each `why`.
++- Docs: the sandbox README, the Developer's Guide's chapters on trust and the diagnostics (W133 is reported then).

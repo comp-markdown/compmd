@@ -1,0 +1,577 @@
+diff --git a/website/blog/theme.css b/website/blog/theme.css
+index a59e92da..297a6aa4 100644
+--- a/website/blog/theme.css
++++ b/website/blog/theme.css
+@@ -13,11 +13,6 @@ body {
+   font: 17px/1.55 var(--sans);
+ }
+ 
+-/* One column: the blog has no contents beside its text. */
+-.reading.blog {
+-  grid-template-columns: minmax(0, 1fr);
+-}
+-
+ /* A post's title in the list is a link, not a section: none of a section's rule and room above it. */
+ .spec .post-list h2 {
+   margin: 0 0 0.25rem;
+@@ -45,12 +40,3 @@ body {
+   background: var(--sheet);
+   box-shadow: var(--shadow);
+ }
+-
+-/* Under every page: how the blog is made, quieter than the text. */
+-.blog .colophon {
+-  margin-block: 3rem 0;
+-  padding-block-start: 1rem;
+-  border-block-start: 1px solid var(--rule);
+-  color: var(--ink-secondary);
+-  font-size: 0.9rem;
+-}
+diff --git a/website/components/src/App.svelte b/website/components/src/App.svelte
+index 8f2531aa..dab84ba2 100644
+--- a/website/components/src/App.svelte
++++ b/website/components/src/App.svelte
+@@ -2,8 +2,7 @@
+      `/components/` lists the packs; `/components/?pack=@scope/name` (with `&version=`) is a pack's page. A query, not a
+      path, since a static host serves only files: every address is this one page. -->
+ <script lang="ts">
+-  import Footer from "../../src/Footer.svelte";
+-  import Header from "../../src/Header.svelte";
++  import ReadingPage from "../../src/ReadingPage.svelte";
+   import { PACK_INDEX as INDEX, isListedName, isListedVersion } from "@compmd/registry";
+   import PackList from "./PackList.svelte";
+   import PackPage from "./PackPage.svelte";
+@@ -15,19 +14,19 @@
+   const pack = name !== null && isListedName(name) && (version === null || isListedVersion(version)) ? { name, version: version ?? undefined } : undefined;
+ </script>
+ 
+-<Header root="../" current="components" />
+-
+-<!-- The guides' shelf: a column of text, no contents beside it, its cards across it. -->
+-<main class="wrap reading shelf">
+-  <div class="text">
+-    <article class="spec">
+-      {#if pack}
+-        <PackPage index={INDEX} name={pack.name} version={pack.version} />
+-      {:else}
+-        <PackList index={INDEX} />
+-      {/if}
+-    </article>
+-  </div>
+-</main>
+-
+-<Footer />
++<!-- The guides' shelf: the column of text, no contents beside it, its cards in the column. -->
++<ReadingPage root="../" current="components" kind="shelf">
++  {#snippet status()}
++    <p>
++      <strong>The pack index.</strong> Every pack a document can import, CompMD's own and anyone's, described from the pack itself and published on npm.
++      <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
++    </p>
++  {/snippet}
++  <article class="spec">
++    {#if pack}
++      <PackPage index={INDEX} name={pack.name} version={pack.version} />
++    {:else}
++      <PackList index={INDEX} />
++    {/if}
++  </article>
++</ReadingPage>
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 3514c92b..bdbda632 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -43,7 +43,7 @@
+   <!-- Each category's cards are the text's own list, so they are the guides' shelf's cards. -->
+   {#each groups as group (group.category)}
+     <h2 id="category-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
+-    <ul class="pictured">
++    <ul>
+       {#each group.packs as pack (pack.name)}
+         <li class="card">
+           {#if pack.preview}
+diff --git a/website/scripts/check.ts b/website/scripts/check.ts
+index 57b72e58..9f64e138 100644
+--- a/website/scripts/check.ts
++++ b/website/scripts/check.ts
+@@ -14,6 +14,8 @@
+ // - Every link within the site resolves.
+ // - The spec: its contents and "On this page", the section and the subsection being read marked, the menu on a phone,
+ //   and its companion, a section of the page, linked from the spec and back.
++// - The sections that are read (the spec, the guides, the blog, the Components page): their title, text column and text
++//   size in the same place, at a desktop's and a phone's width.
+ // - Search finds sections of the spec and the guides, and opens them with the words found marked; on a phone, its
+ //   dialog fits.
+ // - The blog: every page names its feed, the feed and search have every post, the first post's book club picks the
+@@ -342,6 +344,62 @@ async function spec(browser: Browser): Promise<void> {
+   await phone.page.close();
+ }
+ 
++/** A page of each section that is read (`ReadingPage.svelte`): the spec, the guides' shelf, a book and a chapter, the blog, a post and the Components page. */
++const READING_PAGES = ["spec/", "guides/", "guides/authors/", "guides/developers/quick-start/", "blog/", "blog/hello-world/", "components/"];
++
++/** Where a reading page's title and text column are, and its text's size. */
++interface Place {
++  title: number;
++  /** The title's top within the text column. */
++  inColumn: number;
++  left: number;
++  width: number;
++  size: string;
++}
++
++/**
++ * Every section that is read puts its title, its text column and its text's size in the same place, at a desktop's and
++ * a phone's width; on a phone, its title at the same place in its text column, which starts below the contents' menu
++ * on a page with contents.
++ */
++async function readingPlaces(browser: Browser): Promise<void> {
++  for (const view of VIEWS) {
++    const places: [string, Place][] = [];
++    for (const path of READING_PAGES) {
++      const page = await browser.newPage({ viewport: { width: view.width, height: view.height } });
++      // The Components page reads the pack index, which the check doesn't depend on: its title shows either way.
++      await page.route("https://index.compmd.dev/**", (route) => route.abort());
++      await page.goto(ROOT + path);
++      await page.locator("main.reading > .text h1").first().waitFor();
++      const place = await page.evaluate(() => {
++        const text = document.querySelector("main.reading > .text");
++        const title = text?.querySelector("h1");
++        const paragraph = text?.querySelector(".spec p:not([class])");
++        const column = text?.getBoundingClientRect();
++        const top = title?.getBoundingClientRect().top ?? 0;
++        return {
++          title: top + scrollY,
++          inColumn: top - (column?.top ?? 0),
++          left: column?.left ?? 0,
++          width: column?.width ?? 0,
++          size: paragraph ? getComputedStyle(paragraph).fontSize : "none",
++        };
++      });
++      places.push([path, place]);
++      await page.close();
++    }
++    const [first, at] = places[0] ?? ["", { title: 0, inColumn: 0, left: 0, width: 0, size: "" }];
++    for (const [path, place] of places) {
++      const where = `/${path} (${view.name})`;
++      check(Math.abs(place.left - at.left) <= 1 && Math.abs(place.width - at.width) <= 1, `${where}'s text column is at ${place.left.toFixed(0)} px, ${place.width.toFixed(0)} px wide; /${first}'s at ${at.left.toFixed(0)} px, ${at.width.toFixed(0)} px`);
++      // On a phone, a page with contents has their folded menu above its text, so its column starts lower.
++      if (view.name === "phone") check(Math.abs(place.inColumn - at.inColumn) <= 2, `${where}'s title is ${place.inColumn.toFixed(0)} px into its text column; /${first}'s ${at.inColumn.toFixed(0)} px`);
++      else check(Math.abs(place.title - at.title) <= 2, `${where}'s title is at ${place.title.toFixed(0)} px; /${first}'s at ${at.title.toFixed(0)} px`);
++      check(place.size === at.size, `${where}'s text is ${place.size}; /${first}'s ${at.size}`);
++    }
++  }
++}
++
+ /** Search: `/` opens it on a guide's page, results come from the spec and the guides, Enter opens the first with its words marked for a moment; on a phone, the header's button opens it, within the window. */
+ async function search(browser: Browser): Promise<void> {
+   const { page, problems } = await open(browser, "guides/developers/quick-start/", VIEWS[0]);
+@@ -479,6 +537,7 @@ try {
+     ["the landing page", landingPage],
+     ["the links", links],
+     ["the spec", spec],
++    ["the reading pages' places", readingPlaces],
+     ["search", search],
+     ["the blog", blog],
+     ["the playground", playground],
+diff --git a/website/src/BlogLayout.svelte b/website/src/BlogLayout.svelte
+index 2fd3dbf1..c21c47c2 100644
+--- a/website/src/BlogLayout.svelte
++++ b/website/src/BlogLayout.svelte
+@@ -1,10 +1,8 @@
+-<!-- The blog's layout, as `@compmd/blog` takes one (`build/blog.ts`): the site's header and footer around the place each
+-     page of the blog goes, its text in the guides' column and type, and a line under it on how the blog is made, said
+-     once here rather than in every post. One layout for every page of the blog, at any depth, so its links start at the
+-     site's root. -->
++<!-- The blog's layout, as `@compmd/blog` takes one (`build/blog.ts`): the site's reading page around the place each page
++     of the blog goes, its status bar saying how the blog is made and where its feed is, once here rather than in every
++     post. One layout for every page of the blog, at any depth, so its links start at the site's root. -->
+ <script lang="ts">
+-  import Footer from "./Footer.svelte";
+-  import Header from "./Header.svelte";
++  import ReadingPage from "./ReadingPage.svelte";
+   import { REPOSITORY } from "./site.ts";
+ 
+   interface Props {
+@@ -18,18 +16,14 @@
+   const ROOT = "/";
+ </script>
+ 
+-<Header root={ROOT} current="blog" />
+-
+-<main class="wrap reading blog">
+-  <div class="text">
+-    <div class="spec">
+-      {@html content}
+-    </div>
+-    <p class="colophon">
+-      Every post is a CompMD document, built with <a href="{REPOSITORY}/tree/main/npm-packages/blog">@compmd/blog</a>, CompMD's blog tool. Follow the blog
+-      by its <a href="{ROOT}blog/feed.xml">feed</a>.
++<ReadingPage root={ROOT} current="blog" kind="blog">
++  {#snippet status()}
++    <p>
++      <strong>The CompMD blog.</strong> Every post is a CompMD document, built with <a href="{REPOSITORY}/tree/main/npm-packages/blog">@compmd/blog</a>.
++      <a href="{ROOT}blog/feed.xml">Follow it by its feed</a>
+     </p>
++  {/snippet}
++  <div class="spec">
++    {@html content}
+   </div>
+-</main>
+-
+-<Footer />
++</ReadingPage>
+diff --git a/website/src/Guide.svelte b/website/src/Guide.svelte
+index 450f7d69..f5c21f12 100644
+--- a/website/src/Guide.svelte
++++ b/website/src/Guide.svelte
+@@ -19,9 +19,8 @@
+ <script lang="ts">
+   import type { Part } from "../build/guide.ts";
+   import type { Heading } from "../build/spec.ts";
+-  import Footer from "./Footer.svelte";
+-  import Header from "./Header.svelte";
+   import Meta from "./Meta.svelte";
++  import ReadingPage from "./ReadingPage.svelte";
+   import { guidePdf } from "./site.ts";
+ 
+   interface Props {
+@@ -62,21 +61,27 @@
+ 
+ <Meta title={current === undefined || open === undefined ? title : `${title} · ${open.title}`} {description} />
+ 
+-<Header {root} current="guides" />
+-
+-<div class="status">
+-  <div class="wrap">
++<ReadingPage {root} current="guides" kind={book === undefined ? "shelf" : undefined} contents={book === undefined ? undefined : contents} onPage={sections.length > 0 ? onPage : undefined}>
++  {#snippet status()}
+     <p>
+       <strong>{open?.title ?? "The CompMD guides"}.</strong> Written for the <code>@compmd</code> packages at {version}, and following them as they change.
+       {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
+     </p>
+-  </div>
+-</div>
++  {/snippet}
++  <article class="spec guide">
++    {@html html}
++  </article>
++  {#if previous || next}
++    <nav class="turn" aria-label="Chapters">
++      {#if previous}<a class="previous" href={previous.href}><span>Previous</span>{previous.title}</a>{/if}
++      {#if next}<a class="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
++    </nav>
++  {/if}
++</ReadingPage>
+ 
+-<div class={["wrap", "reading", book === undefined && "shelf"]}>
+-  {#if book !== undefined}
+-    <!-- The shelf has no list beside it: its books are the page. -->
+-    <nav class="toc book" aria-label="The guides">
++<!-- The shelf has no list beside it: its books are the page. -->
++{#snippet contents()}
++  <nav class="toc book" aria-label="The guides">
+     <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
+     <ol id="toc-list">
+       <li class="level-2"><a href={guides} aria-current={book === undefined ? "page" : undefined}>The guides</a></li>
+@@ -108,28 +113,15 @@
+       {/each}
+     </ol>
+   </nav>
+-  {/if}
+-  <div class="text">
+-    <article class="spec guide">
+-      {@html html}
+-    </article>
+-    {#if previous || next}
+-      <nav class="turn" aria-label="Chapters">
+-        {#if previous}<a class="previous" href={previous.href}><span>Previous</span>{previous.title}</a>{/if}
+-        {#if next}<a class="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
+-      </nav>
+-    {/if}
+-  </div>
+-  {#if sections.length > 0}
+-    <nav class="onpage" aria-label="On this page">
+-      <p>On this page</p>
+-      <ol>
+-        {#each sections as heading (heading.id)}
+-          <li><a href="#{heading.id}">{heading.text}</a></li>
+-        {/each}
+-      </ol>
+-    </nav>
+-  {/if}
+-</div>
++{/snippet}
+ 
+-<Footer />
++{#snippet onPage()}
++  <nav class="onpage" aria-label="On this page">
++    <p>On this page</p>
++    <ol>
++      {#each sections as heading (heading.id)}
++        <li><a href="#{heading.id}">{heading.text}</a></li>
++      {/each}
++    </ol>
++  </nav>
++{/snippet}
+diff --git a/website/src/ReadingPage.svelte b/website/src/ReadingPage.svelte
+new file mode 100644
+index 00000000..3739e0cd
+--- /dev/null
++++ b/website/src/ReadingPage.svelte
+@@ -0,0 +1,48 @@
++<!-- The page every section that is read renders through (the spec, the guides, the blog and the Components page): the
++     site's header, a status bar saying what the section is, the text in one column centred in the window, the lists beside
++     it when the page has them, and the footer. Its rules are in `spec.css`, so every section's title and text sit at the
++     same place. -->
++<script lang="ts">
++  import type { Snippet } from "svelte";
++  import Footer from "./Footer.svelte";
++  import Header from "./Header.svelte";
++
++  interface Props {
++    /** The path from this page to the site's root. */
++    root: string;
++    /** The section the page is in, marked in the header. */
++    current: "spec" | "guides" | "components" | "blog";
++    /** The status bar's line: what the section is, and its links. */
++    status: Snippet;
++    /** Whether the status bar is marked as a draft's. */
++    draft?: boolean;
++    /** The contents, in the column's left margin. */
++    contents?: Snippet | undefined;
++    /** "On this page", in the column's right margin. */
++    onPage?: Snippet | undefined;
++    /** A class for the page's body, for a section's own rules: `shelf` for cards, `blog` for the blog's. */
++    kind?: "shelf" | "blog" | undefined;
++    /** The text. */
++    children: Snippet;
++  }
++
++  let { root, current, status, draft = false, contents, onPage, kind, children }: Props = $props();
++</script>
++
++<Header {root} {current} />
++
++<div class={["status", draft && "draft"]}>
++  <div class="wrap">
++    {@render status()}
++  </div>
++</div>
++
++<main class={["wrap", "reading", kind]}>
++  {@render contents?.()}
++  <div class="text">
++    {@render children()}
++  </div>
++  {@render onPage?.()}
++</main>
++
++<Footer />
+diff --git a/website/src/Spec.svelte b/website/src/Spec.svelte
+index c9a7fc3c..16b9aeab 100644
+--- a/website/src/Spec.svelte
++++ b/website/src/Spec.svelte
+@@ -11,10 +11,9 @@
+ 
+ <script lang="ts">
+   import type { Heading } from "../build/spec.ts";
+-  import Footer from "./Footer.svelte";
+   import FrontMatter from "./FrontMatter.svelte";
+-  import Header from "./Header.svelte";
+   import Meta from "./Meta.svelte";
++  import ReadingPage from "./ReadingPage.svelte";
+   import { SITE, specPdf } from "./site.ts";
+ 
+   interface Props {
+@@ -63,10 +62,8 @@
+   license={{ text: "The specification text is licensed under CC BY 4.0; its conformance set and any code, under the Apache 2.0 license. The terms:", url: "https://creativecommons.org/licenses/by/4.0/" }}
+ />
+ 
+-<Header {root} current="spec" />
+-
+-<div class={["status", version === undefined && "draft"]}>
+-  <div class="wrap">
++<ReadingPage {root} current="spec" draft={version === undefined}>
++  {#snippet status()}
+     <p>
+       {#if version === undefined}
+         <strong>Draft{draft === undefined ? "" : ` ${draft}`}.</strong> This is the editor's draft from <code>main</code>: it changes as the spec does, and a change can still break documents.
+@@ -82,35 +79,32 @@
+         {/each}
+       </nav>
+     {/if}
+-  </div>
+-</div>
+-
+-<div class="wrap reading">
+-  <nav class="toc" aria-label="Contents">
+-    <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
+-    <ol id="toc-list">
+-      {#each toc as heading (heading.id)}
+-        <li class="level-{heading.level}"><a href="#{heading.id}">{heading.text}</a></li>
++  {/snippet}
++  {#snippet contents()}
++    <nav class="toc" aria-label="Contents">
++      <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
++      <ol id="toc-list">
++        {#each toc as heading (heading.id)}
++          <li class="level-{heading.level}"><a href="#{heading.id}">{heading.text}</a></li>
++        {/each}
++      </ol>
++    </nav>
++  {/snippet}
++  {#snippet onPage()}
++    <nav class="onpage" aria-label="On this page">
++      <p>On this page</p>
++      {#each sections as section, i (section.id)}
++        {#if section.subsections.length > 0}
++          <ol data-section={section.id} hidden={i !== 0}>
++            {#each section.subsections as heading (heading.id)}
++              <li><a href="#{heading.id}">{heading.text}</a></li>
++            {/each}
++          </ol>
++        {/if}
+       {/each}
+-    </ol>
+-  </nav>
+-  <div class="text">
+-    <article class="spec">
+-      {@html html}
+-    </article>
+-  </div>
+-  <nav class="onpage" aria-label="On this page">
+-    <p>On this page</p>
+-    {#each sections as section, i (section.id)}
+-      {#if section.subsections.length > 0}
+-        <ol data-section={section.id} hidden={i !== 0}>
+-          {#each section.subsections as heading (heading.id)}
+-            <li><a href="#{heading.id}">{heading.text}</a></li>
+-          {/each}
+-        </ol>
+-      {/if}
+-    {/each}
+-  </nav>
+-</div>
+-
+-<Footer />
++    </nav>
++  {/snippet}
++  <article class="spec">
++    {@html html}
++  </article>
++</ReadingPage>
+diff --git a/website/src/spec.css b/website/src/spec.css
+index 50f7f6c1..187b0669 100644
+--- a/website/src/spec.css
++++ b/website/src/spec.css
+@@ -47,8 +47,10 @@
+   text-decoration: none;
+ }
+ 
+-/* The page spans the window: the contents at its start, under the logo, the text in a column of readable width in the
+-   room left, and from 1200px "On this page" at its end, with the subsections the contents then leave out. */
++/* The reading page (`ReadingPage.svelte`), the same for every section: the text in one column of readable width,
++   centred in the window, so every section's title and text start at the same place. From 1200px the contents are in
++   its left margin and "On this page" in its right, beside it, with the subsections the contents then leave out; below,
++   the contents keep a column of their own, and "On this page" is gone. */
+ 
+ .status .wrap,
+ .reading.wrap {
+@@ -57,28 +59,57 @@
+ 
+ .reading {
+   display: grid;
+-  grid-template-columns: 17rem minmax(0, 1fr);
++  grid-template-columns: minmax(0, 48rem);
++  justify-content: center;
+   gap: clamp(24px, 4vw, 64px);
+   padding-block: 40px 80px;
+ }
+ 
+ .reading .text {
+-  justify-self: center;
+   inline-size: 100%;
+-  max-inline-size: 48rem;
+ }
+ 
+ .onpage {
+   display: none;
+ }
+ 
++@media (width >= 960px) and (width < 1200px) {
++  .reading:has(> .toc) {
++    grid-template-columns: 17rem minmax(0, 1fr);
++    justify-content: stretch;
++  }
++
++  .reading:has(> .toc) .text {
++    justify-self: center;
++    max-inline-size: 48rem;
++  }
++}
++
+ @media (width >= 1200px) {
+-  .reading:has(.onpage) {
+-    grid-template-columns: 17rem minmax(0, 1fr) 14rem;
++  /* The margins are as wide as each other, whichever lists a page has, so the column stays centred. */
++  .reading {
++    grid-template-columns: minmax(13rem, 1fr) minmax(0, 48rem) minmax(13rem, 1fr);
++  }
++
++  .reading > * {
++    grid-row: 1;
++  }
++
++  .reading > .toc {
++    grid-column: 1;
++    justify-self: end;
++    inline-size: min(100%, 17rem);
++  }
++
++  .reading > .text {
++    grid-column: 2;
+   }
+ 
+   .onpage {
+     display: block;
++    grid-column: 3;
++    justify-self: start;
++    inline-size: min(100%, 14rem);
+     position: sticky;
+     inset-block-start: calc(var(--header) + 16px);
+     align-self: start;
+@@ -144,18 +175,11 @@
+   margin-block-start: 0.4em;
+ }
+ 
+-/* The guides' shelf: no contents beside it, its books as cards across the page. */
+-.reading.shelf {
+-  grid-template-columns: minmax(0, 1fr);
+-}
+-
+-.reading.shelf .text {
+-  max-inline-size: 64rem;
+-}
+-
++/* Cards in the column (the guides' shelf, the Components page's packs): two a row, one on a phone, each keeping its size
++   however few there are in a row. */
+ .shelf .spec > ul {
+   display: grid;
+-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
++  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+   gap: 20px;
+   margin-block: 2em;
+   padding: 0;
+@@ -176,11 +200,6 @@
+   font-size: 1.3rem;
+ }
+ 
+-/* Cards with pictures keep their size however few there are in a row (the Components page's packs). */
+-.shelf .spec > ul.pictured {
+-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+-}
+-
+ /* A card's picture, at 16:9, or, without one, words in its place. */
+ .shelf .spec > ul > li > :is(img, .no-picture) {
+   display: grid;

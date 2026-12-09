@@ -1,0 +1,1394 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index 60ee0374..243eccfa 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,7 +16,7 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, and `display=contents`: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding.
+diff --git a/conformance/compmd-tree.schema.json b/conformance/compmd-tree.schema.json
+index 7cd1f16d..eaf03b77 100644
+--- a/conformance/compmd-tree.schema.json
++++ b/conformance/compmd-tree.schema.json
+@@ -341,6 +341,7 @@
+         },
+         { "if": { "properties": { "type": { "const": "code" } }, "required": ["document"] }, "then": { "$ref": "#/$defs/example" } },
+         { "if": { "properties": { "type": { "const": "componentPending" } } }, "then": { "$ref": "#/$defs/pendingUse" } },
++        { "if": { "properties": { "type": { "const": "heading" } } }, "then": { "$ref": "#/$defs/expandedHeading" } },
+         {
+           "description": "A pack's file, by its place (§12.3).",
+           "if": { "properties": { "type": { "enum": ["link", "image"] } } },
+@@ -468,6 +469,19 @@
+       },
+       "additionalProperties": false
+     },
++    "expandedHeading": {
++      "description": "A heading (§7.2, §12.3): at its computed depth, with its anchor, the name a link reaches it by, unique in its root.",
++      "required": ["depth", "anchor", "children"],
++      "properties": {
++        "type": true,
++        "position": true,
++        "origin": true,
++        "depth": { "type": "integer", "minimum": 1, "maximum": 6 },
++        "anchor": { "type": "string" },
++        "children": { "type": "array", "items": { "$ref": "#/$defs/expandedNode" } }
++      },
++      "additionalProperties": false
++    },
+     "pendingUse": {
+       "description": "A use of a component whose pack is pending (§4.5, §12.3): its local name, the pack as the import names it, and the fallback it renders, expanded.",
+       "required": ["name", "pack", "children"],
+diff --git a/conformance/examples/complete-example-expanded/expanded.json b/conformance/examples/complete-example-expanded/expanded.json
+index 8d8067c5..cb032149 100644
+--- a/conformance/examples/complete-example-expanded/expanded.json
++++ b/conformance/examples/complete-example-expanded/expanded.json
+@@ -6,6 +6,7 @@
+     {
+       "type": "heading",
+       "depth": 1,
++      "anchor": "rayplay-14",
+       "children": [
+         {
+           "type": "text",
+@@ -86,6 +87,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "what-changed",
+       "children": [
+         {
+           "type": "text",
+@@ -192,6 +194,7 @@
+         {
+           "type": "heading",
+           "depth": 3,
++          "anchor": "breaking-changes",
+           "children": [
+             {
+               "type": "text",
+@@ -231,6 +234,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "installs",
+       "children": [
+         {
+           "type": "text",
+@@ -521,6 +525,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "team",
+       "children": [
+         {
+           "type": "text",
+@@ -583,6 +588,7 @@
+             {
+               "type": "heading",
+               "depth": 3,
++              "anchor": "ana-lima",
+               "children": [
+                 {
+                   "type": "text",
+@@ -631,6 +637,7 @@
+             {
+               "type": "heading",
+               "depth": 3,
++              "anchor": "kenji-sato",
+               "children": [
+                 {
+                   "type": "text",
+@@ -656,6 +663,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "tasks",
+       "children": [
+         {
+           "type": "text",
+@@ -756,6 +764,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "built-with",
+       "children": [
+         {
+           "type": "text",
+diff --git a/conformance/expand/each-join/expanded.json b/conformance/expand/each-join/expanded.json
+index 1472abef..9ed6bf9f 100644
+--- a/conformance/expand/each-join/expanded.json
++++ b/conformance/expand/each-join/expanded.json
+@@ -4,6 +4,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "changes",
+       "children": [
+         {
+           "type": "text",
+diff --git a/conformance/expand/heading-anchors-from-definitions/case.json b/conformance/expand/heading-anchors-from-definitions/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/heading-anchors-from-definitions/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/heading-anchors-from-definitions/expanded.json b/conformance/expand/heading-anchors-from-definitions/expanded.json
+new file mode 100644
+index 00000000..d942062c
+--- /dev/null
++++ b/conformance/expand/heading-anchors-from-definitions/expanded.json
+@@ -0,0 +1,87 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "heading",
++      "depth": 1,
++      "anchor": "ferry-timetable",
++      "children": [
++        {
++          "type": "text",
++          "value": "Ferry timetable"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 3,
++      "anchor": "notes",
++      "children": [
++        {
++          "type": "text",
++          "value": "Notes"
++        }
++      ]
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [],
++      "children": [
++        {
++          "type": "heading",
++          "depth": 2,
++          "anchor": "quay",
++          "children": [
++            {
++              "type": "text",
++              "value": "Quay"
++            }
++          ]
++        },
++        {
++          "type": "heading",
++          "depth": 3,
++          "anchor": "notes-1",
++          "children": [
++            {
++              "type": "text",
++              "value": "Notes"
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [],
++      "children": [
++        {
++          "type": "heading",
++          "depth": 2,
++          "anchor": "old-town",
++          "children": [
++            {
++              "type": "text",
++              "value": "Old town"
++            }
++          ]
++        },
++        {
++          "type": "heading",
++          "depth": 3,
++          "anchor": "notes-2",
++          "children": [
++            {
++              "type": "text",
++              "value": "Notes"
++            }
++          ]
++        }
++      ],
++      "slots": []
++    }
++  ]
++}
+diff --git a/conformance/expand/heading-anchors-from-definitions/input.comp.md b/conformance/expand/heading-anchors-from-definitions/input.comp.md
+new file mode 100644
+index 00000000..fa64ec02
+--- /dev/null
++++ b/conformance/expand/heading-anchors-from-definitions/input.comp.md
+@@ -0,0 +1,17 @@
++```compmd component=stop
++params:
++  place: string
++headings: absolute
++---
++## {{place}}
++
++### Notes
++```
++
++# Ferry timetable
++
++### Notes
++
++:: stop[The quay] {place="Quay"}
++
++:: stop[The old town] {place="Old town"}
+diff --git a/conformance/expand/heading-anchors-in-examples/case.json b/conformance/expand/heading-anchors-in-examples/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/heading-anchors-in-examples/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/heading-anchors-in-examples/expanded.json b/conformance/expand/heading-anchors-in-examples/expanded.json
+new file mode 100644
+index 00000000..7eb5a982
+--- /dev/null
++++ b/conformance/expand/heading-anchors-in-examples/expanded.json
+@@ -0,0 +1,88 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "heading",
++      "depth": 1,
++      "anchor": "writing-a-newsletter",
++      "children": [
++        {
++          "type": "text",
++          "value": "Writing a newsletter"
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "A newsletter's sections are headings:"
++        }
++      ]
++    },
++    {
++      "type": "code",
++      "lang": "compmd",
++      "meta": "{render=output}",
++      "value": "## Notes\n\n## Notes",
++      "render": "output",
++      "document": {
++        "type": "root",
++        "children": [
++          {
++            "type": "heading",
++            "depth": 2,
++            "anchor": "notes",
++            "children": [
++              {
++                "type": "text",
++                "value": "Notes"
++              }
++            ]
++          },
++          {
++            "type": "heading",
++            "depth": 2,
++            "anchor": "notes-1",
++            "children": [
++              {
++                "type": "text",
++                "value": "Notes"
++              }
++            ]
++          }
++        ],
++        "example": 1
++      }
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "notes",
++      "children": [
++        {
++          "type": "text",
++          "value": "Notes"
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Its anchor is "
++        },
++        {
++          "type": "inlineCode",
++          "value": "notes"
++        },
++        {
++          "type": "text",
++          "value": ": the example's headings are numbered in the example."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/heading-anchors-in-examples/input.comp.md b/conformance/expand/heading-anchors-in-examples/input.comp.md
+new file mode 100644
+index 00000000..5337cc89
+--- /dev/null
++++ b/conformance/expand/heading-anchors-in-examples/input.comp.md
+@@ -0,0 +1,13 @@
++# Writing a newsletter
++
++A newsletter's sections are headings:
++
++```compmd {render=output}
++## Notes
++
++## Notes
++```
++
++## Notes
++
++Its anchor is `notes`: the example's headings are numbered in the example.
+diff --git a/conformance/expand/heading-anchors/case.json b/conformance/expand/heading-anchors/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/heading-anchors/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/heading-anchors/expanded.json b/conformance/expand/heading-anchors/expanded.json
+new file mode 100644
+index 00000000..4beb0b5a
+--- /dev/null
++++ b/conformance/expand/heading-anchors/expanded.json
+@@ -0,0 +1,167 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "heading",
++      "depth": 1,
++      "anchor": "harbour-notes-2026",
++      "children": [
++        {
++          "type": "text",
++          "value": "Harbour notes, 2026!"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "café--bar",
++      "children": [
++        {
++          "type": "text",
++          "value": "Café & bar"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "über-größe",
++      "children": [
++        {
++          "type": "text",
++          "value": "Über Größe"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "港の朝",
++      "children": [
++        {
++          "type": "text",
++          "value": "港の朝"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "launch-day-",
++      "children": [
++        {
++          "type": "text",
++          "value": "Launch day 🚀"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "the-mddoc-values",
++      "children": [
++        {
++          "type": "text",
++          "value": "The "
++        },
++        {
++          "type": "inlineCode",
++          "value": "md.doc"
++        },
++        {
++          "type": "text",
++          "value": " values"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "our-new-logo-",
++      "children": [
++        {
++          "type": "text",
++          "value": "Our "
++        },
++        {
++          "type": "html",
++          "value": "<em>"
++        },
++        {
++          "type": "text",
++          "value": "new"
++        },
++        {
++          "type": "html",
++          "value": "</em>"
++        },
++        {
++          "type": "text",
++          "value": " logo "
++        },
++        {
++          "type": "image",
++          "alt": "Logo",
++          "url": "logo.png",
++          "title": null
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "snake_case-and-kebab-case",
++      "children": [
++        {
++          "type": "text",
++          "value": "snake_case and kebab-case"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "notes",
++      "children": [
++        {
++          "type": "text",
++          "value": "Notes"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "notes-1",
++      "children": [
++        {
++          "type": "text",
++          "value": "Notes"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "notes-1-1",
++      "children": [
++        {
++          "type": "text",
++          "value": "Notes 1"
++        }
++      ]
++    },
++    {
++      "type": "heading",
++      "depth": 2,
++      "anchor": "",
++      "children": [
++        {
++          "type": "text",
++          "value": "🎉"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/heading-anchors/input.comp.md b/conformance/expand/heading-anchors/input.comp.md
+new file mode 100644
+index 00000000..7799868d
+--- /dev/null
++++ b/conformance/expand/heading-anchors/input.comp.md
+@@ -0,0 +1,27 @@
++---
++title: Harbour notes, 2026!
++---
++
++# {{md.doc.title}}
++
++## Café & bar
++
++## Über Größe
++
++## 港の朝
++
++## Launch day 🚀
++
++## The `md.doc` values
++
++## Our <em>new</em> logo ![Logo](logo.png)
++
++## snake_case and kebab-case
++
++## Notes
++
++## Notes
++
++## Notes 1
++
++## 🎉
+diff --git a/conformance/expand/relative-headings/expanded.json b/conformance/expand/relative-headings/expanded.json
+index 612abd4b..cad0b0b1 100644
+--- a/conformance/expand/relative-headings/expanded.json
++++ b/conformance/expand/relative-headings/expanded.json
+@@ -4,6 +4,7 @@
+     {
+       "type": "heading",
+       "depth": 1,
++      "anchor": "release",
+       "children": [
+         {
+           "type": "text",
+@@ -19,6 +20,7 @@
+         {
+           "type": "heading",
+           "depth": 2,
++          "anchor": "renderer",
+           "children": [
+             {
+               "type": "text",
+@@ -29,6 +31,7 @@
+         {
+           "type": "heading",
+           "depth": 3,
++          "anchor": "details",
+           "children": [
+             {
+               "type": "text",
+@@ -51,6 +54,7 @@
+     {
+       "type": "heading",
+       "depth": 2,
++      "anchor": "changes",
+       "children": [
+         {
+           "type": "text",
+@@ -66,6 +70,7 @@
+         {
+           "type": "heading",
+           "depth": 3,
++          "anchor": "config",
+           "children": [
+             {
+               "type": "text",
+@@ -76,6 +81,7 @@
+         {
+           "type": "heading",
+           "depth": 4,
++          "anchor": "details-1",
+           "children": [
+             {
+               "type": "text",
+@@ -103,6 +109,7 @@
+         {
+           "type": "heading",
+           "depth": 1,
++          "anchor": "rayplay",
+           "children": [
+             {
+               "type": "text",
+diff --git a/crates/processor/docs/incremental.md b/crates/processor/docs/incremental.md
+index 51f4cba9..28fb8f64 100644
+--- a/crates/processor/docs/incremental.md
++++ b/crates/processor/docs/incremental.md
+@@ -188,8 +188,9 @@ The text and where its lines start are kept with the processed document, and an
+ ## Stage 4b: expanding
+ 
+ - The processed document is expanded block by block, and each block keeps how many expanded nodes it gave, its diagnostics and the state it starts and ends with.
+-- **Three things cross blocks:**
++- **Four things cross blocks:**
+   - **The last heading.** Headings in a `compmd` definition are relative to the heading before them (spec §7.2). Each block notes whether it reads the depth of the heading before it (a `compmd` component with relative headings, before any heading of its own) and whether it leaves the depth as it found it. When the depth before a block changes, the block is expanded again only if it reads it.
++  - **Heading anchors.** A heading's anchor depends on the anchors of the headings before it in its root (spec §12.3), so they are given once the tree is whole, after every edit, without expanding a block again. A top-level node after the edited blocks whose anchors that changed (a new `## Notes` above one, now `notes-1`) is in the splice, with the nodes between.
+   - **The node limit.** Each block keeps how many nodes it made, and the limit applies to their running total. A block whose start is past the limit, or that would cross it, is expanded again.
+   - **Errors reported once** (spec §10.4). An evaluation error is reported once per code and place, however many blocks reach it, for example in a definition that several blocks use. Each block keeps all the errors it found, and the diagnostics keep the first of each, so removing the block that reported one moves the report to the next block that finds it.
+ - Origins hold absolute positions, so a block after the edit has its origins moved as its parse tree is. An origin's occurrence counts the nodes before it in the same list with the same range, and nodes of different top-level blocks never share a range, so occurrences stay right.
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index 2096eb0a..7afa8718 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -5,6 +5,7 @@
+ //! What validating refused is treated as absent (spec §10.3), and not reported again: a refused param is not given,
+ //! an unknown path is shown as written, a component that can't render renders its fallback.
+ 
++mod anchors;
+ mod blocks;
+ mod components;
+ mod contrast;
+@@ -95,6 +96,25 @@ pub(crate) struct Replaced {
+     pub(crate) by: Move,
+ }
+ 
++impl Replaced {
++    /// It, widened through the top-level node `last` of the tree after it when that node is past what it inserted: a
++    /// node an edit changed though it expanded the same, as a heading whose anchor a new heading before it took.
++    fn through(self, last: Option<usize>) -> Self {
++        let end = self.nodes.start + self.inserted;
++        match last {
++            Some(last) if last >= end => {
++                let more = last + 1 - end;
++                Self {
++                    nodes: self.nodes.start..self.nodes.end + more,
++                    inserted: self.inserted + more,
++                    by: self.by,
++                }
++            }
++            _ => self,
++        }
++    }
++}
++
+ /// A diagnostic evaluating found, with its code, document and place when it is reported once (spec §10.4).
+ #[derive(Clone, Debug)]
+ struct Report {
+@@ -463,22 +483,19 @@ impl<'r> Expander<'r> {
+     }
+ 
+     /// A heading at its computed depth: in a body with relative headings, below the heading the invocation is under
+-    /// (spec §7.2). Relative headings after it follow it.
+-    fn heading(
+-        &mut self,
+-        heading: &'r tree::Heading,
+-        env: &Env<'r>,
+-    ) -> tree::Heading<expanded::Node> {
++    /// (spec §7.2). Relative headings after it follow it. Its anchor is given once its root is whole, since it
++    /// depends on the headings before it ([`anchors`]).
++    fn heading(&mut self, heading: &'r tree::Heading, env: &Env<'r>) -> expanded::Heading {
+         let depth = env
+             .shift
+             .map_or(heading.depth, |base| (base + heading.depth).min(6));
+         let children = self.list(&heading.children, env);
+         self.last_heading = depth;
+         self.heading_kept = false;
+-        tree::Heading {
++        expanded::Heading {
+             depth,
++            anchor: String::new(),
+             children,
+-            position: None,
+         }
+     }
+ }
+diff --git a/crates/processor/src/expand/anchors.rs b/crates/processor/src/expand/anchors.rs
+new file mode 100644
+index 00000000..bcfac510
+--- /dev/null
++++ b/crates/processor/src/expand/anchors.rs
+@@ -0,0 +1,296 @@
++//! Heading anchors (spec §12.3): the name a link reaches each heading of an expanded root by, GitHub's for the same
++//! text. A heading's anchor is its expanded text as a reader sees it, in lower case, with every character but a
++//! letter, a mark, a number, `-`, `_` or a space dropped, and each space written `-`; a repeat in the same root gets
++//! the first of `-1`, `-2`, … that no heading before it has. An example's root (spec §7.8) is numbered on its own:
++//! the walk doesn't enter it.
++
++use super::text::plain_text;
++use crate::expanded::{Content, Node};
++use icu::properties::CodePointMapData;
++use icu::properties::props::{GeneralCategory, GeneralCategoryGroup};
++use std::collections::{HashMap, HashSet};
++
++/// Gives every heading of a root's `children` its anchor, in the tree's order; the index of the last of `children`
++/// whose anchors that changed, if any.
++pub(super) fn give(children: &mut [Node]) -> Option<usize> {
++    let mut taken = Taken::default();
++    let mut changed = None;
++    for (index, node) in children.iter_mut().enumerate() {
++        if give_within(node, &mut taken) {
++            changed = Some(index);
++        }
++    }
++    changed
++}
++
++/// Gives the headings of `node` and of what it holds their anchors, none of `taken`, adding each to it; whether one
++/// changed.
++fn give_within(node: &mut Node, taken: &mut Taken) -> bool {
++    let mut changed = false;
++    if let Content::Heading(heading) = &mut node.content {
++        let anchor = taken.anchor(slug(&plain_text(&heading.children)));
++        changed = heading.anchor != anchor;
++        heading.anchor = anchor;
++    }
++    for list in node.content.lists_mut() {
++        for child in list {
++            changed |= give_within(child, taken);
++        }
++    }
++    changed
++}
++
++/// The anchors a root's headings have so far.
++#[derive(Default)]
++struct Taken {
++    anchors: HashSet<String>,
++    /// For each slug that repeats, the number its next repeat tries first: every number below it is taken, so many
++    /// headings of the same text don't try them all again.
++    next: HashMap<String, usize>,
++}
++
++impl Taken {
++    /// `slug`, or for one a heading before has, the first of `slug-1`, `slug-2`, … that none has; taken from then on.
++    fn anchor(&mut self, slug: String) -> String {
++        let anchor = if self.anchors.contains(&slug) {
++            let mut number = self.next.get(&slug).copied().unwrap_or(1);
++            while self.anchors.contains(&format!("{slug}-{number}")) {
++                number += 1;
++            }
++            self.next.insert(slug.clone(), number + 1);
++            format!("{slug}-{number}")
++        } else {
++            slug
++        };
++        self.anchors.insert(anchor.clone());
++        anchor
++    }
++}
++
++/// `text` as GitHub writes a heading's anchor: lower-cased, with every character but a letter, a mark, a number, `-`,
++/// `_` or a space dropped, and each space written `-`.
++fn slug(text: &str) -> String {
++    let categories = CodePointMapData::<GeneralCategory>::new();
++    let kept = GeneralCategoryGroup::Letter
++        .union(GeneralCategoryGroup::Mark)
++        .union(GeneralCategoryGroup::Number);
++    text.to_lowercase()
++        .chars()
++        .filter_map(|character| match character {
++            ' ' => Some('-'),
++            '-' | '_' => Some(character),
++            _ => kept
++                .contains(categories.get(character))
++                .then_some(character),
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::expanded::{self, Container};
++    use crate::tree::{Literal, Parent};
++    use proptest::prelude::*;
++
++    fn node(content: Content) -> Node {
++        Node::new(content)
++    }
++
++    fn text(value: &str) -> Node {
++        node(Content::Text(Literal {
++            value: value.into(),
++            position: None,
++        }))
++    }
++
++    fn heading(children: Vec<Node>) -> Node {
++        node(Content::Heading(expanded::Heading {
++            depth: 2,
++            anchor: String::new(),
++            children,
++        }))
++    }
++
++    fn anchors(nodes: &[Node]) -> Vec<String> {
++        let mut found = Vec::new();
++        for node in nodes {
++            if let Content::Heading(heading) = &node.content {
++                found.push(heading.anchor.clone());
++            }
++            for list in node.content.lists() {
++                found.extend(anchors(list));
++            }
++        }
++        found
++    }
++
++    #[test]
++    fn punctuation_is_dropped_and_spaces_are_hyphens() {
++        assert_eq!(slug("Harbour notes, 2026!"), "harbour-notes-2026");
++        assert_eq!(slug("Café & bar"), "café--bar");
++        assert_eq!(slug("What's new? (v2.0)"), "whats-new-v20");
++        assert_eq!(slug("  two  spaces "), "--two--spaces-");
++    }
++
++    #[test]
++    fn hyphens_and_underscores_are_kept() {
++        assert_eq!(
++            slug("snake_case and kebab-case"),
++            "snake_case-and-kebab-case"
++        );
++        assert_eq!(
++            slug("a—b–c"),
++            "abc",
++            "dashes other than `-` are punctuation"
++        );
++    }
++
++    #[test]
++    fn letters_marks_and_numbers_of_every_script_are_kept() {
++        assert_eq!(slug("Über Größe"), "über-größe");
++        assert_eq!(
++            slug("Cafe\u{301}"),
++            "cafe\u{301}",
++            "a combining accent is a mark"
++        );
++        assert_eq!(slug("日本語の見出し"), "日本語の見出し");
++        assert_eq!(slug("Ελληνικά ΚΕΦΑΛΙΔΑ"), "ελληνικά-κεφαλιδα");
++        assert_eq!(slug("हिन्दी"), "हिन्दी");
++        assert_eq!(slug("Chapter Ⅻ ½ ٣"), "chapter-ⅻ-½-٣");
++    }
++
++    #[test]
++    fn emoji_and_symbols_are_dropped() {
++        assert_eq!(slug("Launch 🚀 day"), "launch--day");
++        assert_eq!(slug("€5 + $3 = ⓐ"), "5--3--");
++        assert_eq!(slug("🎉"), "");
++    }
++
++    #[test]
++    fn repeats_get_the_first_free_number() {
++        let mut taken = Taken::default();
++        let slugs = [
++            "notes", "notes", "notes-1", "notes", "notes-3", "notes", "", "",
++        ];
++        let given: Vec<String> = slugs
++            .into_iter()
++            .map(|slug| taken.anchor(slug.to_string()))
++            .collect();
++        let expected = [
++            "notes",
++            "notes-1",
++            "notes-1-1",
++            "notes-2",
++            "notes-3",
++            "notes-4",
++            "",
++            "-1",
++        ];
++        assert_eq!(given, expected);
++    }
++
++    #[test]
++    fn headings_are_numbered_in_the_tree_s_order() {
++        let boxed = node(Content::ComponentContainer(Container {
++            name: "box".into(),
++            children: vec![heading(vec![text("Notes")])],
++            ..Container::default()
++        }));
++        let mut children = vec![
++            heading(vec![text("Notes")]),
++            boxed,
++            node(Content::Paragraph(Parent {
++                children: vec![text("Notes")],
++                position: None,
++            })),
++            heading(vec![text("Notes")]),
++        ];
++        assert_eq!(give(&mut children), Some(3));
++        assert_eq!(anchors(&children), ["notes", "notes-1", "notes-2"]);
++        assert_eq!(give(&mut children), None, "nothing changes a second time");
++    }
++
++    #[test]
++    fn a_heading_reads_its_text_and_code_but_not_images_or_html() {
++        let image = node(Content::Image(crate::tree::Image {
++            alt: "Logo".into(),
++            ..crate::tree::Image::default()
++        }));
++        let code = node(Content::InlineCode(Literal {
++            value: "md.doc".into(),
++            position: None,
++        }));
++        let html = node(Content::Html(Literal {
++            value: "<br>".into(),
++            position: None,
++        }));
++        let emphasis = node(Content::Emphasis(Parent {
++            children: vec![text(" values")],
++            position: None,
++        }));
++        let mut children = vec![heading(vec![image, text("The "), code, html, emphasis])];
++        give(&mut children);
++        assert_eq!(anchors(&children), ["the-mddoc-values"]);
++    }
++
++    #[test]
++    fn a_wiki_link_reads_as_its_label() {
++        let link = node(Content::WikiLink(crate::tree::WikiLink {
++            target: "harbour-guide".into(),
++            label: "The guide".into(),
++            position: None,
++        }));
++        let mut children = vec![heading(vec![text("See "), link])];
++        give(&mut children);
++        assert_eq!(anchors(&children), ["see-the-guide"]);
++    }
++
++    #[test]
++    fn an_example_s_headings_are_its_own() {
++        let example = node(Content::Code(expanded::Code {
++            document: Some(Box::new(expanded::Root {
++                children: vec![heading(vec![text("Notes")])],
++                ..expanded::Root::default()
++            })),
++            ..expanded::Code::default()
++        }));
++        let mut children = vec![example, heading(vec![text("Notes")])];
++        give(&mut children);
++        assert_eq!(anchors(&children), ["notes"]);
++    }
++
++    proptest! {
++        #[test]
++        fn an_anchor_has_no_space_and_no_upper_case(text in "\\PC*") {
++            let anchor = slug(&text);
++            prop_assert!(!anchor.contains(char::is_whitespace));
++            prop_assert_eq!(anchor.to_lowercase(), anchor.clone());
++            prop_assert_eq!(slug(&anchor), anchor, "an anchor is its own slug");
++        }
++
++        #[test]
++        fn a_repeat_gets_the_first_number_no_anchor_has(slugs in prop::collection::vec("a|a-1|a-2|a-1-1|b", 0..16)) {
++            let mut taken = Taken::default();
++            let mut seen: HashSet<String> = HashSet::new();
++            for slug in slugs {
++                let first_free = (1..=seen.len() + 1)
++                    .map(|number| format!("{slug}-{number}"))
++                    .find(|anchor| !seen.contains(anchor))
++                    .unwrap();
++                let expected = if seen.contains(&slug) { first_free } else { slug.clone() };
++                seen.insert(expected.clone());
++                prop_assert_eq!(taken.anchor(slug), expected);
++            }
++        }
++
++        #[test]
++        fn anchors_in_a_root_are_unique(texts in prop::collection::vec("[a-c -]{0,3}", 0..12)) {
++            let mut children: Vec<Node> = texts.iter().map(|text_| heading(vec![text(text_)])).collect();
++            give(&mut children);
++            let given = anchors(&children);
++            let distinct: HashSet<&String> = given.iter().collect();
++            prop_assert_eq!(distinct.len(), given.len());
++        }
++    }
++}
+diff --git a/crates/processor/src/expand/blocks.rs b/crates/processor/src/expand/blocks.rs
+index b63bc4d5..2e582ad0 100644
+--- a/crates/processor/src/expand/blocks.rs
++++ b/crates/processor/src/expand/blocks.rs
+@@ -3,7 +3,8 @@
+ 
+ use super::env::Env;
+ use super::{
+-    Expanded, Expander, Options, Replaced, Report, Used, expand, fonts, layout, origins, text,
++    Expanded, Expander, Options, Replaced, Report, Used, anchors, expand, fonts, layout, origins,
++    text,
+ };
+ use crate::context::RenderContext;
+ use crate::diagnostic::Diagnostic;
+@@ -150,16 +151,19 @@ impl<'r> Expander<'r> {
+     }
+ }
+ 
+-/// The expanded tree of `resolved`'s processed document, as [`finished`] makes it from `children`, with the document's
+-/// language, the fonts its params name, and what expanding it spent, `used`.
++/// The expanded tree of `resolved`'s processed document, as [`finished`] makes it from `children`, with its headings'
++/// anchors, the document's language, the fonts its params name, and what expanding it spent, `used`. What an edit
++/// replaced, `replaced`, widens through the last top-level node whose anchors the edit changed.
+ pub(super) fn rooted(
+     resolved: &Resolved,
+-    children: Vec<expanded::Node>,
++    mut children: Vec<expanded::Node>,
+     blocks: Vec<Block>,
+     loaded: &Loaded,
+     replaced: Option<Replaced>,
+     used: Used,
+ ) -> Expanded {
++    let renamed = anchors::give(&mut children);
++    let replaced = replaced.map(|replaced| replaced.through(renamed));
+     let language = direction::of_document(&resolved.document(resolved.main).settings);
+     let mut expanded = finished(children, blocks, loaded, language, replaced);
+     expanded.root.fonts = fonts::used(&expanded.root.children, resolved);
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index 2e418100..12afd4b5 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -330,12 +330,14 @@ impl<'r> Expander<'r> {
+     }
+ }
+ 
+-/// Inline content as the text a reader reads: its text and code, without its marks.
+-fn plain_text(nodes: &[expanded::Node]) -> String {
++/// Inline content as the text a reader reads: its text, its code and its wiki links' labels, without its marks; a
++/// component's fallback, but not an image's alt text, raw HTML or math.
++pub(super) fn plain_text(nodes: &[expanded::Node]) -> String {
+     nodes
+         .iter()
+         .map(|node| match &node.content {
+             Content::Text(text) | Content::InlineCode(text) => text.value.clone(),
++            Content::WikiLink(link) => link.label.clone(),
+             other => plain_text(other.children()),
+         })
+         .collect()
+diff --git a/crates/processor/src/expanded.rs b/crates/processor/src/expanded.rs
+index 4423baea..f5baf87e 100644
+--- a/crates/processor/src/expanded.rs
++++ b/crates/processor/src/expanded.rs
+@@ -6,11 +6,14 @@
+ //! It shares the mdast node types of the [parse tree](crate::tree), with expanded children, and serializes to the
+ //! JSON `conformance/compmd-tree.schema.json` defines as `#/$defs/expandedRoot`.
+ 
++mod heading;
++
+ use crate::cel;
+ use crate::tree::{
+-    Blockquote, FootnoteDefinition, Heading, Image, ImageReference, Link, LinkDefinition,
+-    LinkReference, List, ListItem, Literal, Math, Parent, Point, Reference, Table, Void, WikiLink,
++    Blockquote, FootnoteDefinition, Image, ImageReference, Link, LinkDefinition, LinkReference,
++    List, ListItem, Literal, Math, Parent, Point, Reference, Table, Void, WikiLink,
+ };
++pub use heading::Heading;
+ use serde::ser::SerializeMap;
+ use serde::{Serialize, Serializer};
+ use serde_json::Value;
+@@ -177,8 +180,8 @@ pub enum Content {
+     FootnoteDefinition(FootnoteDefinition<Node>),
+     /// A GFM footnote reference.
+     FootnoteReference(Reference),
+-    /// A heading, at its computed depth.
+-    Heading(Heading<Node>),
++    /// A heading, at its computed depth, with its anchor.
++    Heading(Heading),
+     /// Raw HTML.
+     Html(Literal),
+     /// An image.
+diff --git a/crates/processor/src/expanded/heading.rs b/crates/processor/src/expanded/heading.rs
+new file mode 100644
+index 00000000..4485fb0d
+--- /dev/null
++++ b/crates/processor/src/expanded/heading.rs
+@@ -0,0 +1,17 @@
++//! A heading of the expanded tree (spec §12.3): at its computed depth, with its anchor.
++
++use super::Node;
++use serde::Serialize;
++
++/// A heading of the expanded tree: at its computed depth (spec §7.2), with the anchor a link reaches it by (spec
++/// §12.3).
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct Heading {
++    /// The level, 1 to 6, computed: a heading of a body with relative headings is below the heading its invocation
++    /// is under.
++    pub depth: u8,
++    /// The name a link reaches it by: GitHub's for its expanded text, with `-1`, `-2`, … for a repeat in its root.
++    pub anchor: String,
++    /// The heading's text, expanded.
++    pub children: Vec<Node>,
++}
+diff --git a/crates/processor/tests/edit.rs b/crates/processor/tests/edit.rs
+index ca79881d..b903cb0c 100644
+--- a/crates/processor/tests/edit.rs
++++ b/crates/processor/tests/edit.rs
+@@ -326,6 +326,23 @@ fn a_component_with_relative_headings_follows_a_heading_before_it() {
+     assert_eq!(splices[2].0, (1, 2, 1), "the paragraph alone again");
+ }
+ 
++#[test]
++fn a_heading_whose_anchor_an_edit_before_it_changes_is_replaced() {
++    let text = "## Notes\n\nPara.\n\n## Notes\n";
++    let para = text.find("Para.").expect("the paragraph");
++    let splices = spliced(
++        text,
++        &Options::default(),
++        &[typed(para + 4, "!"), typed(0, "## Notes\n\n")],
++    );
++    assert_eq!(splices[0].0, (1, 2, 1), "the paragraph alone");
++    assert_eq!(
++        splices[1].0,
++        (0, 3, 4),
++        "the new heading, and the headings after it, `notes-1` and `notes-2` now"
++    );
++}
++
+ #[test]
+ fn an_edit_that_crosses_the_node_limit_expands_what_follows_it_again() {
+     let text = "::: each {in=([1, 2]) as=i}\n{{i}}\n::: /each\n\nAfter.\n\n::: each {in=([1, 2]) as=i}\n{{i}}\n::: /each\n";
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 13d42dae..dd585a31 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -259,6 +259,7 @@ The HTML and CSS this package writes for the built-ins is the reference renderin
+ | What `reveal` shows | adds `compmd-revealed` for 1.5 s | an outline in `--compmd-accent` |
+ | A use of a component on its way (`componentPending`, spec §4.5) | its fallback in `<div class="compmd-pending" aria-busy="true">`, a `<span>` in inline content; in a host component's slot, an item whose `component` is `{name, params: {}, pending: true}` | a little faded (`opacity: 0.6`), which a host may restyle |
+ | An alert | `<div class="compmd-alert compmd-alert-note" role="note">` with `<p class="compmd-alert-title">Note</p>` first | a rule on the start edge |
++| A heading | `<h2 id="harbour-notes">`, its `anchor` as its `id` (spec §12.3), so a `#harbour-notes` link reaches it; no `id` for an empty anchor. In an example, the example's prefix first (`compmd-example-2-notes`), and its `#notes` links with it, so they reach the example's own heading | — |
+ | A quote | `<blockquote class="compmd-quote">` | a lighter rule on the start edge |
+ | A tight list (`spread: false`) | `<ul class="compmd-tight">`, `<ol class="compmd-tight">` | its items' paragraphs without margins, as HTML renders a tight list without `<p>` |
+ | A task list item | `<li class="compmd-task">` with `<input type="checkbox" disabled>` first | no bullet; the box on its first paragraph's line |
+diff --git a/npm-packages/render/src/blocks.ts b/npm-packages/render/src/blocks.ts
+index 5096784b..832bd924 100644
+--- a/npm-packages/render/src/blocks.ts
++++ b/npm-packages/render/src/blocks.ts
+@@ -132,12 +132,18 @@ export class Blocks {
+   #links: ReadonlyMap<string, LinkDefinition> = new Map();
+   /** What its footnotes' ids start with. */
+   readonly #ids: string;
++  /** What its headings' ids start with, before their anchors. */
++  readonly #anchors: string;
+ 
+-  /** The blocks of a page in `root`, or of an example, whose footnotes' ids start with `ids` of its own. */
+-  constructor(root: HTMLElement, surface: Surface, ids = "compmd-") {
++  /**
++   * The blocks of a page in `root`, or of an example, whose footnotes' ids start with `ids` of its own, and its
++   * headings' with `anchors` (nothing in a page).
++   */
++  constructor(root: HTMLElement, surface: Surface, ids = "compmd-", anchors = "") {
+     this.#root = root;
+     this.#surface = surface;
+     this.#ids = ids;
++    this.#anchors = anchors;
+   }
+ 
+   /** How many blocks there are. */
+@@ -185,7 +191,7 @@ export class Blocks {
+     this.#footnotes = footnotes;
+     this.#links = links;
+     const heading = { level: 0 };
+-    const passOf = (blocks: readonly Block[]): Pass => ({ inputs: this.#inputs, heading, footnotes: footnotes.numbers, ids: this.#ids, definitions: links, keyOf: keyOfBlocks(blocks), parent: "block" });
++    const passOf = (blocks: readonly Block[]): Pass => ({ inputs: this.#inputs, heading, footnotes: footnotes.numbers, ids: this.#ids, anchors: this.#anchors, definitions: links, keyOf: keyOfBlocks(blocks), parent: "block" });
+     const released = new Matcher(this.#released, (view) => view);
+     this.#released = [];
+     for (const segment of segments) {
+diff --git a/npm-packages/render/src/example-view.test.ts b/npm-packages/render/src/example-view.test.ts
+index df4591d2..3c9f72b7 100644
+--- a/npm-packages/render/src/example-view.test.ts
++++ b/npm-packages/render/src/example-view.test.ts
+@@ -47,6 +47,24 @@ describe("an example", () => {
+     expect(area.querySelector(".compmd-example a[href='#compmd-example-2-fn-1']")).not.toBeNull();
+   });
+ 
++  it("gives its headings ids of their own, and its #heading links reach them, the page's as they are", () => {
++    const notes = (to: string): ExpandedNode[] => [
++      { type: "heading", depth: 2, anchor: "notes", children: [text("Notes")] },
++      paragraph({ type: "link", url: to, title: null, children: [text("the notes")] }),
++    ];
++    page().render({ type: "root", children: [example(3, notes("#notes")), ...notes("#notes")] });
++    const ids = [...area.querySelectorAll("h2")].map((heading) => heading.id);
++    expect(ids).toEqual(["compmd-example-3-notes", "notes"]);
++    const hrefs = [...area.querySelectorAll("a")].map((link) => link.getAttribute("href"));
++    expect(hrefs).toEqual(["#compmd-example-3-notes", "#notes"]);
++  });
++
++  it("leaves a link to a passage as it is, in an example too", () => {
++    const passage = paragraph({ type: "link", url: "#:~:text=price", title: null, children: [text("the price")] });
++    page().render({ type: "root", children: [example(4, [passage])] });
++    expect(area.querySelector("a")?.getAttribute("href")).toBe("#:~:text=price");
++  });
++
+   it("renders what its document renders, in a box with its params", () => {
+     page().render({ type: "root", children: [example(1, [paragraph(text("Rated 4 of 5."))], { params: [param("padding", "s"), param("class", "demo")] })] });
+     const box = area.querySelector(".compmd-example");
+diff --git a/npm-packages/render/src/example-view.ts b/npm-packages/render/src/example-view.ts
+index 7c72c3b7..4065bdf2 100644
+--- a/npm-packages/render/src/example-view.ts
++++ b/npm-packages/render/src/example-view.ts
+@@ -48,7 +48,8 @@ export class ExampleView implements View {
+     this.#content = this.dom.appendChild(surface.document.createElement("div"));
+     this.#content.classList.add("compmd-example-document");
+     const number = example.document?.example ?? 0;
+-    this.#blocks = new Blocks(this.#content, exampleSurface(surface, number), `compmd-example-${String(number)}-`);
++    const ids = `compmd-example-${String(number)}-`;
++    this.#blocks = new Blocks(this.#content, exampleSurface(surface, number), ids, ids);
+     this.#fonts = new FontFaces(this.#content, surface.packFile, surface.fonts);
+     this.update(node, pass);
+   }
+diff --git a/npm-packages/render/src/markdown-views.ts b/npm-packages/render/src/markdown-views.ts
+index d23933b4..b518d74b 100644
+--- a/npm-packages/render/src/markdown-views.ts
++++ b/npm-packages/render/src/markdown-views.ts
+@@ -49,6 +49,16 @@ function urlOf(surface: Surface, node: MarkdownNode): string | undefined {
+   return node.pack === true ? surface.packFile?.(url) : url;
+ }
+ 
++/**
++ * A `#heading` link, to a heading of the root it is in (`anchors`, its headings' prefix): an example's headings are
++ * its own, so an example's `#notes` reaches its own heading, not the page's (spec §12.3, §15). A link to a passage
++ * (`#:~:text=`) is left as it is.
++ */
++function inRoot(url: string | undefined, anchors: string): string | undefined {
++  if (url === undefined || !anchors || !url.startsWith("#") || url.startsWith("#:~:")) return url;
++  return `#${anchors}${url.slice(1)}`;
++}
++
+ function linkOrText(url: string | undefined, title: unknown, children: readonly ExpandedNode[], schemes: readonly string[]): Rendering {
+   const href = url === undefined ? undefined : safeUrl(url, schemes);
+   if (href === undefined) return { tag: "span", attributes: {}, children };
+@@ -78,8 +88,12 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
+   switch (node.type) {
+     case "paragraph":
+       return plain("p");
+-    case "heading":
+-      return plain(`h${textOf(node.depth)}`);
++    case "heading": {
++      // Its anchor is its id, so a `#heading` link reaches it (spec §12.3), with an example's own prefix; an empty
++      // anchor makes no id.
++      const anchor = textOf(node.anchor);
++      return plain(`h${textOf(node.depth)}`, anchor ? { id: `${pass.anchors}${anchor}` } : {});
++    }
+     case "emphasis":
+       return plain("em");
+     case "strong":
+@@ -110,12 +124,12 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
+       return { tag: "li", attributes: { class: "compmd-task" }, children: [box, ...children] };
+     }
+     case "link":
+-      return linkOrText(urlOf(surface, node), node.title, children, surface.ownSchemes);
++      return linkOrText(inRoot(urlOf(surface, node), pass.anchors), node.title, children, surface.ownSchemes);
+     case "image":
+       return image(urlOf(surface, node), node.alt, node.title, surface.ownSchemes);
+     case "linkReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+-      return definition ? linkOrText(definition.url, definition.title, children, surface.ownSchemes) : plain("span");
++      return definition ? linkOrText(inRoot(definition.url, pass.anchors), definition.title, children, surface.ownSchemes) : plain("span");
+     }
+     case "imageReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+diff --git a/npm-packages/render/src/page.test.ts b/npm-packages/render/src/page.test.ts
+index a9a5fdd1..ffc796fc 100644
+--- a/npm-packages/render/src/page.test.ts
++++ b/npm-packages/render/src/page.test.ts
+@@ -101,6 +101,15 @@ describe("Markdown", () => {
+     );
+   });
+ 
++  it("gives a heading its anchor as its id, and keeps it in step with the tree (spec §12.3)", () => {
++    const anchored = (anchor: string, value: string): ExpandedNode => ({ ...heading(2, value), anchor });
++    const shown = page();
++    shown.render(tree(anchored("notes", "Notes"), anchored("café--bar", "Café & bar"), anchored("", "🎉")));
++    expect(root.innerHTML).toBe('<h2 id="notes">Notes</h2><h2 id="café--bar">Café &amp; bar</h2><h2>🎉</h2>');
++    shown.render(tree(anchored("notes", "Notes"), anchored("notes-1", "Notes")));
++    expect([...root.querySelectorAll("h2")].map((element) => element.id)).toEqual(["notes", "notes-1"]);
++  });
++
+   it("renders a table with its header row and alignment", () => {
+     const row = (...cells: string[]): ExpandedNode => ({ type: "tableRow", children: cells.map((cell) => ({ type: "tableCell", children: [text(cell)] })) });
+     page().render(tree({ type: "table", align: [null, "right"], children: [row("A", "B"), row("1", "2")] }));
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 5cc87c2d..057d958f 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -214,6 +214,7 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}):
+         heading: { level: context.headingLevel ?? 0 },
+         footnotes: context.footnotes ?? new Map(),
+         ids: "compmd-",
++        anchors: "",
+         definitions: context.definitions ?? new Map(),
+         keyOf: context.keyOf ?? (() => undefined),
+         parent: context.parent ?? "block",
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index c80fa4dc..649585cb 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -110,6 +110,11 @@ export interface Pass {
+    * page's footnote and its example's never share an id (audit B11).
+    */
+   ids: string;
++  /**
++   * What its headings' ids start with, before their anchors, and so its `#heading` links: nothing in a page, so its
++   * ids are its anchors (spec §12.3), and one of its own in each example, so an example's `#notes` is its own heading's.
++   */
++  anchors: string;
+   definitions: ReadonlyMap<string, LinkDefinition>;
+   keyOf(node: ExpandedNode): string | undefined;
+   /** How the box around the current list lays it out. */
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 58906cf2..f4f1c703 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Every heading has its anchor (§8.1, §12.3).** Each heading of the expanded tree has `anchor`, by GitHub's rule: its expanded text in lower case, characters other than letters, marks, numbers, `-`, `_` and spaces dropped, spaces as `-`, and a repeat in the same root given `-1`, `-2`, …; an example's headings are its own root's. A renderer gives a heading its `anchor` as its `id`, an example's with a prefix of its own, as its links to them, so a document's `#heading` links work in a CompMD renderer as on GitHub, and an editor can check and rename them. The tree schema has it. Before, §8.1 said only that anchors use the expanded text, not how, and no tree carried one. Not breaking: a renderer that ignores `anchor` renders as before.
+ - **A pack's `compmd` field may be an object (§6.4; companion §2, §5).** The field names the pack's document by its path, as before, or, as an object, by its `document`, so a pack can say more beside it: the content languages its code renderers read, for editors and highlighters (`languages`, each with its `id`, its TextMate and tree-sitter grammars and the names other tools know it by), which never change how a document renders. A library pack is the object with `library`. Before, an object in the field always meant a library pack, so a pack had nowhere to name its languages. Not breaking: a string field reads as before.
+ - **`md.dateOf`'s example converts its string (§8.2).** The example reads `md.dateOf(timestamp(md.doc.created))`: a frontmatter value is never a `timestamp` (§2.1), and `md.dateOf` takes one, so the example as it was, `md.dateOf(md.doc.created)`, was F024. Not breaking: the example only.
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 7e60b45d..fd5fe1f0 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -815,7 +815,7 @@ Everything CompMD provides, variables and functions, is under the `md.` namespac
+   | list, other map | not written: F024. Use `each`, or `:value` with `join`         |
+ - In link and image URLs, characters not allowed in a URL are percent-encoded; `/`, `?` and `#` are kept. Interpolation never produces a URL's scheme: when an interpolation comes before the URL's first `:`, `/`, `?` or `#` as written (`{{md.doc.site}}/about`, `java{{md.input.s}}`), the result MUST be a relative URL or use `https:`, `http:` or `mailto:`. Otherwise the link's text is rendered without the link, with W109. A scheme written before the interpolation (`app:notes/{{id}}`) is the author's, and is checked as any written URL is (section 15).
+ - In quoted params, the value as text inside the string.
+-- Processors that make heading anchors use the expanded text.
++- A heading's anchor is made from its expanded text (section 12.3).
+ 
+ **Errors.**
+ 
+@@ -1644,6 +1644,7 @@ Stage 4b replaces every `compmd` definition, `if`, `each`, `value` and `interpol
+ - **Slots** are expanded. A template slot (section 7.5) has `children: []` and `instances`, one `{value, children}` per element, with the slot content expanded for that element.
+ - **A block `compmd` component** expands to a `box` holding its expanded body. The box's params are the fence's, evaluated, with the caller's common params, `class` and `id` applied over them: a fence param that a caller's param covers (the same property, or a part of it), at the caller's breakpoint or a wider one, is left out, and a fence shorthand the caller covers only in part is written as its longhands first. A `display=contents` component expands to its body alone. A host-language component's params hold its fence's params the same way: its definition fence's, or its signature fence's when its definition fence has none.
+ - **Headings** from `compmd` definition bodies have their computed `depth` (section 7.2).
++- **Every heading has its `anchor`**, the name a link reaches it by, GitHub's for the same text, so `[the notes](#harbour-notes)` links to a heading on GitHub and in a CompMD renderer alike. It is made from the heading's expanded text as a reader sees it, its text and code spans without images' alt text or HTML tags: in lower case, with every character that isn't a letter, a mark, a number, `-`, `_` or a space dropped, and each space written `-`. So `## Harbour notes, 2026!` is `harbour-notes-2026` and `## Café & bar` is `café--bar`. An anchor that an earlier heading of the same root has gets the first of `-1`, `-2`, … that none has: two `## Notes` are `notes` and `notes-1`. Headings count in the expanded tree's order, those from `compmd` bodies included; an example's are its root's (section 7.8), so an example never moves the page's anchors. A renderer gives a heading its `anchor` as its `id`. An example's headings can have the page's anchors too, so their ids start with a prefix of the example's own, and so do the example's links to them (section 15 lets a processor prefix ids): an example's `#notes` reaches its own `## Notes`, and the page's reaches the page's.
+ - **Relative destinations** of links and images are resolved (section 8.6). One that leads to a file of the processed document's root folder is written relative to the processed document: `./icons/star.svg` in `parts/cards.comp.md`, imported by `posts/harbour.comp.md`, is `../parts/icons/star.svg`. One that leads to a file of a pack is the file's place, and the node has `pack: true`: `{"type": "image", "url": "@acme/kit@1.4.2/icons/star.svg", "pack": true, …}`. A renderer asks its host for the URL the host serves that file at, and a host serves every file of the packs it gives the processor. A renderer that doesn't know `pack` resolves the place as a relative path, so the file is missing; the link's text and the image's alt are kept.
+ - **A use of a pending component** (section 4.5) is a `componentPending` node: `name`, the component's local name, `pack`, the pending pack as the import names it (`@kit/mermaid`), and `children`, the fallback the use renders (section 4.5), expanded. For a leaf or an inline component that is its fallback text, for a container its slots as Markdown, and for a code block a code renderer renders the code block, without its `component`. It is inline in inline content, and a block elsewhere. A renderer that doesn't know the node renders its children.
+ - **A code block a code renderer renders** (section 7.7) stays a `code` node, with its `lang` and `value`, and adds `component`, `{name, params}`, with params as a component node's, its `code` param holding the block's text, so a renderer passes them on as for any leaf; and `alt`, when given: `{"type": "code", "lang": "mermaid", "value": "graph LR; A --> B", "component": {"name": "mermaid", "params": [{"key": "code", "breakpoint": null, "value": "graph LR; A --> B"}]}, "alt": "A, then B"}`. A renderer runs the component, and shows the code block as its fallback. It also has `render`, `"output"`, `"source"` or `"both"` (`"output"` when the block doesn't give it). A `"source"` block has no `component`, so it is a code block to any renderer. For a `"both"` block a renderer shows the code block, then runs the component below it; a renderer that doesn't know `render` treats it as `"output"`.

@@ -1,0 +1,763 @@
+diff --git a/crates/pack-types/src/file_path.rs b/crates/pack-types/src/file_path.rs
+index 2b931f0..6335a09 100644
+--- a/crates/pack-types/src/file_path.rs
++++ b/crates/pack-types/src/file_path.rs
+@@ -21,10 +21,7 @@ impl FilePath {
+     /// [`Invalid::Path`] when it isn't one.
+     pub fn new(text: impl Into<String>) -> Result<Self, Invalid> {
+         let text = text.into();
+-        let plain = text.split('/').all(|part| {
+-            !part.is_empty() && part != "." && part != ".." && !part.contains(['\\', ':', '\0'])
+-        });
+-        if plain {
++        if text.split('/').all(is_name) {
+             Ok(Self(text))
+         } else {
+             Err(Invalid::Path(text))
+@@ -46,21 +43,51 @@ impl FilePath {
+     /// leaves the pack, or names its folder.
+     #[must_use]
+     pub fn join(&self, relative: &str) -> Option<Self> {
+-        let mut parts: Vec<&str> = self.parts().collect();
+-        parts.pop();
++        Self::new(self.joined_names(relative)?.join("/")).ok()
++    }
++
++    /// The folder `relative` (`./`, `../guide/`) names, seen from this file's folder: its `/`-separated path, empty
++    /// for the root folder; `None` when it leaves the root, or one of its names isn't a file's name.
++    ///
++    /// ```
++    /// # use compmd_pack::FilePath;
++    /// let post = FilePath::new("posts/harbour.comp.md").expect("a path");
++    /// assert_eq!(post.join_folder("../guide/").as_deref(), Some("guide"));
++    /// assert_eq!(post.join_folder("../").as_deref(), Some(""));
++    /// assert_eq!(post.join_folder("../../"), None);
++    /// ```
++    #[must_use]
++    pub fn join_folder(&self, relative: &str) -> Option<String> {
++        let names = self.joined_names(relative)?;
++        names
++            .iter()
++            .all(|name| is_name(name))
++            .then(|| names.join("/"))
++    }
++
++    /// The names of what `relative` names, seen from this file's folder; `None` when `..` leaves the root.
++    fn joined_names<'a>(&'a self, relative: &'a str) -> Option<Vec<&'a str>> {
++        let mut names: Vec<&str> = self.parts().collect();
++        names.pop();
+         for part in relative.split('/') {
+             match part {
+                 "" | "." => {}
+                 ".." => {
+-                    parts.pop()?;
++                    names.pop()?;
+                 }
+-                name => parts.push(name),
++                name => names.push(name),
+             }
+         }
+-        Self::new(parts.join("/")).ok()
++        Some(names)
+     }
+ }
+ 
++/// Whether `part` is a file's or a folder's name: not empty, `.` or `..`, with no `\` or `:` (a Windows path of its
++/// own) and no NUL.
++fn is_name(part: &str) -> bool {
++    !part.is_empty() && part != "." && part != ".." && !part.contains(['\\', ':', '\0'])
++}
++
+ impl FromStr for FilePath {
+     type Err = Invalid;
+ 
+@@ -149,6 +176,18 @@ mod tests {
+         );
+         assert_eq!(kit.join("../x.comp.md"), None, "it leaves the pack");
+         assert_eq!(kit.join("./"), None, "it names a folder");
++        assert_eq!(kit.join("./a\\b.js"), None, "a name with `\\`");
++    }
++
++    #[test]
++    fn a_relative_folder_resolves_against_the_files_folder() {
++        let post = path("posts/harbour.comp.md");
++        assert_eq!(post.join_folder("./").as_deref(), Some("posts"));
++        assert_eq!(post.join_folder(".").as_deref(), Some("posts"));
++        assert_eq!(post.join_folder("../guide/").as_deref(), Some("guide"));
++        assert_eq!(post.join_folder("..").as_deref(), Some(""));
++        assert_eq!(post.join_folder("../../"), None, "it leaves the root");
++        assert_eq!(post.join_folder("./a:b/"), None, "a name with `:`");
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/components.rs b/crates/processor/src/components.rs
+index f203e9e..918bb4a 100644
+--- a/crates/processor/src/components.rs
++++ b/crates/processor/src/components.rs
+@@ -125,7 +125,7 @@ pub(crate) fn of(resolved: &Resolved) -> Components {
+     let written = |origin: &Origin| {
+         imports
+             .iter()
+-            .position(|import| document.origin.join(&import.from.value).as_ref() == Some(origin))
++            .position(|import| document.origin.join(&import.from.value).as_ref() == Ok(origin))
+             .unwrap_or(imports.len())
+     };
+     groups.sort_by_key(|(origin, loaded, group)| {
+diff --git a/crates/processor/src/expand/destinations.rs b/crates/processor/src/expand/destinations.rs
+index c9f85e6..32e54db 100644
+--- a/crates/processor/src/expand/destinations.rs
++++ b/crates/processor/src/expand/destinations.rs
+@@ -3,6 +3,7 @@
+ //! pack's.
+ 
+ use crate::resolve::Origin;
++use compmd_pack::FilePath;
+ 
+ /// A destination as the expanded tree writes it.
+ #[derive(Debug, PartialEq, Eq)]
+@@ -14,8 +15,8 @@ pub(super) struct Destination {
+ }
+ 
+ /// `url`, written in the file `base`, as the expanded tree of the document `main` writes it; `None` when its path
+-/// leaves `base`'s root (F026). A URL with a scheme, one from the root of its host (`/x`), a fragment or a query
+-/// alone, and one written in `main` itself are kept.
++/// leaves `base`'s root or isn't a path (F026). A URL with a scheme, one from the root of its host (`/x`), a fragment
++/// or a query alone, and one written in `main` itself are kept.
+ pub(super) fn resolved(url: &str, base: &Origin, main: &Origin) -> Option<Destination> {
+     let kept = || Destination {
+         url: url.to_string(),
+@@ -26,21 +27,44 @@ pub(super) fn resolved(url: &str, base: &Origin, main: &Origin) -> Option<Destin
+     }
+     let split = url.find(['?', '#']).unwrap_or(url.len());
+     let (path, rest) = url.split_at(split);
+-    let slash = if path.ends_with('/') { "/" } else { "" };
+-    Some(match (base.join(path)?, main) {
+-        (Origin::Pack(place), _) => Destination {
+-            url: format!("{place}{slash}{rest}"),
+-            pack: true,
+-        },
+-        (Origin::File(file), Origin::File(main)) => Destination {
+-            url: format!("{}{slash}{rest}", from_folder_of(main, &file)),
+-            pack: false,
+-        },
+-        // A pack's file can't name a file of a root folder: `join` stays in the pack.
+-        (Origin::File(_), Origin::Pack(_)) => kept(),
++    match (base, main) {
++        (Origin::File(file), Origin::File(main)) => in_root_folder(file, main, path, rest),
++        (Origin::Pack(place), _) => {
++            let place = place.join(path)?;
++            let slash = if path.ends_with('/') { "/" } else { "" };
++            Some(Destination {
++                url: format!("{place}{slash}{rest}"),
++                pack: true,
++            })
++        }
++        _ => base.join(path).ok().map(|_| kept()),
++    }
++}
++
++/// The destination `path` (with `rest`, its query and fragment), written in `file` of the root folder, seen from
++/// `main`: a file, or a folder (`./`, `../guide/`), which a link may name in a root folder.
++fn in_root_folder(file: &FilePath, main: &FilePath, path: &str, rest: &str) -> Option<Destination> {
++    let target = if names_a_folder(path) {
++        let folder = file.join_folder(path)?;
++        if folder.is_empty() {
++            folder
++        } else {
++            format!("{folder}/")
++        }
++    } else {
++        file.join(path)?.as_str().to_string()
++    };
++    Some(Destination {
++        url: format!("{}{rest}", from_folder_of(main.as_str(), &target)),
++        pack: false,
+     })
+ }
+ 
++/// Whether the relative `path` names a folder: it ends with `/`, `.` or `..`.
++fn names_a_folder(path: &str) -> bool {
++    path.ends_with('/') || matches!(path.rsplit('/').next(), Some("." | ".."))
++}
++
+ /// Whether `url` is a relative path: no scheme, not from the root of its host, not a fragment or a query alone.
+ fn is_relative(url: &str) -> bool {
+     let has_scheme = url.split_once(':').is_some_and(|(scheme, _)| {
+@@ -51,7 +75,8 @@ fn is_relative(url: &str) -> bool {
+     !(url.is_empty() || has_scheme || url.starts_with(['/', '#', '?']))
+ }
+ 
+-/// The path of `file` seen from the folder of `from`, both `/`-separated paths from the same root.
++/// The path of `file` seen from the folder of `from`, both `/`-separated paths from the same root; a folder `file`
++/// ends with `/`, and is empty for the root.
+ fn from_folder_of(from: &str, file: &str) -> String {
+     let folder: Vec<&str> = from.split('/').collect();
+     let folder = &folder[..folder.len() - 1];
+@@ -73,7 +98,7 @@ mod tests {
+     use super::*;
+ 
+     fn file(path: &str) -> Origin {
+-        Origin::File(path.to_string())
++        Origin::main(path)
+     }
+ 
+     fn pack(place: &str) -> Origin {
+@@ -119,6 +144,30 @@ mod tests {
+             Some(("./star.svg".into(), false))
+         );
+         assert_eq!(url("../../x.svg", &file("a/b.comp.md"), &main), None);
++        assert_eq!(url("./..\\x.svg", &file("a/b.comp.md"), &main), None);
++    }
++
++    #[test]
++    fn a_folder_of_the_root_folder_is_seen_from_the_processed_document() {
++        let main = file("posts/harbour.comp.md");
++        let part = file("parts/cards.comp.md");
++        assert_eq!(url("./", &part, &main), Some(("../parts/".into(), false)));
++        assert_eq!(
++            url("../#top", &part, &main),
++            Some(("../#top".into(), false))
++        );
++        assert_eq!(url("..", &part, &main), Some(("../".into(), false)));
++        assert_eq!(url("../posts/.", &part, &main), Some(("./".into(), false)));
++        assert_eq!(
++            url("./", &part, &file("index.comp.md")),
++            Some(("./parts/".into(), false))
++        );
++        assert_eq!(
++            url("../", &part, &file("index.comp.md")),
++            Some(("./".into(), false))
++        );
++        assert_eq!(url("../../", &part, &main), None, "it leaves the root");
++        assert_eq!(url("./a:b/", &part, &main), None, "a name with `:`");
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/load.rs b/crates/processor/src/load.rs
+index dab6156..90bc267 100644
+--- a/crates/processor/src/load.rs
++++ b/crates/processor/src/load.rs
+@@ -288,7 +288,7 @@ impl Loader<'_, '_> {
+ 
+     fn fallback_parsed(&self, id: DocumentId, import: &DataImport) -> Option<Parsed> {
+         let fallback = import.fallback.as_deref()?;
+-        let origin = self.resolved.document(id).origin.join(fallback)?;
++        let origin = self.resolved.document(id).origin.join(fallback).ok()?;
+         self.file(&origin, import).ok()
+     }
+ 
+diff --git a/crates/processor/src/load/from.rs b/crates/processor/src/load/from.rs
+index 5b7a1ed..7b13a59 100644
+--- a/crates/processor/src/load/from.rs
++++ b/crates/processor/src/load/from.rs
+@@ -57,7 +57,7 @@ pub(super) fn target(
+             .origin
+             .join(&from)
+             .map(Target::File)
+-            .ok_or_else(|| format!("`{from}` leaves its folder")),
++            .map_err(|why| why.to_string()),
+     }
+ }
+ 
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 6ce5807..8a72d51 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -222,6 +222,11 @@ impl<S> Processor<S> {
+ 
+ impl Processor<New> {
+     /// A processor for the document at `path` under its root folder, with `text`.
++    ///
++    /// `path` is relative to the root folder, its names separated by `/`: `posts/harbour.comp.md`. Every name is a
++    /// file's or a folder's name, never empty, `.` or `..`, and has no `\`, `:` or NUL. A document at any other path
++    /// (`./a.comp.md`, `/docs/a.comp.md`, `C:\docs\a.comp.md`, an empty one) is still processed, but has no place in
++    /// its root: each relative path it writes, an import, data or a font's file, is F026.
+     #[must_use]
+     pub fn new(path: impl Into<String>, text: impl Into<String>) -> Self {
+         Self {
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index f65ed50..adb8dc4 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -10,6 +10,7 @@ mod libraries;
+ mod load;
+ mod names;
+ mod origin;
++mod path_refusal;
+ mod reached;
+ mod source;
+ mod uses;
+@@ -67,10 +68,11 @@ impl Store<'_> {
+     /// The text of the file at `origin`, or `None` when there is none.
+     pub(crate) fn read(&self, origin: &Origin) -> Option<String> {
+         match origin {
+-            Origin::File(path) => self.files.file(path),
++            Origin::File(path) => self.files.file(path.as_str()),
+             _ if origin.is_core() => Some(CORE_TEXT.to_string()),
+             Origin::Pack(place) if place.release.pack.is_reserved() => None,
+             Origin::Pack(place) => self.packs.pack_file(place),
++            Origin::Unplaced(_) => None,
+         }
+     }
+ 
+@@ -310,7 +312,7 @@ impl Component {
+             Body::File { origin, language } => {
+                 let place = match origin {
+                     Origin::Pack(place) => Some(place.clone()),
+-                    Origin::File(_) => None,
++                    Origin::File(_) | Origin::Unplaced(_) => None,
+                 };
+                 (*language, None, store.read(origin)?, None, place)
+             }
+@@ -459,7 +461,7 @@ impl Resolved {
+                         self.policy.trust(&place.release.pack),
+                         self.libraries.of(&place.release),
+                     ),
+-                    Origin::File(_) => (Trust::Strict, BTreeMap::new()),
++                    Origin::File(_) | Origin::Unplaced(_) => (Trust::Strict, BTreeMap::new()),
+                 };
+                 if let Some(host) = component.host_code(name, store, &self.policy, trust, libraries)
+                 {
+@@ -570,7 +572,7 @@ pub(crate) fn resolve(
+     host: Host<'_>,
+     known: &mut Parses,
+ ) -> Resolved {
+-    load::Loader::new(store, Origin::File(path.to_string()), known, host.policy).resolve(
++    load::Loader::new(store, Origin::main(path), known, host.policy).resolve(
+         text,
+         parsed,
+         host.ambient,
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 86c0542..6cddf63 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -202,7 +202,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             .iter()
+             .filter_map(|ambient| match &self.document(*ambient).origin {
+                 Origin::Pack(place) => Some((place.release.pack.clone(), place.release.clone())),
+-                Origin::File(_) => None,
++                Origin::File(_) | Origin::Unplaced(_) => None,
+             })
+             .collect()
+     }
+@@ -299,7 +299,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+         let origin = document
+             .origin
+             .join(path)
+-            .ok_or_else(|| Refusal::new(Code::F026, at, format!("`{path}` leaves its root")))?;
++            .map_err(|why| Refusal::new(Code::F026, at, why.to_string()))?;
+         self.document_at(origin, at, document.provided)
+     }
+ 
+@@ -348,10 +348,13 @@ impl<'h, 'p> Loader<'h, 'p> {
+         names: &mut Builder,
+     ) {
+         let at = import.from.at;
+-        let Some(origin) = self.document(id).origin.join(path) else {
+-            self.report(id, Code::F026, at, format!("`{path}` leaves its root"));
+-            drop_names(import.names.as_ref(), names);
+-            return;
++        let origin = match self.document(id).origin.join(path) {
++            Ok(origin) => origin,
++            Err(why) => {
++                self.report(id, Code::F026, at, why.to_string());
++                drop_names(import.names.as_ref(), names);
++                return;
++            }
+         };
+         if self.store.read(&origin).is_none() {
+             self.report(id, Code::F026, at, format!("`{origin}` can't be loaded"));
+diff --git a/crates/processor/src/resolve/load/fonts.rs b/crates/processor/src/resolve/load/fonts.rs
+index 6690c04..922a817 100644
+--- a/crates/processor/src/resolve/load/fonts.rs
++++ b/crates/processor/src/resolve/load/fonts.rs
+@@ -131,14 +131,9 @@ impl Loader<'_, '_> {
+             );
+             return None;
+         };
+-        if self.document(id).origin.join(path).is_none() {
++        if let Err(why) = self.document(id).origin.join(path) {
+             let at = from.map_or(entry.at, |from| from.at);
+-            self.report(
+-                id,
+-                Code::F026,
+-                at,
+-                format!("`{path}` leaves its root; it is left out"),
+-            );
++            self.report(id, Code::F026, at, format!("{why}; it is left out"));
+             return None;
+         }
+         let weight = self.variant(id, entry.weight.as_ref(), "weight", Weight::NAMES)?;
+diff --git a/crates/processor/src/resolve/origin.rs b/crates/processor/src/resolve/origin.rs
+index 034c03e..b7b2d1d 100644
+--- a/crates/processor/src/resolve/origin.rs
++++ b/crates/processor/src/resolve/origin.rs
+@@ -1,6 +1,7 @@
+ //! Where a document comes from: a file of the root folder, or a file of a pack. The origin names the document in
+ //! diagnostics (spec §10.4) and decides where its relative paths lead (spec §8.6).
+ 
++use super::path_refusal::PathRefusal;
+ use compmd_pack::{FilePath, PackName, Place, ReleaseId};
+ use semver::Version;
+ use std::fmt;
+@@ -11,14 +12,22 @@ pub(crate) const CORE: &str = "@compmd/core";
+ /// Where a document comes from.
+ #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+ pub(crate) enum Origin {
+-    /// A file of the document's root folder, by its `/`-separated path from it.
+-    File(String),
++    /// A file of the document's root folder, by its path from it.
++    File(FilePath),
+     /// A file of a pack, by its place: one the host's `Packs` serve, imported or ambient, or `@compmd/core`, which
+     /// the processor builds in.
+     Pack(Place),
++    /// The processed document, when the path the host gave it isn't a file's path in its root (`./a.comp.md`,
++    /// `C:\docs\a.comp.md`, an empty path): it is processed, but its relative paths name nothing.
++    Unplaced(String),
+ }
+ 
+ impl Origin {
++    /// The processed document, at the `path` the host gave it under its root folder.
++    pub(crate) fn main(path: &str) -> Self {
++        FilePath::new(path).map_or_else(|_| Self::Unplaced(path.to_string()), Self::File)
++    }
++
+     /// `@compmd/core`'s document, at the version it exports.
+     pub(crate) fn core() -> Self {
+         Self::Pack(Place::new(
+@@ -32,20 +41,40 @@ impl Origin {
+         *self == Self::core()
+     }
+ 
+-    /// The file `relative` (`./card.comp.md`, `../ui/x.jsx`) names, seen from this document; `None` when it leaves
+-    /// the root: the document's root folder, or the pack's.
+-    pub(crate) fn join(&self, relative: &str) -> Option<Self> {
+-        match self {
+-            Self::File(path) => joined(path, relative).map(Self::File),
++    /// The file `relative` (`./card.comp.md`, `../ui/x.jsx`) names, seen from this document, in its root: the
++    /// document's root folder, or the pack's.
++    ///
++    /// # Errors
++    ///
++    /// Why it names no file: it leaves the root or names a folder, a name isn't a file's name, or this document has no
++    /// place in its root.
++    pub(crate) fn join(&self, relative: &str) -> Result<Self, PathRefusal> {
++        let joined = match self {
++            Self::File(path) => path.join(relative).map(Self::File),
+             Self::Pack(place) => place.join(relative).map(Self::Pack),
+-        }
++            Self::Unplaced(document) => {
++                return Err(PathRefusal::Unplaced {
++                    relative: relative.to_string(),
++                    document: document.clone(),
++                });
++            }
++        };
++        joined.ok_or_else(|| {
++            let relative = relative.to_string();
++            if relative.contains(['\\', ':', '\0']) {
++                PathRefusal::NotAPath { relative }
++            } else {
++                PathRefusal::Leaves { relative }
++            }
++        })
+     }
+ 
+     /// The file's path in its root folder or its pack.
+     pub(crate) fn path(&self) -> &str {
+         match self {
+-            Self::File(path) => path,
++            Self::File(path) => path.as_str(),
+             Self::Pack(place) => place.path.as_str(),
++            Self::Unplaced(path) => path,
+         }
+     }
+ }
+@@ -59,58 +88,83 @@ pub(crate) fn core_name() -> PackName {
+ impl fmt::Display for Origin {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
+-            Self::File(path) => f.write_str(path),
++            Self::File(path) => path.fmt(f),
+             Self::Pack(place) => place.fmt(f),
++            Self::Unplaced(path) => f.write_str(path),
+         }
+     }
+ }
+ 
+-/// `relative` resolved against the folder of the file at `base`; `None` when `..` leaves the root.
+-fn joined(base: &str, relative: &str) -> Option<String> {
+-    let mut parts: Vec<&str> = base.split('/').collect();
+-    parts.pop();
+-    for part in relative.split('/') {
+-        match part {
+-            "" | "." => {}
+-            ".." => {
+-                parts.pop()?;
+-            }
+-            name => parts.push(name),
+-        }
+-    }
+-    Some(parts.join("/"))
+-}
+-
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+ 
+     fn file(path: &str) -> Origin {
+-        Origin::File(path.to_string())
++        Origin::File(FilePath::new(path).expect("a path"))
+     }
+ 
+     fn pack(place: &str) -> Origin {
+         Origin::Pack(place.parse().expect("a place"))
+     }
+ 
++    fn leaves(relative: &str) -> Result<Origin, PathRefusal> {
++        Err(PathRefusal::Leaves {
++            relative: relative.into(),
++        })
++    }
++
+     #[test]
+     fn relative_paths_resolve_against_the_documents_folder() {
+         assert_eq!(
+             file("input.comp.md").join("./ui.comp.md"),
+-            Some(file("ui.comp.md"))
++            Ok(file("ui.comp.md"))
+         );
+         assert_eq!(
+             file("docs/a.comp.md").join("../ui/b.jsx"),
+-            Some(file("ui/b.jsx"))
++            Ok(file("ui/b.jsx"))
+         );
+         assert_eq!(
+             file("docs/a.comp.md").join("./x/../y.comp.md"),
+-            Some(file("docs/y.comp.md"))
++            Ok(file("docs/y.comp.md"))
++        );
++        assert_eq!(
++            file("a.comp.md").join("../b.comp.md"),
++            leaves("../b.comp.md")
+         );
+-        assert_eq!(file("a.comp.md").join("../b.comp.md"), None);
++        assert_eq!(file("a.comp.md").join("./"), leaves("./"), "a folder");
+         assert_eq!(file("docs/a.csv").path(), "docs/a.csv");
+     }
+ 
++    #[test]
++    fn a_name_that_isn_t_a_file_s_name_is_refused() {
++        for relative in ["./..\\..\\secrets.csv", "./c:/x.csv", "./a\0.csv"] {
++            assert_eq!(
++                file("docs/a.comp.md").join(relative),
++                Err(PathRefusal::NotAPath {
++                    relative: relative.into()
++                }),
++                "{relative:?}"
++            );
++        }
++    }
++
++    #[test]
++    fn a_document_the_host_gave_no_path_in_its_root_resolves_nothing() {
++        for path in ["./a.comp.md", "/docs/a.comp.md", "C:\\docs\\a.comp.md", ""] {
++            let main = Origin::main(path);
++            assert_eq!(main, Origin::Unplaced(path.into()));
++            assert_eq!((main.path(), main.to_string().as_str()), (path, path));
++            assert_eq!(
++                main.join("./b.csv"),
++                Err(PathRefusal::Unplaced {
++                    relative: "./b.csv".into(),
++                    document: path.into()
++                })
++            );
++        }
++        assert_eq!(Origin::main("docs/a.comp.md"), file("docs/a.comp.md"));
++    }
++
+     #[test]
+     fn a_pack_keeps_its_paths_inside_the_package() {
+         let kit = pack("@acme/kit@1.4.2/kit.comp.md");
+@@ -118,9 +172,9 @@ mod tests {
+         assert_eq!(
+             kit.join("./parts/chip.comp.md")
+                 .map(|origin| origin.to_string()),
+-            Some("@acme/kit@1.4.2/parts/chip.comp.md".into())
++            Ok("@acme/kit@1.4.2/parts/chip.comp.md".into())
+         );
+-        assert_eq!(kit.join("../x.comp.md"), None);
++        assert_eq!(kit.join("../x.comp.md"), leaves("../x.comp.md"));
+         assert_eq!(kit.path(), "kit.comp.md");
+         assert_eq!(file("a.comp.md").to_string(), "a.comp.md");
+     }
+diff --git a/crates/processor/src/resolve/path_refusal.rs b/crates/processor/src/resolve/path_refusal.rs
+new file mode 100644
+index 0000000..867faf9
+--- /dev/null
++++ b/crates/processor/src/resolve/path_refusal.rs
+@@ -0,0 +1,65 @@
++//! Why a relative path names no file (spec §8.6): it leaves its root, isn't a path, or is written in a document whose
++//! own path the host gave isn't one. Each is F026 where the path is written.
++
++use std::fmt;
++
++/// Why the relative path `relative` names no file.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) enum PathRefusal {
++    /// `..` leads out of the root folder or the pack's, or the path names a folder.
++    Leaves { relative: String },
++    /// A name has `\`, `:` or NUL: a Windows path of its own, which could lead anywhere.
++    NotAPath { relative: String },
++    /// The document it is written in has no place in its root: the host gave it the path `document`, which isn't one.
++    Unplaced { relative: String, document: String },
++}
++
++impl fmt::Display for PathRefusal {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::Leaves { relative } => write!(f, "`{relative}` leaves its root"),
++            Self::NotAPath { relative } => {
++                write!(
++                    f,
++                    "`{relative}` isn't a file's path: a name has `\\`, `:` or NUL"
++                )
++            }
++            Self::Unplaced { relative, document } => write!(
++                f,
++                "`{relative}` can't be resolved: the document's path, `{document}`, isn't a `/`-separated path in its root"
++            ),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn each_refusal_says_why() {
++        let relative = "../x.csv".to_string();
++        assert_eq!(
++            PathRefusal::Leaves {
++                relative: relative.clone()
++            }
++            .to_string(),
++            "`../x.csv` leaves its root"
++        );
++        assert!(
++            PathRefusal::NotAPath {
++                relative: "a\\b".into()
++            }
++            .to_string()
++            .contains("isn't a file's path")
++        );
++        assert!(
++            PathRefusal::Unplaced {
++                relative,
++                document: "C:\\a.comp.md".into()
++            }
++            .to_string()
++            .contains("the document's path, `C:\\a.comp.md`,")
++        );
++    }
++}
+diff --git a/crates/processor/src/resolve/tests.rs b/crates/processor/src/resolve/tests.rs
+index 35e6aa4..c14b81c 100644
+--- a/crates/processor/src/resolve/tests.rs
++++ b/crates/processor/src/resolve/tests.rs
+@@ -136,7 +136,7 @@ fn a_component_file_is_bound_with_its_signature_fence() {
+     );
+     let plot = bound(&resolved, "plot");
+     assert!(
+-        matches!(&plot.body, Body::File { origin: Origin::File(path), .. } if path == "charts/Chart.jsx")
++        matches!(&plot.body, Body::File { origin: Origin::File(path), .. } if path.as_str() == "charts/Chart.jsx")
+     );
+     assert!(
+         plot.signature.is_some() && plot.body.supported(&Policy::default()) && plot.body.is_host()
+diff --git a/crates/processor/tests/host/what_the_processor_asks_the_host.rs b/crates/processor/tests/host/what_the_processor_asks_the_host.rs
+index 1cb430b..6c8e998 100644
+--- a/crates/processor/tests/host/what_the_processor_asks_the_host.rs
++++ b/crates/processor/tests/host/what_the_processor_asks_the_host.rs
+@@ -1,7 +1,7 @@
+ //! What the processor asks of a host's own `Fetch`, `Data` and `Files`, and what it never asks.
+ 
+ use super::*;
+-use compmd::host::Fetched;
++use compmd::host::{Fetched, Files};
+ use std::cell::RefCell;
+ 
+ /// Remote data that records the URLs it is asked for, and answers each with `{ "n": 1 }`.
+@@ -103,3 +103,55 @@ fn a_relative_import_is_read_from_the_hosts_files_and_one_that_leaves_the_root_i
+         ["F026 `../outside.comp.md` leaves its root"]
+     );
+ }
++
++impl Files for Recording {
++    fn file(&self, path: &str) -> Option<String> {
++        self.0.borrow_mut().push(path.to_string());
++        Some("n\n1\n".into())
++    }
++}
++
++/// `text`, as the document at `path`, through every stage, with files that record what they are asked for.
++fn processed_at(path: &str, text: &str) -> (Processor<Expanded>, Vec<String>) {
++    let files = Rc::new(Recording::default());
++    let processed = Processor::new(path, text)
++        .parse(&ParseOptions::default())
++        .resolve(Rc::clone(&files), (), &Ambient::default())
++        .validate(&[])
++        .load(Host::default().context, Rc::new(()), Rc::new(()))
++        .expand(&Options::default());
++    let asked = files.0.borrow().clone();
++    (processed, asked)
++}
++
++#[test]
++fn a_path_with_a_windows_name_is_f026_and_never_asked_for() {
++    let text = "---\nmd:\n  import:\n    - from: \"./..\\\\..\\\\secrets.comp.md\"\n      names: \"*\"\n    - from: \"./c:/x.jsx\"\n      names: \"*\"\n  data:\n    - from: \"./a\\u0000.csv\"\n      as: nul\n    - from: ./ok.csv\n      as: ok\n---\n";
++    let (processed, asked) = processed_at("docs/a.comp.md", text);
++    assert_eq!(asked, ["docs/ok.csv"], "only the plain path is read");
++    assert_eq!(
++        diagnostics(&processed),
++        [
++            "F026 `./..\\..\\secrets.comp.md` isn't a file's path: a name has `\\`, `:` or NUL",
++            "F026 `./c:/x.jsx` isn't a file's path: a name has `\\`, `:` or NUL",
++            "F026 `./a\0.csv` isn't a file's path: a name has `\\`, `:` or NUL; `md.data.nul` is null",
++        ]
++    );
++}
++
++#[test]
++fn a_document_whose_path_isn_t_one_in_its_root_reads_no_relative_file() {
++    let text = "---\nmd:\n  data:\n    - from: ./ok.csv\n      as: ok\n---\n\nStill shown.\n";
++    for path in ["./a.comp.md", "/docs/a.comp.md", "C:\\docs\\a.comp.md", ""] {
++        let (processed, asked) = processed_at(path, text);
++        assert_eq!(asked, Vec::<String>::new(), "{path:?}");
++        assert_eq!(
++            diagnostics(&processed),
++            [format!(
++                "F026 `./ok.csv` can't be resolved: the document's path, `{path}`, isn't a `/`-separated path in its root; `md.data.ok` is null"
++            )],
++            "{path:?}"
++        );
++        assert_eq!(shown(&processed), "Still shown.");
++    }
++}
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 555c736..f67ebd0 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -26,7 +26,11 @@ export const SPEC_VERSION = "1.0-draft.18";
+ 
+ /** A document to process, with everything it needs. Only `path` and `now` are required. */
+ export interface Request {
+-  /** The processed document's path in `files`. */
++  /**
++   * The processed document's path in `files`: `/`-separated names from the root folder, `posts/harbour.comp.md`, none
++   * of them empty, `.` or `..`, with no `\`, `:` or NUL. At any other path the document is still processed, but each
++   * relative path it writes is F026.
++   */
+   path: string;
+   /** The files of the document's root folder by their `/`-separated paths: the processed document, what it imports, its data. */
+   files?: Record<string, string>;

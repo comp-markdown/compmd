@@ -1,0 +1,651 @@
+diff --git a/npm-packages/blog/README.md b/npm-packages/blog/README.md
+index 8a9b442..cf9c2ac 100644
+--- a/npm-packages/blog/README.md
++++ b/npm-packages/blog/README.md
+@@ -10,6 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the
+ script. Its tests open a live post in Chrome and WebKit.
+ 
+ **Versions:**
++- **0.11.0:** a build that would write two things at one path (tags `C` and `C++`, a post named `tags`, a post's file named `feed.xml`) fails, naming both; a post's file name is its address, lowercase letters and digits joined by `-`, and a tag has a letter or digit; a day that isn't one of the calendar (`2026-13-45`) and a `lang` that isn't a language tag fail naming the post or `blog.config.json`; the feed's relative links and images are absolute; a post's files are its folder's text files, so a photo is no longer read as text nor inlined in a live post's page; `cblo new` dates a post by the writer's calendar, not UTC's; `cblo dev` refuses a `--port` that isn't a port number, and leads `/blog` to `/blog/`.
+ - **0.10.0:** `cblo dev`'s open pages reload when a file of the blog is saved, told by server-sent events, never in what `cblo build` writes; the page's script is kept in a `ClientCache` the dev server owns, made again when the blog's packs change, and `blogSources` and `changeOf` say what a saved file changes, for a site's own dev server; a blog without `compmd.config.json` gives its posts its installed packs; a live post's relative images, links and font files resolve from the posts' folder, as in the built page; a post that writes `md.lang` or `md.dir` keeps them on its body; `cblo new` writes no heading, since the post's page shows its title; the README's Install section. Breaking: `BuildOptions.reuseClient` is gone; a site's dev server gives `clients`, a `ClientCache`, instead.
+ - **0.9.0:** a post's share image, `socialImage` in its frontmatter or the blog's `defaultSocialImage`, as `og:image` and a large Twitter card; the blog's own origin always allowed, and with `origins: "any"` in its `compmd.config.json` every origin, so no image asks the reader, and an image of an origin not allowed is a warning at build; a post's script only for the components it uses; a trusted pack's Svelte components built into the page's script; `sharedFiles`, files a site shares with its posts, and `fileFor`, `sendBlogFile` and `CONTENT_MARKER`, for a site that builds and serves its blog itself.
+ - **0.8.0:** the first version: `cblo new`, `cblo dev` and `cblo build`, the posts' pages, tags, an Atom feed and comments, each page within its size budget, and a post's host-language components drawn live. (`0.0.0` is a placeholder with no code.)
+diff --git a/npm-packages/blog/src/build.test.ts b/npm-packages/blog/src/build.test.ts
+index 1d71deb..3966dcb 100644
+--- a/npm-packages/blog/src/build.test.ts
++++ b/npm-packages/blog/src/build.test.ts
+@@ -90,6 +90,9 @@ describe("buildSite", () => {
+     expect(feed).toContain('<category term="Code Notes"/>');
+     expect(feed).toContain("<updated>2026-11-12T00:00:00Z</updated>");
+     expect(feed).toContain("&lt;pre class=&quot;shiki");
++    // The feed is read elsewhere than the post's page: its relative image is absolute, its page's `../` isn't there.
++    expect(feed).toContain("src=&quot;https://example.com/blog/first/photo.svg&quot;");
++    expect(feed).not.toContain("../first/photo.svg");
+     expect(JSON.parse(text("posts.json"))).toEqual([
+       { title: "Second <post>", date: "2026-11-10", updated: "2026-11-12", summary: "Code and a box.", author: "Grace", tags: ["intro", "Code Notes"], url: "https://example.com/blog/second/" },
+       { title: "First", date: "2026-11-01", summary: "The first post.", author: "Ada", tags: ["intro"], url: "https://example.com/blog/first/" },
+@@ -182,6 +185,22 @@ describe("buildSite", () => {
+     }
+   });
+ 
++  it("refuses two things written at one path, naming both: tags that slug alike, a post named tags, a post's file named feed.xml", async () => {
++    const cases: [Record<string, string>, string][] = [
++      [{ "posts/c.comp.md": post({ title: "C", date: "2026-11-03", tags: ["C", "C++"] }) }, 'tags/c/index.html would be written twice: by the page of the tag "C", and by the page of the tag "C++"'],
++      [{ "posts/tags.comp.md": post({ title: "Tags", date: "2026-11-03" }) }, "tags/index.html would be written twice: by the page of posts/tags.comp.md, and by the tags' page"],
++      [{ "posts/feed.xml": "<feed/>" }, "feed.xml would be written twice: by posts/feed.xml, and by the feed"],
++    ];
++    for (const [files, message] of cases) {
++      const clashing = await writeBlog({ ...BLOG, ...files });
++      try {
++        await expect(buildSite(clashing, { drafts: false, now: NOW })).rejects.toThrow(message);
++      } finally {
++        await rm(clashing, { recursive: true, force: true });
++      }
++    }
++  });
++
+   it("fails on a post with an error, naming it, and on a layout without its content", async () => {
+     const broken = await writeBlog({ ...BLOG, "posts/broken.comp.md": post({ title: "Broken", date: "2026-11-02" }, ":: nowhere[Nothing]\n") });
+     const noContent = await writeBlog({ ...BLOG, "layout.html": "<html><head></head><body></body></html>" });
+diff --git a/npm-packages/blog/src/build.ts b/npm-packages/blog/src/build.ts
+index 36cec66..6865fac 100644
+--- a/npm-packages/blog/src/build.ts
++++ b/npm-packages/blog/src/build.ts
+@@ -17,6 +17,7 @@ import { buildClient, packsOf, type Client } from "./live.ts";
+ import { blogOrigins } from "./origins.ts";
+ import { EXTENSION, POSTS, readPosts, type Post } from "./posts.ts";
+ import { renderPost } from "./render.ts";
++import { SiteFiles } from "./site-files.ts";
+ import { socialImageTags } from "./social-image.ts";
+ 
+ /** A blog's own stylesheet's file, after the default's. */
+@@ -108,32 +109,33 @@ export async function buildSite(dir: string, { drafts, now = new Date().toISOStr
+   const given = { ...blogPacks, allowedOrigins: origins };
+   const base = new URL(config.url).pathname;
+   const warnings: string[] = [];
+-  const html = new Map<string, string>();
+-  const pages: Page[] = [listPage(config, posts)];
+-  const files = new Map<string, string | Uint8Array>(await postFiles(dir, every.filter((post) => !posts.includes(post))));
++  const feedHtml = new Map<string, string>();
++  const pages: { page: Page; owner: string }[] = [{ page: listPage(config, posts), owner: "the list of posts" }];
++  const site = new SiteFiles();
++  for (const [path, content] of await postFiles(dir, every.filter((post) => !posts.includes(post)))) site.set(path, content, `${POSTS}/${path}`);
+   let client: Client | undefined;
+   for (const [i, post] of posts.entries()) {
+-    // A post's page is a folder below the posts', so its relative links take one `../` more.
+-    const rendered = await renderPost(post, now, highlight, given, POST_FOLDER);
++    // A post's page is a folder below the posts', so its relative links take one `../` more; the feed's are absolute.
++    const rendered = await renderPost(post, now, highlight, given, { up: POST_FOLDER, base: config.url });
+     warnings.push(...rendered.warnings);
+-    html.set(post.slug, rendered.html);
++    feedHtml.set(post.slug, rendered.feedHtml);
+     const page = postPage(config, post, rendered, posts[i - 1], posts[i + 1]);
+     if (rendered.live) {
+       if (!client) {
+         const building = () => buildClient(dir, base);
+         client = await (clients ? clients.get(building) : building());
+-        for (const [path, content] of client.files) files.set(path, content);
++        for (const [path, content] of client.files) site.set(path, content, "the page's script");
+       }
+       page.content += liveOf(post, `${base}${client.script}`, origins);
+     }
+-    pages.push(page);
++    pages.push({ page, owner: `the page of ${POSTS}/${post.path}` });
+   }
+   const tags = tagsIn(posts);
+-  if (tags.size > 0) pages.push(tagsPage(config, tags), ...[...tags].map(([tag, tagged]) => tagPage(config, tag, tagged)));
+-  for (const page of pages) files.set(`${page.path}index.html`, applyLayout(pageLayout, { head: headOf(config, page), content: page.content }));
+-  files.set("style.css", theme);
+-  files.set("feed.xml", atom(config, posts, html));
+-  files.set("posts.json", postsJson(config, posts));
+-  files.set("sitemap.xml", sitemap(config, pages));
+-  return { files, warnings };
++  if (tags.size > 0) pages.push({ page: tagsPage(config, tags), owner: "the tags' page" }, ...[...tags].map(([tag, tagged]) => ({ page: tagPage(config, tag, tagged), owner: `the page of the tag ${JSON.stringify(tag)}` })));
++  for (const { page, owner } of pages) site.set(`${page.path}index.html`, applyLayout(pageLayout, { head: headOf(config, page), content: page.content }), owner);
++  site.set("style.css", theme, "the stylesheet");
++  site.set("feed.xml", atom(config, posts, feedHtml), "the feed");
++  site.set("posts.json", postsJson(config, posts), "the posts as data");
++  site.set("sitemap.xml", sitemap(config, pages.map(({ page }) => page)), "the sitemap");
++  return { files: site.files, warnings };
+ }
+diff --git a/npm-packages/blog/src/cli.test.ts b/npm-packages/blog/src/cli.test.ts
+index 93e5731..98b2d60 100644
+--- a/npm-packages/blog/src/cli.test.ts
++++ b/npm-packages/blog/src/cli.test.ts
+@@ -64,6 +64,15 @@ describe("cblo build", () => {
+   });
+ });
+ 
++describe("cblo dev's arguments", () => {
++  it("refuses a port that isn't a port number, saying so", async () => {
++    for (const port of ["abc", "0", "65536", "80.5", ""]) {
++      expect(await run(["dev", "--port", port], dir, "2026-11-25"), port).toBe(1);
++      expect(console.error).toHaveBeenLastCalledWith(`--port is a port number, 1 to 65535: not ${port}`);
++    }
++  });
++});
++
+ describe("cblo dev", () => {
+   it("serves the blog at its path, drafts included unless --no-drafts, built again for each request", async () => {
+     const server = await serve(dir, 0, { drafts: true });
+@@ -72,6 +81,8 @@ describe("cblo dev", () => {
+       const port = typeof address === "object" && address ? address.port : 0;
+       const get = (path: string) => fetch(`http://127.0.0.1:${String(port)}${path}`, { redirect: "manual" });
+       expect((await get("/")).headers.get("location")).toBe("/blog/");
++      const bare = await get("/blog");
++      expect([bare.status, bare.headers.get("location")], "the blog's path without its /").toEqual([302, "/blog/"]);
+       const draft = await get("/blog/draft/");
+       expect(draft.headers.get("content-type")).toBe("text/html; charset=utf-8");
+       expect(await draft.text()).toContain("<h1>Draft</h1>");
+diff --git a/npm-packages/blog/src/cli.ts b/npm-packages/blog/src/cli.ts
+index 69aca6c..f99592f 100644
+--- a/npm-packages/blog/src/cli.ts
++++ b/npm-packages/blog/src/cli.ts
+@@ -8,6 +8,7 @@
+ 
+ import { parseArgs } from "node:util";
+ import { BlogError } from "./config.ts";
++import { localDay } from "./local-day.ts";
+ import { newPost } from "./new.ts";
+ import { serve, writeSite } from "./serve.ts";
+ 
+@@ -42,6 +43,7 @@ const COMMANDS: Record<string, Command> = {
+     async run({ args, options, dir }) {
+       if (args.length !== 0) return undefined;
+       const port = Number(options.port);
++      if (!/^\d+$/.test(options.port) || port < 1 || port > 65535) throw new BlogError(`--port is a port number, 1 to 65535: not ${options.port}`);
+       await serve(dir, port, { drafts: !options["no-drafts"] });
+       console.log(`the blog, at http://localhost:${String(port)}/ (Ctrl-C stops it)`);
+       return 0;
+@@ -85,6 +87,6 @@ export async function run(args: string[], dir: string, today: string): Promise<n
+ }
+ 
+ if (import.meta.main) {
+-  const code = await run(process.argv.slice(2), process.cwd(), new Date().toISOString().slice(0, 10));
++  const code = await run(process.argv.slice(2), process.cwd(), localDay());
+   if (code !== 0) process.exit(code);
+ }
+diff --git a/npm-packages/blog/src/config.test.ts b/npm-packages/blog/src/config.test.ts
+index caeff26..70785eb 100644
+--- a/npm-packages/blog/src/config.test.ts
++++ b/npm-packages/blog/src/config.test.ts
+@@ -23,6 +23,8 @@ describe("configOf", () => {
+     expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", lang: 1, comments: { giscus: { repo: "a/b" } } })).toThrow(/`lang` is text; `comments.giscus` has `repo`, `repoId`/);
+     expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", comments: { disqus: {} } })).toThrow(/`comments` names its provider: `giscus` is the one there is/);
+     expect(() => configOf(null)).toThrow(/`title` is missing/);
++    expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", lang: "en_US!" })).toThrow(new BlogError("blog.config.json: `lang` is a language tag (BCP 47), such as `en` or `pt-BR`"));
++    expect(configOf({ title: "N", url: "https://example.com/", author: "A", lang: "pt-BR" }).lang).toBe("pt-BR");
+     for (const defaultSocialImage of [{ url: "card.png" }, { url: "javascript:alert(1)", alt: "A" }, "card.png"]) {
+       expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", defaultSocialImage })).toThrow(/`defaultSocialImage` has a `url` \(an http\(s\) address, or one in the blog\) and an `alt`/);
+     }
+diff --git a/npm-packages/blog/src/config.ts b/npm-packages/blog/src/config.ts
+index ab31e2b..72cddaf 100644
+--- a/npm-packages/blog/src/config.ts
++++ b/npm-packages/blog/src/config.ts
+@@ -52,6 +52,16 @@ export const CONFIG = "blog.config.json";
+ 
+ const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+ 
++/** Whether `tag` is a language tag, as the pages' dates are formatted in: `Intl` refuses one that isn't (audit B17). */
++function isLanguageTag(tag: string): boolean {
++  try {
++    Intl.getCanonicalLocales(tag);
++    return true;
++  } catch {
++    return false;
++  }
++}
++
+ /** `given`, read as a blog's configuration. @throws BlogError naming every field that is missing or wrong. */
+ export function configOf(given: unknown): BlogConfig {
+   const fields = (typeof given === "object" && given !== null ? given : {}) as Record<string, unknown>;
+@@ -59,6 +69,7 @@ export function configOf(given: unknown): BlogConfig {
+   for (const name of ["title", "url", "author"] as const) if (!isText(fields[name])) problems.push(`\`${name}\` is missing`);
+   if (isText(fields.url) && !/^https?:\/\/[^/]+\/(.*\/)?$/.test(fields.url)) problems.push("`url` is an http(s) address ending in `/`");
+   for (const name of ["lang", "description"] as const) if (fields[name] !== undefined && !isText(fields[name])) problems.push(`\`${name}\` is text`);
++  if (isText(fields.lang) && !isLanguageTag(fields.lang)) problems.push("`lang` is a language tag (BCP 47), such as `en` or `pt-BR`");
+   const comments = fields.comments as Record<string, unknown> | undefined;
+   const giscus = comments?.giscus as Record<string, unknown> | undefined;
+   if (comments !== undefined && Object.keys(comments).some((name) => name !== "giscus")) problems.push("`comments` names its provider: `giscus` is the one there is");
+diff --git a/npm-packages/blog/src/local-day.test.ts b/npm-packages/blog/src/local-day.test.ts
+new file mode 100644
+index 0000000..a3b8511
+--- /dev/null
++++ b/npm-packages/blog/src/local-day.test.ts
+@@ -0,0 +1,9 @@
++import { describe, expect, it } from "vitest";
++import { localDay } from "./local-day.ts";
++
++describe("localDay", () => {
++  it("gives the day of this machine's calendar, late in the evening and early in the morning", () => {
++    expect(localDay(new Date(2026, 10, 23, 23, 30))).toBe("2026-11-23");
++    expect(localDay(new Date(2026, 0, 1, 0, 15))).toBe("2026-01-01");
++  });
++});
+diff --git a/npm-packages/blog/src/local-day.ts b/npm-packages/blog/src/local-day.ts
+new file mode 100644
+index 0000000..5c15819
+--- /dev/null
++++ b/npm-packages/blog/src/local-day.ts
+@@ -0,0 +1,12 @@
++// Today as the writer's calendar has it, for a new post's date: not UTC's, which is another day near midnight.
++
++/**
++ * `date`'s day in this machine's time zone, `YYYY-MM-DD`.
++ *
++ * @example
++ * localDay(new Date(2026, 10, 23, 23, 30)); // "2026-11-23", in any time zone
++ */
++export function localDay(date: Date = new Date()): string {
++  const two = (n: number): string => String(n).padStart(2, "0");
++  return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
++}
+diff --git a/npm-packages/blog/src/posts.test.ts b/npm-packages/blog/src/posts.test.ts
+index bea8ce0..5ad7571 100644
+--- a/npm-packages/blog/src/posts.test.ts
++++ b/npm-packages/blog/src/posts.test.ts
+@@ -1,4 +1,5 @@
+-import { rm } from "node:fs/promises";
++import { rm, writeFile } from "node:fs/promises";
++import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { configOf } from "./config.ts";
+ import { postOf, readPosts } from "./posts.ts";
+@@ -20,9 +21,24 @@ describe("postOf", () => {
+   it("names what a frontmatter lacks or has wrong", () => {
+     const files = { "x.comp.md": post({ date: "20 Nov", updated: "soon", tags: "a", draft: "yes", socialImage: { url: "c.png" } }) };
+     expect(() => postOf("x.comp.md", files, CONFIG)).toThrow(
+-      "posts/x.comp.md: `title` is missing; `date` is a day, `YYYY-MM-DD`; `updated` is a day, `YYYY-MM-DD`; `tags` is a list of names; `draft` is `true` or `false`; `socialImage` has a `url` (an http(s) address, or one in the blog) and an `alt`",
++      "posts/x.comp.md: `title` is missing; `date` is a day of the calendar, `YYYY-MM-DD`; `updated` is a day of the calendar, `YYYY-MM-DD`; `tags` is a list of names; `draft` is `true` or `false`; `socialImage` has a `url` (an http(s) address, or one in the blog) and an `alt`",
+     );
+   });
++
++  it("refuses a day that isn't one of the calendar, naming the post", () => {
++    for (const date of ["2026-13-45", "2026-02-30"]) {
++      const files = { "x.comp.md": post({ title: "X", date }) };
++      expect(() => postOf("x.comp.md", files, CONFIG), date).toThrow("posts/x.comp.md: `date` is a day of the calendar, `YYYY-MM-DD`");
++    }
++    expect(postOf("x.comp.md", { "x.comp.md": post({ title: "X", date: "2028-02-29" }) }, CONFIG).date).toBe("2028-02-29");
++  });
++
++  it("refuses a file name that isn't a slug, and a tag with no letter or digit, as neither makes an address", () => {
++    const named = { "My Post.comp.md": post({ title: "X", date: "2026-11-20" }) };
++    expect(() => postOf("My Post.comp.md", named, CONFIG)).toThrow("posts/My Post.comp.md: its file's name is its address: lowercase letters and digits, joined by `-`, such as `my-post.comp.md`");
++    const tagged = { "x.comp.md": post({ title: "X", date: "2026-11-20", tags: ["C", "+++"] }) };
++    expect(() => postOf("x.comp.md", tagged, CONFIG)).toThrow('posts/x.comp.md: the tag "+++" has no letter or digit for its page\'s address');
++  });
+ });
+ 
+ describe("readPosts", () => {
+@@ -40,6 +56,17 @@ describe("readPosts", () => {
+     }
+   });
+ 
++  it("gives a post its folder's text files, and not a file that isn't text, such as a photo", async () => {
++    const dir = await writeBlog();
++    try {
++      await writeFile(join(dir, "posts", "first", "photo.png"), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe]));
++      const [, first] = await readPosts(dir, CONFIG, { drafts: false });
++      expect(Object.keys(first!.files).sort()).toEqual(["first.comp.md", "first/photo.svg"]);
++    } finally {
++      await rm(dir, { recursive: true, force: true });
++    }
++  });
++
+   it("gives a post the files a site shares with it, as its own", async () => {
+     const dir = await writeBlog();
+     try {
+diff --git a/npm-packages/blog/src/posts.ts b/npm-packages/blog/src/posts.ts
+index e42535f..83f4bc6 100644
+--- a/npm-packages/blog/src/posts.ts
++++ b/npm-packages/blog/src/posts.ts
+@@ -7,6 +7,7 @@ import { frontmatterOf } from "@compmd/processor";
+ import { BlogError, type BlogConfig } from "./config.ts";
+ import { pathsUnder } from "./folder-paths.ts";
+ import { loadProcessor } from "./processor.ts";
++import { slugOf } from "./slug.ts";
+ import { socialImageOf, type SocialImage } from "./social-image.ts";
+ 
+ /** A blog's posts' folder. */
+@@ -35,15 +36,34 @@ export interface Post {
+   files: Record<string, string>;
+ }
+ 
+-const DAY = /^\d{4}-\d{2}-\d{2}$/;
++/** Whether `text` is a day of the calendar, `YYYY-MM-DD`: not `2026-13-45` (audit B17). */
++const isDay = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`)) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+ 
+-/** The files under `dir` as text, by their `/`-separated path there, leaving out dot files. */
++const UTF8 = new TextDecoder("utf-8", { fatal: true });
++
++/**
++ * The text files under `dir`, by their `/`-separated path there, leaving out dot files and files that aren't UTF-8
++ * text (a photo): a post reads text, and an image loads by its URL (audit B18).
++ */
+ async function filesUnder(dir: string): Promise<Record<string, string>> {
+   const files: Record<string, string> = {};
+-  for (const path of await pathsUnder(dir)) files[path] = await readFile(join(dir, ...path.split("/")), "utf8");
++  for (const path of await pathsUnder(dir)) {
++    try {
++      files[path] = UTF8.decode(await readFile(join(dir, ...path.split("/"))));
++    } catch (error) {
++      if (!(error instanceof TypeError)) throw error;
++    }
++  }
+   return files;
+ }
+ 
++/** What is wrong with a post's file name, as the slug in its address; `undefined` when it is a slug. */
++function slugProblem(slug: string): string | undefined {
++  if (slug !== "" && slugOf(slug) === slug) return undefined;
++  const suggestion = slugOf(slug) === "" ? "" : `, such as \`${slugOf(slug)}${EXTENSION}\``;
++  return `its file's name is its address: lowercase letters and digits, joined by \`-\`${suggestion}`;
++}
++
+ /**
+  * The post at `path` among `files`, its frontmatter read by the processor, the blog's author when it names none.
+  *
+@@ -52,22 +72,26 @@ async function filesUnder(dir: string): Promise<Record<string, string>> {
+ export function postOf(path: string, files: Record<string, string>, config: BlogConfig): Post {
+   loadProcessor();
+   const { doc } = frontmatterOf({ path, files, now: new Date(0).toISOString() });
++  const slug = path.slice(0, -EXTENSION.length);
+   const problems: string[] = [];
++  const named = slugProblem(slug);
++  if (named !== undefined) problems.push(named);
+   const text = (name: string): string | undefined => (typeof doc[name] === "string" && doc[name].trim() !== "" ? doc[name] : undefined);
+   const title = text("title");
+   const date = text("date");
+   if (title === undefined) problems.push("`title` is missing");
+-  if (date === undefined || !DAY.test(date)) problems.push("`date` is a day, `YYYY-MM-DD`");
++  if (date === undefined || !isDay(date)) problems.push("`date` is a day of the calendar, `YYYY-MM-DD`");
+   const updated = text("updated");
+-  if (doc.updated !== undefined && (updated === undefined || !DAY.test(updated))) problems.push("`updated` is a day, `YYYY-MM-DD`");
++  if (doc.updated !== undefined && (updated === undefined || !isDay(updated))) problems.push("`updated` is a day of the calendar, `YYYY-MM-DD`");
+   const tags = doc.tags ?? [];
+   if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === "string" && tag.trim() !== "")) problems.push("`tags` is a list of names");
++  else for (const tag of tags as string[]) if (slugOf(tag) === "") problems.push(`the tag ${JSON.stringify(tag)} has no letter or digit for its page's address`);
+   if (doc.draft !== undefined && typeof doc.draft !== "boolean") problems.push("`draft` is `true` or `false`");
+   const image = doc.socialImage === undefined ? undefined : socialImageOf(doc.socialImage, "socialImage", config.url);
+   if (image && "problem" in image) problems.push(image.problem);
+   if (problems.length > 0) throw new BlogError(`${POSTS}/${path}: ${problems.join("; ")}`);
+   const post: Post = {
+-    slug: path.slice(0, -EXTENSION.length),
++    slug,
+     path,
+     title: title ?? "",
+     date: date ?? "",
+diff --git a/npm-packages/blog/src/render.ts b/npm-packages/blog/src/render.ts
+index 0642e91..80b0b25 100644
+--- a/npm-packages/blog/src/render.ts
++++ b/npm-packages/blog/src/render.ts
+@@ -17,6 +17,8 @@ import { loadProcessor } from "./processor.ts";
+ export interface Rendered {
+   /** The post's HTML, the content of its page's article. */
+   html: string;
++  /** The same HTML for the feed, which a reader reads elsewhere: its relative links and images absolute (audit B18). */
++  feedHtml: string;
+   /** Its stylesheet, the renderer's. */
+   css: string;
+   /** Its warnings, as lines of the build's output. */
+@@ -37,24 +39,33 @@ const lineOf = (post: Post, { code, message, file, range }: Diagnostic): string
+ /** The fence languages a post's text names: its code blocks', for the highlighter to load first. */
+ const languagesOf = (text: string): Set<string> => new Set([...text.matchAll(/^ {0,3}(?:`{3,}|~{3,})\s*([\w+-]+)/gm)].map(([, language]) => language ?? ""));
+ 
+-/** Puts `up` before each relative link and image source in `root`, for a page that is that many folders below its post. */
+-function rebase(root: HTMLElement, up: string): void {
+-  if (up === "") return;
++/** Each relative link and image source in `root` given to `change`, and set to what it gives. */
++function relativeUrls(root: HTMLElement, change: (url: string) => string): void {
+   for (const [selector, attribute] of [["a[href]", "href"], ["img[src]", "src"], ["source[src]", "src"]] as const) {
+     for (const element of root.querySelectorAll(selector)) {
+       const url = element.getAttribute(attribute) ?? "";
+-      if (isRelative(url)) element.setAttribute(attribute, rebased(url, up));
++      if (isRelative(url)) element.setAttribute(attribute, change(url));
+     }
+   }
+ }
+ 
++/** Where a post's HTML is read: its page's folder below the posts' (`up`, `../`), and the posts' address (`base`). */
++export interface Placing {
++  /** What goes before its relative links and images on its page. */
++  up?: string;
++  /** The address its relative links and images are read against in the feed; left relative without it. */
++  base?: string;
++}
++
++/** `root`'s HTML: the element the renderer set a post's language or direction on (spec §12.3) kept, when it has one. */
++const htmlOf = (root: HTMLElement): string => (root.hasAttribute("lang") || root.hasAttribute("dir") ? root.outerHTML : root.innerHTML);
++
+ /**
+- * `post` rendered at `now`, with what the blog gives it; `up` goes before its relative links and images, for a page in
+- * a folder below the posts' (`../`).
++ * `post` rendered at `now`, with what the blog gives it, for its page and for the feed (`placing`).
+  *
+  * @throws BlogError with its errors, when it has one.
+  */
+-export async function renderPost(post: Post, now: string, highlight: Highlight, given: Given = {}, up = ""): Promise<Rendered> {
++export async function renderPost(post: Post, now: string, highlight: Highlight, given: Given = {}, { up = "", base }: Placing = {}): Promise<Rendered> {
+   loadProcessor();
+   const request: Request = { ...given, path: post.path, files: post.files, now, mode: "strict" };
+   const { expanded, diagnostics, failed } = process(request);
+@@ -78,11 +89,11 @@ export async function renderPost(post: Post, now: string, highlight: Highlight,
+       if (input.type === "checkbox") input.toggleAttribute("checked", input.checked);
+       else input.setAttribute("value", input.value);
+     }
+-    rebase(root, up);
++    const feed = root.cloneNode(true) as HTMLElement;
++    if (base !== undefined) relativeUrls(feed, (url) => new URL(url, base).href);
++    if (up !== "") relativeUrls(root, (url) => rebased(url, up));
+     const refused = [...images.refused].map((origin) => `${POSTS}/${post.path}: its images from ${origin} show their alt text: compmd.config.json's \`origins\` doesn't name ${origin}`);
+-    // A post that writes its language or direction (spec §12.3) keeps the element the renderer set them on.
+-    const html = root.hasAttribute("lang") || root.hasAttribute("dir") ? root.outerHTML : root.innerHTML;
+-    return { html, css: page.stylesheet.text, warnings: [...diagnostics.map((diagnostic) => lineOf(post, diagnostic)), ...refused], live };
++    return { html: htmlOf(root), feedHtml: htmlOf(feed), css: page.stylesheet.text, warnings: [...diagnostics.map((diagnostic) => lineOf(post, diagnostic)), ...refused], live };
+   } finally {
+     window.close();
+   }
+diff --git a/npm-packages/blog/src/serve.ts b/npm-packages/blog/src/serve.ts
+index 60fdcc2..4590d9a 100644
+--- a/npm-packages/blog/src/serve.ts
++++ b/npm-packages/blog/src/serve.ts
+@@ -114,9 +114,11 @@ export async function serve(dir: string, port: number, options: BuildOptions): P
+       buildSite(dir, { ...options, clients })
+         .then((site) => {
+           const file = fileFor(site, base, pathname);
++          // The site's root, and the blog's path without its `/` (`/blog`), lead to the blog.
++          const toBlog = pathname === "/" || `${pathname}/` === base;
+           if (file === undefined) {
+-            response.writeHead(pathname === "/" ? 302 : 404, pathname === "/" ? { location: base } : { "content-type": "text/plain; charset=utf-8" });
+-            response.end(pathname === "/" ? "" : `Not in the blog: ${pathname}`);
++            response.writeHead(toBlog ? 302 : 404, toBlog ? { location: base } : { "content-type": "text/plain; charset=utf-8" });
++            response.end(toBlog ? "" : `Not in the blog: ${pathname}`);
+             return;
+           }
+           const content = site.files.get(file);
+diff --git a/npm-packages/blog/src/site-files.test.ts b/npm-packages/blog/src/site-files.test.ts
+new file mode 100644
+index 0000000..3b19cdb
+--- /dev/null
++++ b/npm-packages/blog/src/site-files.test.ts
+@@ -0,0 +1,15 @@
++import { describe, expect, it } from "vitest";
++import { BlogError } from "./config.ts";
++import { SiteFiles } from "./site-files.ts";
++
++describe("SiteFiles", () => {
++  it("keeps each file by its path, and refuses a second one at a path, naming both owners", () => {
++    const site = new SiteFiles();
++    site.set("tags/c/index.html", "<h1>C</h1>", 'the page of the tag "C"');
++    site.set("feed.xml", "<feed/>", "the feed");
++    expect([...site.files.keys()]).toEqual(["tags/c/index.html", "feed.xml"]);
++    expect(() => {
++      site.set("tags/c/index.html", "<h1>C++</h1>", 'the page of the tag "C++"');
++    }).toThrow(new BlogError('tags/c/index.html would be written twice: by the page of the tag "C", and by the page of the tag "C++"; rename one of them'));
++  });
++});
+diff --git a/npm-packages/blog/src/site-files.ts b/npm-packages/blog/src/site-files.ts
+new file mode 100644
+index 0000000..77c6c95
+--- /dev/null
++++ b/npm-packages/blog/src/site-files.ts
+@@ -0,0 +1,27 @@
++// A built blog's files, each by its path in the site and what wrote it, so two never write one path (audit B16): tags
++// `C` and `C++` both slug to `c`, a post named `tags` is the tags' page's folder, a post's file `feed.xml` is the feed.
++
++import { BlogError } from "./config.ts";
++
++/** A built blog's files, by their paths in the site, each written once. */
++export class SiteFiles {
++  readonly #files = new Map<string, string | Uint8Array>();
++  readonly #owners = new Map<string, string>();
++
++  /**
++   * Writes `content` at `path`, for `owner`: what it is, as the error names it (`the page of the tag "C"`).
++   *
++   * @throws BlogError naming both owners when another wrote `path` already.
++   */
++  set(path: string, content: string | Uint8Array, owner: string): void {
++    const before = this.#owners.get(path);
++    if (before !== undefined) throw new BlogError(`${path} would be written twice: by ${before}, and by ${owner}; rename one of them`);
++    this.#owners.set(path, owner);
++    this.#files.set(path, content);
++  }
++
++  /** The files, by their paths in the site, in the order they were written. */
++  get files(): Map<string, string | Uint8Array> {
++    return new Map(this.#files);
++  }
++}
+diff --git a/npm-packages/create-blog/README.md b/npm-packages/create-blog/README.md
+index 29a8ca6..fda1762 100644
+--- a/npm-packages/create-blog/README.md
++++ b/npm-packages/create-blog/README.md
+@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
+ this package's version, as the two are released together.
+ 
+ **Versions:**
++- **0.11.0:** `npm create @compmd/blog .` names the blog after the folder it is in, not `.`; the first post is dated by the writer's calendar, not UTC's; writing a blog on `@compmd/blog` 0.11.0.
+ - **0.10.0:** the first post has no heading of its own, since its page shows its title; writing a blog on `@compmd/blog` 0.10.0.
+ - **0.9.0:** the same as 0.8.0, writing a blog on `@compmd/blog` 0.9.0.
+ - **0.8.0:** the first version. (`0.0.0` is a placeholder with no code.)
+diff --git a/npm-packages/create-blog/src/cli.ts b/npm-packages/create-blog/src/cli.ts
+index e361663..0d80659 100644
+--- a/npm-packages/create-blog/src/cli.ts
++++ b/npm-packages/create-blog/src/cli.ts
+@@ -5,6 +5,7 @@
+ import { execFileSync } from "node:child_process";
+ import { parseArgs } from "node:util";
+ import { createBlog, CreateError } from "./create.ts";
++import { localDay } from "./local-day.ts";
+ 
+ const USAGE = `Writes a blog in CompMD: its configuration and a first post.
+ 
+@@ -36,7 +37,7 @@ if (values.help || folder === undefined) {
+ try {
+   const { title, url } = values;
+   const author = values.author ?? gitUser() ?? "Me";
+-  const written = await createBlog({ folder, author, today: new Date().toISOString().slice(0, 10), ...(title === undefined ? {} : { title }), ...(url === undefined ? {} : { url }) });
++  const written = await createBlog({ folder, author, today: localDay(), ...(title === undefined ? {} : { title }), ...(url === undefined ? {} : { url }) });
+   process.stdout.write(`Wrote a blog in ${folder}: ${String(written.length)} files.\n\n  cd ${folder}\n  npm install\n  npm run dev\n`);
+ } catch (error) {
+   process.stderr.write(`${error instanceof CreateError ? error.message : String(error)}\n`);
+diff --git a/npm-packages/create-blog/src/create.test.ts b/npm-packages/create-blog/src/create.test.ts
+index 31ac22f..78d594e 100644
+--- a/npm-packages/create-blog/src/create.test.ts
++++ b/npm-packages/create-blog/src/create.test.ts
+@@ -1,10 +1,11 @@
+ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { basename, join } from "node:path";
+ import { buildSite } from "@compmd/blog";
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import manifest from "../package.json" with { type: "json" };
+-import { blogFiles, createBlog, CreateError, titleOf } from "./create.ts";
++import { blogFiles, createBlog, CreateError, packageNameOf, titleOf } from "./create.ts";
++import { localDay } from "./local-day.ts";
+ 
+ let root: string;
+ 
+@@ -43,4 +44,20 @@ describe("titleOf and blogFiles", () => {
+     expect(titleOf("/")).toBe("My blog");
+     expect(JSON.parse((await blogFiles({ folder: "/x/b", author: "A", today: "2026-11-25" }))["blog.config.json"]!)).toMatchObject({ title: "B", url: "https://example.com/" });
+   });
++
++  it("name `.` after the folder it is, and give a package name npm takes", () => {
++    const here = basename(process.cwd());
++    expect(titleOf(".")).toBe(titleOf(here));
++    expect(packageNameOf(".")).toBe(packageNameOf(here));
++    expect(packageNameOf("/x/My Notes")).toBe("my-notes");
++    expect(packageNameOf("/x/.notes")).toBe("notes");
++    expect(packageNameOf("/x/...")).toBe("blog");
++  });
++});
++
++describe("localDay", () => {
++  it("gives the day of this machine's calendar, late in the evening and early in the morning", () => {
++    expect(localDay(new Date(2026, 10, 23, 23, 30))).toBe("2026-11-23");
++    expect(localDay(new Date(2026, 0, 1, 0, 15))).toBe("2026-01-01");
++  });
+ });
+diff --git a/npm-packages/create-blog/src/create.ts b/npm-packages/create-blog/src/create.ts
+index 12814e8..d6019c2 100644
+--- a/npm-packages/create-blog/src/create.ts
++++ b/npm-packages/create-blog/src/create.ts
+@@ -3,7 +3,7 @@
+ 
+ import { existsSync } from "node:fs";
+ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+-import { basename, dirname, join } from "node:path";
++import { basename, dirname, join, resolve } from "node:path";
+ 
+ /** What a new blog is given. */
+ export interface BlogOptions {
+@@ -34,15 +34,25 @@ async function version(): Promise<string> {
+   return (JSON.parse(await readFile(MANIFEST, "utf8")) as { version: string }).version;
+ }
+ 
++/** A folder's own name, read from where it is: `.` is the current folder's name, not `.`. */
++const folderName = (folder: string): string => basename(resolve(folder));
++
+ /** A folder's name as a blog's title: `my-notes` is "My notes". */
+ export const titleOf = (folder: string): string => {
+-  const words = basename(folder).replace(/[-_]+/g, " ").trim();
++  const words = folderName(folder).replace(/[-_]+/g, " ").trim();
+   return words === "" ? "My blog" : words.charAt(0).toUpperCase() + words.slice(1);
+ };
+ 
++/** A folder's name as an npm package's: lowercase, no characters npm refuses, not starting with `.` or `_`. */
++export const packageNameOf = (folder: string): string =>
++  folderName(folder)
++    .toLowerCase()
++    .replace(/[^a-z0-9._~-]+/g, "-")
++    .replace(/^[._]+/, "") || "blog";
++
+ /** A new blog's files, by their paths in its folder. */
+ export async function blogFiles({ folder, title = titleOf(folder), author, url = "https://example.com/", today }: BlogOptions): Promise<Record<string, string>> {
+-  const name = basename(folder).toLowerCase().replace(/[^a-z0-9._~-]+/g, "-") || "blog";
++  const name = packageNameOf(folder);
+   return {
+     "package.json": `${JSON.stringify({ name, private: true, type: "module", scripts: { dev: "cblo dev", build: "cblo build", new: "cblo new" }, dependencies: { "@compmd/blog": `^${await version()}` } }, null, 2)}\n`,
+     "blog.config.json": `${JSON.stringify({ title, url, author, lang: "en", description: `${title}, written in CompMD.` }, null, 2)}\n`,
+diff --git a/npm-packages/create-blog/src/local-day.ts b/npm-packages/create-blog/src/local-day.ts
+new file mode 100644
+index 0000000..9b3d41a
+--- /dev/null
++++ b/npm-packages/create-blog/src/local-day.ts
+@@ -0,0 +1,13 @@
++// Today as the writer's calendar has it, for the first post's date: not UTC's, which is another day near midnight.
++// `@compmd/blog` has the same function; this package depends on nothing, so it keeps its own.
++
++/**
++ * `date`'s day in this machine's time zone, `YYYY-MM-DD`.
++ *
++ * @example
++ * localDay(new Date(2026, 10, 23, 23, 30)); // "2026-11-23", in any time zone
++ */
++export function localDay(date: Date = new Date()): string {
++  const two = (n: number): string => String(n).padStart(2, "0");
++  return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
++}

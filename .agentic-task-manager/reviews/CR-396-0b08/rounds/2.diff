@@ -1,0 +1,87 @@
+diff --git a/compmd-packs/guitar-tab/demo.comp.md b/compmd-packs/guitar-tab/demo.comp.md
+index 4f9b5914..fda1cd14 100644
+--- a/compmd-packs/guitar-tab/demo.comp.md
++++ b/compmd-packs/guitar-tab/demo.comp.md
+@@ -1,32 +1,76 @@
+ ---
+ md:
+   import:
+-    - from: "@comp-markdown/guitar-tab"
++    - from: "@comp-markdown/guitar-tab@0"
+       names: [guitar-tab, alphatex]
+ ---
+ 
+-# Guitar club, week 3
++Each example of `guitar-tab` shows its source, then what it draws.
+ 
+-Warm up with the E minor chord, then each open string, top to bottom:
++# A tab in alphaTex
++
++An `alphatex` code block draws its tab; `alt` is what a screen reader reads, and what shows where it can't draw. `\title` is its title; after the `.`, each note is a fret and a string (`0.6` is the open low E), `.4` after a group a note's length (a quarter), and `|` a bar line. A chord is its notes in brackets.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab@0"
++      names: [alphatex]
++---
+ 
+ ```alphatex {alt="An open E minor chord, then the six open strings, low E to high E"}
+ \title "Warm-up"
+ .
+ (0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
+ ```
++````
+ 
+-This week's tune is the first phrase of Greensleeves, on the top four strings. Take it slowly; the dotted notes are where it sways.
++# A Guitar Pro file
++
++A `guitar-tab` leaf draws a file next to the document, its `src`: here the first phrase of Greensleeves, on the top four strings. Its fallback is what a screen reader reads.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab@0"
++      names: [guitar-tab]
++---
+ 
+ :: guitar-tab[Greensleeves, the first phrase, in A minor] {src=./songs/greensleeves.gp}
++````
+ 
+-Between tunes, run the A minor pentatonic scale, up and back down:
++# A MusicXML file
++
++The same leaf draws MusicXML, as a score: the A minor pentatonic scale, up and back down.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab@0"
++      names: [guitar-tab]
++---
+ 
+ :: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml}
++````
+ 
+-A block with a mistake shows its text alternative instead:
++# A block with a mistake
++
++Its text alternative shows instead, and the host reports what alphaTab found.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab@0"
++      names: [alphatex]
++---
+ 
+ ```alphatex {alt="A tab with a mistake"}
+ \title "Unfinished
+ .
+ 3.3.4 |
+ ```
++````

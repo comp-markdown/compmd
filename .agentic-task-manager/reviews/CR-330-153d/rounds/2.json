@@ -1,0 +1,17 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "a3325345283adfdddca608cfe006ccacddc7d2af",
+    "head": "bb93bb421292d6fce0db37c6b72335735bed915a"
+  },
+  "files": [
+    {
+      "path": "crates/processor/src/cel/tests/profile/object_reads.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T10:04:19Z"
+}

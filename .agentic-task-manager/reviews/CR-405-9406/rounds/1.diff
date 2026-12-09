@@ -1,0 +1,1192 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index b9ad6af2..6442a874 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -305,6 +305,12 @@ clear = true
+ command = "node"
+ args = ["tools/packs/versions.ts"]
+ 
++[tasks.pack-settle-times]
++description = "Time how fast each of CompMD's own packs' test pages settles, a reload in Chrome and WebKit, and fail when one takes over 500 ms (a stress page, over its own limit). Timings depend on the machine: run it alone, never beside other tests; not part of ci. Names packs to time only those"
++clear = true
++command = "node"
++args = ["tools/packs/settle-times.ts", "${@}"]
++
+ [tasks.release-packs]
+ description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
+ clear = true
+diff --git a/compmd-packs/chart/test/three-charts.comp.md b/compmd-packs/chart/test/three-charts.comp.md
+new file mode 100644
+index 00000000..24916566
+--- /dev/null
++++ b/compmd-packs/chart/test/three-charts.comp.md
+@@ -0,0 +1,24 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ../data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++# The quarter's sales
++
++Every month, by region.
++
++:: chart[Sales by region, side by side] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=grouped}
++
++The months together.
++
++:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount}
++
++Each region's share, stacked.
++
++:: chart[Sales by region, stacked] {type=bar rows=(md.data.sales) x=month y=amount series=region}
+diff --git a/compmd-packs/mermaid/test/two-diagrams.comp.md b/compmd-packs/mermaid/test/two-diagrams.comp.md
+new file mode 100644
+index 00000000..c434ab13
+--- /dev/null
++++ b/compmd-packs/mermaid/test/two-diagrams.comp.md
+@@ -0,0 +1,23 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/mermaid@0"
++      names: [mermaid]
++---
++
++# Release notes
++
++Each change goes through review before it is published.
++
++```mermaid {alt="Draft, then review, then published"}
++graph LR
++  Draft --> Review --> Published
++```
++
++A reader's request, and the answer.
++
++```mermaid {alt="The reader asks the host for a page, and the host answers"}
++sequenceDiagram
++  Reader->>Host: Open the page
++  Host-->>Reader: The page
++```
+diff --git a/compmd-packs/music-abc/test/page.test.ts b/compmd-packs/music-abc/test/page.test.ts
+index b8aafe39..18371710 100644
+--- a/compmd-packs/music-abc/test/page.test.ts
++++ b/compmd-packs/music-abc/test/page.test.ts
+@@ -6,7 +6,7 @@
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+ import { problemsOn, reported } from "@compmd/pack/test-page";
+-import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ 
+@@ -68,6 +68,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
+     await page.goto(`http://localhost:${String(PORT)}/`);
+     for (const label of LABELS) await frameWith(page, score(label), log);
++    // Then settled: every frame sized, so nothing moves under a click. The render took the marker off before any tune
++    // drew, so this is the settle after it.
++    await page.locator("[data-compmd-settled]").first().waitFor({ state: "attached" });
+   });
+ 
+   afterAll(async () => {
+@@ -85,12 +88,43 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(problems).toEqual([]);
+   });
+ 
++  /**
++   * Where the play button of `frame` is and what it shows, and what is under its middle, in the page and in its frame:
++   * what a click on it hit, for a test that finds it didn't take.
++   */
++  async function buttonState(frame: Frame): Promise<string> {
++    const element = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
++    const iframe = await element.boundingBox();
++    const inFrame = await frame
++      .locator(".music-abc-play")
++      .first()
++      .evaluate((button) => {
++        const box = button.getBoundingClientRect();
++        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
++        return { box: [box.x, box.y, box.width, box.height].map(Math.round), text: button.textContent, disabled: (button as HTMLButtonElement).disabled, hit: hit?.className ?? hit?.tagName ?? null, window: [innerWidth, innerHeight] };
++      })
++      .catch((error: unknown) => String(error));
++    const settled = await page.locator("[data-compmd-settled]").count();
++    const frames = page.frames().length - 1;
++    return JSON.stringify({ iframe, inFrame, settled, frames, url: frame.url(), detached: frame.isDetached() });
++  }
++
++  // The scale, the shortest tune: Play decodes the piano, then renders the whole tune before it starts, on the thread
++  // every frame shares, so the wait for Stop is mostly the piano's.
+   it("plays a tune from its button, offline, and stops it", async () => {
+-    const frame = await frameWith(page, score(LABELS[1] ?? ""));
++    const frame = await frameWith(page, score(LABELS[2] ?? ""));
+     const button = frame.locator(".music-abc-play").first();
+     try {
++      const before = await buttonState(frame);
+       await button.click();
+-      await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 4_000 }).toBe("true");
++      // The click took: the button leaves Play at once, for Loading… while the piano loads.
++      expect(await button.textContent(), `the click didn't reach the button. Before it: ${before}. After: ${await buttonState(frame)}`).not.toContain("Play");
++      await expect
++        .poll(() => button.getAttribute("aria-pressed"), { timeout: 4_000, message: `the button didn't play. Before the click: ${before}` })
++        .toBe("true")
++        .catch(async (error: unknown) => {
++          throw new Error(`${String(error)}\nAfter: ${await buttonState(frame)}`, { cause: error });
++        });
+       await button.click();
+       await expect.poll(() => button.textContent()).toContain("Play");
+       expect(problems).toEqual([]);
+@@ -110,7 +144,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   it("prints the score without its button", async () => {
+     const frame = await frameWith(page, score(LABELS[0] ?? ""));
+     const button = frame.locator(".music-abc-play").first();
+-    expect(await button.isVisible()).toBe(true);
++    expect(await button.isVisible(), `the button isn't showing: ${await buttonState(frame)}`).toBe(true);
+     try {
+       await page.emulateMedia({ media: "print" });
+       await expect.poll(() => button.isVisible()).toBe(false);
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index e0bfe9ba..0d6dc285 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -97,8 +97,9 @@ For developer tools ([the Developer Tools](devtools.md), decisions 5 and 6, and
+ 
+ For a host that waits until its page stops moving ([sandbox README, *When the page has settled*](../npm-packages/sandbox/README.md)). Each window settles bottom-up, and a parent counts what it asked for:
+ 
+-- **A parent counts** each message it sends a frame that changes what the frame shows: `code`, `render`, `splices`, `part`, `scheme`, `theme`, `styles`. The frame counts what it takes, in the same order, since the port keeps it.
+-- **A frame sends `settled {seen}`** each time it settles, with its count: its code loaded, its uses drawn (`@compmd/render`'s `drawn`), its own frames settled for everything it sent them and their sizes applied, its images and stylesheets loaded or failed, its fonts loaded, then an animation frame with nothing moving. It sends its last `size` before it.
++- **A parent counts** each message it sends a frame that changes what the frame shows: `code`, `render`, `splices`, `part`, `scheme`, `theme`, `styles`, `type-style`, `lang`, and `box`, a new width the frame answers with its size. The frame counts what it takes, in the same order, since the port keeps it.
++- **A frame sends `settled {seen}`** each time it settles, with its count: its code loaded, its uses drawn (`@compmd/render`'s `drawn`), its own frames settled for everything it sent them and their sizes applied, its images and stylesheets loaded or failed, its fonts loaded, then a layout done at once, every box's view in it measured (`@compmd/render`'s `measureZoomViews`), with nothing changing: never an animation frame, which a frame off screen never gets in Chrome, so nothing its drawings would do in one is left to move them once it is drawn. It sends its last `size` before it.
++- **The host's page settles** the same way, then waits for its next rendering step, where its observer of each use's box gives the frame its new size: a frame that took one makes the page settle again (`moved`), after the frame's answer to its new `box`.
+ - **A parent takes it** only when `seen` is what it sent, counting `@compmd/render`'s messages it posts on the port too: a `settled` for an older render is dropped, and the frame isn't settled until the next. A frame it stopped (W118) counts as settled, and so does one that hasn't said it after 10 s.
+ - **H** is settled when its own page is, by the same rules, and every frame it made is. A frame's code can send `settled` early or never: the page then settles early, or 10 s later, and `layout` still says when it moves. Nothing H shows depends on it.
+ 
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 32f3a476..fec562c7 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -139,6 +139,8 @@ await page.getByLabel("Host style").selectOption("magazine");   // HOST_STYLES'
+ await page.getByLabel("Show boxes").check();
+ ```
+ 
++The page renders `demo.comp.md`. A test that needs another page of the pack, such as a smaller one it times, names it: `servePack(pack, { port: 4301, document: "test/two-diagrams.comp.md" })`.
++
+ ## Commands
+ 
+ ```sh
+diff --git a/npm-packages/pack/src/dev.test.ts b/npm-packages/pack/src/dev.test.ts
+index cfdd26ca..c268025e 100644
+--- a/npm-packages/pack/src/dev.test.ts
++++ b/npm-packages/pack/src/dev.test.ts
+@@ -2,9 +2,10 @@
+ // preview's routes. The page itself is tested where `@compmd/create-pack` writes packs and opens them, in Chrome and
+ // WebKit, and in each of CompMD's own packs.
+ import { rm } from "node:fs/promises";
++import type { ViteDevServer } from "vite";
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import { documentOf, folder, write } from "../test/folders.ts";
+-import { changedLine, demoFiles, pageConfig, pageHtml, servePack } from "./dev.ts";
++import { changedLine, demoFiles, pageConfig, pageHtml, pageScript, servePack } from "./dev.ts";
+ import { readPack } from "./pack.ts";
+ 
+ let dir: string;
+@@ -18,6 +19,16 @@ afterEach(async () => {
+   await rm(dir, { recursive: true, force: true });
+ });
+ 
++/**
++ * Where `server` listens on `port`, at the address it bound: `localhost` is IPv4 on one machine and IPv6 on another,
++ * and `fetch` may resolve it to the other one.
++ */
++function serverUrl(server: ViteDevServer, port: number): string {
++  const bound = server.httpServer?.address();
++  const host = typeof bound === "object" && bound !== null ? (bound.family === "IPv6" ? `[${bound.address}]` : bound.address) : "localhost";
++  return `http://${host}:${String(port)}/`;
++}
++
+ describe("the test page", () => {
+   it("has the pack as a folder pack, with what the pack's own configuration adds", async () => {
+     expect(await pageConfig(await readPack(dir))).toEqual({ packs: { "./": {} } });
+@@ -41,11 +52,7 @@ describe("the test page", () => {
+   it("serves the preview: the demo's text as the first change, and its files", async () => {
+     await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
+     const server = await servePack(await readPack(dir), { port: 4196 });
+-    // Where the server listens, the address it bound: `localhost` is IPv4 on one machine and IPv6 on another, and
+-    // `fetch` may resolve it to the other one.
+-    const bound = server.httpServer?.address();
+-    const host = typeof bound === "object" && bound !== null ? (bound.family === "IPv6" ? `[${bound.address}]` : bound.address) : "localhost";
+-    const at = `http://${host}:4196/`;
++    const at = serverUrl(server, 4196);
+     try {
+       const events = await fetch(new URL("@compmd-pack/events", at));
+       const reader = events.body?.getReader();
+@@ -60,6 +67,24 @@ describe("the test page", () => {
+     }
+   });
+ 
++  it("serves another document when given one, and refuses one that isn't in the pack's folder", async () => {
++    await write(dir, { "demo.comp.md": "# Demo\n", "test/two.comp.md": "# Two\n" });
++    const server = await servePack(await readPack(dir), { port: 4197, document: "test/two.comp.md" });
++    try {
++      const events = await fetch(new URL("@compmd-pack/events", serverUrl(server, 4197)));
++      const reader = events.body?.getReader();
++      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain(JSON.stringify({ text: "# Two\n", line: 1 }));
++      await reader?.cancel();
++    } finally {
++      await server.close();
++    }
++    await expect(servePack(await readPack(dir), { document: "test/none.comp.md" })).rejects.toThrow("test/none.comp.md isn't in");
++  });
++
++  it("asks the host for the document it renders, by its path", () => {
++    expect(pageScript("test/two.comp.md")).toContain('path: "test/two.comp.md"');
++  });
++
+   it("is titled by the pack, escaped", () => {
+     expect(pageHtml("<b>@kit/charts</b> & co")).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
+   });
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index dbd2ccd3..f727607a 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -17,7 +17,7 @@ import { messageOf } from "./message-of.ts";
+ import { readWrap } from "./wrap/config.ts";
+ import type { Pack } from "./pack.ts";
+ 
+-/** The document the test page renders, in the pack's folder. */
++/** The document the test page renders, in the pack's folder, unless `servePack` is given another. */
+ export const DEMO = "demo.comp.md";
+ 
+ const PAGE = "/@compmd-pack/page.ts";
+@@ -54,11 +54,12 @@ export function pageHtml(title: string): string {
+ }
+ 
+ /**
+- * The test page's script: the preview, on the routes beside it, with the request a host gives the demo. The pack's
+- * folder is the demo's root folder: its data files and the documents it imports are there, as a host's are (spec §8.6).
+- * The preview is in an element of its own, not the body, where the sandbox puts its dialog asking about an origin.
++ * The test page's script: the preview, on the routes beside it, with the request a host gives `document`, a path in
++ * the pack's folder. The pack's folder is the document's root folder: its data files and the documents it imports are
++ * there, as a host's are (spec §8.6). The preview is in an element of its own, not the body, where the sandbox puts its
++ * dialog asking about an origin.
+  */
+-export const PAGE_SCRIPT = `import { mountPreview } from "@compmd/devtools";
++export const pageScript = (document: string): string => `import { mountPreview } from "@compmd/devtools";
+ import { request, sandbox } from "virtual:compmd";
+ 
+ mountPreview(document.getElementById("preview"), {
+@@ -69,7 +70,7 @@ mountPreview(document.getElementById("preview"), {
+   request: async () => {
+     const response = await fetch("${FILES}");
+     if (!response.ok) throw new Error(\`${FILES}: \${String(response.status)} \${response.statusText}\`);
+-    return { ...request, path: "${DEMO}", files: await response.json(), now: new Date().toISOString() };
++    return { ...request, path: ${JSON.stringify(document)}, files: await response.json(), now: new Date().toISOString() };
+   },
+ });
+ `;
+@@ -110,13 +111,14 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
+ }
+ 
+ /**
+- * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
+- * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
+- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
++ * The test page of `document`, a path in the pack's folder: its HTML at `/`, its script, whose imports of
++ * `@compmd/devtools` resolve from this package, which depends on it, rather than from the pack, which doesn't; and the
++ * preview's routes: the events, a `change` with the document's text when a page opens and each time it is saved, a
++ * `reload` when a file it reads is saved; and its files.
+  */
+-function testPage(pack: Pack): Plugin {
++function testPage(pack: Pack, document: string): Plugin {
+   const here = fileURLToPath(import.meta.url);
+-  const demo = join(pack.dir, DEMO);
++  const demo = join(pack.dir, document);
+   const listening = new Set<ServerResponse>();
+   let text = "";
+   return {
+@@ -127,13 +129,13 @@ function testPage(pack: Pack): Plugin {
+       return undefined;
+     },
+     load(id) {
+-      return id === RESOLVED_PAGE ? PAGE_SCRIPT : undefined;
++      return id === RESOLVED_PAGE ? pageScript(document) : undefined;
+     },
+     async configureServer(server) {
+       text = await readFile(demo, "utf8");
+       server.watcher.on("change", (file) => {
+         const path = pathIn(pack.dir, file);
+-        if (path === DEMO) {
++        if (path === document) {
+           void readFile(demo, "utf8").then((saved) => {
+             const line = changedLine(text, saved);
+             text = saved;
+@@ -203,15 +205,19 @@ function rebuild(pack: Pack): Plugin {
+ }
+ 
+ /**
+- * Builds `pack`'s modules, then serves its test page on `port` (Vite's default without one).
++ * Builds `pack`'s modules, then serves its test page on `port` (Vite's default without one), rendering `document`, a
++ * `/`-separated path in the pack's folder: `demo.comp.md` without one, or another page a test renders, such as one
++ * that times how fast a few uses settle.
+  *
+- * @throws when `demo.comp.md` isn't in the pack's folder.
++ * @throws when `document` isn't in the pack's folder.
+  * @example
+  * const server = await servePack(await readPack("."), { port: 4200 });
+  * server.printUrls();
++ * const timed = await servePack(await readPack("."), { port: 4201, document: "test/two-diagrams.comp.md" });
+  */
+-export async function servePack(pack: Pack, options: { port?: number } = {}): Promise<ViteDevServer> {
+-  if (!existsSync(join(pack.dir, DEMO))) throw new Error(`${DEMO} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
++export async function servePack(pack: Pack, options: { port?: number; document?: string } = {}): Promise<ViteDevServer> {
++  const document = options.document ?? DEMO;
++  if (!existsSync(join(pack.dir, document))) throw new Error(`${document} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
+   for (const note of await buildModules(pack)) console.log(note);
+   const server = await createServer({
+     configFile: false,
+@@ -222,7 +228,7 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
+     // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+     optimizeDeps: { exclude: ["@compmd/devtools"] },
+     worker: { format: "es" },
+-    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), hostStyles(HOST_STYLES), rebuild(pack)],
++    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack, document), hostStyles(HOST_STYLES), rebuild(pack)],
+   });
+   await server.listen();
+   return server;
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index 88af323b..124e86c2 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -13,6 +13,7 @@ export { Keys, codePointOffset, utf16Offset, type EditRange, type KeyOf, type Bl
+ export { reveal, REVEALED_MS, type Source } from "./source.ts";
+ export type { Line, Rect } from "./lines.ts";
+ export { BUSY_MS } from "./busy.ts";
++export { measureZoomViews } from "./live-zoom-views.ts";
+ export { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+ export type { Change, Diagnostic } from "./stable.ts";
+ export { footnotesOf, definitionsOf, plainText, type Footnotes, type LinkDefinition } from "./document.ts";
+diff --git a/npm-packages/render/src/live-zoom-views.test.ts b/npm-packages/render/src/live-zoom-views.test.ts
+new file mode 100644
+index 00000000..0f6264ac
+--- /dev/null
++++ b/npm-packages/render/src/live-zoom-views.test.ts
+@@ -0,0 +1,54 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { measureZoomViews } from "./live-zoom-views.ts";
++import { ZoomView } from "./zoom-view.ts";
++
++/** Gives `element` the layout sizes a browser would. */
++function sized(element: Element, sizes: Partial<Record<"clientWidth" | "scrollWidth" | "scrollHeight", number>>): void {
++  for (const [name, value] of Object.entries(sizes)) Object.defineProperty(element, name, { configurable: true, value });
++}
++
++let views: ZoomView[] = [];
++afterEach(() => {
++  for (const view of views) view.destroy();
++  views = [];
++  document.body.replaceChildren();
++});
++
++/** A view 400 wide in `document`, fitting a drawing 400 wide that a test may widen. */
++function fitting(within: Document = document) {
++  const view = within.body.appendChild(within.createElement("div"));
++  const inside = view.appendChild(within.createElement("div"));
++  const drawing = inside.appendChild(within.createElement("div"));
++  sized(view, { clientWidth: 400 });
++  sized(drawing, { scrollWidth: 400, scrollHeight: 100 });
++  const zoom = new ZoomView(view, inside, vi.fn());
++  views.push(zoom);
++  zoom.start("fit");
++  return { inside, drawing, zoom };
++}
++
++describe("measureZoomViews", () => {
++  it("measures every view in the document at once, saying a drawing that grew changed how its view shows it", () => {
++    const { inside, drawing } = fitting();
++    // What a resize would measure in an animation frame, which a frame off screen never gets.
++    sized(drawing, { scrollWidth: 800 });
++    expect(measureZoomViews(document)).toBe(true);
++    expect(inside.style.zoom).toBe("0.5");
++  });
++
++  it("says nothing changed once every view is as a measure gives it", () => {
++    fitting();
++    expect(measureZoomViews(document)).toBe(false);
++  });
++
++  it("measures only the views of the document it is given, and none destroyed", () => {
++    const other = document.implementation.createHTMLDocument("another window");
++    const { drawing: elsewhere } = fitting(other);
++    sized(elsewhere, { scrollWidth: 800 });
++    const { drawing: gone, zoom } = fitting();
++    zoom.destroy();
++    sized(gone, { scrollWidth: 800 });
++    expect(measureZoomViews(document)).toBe(false);
++    expect(measureZoomViews(other)).toBe(true);
++  });
++});
+diff --git a/npm-packages/render/src/live-zoom-views.ts b/npm-packages/render/src/live-zoom-views.ts
+new file mode 100644
+index 00000000..eca47829
+--- /dev/null
++++ b/npm-packages/render/src/live-zoom-views.ts
+@@ -0,0 +1,39 @@
++// The zoom views in the page, which a window measures at once before it says it settled (docs/sandbox-protocol.md,
++// Settled): a view measures itself after a resize only in an animation frame, which a browser doesn't run in a frame it
++// doesn't draw (one off screen), so its measure would come once the frame is drawn, and the drawing would move then.
++
++/** A view that measures its drawing again, and says whether that changed how the view shows it. */
++export interface MeasuredView {
++  /** The document the view is in. */
++  readonly document: Document;
++  measure(): boolean;
++}
++
++const views = new Set<MeasuredView>();
++
++/** Adds `view` to those {@link measureZoomViews} measures, until {@link forgetZoomView}. */
++export function registerZoomView(view: MeasuredView): void {
++  views.add(view);
++}
++
++/** `view` is gone: it is measured no more. */
++export function forgetZoomView(view: MeasuredView): void {
++  views.delete(view);
++}
++
++/**
++ * Measures every zoom view in `document` now, laying it out, and says whether any shows its drawing otherwise than it
++ * did. Then each is as a measure gives it, so the measure its resize asks for later, in an animation frame, changes
++ * nothing.
++ *
++ * @param document - The window's document: a frame measures its own views, a host's page its own.
++ * @returns Whether any view changed, so the window lays out again.
++ *
++ * @example
++ * if (measureZoomViews(document)) settleAgain();
++ */
++export function measureZoomViews(document: Document): boolean {
++  let changed = false;
++  for (const view of views) if (view.document === document && view.measure()) changed = true;
++  return changed;
++}
+diff --git a/npm-packages/render/src/zoom-view.ts b/npm-packages/render/src/zoom-view.ts
+index f0c74c64..8f1f4ad5 100644
+--- a/npm-packages/render/src/zoom-view.ts
++++ b/npm-packages/render/src/zoom-view.ts
+@@ -5,6 +5,7 @@
+ // scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
+ import type { ZoomStart } from "./control-params.ts";
+ import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
++import { forgetZoomView, registerZoomView } from "./live-zoom-views.ts";
+ 
+ /** The largest scale, 4 times the natural size. */
+ export const MAX_SCALE = 4;
+@@ -142,6 +143,7 @@ export class ZoomView {
+     }
+     this.#observe();
+     view.addEventListener("keydown", this.#onKey);
++    registerZoomView(this);
+   }
+ 
+   /** The view's scale: 1 is the drawing's natural size. */
+@@ -166,16 +168,18 @@ export class ZoomView {
+   }
+ 
+   /**
+-   * Measures the drawing again and sizes the inside for it. The view keeps where it was scrolled to, which measuring
+-   * at the column's width would clamp.
++   * Measures the drawing again and sizes the inside for it, and says whether the inside's size or scale changed. The
++   * view keeps where it was scrolled to, which measuring at the column's width would clamp.
+    */
+-  measure(): void {
++  measure(): boolean {
++    const shown = this.#inside.style.cssText;
+     const { scrollLeft, scrollTop } = this.#view;
+     this.#natural = naturalSizeOf(this.#inside);
+     if (this.#fitting) this.#scale = this.fitScale;
+     this.#apply();
+     this.#view.scrollLeft = scrollLeft;
+     this.#view.scrollTop = scrollTop;
++    return this.#inside.style.cssText !== shown;
+   }
+ 
+   zoomIn(): void {
+@@ -208,7 +212,13 @@ export class ZoomView {
+     this.measure();
+   }
+ 
++  /** The document the view is in, whose window measures it before it settles. */
++  get document(): Document {
++    return this.#view.ownerDocument;
++  }
++
+   destroy(): void {
++    forgetZoomView(this);
+     this.#resizes?.disconnect();
+     this.#mutations?.disconnect();
+     if (this.#frame !== undefined) this.#view.ownerDocument.defaultView?.cancelAnimationFrame(this.#frame);
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index 90706eda..f8e9c25a 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -4,7 +4,7 @@
+ // on the same port) or one use with its slots.
+ // A component of a lower level gets a nested strict frame; one of a higher level shows its fallback.
+ 
+-import { createRegion, fallbackMessage, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
++import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
+ import { serveFrame, type Port as RenderPort } from "@compmd/render/frame";
+ import { packFileOf, type PackFile } from "../found.ts";
+ import { hostClient, type HostClient } from "../host-api.ts";
+@@ -234,6 +234,7 @@ function start(port: MessagePort): void {
+       drawn: () => Promise.all([loading, region?.drawn(), page?.drawn()]),
+       frames: () => mounts.frames(),
+       root: () => document.body,
++      layOut: () => measureZoomViews(document),
+     },
+     () => {
+       sizeNow();
+@@ -284,6 +285,7 @@ function start(port: MessagePort): void {
+         },
+         ping: { every: 1000, timeout: 5000 },
+         observer,
++        moved,
+         on: {
+           set: ({ input, value }) => {
+             parent.set(input, value);
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index e826ea16..90a14e41 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -139,6 +139,8 @@ export interface HostEvents {
+    * its pack a sandbox level, rather than loosening the page. Each refusal comes once, as the browser reports it.
+    */
+   refusedStyle?(refused: RefusedStyle): void;
++  /** A use's frame took a new size from its box (the page's observer of it): the page settles again. */
++  moved?(): void;
+ }
+ 
+ /** The trusted components, each with its box watched for refused inline styles. */
+@@ -553,6 +555,7 @@ export class HostRuntime {
+       allowOrigin: (origin) => void requests.ask(origin),
+       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
+       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
++      moved: () => this.#events.moved?.(),
+       on: {
+         // A use in an example sets the example's input, never the document's of the same name (spec §7.8).
+         set: ({ input, value }) => {
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index 1d80900d..74561c70 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -253,7 +253,7 @@ export type FromFrame =
+   | { type: "open"; param: FileParam }
+   /**
+    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
+-   * own frames settled and sized, its images and fonts loaded, then a frame with nothing moving.
++   * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
+    */
+   | { type: "settled"; seen: number };
+ 
+@@ -268,7 +268,7 @@ export const HIGHLIGHT_MS = 5000;
+  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
+  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
+  */
+-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme"];
++export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box"];
+ 
+ /** Whether `data` is a message that changes what a frame shows. */
+ export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.test.ts b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+index 62faedf8..bd5f303b 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+@@ -50,7 +50,7 @@ describe("the parent's end (connectChild)", () => {
+     expect(types(got)).toEqual(["level", "code"]);
+   });
+ 
+-  it("tells the frame its box changed, as `box` with its width, and doesn't count it as a change the frame settles after", async () => {
++  it("tells the frame its box changed, as `box` with its width, and counts it: the frame settles after its answer", async () => {
+     const { parent, frame, got } = parentChannel();
+     const child = connectChild(parent, { level: "strict", binds: () => false });
+     frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+@@ -58,7 +58,13 @@ describe("the parent's end (connectChild)", () => {
+     child.box(464);
+     await settle();
+     expect(got.slice(1)).toEqual([{ type: "box", width: 464 }]);
+-    await expect(child.settled()).resolves.toBeUndefined();
++    let settled = false;
++    void child.settled().then(() => (settled = true));
++    await settle();
++    expect(settled).toBe(false);
++    frame.postMessage({ type: "settled", seen: 1 });
++    await settle();
++    expect(settled).toBe(true);
+   });
+ 
+   it("counts the frame settled only after everything it sent, render's messages too, and when it is closed", async () => {
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index 73df5e63..fb1a9118 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -4,7 +4,7 @@
+ // trees and gets `set`, links and errors, and never writes a frame or a policy itself.
+ 
+ import type { HostComponent } from "@compmd/processor";
+-import { schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
++import { measureZoomViews, schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
+ import type { SpliceOptions } from "@compmd/render/frame";
+ import { DocumentFolder, type DocumentFolderOptions } from "./document-folder.ts";
+ import { found, type Where } from "./found.ts";
+@@ -15,7 +15,7 @@ import { errorEvent, framePage, hostPage } from "./pages.ts";
+ import { printLight } from "./print.ts";
+ import type { ErrorReason, SandboxDiagnostic, Scheme } from "./protocol/messages.ts";
+ import type { RefusedStyle } from "./refused-styles.ts";
+-import { Settling } from "./settling.ts";
++import { nextRendering, Settling } from "./settling.ts";
+ 
+ /**
+  * A sandbox's options. Where its frames and built modules are comes from the page's own build (`virtual:compmd`'s
+@@ -189,7 +189,8 @@ export interface View {
+    * Resolves the next time the page has settled, at once when it has: after the latest render or splice, every use in
+    * the host's page and in every frame at any depth mounted or showing its fallback, every drawing a component gave
+    * `busy` settled (spec §7.4), every frame settled with its last size applied, the page's images loaded or failed and
+-   * its fonts loaded, then an animation frame in which nothing moved. The container has `data-compmd-settled` while it
++   * its fonts loaded, then a layout done at once, every box's view measured, and the page's next rendering step, in which
++   * nothing changed (a frame waits for no rendering step, which one off screen never gets). The container has `data-compmd-settled` while it
+    * is settled, and `settled` comes each time it settles again. A frame that hangs is stopped and counts as settled; a
+    * drawing or a frame that never says it is done holds it up for `BUSY_MS` at most.
+    *
+@@ -311,6 +312,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+           refusedStyle: (refused) => {
+             emit("refusedStyle", refused);
+           },
++          moved: () => {
++            changed();
++          },
+         },
+       );
+       const page = options.page === "host" ? hostPage(container, runtime, options, folder, observer, emit) : framePage(container, runtime, options, folder, observer, emit);
+@@ -349,6 +353,8 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+           drawn: () => ready.then(() => page.drawn()),
+           frames: () => page.frames(),
+           root: () => container,
++          layOut: () => measureZoomViews(document),
++          rendered: nextRendering,
+         },
+         () => {
+           container.dataset.compmdSettled = "";
+diff --git a/npm-packages/sandbox/src/settling.test.ts b/npm-packages/sandbox/src/settling.test.ts
+index 51c3daef..23facbee 100644
+--- a/npm-packages/sandbox/src/settling.test.ts
++++ b/npm-packages/sandbox/src/settling.test.ts
+@@ -1,6 +1,6 @@
+ // @vitest-environment happy-dom
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import { stylesheetsLoaded } from "./settling.ts";
++import { Settling, stylesheetsLoaded, type SettlingParts } from "./settling.ts";
+ 
+ /** A stylesheet link in `document`'s head, still loading: happy-dom loads none. */
+ function loading(document: Document, rel = "stylesheet"): HTMLLinkElement {
+@@ -23,6 +23,48 @@ afterEach(() => {
+   vi.restoreAllMocks();
+ });
+ 
++describe("Settling", () => {
++  /** A window with nothing to wait for, whose layout changes on the first `moves` passes. */
++  const windowParts = (moves: number): SettlingParts & { passes: number } => {
++    const parts = {
++      passes: 0,
++      drawn: () => Promise.resolve(),
++      frames: () => [],
++      root: () => document.body,
++      layOut: () => {
++        parts.passes += 1;
++        return parts.passes <= moves;
++      },
++    };
++    return parts;
++  };
++
++  it("settles a window the browser doesn't draw, whose animation frames never come", async () => {
++    // A cross-origin frame off screen in Chrome, a tab in the background.
++    const frame = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0);
++    // happy-dom has no font loading: its fonts are loaded.
++    Object.defineProperty(document, "fonts", { configurable: true, value: { ready: Promise.resolve() } });
++    const heard = vi.fn();
++    const settling = new Settling(windowParts(0), heard);
++    settling.changed();
++    await settling.whenSettled();
++    expect(settling.settled).toBe(true);
++    expect(heard).toHaveBeenCalledOnce();
++    expect(frame).not.toHaveBeenCalled();
++  });
++
++  it("lays out again while its layout changes what it shows, and settles after a pass that changes nothing", async () => {
++    Object.defineProperty(document, "fonts", { configurable: true, value: { ready: Promise.resolve() } });
++    const parts = windowParts(2);
++    const heard = vi.fn();
++    const settling = new Settling(parts, heard);
++    settling.changed();
++    await settling.whenSettled();
++    expect(parts.passes).toBe(3);
++    expect(heard).toHaveBeenCalledOnce();
++  });
++});
++
+ describe("stylesheetsLoaded", () => {
+   it("never looks through the whole document, however many views settle in it", async () => {
+     const scan = vi.spyOn(document, "querySelectorAll");
+diff --git a/npm-packages/sandbox/src/settling.ts b/npm-packages/sandbox/src/settling.ts
+index cd9828fb..09f5e0f3 100644
+--- a/npm-packages/sandbox/src/settling.ts
++++ b/npm-packages/sandbox/src/settling.ts
+@@ -1,6 +1,6 @@
+ // When a window's page has settled (docs/sandbox-protocol.md, Settled): what it renders drawn, the drawings its
+-// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then an
+-// animation frame in which nothing moved. Each change starts it again, so it settles after the latest.
++// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then a
++// layout done at once in which nothing changed. Each change starts it again, so it settles after the latest.
+ 
+ /** What a window waits for before it is settled. */
+ export interface SettlingParts {
+@@ -10,8 +10,25 @@ export interface SettlingParts {
+   frames(): Iterable<{ settled(): Promise<void> }>;
+   /** Where its images are. */
+   root(): ParentNode | undefined;
++  /**
++   * Lays the window out now, doing what its drawings would do later in an animation frame (`@compmd/render`'s
++   * `measureZoomViews`), and says whether that changed anything. Never waiting for an animation frame: a browser runs
++   * none in a frame it doesn't draw (off screen), nor in a tab in the background.
++   */
++  layOut(): boolean;
++  /**
++   * For the host's page only: the browser's next rendering step, whose observers (a frame's placement over its box)
++   * restart the settling when they change anything. A frame waits for none: one the browser doesn't draw has none.
++   */
++  rendered?(): Promise<void>;
+ }
+ 
++/**
++ * Resolves after the browser's next rendering step: a task queued in an animation frame runs after that step's resize
++ * observers, which the browser runs after its animation frames.
++ */
++export const nextRendering = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
++
+ /** Resolves once every image under `root` has loaded or failed. */
+ function imagesLoaded(root: ParentNode | undefined): Promise<unknown> {
+   const loading = [...(root?.querySelectorAll("img") ?? [])].filter((image) => !image.complete);
+@@ -38,9 +55,6 @@ export function stylesheetsLoaded(document: Document): Promise<unknown> {
+   })));
+ }
+ 
+-/** The next animation frame, once the browser has laid out what came before it. */
+-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+-
+ /** A window's settling, which `changed` starts again, and `onSettled` hears each time it is done. */
+ export class Settling {
+   readonly #parts: SettlingParts;
+@@ -86,8 +100,9 @@ export class Settling {
+         await imagesLoaded(this.#parts.root());
+         await stylesheetsLoaded(document);
+         await document.fonts.ready;
+-        await nextFrame();
+-        if (version === this.#version) break;
++        const moved = this.#parts.layOut();
++        await this.#parts.rendered?.();
++        if (version === this.#version && !moved) break;
+       }
+     } finally {
+       this.#running = false;
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index 185d1a0e..a2f279e1 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -55,6 +55,11 @@ export interface UseFrameOptions {
+   on: { [T in keyof ChildEvents]?: (event: ChildEvents[T]) => void };
+   /** The observer of the window the frame is made in, which records the frame and the messages on its port. */
+   observer?: Observer;
++  /**
++   * The frame took a new size from its box, which the window's observer of the box gives in a rendering step: the
++   * window settles again, waiting for the frame's answer to its new width.
++   */
++  moved?: () => void;
+ }
+ 
+ export interface UseFrame {
+@@ -268,6 +273,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   // below the fold has its size before it is scrolled to.
+   const placement = placeFrame(iframe, sizer, (width) => {
+     child?.box(width);
++    options.moved?.();
+   });
+   const loads = followLoads(iframe, options.url, {
+     started: connect,
+diff --git a/npm-packages/sandbox/test/settled.test.ts b/npm-packages/sandbox/test/settled.test.ts
+new file mode 100644
+index 00000000..efc9e101
+--- /dev/null
++++ b/npm-packages/sandbox/test/settled.test.ts
+@@ -0,0 +1,82 @@
++// When a view has settled (docs/sandbox-protocol.md, Settled), as a host waits for it: after what its components draw
++// late, after a render, and after a use's box gives its frame a new width, each a test.
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedRoot } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { nextRendering } from "../src/settling.ts";
++import { closeViews, open, RESULT, use } from "./open-view.ts";
++
++afterEach(closeViews);
++
++/** A document of one use of `label` showing `text`. */
++const page = (text: string): ExpandedRoot => ({ type: "root", children: [use(text)], inputs: RESULT });
++
++const MODES = ["frame", "host"] as const;
++
++/** `label`, but drawing a 120px block `ms` after it mounts, as a diagram drawn asynchronously does, and saying so with `busy`. */
++const late = (ms: number): HostComponent => ({
++  name: "label",
++  language: "js",
++  code: `export default function mount(target, { busy }) {
++  busy(new Promise((done) => setTimeout(() => {
++    target.append(Object.assign(document.createElement("div"), { className: "late", style: "height: 120px" }));
++    done();
++  }, ${String(ms)})));
++}`,
++  trust: { level: "strict" },
++});
++
++/** `label`, but drawing a block half as high as it is wide: its height follows its box's width. */
++const halfAsHigh: HostComponent = {
++  name: "label",
++  language: "js",
++  code: `export default function mount(target) {
++  target.append(Object.assign(document.createElement("div"), { style: "width: 100%; aspect-ratio: 2" }));
++}`,
++  trust: { level: "strict" },
++};
++
++describe("when the page has settled", () => {
++  for (const mode of MODES) {
++    it(`settles only once a component that draws late has drawn and its frame is sized, with the container marked (${mode} mode)`, async () => {
++      const { area, view } = open(mode, [late(400)]);
++      const started = performance.now();
++      view.render(page("one"));
++      await view.settled();
++      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
++      expect(area.hasAttribute("data-compmd-settled")).toBe(true);
++      // In frame mode the use is in the page's frame, another origin's, which the test can't look into.
++      if (mode === "host") expect(area.querySelector("iframe")?.getBoundingClientRect().height).toBe(120);
++    });
++  }
++
++  it("settles again after a render, and not before what it drew has drawn (host mode)", async () => {
++    const { area, view, events } = open("host", [late(300)]);
++    view.render(page("one"));
++    await view.settled();
++    const settledBefore = events.settled.length;
++    view.render({ type: "root", children: [use("one"), use("two")], inputs: RESULT });
++    expect(area.hasAttribute("data-compmd-settled"), "a render unsettles it").toBe(false);
++    await view.settled();
++    expect(events.settled.length).toBeGreaterThan(settledBefore);
++    expect([...area.querySelectorAll("iframe")].map((frame) => frame.getBoundingClientRect().height)).toEqual([120, 120]);
++  });
++
++  it("settles again when a use's box gives its frame a new width, once the frame has answered with its size at it (host mode)", async () => {
++    const { area, view } = open("host", [halfAsHigh]);
++    area.style.width = "400px";
++    view.render(page("one"));
++    await view.settled();
++    const frame = area.querySelector("iframe");
++    const wide = frame?.getBoundingClientRect();
++    area.style.width = "200px";
++    // The page's observer of the box gives the frame its width in the page's next rendering step.
++    await nextRendering();
++    expect(area.hasAttribute("data-compmd-settled"), "the new width unsettles it").toBe(false);
++    await view.settled();
++    const narrow = frame?.getBoundingClientRect();
++    expect(narrow?.width).toBeLessThan(wide?.width ?? 0);
++    expect(narrow?.height).toBeCloseTo((narrow?.width ?? 0) / 2, 1);
++  });
++});
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index 4832b00a..659302df 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -947,46 +947,6 @@ describe("where each line is", () => {
+   });
+ });
+ 
+-describe("when the page has settled", () => {
+-  /** `label`, but drawing a 120px block `ms` after it mounts, as a diagram drawn asynchronously does, and saying so with `busy`. */
+-  const late = (ms: number): HostComponent => ({
+-    name: "label",
+-    language: "js",
+-    code: `export default function mount(target, { busy }) {
+-  busy(new Promise((done) => setTimeout(() => {
+-    target.append(Object.assign(document.createElement("div"), { className: "late", style: "height: 120px" }));
+-    done();
+-  }, ${String(ms)})));
+-}`,
+-    trust: { level: "strict" },
+-  });
+-
+-  for (const mode of MODES) {
+-    it(`settles only once a component that draws late has drawn and its frame is sized, with the container marked (${mode} mode)`, async () => {
+-      const { area, view } = open(mode, [late(400)]);
+-      const started = performance.now();
+-      view.render(page("one"));
+-      await view.settled();
+-      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
+-      expect(area.hasAttribute("data-compmd-settled")).toBe(true);
+-      // In frame mode the use is in the page's frame, another origin's, which the test can't look into.
+-      if (mode === "host") expect(area.querySelector("iframe")?.getBoundingClientRect().height).toBe(120);
+-    });
+-  }
+-
+-  it("settles again after a render, and not before what it drew has drawn (host mode)", async () => {
+-    const { area, view, events } = open("host", [late(300)]);
+-    view.render(page("one"));
+-    await view.settled();
+-    const settledBefore = events.settled.length;
+-    view.render({ type: "root", children: [use("one"), use("two")], inputs: RESULT });
+-    expect(area.hasAttribute("data-compmd-settled"), "a render unsettles it").toBe(false);
+-    await view.settled();
+-    expect(events.settled.length).toBeGreaterThan(settledBefore);
+-    expect([...area.querySelectorAll("iframe")].map((frame) => frame.getBoundingClientRect().height)).toEqual([120, 120]);
+-  });
+-});
+-
+ describe("the compile frame", () => {
+   it("is never made for plain JavaScript, which compiles to itself", async () => {
+     const { view, until, values } = open("host");
+diff --git a/tools/packs/settle-times.test.ts b/tools/packs/settle-times.test.ts
+new file mode 100644
+index 00000000..80c8f649
+--- /dev/null
++++ b/tools/packs/settle-times.test.ts
+@@ -0,0 +1,49 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { BUDGET_MS, pagesOf, report, settleTime, STRESS_PAGES } from "./settle-times.ts";
++
++describe("the packs' settle times", () => {
++  it("time a pack's demo under the budget", () => {
++    assert.deepEqual(pagesOf("timeline"), [{ pack: "timeline", document: "demo.comp.md", limitMs: BUDGET_MS }]);
++  });
++
++  it("time a stress page against its own limit, and the page that stands in for it under the budget", () => {
++    assert.deepEqual(pagesOf("mermaid"), [
++      { pack: "mermaid", document: "test/two-diagrams.comp.md", limitMs: BUDGET_MS },
++      { pack: "mermaid", document: "demo.comp.md", limitMs: STRESS_PAGES.mermaid?.limitMs },
++    ]);
++  });
++
++  it("count from the view's first settle to its last", () => {
++    assert.equal(
++      settleTime([
++        [true, 100],
++        [false, 110],
++        [true, 250],
++        [false, 260],
++        [true, 380],
++      ]),
++      280,
++    );
++  });
++
++  it("have none for a page that never settled, or isn't settled at the end", () => {
++    assert.equal(settleTime([]), undefined);
++    assert.equal(settleTime([[false, 10]]), undefined);
++    assert.equal(
++      settleTime([
++        [true, 100],
++        [false, 110],
++      ]),
++      undefined,
++    );
++  });
++
++  it("report each page within its limit or over it", () => {
++    const chart = { pack: "chart", document: "demo.comp.md", limitMs: BUDGET_MS };
++    assert.deepEqual(report(chart, "WebKit", 212.4), { line: "ok    chart/demo.comp.md  WebKit  212 ms  (budget 500 ms)", within: true });
++    assert.equal(report(chart, "Chrome", 501).within, false);
++    assert.deepEqual(report(chart, "Chrome", undefined), { line: "OVER  chart/demo.comp.md  Chrome  never settled  (budget 500 ms)", within: false });
++    assert.equal(report({ pack: "mermaid", document: "demo.comp.md", limitMs: 1_500 }, "WebKit", 1_200).line, "ok    mermaid/demo.comp.md  WebKit  1200 ms  (stress page, limit 1500 ms)");
++  });
++});
+diff --git a/tools/packs/settle-times.ts b/tools/packs/settle-times.ts
+new file mode 100644
+index 00000000..e96ccf39
+--- /dev/null
++++ b/tools/packs/settle-times.ts
+@@ -0,0 +1,160 @@
++// How fast each of CompMD's own packs' test pages settles (`compmd-pack dev`'s, in host mode), in Chrome and WebKit: a
++// reload, its code compiled, timed from the view's open (its first, empty settle) to its last settle, when every use has
++// drawn and nothing moves (`data-compmd-settled`). Each page settles within 500 ms. A demo too heavy for that is a
++// stress page: timed against a limit of its own, and a smaller page of the pack's stands in for it under the budget.
++// Timings depend on the machine, so this runs alone, never beside other tests, and is not part of `ci`.
++//
++//   cargo make pack-settle-times             # every pack
++//   cargo make pack-settle-times chart card  # these
++
++import { existsSync } from "node:fs";
++import { join } from "node:path";
++import { DEMO, readPack, servePack } from "@compmd/pack";
++import { chromium, webkit, type BrowserType, type LaunchOptions, type Page } from "playwright-core";
++import { packsToTake } from "./take-previews.ts";
++import { PACKS, readPacks } from "./versions.ts";
++
++/** How long a page may take to settle, from the view's open. */
++export const BUDGET_MS = 500;
++
++/** A page timed: a document in a pack's folder, and how long it may take to settle. */
++export interface TimedPage {
++  readonly pack: string;
++  readonly document: string;
++  readonly limitMs: number;
++}
++
++/**
++ * Demos too heavy for the budget, each timed against a limit of its own, and the smaller page that stands in for it
++ * under the budget. Mermaid's draws nine diagrams, each its own frame loading Mermaid's whole bundle; chart's fifteen
++ * charts, each its own frame (CMD-648).
++ */
++export const STRESS_PAGES: Readonly<Record<string, { readonly limitMs: number; readonly instead: string }>> = {
++  chart: { limitMs: 1_000, instead: "test/three-charts.comp.md" },
++  mermaid: { limitMs: 1_500, instead: "test/two-diagrams.comp.md" },
++};
++
++/** The pages of `pack` to time: its demo under the budget, or, for a stress page, the demo and its stand-in. */
++export function pagesOf(pack: string): TimedPage[] {
++  const stress = STRESS_PAGES[pack];
++  if (!stress) return [{ pack, document: DEMO, limitMs: BUDGET_MS }];
++  return [
++    { pack, document: stress.instead, limitMs: BUDGET_MS },
++    { pack, document: DEMO, limitMs: stress.limitMs },
++  ];
++}
++
++/** A change of whether the page is settled, and when, in ms from the page's start. */
++export type SettledChange = readonly [settled: boolean, at: number];
++
++/**
++ * How long the page took to settle: from its first settle, the view opened empty, to its last, once the document has
++ * drawn. `undefined` when it never settled, or isn't settled at the end.
++ */
++export function settleTime(changes: readonly SettledChange[]): number | undefined {
++  const first = changes.find(([settled]) => settled);
++  const last = changes.at(-1);
++  if (!first || !last?.[0]) return undefined;
++  return last[1] - first[1];
++}
++
++/**
++ * Records each change of `data-compmd-settled` on any element, in the document or a shadow root, as it happens, in
++ * `globalThis.settles`: runs in the page before its own scripts. Text, since this file is type-checked for Node.
++ */
++const RECORD_SETTLES = `{
++  const changes = [];
++  globalThis.settles = changes;
++  let settled = false;
++  const roots = [document];
++  const check = () => {
++    const now = roots.some((root) => root.querySelector("[data-compmd-settled]") !== null);
++    if (now !== settled) changes.push([now, performance.now()]);
++    settled = now;
++  };
++  const observe = (root) => {
++    new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ["data-compmd-settled"], subtree: true, childList: true });
++  };
++  observe(document);
++  const attachShadow = Element.prototype.attachShadow;
++  Element.prototype.attachShadow = function (init) {
++    const root = attachShadow.call(this, init);
++    roots.push(root);
++    observe(root);
++    return root;
++  };
++}`;
++
++/** How long the page is left settled before it counts as done: a later change would show within it. */
++const HOLD_MS = 2_000;
++/** How long a page gets to settle at all. */
++const DEADLINE_MS = 30_000;
++
++/** The changes of the page's settled state once it has held settled for `HOLD_MS`, or by the deadline. */
++async function settles(page: Page): Promise<SettledChange[]> {
++  const deadline = Date.now() + DEADLINE_MS;
++  for (;;) {
++    const { changes, now } = await page.evaluate(() => ({ changes: (globalThis as unknown as { settles: SettledChange[] }).settles, now: performance.now() }));
++    const last = changes.at(-1);
++    if ((last?.[0] === true && now - last[1] >= HOLD_MS) || Date.now() > deadline) return changes;
++    await page.waitForTimeout(100);
++  }
++}
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++/** The test page's port while the pages are timed. */
++const PORT = 4260;
++
++/** One timing's line: the page, the browser, the time and its limit, and whether it is within it. */
++export function report(page: TimedPage, browser: string, ms: number | undefined): { line: string; within: boolean } {
++  const within = ms !== undefined && ms <= page.limitMs;
++  const time = ms === undefined ? "never settled" : `${String(Math.round(ms))} ms`;
++  const limit = page.limitMs === BUDGET_MS ? `budget ${String(BUDGET_MS)} ms` : `stress page, limit ${String(page.limitMs)} ms`;
++  return { line: `${within ? "ok  " : "OVER"}  ${page.pack}/${page.document}  ${browser}  ${time}  (${limit})`, within };
++}
++
++/** Times each page of the packs `args` names (every pack with a demo without any); the exit code. */
++export async function main(args: readonly string[], root: string): Promise<number> {
++  const names = packsToTake(
++    args,
++    readPacks(root)
++      .packs.map((pack) => pack.name)
++      .filter((name) => existsSync(join(root, PACKS, name, DEMO))),
++  );
++  let over = 0;
++  // Each line again at the end, together, since the test pages' servers log between them.
++  const lines: string[] = [];
++  for (const [browserName, type, options] of BROWSERS) {
++    const browser = await type.launch({ headless: true, ...options });
++    try {
++      for (const timed of names.flatMap(pagesOf)) {
++        const server = await servePack(await readPack(join(root, PACKS, timed.pack)), { port: PORT, document: timed.document });
++        const page = await browser.newPage();
++        try {
++          await page.addInitScript({ content: RECORD_SETTLES });
++          await page.goto(`http://localhost:${String(PORT)}/`);
++          // The first load compiles the page's code; the reload is what a reader's next visit is.
++          await settles(page);
++          await page.reload();
++          const { line, within } = report(timed, browserName, settleTime(await settles(page)));
++          console.log(line);
++          lines.push(line);
++          if (!within) over += 1;
++        } finally {
++          await page.close();
++          await server.close();
++        }
++      }
++    } finally {
++      await browser.close();
++    }
++  }
++  console.log(`\n${lines.join("\n")}\n${over === 0 ? "Every page settles within its limit." : `${String(over)} over their limit.`}`);
++  return over === 0 ? 0 : 1;
++}
++
++if (import.meta.main) process.exitCode = await main(process.argv.slice(2), join(import.meta.dirname, "../.."));

@@ -1,0 +1,496 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 79475ab2..ab2ad826 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -45,6 +45,7 @@ Tasks and code reviews go through atm, the agentic task manager (`atm docs` list
+ - A task is committed, then reviewed as an atm code review (`atm review create --task <key> --range <base>..HEAD`), and done once the review is approved.
+ - A task whose scope isn't finished (only a design, follow-ups missing) is blocked, not in review.
+ - A task that adds a pack or changes a pack's version is done once its review is approved. Its release to npm is a task of its own, one for each batch of versions: the first pack task with a new version creates it, or adds itself to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*). Nothing waits blocked on a release.
++- The same for CompMD (the npm packages and the crates), the grammars and the VS Code extension: a task that changes what one of them ships creates its release task, or adds itself to the open one as a dependency. `cargo make release-status` lists what waits for each release; run it when a sprint closes.
+ - Blocked is for a decision only: a question the maintainer must answer before the work can go on.
+ - Task text, notes and review comments are public: write them as the rest of the repository is written.
+ 
+diff --git a/Makefile.toml b/Makefile.toml
+index 2631c8fb..8cf969fe 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -274,11 +274,17 @@ command = "node"
+ args = ["tools/packs/versions.ts"]
+ 
+ [tasks.release-packs]
+-description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
++description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
+ clear = true
+ command = "node"
+ args = ["tools/packs/release-packs.ts", "${@}"]
+ 
++[tasks.release-status]
++description = "What waits for a release (RELEASING.md, What waits for a release): for CompMD, the grammars and the VS Code extension, the commits since each one's last tag that touch its files; for the packs, the versions in compmd-packs/versions.json npm doesn't have. Run when a sprint closes"
++clear = true
++command = "node"
++args = ["tools/packs/release-status.ts"]
++
+ [tasks.approve-packs]
+ description = "Approve what npm has staged of the packs (docs/releases.md, decision 8): checkboxes, every version waiting for you chosen; Enter approves the chosen ones in the order they were staged, with one one-time code. With `--dry-run`, lists them and approves nothing"
+ clear = true
+diff --git a/RELEASING.md b/RELEASING.md
+index 8364d213..8abe033a 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -27,7 +27,8 @@ A release publishes only packages that npm and this repository's workflow alread
+ 
+ - The [prerequisites](#prerequisites-once-per-package) hold for every package the release publishes.
+ - `cargo make ci` is green on `main`.
+-- No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them.
++- No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them. A pack it refuses because the latest CompMD can't process it waits for this release, and is released right after it.
++- `cargo make release-status` lists what the release ships ([What waits for a release](#what-waits-for-a-release)).
+ - Each package's README says what changed, until the implementation has a changelog of its own.
+ - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
+ - The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`); and in `editors/vscode/package.json`, `compmdLsp` the new version and the extension's own version its next (`cargo make editor-versions`, in `ci`, fails otherwise), for [its release](#the-vs-code-extension) after this one.
+@@ -148,6 +149,16 @@ A pack's new version is released by a task of its own, one for each batch of ver
+   5. `cargo make deprecate-placeholders`.
+ - **Done** once npm has every version and the index lists the new packs.
+ 
++**Every artifact released by a tag has one the same way** (decided 2026-12-08, CMD-640): CompMD (the npm packages and the crates), the grammars and the VS Code extension. A task that changes what one of them ships creates its release task, "Release: CompMD 0.18.0", "Release: the grammars 0.6.0" or "Release: the VS Code extension 0.1.3", or adds itself to the open one as a dependency. It has the label `release`, is done with the maintainer (`with: user`), and its checklist is the artifact's steps above (*The implementation*, *The VS Code extension*, the grammars' README). A CompMD release task also has the VS Code extension's release task depend on it, since the extension ships the language server.
++
++## What waits for a release
++
++```sh
++cargo make release-status
++```
++
++It lists, for CompMD, the grammars and the VS Code extension, the commits since each one's last tag that touch what it ships, and for the packs, the versions in `compmd-packs/versions.json` that npm doesn't have. Each artifact it lists has an open release task; one without is a release forgotten, and its task is created then. Run it when a sprint closes.
++
+ ## The packs
+ 
+ Each pack in `compmd-packs/` (`@comp-markdown/mermaid`, `@comp-markdown/wireframe`, and the first components) has a version of its own, written in one place, `compmd-packs/versions.json` ([releases](docs/releases.md), decision 8). Its `package.json` and its document's `export.version` follow it: `cargo make ci` fails when they don't (`cargo make pack-versions`).
+@@ -159,7 +170,7 @@ Each pack in `compmd-packs/` (`@comp-markdown/mermaid`, `@comp-markdown/wirefram
+    cargo make release-packs
+    ```
+ 
+-   When a pack's files don't have its version yet, it writes them and stops: commit them, push, and run it again. It then lists every pack whose version npm doesn't have, and on your yes tags each `<pack>-v<version>` at `main`'s commit, which must be pushed and match yours, pushes the tags, and runs `release-packs.yml` once (`gh workflow run`). The workflow runs `cargo make ci` once, then packs and stages every pack tagged at its commit whose version npm doesn't have, with trusted publishing, for you to approve (step 2). A run that stopped halfway can run again: a tag already at the commit is kept, and a version npm has is skipped.
++   When a pack's files don't have its version yet, it writes them and stops: commit them, push, and run it again. It then lists every pack whose version npm doesn't have, and checks that the latest CompMD on npm can process each (decided 2026-12-08, CMD-640): it builds the pack and runs `checkPack`, which processes its document and its demo, with the latest `@compmd/pack` on npm, installed in a temporary folder, and with this repository's. A problem only the released tool finds means the pack needs what no CompMD release has yet (guitar-tab 0.1.0's `file` param needed 0.18.0, and CompMD 0.17.0 reports F037 on it), so nothing is tagged: release CompMD first, then the pack. A dry run checks too. Then, on your yes, it tags each `<pack>-v<version>` at `main`'s commit, which must be pushed and match yours, pushes the tags, and runs `release-packs.yml` once (`gh workflow run`). The workflow runs `cargo make ci` once, then packs and stages every pack tagged at its commit whose version npm doesn't have, with trusted publishing, for you to approve (step 2). A run that stopped halfway can run again: a tag already at the commit is kept, and a version npm has is skipped.
+ 2. **Approve them**, once the workflow is green:
+ 
+    ```sh
+diff --git a/docs/releases.md b/docs/releases.md
+index e2974203..656a63dc 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -15,7 +15,7 @@ What this repository releases, how each is versioned, and what a release does. T
+ 7. **The website follows `main`** (decided 2026-11-25, audit I8 and B23, replacing "the website shows the latest release"): it deploys on a push to `main`, never from a tag. Its snippets are `main`'s and run as tests against `main`'s code, so a change can't leave them broken; between releases they can be ahead of the version on npm. Its install line names no version, so it always installs the latest release. A released spec's page comes with the push of its commit to `main`, whose run fetches every tag.
+ 8. **Packs this repository publishes are released on their own**: each has a version of its own and a tag `<pack>-v<version>`, published by trusted publishing. The first was the Mermaid pack, `@comp-markdown/mermaid` ([its design](mermaid-pack.md), decision 9); the second, the wireframe pack, `@comp-markdown/wireframe` (2026-11-19). **With about 25 packs, three commands and one workflow do it for all of them** (decided 2026-11-20, CR-28), each command with `--dry-run`, which says what it would do and does nothing:
+    - **`cargo make pack-placeholders <pack>...`** creates new packs on npm: for each one npm doesn't have, it publishes the `0.0.0` placeholder of *A placeholder first* (RELEASING.md), written outside the repository, then sets its trusted publisher with `npm trust github` (the repository, `release-packs.yml`, staging only, `--allow-stage-publish`). One one-time code covers the run while it is valid; npm allows about 80 packages in its 5-minute window.
+-   - **`compmd-packs/versions.json` is the one place a pack's version is written** (`{ "card": "0.1.0", … }`); each pack's `package.json` and its document's `export.version` follow it, and `cargo make ci` fails when one doesn't (`cargo make pack-versions`). **`cargo make release-packs`** writes the versions into the packs' files when they differ (then stops, for a commit), asks npm which of those versions it doesn't have, shows them, and on the author's yes tags each `<pack>-v<version>` at `main`'s pushed commit, pushes the tags and starts one run of **`release-packs.yml`** (`gh workflow run`), which runs `cargo make ci` once and stages every pack tagged at its commit whose version npm doesn't have: one run for a batch, not one per tag. It is started by hand, not by the tags: GitHub starts nothing for a push of more than three tags at once.
++   - **`compmd-packs/versions.json` is the one place a pack's version is written** (`{ "card": "0.1.0", … }`); each pack's `package.json` and its document's `export.version` follow it, and `cargo make ci` fails when one doesn't (`cargo make pack-versions`). **`cargo make release-packs`** writes the versions into the packs' files when they differ (then stops, for a commit), asks npm which of those versions it doesn't have, shows them, refuses any the latest CompMD on npm can't process (each pack built and checked by the released `@compmd/pack` and by this repository's: a problem only the released one finds means the pack waits for a CompMD release; added 2026-12-08, CMD-640), and on the author's yes tags each `<pack>-v<version>` at `main`'s pushed commit, pushes the tags and starts one run of **`release-packs.yml`** (`gh workflow run`), which runs `cargo make ci` once and stages every pack tagged at its commit whose version npm doesn't have: one run for a batch, not one per tag. It is started by hand, not by the tags: GitHub starts nothing for a push of more than three tags at once.
+    - **`cargo make approve-packs`** lists what is staged for every pack as checkboxes (`@inquirer/checkbox`), all chosen; Enter approves the chosen ones (`npm stage approve`) in the order they were staged.
+    - **Each pack's picture**, the `preview.png` its `compmd.preview` names for the pack index ([its design](pack-index.md), decision 11; added 2026-12-01, CMD-502), is taken by **`node tools/packs/take-previews.ts [pack...]`**: the first screen of its demo in its test page, in Chrome, light, 960 by 540, declining any other site the demo reads. It is committed, and taken again when a demo changes what it shows first; `compmd-pack build` refuses one larger than 200 KB. **`--builtins`** takes the built-ins' instead, in `compmd-index/builtins/` (decided in CR-284): each one's picture, and one per component, `previews/<component>.png`, its demo's section headed by the component's name; committed in the index's repository, whose builder copies them into the built-ins' entries.
+ 
+@@ -30,6 +30,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - The build's version check covers the new crates and packages too, and RELEASING.md lists them in its table, its version list, its order and its checks.
+ 10. **The editors' grammars are released from their own repository**, `comp-markdown/compmd-grammars` (decided 2026-11-28, CMD-478; [editor support](editor-support.md), decision 10): `tree-sitter-compmd` on npm and crates.io, with CompMD's three tree-sitter grammars (`compmd`, `compmd-inline` and `cel`) and their queries, and `@compmd/lezer` and `@compmd/textmate` (from 0.3.0, decided 2026-12-03, CMD-31) on npm. **One tag `v<version>` there releases them all, at one version** of their own, apart from the implementation's: they share `syntax/` and their tests, so a change to the syntax usually changes both. Its `release.yml` does what this repository's does: CI's checks, the packages packed by a job with no `id-token` and staged by one that runs nothing of the repository's, for the author to approve, then the crate published from the environment `crates-io` once the author approves it. CEL's grammar has no package of its own: it ships inside `tree-sitter-compmd`. **`tree-sitter-compmd`'s npm package holds its Node binding prebuilt** for macOS, Linux and Windows on x64 and arm64 (prebuildify, N-API), built on a runner per platform, and the three grammars' `.wasm` builds for `web-tree-sitter`: npm 11 no longer runs a package's install script unless the user allows it, so a binding compiled on install would fail on import. The placeholders are created by `cargo make release-placeholders tree-sitter-compmd @compmd/lezer @compmd/textmate`, their trusted publishers naming the grammars' repository (RELEASING.md). The grammars' README has the steps.
+ 11. **The VS Code extension, `comp-markdown.compmd`, is released on its own** (decided 2026-12-04, CMD-543): a version of its own, a tag `vscode-v<version>` in this repository, and `release-vscode.yml`, which packages it once per platform with the `compmd-lsp` release its manifest's `compmdLsp` names, and publishes the six packages to the VS Code Marketplace and to Open VSX, each by its trusted publishing, with no stored token (Open VSX's since its namespace's ownership was granted, CMD-545); each waits for the author's approval in a GitHub environment, `vscode-marketplace` and `open-vsx`. Its build has no `id-token` and no secret; the publishing jobs check nothing out and install their one tool without its scripts. Its first version, 0.1.0, was uploaded by hand. The extension's README has the steps. `compmdLsp` is always the implementation's version, and the extension is released after each implementation release (changed 2026-12-07, CMD-612): 0.1.1 shipped 0.16.1 through 0.17.0, so graphviz and jq, which need 0.17.0's frames, didn't draw in its preview; `cargo make editor-versions`, in `ci`, fails when the pin isn't `crates/lsp`'s version.
++12. **Every release has a task, and `cargo make release-status` shows what waits for one** (decided 2026-12-08, CMD-640). CompMD 0.18.0 was nearly forgotten: guitar-tab 0.1.0 went to npm needing file params that only 0.18.0 has, and nothing showed that CompMD had unreleased changes. A task that changes what CompMD, the grammars or the VS Code extension ships creates its release task, or adds itself to the open one, as the packs' tasks do (RELEASING.md, *The release task*). `cargo make release-status` lists each artifact's commits since its last tag that touch what it ships, and the packs' versions npm doesn't have; it runs when a sprint closes. `release-packs` refuses a pack the latest CompMD on npm can't process (decision 8).
+ 
+ ## A release, step by step
+ 
+diff --git a/tools/packs/release-packs.test.ts b/tools/packs/release-packs.test.ts
+index 645d8548..8f1dc120 100644
+--- a/tools/packs/release-packs.test.ts
++++ b/tools/packs/release-packs.test.ts
+@@ -5,7 +5,7 @@ import { packAt } from "./testing.ts";
+ import type { Pack, Versions } from "./versions.ts";
+ 
+ /** Steps over `versions` and `packs`, npm having `published` (`name@version`), recording what they were asked. */
+-function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string> } = {}) {
++function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]> } = {}) {
+   const done: string[] = [];
+   const log: string[] = [];
+   const tags = { ...options.tags };
+@@ -15,6 +15,11 @@ function stubs(versions: Versions, packs: Pack[], published: readonly string[],
+       done.push(`write ${pack.name}`);
+     },
+     has: (name, version) => Promise.resolve(published.includes(`${name}@${version}`)),
++    checkWithReleased: (checked) => {
++      done.push(`check ${checked.join(" ")}`);
++      const released = new Map(checked.map((pack) => [pack, options.releasedProblems?.[pack] ?? []]));
++      return Promise.resolve({ version: "0.17.0", released, current: new Map(checked.map((pack) => [pack, []])) });
++    },
+     git: {
+       commitOf: (revision) => (revision === "HEAD" ? (options.head ?? "abc") : (options.main ?? "abc")),
+       uncommitted: () => options.uncommitted ?? false,
+@@ -49,14 +54,24 @@ describe("cargo make release-packs", () => {
+   it("tags each pack whose version npm doesn't have, pushes the tags, and runs the workflow once", async () => {
+     const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED);
+     assert.equal(await releasePacks({ dryRun: false }, steps), 0);
+-    assert.deepEqual(done, ["asked", "tag card-v0.2.0", "push card-v0.2.0", "run release-packs.yml"]);
++    assert.deepEqual(done, ["check card", "asked", "tag card-v0.2.0", "push card-v0.2.0", "run release-packs.yml"]);
+     assert.deepEqual(log.slice(0, 2), ["to release, 1:", "  @comp-markdown/card 0.2.0 (card-v0.2.0)"]);
+   });
+ 
++  it("refuses a pack the latest CompMD on npm can't process, before tagging anything, in a dry run too", async () => {
++    for (const dryRun of [false, true]) {
++      const problem = "index.comp.md:25:11: F037 `file` isn't a type, so `src` takes any value";
++      const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, { releasedProblems: { card: [problem] } });
++      assert.equal(await releasePacks({ dryRun }, steps), 1);
++      assert.deepEqual(done, ["check card"]);
++      assert.deepEqual(log.slice(-2), [`card needs what CompMD 0.17.0, the latest on npm, doesn't have: ${problem}`, "release CompMD first (RELEASING.md, The implementation), then run this again"]);
++    }
++  });
++
+   it("with --dry-run, shows what it would release and does nothing", async () => {
+     const { steps, done, log } = stubs({ ...VERSIONS, wireframe: "0.2.0" }, [packAt("card", "0.2.0"), packAt("mermaid", "0.1.2"), packAt("wireframe", "0.2.0")], PUBLISHED);
+     assert.equal(await releasePacks({ dryRun: true }, steps), 0);
+-    assert.deepEqual(done, []);
++    assert.deepEqual(done, ["check card wireframe"]);
+     assert.deepEqual(log, [
+       "to release, 2:",
+       "  @comp-markdown/card 0.2.0 (card-v0.2.0)",
+@@ -82,7 +97,7 @@ describe("cargo make release-packs", () => {
+   it("with --dry-run, says it would write them, and goes on to what it would release", async () => {
+     const { steps, done, log } = stubs({ ...VERSIONS, card: "0.3.0" }, PACKS, PUBLISHED);
+     assert.equal(await releasePacks({ dryRun: true }, steps), 0);
+-    assert.deepEqual(done, []);
++    assert.deepEqual(done, ["check card"]);
+     assert.deepEqual(log.slice(0, 3), ["compmd-packs/card: 0.2.0 and 0.2.0 → 0.3.0", "would write these into the packs' package.json and index.comp.md, to be committed before the release", "to release, 1:"]);
+   });
+ 
+@@ -97,7 +112,7 @@ describe("cargo make release-packs", () => {
+     for (const options of [{ head: "abc", main: "def" }, { uncommitted: true }]) {
+       const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, options);
+       assert.equal(await releasePacks({ dryRun: false }, steps), 1);
+-      assert.deepEqual(done, []);
++      assert.deepEqual(done, ["check card"]);
+       assert.match(log.at(-1) ?? "", /commit and push everything first/);
+     }
+   });
+@@ -105,16 +120,16 @@ describe("cargo make release-packs", () => {
+   it("refuses a tag at another commit, and keeps one already at this commit (a run that stopped halfway)", async () => {
+     const other = stubs(VERSIONS, PACKS, PUBLISHED, { tags: { "card-v0.2.0": "old" } });
+     assert.equal(await releasePacks({ dryRun: false }, other.steps), 1);
+-    assert.deepEqual(other.done, []);
++    assert.deepEqual(other.done, ["check card"]);
+     assert.match(other.log.at(-1) ?? "", /already tagged at another commit: card-v0.2.0/);
+     const again = stubs(VERSIONS, PACKS, PUBLISHED, { tags: { "card-v0.2.0": "abc" } });
+     assert.equal(await releasePacks({ dryRun: false }, again.steps), 0);
+-    assert.deepEqual(again.done, ["asked", "push card-v0.2.0", "run release-packs.yml"]);
++    assert.deepEqual(again.done, ["check card", "asked", "push card-v0.2.0", "run release-packs.yml"]);
+   });
+ 
+   it("does nothing when the author says no", async () => {
+     const { steps, done } = stubs(VERSIONS, PACKS, PUBLISHED, { answer: false });
+     assert.equal(await releasePacks({ dryRun: false }, steps), 1);
+-    assert.deepEqual(done, ["asked"]);
++    assert.deepEqual(done, ["check card", "asked"]);
+   });
+ });
+diff --git a/tools/packs/release-packs.ts b/tools/packs/release-packs.ts
+index 332c37ea..2b640b34 100644
+--- a/tools/packs/release-packs.ts
++++ b/tools/packs/release-packs.ts
+@@ -1,14 +1,15 @@
+ // `cargo make release-packs` (docs/releases.md, decision 8): releases every pack whose version in
+ // `compmd-packs/versions.json` npm doesn't have. It writes the versions into the packs' files when they differ (then
+ // stops, for a commit), shows the releases, and on the author's yes tags each `<pack>-v<version>`, pushes the tags and
+-// starts one run of `release-packs.yml`, which stages them all. With `--dry-run` it says what it would do, and does
+-// nothing.
++// starts one run of `release-packs.yml`, which stages them all. Before that, it refuses a pack the latest CompMD on npm
++// can't process (`released-compmd.ts`). With `--dry-run` it says what it would do, and changes nothing.
+ //
+ //   node tools/packs/release-packs.ts [--dry-run]
+ 
+ import { execFileSync } from "node:child_process";
+ import { join } from "node:path";
+ import { createInterface } from "node:readline/promises";
++import { checkWithReleased, onlyReleasedProblems, type CompatibilityReport } from "./released-compmd.ts";
+ import { versionsOf } from "./registry.ts";
+ import { unreleased, type Release } from "./unreleased.ts";
+ import { differing, errors, PACKS, readPacks, VERSIONS, withVersion, writePack, type Pack, type Versions } from "./versions.ts";
+@@ -23,6 +24,8 @@ export interface Steps {
+   read(): { versions: Versions; packs: Pack[] };
+   write(pack: Pack): void;
+   has(name: string, version: string): Promise<boolean>;
++  /** Builds the packs, by their folders' names, and checks each with the pack tool on npm and with this repository's. */
++  checkWithReleased(packs: readonly string[]): Promise<CompatibilityReport>;
+   git: {
+     /** The commit of a revision, `HEAD` or `origin/main`. */
+     commitOf(revision: string): string;
+@@ -70,6 +73,14 @@ export async function releasePacks(options: { dryRun: boolean }, steps: Steps):
+   }
+   steps.log(`to release, ${String(releases.length)}:`);
+   for (const release of releases) steps.log(`  ${describe(release)}`);
++  // A pack the latest CompMD on npm can't process waits for CompMD's release (RELEASING.md, *The packs*).
++  const report = await steps.checkWithReleased(releases.map((release) => release.pack));
++  const waiting = onlyReleasedProblems(report.released, report.current);
++  if (waiting.size > 0) {
++    for (const [pack, problems] of waiting) steps.log(`${pack} needs what CompMD ${report.version}, the latest on npm, doesn't have: ${problems.join("; ")}`);
++    steps.log(`release CompMD first (RELEASING.md, The implementation), then run this again`);
++    return 1;
++  }
+   if (options.dryRun) {
+     steps.log(`would tag each at ${BRANCH}'s commit, push the tags, and run ${WORKFLOW} once, which stages them on npm for you to approve`);
+     return 0;
+@@ -104,6 +115,7 @@ function realSteps(root: string): Steps {
+       writePack(root, pack);
+     },
+     has: async (name, version) => (await versionsOf(name)).includes(version),
++    checkWithReleased: (packs) => checkWithReleased(root, packs),
+     git: {
+       commitOf: (revision) => git("rev-parse", `${revision}^{commit}`),
+       uncommitted: () => git("status", "--porcelain", "--", PACKS) !== "",
+diff --git a/tools/packs/release-status.test.ts b/tools/packs/release-status.test.ts
+new file mode 100644
+index 00000000..cefef557
+--- /dev/null
++++ b/tools/packs/release-status.test.ts
+@@ -0,0 +1,52 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { backlogOf, reportLines, type Git } from "./release-status.ts";
++
++const ARTIFACT = { name: "CompMD", repository: ".", tags: "v[0-9]*", paths: ["crates", "npm-packages"] };
++
++describe("backlogOf", () => {
++  it("lists the commits since the artifact's last tag that touch its paths", () => {
++    const asked: string[] = [];
++    const git: Git = (repository, ...args) => {
++      asked.push(`${repository}: ${args.join(" ")}`);
++      return args[0] === "describe" ? "v0.17.0" : "8c0e0d2 blog: params rebased\n671e630 pack: picture warning";
++    };
++    assert.deepEqual(backlogOf(ARTIFACT, git), { name: "CompMD", tag: "v0.17.0", commits: ["8c0e0d2 blog: params rebased", "671e630 pack: picture warning"] });
++    assert.deepEqual(asked, [".: describe --tags --abbrev=0 --match v[0-9]* HEAD", ".: log --oneline v0.17.0..HEAD -- crates npm-packages"]);
++  });
++
++  it("before a first release, every commit touching its paths; with none, no commits", () => {
++    const git: Git = (_repository, ...args) => {
++      if (args[0] === "describe") throw new Error("no names found");
++      return "";
++    };
++    assert.deepEqual(backlogOf(ARTIFACT, git), { name: "CompMD", tag: undefined, commits: [] });
++  });
++});
++
++describe("reportLines", () => {
++  it("says what waits for each artifact's release, and the packs' versions npm doesn't have", () => {
++    const lines = reportLines(
++      [
++        { name: "CompMD", tag: "v0.17.0", commits: ["8c0e0d2 blog: params rebased"] },
++        { name: "the grammars", tag: "v0.5.0", commits: [] },
++        { name: "the VS Code extension", tag: undefined, commits: ["a1 first", "b2 second"] },
++      ],
++      [{ pack: "jq", name: "@comp-markdown/jq", version: "0.1.1", tag: "jq-v0.1.1" }],
++    );
++    assert.deepEqual(lines, [
++      "CompMD: 1 commit since v0.17.0, to release",
++      "  8c0e0d2 blog: params rebased",
++      "the grammars: nothing since v0.5.0",
++      "the VS Code extension: 2 commits with no release yet, to release",
++      "  a1 first",
++      "  b2 second",
++      "the packs: 1 version npm doesn't have, to release",
++      "  @comp-markdown/jq 0.1.1",
++    ]);
++  });
++
++  it("says when the packs have nothing waiting", () => {
++    assert.deepEqual(reportLines([], []), ["the packs: npm has every version in versions.json"]);
++  });
++});
+diff --git a/tools/packs/release-status.ts b/tools/packs/release-status.ts
+new file mode 100644
+index 00000000..693bdae9
+--- /dev/null
++++ b/tools/packs/release-status.ts
+@@ -0,0 +1,85 @@
++// `cargo make release-status` (RELEASING.md, *What waits for a release*): what each of CompMD's released artifacts
++// has that its last release doesn't. For CompMD itself, the grammars and the VS Code extension, the commits since the
++// artifact's last tag that touch its files; for the packs, the versions in `compmd-packs/versions.json` npm doesn't
++// have. Run when a sprint closes, and before saying nothing waits.
++//
++//   node tools/packs/release-status.ts
++
++import { execFileSync } from "node:child_process";
++import { join } from "node:path";
++import { versionsOf } from "./registry.ts";
++import { unreleased, type Release } from "./unreleased.ts";
++import { readPacks } from "./versions.ts";
++
++/** An artifact released by tags: where its repository is, its tags' pattern, and the paths its releases ship. */
++export interface TaggedArtifact {
++  name: string;
++  /** The repository, relative to this one's root: `.`, or a submodule's folder. */
++  repository: string;
++  /** Its release tags, as `git describe --match` takes them. */
++  tags: string;
++  /** What its releases ship, in that repository; a commit touching none of them isn't the artifact's. */
++  paths: readonly string[];
++}
++
++/** The artifacts released by tags (RELEASING.md); the packs are released by version, from `versions.json`. */
++export const TAGGED_ARTIFACTS: readonly TaggedArtifact[] = [
++  { name: "CompMD (the npm packages and the crates)", repository: ".", tags: "v[0-9]*", paths: ["crates", "npm-packages"] },
++  { name: "the grammars (compmd-grammars)", repository: "grammars/compmd-grammars", tags: "v[0-9]*", paths: ["."] },
++  { name: "the VS Code extension", repository: ".", tags: "vscode-v*", paths: ["editors/vscode"] },
++];
++
++/** What an artifact has that its last release doesn't: its last tag (none before a first release) and the commits since. */
++export interface ArtifactBacklog {
++  name: string;
++  tag: string | undefined;
++  /** `git log --oneline`'s lines, newest first. */
++  commits: readonly string[];
++}
++
++/** Runs git in a repository: its arguments, and its output trimmed; it throws when git fails. */
++export type Git = (repository: string, ...args: string[]) => string;
++
++/** `artifact`'s backlog, through `git`. */
++export function backlogOf(artifact: TaggedArtifact, git: Git): ArtifactBacklog {
++  let tag: string | undefined;
++  try {
++    tag = git(artifact.repository, "describe", "--tags", "--abbrev=0", "--match", artifact.tags, "HEAD");
++  } catch {
++    tag = undefined;
++  }
++  const range = tag === undefined ? "HEAD" : `${tag}..HEAD`;
++  const log = git(artifact.repository, "log", "--oneline", range, "--", ...artifact.paths);
++  return { name: artifact.name, tag, commits: log === "" ? [] : log.split("\n") };
++}
++
++/**
++ * The report's lines: each artifact with what waits for its release, then the packs.
++ *
++ * @example
++ * reportLines([{ name: "the grammars", tag: "v0.5.0", commits: [] }], []);
++ * // ["the grammars: nothing since v0.5.0", "the packs: npm has every version in versions.json"]
++ */
++export function reportLines(backlogs: readonly ArtifactBacklog[], packs: readonly Release[]): string[] {
++  const lines: string[] = [];
++  for (const { name, tag, commits } of backlogs) {
++    const since = tag === undefined ? "with no release yet" : `since ${tag}`;
++    if (commits.length === 0) lines.push(`${name}: nothing ${since}`);
++    else lines.push(`${name}: ${String(commits.length)} commit${commits.length === 1 ? "" : "s"} ${since}, to release`, ...commits.map((commit) => `  ${commit}`));
++  }
++  if (packs.length === 0) lines.push("the packs: npm has every version in versions.json");
++  else lines.push(`the packs: ${String(packs.length)} version${packs.length === 1 ? "" : "s"} npm doesn't have, to release`, ...packs.map((pack) => `  ${pack.name} ${pack.version}`));
++  return lines;
++}
++
++if (import.meta.main) {
++  const root = join(import.meta.dirname, "../..");
++  const git: Git = (repository, ...args) => execFileSync("git", args, { cwd: join(root, repository), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
++  try {
++    const packs = await unreleased(readPacks(root).versions, async (name, version) => (await versionsOf(name)).includes(version));
++    for (const line of reportLines(TAGGED_ARTIFACTS.map((artifact) => backlogOf(artifact, git)), packs)) console.log(line);
++  } catch (error) {
++    console.error(error instanceof Error ? error.message : String(error));
++    process.exitCode = 1;
++  }
++}
+diff --git a/tools/packs/released-compmd.test.ts b/tools/packs/released-compmd.test.ts
+new file mode 100644
+index 00000000..f5e2e90f
+--- /dev/null
++++ b/tools/packs/released-compmd.test.ts
+@@ -0,0 +1,23 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { onlyReleasedProblems } from "./released-compmd.ts";
++
++describe("onlyReleasedProblems", () => {
++  it("keeps what only the released tool finds, and leaves out the packs with nothing of the kind", () => {
++    const released = new Map([
++      ["guitar-tab", ["F037 `file` isn't a type", "dist/ is missing"]],
++      ["chord", ["dist/ is missing"]],
++      ["jq", []],
++    ]);
++    const current = new Map([
++      ["guitar-tab", ["dist/ is missing"]],
++      ["chord", ["dist/ is missing"]],
++      ["jq", []],
++    ]);
++    assert.deepEqual(onlyReleasedProblems(released, current), new Map([["guitar-tab", ["F037 `file` isn't a type"]]]));
++  });
++
++  it("counts every problem of a pack this repository's tool didn't check", () => {
++    assert.deepEqual(onlyReleasedProblems(new Map([["card", ["F001"]]]), new Map()), new Map([["card", ["F001"]]]));
++  });
++});
+diff --git a/tools/packs/released-compmd.ts b/tools/packs/released-compmd.ts
+new file mode 100644
+index 00000000..fc15ad45
+--- /dev/null
++++ b/tools/packs/released-compmd.ts
+@@ -0,0 +1,72 @@
++// `release-packs`' gate (RELEASING.md, *The packs*): a pack goes to npm only once the latest CompMD there can process
++// it. Each pack to release is checked twice, by the pack tool on npm and by this repository's, `checkPack` processing
++// its document and its demo; a problem only the released tool finds is what the pack waits for, a CompMD release.
++
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, readFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { pathToFileURL } from "node:url";
++import * as current from "@compmd/pack";
++import { PACKS } from "./versions.ts";
++
++/** Each pack's problems, by its folder's name in `compmd-packs/`; a pack without any has an empty list. */
++export type ProblemsByPack = ReadonlyMap<string, readonly string[]>;
++
++/** The packs checked by the pack tool on npm and by this repository's: `version` is the released tool's. */
++export interface CompatibilityReport {
++  version: string;
++  released: ProblemsByPack;
++  current: ProblemsByPack;
++}
++
++/**
++ * The problems the released tool finds in each pack that this repository's doesn't: what the pack needs of CompMD
++ * that no release has. Packs with none are left out.
++ *
++ * @example
++ * onlyReleasedProblems(new Map([["guitar-tab", ["index.comp.md:9:5: F005 …"]]]), new Map([["guitar-tab", []]]));
++ * // Map { "guitar-tab" => ["index.comp.md:9:5: F005 …"] }
++ */
++export function onlyReleasedProblems(released: ProblemsByPack, currentProblems: ProblemsByPack): ProblemsByPack {
++  const waiting = new Map<string, readonly string[]>();
++  for (const [pack, problems] of released) {
++    const known = new Set(currentProblems.get(pack) ?? []);
++    const only = problems.filter((problem) => !known.has(problem));
++    if (only.length > 0) waiting.set(pack, only);
++  }
++  return waiting;
++}
++
++/** What a pack tool exports that the gate uses: the released one's and this repository's are the same shape. */
++interface PackTool {
++  readPack(dir: string): Promise<current.Pack>;
++  checkPack(pack: current.Pack): Promise<string[]>;
++}
++
++/** `tool`'s problems with each of `packs`, a pack it can't read being that one problem. */
++async function problemsOf(tool: PackTool, root: string, packs: readonly string[]): Promise<ProblemsByPack> {
++  const found = new Map<string, readonly string[]>();
++  for (const pack of packs) {
++    const problems = await tool
++      .readPack(join(root, PACKS, pack))
++      .then((read) => tool.checkPack(read))
++      .catch((error: unknown) => [`can't read it: ${error instanceof Error ? error.message : String(error)}`]);
++    found.set(pack, problems);
++  }
++  return found;
++}
++
++/**
++ * Builds each of `packs` and checks it with the latest `@compmd/pack` on npm, installed in a folder of its own, and
++ * with this repository's. The build comes first, since a pack not built is checked no further than its modules.
++ */
++export async function checkWithReleased(root: string, packs: readonly string[]): Promise<CompatibilityReport> {
++  for (const pack of packs) execFileSync("pnpm", ["--dir", join(root, PACKS, pack), "build"], { stdio: ["ignore", "ignore", "inherit"] });
++  const folder = mkdtempSync(join(tmpdir(), "compmd-released-"));
++  execFileSync("npm", ["install", "--no-audit", "--no-fund", "--prefix", folder, "@compmd/pack@latest"], { cwd: folder, stdio: ["ignore", "ignore", "inherit"] });
++  const installed = join(folder, "node_modules", "@compmd", "pack");
++  const { version } = JSON.parse(readFileSync(join(installed, "package.json"), "utf8")) as { version: string };
++  const released = (await import(pathToFileURL(join(installed, "dist", "index.js")).href)) as PackTool;
++  return { version, released: await problemsOf(released, root, packs), current: await problemsOf(current, root, packs) };
++}

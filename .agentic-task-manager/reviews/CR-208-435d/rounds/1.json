@@ -1,0 +1,147 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c6d9790c01f97702feeef4904841d05321d97625",
+    "head": "0274bfeb5e6bc372ad64e2322faabea0be1efba2"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/bounded-evaluation/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/distance-read/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/duration-read/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/duration-show/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/refused-getter/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/refused-locale/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/refused-md/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/refused-render/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/time-zone/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/docs/pure-expressions.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/common.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/conformance.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/pure-expression.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/pure-expression.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/pure.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-28T07:16:53Z"
+}

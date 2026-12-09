@@ -1,0 +1,127 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ecd30785894a0a109f2e7136837cf9102e06e651",
+    "head": "d2fa350058e6f68756bfdbff94827215af5d9f0e"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/music/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/THIRD-PARTY-NOTICES.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/scripts/piano.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/abcjs-sounds-cache.d.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/music.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/music.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/notes.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/notes.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/piano.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/src/player.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T06:16:06Z"
+}

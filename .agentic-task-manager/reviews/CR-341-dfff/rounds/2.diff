@@ -1,0 +1,67 @@
+diff --git a/compmd-packs/jq/demo.comp.md b/compmd-packs/jq/demo.comp.md
+index f995322d..bc23012c 100644
+--- a/compmd-packs/jq/demo.comp.md
++++ b/compmd-packs/jq/demo.comp.md
+@@ -7,6 +7,35 @@ md:
+ 
+ Each example of `jq` shows its source, then what it outputs.
+ 
++# A path into nested data
++
++jq's paths: `.key` steps into an object, `[]` into every item of a list. Here the input is shaped as a search API answers, a page of results each with its book and author, and the path finds every author's name.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++response:
++  data:
++    - result:
++        title: "The Lighthouse Keeper"
++        author: { name: "Mara Quill", born: 1961 }
++    - result:
++        title: "Salt and Signal"
++        author: { name: "Tomas Reyes", born: 1974 }
++    - result:
++        title: "Harbour Lights"
++        author: { name: "Ines Okafor", born: 1988 }
++  page: 1
++---
++
++```jq {input=(md.doc.response) raw alt="The name of each result's author"}
++.data[].result.author.name
++```
++````
++
+ # A query over the frontmatter
+ 
+ The newsletter's issues are its frontmatter's; the query lists the ones already sent.
+diff --git a/compmd-packs/jq/test/page.test.ts b/compmd-packs/jq/test/page.test.ts
+index 3fe78c28..18c15ffc 100644
+--- a/compmd-packs/jq/test/page.test.ts
++++ b/compmd-packs/jq/test/page.test.ts
+@@ -19,6 +19,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ 
+ /** What the demo's queries output, in its order. */
+ const OUTPUTS = [
++  "Mara Quill\nTomas Reyes\nInes Okafor",
+   '[\n  {\n    "number": 41,\n    "title": "Spring tides"\n  },\n  {\n    "number": 42,\n    "title": "The harbour wall"\n  }\n]',
+   "ANA\nBO\nCHIDI",
+   '[\n  {\n    "harbour": "North Pier",\n    "sailings": 2\n  },\n  {\n    "harbour": "Quay",\n    "sailings": 3\n  }\n]',
+diff --git a/website/build/facts.test.ts b/website/build/facts.test.ts
+index 5a35546e..66ade7e7 100644
+--- a/website/build/facts.test.ts
++++ b/website/build/facts.test.ts
+@@ -41,7 +41,9 @@ describe("gzippedKb", () => {
+ });
+ 
+ describe("factsOf", () => {
+-  it("counts the repository's own cases and weighs its processor", () => {
++  // A fifth of a second alone; it walks the repository and gzips the processor, which takes far longer while CI runs
++  // every package's tests at once.
++  it("counts the repository's own cases and weighs its processor", { timeout: 30_000 }, () => {
+     const facts = factsOf(join(import.meta.dirname, "../.."));
+     expect(facts.cases).toBeGreaterThan(200);
+     expect(facts.wasmKb).toBeGreaterThan(100);

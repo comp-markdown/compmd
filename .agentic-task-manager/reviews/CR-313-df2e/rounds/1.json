@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "7ed78bedf546c87e742273aa703aae59af13eac0",
+    "head": "9f66f56daa6b4fbf0f952f2f00ec8d6e1880aa72"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/release-vscode.yml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/.vscodeignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/icon.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "editors/vscode/package.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-04T08:49:22Z"
+}

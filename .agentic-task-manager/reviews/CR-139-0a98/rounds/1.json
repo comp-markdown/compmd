@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "f82bc94cc4cda608fc5f0f9e57a17fb45924b7a2",
+    "head": "b6f3c421ecb5a5b96346754c2a2d038298dfcc17"
+  },
+  "files": [
+    {
+      "path": "crates/processor/docs/positional-hints.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/expression.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/expression/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/hint.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/hint.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/index.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T16:17:25Z"
+}

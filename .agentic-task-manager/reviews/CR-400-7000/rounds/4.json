@@ -1,0 +1,35 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chord-sheet/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/guitar-tab/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/jq/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/music-abc/preview.png",
+      "status": "added",
+      "binary": true
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-08T04:51:16Z"
+}

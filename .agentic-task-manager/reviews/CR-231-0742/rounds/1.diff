@@ -1,0 +1,2734 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1655e319..f12b56e3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -48,7 +48,9 @@ jobs:
+       - run: node tools/spec-revision/spec-revision.ts check
+ 
+   # The links in what npmjs.com, crates.io and docs.rs show of the published packages, with the network: on pushes to
+-  # `main` only, since a site that is down for a moment shouldn't fail a pull request (docs/ci.md, decision 14).
++  # `main` only, since a site that is down for a moment shouldn't fail a pull request (docs/ci.md, decision 14). A link
++  # to this repository's files is checked against the checkout's, as `cargo make links` does: GitHub answers a burst of
++  # them from a runner 503.
+   links:
+     if: github.event_name == 'push'
+     runs-on: ubuntu-24.04
+@@ -57,5 +59,7 @@ jobs:
+       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+         with:
+           lycheeVersion: v0.24.2
+-          args: --config lychee.toml --files-from lychee-inputs.txt
++          args: >-
++            --config lychee.toml --files-from lychee-inputs.txt
++            --remap '^https://github\.com/comp-markdown/compmd/(blob|tree)/main/ file://${{ github.workspace }}/'
+           fail: true
+diff --git a/Cargo.lock b/Cargo.lock
+index 8d1c8747..0143841a 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -475,7 +475,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "cel",
+  "compmd-macros",
+@@ -502,7 +502,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-components"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd",
+  "oxc_allocator",
+@@ -524,7 +524,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -556,7 +556,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-lsp"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -582,7 +582,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -598,7 +598,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "proptest",
+  "semver",
+@@ -609,7 +609,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-project"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd",
+  "compmd-pack",
+diff --git a/Cargo.toml b/Cargo.toml
+index c40835f4..a47141e1 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -32,12 +32,12 @@ rust-version = "1.99"
+ # Every dependency's version, once (docs/code/rust.md); a crate adds the features it needs.
+ [workspace.dependencies]
+ # The workspace's own crates, at the version they are released at together (docs/releases.md).
+-compmd = { path = "crates/processor", version = "0.13.0" }
+-compmd-components = { path = "crates/components", version = "0.13.0" }
+-compmd-host = { path = "crates/host", version = "0.13.0" }
+-compmd-macros = { path = "crates/macros", version = "0.13.0" }
+-compmd-pack = { path = "crates/pack-types", version = "0.13.0" }
+-compmd-project = { path = "crates/project", version = "0.13.0" }
++compmd = { path = "crates/processor", version = "0.14.0" }
++compmd-components = { path = "crates/components", version = "0.14.0" }
++compmd-host = { path = "crates/host", version = "0.14.0" }
++compmd-macros = { path = "crates/macros", version = "0.14.0" }
++compmd-pack = { path = "crates/pack-types", version = "0.14.0" }
++compmd-project = { path = "crates/project", version = "0.14.0" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.3.0" }
+ # The language server's errors, at its top level (docs/code/rust.md: binaries may use it).
+diff --git a/Makefile.toml b/Makefile.toml
+index 7de08a40..3ccbb0f5 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -80,7 +80,7 @@ clear = true
+ script = ["pnpm -r build", "pnpm --dir website check --no-timing"]
+ 
+ [tasks.linux]
+-description = "Run a check on Linux, in a container like CI's runner (tools/linux-ci/Dockerfile), on a commit of this repository: `cargo make linux` runs `cargo make ci` on HEAD; `cargo make linux site` the site's build and check, as the Pages workflow runs them; `cargo make linux <command>` any command; `cargo make linux --ref <commit> …` another commit. Needs Docker; x86-64 runs emulated on an Arm Mac."
++description = "Run a check on Linux, in a container like CI's runner (tools/linux-ci/Dockerfile), on a commit of this repository: `cargo make linux` runs `cargo make ci` on HEAD; `cargo make linux site` the site's build and check, as the Pages workflow runs them; `cargo make linux package <folder> [vitest's arguments]` one package's tests after every package's build; `cargo make linux <command>` any command; `cargo make linux --ref <commit> …` another commit. Needs Docker; x86-64 runs emulated on an Arm Mac."
+ clear = true
+ # The repository's git folder, also when the checkout is a submodule or a worktree, so the container checks out its
+ # commits and tags; the caches in named volumes, so a later run reuses the build.
+diff --git a/compmd-packs/badge/README.md b/compmd-packs/badge/README.md
+index 8a3a7926..6a5268cf 100644
+--- a/compmd-packs/badge/README.md
++++ b/compmd-packs/badge/README.md
+@@ -91,4 +91,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/badge/index.comp.md b/compmd-packs/badge/index.comp.md
+index 1cfee2e0..5899754a 100644
+--- a/compmd-packs/badge/index.comp.md
++++ b/compmd-packs/badge/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/badge"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [badge]
+ ---
+ 
+diff --git a/compmd-packs/badge/package.json b/compmd-packs/badge/package.json
+index 0ab0537e..b65d94bd 100644
+--- a/compmd-packs/badge/package.json
++++ b/compmd-packs/badge/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/badge",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: badge, a word or two in a sentence in a small tinted box, \"new\", \"beta\", a version. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "badge"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/card/README.md b/compmd-packs/card/README.md
+index 62588eb4..b0c7b411 100644
+--- a/compmd-packs/card/README.md
++++ b/compmd-packs/card/README.md
+@@ -51,4 +51,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/card/index.comp.md b/compmd-packs/card/index.comp.md
+index a9419c59..71ee0e90 100644
+--- a/compmd-packs/card/index.comp.md
++++ b/compmd-packs/card/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/card"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [card]
+ ---
+ 
+diff --git a/compmd-packs/card/package.json b/compmd-packs/card/package.json
+index 77fb152d..ca9b8025 100644
+--- a/compmd-packs/card/package.json
++++ b/compmd-packs/card/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/card",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: card, a box with an image on top, then its text, then a footer. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "card"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/columns/README.md b/compmd-packs/columns/README.md
+index 11585f7e..2956fd50 100644
+--- a/compmd-packs/columns/README.md
++++ b/compmd-packs/columns/README.md
+@@ -51,4 +51,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/columns/index.comp.md b/compmd-packs/columns/index.comp.md
+index 275fe512..b8c92e04 100644
+--- a/compmd-packs/columns/index.comp.md
++++ b/compmd-packs/columns/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/columns"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [columns]
+ ---
+ 
+diff --git a/compmd-packs/columns/package.json b/compmd-packs/columns/package.json
+index 2087adda..cd5f9bb0 100644
+--- a/compmd-packs/columns/package.json
++++ b/compmd-packs/columns/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/columns",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: columns, two or three columns side by side, one of them wider by split, stacking on a phone. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "columns", "layout"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/figure/README.md b/compmd-packs/figure/README.md
+index 8533601e..dc87a3cc 100644
+--- a/compmd-packs/figure/README.md
++++ b/compmd-packs/figure/README.md
+@@ -39,4 +39,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/figure/index.comp.md b/compmd-packs/figure/index.comp.md
+index ca6ba3e3..4a43c8ae 100644
+--- a/compmd-packs/figure/index.comp.md
++++ b/compmd-packs/figure/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/figure"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [figure]
+ ---
+ 
+diff --git a/compmd-packs/figure/package.json b/compmd-packs/figure/package.json
+index 31f296c7..5e6e222c 100644
+--- a/compmd-packs/figure/package.json
++++ b/compmd-packs/figure/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/figure",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: figure, an image with its caption under it, the caption its text alternative too. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "figure", "caption"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/gallery/README.md b/compmd-packs/gallery/README.md
+index 5eefe1e9..20243a4c 100644
+--- a/compmd-packs/gallery/README.md
++++ b/compmd-packs/gallery/README.md
+@@ -56,5 +56,6 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.3.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.2.0:** `ratio`, `image-fit` and `image-position` crop every image to one shape; every card is as tall as the tallest, across rows too.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/gallery/index.comp.md b/compmd-packs/gallery/index.comp.md
+index 5a708ae3..9d93ce44 100644
+--- a/compmd-packs/gallery/index.comp.md
++++ b/compmd-packs/gallery/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [card]
+   export:
+     pack: "@comp-markdown/gallery"
+-    version: "0.2.0"
++    version: "0.3.0"
+     names: [gallery]
+ ---
+ 
+diff --git a/compmd-packs/gallery/package.json b/compmd-packs/gallery/package.json
+index 8e21cb79..f9350455 100644
+--- a/compmd-packs/gallery/package.json
++++ b/compmd-packs/gallery/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/gallery",
+-  "version": "0.2.0",
++  "version": "0.3.0",
+   "description": "A CompMD pack: gallery, a grid of cards, one for each item of a list, each with its image, title and description. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "gallery"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/link-card/README.md b/compmd-packs/link-card/README.md
+index 4c7944a1..64a7daf8 100644
+--- a/compmd-packs/link-card/README.md
++++ b/compmd-packs/link-card/README.md
+@@ -41,4 +41,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/link-card/index.comp.md b/compmd-packs/link-card/index.comp.md
+index 1c1d3433..9c0f5cde 100644
+--- a/compmd-packs/link-card/index.comp.md
++++ b/compmd-packs/link-card/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [card]
+   export:
+     pack: "@comp-markdown/link-card"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [link-card]
+ ---
+ 
+diff --git a/compmd-packs/link-card/package.json b/compmd-packs/link-card/package.json
+index 8747d681..beb8d6a4 100644
+--- a/compmd-packs/link-card/package.json
++++ b/compmd-packs/link-card/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/link-card",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: link-card, a card that is a link, its title, a line under it, and a click anywhere on it follows the link. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "card", "link"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/mermaid/README.md b/compmd-packs/mermaid/README.md
+index 16f9fbea..7f97c644 100644
+--- a/compmd-packs/mermaid/README.md
++++ b/compmd-packs/mermaid/README.md
+@@ -50,6 +50,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms; a new Mermaid is a new version of the pack. A tag `mermaid-v<version>` publishes it from CI (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.3:** a diagram's labels are in its box's type, its font and size (`font-family`, `font-size`), which Mermaid measures them in.
+ - **0.1.2:** the same as 0.1.1; its homepage and links name the website's new address, [compmd.dev](https://compmd.dev/).
+ - **0.1.1:** the same as 0.1.0; the first version the release workflow publishes, which proves its trusted publishing.
+diff --git a/compmd-packs/mermaid/index.comp.md b/compmd-packs/mermaid/index.comp.md
+index f0dd472f..b603edf0 100644
+--- a/compmd-packs/mermaid/index.comp.md
++++ b/compmd-packs/mermaid/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [mermaid]
+   export:
+     pack: "@comp-markdown/mermaid"
+-    version: "0.1.3"
++    version: "0.2.0"
+     names: [mermaid]
+ ---
+ 
+diff --git a/compmd-packs/mermaid/package.json b/compmd-packs/mermaid/package.json
+index d6b3b68d..94ac8d46 100644
+--- a/compmd-packs/mermaid/package.json
++++ b/compmd-packs/mermaid/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/mermaid",
+-  "version": "0.1.3",
++  "version": "0.2.0",
+   "description": "A CompMD pack that draws Mermaid diagrams, ```mermaid blocks and diagrams computed from data, with Mermaid 12.2.0 bundled in, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "mermaid", "diagrams"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/rating/README.md b/compmd-packs/rating/README.md
+index 0774711b..13bc1f20 100644
+--- a/compmd-packs/rating/README.md
++++ b/compmd-packs/rating/README.md
+@@ -42,4 +42,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/rating/index.comp.md b/compmd-packs/rating/index.comp.md
+index 9f35847a..67bd798a 100644
+--- a/compmd-packs/rating/index.comp.md
++++ b/compmd-packs/rating/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [rating]
+   export:
+     pack: "@comp-markdown/rating"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [rating]
+ ---
+ 
+diff --git a/compmd-packs/rating/package.json b/compmd-packs/rating/package.json
+index d9c1238b..c2f2e6b9 100644
+--- a/compmd-packs/rating/package.json
++++ b/compmd-packs/rating/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/rating",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: rating, a value as stars, half stars included, read-only, drawn as SVG in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "rating", "stars"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/sticky-note/README.md b/compmd-packs/sticky-note/README.md
+index db13e18a..42730642 100644
+--- a/compmd-packs/sticky-note/README.md
++++ b/compmd-packs/sticky-note/README.md
+@@ -42,5 +42,6 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.3.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.2.0:** classic yellow with dark text by default, in place of the page's accent tint, which a theme may make see-through; a red pin at its top and a turned-up corner.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/sticky-note/index.comp.md b/compmd-packs/sticky-note/index.comp.md
+index 9c041a25..f1e02a9c 100644
+--- a/compmd-packs/sticky-note/index.comp.md
++++ b/compmd-packs/sticky-note/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/sticky-note"
+-    version: "0.2.0"
++    version: "0.3.0"
+     names: [sticky-note]
+ ---
+ 
+diff --git a/compmd-packs/sticky-note/package.json b/compmd-packs/sticky-note/package.json
+index 6c714083..ba9acb43 100644
+--- a/compmd-packs/sticky-note/package.json
++++ b/compmd-packs/sticky-note/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/sticky-note",
+-  "version": "0.2.0",
++  "version": "0.3.0",
+   "description": "A CompMD pack: sticky-note, a yellow note pinned on the page, tilted, with a corner turned up and a shadow, placed with inset-* where it should sit. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "note", "sticky-note"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/timeline/README.md b/compmd-packs/timeline/README.md
+index c2b43ed8..b94dad94 100644
+--- a/compmd-packs/timeline/README.md
++++ b/compmd-packs/timeline/README.md
+@@ -49,4 +49,5 @@ MIT.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/timeline/index.comp.md b/compmd-packs/timeline/index.comp.md
+index dbf0da91..077ca0a9 100644
+--- a/compmd-packs/timeline/index.comp.md
++++ b/compmd-packs/timeline/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/timeline"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [timeline, event]
+ ---
+ 
+diff --git a/compmd-packs/timeline/package.json b/compmd-packs/timeline/package.json
+index 278e548f..1eaf8a4d 100644
+--- a/compmd-packs/timeline/package.json
++++ b/compmd-packs/timeline/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/timeline",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: timeline, dates and what happened along a line, written as a list. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "timeline"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index f5c9d5ea..e3a2ad17 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -1,13 +1,13 @@
+ {
+-  "badge": "0.1.0",
+-  "card": "0.1.0",
+-  "columns": "0.1.0",
+-  "figure": "0.1.0",
+-  "gallery": "0.2.0",
+-  "link-card": "0.1.0",
+-  "mermaid": "0.1.3",
+-  "rating": "0.1.0",
+-  "sticky-note": "0.2.0",
+-  "timeline": "0.1.0",
+-  "wireframe": "0.1.1"
++  "badge": "0.2.0",
++  "card": "0.2.0",
++  "columns": "0.2.0",
++  "figure": "0.2.0",
++  "gallery": "0.3.0",
++  "link-card": "0.2.0",
++  "mermaid": "0.2.0",
++  "rating": "0.2.0",
++  "sticky-note": "0.3.0",
++  "timeline": "0.2.0",
++  "wireframe": "0.2.0"
+ }
+diff --git a/compmd-packs/wireframe/README.md b/compmd-packs/wireframe/README.md
+index 2b29a357..b2775cd1 100644
+--- a/compmd-packs/wireframe/README.md
++++ b/compmd-packs/wireframe/README.md
+@@ -74,3 +74,5 @@ The pack has its own version, for its language and its component's params.
+ - **0.1.0:** the first version, published by `release-wireframe.yml`. (`0.0.0` is a placeholder with no code.)
+ - **0.1.1:** a part or an attribute named after what every object inherits (`constructor`, `toString`, …) is a
+   mistake, as any unknown name is; the first version staged by `release-packs.yml`.
++- **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an
++  editor's hover, completion and signature help show, and a pack's build checks.
+diff --git a/compmd-packs/wireframe/index.comp.md b/compmd-packs/wireframe/index.comp.md
+index 2aa0827a..36bf28ae 100644
+--- a/compmd-packs/wireframe/index.comp.md
++++ b/compmd-packs/wireframe/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [wireframe]
+   export:
+     pack: "@comp-markdown/wireframe"
+-    version: "0.1.1"
++    version: "0.2.0"
+     names: [wireframe]
+ ---
+ 
+diff --git a/compmd-packs/wireframe/package.json b/compmd-packs/wireframe/package.json
+index e63d48b2..9edb51b8 100644
+--- a/compmd-packs/wireframe/package.json
++++ b/compmd-packs/wireframe/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/wireframe",
+-  "version": "0.1.1",
++  "version": "0.2.0",
+   "description": "A CompMD pack that draws wireframes from ```wireframe blocks, as HTML and CSS, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "wireframe", "mockup"],
+   "homepage": "https://compmd.dev/",
+diff --git a/crates/components/Cargo.toml b/crates/components/Cargo.toml
+index d48baed2..514a5586 100644
+--- a/crates/components/Cargo.toml
++++ b/crates/components/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-components"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The component reader for CompMD: what a JSX, TSX or Svelte component takes, read from its source with oxc, for component analysis (W104). In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/components/README.md b/crates/components/README.md
+index 348002ad..323ea35a 100644
+--- a/crates/components/README.md
++++ b/crates/components/README.md
+@@ -25,5 +25,6 @@ let resolved = Processor::new("a.comp.md", text)
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the first version.
+diff --git a/crates/host/Cargo.toml b/crates/host/Cargo.toml
+index e35f0bf1..355e4aaa 100644
+--- a/crates/host/Cargo.toml
++++ b/crates/host/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-host"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "What every host of CompMD documents shares: the bundle and its manifest, the pack store, and the serving contract, for any platform's adapter. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/host/README.md b/crates/host/README.md
+index f0396734..b4d85e8e 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -28,6 +28,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve`, `registry::Client` (with `Client::metadata`) and `registry::Proxy`; the `local-registry` feature, `registry::LocalRegistry`. `registry::Options::registry_of` gives a pack's registry, and `registry_of_scope` a scope's. A scope's packs from a registry's search: `Client::search`, `search_path` and `searched`, `PACK_KEYWORD`; `FolderCache::packs_in` lists those kept; `LocalRegistry` serves each scope's search. `FolderStore::files_of` gives a kept release's files. `Manifest` reads `registries`, `fetch` (`FetchedBy`) and `maxPackSize`. With the `processor` feature, `ChainedPacks` asks pack sources in order and lists their known packs (`Packs::known`). Breaking, for Rust code: `Manifest` has new public fields.
+ - **0.11.0:** a request's path is percent-decoded segment by segment before it is read, and a decoded `..` is still refused; `refused` and `Bundle::pack_file_or` are public, so Rust and JavaScript hosts serve a bundle the same way. `FolderStore::keep` writes a release whole, then moves it into place, so a store never holds half a release. With the `processor` feature, `HostPacks::policy()` and `ambient()` give the bundle's policy and ambient packs for `resolve_with`, and a policy the processor can't read is `ManifestError::Policy`. `tracing` spans `compmd_host::respond` and `compmd_host::keep`. Breaking, for Rust code: `compmd_host::Files` is no longer public; `ManifestError` has a new variant.
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 4e5e0340..6cc3d351 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-lsp"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The CompMD language server: diagnostics and more for CompMD documents in every editor, on the processor. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index bf81160d..5d1fd04a 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -152,5 +152,6 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
++- **0.14.0:** a component's documentation, from its signature (spec §7.3): a hover on a component shows its `doc`, its params and slots with theirs, and its examples as ` ```compmd ` blocks; a hover on a slot shows its `doc`; completion items for components and slots, and signature help, carry their docs. The built-ins are documented, so a hover on `box` shows what one on a pack's `card` does. The preview draws each example of the document's own definitions under its definition. W127 for a `doc` or `examples` of the wrong type. A `preview.browser` that names no program, no file at its path and no name on `PATH`, is the preview request's error on every platform, where an emulated process start could take it for one that started.
+ - **0.13.0:** the drawing as render-markdown.nvim draws: a table's cells are padded to their columns' widths as they show, whether its text is aligned or not (after the text, before it in a column aligned right, around it centred, never at a pipe), its borders drawn only on a row as wide as the header, each row giving way on its own line; a client that hides Markdown's inline markup in a `.md` file says so (`concealsMarkdown`), and its cells are measured without it. A long line in a container is no longer laid out as a `block`: it wraps as the editor wraps it, its gutter an `insert`. A table wider than a window that wraps is still laid out as a `block`.
+ - **0.12.0:** the first version: documents and their diagnostics, settings, watched files, semantic tokens, completion, hover, signature help, go to definition, document symbols, folding and `compmd/blocks`. Packs: CompMD's own (`@comp-markdown`) with no configuration, known packs from registries that complete with their import (`packs.suggest`, `packs.network`), the question and the quick fix that write their registry into the configuration (`compmd.addRegistry`), and *generate* and *update signature* for a host-language component. Links and headings, in CompMD and Markdown files: go to definition, references, hover, completion, the `broken-link` warning, rename of headings, labels and files, and workspace symbols, from a project index, wiki links and passage links included (`links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki`, `markdown.wikiLinks`). Markdown files: a `.md` file without an `md` key is CommonMark and GFM, with Markdown's features and the code action *Read as CompMD* (`markdown.enabled`). The drawing plan, `compmd/drawing` and `compmd/drawing/refresh`, for an editor's renderer (`render`); tables aligned on formatting and as they are typed, with code actions on their rows and columns (`tables.alignOnType`, `tables.alignOnFormat`); values as inlay hints (`render.values`); and the preview in the browser, `compmd.preview` and *Open preview* (`preview.browser`).
+diff --git a/crates/lsp/src/browser.rs b/crates/lsp/src/browser.rs
+index 62c912ea..f7eff78d 100644
+--- a/crates/lsp/src/browser.rs
++++ b/crates/lsp/src/browser.rs
+@@ -4,7 +4,9 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
++use std::env;
+ use std::io;
++use std::path::{Path, PathBuf};
+ use std::process::Command;
+ 
+ /// The program and arguments that open `url` in `browser` (a program's name or path), or, when it is `None`, in the
+@@ -26,11 +28,56 @@ fn browser_command_on(url: &str, browser: Option<&str>, os: &str) -> Command {
+ ///
+ /// # Errors
+ ///
+-/// When the command can't be started.
++/// When the command's program isn't there, or the command can't be started.
+ pub(crate) fn open_in_browser(url: &str, browser: Option<&str>) -> io::Result<()> {
+-    browser_command_on(url, browser, std::env::consts::OS)
+-        .spawn()
+-        .map(drop)
++    let mut command = browser_command_on(url, browser, env::consts::OS);
++    let program = command.get_program().to_string_lossy().into_owned();
++    // Not left to `spawn`: where a process's start is emulated, a program that isn't there may start as if it were.
++    if !is_program(&program, env::var_os("PATH").as_deref()) {
++        return Err(io::Error::new(
++            io::ErrorKind::NotFound,
++            format!("there is no program `{program}`: no such file, and no such name on PATH"),
++        ));
++    }
++    command.spawn().map(drop)
++}
++
++/// Whether `program` is a program that can be started: a path to a file, or a name found in one of the folders of
++/// `path` (the `PATH` variable), with one of the extensions Windows starts.
++fn is_program(program: &str, path: Option<&std::ffi::OsStr>) -> bool {
++    let written = Path::new(program);
++    if written
++        .parent()
++        .is_some_and(|parent| !parent.as_os_str().is_empty())
++    {
++        return written.is_file();
++    }
++    path.is_some_and(|path| {
++        env::split_paths(path)
++            .any(|folder| candidates(&folder.join(program)).any(|file| file.is_file()))
++    })
++}
++
++/// The files a name `file` in a folder may be: the name itself.
++#[cfg(not(windows))]
++fn candidates(file: &Path) -> impl Iterator<Item = PathBuf> {
++    std::iter::once(file.to_path_buf())
++}
++
++/// The files a name `file` in a folder may be: the name itself, or with one of the extensions `PATHEXT` lists.
++#[cfg(windows)]
++fn candidates(file: &Path) -> impl Iterator<Item = PathBuf> {
++    let extensions = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
++    let with_extensions: Vec<PathBuf> = extensions
++        .split(';')
++        .filter(|extension| !extension.is_empty())
++        .map(|extension| {
++            let mut name = file.as_os_str().to_os_string();
++            name.push(extension);
++            PathBuf::from(name)
++        })
++        .collect();
++    std::iter::once(file.to_path_buf()).chain(with_extensions)
+ }
+ 
+ #[cfg(test)]
+@@ -72,4 +119,34 @@ mod tests {
+         );
+         assert!(open_in_browser(url, Some("/no/such/browser")).is_err());
+     }
++
++    #[test]
++    fn a_program_is_a_file_at_its_path_or_a_name_on_path() {
++        let folder = std::env::temp_dir().join("compmd-lsp-browser-test");
++        std::fs::create_dir_all(&folder).expect("a folder");
++        let browser = folder.join("a-browser");
++        std::fs::write(&browser, "").expect("a file");
++        let path = std::env::join_paths([Path::new("/no/such/folder"), &folder]).expect("a PATH");
++        assert!(
++            is_program(&browser.to_string_lossy(), None),
++            "a path to a file"
++        );
++        assert!(
++            !is_program("/no/such/browser", Some(&path)),
++            "a path to nothing"
++        );
++        assert!(
++            is_program("a-browser", Some(&path)),
++            "a name in one of PATH's folders"
++        );
++        assert!(
++            !is_program("no-such-browser", Some(&path)),
++            "a name in none of them"
++        );
++        assert!(!is_program("a-browser", None), "no PATH");
++        let error =
++            open_in_browser("http://127.0.0.1/", Some("/no/such/browser")).expect_err("no program");
++        assert_eq!(error.kind(), io::ErrorKind::NotFound);
++        assert!(error.to_string().contains("`/no/such/browser`"), "{error}");
++    }
+ }
+diff --git a/crates/macros/Cargo.toml b/crates/macros/Cargo.toml
+index 1bd7ab48..9079dabb 100644
+--- a/crates/macros/Cargo.toml
++++ b/crates/macros/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-macros"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The compmd crate's own macros: its expression functions, each written once with its documentation, examples and overloads. For the compmd crate's use only."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/pack-types/Cargo.toml b/crates/pack-types/Cargo.toml
+index 501d7187..063d6252 100644
+--- a/crates/pack-types/Cargo.toml
++++ b/crates/pack-types/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-pack"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The names CompMD packs and their files are known by: a pack's name, a release, a file's path and place, an integrity. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/pack-types/README.md b/crates/pack-types/README.md
+index c0729a91..9fed33ee 100644
+--- a/crates/pack-types/README.md
++++ b/crates/pack-types/README.md
+@@ -15,6 +15,7 @@ The processor (`compmd`, which re-exports it as `compmd::pack`) and `compmd-host
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** `range`, what the version or range after a pack's name in an import's `from` is (spec §6.1), and whether it is one exact version (`1.4.2` is that release only), and `newest_matching`, the newest of a list of versions a range takes, for a host that picks the release a document needs. Nothing breaks.
+ - **0.11.0:** `FilePath::join_folder`, the folder a relative path such as `../guide/` names from a file's folder (`None` when it leaves the root), and `Algorithm::ALL`, every algorithm an integrity may name. The crate declares its `rust-version` (1.99) and ships its licence. Nothing breaks.
+diff --git a/crates/processor/Cargo.toml b/crates/processor/Cargo.toml
+index 5fd51584..31cb33f4 100644
+--- a/crates/processor/Cargo.toml
++++ b/crates/processor/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The CompMD processor: parses, validates and expands CompMD (Component Markdown) documents. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 8f321854..f52dfef1 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -1,12 +1,13 @@
+ # compmd
+ 
+-The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and expands documents written in CompMD (Component Markdown), as the [specification](https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md) describes. It implements the spec's version **1.0-draft.22** (`compmd::SPEC_VERSION`); the spec is versioned on its own, apart from this crate.
++The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and expands documents written in CompMD (Component Markdown), as the [specification](https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md) describes. It implements the spec's version **1.0-draft.24** (`compmd::SPEC_VERSION`); the spec is versioned on its own, apart from this crate.
+ 
+ **Website:** [compmd.dev](https://compmd.dev/), with the spec and a playground to try CompMD in.
+ 
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
++- **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot (with `slots` as a mapping), Markdown kept as written, and `examples`, CompMD sources each processed as an example with the document that holds the signature, its components named as they are there, its diagnostics the document's, at their line and column in a literal block scalar; W127 (new) for a `doc` or `examples` of the wrong type, the key ignored (`tree::Signature::doc` and `examples`, `tree::Documentation`, `tree::SignatureExample`, `tree::SlotDeclaration::doc`). The built-ins document themselves: each of `@compmd/core`'s components has a `doc`, its params' and slots' docs, and an example. For a tool, two expansion options: `expand::Options::definition_examples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `component_examples`, the examples of each component the document uses that another document defines, by the name it uses, on the root (`expanded::Root::component_examples`, `expanded::ComponentExample`); an edit of a document that lists them expands it whole. `cel::Program::paths(root)`, each path an expression reads under a root, as deep as written, through comprehension variables and `filter`'s results (`cel::ReadPath`, `cel::Segment`, `cel::FieldBy`), for a host that renames, reads or types only what an expression reads. Completion items for components carry the component's `doc` (`hints::Completion::doc`), and so does signature help (`hints::SignatureHelp::Params`'s `doc`). Breaking, for Rust code: `tree::SlotDeclaration` is a struct, its `name`, its `template` (a `tree::SlotTemplate`, `each` and `binding`, for a template slot) and its `doc`, in place of the enum of `Name` and `Template`, with `SlotDeclaration::named` for a plain slot; `expand::Options` (`definition_examples`, `component_examples`), `expanded::Root` (`component_examples`), `tree::Signature` (`documentation`), `hints::Completion` (`doc`) and `hints::SignatureHelp::Params` (`doc`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `W127`.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: the CEL profile takes optional values (`optional.of`, `x.?field`, `orValue`, `optMap`, …), `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and bounds each evaluation, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations (`expand::WORK`, `Options::work`), then stops with F034, examples counted with their document; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; the checker knows a date (`cel::Type::Date`); `host_components` lists the components the host implements (a signature fence alone in an ambient pack, §7.1) with their pack's trust and no language or code, and every host component names its `pack`. Expressions outside a document: `compmd::cel` and `compmd::md` are public, to parse, check, evaluate and select an expression as a document's are (`Program::parse`, `check` with `md::Signatures`, `evaluate` with `md::Md`, `Error::diagnostic`, `Program::selections`). Each stage is a `tracing` span (the crate installs no subscriber). Bounded work on hostile input: CEL charges a string's or list's cost before building it, and the name suggestion is bounded. A path with `\`, `:` or NUL is F026, and a data `from: @scope/pack/file` reads only a pack the document imports, in the release it took. Diagnostics of a document with CR line endings, and a CSV's records, have their right lines; a number param `inf`, `nan` or `1e999` is F009; examples share the document's parse cache. Breaking, for documents: one past the work limit or nested deeper than 100 stops (F034, F038); a URL whose scheme an interpolation finishes renders its text without the link; a pack file read through a pack the document doesn't import, and a release that isn't the pack it was imported as, are F026. Breaking, for hosts: a document whose path isn't a `/`-separated path in its root (`./a.comp.md`, `C:\…`, empty) has F026 for every relative path it writes. Breaking, for Rust code: `HostComponent::language` is `Option<Language>`, `None` for a component the host implements; `HostComponent` (`pack`) and `expand::Options` (`work`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `F038`.
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 59c7d3eb..9e7c0e3e 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -16,6 +16,7 @@ pub(crate) mod library;
+ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
++mod paths;
+ mod patterns;
+ mod pure;
+ mod selections;
+@@ -29,6 +30,7 @@ mod variables;
+ 
+ pub use eval::BUDGET;
+ pub use parser::MAX_DEPTH;
++pub use paths::{FieldBy, ReadPath, Segment};
+ pub use pure::Pure;
+ pub use selections::{Indexing, Selection};
+ pub use types::Type;
+@@ -258,9 +260,19 @@ impl Values {
+ 
+ /// A parsed expression: checked against the types of its variables, then evaluated with their values. Parse it
+ /// once, and check and evaluate it as often as needed.
+-#[derive(Clone, Debug, PartialEq)]
++#[derive(Clone, Debug)]
+ pub struct Program {
+     expr: ast::Expr,
++    /// The source it was parsed from, for where its string literals end ([`Program::paths`]).
++    source: String,
++}
++
++/// Two programs are equal when their expressions are, where each part is written included; the source kept beside
++/// it, a comment say, isn't part of it.
++impl PartialEq for Program {
++    fn eq(&self, other: &Self) -> bool {
++        self.expr == other.expr
++    }
+ }
+ 
+ impl Program {
+@@ -272,6 +284,7 @@ impl Program {
+     pub fn parse(source: &str) -> Result<Self, Error> {
+         Ok(Self {
+             expr: parser::parse(source)?,
++            source: source.to_string(),
+         })
+     }
+ 
+@@ -331,6 +344,29 @@ impl Program {
+         selections::reads(&self.expr, &path).indexings
+     }
+ 
++    /// Each path the program reads under `root`, `md.doc` say, as deep as it is written, in the order the paths end:
++    /// through dots, string literal indexes and other indexes, and through a comprehension's variable, which stands
++    /// for each element of its range (`Each`), and a `filter`'s result, whose elements are its range's. A path ends
++    /// where its chain of fields and indexes does: at an operator, a call, or the expression's end. A comprehension's
++    /// range is a path of its own only when its variable isn't read. What is read of a value with no path under
++    /// `root` (a `map`'s result, a list built by `+`) isn't given.
++    ///
++    /// ```
++    /// use compmd::cel::{FieldBy, Program, Segment};
++    ///
++    /// let program = Program::parse("md.doc.tasks.map(t, t.hours)").expect("an expression");
++    /// let paths = program.paths("md.doc");
++    /// assert_eq!(paths.len(), 1);
++    /// let [tasks, Segment::Each { .. }, hours] = paths[0].segments.as_slice() else { panic!("three steps") };
++    /// assert_eq!(*tasks, Segment::Field { name: "tasks".into(), range: 7..12, by: FieldBy::Dot });
++    /// assert_eq!(*hours, Segment::Field { name: "hours".into(), range: 22..27, by: FieldBy::Dot });
++    /// ```
++    #[must_use]
++    pub fn paths(&self, root: &str) -> Vec<ReadPath> {
++        let root: Vec<&str> = root.split('.').collect();
++        paths::paths(&self.expr, &root, &self.source)
++    }
++
+     /// The variables the program reads, each once, in the order it reads them; a comprehension's own variable is
+     /// left out.
+     pub(crate) fn variables(&self) -> Vec<String> {
+diff --git a/crates/processor/src/cel/lexer.rs b/crates/processor/src/cel/lexer.rs
+index b552335d..22d805df 100644
+--- a/crates/processor/src/cel/lexer.rs
++++ b/crates/processor/src/cel/lexer.rs
+@@ -183,6 +183,17 @@ fn number(chars: &[char], start: usize) -> Result<(Token, usize), Error> {
+     }
+ }
+ 
++/// Where the string literal that starts at `start` (its `r` prefix, or its first quote) ends: the code point after its
++/// last quote; `None` when no string literal starts there.
++pub(crate) fn string_end(chars: &[char], start: usize) -> Option<usize> {
++    let raw = matches!(chars.get(start), Some('r' | 'R'));
++    let quote = start + usize::from(raw);
++    if !matches!(chars.get(quote), Some('"' | '\'')) {
++        return None;
++    }
++    string(chars, quote, raw).ok().map(|(_, end)| end)
++}
++
+ /// The string literal whose first quote is at `start`: single or triple quoted, raw when `raw`.
+ fn string(chars: &[char], start: usize, raw: bool) -> Result<(String, usize), Error> {
+     let quote = chars[start];
+@@ -281,6 +292,16 @@ mod tests {
+         assert_eq!(kinds("1.").map(|t| t.len()), Ok(3));
+     }
+ 
++    #[test]
++    fn a_string_literal_ends_after_its_last_quote() {
++        let chars: Vec<char> = r#"x['a\'b'] + r"c" + '''d''' + 'e"#.chars().collect();
++        assert_eq!(string_end(&chars, 2), Some(8), "past an escaped quote");
++        assert_eq!(string_end(&chars, 12), Some(16), "its `r` prefix with it");
++        assert_eq!(string_end(&chars, 19), Some(26), "triple quoted");
++        assert_eq!(string_end(&chars, 29), None, "unterminated");
++        assert_eq!(string_end(&chars, 0), None, "no literal starts there");
++    }
++
+     #[test]
+     fn strings_take_quotes_escapes_and_raw_forms() {
+         assert_eq!(
+diff --git a/crates/processor/src/cel/paths.rs b/crates/processor/src/cel/paths.rs
+new file mode 100644
+index 00000000..fd3b1acc
+--- /dev/null
++++ b/crates/processor/src/cel/paths.rs
+@@ -0,0 +1,378 @@
++//! The paths an expression reads under a root (`md.doc`), as deep as they are written, through comprehension variables
++//! and `filter` too ([read paths](../../../../docs/read-paths.md)): for a host that renames the fields an expression
++//! reads, reads only what it reads, or types records only along it.
++
++use super::ast::{At, Expr, Literal, Macro};
++use super::lexer;
++use std::ops::Range;
++
++/// A path an expression reads under a root: its segments, from the root down, as written.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ReadPath {
++    /// Each step from the root; none when the root itself is read whole.
++    pub segments: Vec<Segment>,
++}
++
++/// One step of a [`ReadPath`].
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Segment {
++    /// A field, by its name: `.title`, `.?title`, `has(x.title)`, or a string literal index, `["title"]`.
++    Field {
++        /// The field's name.
++        name: String,
++        /// Where it is written, in code points from the start of the expression: the name after the dot, or the
++        /// whole literal, its prefix and quotes with it.
++        range: Range<usize>,
++        /// Whether it is written after a dot or as an index.
++        by: FieldBy,
++    },
++    /// An index that isn't a string literal, a number (`[0]`) or computed (`[i]`): a list's element, or a map's value.
++    Index {
++        /// Where the `[` is.
++        at: usize,
++    },
++    /// What a comprehension binds its variable to: a list's elements, or a map's keys. Also an element of a
++    /// `filter`'s result, which is one of its range's, whatever its index.
++    Each {
++        /// Where the macro's name is, or the `[` of an index of a `filter`'s result.
++        at: usize,
++    },
++}
++
++/// How a [`Segment::Field`] is written.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum FieldBy {
++    /// After a dot: `.title`, `.?title`, `has(x.title)`.
++    Dot,
++    /// As a string literal index: `["title"]`, `[?'title']`.
++    Index,
++}
++
++/// Each path `expr` reads under `root` (`["md", "doc"]`), in the order they end in `source`.
++pub(super) fn paths(expr: &Expr, root: &[&str], source: &str) -> Vec<ReadPath> {
++    let source: Vec<char> = source.chars().collect();
++    let mut walk = Walk {
++        root,
++        source: &source,
++        scopes: Vec::new(),
++        found: Vec::new(),
++    };
++    walk.walk(expr);
++    walk.found.sort_by_key(|(ends, _)| *ends);
++    walk.found.into_iter().map(|(_, path)| path).collect()
++}
++
++/// A comprehension's variable, in its scope: the path it stands for, when its range has one, and whether it is read.
++struct Binding {
++    name: String,
++    path: Option<Vec<Segment>>,
++    read: bool,
++}
++
++/// What a path expression stands for: its segments, and whether it is a `filter`'s result, whose elements are its
++/// range's.
++struct Denoted {
++    segments: Vec<Segment>,
++    filtered: bool,
++}
++
++impl Denoted {
++    fn plain(segments: Vec<Segment>) -> Self {
++        Self {
++            segments,
++            filtered: false,
++        }
++    }
++
++    fn then(mut self, segment: Segment) -> Self {
++        self.segments.push(segment);
++        self.filtered = false;
++        self
++    }
++}
++
++struct Walk<'a> {
++    root: &'a [&'a str],
++    source: &'a [char],
++    scopes: Vec<Binding>,
++    /// Each path found, with where it ends, to put them in written order.
++    found: Vec<(usize, ReadPath)>,
++}
++
++/// A comprehension's parts: `range.kind(var, filter, body)`, at the macro's name.
++#[derive(Clone, Copy)]
++struct Comprehension<'e> {
++    kind: Macro,
++    range: &'e Expr,
++    var: &'e str,
++    filter: Option<&'e Expr>,
++    body: &'e Expr,
++    at: At,
++}
++
++/// Whether `expr` may stand for a path: a name, a field, an index, `has` or a `filter`.
++fn is_step(expr: &Expr) -> bool {
++    matches!(
++        expr,
++        Expr::Ident(..)
++            | Expr::Select(..)
++            | Expr::OptSelect(..)
++            | Expr::Has(..)
++            | Expr::Index(..)
++            | Expr::OptIndex(..)
++            | Expr::Comprehension {
++                kind: Macro::Filter,
++                ..
++            }
++    )
++}
++
++/// Where `segment` is written.
++fn written_at(segment: &Segment) -> usize {
++    match segment {
++        Segment::Field { range, .. } => range.start,
++        Segment::Index { at } | Segment::Each { at } => *at,
++    }
++}
++
++impl Walk<'_> {
++    fn binding(&self, name: &str) -> Option<&Binding> {
++        self.scopes
++            .iter()
++            .rev()
++            .find(|binding| binding.name == name)
++    }
++
++    /// Whether `expr` is the root, its first name not one a comprehension binds.
++    fn is_root(&self, expr: &Expr) -> bool {
++        fn written(expr: &Expr, path: &[&str]) -> bool {
++            match (expr, path.split_last()) {
++                (Expr::Ident(name, _), Some((last, []))) => name == last,
++                (Expr::Select(operand, field, _), Some((last, rest))) if !rest.is_empty() => {
++                    field == last && written(operand, rest)
++                }
++                _ => false,
++            }
++        }
++        written(expr, self.root)
++            && self
++                .root
++                .first()
++                .is_some_and(|first| self.binding(first).is_none())
++    }
++
++    /// The path `expr` stands for, when it stands for one.
++    fn path_of(&self, expr: &Expr) -> Option<Denoted> {
++        if self.is_root(expr) {
++            return Some(Denoted::plain(Vec::new()));
++        }
++        match expr {
++            Expr::Ident(name, _) => self.binding(name)?.path.clone().map(Denoted::plain),
++            Expr::Select(operand, field, at)
++            | Expr::OptSelect(operand, field, at)
++            | Expr::Has(operand, field, _, at) => {
++                Some(self.path_of(operand)?.then(Segment::Field {
++                    name: field.clone(),
++                    range: *at..*at + field.chars().count(),
++                    by: FieldBy::Dot,
++                }))
++            }
++            Expr::Index(operand, index, at) | Expr::OptIndex(operand, index, at) => {
++                let operand = self.path_of(operand)?;
++                let segment = if operand.filtered {
++                    Segment::Each { at: *at }
++                } else {
++                    self.index(index, *at)
++                };
++                Some(operand.then(segment))
++            }
++            Expr::Comprehension {
++                kind: Macro::Filter,
++                range,
++                ..
++            } => Some(Denoted {
++                segments: self.path_of(range)?.segments,
++                filtered: true,
++            }),
++            _ => None,
++        }
++    }
++
++    /// The segment an index `[index]` at `at` is: a field for a string literal, an index otherwise.
++    fn index(&self, index: &Expr, at: At) -> Segment {
++        match index {
++            Expr::Literal(Literal::String(name), start) => Segment::Field {
++                name: name.clone(),
++                range: *start..lexer::string_end(self.source, *start).unwrap_or(*start),
++                by: FieldBy::Index,
++            },
++            _ => Segment::Index { at },
++        }
++    }
++
++    fn report(&mut self, start: At, segments: Vec<Segment>) {
++        let ends = segments.last().map_or(start, written_at);
++        self.found.push((ends, ReadPath { segments }));
++    }
++
++    fn walk(&mut self, expr: &Expr) {
++        if is_step(expr)
++            && let Some(denoted) = self.path_of(expr)
++        {
++            self.report(expr.start(), denoted.segments);
++            self.within(expr);
++            return;
++        }
++        match expr {
++            Expr::Literal(..) => {}
++            Expr::Ident(name, _) => self.mark_read(name),
++            Expr::Select(operand, ..)
++            | Expr::OptSelect(operand, ..)
++            | Expr::Has(operand, ..)
++            | Expr::Unary(_, operand, _) => self.walk(operand),
++            Expr::Index(left, right, _)
++            | Expr::OptIndex(left, right, _)
++            | Expr::Binary(_, left, right, _)
++            | Expr::And(left, right, _)
++            | Expr::Or(left, right, _) => {
++                self.walk(left);
++                self.walk(right);
++            }
++            Expr::Conditional(condition, then, otherwise, _) => {
++                for expr in [condition, then, otherwise] {
++                    self.walk(expr);
++                }
++            }
++            Expr::Call { target, args, .. } => {
++                for expr in target.iter().map(AsRef::as_ref).chain(args) {
++                    self.walk(expr);
++                }
++            }
++            Expr::List(items, _) => {
++                for item in items {
++                    self.walk(item);
++                }
++            }
++            Expr::Map(entries, _) => {
++                for (key, value) in entries {
++                    self.walk(key);
++                    self.walk(value);
++                }
++            }
++            Expr::Comprehension {
++                kind,
++                range,
++                var,
++                filter,
++                body,
++                at,
++            } => self.comprehension(
++                &Comprehension {
++                    kind: *kind,
++                    range,
++                    var,
++                    filter: filter.as_deref(),
++                    body,
++                    at: *at,
++                },
++                true,
++            ),
++        }
++    }
++
++    /// What a path expression `expr` holds besides its path: the indexes it computes, and a `filter`'s predicate.
++    fn within(&mut self, expr: &Expr) {
++        if self.is_root(expr) {
++            return;
++        }
++        match expr {
++            Expr::Select(operand, ..) | Expr::OptSelect(operand, ..) | Expr::Has(operand, ..) => {
++                self.within(operand);
++            }
++            Expr::Index(operand, index, _) | Expr::OptIndex(operand, index, _) => {
++                self.within(operand);
++                self.walk(index);
++            }
++            Expr::Comprehension {
++                kind,
++                range,
++                var,
++                filter,
++                body,
++                at,
++            } => self.comprehension(
++                &Comprehension {
++                    kind: *kind,
++                    range,
++                    var,
++                    filter: filter.as_deref(),
++                    body,
++                    at: *at,
++                },
++                false,
++            ),
++            // A name, the only other step.
++            other => {
++                if let Expr::Ident(name, _) = other {
++                    self.mark_read(name);
++                }
++            }
++        }
++    }
++
++    /// A comprehension: its range, then its body with its variable bound to the range's path and `Each`, or to the
++    /// range's own path for one over an optional. When the variable isn't read and `whole`, the comprehension reads
++    /// its range's elements, which is a path of its own; a `filter` read as a path has given it already.
++    fn comprehension(&mut self, comprehension: &Comprehension<'_>, whole: bool) {
++        let Comprehension {
++            kind,
++            range,
++            var,
++            filter,
++            body,
++            at,
++        } = *comprehension;
++        let range_path = self.path_of(range);
++        if range_path.is_some() && is_step(range) {
++            self.within(range);
++        } else {
++            self.walk(range);
++        }
++        let path = range_path.map(|denoted| {
++            let mut segments = denoted.segments;
++            if !kind.on_optional() {
++                segments.push(Segment::Each { at });
++            }
++            segments
++        });
++        self.scopes.push(Binding {
++            name: var.to_string(),
++            path: path.clone(),
++            read: false,
++        });
++        for expr in filter.into_iter().chain([body]) {
++            self.walk(expr);
++        }
++        let read = self.scopes.pop().is_some_and(|binding| binding.read);
++        if whole
++            && !read
++            && let Some(segments) = path
++        {
++            self.report(range.start(), segments);
++        }
++    }
++
++    fn mark_read(&mut self, name: &str) {
++        if let Some(binding) = self
++            .scopes
++            .iter_mut()
++            .rev()
++            .find(|binding| binding.name == name)
++        {
++            binding.read = true;
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/cel/paths/tests.rs b/crates/processor/src/cel/paths/tests.rs
+new file mode 100644
+index 00000000..3e57f555
+--- /dev/null
++++ b/crates/processor/src/cel/paths/tests.rs
+@@ -0,0 +1,205 @@
++use super::{FieldBy, Segment};
++use crate::cel::Program;
++
++/// Each path `source` reads under `md.doc`, written as a line: a field by dot by its name, one by index as `[name]`,
++/// another index as `[#]`, and `*` for each element; checking that a field's range covers what it says it does.
++fn read(source: &str) -> Vec<String> {
++    let chars: Vec<char> = source.chars().collect();
++    Program::parse(source)
++        .expect("an expression")
++        .paths("md.doc")
++        .into_iter()
++        .map(|path| {
++            path.segments
++                .iter()
++                .map(|segment| match segment {
++                    Segment::Field { name, range, by } => {
++                        let written: String = chars[range.clone()].iter().collect();
++                        match by {
++                            FieldBy::Dot => {
++                                assert_eq!(&written, name, "the range is the name");
++                                name.clone()
++                            }
++                            FieldBy::Index => format!("[{written}]"),
++                        }
++                    }
++                    Segment::Index { at } => {
++                        assert_eq!(chars[*at], '[', "at the `[`");
++                        "[#]".to_string()
++                    }
++                    Segment::Each { .. } => "*".to_string(),
++                })
++                .collect::<Vec<_>>()
++                .join(".")
++        })
++        .collect()
++}
++
++#[test]
++fn a_path_is_as_deep_as_it_is_written() {
++    assert_eq!(read("md.doc.price * 2"), ["price"]);
++    assert_eq!(read("md.doc.book.author.name"), ["book.author.name"]);
++    assert_eq!(read("size(md.doc.tags)"), ["tags"]);
++    assert_eq!(read("md.doc.title.size() > 0"), ["title"], "a call ends it");
++    assert_eq!(read("md.doc"), [""], "the root read whole");
++    assert_eq!(read("has(md.doc.book.author)"), ["book.author"]);
++    assert_eq!(
++        read("md.data.x + doc.y"),
++        Vec::<String>::new(),
++        "not under the root"
++    );
++}
++
++#[test]
++fn indexes_by_a_string_by_a_number_and_computed() {
++    assert_eq!(
++        read(r#"md.doc["due"] < md.doc[r'note'] + md.doc.tasks[0].hours + md.doc.tasks[i].hours"#),
++        [
++            r#"["due"]"#,
++            "[r'note']",
++            "tasks.[#].hours",
++            "tasks.[#].hours"
++        ]
++    );
++    assert_eq!(
++        read("md.doc[md.doc['k']]"),
++        ["[#]", "['k']"],
++        "an index within an index"
++    );
++    assert_eq!(
++        read("md.doc.?a.?b.orValue(0) + md.doc[?'c']"),
++        ["a.b", "['c']"],
++        "optionally"
++    );
++}
++
++#[test]
++fn a_comprehensions_variable_stands_for_each_element_of_its_range() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.hours).size()"),
++        ["tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.exists(t, t.parent.done)"),
++        ["tasks.*.parent.done"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.subtasks.map(s, s.hours))"),
++        ["tasks.*.subtasks.*.hours"],
++        "nested"
++    );
++    assert_eq!(
++        read("md.doc.tasks.all(t, true)"),
++        ["tasks.*"],
++        "the range, when the variable isn't read"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, [t])"),
++        ["tasks.*"],
++        "the element read whole"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.hours * md.doc.rate)"),
++        ["tasks.*.hours", "rate"]
++    );
++}
++
++#[test]
++fn a_variable_hides_one_of_its_name_and_the_root() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, md.doc.people.map(t, t.name))"),
++        ["tasks.*", "people.*.name"],
++        "the inner `t`, so the outer isn't read"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(md, md.doc.x)"),
++        ["tasks.*.doc.x"],
++        "a variable `md` is the element"
++    );
++    assert_eq!(
++        read("[1].map(md, md.doc.x) + md.doc.y"),
++        ["y"],
++        "a variable with no path hides the root too"
++    );
++}
++
++#[test]
++fn filter_passes_its_ranges_elements_on() {
++    assert_eq!(
++        read("md.doc.tasks.filter(t, t.done).map(u, u.hours)"),
++        ["tasks.*.done", "tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, !t.done)[0].hours"),
++        ["tasks.*.done", "tasks.*.hours"],
++        "an index of its result is one of the range's elements"
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, !t.done)[?0].?hours"),
++        ["tasks.*.done", "tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, t.done).size()"),
++        ["tasks", "tasks.*.done"],
++        "its result read whole, a path that ends before the predicate's"
++    );
++}
++
++#[test]
++fn paths_are_found_in_every_kind_of_expression() {
++    assert_eq!(
++        read("md.doc.a && md.doc.b || !md.doc.c ? {'k': md.doc.d, md.doc.e: 1} : [md.doc.f]"),
++        ["a", "b", "c", "d", "e", "f"]
++    );
++    assert_eq!(
++        read("x.?y + has(z.w) + [md.doc.g][0] + [md.doc.h][?0]"),
++        ["g", "h"],
++        "in what isn't a path, and an index of a list built"
++    );
++}
++
++#[test]
++fn what_is_read_of_a_value_with_no_path_isnt_given() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.owner).map(o, o.name)"),
++        ["tasks.*.owner"]
++    );
++    assert_eq!(read("(md.doc.a + md.doc.b).map(x, x.c)"), ["a", "b"]);
++    assert_eq!(read("[md.doc.a].map(x, x.c)"), ["a"]);
++}
++
++#[test]
++fn an_optionals_value_is_its_path() {
++    assert_eq!(read("md.doc.?book.optMap(b, b.author)"), ["book.author"]);
++}
++
++#[test]
++fn ranges_are_in_code_points() {
++    let paths = Program::parse("'é' + md.doc['ü'].x")
++        .expect("an expression")
++        .paths("md.doc");
++    assert_eq!(
++        paths[0].segments,
++        [
++            Segment::Field {
++                name: "ü".into(),
++                range: 13..16,
++                by: FieldBy::Index
++            },
++            Segment::Field {
++                name: "x".into(),
++                range: 18..19,
++                by: FieldBy::Dot
++            }
++        ]
++    );
++}
++
++#[test]
++fn a_programs_source_isnt_part_of_its_equality() {
++    assert_eq!(
++        Program::parse("md.doc.a + 1").expect("an expression"),
++        Program::parse("md.doc.a + 1 // the rate").expect("an expression"),
++        "a comment is nothing of the expression"
++    );
++}
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 35958fdc..4e467596 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -73,7 +73,7 @@ pub use resolve::{Ambient, Language};
+ /// ```
+ /// assert!(compmd::SPEC_VERSION.starts_with("1.0"));
+ /// ```
+-pub const SPEC_VERSION: &str = "1.0-draft.22";
++pub const SPEC_VERSION: &str = "1.0-draft.24";
+ 
+ #[cfg(test)]
+ mod tests {
+diff --git a/crates/project/Cargo.toml b/crates/project/Cargo.toml
+index 02447c12..b40d0489 100644
+--- a/crates/project/Cargo.toml
++++ b/crates/project/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-project"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "Reading a CompMD project: a document's root, its compmd.config.json, its folder and installed packs, and their integrity from the lock file. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/project/README.md b/crates/project/README.md
+index 3ef3759f..e0bd095c 100644
+--- a/crates/project/README.md
++++ b/crates/project/README.md
+@@ -13,5 +13,6 @@ The crate does no I/O of its own: it reads through `ProjectFiles`, which `DiskFi
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the first version.
+diff --git a/crates/tauri/Cargo.lock b/crates/tauri/Cargo.lock
+index f5e6661b..c0f3f865 100644
+--- a/crates/tauri/Cargo.lock
++++ b/crates/tauri/Cargo.lock
+@@ -356,7 +356,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd-macros",
+  "compmd-markdown",
+@@ -379,7 +379,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -398,7 +398,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -414,7 +414,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "semver",
+  "serde",
+@@ -3715,7 +3715,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "tauri-plugin-compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd-host",
+  "serde_json",
+diff --git a/crates/tauri/Cargo.toml b/crates/tauri/Cargo.toml
+index 631de804..850ea03f 100644
+--- a/crates/tauri/Cargo.toml
++++ b/crates/tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "tauri-plugin-compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ description = "The Tauri adapter of CompMD's hosting: embeds the bundle @compmd/vite writes, serves it on a scheme of the app's own, and gives the page its origin. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+@@ -25,13 +25,13 @@ build = []
+ processor = ["compmd-host/processor"]
+ 
+ [dependencies]
+-compmd-host = { path = "../host", version = "0.13.0", features = ["client"] }
++compmd-host = { path = "../host", version = "0.14.0", features = ["client"] }
+ serde_json = "1.0.145"
+ tauri = "2.12"
+ thiserror = "2.0.18"
+ 
+ [dev-dependencies]
+-compmd-host = { path = "../host", version = "0.13.0", features = ["local-registry"] }
++compmd-host = { path = "../host", version = "0.14.0", features = ["local-registry"] }
+ tauri = { version = "2.12", features = ["test"] }
+ 
+ [lints.rust]
+diff --git a/crates/tauri/README.md b/crates/tauri/README.md
+index 6376bf3b..1c00064b 100644
+--- a/crates/tauri/README.md
++++ b/crates/tauri/README.md
+@@ -13,6 +13,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
+ - **0.10.0:** the same adapter as 0.9.0, serving the sandbox's 0.10.0 frames, which speak its protocol's version 3 and take a document's own fonts as `blob:`.
+ - **0.11.0:** serving the sandbox's 0.11.0 frames, which speak its protocol's version 4 and start only in a sandboxed frame. A Rust app processes documents with the bundle's policy and ambient packs (`packs.policy()`, `packs.ambient()`, with `resolve_with`), so its `deny`, `imports: "listed"` and `refused` hold. Request paths are percent-decoded, and the 404 when there is no bundle carries the contract's refusal headers. Breaking: an embedded bundle that can't be served panics when the app starts, naming why, instead of serving nothing; an app's page and the frames are upgraded together.
+ - **0.13.0:** serving the sandbox's 0.13.0 frames; nothing else changed.
++- **0.14.0:** serving the sandbox's 0.14.0 frames; nothing else changed.
+ - **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
+ 
+ ## Use
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+index 972798a1..278a984a 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
++++ b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+@@ -356,7 +356,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd-macros",
+  "compmd-markdown",
+@@ -379,7 +379,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -398,7 +398,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -414,7 +414,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "semver",
+  "serde",
+@@ -3726,7 +3726,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "tauri-plugin-compmd"
+-version = "0.13.0"
++version = "0.14.0"
+ dependencies = [
+  "compmd-host",
+  "serde_json",
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/document.comp.md b/crates/tauri/examples/tauri-app/src-tauri/document.comp.md
+index dffe3333..256f43db 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/document.comp.md
++++ b/crates/tauri/examples/tauri-app/src-tauri/document.comp.md
+@@ -1,7 +1,7 @@
+ ---
+ md:
+   import:
+-    - from: "@comp-markdown/mermaid@0.1"
++    - from: "@comp-markdown/mermaid@0"
+       names: [mermaid]
+   inputs:
+     origin: {type: string, default: ""}
+diff --git a/docs/README.md b/docs/README.md
+index a2a78ba4..305360a3 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -26,6 +26,7 @@ The designs behind the spec and its implementation. Each starts with its status
+ - [Printing a document](printing.md): proposed, what a document looks like on paper: its components, its colours, its page breaks, and what a processor without a browser prints.
+ - [What a component may assume about its box](component-environment.md): approved, the host contract promising that inline styles apply in a box's document, kept by the frames' policy or the host's page, so a library that styles and measures as it draws works without workarounds; with what was tried and rejected.
+ - [Reading and showing typed values in CEL](typed-values-in-cel.md): approved, what CompMD's CEL profile adds so a host describes a value type with a few expressions (read, show, check): optional values, RE2 patterns with their groups, locale-free parsing and formatting, a bounded evaluation and pure expressions.
++  - [An expression's read paths](read-paths.md): accepted, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
+ - [Hosting CompMD](hosting.md): what every host does (the configuration, the bundle, the pack store, serving, the page's configuration, the check), which of it is shared code, and the adapter a platform writes.
+ 
+ ## How the packages build them
+diff --git a/docs/ci.md b/docs/ci.md
+index 996a71e2..b282f16f 100644
+--- a/docs/ci.md
++++ b/docs/ci.md
+@@ -20,13 +20,13 @@ Every check of this repository runs only on a contributor's machine: `cargo make
+ 12. **Linux failures show locally, in a container like the runner.** Some checks fail only on the runner: at 0.4.0 the site's check found `/` (phone, light) a pixel wider than the window, with the runner's fonts, and passed on a Mac. `cargo make linux` runs a check on Linux before a push, with Docker:
+     - **The machine** (`tools/linux-ci/Dockerfile`): Ubuntu 24.04 on x86-64, as `ubuntu-24.04` is; the runner image's Chrome (Google's `google-chrome-stable`) and its fonts, the `fonts-*` packages CI listed on the runner (2026-11-06): DejaVu, which its `sans-serif`, `serif`, `monospace` and `system-ui` are, Lato, Liberation, Noto Color Emoji and Ubuntu Console (without DejaVu, `sans-serif` is Liberation Mono, which made 0.4.0's page 8px too wide, not 1px); and the tools at CI's versions, the cargo tools as their releases' prebuilt binaries. On an Arm Mac x86-64 runs emulated: slower, but Chrome and its fonts are the runner's.
+     - **The code**: a commit, HEAD by default or `--ref <commit>`, checked out from the repository's git folder (mounted read-only, also for a submodule or worktree) with its tags and the markdown-rs submodule. Not the working tree, so nothing the host built or installed for macOS gets in; commit first, then check before pushing.
+-    - **What it runs**: `cargo make ci` (with WebKit installed, as CI does), `site` (the site's build and check, as `pages.yml` runs them), `tauri` (the Tauri check with WebKitGTK under a virtual display, as `tauri.yml` runs it), or any command given.
++    - **What it runs**: `cargo make ci` (with WebKit installed, as CI does), `site` (the site's build and check, as `pages.yml` runs them), `tauri` (the Tauri check with WebKitGTK under a virtual display, as `tauri.yml` runs it), `package <folder> [vitest's arguments]` (one package's tests, after every package's build and with WebKit installed, so a failure in one package is looked into without running the others; added 2026-11-30), or any command given.
+     - **Caches**: the Rust build, cargo's registry, pnpm's store and Playwright's browsers in named volumes (`compmd-linux-*`), so a second run reuses them.
+ 
+ 13. **The Tauri check is a workflow of its own** (`tauri.yml`, added 2026-11-09; [the Tauri plugin](tauri-plugin.md), decisions 9 and 10): `cargo make tauri-check` on `ubuntu-24.04`, with WebKitGTK and GTK from apt and the app under `xvfb-run`. It builds `tauri-plugin-compmd` with its frames and the example app (`crates/tauri/examples/tauri-app/`), and runs the app with `--check` and `--check-broken` in a real webview, which serves the sandbox's frames from a scheme of the app's own: WebKit's `'self'` and its cache there are what no browser test shows. It runs on a push or a pull request that changes what it covers (the sandbox, the renderer, the processor, the Mermaid pack, the plugin or the example), by hand, and before every release, which calls it (`workflow_call`) and waits for it. It isn't part of `cargo make ci`, whose minutes every change would pay for Tauri's build. Its first step, `tauri-plugin`, also runs cargo-deny over the plugin, against its own `crates/tauri/deny.toml` (added 2026-11-24, audit S30): the root's licences, with MPL-2.0 allowed only for the five crates Tauri brings in under it (cssparser, cssparser-macros, dtoa-short, selectors, option-ext), and `proc-macro-error`'s advisory ignored, since it comes through Tauri's GTK on Linux with no upgrade. Its Cargo projects are cached on their own (`Swatinem/rust-cache`, two workspaces). macOS's WKWebView is checked by hand before a release, with the same command: a macOS runner costs about ten times the minutes.
+ 14. **The links of the published packages are checked, with lychee** (added 2026-11-16). npmjs.com, crates.io and docs.rs show a package's README and API docs away from the repository, where a link relative to it breaks: the published READMEs, the Rust doc comments and the TypeScript doc comments that ship in the `.d.ts` link to the repository's files on GitHub (`https://github.com/comp-markdown/compmd/blob/main/<path>`, `/tree/main/` for a folder) and to the spec and the guides on https://compmd.dev/, never relatively. The docs that aren't published (`docs/`, the guides, the root README) keep their relative links, read on GitHub and the site. What is checked is listed in `lychee-inputs.txt`, how in `lychee.toml`: the anchors too; the 429 of a site that limits a checker's rate accepted; the sources' placeholder hosts and local servers left out, and the tests; npmjs.com left out, since it answers a checker 403 on every page. **The website's and the playground's sources too** (added 2026-11-19), their `.svelte` files read as text: a link to the repository's files in them is written out in full, not built from a constant, so it is checked as the published docs' are; their links to the site's own pages stay relative, and the site's analytics are left out, which a check would count as a visit.
+     - **Locally, offline:** `cargo make links` checks a link to this repository's files on GitHub, or to the spec on compmd.dev, against the file here, with its anchor (lychee's `--remap`; the registry companion's `#registry-…` ids against `compmd-registry-v1.md`), so a renamed file or section shows before a push. It needs lychee (0.24.2); it isn't part of `ci`, which needs no tool beyond decision 4's.
+-    - **In CI, with the network:** a job of its own in `ci.yml`, `links`, on pushes to `main` only, not on pull requests: a site that is down for a moment would fail a pull request that changed nothing of it. It runs lychee 0.24.2 with `lycheeverse/lychee-action`, pinned by its commit (decision 5), on the same inputs and configuration, and fails the run on a broken link. A link to a file a commit adds is checked once that commit is on `main`, as the job runs after the push. It is one of the two checks CI has that `cargo make ci` doesn't (decision 1), since it needs the network; the other is the spec's revision (decision 15), which a contributor's work in progress may not pass yet.
++    - **In CI, with the network:** a job of its own in `ci.yml`, `links`, on pushes to `main` only, not on pull requests: a site that is down for a moment would fail a pull request that changed nothing of it. It runs lychee 0.24.2 with `lycheeverse/lychee-action`, pinned by its commit (decision 5), on the same inputs and configuration, and fails the run on a broken link. A link to this repository's files on GitHub is checked against the checkout's, with `cargo make links`' `--remap` (changed 2026-11-30): GitHub answers a burst of such requests from a runner 503, which failed `main`'s check twice for 70 links that were there. A link to a file a commit adds is checked once that commit is on `main`, as the job runs after the push. It is one of the two checks CI has that `cargo make ci` doesn't (decision 1), since it needs the network; the other is the spec's revision (decision 15), which a contributor's work in progress may not pass yet.
+     - **Intra-doc links:** the crates deny a broken one (`[workspace.lints.rustdoc]`, the plugin's `[lints.rustdoc]`); `cargo make docs`, part of `ci`, builds the docs with every feature, as docs.rs does (`compmd-host`'s `[package.metadata.docs.rs]`), and `tauri-plugin` the plugin's.
+ 15. **The spec on `main` is a revision** (added 2026-11-17, [releases](releases.md), decision 1). The `spec-revision` job runs `node tools/spec-revision/spec-revision.ts check` on pushes to `main`: it fails when the spec or its companion changed since the tag of the revision their header names, when the tag is missing, or when the changelog has entries under `### Unreleased`. It isn't part of `cargo make ci`, so a spec change is written and checked locally before its revision is cut (`cargo make spec-revision`), and a pull request may carry one. The repository's own tools in `tools/` are type-checked (`tools/packs/tsconfig.json`, added 2026-11-24, audit B27) and tested by `cargo make ci` (`scripts`).
+ 
+@@ -55,7 +55,7 @@ jobs:
+     steps:
+       - uses: actions/checkout@<sha>
+       - uses: lycheeverse/lychee-action@<sha> # with lychee 0.24.2
+-        with: { args: --config lychee.toml --files-from lychee-inputs.txt, fail: true }
++        with: { args: --config lychee.toml --files-from lychee-inputs.txt --remap '<this repository's blob|tree/main/> file://<checkout>/', fail: true }
+ ```
+ 
+ - `.github/actions/setup/action.yml`: `rustup toolchain install` (the toolchain `rust-toolchain.toml` names), `rustup component add llvm-tools-preview`, `taiki-e/install-action` for the cargo tools and `wasm-bindgen-cli`, `Swatinem/rust-cache`, `pnpm/action-setup` and `actions/setup-node` with the pnpm cache.
+diff --git a/docs/read-paths.md b/docs/read-paths.md
+new file mode 100644
+index 00000000..a6bfb9e2
+--- /dev/null
++++ b/docs/read-paths.md
+@@ -0,0 +1,54 @@
++# An expression's read paths
++
++**Status: accepted** (CMD-485, from the inbox's IN-7, CR-227, 2026-11-29), for 0.14.
++
++What a host learns of the paths an expression reads under a root, `md.doc` say, through comprehension variables too. Today `compmd::cel::Program::selections(path)` and `indexings(path)` list the fields read by dot and by index directly under a fixed path; in `md.doc.tasks.map(t, t.hours)` neither says that `t.hours` reads `hours` of the elements of `md.doc.tasks`, and a host can't work it out safely, since comprehensions nest and a variable may hide another of its name.
++
++A host whose records hold records needs it to:
++
++- **rename** a field wherever an expression reads it (`hours` in `t.hours`, in `md.doc.tasks[0].hours`);
++- **read only what an expression reads**, as deep as it is written (`md.doc.book.author.name`, the `hours` of each of `md.doc.tasks`);
++- **type records only along those paths**, since a `cel::Type` has no recursive or named records, and a schema with cycles (a task's parent task) can't be typed whole.
++
++## Decisions
++
++1. **A method of its own, `Program::paths(root)`.** `selections` and `indexings` stay as they are, for their callers (the language server's key rename). `paths("md.doc")` gives each path the expression reads under `md.doc`, in the order written, each a list of segments:
++   - **`Field { name, range, by }`**: a field by dot (`.title`, `.?title`, `has(x.title)`), or by a string literal index (`["title"]`, `[?"title"]`); `range` is where the name is written in code points: the name after the dot, or the whole literal, its prefix and quotes with it, so a host rewrites it as a literal; `by` is `Dot` or `Index`.
++   - **`Index { at }`**: an index that isn't a string literal, a number (`[0]`) or computed (`[i]`, `[name]`): a list's element or a map's value, whichever the value is.
++   - **`Each { at }`**: what a comprehension over it binds its variable to: a list's elements, or a map's keys (CEL iterates a map's keys); `at` is where the macro's name is written.
++2. **A path is as deep as written, and one is given for each place it ends.** `md.doc.book.author.name` is one path, `book`, `author`, `name`; it ends where the chain of dots and indexes does: at an operator, a call (`md.doc.title.size()` reads `title`), or the expression's end. `md.doc` read whole is a path with no segments.
++3. **A comprehension's variable carries its range's path.** In `md.doc.tasks.map(t, t.hours)`, `t` stands for `tasks`, `Each`, so `t.hours` is the path `tasks`, `Each`, `hours`. The range itself isn't given as a path of its own when the variable is read, since the variable's paths say how far it is read; it is when the variable isn't (`md.doc.tasks.all(t, true)` reads `tasks`, `Each`). Variables nest (`t.subtasks.map(s, s.hours)` is `tasks`, `Each`, `subtasks`, `Each`, `hours`), and a variable hides one of its name, and the root's first name, inside its comprehension, as in `selections`. `optMap` and `optFlatMap` bind theirs to the optional's value, so it stands for the optional's path itself: `md.doc.?book.optMap(b, b.author)` is `book`, `author` (*settled in building it*). The paths come in the order they end in the expression.
++4. **`filter` passes its range's elements on.** `md.doc.tasks.filter(t, t.done)` is a list of `tasks`' elements, so what is read of its elements is read of `tasks`' elements:
++   - a comprehension over it binds its variable to them: in `md.doc.tasks.filter(t, t.done).map(u, u.hours)`, `u.hours` is `tasks`, `Each`, `hours`;
++   - an index of it, plain or optional, is one of them, though not the element of `tasks` at that index: in `md.doc.tasks.filter(t, !t.done)[0].hours`, the first open task's hours, the path is `tasks`, `Each`, `hours`, and so it is for `[?0].?hours`;
++   - the list read whole (`.size()`, an operator) reads `tasks`.
++
++   A `map`'s result is new values, and no other macro's result is a list of the range's, so nothing read of them is of `tasks`.
++5. **What is read of a value with no path isn't given.** A variable whose range has no path under the root (a `map`'s result, a list built by `+` or `?:`, a list literal) is a value of its own: in `md.doc.tasks.map(t, t.owner).map(o, o.name)`, `t.owner` is `tasks`, `Each`, `owner`, but `o.name` is no path, and isn't given. A host that types records along the paths an expression reads types such a variable as `dyn`, so its fields aren't checked.
++6. **`check` is unchanged.** Typing records lazily, by path, would change the checker's `Scope` for every caller; with `paths`, a host builds its types along the paths an expression reads, before it checks it. A host that types a record with only the fields read can't suggest the field meant for a misspelt one (`t.hors`), so it types each record on a path with all of its own fields and stops at the records it links to that no path reaches; that is the host's, and needs nothing more of the processor (*settled with the requester in CR-227*). A follow-up, if a host still needs lazy types.
++7. **Rust only.** The WebAssembly package doesn't give `selections` today, and the host that asks uses the crate.
++
++## Examples
++
++| Expression | `paths("md.doc")` |
++| --- | --- |
++| `md.doc.price * 2` | `price` |
++| `md.doc["due"] < md.today()` | `due` (by index) |
++| `md.doc.book.author.name` | `book`, `author`, `name` |
++| `md.doc.tasks.map(t, t.hours).size()` | `tasks`, Each, `hours` |
++| `md.doc.tasks.filter(t, t.done).map(u, u.hours)` | `tasks`, Each, `done`; `tasks`, Each, `hours` |
++| `md.doc.tasks.filter(t, !t.done)[0].hours` | `tasks`, Each, `done`; `tasks`, Each, `hours` |
++| `md.doc.tasks.map(t, t.owner).map(o, o.name)` | `tasks`, Each, `owner` (`o.name` reads a value with no path) |
++| `md.doc.tasks.exists(t, t.parent.done)` | `tasks`, Each, `parent`, `done` |
++| `has(md.doc.book.author)` | `book`, `author` |
++| `md.doc.tasks[0].hours + md.doc.tasks[i].hours` | `tasks`, Index, `hours`; `tasks`, Index, `hours` |
++| `md.doc.tasks.all(t, true)` | `tasks`, Each |
++| `md.doc.tasks.map(md, md.doc.x)` | `tasks`, Each, `doc`, `x` (the variable `md` hides the root: it is the element) |
++| `size(md.doc.tags)` | `tags` |
++| `md.doc` | (no segments) |
++
++## Changes
++
++- `crates/processor/src/cel/paths.rs`: the walk, `ReadPath` and `Segment`, beside `selections.rs`; `Program::paths` in `cel.rs`, documented with an example.
++- Tests: each row above, nesting, shadowing, optional selection and indexing, ranges in code points.
++- The processor's README, 0.14.0's entry.
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index 1614696f..15a4f3f3 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -45,7 +45,7 @@
+   :group 'languages
+   :prefix "compmd-ts-")
+ 
+-(defcustom compmd-ts-lsp-version "0.13.0"
++(defcustom compmd-ts-lsp-version "0.14.0"
+   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
+   :type 'string)
+ 
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 364de968..f386edc6 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -199,7 +199,7 @@
+                                                 "compmd-lsp-0.12.0-aarch64-apple-darwin")
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+                 "a release binary's sum is read from SHA256SUMS")
+-  (compmd-check (string-match-p "\\`compmd-lsp-0\\.13\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
++  (compmd-check (string-match-p "\\`compmd-lsp-0\\.14\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
+                 "the release binary for this platform is named as the release names it")
+ 
+   (if (> compmd-check--failures 0)
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 4ef2cc43..c2b6e2bf 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 4ef2cc438db83639340c38d116059b7812182d8f
++Subproject commit c2b6e2bf7bb0d88bc808c9ee623b916765192cf5
+diff --git a/guides/test/part-3.test.ts b/guides/test/part-3.test.ts
+index 0b166e04..4c661558 100644
+--- a/guides/test/part-3.test.ts
++++ b/guides/test/part-3.test.ts
+@@ -13,6 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ 
+ const EXAMPLES = join(import.meta.dirname, "../developers/examples");
+ const OUT = join(import.meta.dirname, ".out/part-3");
++/** The servers' address: `localhost` may be IPv6 alone, which Node's `fetch` doesn't try. */
++const HOST = "127.0.0.1";
+ 
+ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+   ["Chrome", chromium, { channel: "chrome" }],
+@@ -39,7 +41,7 @@ async function served(name: string, port: number): Promise<PreviewServer> {
+     build: { outDir: join(OUT, name), emptyOutDir: true, target: "es2024" },
+   };
+   await build(config);
+-  return preview({ ...config, preview: { port, strictPort: true } });
++  return preview({ ...config, preview: { host: HOST, port, strictPort: true } });
+ }
+ 
+ /**
+@@ -111,7 +113,7 @@ describe("the app's own components", () => {
+     });
+ 
+     it("mounts stars in the page, follows its click, and gives reviews the app's answer through host", async () => {
+-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
++      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
+       const stars = page.locator("#page [role=radiogroup] button");
+       await expect.poll(() => stars.count(), { timeout: 20_000 }).toBe(5);
+       expect(await page.locator("#page").innerText()).toContain("My rating: 3 of 5.");
+@@ -127,7 +129,7 @@ describe("the app's own components", () => {
+     });
+ 
+     it("mounts spoiler in the page, its content hidden until the reader asks, and hidden again", async () => {
+-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
++      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
+       const spoiler = page.locator("#page button[aria-expanded]");
+       const ending = page.locator("#page").getByText("Estraven is shot at the border");
+       await expect.poll(() => spoiler.innerText(), { timeout: 20_000 }).toBe("Show the ending");
+@@ -172,10 +174,10 @@ describe("the two page modes", () => {
+   });
+ 
+   it("serves compmd/ with the headers the frames need", async () => {
+-    const response = await fetch(`http://localhost:${String(port)}/compmd/${frames()}strict.html`);
++    const response = await fetch(`http://${HOST}:${String(port)}/compmd/${frames()}strict.html`);
+     expect(response.headers.get("access-control-allow-origin")).toBe("*");
+     expect(response.headers.get("content-security-policy")).toBe("sandbox allow-scripts");
+-    const runtime = await fetch(`http://localhost:${String(port)}/compmd/${frames()}runtime.js`);
++    const runtime = await fetch(`http://${HOST}:${String(port)}/compmd/${frames()}runtime.js`);
+     expect(runtime.headers.get("access-control-allow-origin")).toBe("*");
+   });
+ 
+@@ -191,7 +193,7 @@ describe("the two page modes", () => {
+     });
+ 
+     it("renders the document in one frame, and in the page with a frame per use, and both follow an input", async () => {
+-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
++      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
+       const framed = page.frameLocator("#frame iframe").locator("body");
+       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("Tests: 90%");
+       expect(await page.locator("#frame iframe").count()).toBe(1);
+@@ -215,7 +217,7 @@ describe("the developer tools, on the dev server", () => {
+   let server: ViteDevServer;
+ 
+   beforeAll(async () => {
+-    server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", cacheDir: join(OUT, "devtools.cache"), server: { port, strictPort: true } });
++    server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", cacheDir: join(OUT, "devtools.cache"), server: { host: HOST, port, strictPort: true } });
+     await server.listen();
+   });
+ 
+@@ -235,7 +237,7 @@ describe("the developer tools, on the dev server", () => {
+     });
+ 
+     it("opens the inspector under the page, which follows the document the app processes again", async () => {
+-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
++      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
+       const framed = page.frameLocator("#page iframe").locator("body");
+       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("1 of 4 done");
+       const inspector = page.locator("#inspector");
+@@ -252,7 +254,7 @@ describe("the developer tools, on the dev server", () => {
+     });
+ 
+     it("embeds the editor: the page follows the text, and a diagnostic's fix mends it", async () => {
+-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/editor.html`);
++      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/editor.html`);
+       const tools = page.locator("#tools");
+       const framed = tools.frameLocator(".page-frame iframe").locator("body");
+       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("1 of 4 done");
+diff --git a/npm-packages/blog/README.md b/npm-packages/blog/README.md
+index 47ed957c..7ec2c7bb 100644
+--- a/npm-packages/blog/README.md
++++ b/npm-packages/blog/README.md
+@@ -10,6 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the
+ script. Its tests open a live post in Chrome and WebKit.
+ 
+ **Versions:**
++- **0.14.0:** the release's version, on the other packages' 0.14.0; nothing else changed.
+ - **0.13.0:** the release's version, on the other packages' 0.13.0; nothing else changed.
+ - **0.12.0:** the release's version, on the other packages' 0.12.0; nothing else changed.
+ - **0.11.0:** a build that would write two things at one path (tags `C` and `C++`, a post named `tags`, a post's file named `feed.xml`) fails, naming both; a post's file name is its address, lowercase letters and digits joined by `-`, and a tag has a letter or digit; a day that isn't one of the calendar (`2026-13-45`) and a `lang` that isn't a language tag fail naming the post or `blog.config.json`; the feed's relative links and images are absolute; a post's files are its folder's text files, so a photo is no longer read as text nor inlined in a live post's page; `cblo new` dates a post by the writer's calendar, not UTC's; `cblo dev` refuses a `--port` that isn't a port number, and leads `/blog` to `/blog/`. `cblo dev` answers a request path it can't read (`%zz`, `//`) with 400 instead of stopping, answers only a `Host` of this machine (`localhost`, `127.0.0.1`, `[::1]`), so a page of another site can't read the drafts through DNS rebinding, and sends `nosniff`; drafts' files and dot files aren't published. `--out` is read against the blog's folder, and refused when it is the blog, holds it, or is inside its posts, since it is emptied first. New exports for a server of the blog's own: `outputFolder`, `contentTypeOf`, `isFromThisMachine`, `requestedPath`, `sendBadRequest` and `sendFile`. Breaking: a post whose file name breaks the new rule fails the build; `writeSite`'s `out` is read against the blog's folder, not the working directory; `cblo dev` refuses a request that names the machine by a network address.
+diff --git a/npm-packages/blog/package.json b/npm-packages/blog/package.json
+index 80d64d30..ed3039a7 100644
+--- a/npm-packages/blog/package.json
++++ b/npm-packages/blog/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/blog",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "A blog in CompMD: a folder of CompMD documents made a static blog, with a page per post, tags, an Atom feed and comments. cblo new, cblo dev, cblo build",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/create-blog/README.md b/npm-packages/create-blog/README.md
+index afead23a..576ed304 100644
+--- a/npm-packages/create-blog/README.md
++++ b/npm-packages/create-blog/README.md
+@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
+ this package's version, as the two are released together.
+ 
+ **Versions:**
++- **0.14.0:** writing a blog on `@compmd/blog` 0.14.0; nothing else changed.
+ - **0.13.0:** writing a blog on `@compmd/blog` 0.13.0; nothing else changed.
+ - **0.12.0:** writing a blog on `@compmd/blog` 0.12.0; nothing else changed.
+ - **0.11.0:** `npm create @compmd/blog .` names the blog after the folder it is in, not `.`; the first post is dated by the writer's calendar, not UTC's; writing a blog on `@compmd/blog` 0.11.0.
+diff --git a/npm-packages/create-blog/package.json b/npm-packages/create-blog/package.json
+index e2db3af9..cfacb01a 100644
+--- a/npm-packages/create-blog/package.json
++++ b/npm-packages/create-blog/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/create-blog",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Writes a blog in CompMD: its configuration and a first post, built with @compmd/blog. npm create @compmd/blog <folder>",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/create-pack/package.json b/npm-packages/create-pack/package.json
+index 3efcdf6c..4cb65b99 100644
+--- a/npm-packages/create-pack/package.json
++++ b/npm-packages/create-pack/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/create-pack",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Writes a CompMD pack: a component as one built module, its signature, a test page in the sandbox, and the steps to publish it. npm create @compmd/pack <folder>",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index b69959a0..e935b670 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -5,6 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
+ **Status: in development,** as the processor is; first released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
+ 
+ **Versions:**
++- **0.14.0:** a signature's documentation shown: the hint line gives a component's `doc`, its first sentence; the editor and the preview draw each example of the document's own definitions under its definition, its source then what it draws; the **Components** tab draws the examples of each component the document uses under it, the built-ins' among them (a host-language component there shows its fallback). On the sandbox's 0.14.0.
+ - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.
+ - **0.12.0:** the preview (`mountPreview`), the page of a document the writer edits in another editor, full window, with the CompMD Inspector behind a tab: a language server serves it and sends each change, and it scrolls to the block being edited. The editor's worker reports W104 for a document's own components, with the processor's component reader. The hint line names a code block's language and the component that draws it, or says that none does, and gives an expression function's first example with its result. On the sandbox's 0.12.0.
+ - **0.11.0:** `destroy()` ends the editor's and the views' workers; a worker that dies reports its error instead of showing "Processing…" for good; a pack whose fetch failed is asked for again after the next edit; a text-fragment link to another page opens as a link; a frame that navigated itself shows as `navigated`. On the sandbox's 0.11.0.
+diff --git a/npm-packages/devtools/package.json b/npm-packages/devtools/package.json
+index abeeda82..767522b6 100644
+--- a/npm-packages/devtools/package.json
++++ b/npm-packages/devtools/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/devtools",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "The CompMD Developer Tools as a part any page embeds: a document's text and its page side by side, the views of what the processor makes of it, and what its sandbox does: its frames, a console and the messages between them.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/host-js/README.md b/npm-packages/host-js/README.md
+index bb9755f7..59a49f85 100644
+--- a/npm-packages/host-js/README.md
++++ b/npm-packages/host-js/README.md
+@@ -25,6 +25,7 @@ const answer = await respond(request, bundle);   // a Response
+ It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** `@compmd/host/project`, reading a project with `compmd-project`, in the same module; `@compmd/host/registry`, the registry rules' `Resolution` as `compmd-host` decides it, with `loaded`, `answeredVersions` and `offOrigin`, for `@compmd/registry`.
+ - **0.11.0:** request paths are percent-decoded, part by part, before they are read; a `Place` is `{ pack, version, path }`, as the processor has it (breaking: `{ release, path }` before); `folderBundle` checks the manifest as `compmd-host` does; a WebAssembly load that fails is tried again.
+diff --git a/npm-packages/host-js/package.json b/npm-packages/host-js/package.json
+index d7f1fda0..0517acc8 100644
+--- a/npm-packages/host-js/package.json
++++ b/npm-packages/host-js/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/host",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "The serving contract of a CompMD host over the Fetch API: a bundle's frames and the packs it or a store holds, with the headers that sandbox them, and a refusal saying why for anything else. For workers, Node and dev servers.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/lsp/README.md b/npm-packages/lsp/README.md
+index a59bbdaf..bf153d12 100644
+--- a/npm-packages/lsp/README.md
++++ b/npm-packages/lsp/README.md
+@@ -14,6 +14,7 @@ npm installs the binary for your platform beside it, from one of its optional de
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.14.0:** `compmd-lsp` 0.14.0: a component's documentation, from its signature, in hover, completion and signature help, the built-ins' included, and the preview drawing a definition's examples under it ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+ - **0.13.0:** `compmd-lsp` 0.13.0: the drawing as render-markdown.nvim draws, a table's cells padded to their columns' widths whether its text is aligned or not, and `concealsMarkdown` for a client that hides Markdown's inline markup ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+ - **0.12.0:** the first version.
+ 
+diff --git a/npm-packages/lsp/package.json b/npm-packages/lsp/package.json
+index 2a1cd050..99a2ef2e 100644
+--- a/npm-packages/lsp/package.json
++++ b/npm-packages/lsp/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/lsp",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "The CompMD language server, for editors: compmd-lsp, its binary for this platform installed beside it. npm i -g @compmd/lsp",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 6885458f..5782f6e5 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -12,6 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
+ `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
+ 
+ **Versions:**
++- **0.14.0:** `compmd-pack build` and `check` process the pack's document as a host would, its definitions' examples with it (spec §7.3): an error in an example fails the build, and a warning is reported. On the sandbox's 0.14.0.
+ - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.
+ - **0.12.0:** `package.json`'s `compmd` can be an object, `{ "document": "./index.comp.md", "languages": […] }`, and the build checks the pack's content languages, `compmd.languages` (the companion §2): each entry's `id` is a language one of the pack's renderers `renders`, its `textmate` grammar a published JSON file with a `scopeName`, its `treeSitter` grammar a published WebAssembly module, its `aliases` and `extensions` lists of strings and its `languageId` a string. On the sandbox's 0.12.0.
+ - **0.11.0:** the build's check covers a pack's data files and its definitions' images and links, reads `files` as npm does (the whole folder without it), and refuses a path that leaves the pack. `compmd-pack dev` queues rebuilds one after another, logs their errors instead of stopping, and follows added and removed files. On the sandbox's 0.11.0. Breaking, for packs: one that names a data file, an image or a link it doesn't publish fails its build.
+diff --git a/npm-packages/pack/package.json b/npm-packages/pack/package.json
+index 0e806d19..1edfd5c3 100644
+--- a/npm-packages/pack/package.json
++++ b/npm-packages/pack/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/pack",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Everything a CompMD pack would otherwise copy: compmd-pack builds, checks, tests and serves a pack's test page, with helpers for components that draw asynchronously and a kit to test them.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index deee3ecb..dc8954fe 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -13,9 +13,10 @@ Packs for [CompMD](https://compmd.dev/) documents from an npm registry. A docume
+ npm install @compmd/registry @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.24** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
+ - **0.11.0:** `PackCache` keeps a release's files by its `ReleaseId` (pack, version and integrity), no longer by integrity alone: `files(release)`, `keep(release, files)`, `binaryFiles(release)`, `keepBinary(release, files)`; `releaseKey(release)` makes a key of it for a cache's own. `defaultCache` uses a new Cache Storage cache, `compmd-registry-v2`. A pinned import whose files are kept is held to the policy (`deny`, the size cap) as a download is. A tarball's intake is bounded at each step: the download and its gunzip are read up to `maxPackSize`, its files may take no more than the unpacked size its registry declares, and a tar entry's size must be a whole number. `Registry.tarball(version, maxBytes)` takes the most bytes to read. A tarball is fetched only from its registry's origin, so the registry's headers go nowhere else and the proxy fetches no other address. Breaking: `Resolved.images` is `files`, and gives a fetched pack's fonts' files (woff2, woff, ttf, otf) as well as its images, so a font a fetched pack exports loads; before, it showed its fallback. Pass it to the sandbox's `packFiles`. The registry proxy's `toNodeListener` survives a bad request (a `Host` it can't read, `TRACE`, a stream that fails) and answers it.
+diff --git a/npm-packages/registry/package.json b/npm-packages/registry/package.json
+index 9178ee4a..c17c909d 100644
+--- a/npm-packages/registry/package.json
++++ b/npm-packages/registry/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/registry",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Packs for CompMD documents from an npm registry: resolved as the processor asks, the host's policy applied before anything is downloaded, each tarball checked against its integrity, and cached.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index ff822106..d8e45bd6 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -15,9 +15,10 @@ It renders trees; it doesn't process documents. A processor (stages 1 to 4b, spe
+ npm install @compmd/render @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.24** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.14.0:** the spec's drafts `1.0-draft.23` and `1.0-draft.24`: a tree's `componentExamples`, the examples of the components a document uses, for a tool that asks for them (`Root.componentExamples`, `ComponentExample`); a definition's examples a tool asks for are example nodes, which the page draws as it draws any, the source and then the example. Nothing else changed.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`: a heading's `anchor` is its `id`, so a `#heading` link reaches it, with no `id` for an empty anchor; an example's headings take its own prefix (`compmd-example-N-…`), and so do its `#` links to them, so they reach the example's own heading. Each top-level block carries `data-line`, the line it starts on, and `page.scrollToLine(line)` scrolls, as little as it takes, to the block that holds a line, without marking it, for a page that follows an editor; a frame takes it as the frame protocol's `scrollToLine` (`FrameConnection.scrollToLine`). `imageSources` lists an example's images too. A grid's `grid-template-areas` reaches the page again: 0.11.0 dropped it, so the blocks a grid places by `grid-area` were drawn in one cell, over each other.
+ - **0.11.0:** `safeUrl(url, schemes)`, the rule a page follows a link or shows an image by (relative, a fragment, `https:`, `http:` or `mailto:`, or one of the host's own schemes), for a host that gets a URL from elsewhere, as the sandbox gets a frame's `link`. The spec's draft `1.0-draft.20`. Names a document gives (a component's, a code fence's language, an input's) are looked up as own keys only, so `constructor` or `__proto__` finds nothing every object inherits; raw HTML is tokenized in linear time; a link or image reference becomes a link once its definition is typed; a CSS value with quotes, a comment, `url(` or unbalanced parentheses is refused. A highlighter that never answers is given up after 10 s, a later fallback renders with the latest pass, and an example's footnotes have ids of its own (`compmd-example-N-…`).
+diff --git a/npm-packages/render/package.json b/npm-packages/render/package.json
+index 2f2162b0..9009667b 100644
+--- a/npm-packages/render/package.json
++++ b/npm-packages/render/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/render",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Renders a CompMD expanded tree as a live page: Markdown, layout, inputs and host-language components through the host contract.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index f511faea..e227aff4 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -13,9 +13,10 @@ Runs a [CompMD](https://compmd.dev/) document's components in a browser at the t
+ npm install @compmd/sandbox @compmd/render @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.24** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.14.0:** on the spec's draft `1.0-draft.24`. The highlighter tokenizes each line of a block whole, with no time limit: Shiki's default stopped a line after half a second and gave the rest of it the last token's colour, in each theme on its own, so on a slow or busy machine a line came out half highlighted, its light and dark colours disagreeing.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder. `runCheck` checks a host's `registry/` proxy, given a pack its registries have (`registry`), and its report lists what it skipped (`skipped`).
+ - **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once. A frame that navigates itself gets nothing more: a use frame is given its own document again, and fails after three such loads in 10 s; the page and compile frames fail at once; `runCheck` checks the page's `frame-src`. A permissive pack's frame runs only its own pack's code (`HostComponent.pack`). A document's component and an example's of one name each compile to their own code, and a compile that never answers fails after 30 s. Every message from a frame is checked against one table before the parent acts on it; a frame's `link` goes through `safeUrl` with the host's schemes; a page frame sets only inputs a use it was sent binds. The frame runtime starts only in a sandboxed frame (an opaque origin), and where a host can set headers it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. `trusted` mounts the components the host implements (spec §7.1); of a strict or permissive pack, their uses show their fallbacks with `not-here`. A frame that navigated itself fails as `navigated`. The spec's drafts `1.0-draft.19` and `1.0-draft.20`. Breaking: the frames speak the sandbox protocol's version 4 (`compile`, `compiled` and `failed` carry an `id`, and code's components their `pack`), so a host's page and the frame documents it serves are upgraded together; a frame document embedded without `sandbox`, or opened on its own, runs nothing; an `ImageGate` outside a page throws without `base`.
+diff --git a/npm-packages/sandbox/package.json b/npm-packages/sandbox/package.json
+index 3d2b392d..6e60df83 100644
+--- a/npm-packages/sandbox/package.json
++++ b/npm-packages/sandbox/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/sandbox",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "Runs CompMD components in a browser at the trust levels of the spec: strict and permissive frames, trusted code inline, so no host writes a sandbox policy itself.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index 446dbb1e..e0e2315c 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -82,6 +82,23 @@ describe("the engine", () => {
+ });
+ 
+ describe("highlightWith", () => {
++  it("tokenizes each line whole, with no time limit, so the tokens don't depend on how fast the machine is", TEST, async () => {
++    const asked: unknown[] = [];
++    const shiki = {
++      loadLanguage: () => Promise.resolve(),
++      codeToTokensWithThemes: (_code: string, options: unknown) => {
++        asked.push(options);
++        return [];
++      },
++    };
++    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    await Promise.all([highlight("const a = 1;", "js"), highlight("Some text.", "md")]);
++    expect(asked).toEqual(
++      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "markdown", tokenizeTimeLimit: 0 })]),
++    );
++    expect(asked).toHaveLength(2);
++  });
++
+   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
+     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
+     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
+diff --git a/npm-packages/sandbox/src/highlight/highlight.ts b/npm-packages/sandbox/src/highlight/highlight.ts
+index 465e0388..28fe19b2 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.ts
+@@ -18,6 +18,13 @@ export interface Shikis {
+ 
+ const THEMES = { light: "github-light", dark: "github-dark" } as const;
+ 
++/**
++ * How a block is tokenized: in both themes, each line whole. Shiki stops a line past a time limit (half a second by
++ * default) and gives the rest of it the last token's scope, in each theme on its own, so on a slow or busy machine a
++ * line would come out half highlighted, its themes' colours disagreeing; with none, the tokens are the same everywhere.
++ */
++const TOKENIZE = { themes: THEMES, tokenizeTimeLimit: 0 } as const;
++
+ /** The regex engine Shiki runs grammars with. */
+ export type Engine = "oniguruma" | "javascript";
+ 
+@@ -120,14 +127,14 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+       loaded.set(name, grammar);
+     }
+     await grammar;
+-    return others.codeToTokensWithThemes(code, { lang: name, themes: THEMES });
++    return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+   };
+   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
+   const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
+     const [yaml, rest] = splitYaml(code, frontmatter);
+     const { markdown: md } = await (shikis ??= load());
+     const head = yaml === "" ? [] : await tokens(yaml, "yaml");
+-    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", themes: THEMES });
++    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
+     return [...head, ...body];
+   };
+   const linesOf = (code: string, language: string): Promise<Lines> | undefined => {
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index 48445df2..6051251f 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
+ It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+ 
+ **Versions:**
++- **0.14.0:** the release's version, on the sandbox's 0.14.0; nothing else changed.
+ - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.
+ - **0.12.0:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was. The configuration takes `editor.suggest`, the scopes an editor suggests packs from. W104 comes from the processor's component reader, which the app no longer needs TypeScript or Svelte's compiler for: `typescript` isn't a peer dependency any more. The configuration, the packs found and the lock file are read by `compmd-project`, in `@compmd/host`'s module, so the plugin and the Rust hosts read a project alike; an installed package that isn't scoped is no longer listed with its integrity, since no pack is unscoped. The build warns of a name two ambient packs export, naming both packs, since a document that uses it gets F023 and the component's fallback (spec §6.3). With registries, the bundle's `manifest.json` holds `registries`, `fetch` and `maxPackSize`, for a host whose own `registry/` proxy passes on to them. A pack's `compmd` field may be an object, which names its document by `document` (`documentOf`). On the sandbox's 0.12.0. Breaking, for a page or a worker that uses `@compmd/vite/config`: it loads `@compmd/host`'s module first (`await init()` from `@compmd/host`); in Node nothing changes.
+ - **0.11.0:** a pack's files are confined to the pack, read by one module (`@compmd/vite/pack-folder`): a path with `\`, `:` or NUL, or one that leaves the pack, is refused; `files` is read as npm reads it, globs and folders, and deny ranges as the processor reads them. Dev rebuilds are queued one after another (`serialized`), their errors logged, and adding or removing a file reloads. On the sandbox's 0.11.0, whose frames speak its protocol's version 4. Breaking, for an app's packs: a folder pack without `files` publishes only what its documents name; a definition path that interpolates after literal text needs `files`, or the build stops; an installed package whose `name` isn't its dependency's name is a `PackError`; an app's page and the frames are upgraded together.
+diff --git a/npm-packages/vite/package.json b/npm-packages/vite/package.json
+index 19a4b0be..31fa0249 100644
+--- a/npm-packages/vite/package.json
++++ b/npm-packages/vite/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/vite",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "A Vite plugin for CompMD: reads compmd.config.json, gives the processor the app's packs, serves the sandbox and the packs' files, and bundles the app's own trusted components.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/vite/test/example.test.ts b/npm-packages/vite/test/example.test.ts
+index aca5bc7a..87f89cc4 100644
+--- a/npm-packages/vite/test/example.test.ts
++++ b/npm-packages/vite/test/example.test.ts
+@@ -18,6 +18,9 @@ const EXAMPLE = join(import.meta.dirname, "../example");
+ const OUT = join(import.meta.dirname, ".out/example");
+ const PORT = 4196;
+ const URL_ = `http://localhost:${String(PORT)}/`;
++// A server Node's `fetch` reaches listens on an address, not `localhost`, which a machine may resolve to `::1` first:
++// it would then listen on IPv6 alone, and the `fetch` reach IPv4, where nothing listens.
++const HOST = "127.0.0.1";
+ 
+ let server: PreviewServer;
+ 
+@@ -88,7 +91,7 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
+   });
+ 
+   it("gives each page its own request: the root's trusts its components and every origin, the readers' neither", async () => {
+-    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: PORT + 5, strictPort: true } });
++    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 5, strictPort: true } });
+     try {
+       type Given = { request: { allowedOrigins: string[] | "any"; policy: { packs: Record<string, { level: string }> } }; sandbox: { trusted: Record<string, unknown> } };
+       const root = (await dev.ssrLoadModule("virtual:compmd")) as Given;
+@@ -103,7 +106,7 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
+       expect(readers.sandbox.trusted, "no trusted code reaches the readers' page").toEqual({});
+       // A pack only the readers' configuration lists is served as the app's are: the bundle's manifest names it.
+       await dev.listen();
+-      const notes = await fetch(`http://localhost:${String(PORT + 5)}/compmd/packs/@example/notes@1.0.0/index.comp.md`);
++      const notes = await fetch(`http://${HOST}:${String(PORT + 5)}/compmd/packs/@example/notes@1.0.0/index.comp.md`);
+       expect(notes.status).toBe(200);
+     } finally {
+       await dev.close();
+@@ -130,12 +133,12 @@ describe("the example with `out`, as a desktop app builds it", () => {
+ 
+ describe("the example on the dev server", () => {
+   it("serves the frames and the built module, and gives the page its packs", async () => {
+-    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: PORT + 1, strictPort: true } });
++    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 1, strictPort: true } });
+     await dev.listen();
+     const browser = await chromium.launch({ headless: true, channel: "chrome" });
+     try {
+       const page = await browser.newPage();
+-      await page.goto(`http://localhost:${String(PORT + 1)}/`);
++      await page.goto(`http://${HOST}:${String(PORT + 1)}/`);
+       await expect.poll(() => page.getByRole("radiogroup", { name: "3 of 5" }).count(), { timeout: 15_000 }).toBe(1);
+       const bars = page.frameLocator("iframe >> nth=0").locator('svg[aria-label="Pages read each day: 30, 52, 18, 41"] rect');
+       await expect.poll(() => bars.count(), { timeout: 15_000 }).toBe(4);
+@@ -143,12 +146,12 @@ describe("the example on the dev server", () => {
+       const { sandbox } = (await dev.ssrLoadModule("virtual:compmd")) as { sandbox: { origin: string; frames: string } };
+       expect(sandbox.origin).toBe("/compmd/");
+       expect(sandbox.frames).toMatch(/^frames\/[0-9a-f]{16}\/$/);
+-      const response = await fetch(`http://localhost:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}strict.html`);
++      const response = await fetch(`http://${HOST}:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}strict.html`);
+       expect(Object.fromEntries([...response.headers].filter(([name]) => name in LOWER_CONTRACT))).toEqual(LOWER_CONTRACT);
+       const unserved = ["packs/@example/old@1.0.0/index.comp.md", "manifest.json", `${sandbox.frames}../frames.json`];
+       // Refused as every host refuses them (`@compmd/host`'s `respond`): a 404 that says why, readable from any origin.
+       for (const path of unserved) {
+-        const refused = await fetch(`http://localhost:${String(PORT + 1)}/compmd/${path}`);
++        const refused = await fetch(`http://${HOST}:${String(PORT + 1)}/compmd/${path}`);
+         expect(refused.status, path).toBe(404);
+         expect(await refused.text(), path).toBe("not a file of the frames or packs this host serves");
+       }
+@@ -184,7 +187,7 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
+     await page.goto(URL_);
+ 
+     const stars = page.getByRole("radiogroup", { name: "3 of 5" });
+-    await expect.poll(() => stars.count()).toBe(1);
++    await expect.poll(() => stars.count(), { timeout: 15_000 }).toBe(1);
+     await expect.poll(() => page.getByRole("radio", { name: "3 of 5" }).getAttribute("aria-checked")).toBe("true");
+     await page.getByRole("radio", { name: "5 of 5" }).click();
+     await expect.poll(() => page.locator("main").innerText()).toContain("How good was it? 5 of 5.");
+diff --git a/npm-packages/vite/test/registry.test.ts b/npm-packages/vite/test/registry.test.ts
+index 5430403d..54c13aea 100644
+--- a/npm-packages/vite/test/registry.test.ts
++++ b/npm-packages/vite/test/registry.test.ts
+@@ -12,6 +12,9 @@ import { compmd } from "../src/plugin.ts";
+ 
+ const APP = join(import.meta.dirname, ".out/registry-app");
+ const PORT = 4198;
++// The servers listen on an address, not `localhost`, which a machine may resolve to `::1` first: the server would then
++// listen on IPv6 alone, and Node's `fetch` to `localhost` reach IPv4, where nothing listens.
++const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
+ const TARBALL = Buffer.from("the tarball's bytes");
+ 
+ let upstream: Server;
+@@ -53,8 +56,8 @@ const viteConfig = (port: number): InlineConfig => ({
+   logLevel: "warn",
+   plugins: [compmd()],
+   build: { outDir: join(APP, "dist"), emptyOutDir: true, target: "es2024" },
+-  server: { port, strictPort: true },
+-  preview: { port, strictPort: true },
++  server: { host: "127.0.0.1", port, strictPort: true },
++  preview: { host: "127.0.0.1", port, strictPort: true },
+ });
+ 
+ /** What the page at `url` gets from its `registry`: who fetches, the cap, and where `@kit/bars`'s tarball is. */
+@@ -90,7 +93,7 @@ describe("registries with fetch: host", () => {
+     await writeApp({ registries: { "*": upstreamUrl }, maxPackSize: "2 MB" });
+     const dev = await createServer(viteConfig(PORT));
+     await dev.listen();
+-    const origin = `http://localhost:${String(PORT)}`;
++    const origin = ORIGIN;
+     try {
+       const metadata = await fetch(`${origin}/compmd/registry/@kit%2fbars`);
+       expect(metadata.status).toBe(200);
+@@ -107,7 +110,7 @@ describe("registries with fetch: host", () => {
+     await writeApp({ registries: { "@kit": upstreamUrl } });
+     await build(viteConfig(PORT));
+     const server = await preview(viteConfig(PORT));
+-    const origin = `http://localhost:${String(PORT)}`;
++    const origin = ORIGIN;
+     try {
+       expect(await inPage(`${origin}/`)).toEqual({ fetch: "host", tarball: `${origin}/compmd/registry/-/tarball/@kit/bars/1.0.0` });
+     } finally {
+@@ -121,7 +124,7 @@ describe("registries with fetch: direct", () => {
+     await writeApp({ registries: { "@kit": upstreamUrl }, fetch: "direct" });
+     const dev = await createServer(viteConfig(PORT));
+     await dev.listen();
+-    const origin = `http://localhost:${String(PORT)}`;
++    const origin = ORIGIN;
+     try {
+       expect((await fetch(`${origin}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
+       // The upstream answers no CORS request: the page reads its registry's URL, not its metadata.
+@@ -142,7 +145,7 @@ describe("no registries", () => {
+     try {
+       const { registry } = (await dev.ssrLoadModule("virtual:compmd")) as { registry: unknown };
+       expect(registry).toBeUndefined();
+-      expect((await fetch(`http://localhost:${String(PORT)}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
++      expect((await fetch(`${ORIGIN}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
+     } finally {
+       await dev.close();
+     }
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 1c4b57d3..c2a8e607 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -13,9 +13,10 @@ The [CompMD](https://compmd.dev/) [processor](https://github.com/comp-markdown/c
+ npm install @compmd/processor @compmd/render
+ ```
+ 
+-It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.24** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot, and `examples`, each processed as an example with the document that holds the signature, its diagnostics the document's; W127 (new) for one of the wrong type. The built-ins document themselves. The parse tree's `Signature` has `doc` and `examples`, and a documented slot is `{name, doc}`. For a tool, `Request.definitionExamples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `Request.componentExamples`, the examples of each component the document uses that another document defines, on the expanded root (`componentExamples`, `ComponentExample`); an open document that lists them is expanded whole at each edit. A component's completion item and signature help carry its `doc`. Breaking, for TypeScript: a `Signature`'s slot object may have `doc` and no `each` or `as`.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: expressions take optional values, `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and each evaluation is bounded, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root; a pack's `compmd` field may be an object, naming its document by `document`. Component analysis (W104): `process` and `OpenDocument` take a `componentReader` (`ProcessOptions`), and `@compmd/processor/components` gives one, `readProps`, in a module of its own, which reads a JSX, TSX or Svelte 5 component's props from its source. An open document's `pathReferences` and `renameKey`: every read of a metadata path, and the edits that rename its key. `functions()`, the functions an expression can call, each with its signatures, description and examples (`ExpressionFunction`). `Request.plainMarkdown` opens a `.md` file, CompMD only when its frontmatter has an `md` key. A hint for a fenced code block's language (`kind: "language"`), with the code renderer it selects. `PureExpression`, a host's own expression (a value type's `read`, `show` and `check`), compiled once against its variables' types and evaluated for each value, with nothing of a render (spec §8.2). Breaking, for documents: as the crate's (a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column). Breaking, for TypeScript: a `function` hint has `function`, an `ExpressionFunction`, in place of `hint`, and `FunctionHint` is gone; `HintSubject` has the `language` kind.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations, then stops with F034; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; `hostComponents` lists the components the host implements (a signature fence alone in an ambient pack, §7.1), with their pack's trust and no `language` or code, and every host component names its `pack`. `Request.path` is a `/`-separated path in the document's root; an unplaced document has F026 for each relative path it writes. An open document moves only its nodes' origins, so data with an `origin` key no longer breaks the edits after it. Bounded work on hostile input, as the crate's; a data `from: @scope/pack/file` reads only a pack the document imports; diagnostics of a document with CR line endings have their right lines. Breaking, for documents: as the crate's (one past the work limit or nested deeper than 100 stops; a URL whose scheme an interpolation finishes renders its text; F026 for a pack file read through a pack the document doesn't import, and for a release that isn't the pack it was imported as). Breaking, for TypeScript: `HostComponent.language` may be absent, for a component the host implements.
+diff --git a/npm-packages/wasm/package.json b/npm-packages/wasm/package.json
+index be056f81..fc815cbf 100644
+--- a/npm-packages/wasm/package.json
++++ b/npm-packages/wasm/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/processor",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "description": "The CompMD processor as WebAssembly: parses, validates and expands a CompMD document in the browser.",
+   "keywords": ["compmd", "markdown", "components", "commonmark", "webassembly"],
+   "homepage": "https://compmd.dev/",
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 0ded5b6c..7fb910b9 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -25,7 +25,7 @@ export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit }
+  * draft, `1.0-draft.N`, until the spec's version 1 is released. The spec is versioned on its own, apart from this
+  * package.
+  */
+-export const SPEC_VERSION = "1.0-draft.22";
++export const SPEC_VERSION = "1.0-draft.24";
+ 
+ /** A document to process, with everything it needs. Only `path` and `now` are required. */
+ export interface Request {
+diff --git a/tools/linux-ci/run.sh b/tools/linux-ci/run.sh
+index bb167805..a090857d 100644
+--- a/tools/linux-ci/run.sh
++++ b/tools/linux-ci/run.sh
+@@ -3,10 +3,12 @@
+ # markdown-rs and compmd-grammars submodules, installs the packages, and runs a command there, `cargo make ci` by default (docs/ci.md,
+ # decision 12).
+ #
+-# Usage: compmd-linux [--ref <commit>] [site | tauri | command...]
++# Usage: compmd-linux [--ref <commit>] [site | tauri | package <folder> [vitest's arguments...] | command...]
+ #   --ref <commit>  the commit to check out: a hash, tag or branch of the mounted repository; HEAD by default
+ #   site            the site's build and check, as the Pages workflow runs them
+ #   tauri           the Tauri check, with WebKitGTK under a virtual display, as the Tauri workflow runs it
++#   package         one package's tests, after every package's build, in Chrome and WebKit as `cargo make ci` runs them:
++#                   `package npm-packages/vite --project example test/registry.test.ts`
+ set -euo pipefail
+ 
+ ref=HEAD
+@@ -62,5 +64,12 @@ elif [ "$1" = tauri ]; then
+   done
+   export DISPLAY=:99
+   set -- cargo make tauri-check
++elif [ "$1" = package ]; then
++  # A package's tests check against the others' built output, as `cargo make packages` builds it.
++  pnpm --dir npm-packages/sandbox exec playwright install --with-deps webkit
++  pnpm -r --if-present build
++  folder="$2"
++  shift 2
++  set -- pnpm --dir "$folder" exec vitest run "$@"
+ fi
+ exec "$@"
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor.comp.md b/website/blog/posts/compmd-is-coming-to-your-editor.comp.md
+new file mode 100644
+index 00000000..2bd3e6b0
+--- /dev/null
++++ b/website/blog/posts/compmd-is-coming-to-your-editor.comp.md
+@@ -0,0 +1,180 @@
++---
++title: "CompMD is coming to your editor"
++date: 2026-11-29
++summary: A tree-sitter grammar, a language server, and CompMD in Neovim, Emacs and Helix, drawn in place as you write, with a live preview beside it. VS Code and Zed are next.
++tags: [editors, tools]
++md:
++  import:
++    - from: "@comp-markdown/figure@0"
++      names: [figure]
++---
++
++[CompMD](https://compmd.dev) is still in its early stages, but it is quietly becoming a lot more approachable: it is
++coming to your editor. Writing components by hand in a plain text editor works, but you have to remember which
++components you have, what each one takes, and whether that expression in braces really means what you think it does,
++until you build the page. An editor that knows CompMD tells you all of that while you type.
++
++As of CompMD 0.14.0, there is a [tree-sitter grammar](https://github.com/comp-markdown/compmd-grammars/tree/main/tree-sitter)
++for CompMD and a [language server](https://compmd.dev/guides/developers/the-language-server/), `compmd-lsp`, and
++five editors to get first-class support on them:
++
++|                                                  | Editor  | CompMD support                                                                 | Status    |
++| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------ | --------- |
++| ![](compmd-is-coming-to-your-editor/neovim.svg)  | Neovim  | [compmd.nvim](https://github.com/comp-markdown/compmd.nvim), a plugin           | Today     |
++| ![](compmd-is-coming-to-your-editor/emacs.svg)   | Emacs   | [compmd-ts-mode](https://github.com/comp-markdown/compmd-ts-mode), a major mode | Today     |
++| ![](compmd-is-coming-to-your-editor/helix.svg)   | Helix   | the grammar and the server, as they are: no plugin needed                      | Today     |
++|                                                  | VS Code | an extension, with a TextMate grammar                                          | Next week |
++| ![](compmd-is-coming-to-your-editor/zed.svg)     | Zed     | an extension                                                                   | Next week |
++
++## Getting started
++
++If you want to follow along, the steps below get you going in a few minutes. If your setup needs more than that, the
++Author's Guide has a chapter for each editor: [Neovim](https://compmd.dev/guides/authors/writing-in-neovim/),
++[Emacs](https://compmd.dev/guides/authors/writing-in-emacs/) and [Helix](https://compmd.dev/guides/authors/writing-in-helix/).
++
++::: box {padding=m background=subtle border-radius=m}
++**First, in every editor: the language server.** Install it once, with whichever you have:
++
++```sh
++npm install -g @compmd/lsp   # with Node.js
++cargo install compmd-lsp     # with Rust
++```
++
++or download its file for your computer from the [latest release](https://github.com/comp-markdown/compmd/releases/latest)
++and put it on your `PATH`. Emacs can also download it for you, the first time you open a document.
++::: /box
++
++### ![](compmd-is-coming-to-your-editor/neovim.svg) Neovim
++
++You need Neovim 0.12 or later, `git` and the `tree-sitter` command. Add the plugin, with lazy.nvim (in LazyVim, a file
++of its own under `lua/plugins/`):
++
++```lua
++return {
++  { 'comp-markdown/compmd.nvim', dependencies = { 'nvim-treesitter/nvim-treesitter' } },
++}
++```
++
++then install the grammars once, with `:TSInstall compmd`, and open a `.comp.md` file.
++
++### ![](compmd-is-coming-to-your-editor/emacs.svg) Emacs
++
++You need Emacs 30 or later, `git` and a C compiler. Add the mode, with `use-package`:
++
++```elisp
++(use-package compmd-ts-mode
++  :vc (:url "https://github.com/comp-markdown/compmd-ts-mode" :rev :newest)
++  :hook (compmd-ts-mode . eglot-ensure))
++```
++
++then install the grammars once, `M-x treesit-install-language-grammar` for `compmd`, `compmd-inline` and `cel`, and
++open a `.comp.md` file. Doom Emacs users: the chapter has the `package!` line.
++
++### ![](compmd-is-coming-to-your-editor/helix.svg) Helix
++
++Helix needs no plugin. Copy the entries of [`editors/helix/languages.toml`](https://github.com/comp-markdown/compmd/tree/main/editors/helix)
++into your `~/.config/helix/languages.toml`, and its `queries/` folders into `~/.config/helix/runtime/queries/`, then
++build the grammars once:
++
++```sh
++hx --grammar fetch
++hx --grammar build
++```
++
++`hx --health compmd` tells you whether Helix found the grammar, the queries and the server.
++
++## Then what?
++
++Open a document, and here is what you get:
++
++::: grid {min=17rem gap=m grid-auto-rows=1fr}
++::: box {padding=m border=subtle border-radius=m}
++**[Drawn in place](#the-document-drawn-in-place)**
++
++Headings, tables and boxes as they will look, while the text stays as you wrote it.
++::: /box
++
++::: box {padding=m border=subtle border-radius=m}
++**[Components](#components-without-the-guesswork)**
++
++Completion, imports added for you, and each component's documentation where you use it.
++::: /box
++
++::: box {padding=m border=subtle border-radius=m}
++**[Expressions](#expressions-as-you-write-them)**
++
++The paths and functions you can use, and every value shown beside its expression.
++::: /box
++
++::: box {padding=m border=subtle border-radius=m}
++**[The preview](#the-preview)**
++
++The page in your browser, as a site renders it, following you as you type.
++::: /box
++::: /grid
++
++### The document, drawn in place
++
++In Neovim and Emacs, your document looks much like the page it will become: headings, tables, boxes and the
++frontmatter are drawn in place, and the file itself stays exactly as you wrote it. Move the cursor onto a line, and it
++shows its plain text again, so you always know what you are editing. For tables, we took our cue from
++[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim), the renderer behind LazyVim's
++Markdown extra, which does this beautifully. Here is the same document in my own setups:
++
++:: figure[**Figure 1.** LazyVim in Ghostty: the frontmatter, headings, a table, a row and its boxes drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/lazyvim.png"}
++
++:: figure[**Figure 2.** Doom Emacs: the same document, drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/doom-emacs.png"}
++
++Helix has no plugins to draw with, so there you write the plain text and keep the preview open beside it. Everything
++below works in Helix too:
++
++:: figure[**Figure 3.** Helix: the same document as written, with the preview beside it.] {src="compmd-is-coming-to-your-editor/helix.png"}
++
++### Components, without the guesswork
++
++Type `::`, and your editor lists the components you can use. Pick one from a pack, and its import goes into the
++frontmatter for you, which is the part I like most. Not sure what a component takes? Hover over it for its
++documentation and an example. And if something is off, it is underlined right away, often with a fix one keystroke
++away.
++
++### Expressions, as you write them
++
++Expressions get completion too, for the `md.` paths and functions you can use. Better still, you see what each one
++comes to as you write: `# {{md.doc.title}}` shows `= Harbour notes` right after it, so no more guessing what the page
++will say.
++
++### The preview
++
++When you want to see the real thing, open the preview: `:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs, or the
++*Open preview* code action in any of them. It shows the page in your browser and keeps up as you type. Check this out:
++
++:: figure[**Figure 4.** A Mermaid diagram in LazyVim, its preview redrawn as each edge is typed.] {src="compmd-is-coming-to-your-editor/live-preview-mermaid.gif"}
++
++If you write your own components, the preview draws their examples too, and the
++[CompMD Inspector](https://compmd.dev/guides/developers/the-developer-tools/) is one tab away when you want to look
++under the hood.
++
++## Good, so what can I do with this?
++
++Well, I think at this point it is getting quite useful, for local note taking with all of CompMD's components: the
++[ones already out](https://compmd.dev/blog/first-packs/), the
++[ones coming up](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md), and maybe even your
++own. With the [Mermaid](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/mermaid/README.md) and
++[wireframe](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/wireframe/README.md) components, it can
++already be used for design documentation: a diagram and a screen sketch in the same file as the text about them,
++readable as plain Markdown in a pull request. I have already started using it for that.
++
++I would love to hear what else people would use it for.
++
++## What's next
++
++A few things are coming next: a TextMate grammar, and CompMD in VS Code and Zed. The language server is getting more
++too: templates, formatting and refactorings.
++
++In the meantime, please try it in your editor and tell me what you think, in the comments below or in
++[an issue on GitHub](https://github.com/comp-markdown/compmd/issues). What's missing, what's annoying, and what you'd
++want next all help us decide where to go from here.
++
++Until next time...
++
++Hakan Serce
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/doom-emacs.png b/website/blog/posts/compmd-is-coming-to-your-editor/doom-emacs.png
+new file mode 100644
+index 00000000..bf3b3f1f
+Binary files /dev/null and b/website/blog/posts/compmd-is-coming-to-your-editor/doom-emacs.png differ
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/emacs.svg b/website/blog/posts/compmd-is-coming-to-your-editor/emacs.svg
+new file mode 100644
+index 00000000..f3ce7346
+--- /dev/null
++++ b/website/blog/posts/compmd-is-coming-to-your-editor/emacs.svg
+@@ -0,0 +1 @@
++<svg role="img" viewBox="0 0 24 24" width="20" height="20" fill="#8b949e" xmlns="http://www.w3.org/2000/svg"><title>GNU Emacs</title><path d="M12,24C5.448,24,0.118,18.617,0.118,12S5.448,0,12,0c6.552,0,11.882,5.383,11.882,12S18.552,24,12,24z M12,0.661 C5.813,0.661,0.779,5.748,0.779,12S5.813,23.339,12,23.339c6.187,0,11.221-5.086,11.221-11.339S18.187,0.661,12,0.661z M8.03,20.197 c0,0,0.978,0.069,2.236-0.042c0.51-0.045,2.444-0.235,3.891-0.552c0,0,1.764-0.377,2.707-0.725c0.987-0.364,1.524-0.673,1.766-1.11 c-0.011-0.09,0.074-0.408-0.381-0.599c-1.164-0.488-2.514-0.4-5.185-0.457c-2.962-0.102-3.948-0.598-4.472-0.997 c-0.503-0.405-0.25-1.526,1.907-2.513c1.086-0.526,5.345-1.496,5.345-1.496c-1.434-0.709-4.109-1.955-4.659-2.224 c-0.482-0.236-1.254-0.591-1.421-1.021c-0.19-0.413,0.448-0.768,0.804-0.87c1.147-0.331,2.766-0.536,4.24-0.56 c0.741-0.012,0.861-0.059,0.861-0.059c1.022-0.17,1.695-0.869,1.414-1.976c-0.252-1.13-1.579-1.795-2.84-1.565 c-1.188,0.217-4.05,1.048-4.05,1.048c3.539-0.031,4.131,0.028,4.395,0.398c0.156,0.218-0.071,0.518-1.015,0.672 c-1.027,0.168-3.163,0.37-3.163,0.37c-2.049,0.122-3.492,0.13-3.925,1.046C6.202,7.564,6.787,8.094,7.043,8.425 c1.082,1.204,2.646,1.853,3.652,2.331c0.379,0.18,1.49,0.52,1.49,0.52c-3.265-0.18-5.619,0.823-7.001,1.977 c-1.562,1.445-0.871,3.168,2.33,4.228c1.891,0.626,2.828,0.921,5.648,0.667c1.661-0.09,1.923-0.036,1.939,0.1 c0.023,0.192-1.845,0.669-2.355,0.816C11.448,19.438,8.047,20.193,8.03,20.197z"/></svg>
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/helix.png b/website/blog/posts/compmd-is-coming-to-your-editor/helix.png
+new file mode 100644
+index 00000000..2b80a3c7
+Binary files /dev/null and b/website/blog/posts/compmd-is-coming-to-your-editor/helix.png differ
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/helix.svg b/website/blog/posts/compmd-is-coming-to-your-editor/helix.svg
+new file mode 100644
+index 00000000..6fb4c8d4
+--- /dev/null
++++ b/website/blog/posts/compmd-is-coming-to-your-editor/helix.svg
+@@ -0,0 +1 @@
++<svg role="img" viewBox="0 0 24 24" width="20" height="20" fill="#8b949e" xmlns="http://www.w3.org/2000/svg"><title>Helix</title><path d="M12.968 4.97 4.364 0v3.55c0 .449.239.863.627 1.087l4.276 2.47zm5.339 3.083-3.7 2.138 4.86 2.807c.11-.19.17-.407.17-.633V9.552c0-.452-.241-.87-.633-1.096zm1.33 12.397c0-.449-.24-.863-.627-1.087l-4.253-2.456-3.7 2.137L19.637 24zm-13.92-4.49 3.7-2.137c-2.703-1.562-4.884-2.82-4.884-2.82a1.26 1.26 0 0 0-.17.632v2.813c0 .452.242.87.634 1.096zm-.287-1.252a.93.93 0 0 1 .343-.342l12.455-7.194-.01.007.786-.455c.392-.226.633-.643.633-1.096V2.815c0-.452-.241-.87-.633-1.096l-.765-.442a.944.944 0 0 1-.005 1.617l-.006.004-13.231 7.641a1.26 1.26 0 0 0-.633 1.096v2.813c0 .453.24.87.633 1.096l.72.416h.002a.944.944 0 0 1-.29-1.252m12.873-6.652a.945.945 0 0 1-.07 1.575l-.005.004-13.231 7.641a1.26 1.26 0 0 0-.633 1.096v2.813c0 .452.24.87.633 1.096l.765.442a.945.945 0 0 1 .01-1.62l12.456-7.194-.01.006.786-.454c.392-.226.633-.644.633-1.096V9.552c0-.453-.241-.87-.633-1.096l-.697-.403z"/></svg>
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/lazyvim.png b/website/blog/posts/compmd-is-coming-to-your-editor/lazyvim.png
+new file mode 100644
+index 00000000..dd095d5f
+Binary files /dev/null and b/website/blog/posts/compmd-is-coming-to-your-editor/lazyvim.png differ
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/live-preview-mermaid.gif b/website/blog/posts/compmd-is-coming-to-your-editor/live-preview-mermaid.gif
+new file mode 100644
+index 00000000..9a05a102
+Binary files /dev/null and b/website/blog/posts/compmd-is-coming-to-your-editor/live-preview-mermaid.gif differ
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/neovim.svg b/website/blog/posts/compmd-is-coming-to-your-editor/neovim.svg
+new file mode 100644
+index 00000000..4026a838
+--- /dev/null
++++ b/website/blog/posts/compmd-is-coming-to-your-editor/neovim.svg
+@@ -0,0 +1 @@
++<svg role="img" viewBox="0 0 24 24" width="20" height="20" fill="#8b949e" xmlns="http://www.w3.org/2000/svg"><title>Neovim</title><path d="M2.214 4.954v13.615L7.655 24V10.314L3.312 3.845 2.214 4.954zm4.999 17.98l-4.557-4.548V5.136l.59-.596 3.967 5.908v12.485zm14.573-4.457l-.862.937-4.24-6.376V0l5.068 5.092.034 13.385zM7.431.001l12.998 19.835-3.637 3.637L3.787 3.683 7.43 0z"/></svg>
+diff --git a/website/blog/posts/compmd-is-coming-to-your-editor/zed.svg b/website/blog/posts/compmd-is-coming-to-your-editor/zed.svg
+new file mode 100644
+index 00000000..9e96dd58
+--- /dev/null
++++ b/website/blog/posts/compmd-is-coming-to-your-editor/zed.svg
+@@ -0,0 +1 @@
++<svg role="img" viewBox="0 0 24 24" width="20" height="20" fill="#8b949e" xmlns="http://www.w3.org/2000/svg"><title>Zed</title><path d="M2.25 1.5a.75.75 0 0 0-.75.75v16.5H0V2.25A2.25 2.25 0 0 1 2.25 0h20.095c1.002 0 1.504 1.212.795 1.92L10.764 14.298h3.486V12.75h1.5v1.922a1.125 1.125 0 0 1-1.125 1.125H9.264l-2.578 2.578h11.689V9h1.5v9.375a1.5 1.5 0 0 1-1.5 1.5H5.185L2.562 22.5H21.75a.75.75 0 0 0 .75-.75V5.25H24v16.5A2.25 2.25 0 0 1 21.75 24H1.655C.653 24 .151 22.788.86 22.08L13.19 9.75H9.75v1.5h-1.5V9.375A1.125 1.125 0 0 1 9.375 8.25h5.314l2.625-2.625H5.625V15h-1.5V5.625a1.5 1.5 0 0 1 1.5-1.5h13.19L21.438 1.5z"/></svg>
+diff --git a/website/build/dev.test.ts b/website/build/dev.test.ts
+index c2ceaa1c..43ceaa81 100644
+--- a/website/build/dev.test.ts
++++ b/website/build/dev.test.ts
+@@ -10,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ import { BLOG_FOLDER } from "./blog.ts";
+ 
+ const PORT = 4192;
++const HOST = "127.0.0.1";
++const ORIGIN = `http://${HOST}:${String(PORT)}`;
+ const PAGES = ["spec/", "guides/", "guides/developers/", "guides/developers/quick-start/", "blog/", "blog/hello-world/"];
+ /** The site's desk colour in the light scheme, `--desk` in `src/base.css`. */
+ const DESK = "rgb(233, 237, 241)";
+@@ -23,7 +25,7 @@ let server: ViteDevServer;
+ 
+ beforeAll(async () => {
+   const root = join(import.meta.dirname, "..");
+-  server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", server: { port: PORT, strictPort: true } });
++  server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", server: { host: HOST, port: PORT, strictPort: true } });
+   await server.listen();
+ }, 60_000);
+ 
+@@ -34,7 +36,7 @@ afterAll(async () => {
+ describe("the dev server's PDFs", () => {
+   // Printed from the working tree when asked for, as the build prints them, not the HTML page a missing file would get.
+   it.each(["guides/authors/compmd-authors-guide.pdf", "guides/developers/compmd-developers-guide.pdf", "spec/compmd-spec-draft.pdf"])("serves /%s as a PDF", async (path) => {
+-    const response = await fetch(`http://localhost:${String(PORT)}/${path}`);
++    const response = await fetch(`${ORIGIN}/${path}`);
+     expect(response.status).toBe(200);
+     expect(response.headers.get("content-type")).toBe("application/pdf");
+     expect(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
+@@ -54,7 +56,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) =>
+ 
+   it.each(PAGES)("/%s is styled before any script runs", async (path) => {
+     const page = await browser.newPage({ javaScriptEnabled: false, colorScheme: "light" });
+-    await page.goto(`http://localhost:${String(PORT)}/${path}`);
++    await page.goto(`${ORIGIN}/${path}`);
+     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DESK);
+     await page.close();
+   }, 60_000);
+@@ -63,7 +65,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) =>
+     const page = await browser.newPage();
+     const saved = join(BLOG_FOLDER, "posts", `saved-in-${name.toLowerCase()}.comp.md`);
+     try {
+-      await page.goto(`http://localhost:${String(PORT)}/blog/`);
++      await page.goto(`${ORIGIN}/blog/`);
+       await page.waitForTimeout(500);
+       await writeFile(saved, `---\ntitle: Saved in ${name}\ndate: 2026-11-23\nsummary: A post saved while the list is open.\ndraft: true\n---\n\nText.\n`);
+       await expect.poll(() => page.locator("main").innerText(), { timeout: 20_000 }).toContain(`Saved in ${name}`);
+@@ -77,7 +79,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) =>
+     const page = await browser.newPage({ colorScheme: "light" });
+     const errors: string[] = [];
+     page.on("pageerror", (error) => errors.push(error.message));
+-    await page.goto(`http://localhost:${String(PORT)}/guides/developers/quick-start/`);
++    await page.goto(`${ORIGIN}/guides/developers/quick-start/`);
+     await expect.poll(() => page.locator("link[data-dev]").count(), { timeout: 20_000 }).toBe(0);
+     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DESK);
+     expect(errors).toEqual([]);

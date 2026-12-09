@@ -1,0 +1,210 @@
+diff --git a/npm-packages/render/src/blocks.ts b/npm-packages/render/src/blocks.ts
+index 832bd924..211e9e75 100644
+--- a/npm-packages/render/src/blocks.ts
++++ b/npm-packages/render/src/blocks.ts
+@@ -3,7 +3,7 @@
+ // renders the blocks not shown yet, reusing the views of those that went, and updates the others only where what the
+ // whole document has changed for them: footnote numbers, link definitions, the inputs. What only the whole document
+ // has comes from each block's summary, so a render costs what the blocks it renders cost, plus a little per block.
+-import { footnotesFrom, linksFrom, notesOf, type Footnotes, type LinkDefinition, type Notes } from "./document.ts";
++import { anchorsFrom, footnotesFrom, linksFrom, notesOf, type Footnotes, type LinkDefinition, type Notes } from "./document.ts";
+ import { markBlockLines } from "./block-lines.ts";
+ import { numberCodeLines } from "./code-lines.ts";
+ import { stillOpen, tagsOf, withHtml, type Tag } from "./html.ts";
+@@ -109,6 +109,8 @@ function footnotesList({ definitions }: Footnotes, ids: string): ExpandedNode[]
+ 
+ const sameNumbers = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean => a.size === b.size && [...a].every(([identifier, number]) => b.get(identifier) === number);
+ 
++const sameAnchors = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => a.size === b.size && [...a].every((anchor) => b.has(anchor));
++
+ const sameLinks = (a: ReadonlyMap<string, LinkDefinition>, b: ReadonlyMap<string, LinkDefinition>): boolean =>
+   a.size === b.size && [...a].every(([identifier, { url, title }]) => b.get(identifier)?.url === url && b.get(identifier)?.title === title);
+ 
+@@ -134,6 +136,8 @@ export class Blocks {
+   readonly #ids: string;
+   /** What its headings' ids start with, before their anchors. */
+   readonly #anchors: string;
++  /** Its headings' anchors, at the last render. */
++  #headings: ReadonlySet<string> = new Set();
+ 
+   /**
+    * The blocks of a page in `root`, or of an example, whose footnotes' ids start with `ids` of its own, and its
+@@ -185,13 +189,16 @@ export class Blocks {
+     const parts = this.#blocks.map((block) => shown(block).summary.notes);
+     const footnotes = footnotesFrom(parts);
+     const links = linksFrom(parts);
++    const headings = anchorsFrom(parts);
+     const renumbered = !sameNumbers(footnotes.numbers, this.#footnotes.numbers);
+     const relinked = !sameLinks(links, this.#links);
++    const reanchored = !sameAnchors(headings, this.#headings);
+     const listed = sameFootnotes(footnotes.definitions, this.#footnotes.definitions);
+     this.#footnotes = footnotes;
+     this.#links = links;
++    this.#headings = headings;
+     const heading = { level: 0 };
+-    const passOf = (blocks: readonly Block[]): Pass => ({ inputs: this.#inputs, heading, footnotes: footnotes.numbers, ids: this.#ids, anchors: this.#anchors, definitions: links, keyOf: keyOfBlocks(blocks), parent: "block" });
++    const passOf = (blocks: readonly Block[]): Pass => ({ inputs: this.#inputs, heading, footnotes: footnotes.numbers, ids: this.#ids, anchors: this.#anchors, headings, definitions: links, keyOf: keyOfBlocks(blocks), parent: "block" });
+     const released = new Matcher(this.#released, (view) => view);
+     this.#released = [];
+     for (const segment of segments) {
+@@ -204,7 +211,12 @@ export class Blocks {
+           block.group = made;
+           delete block.numbered;
+         }
+-      } else if (this.#inputsChanged || (renumbered && summaries.some((s) => s.notes.references.length > 0)) || (relinked && summaries.some((s) => s.notes.usesLinks))) {
++      } else if (
++        this.#inputsChanged ||
++        (renumbered && summaries.some((s) => s.notes.references.length > 0)) ||
++        (relinked && summaries.some((s) => s.notes.usesLinks)) ||
++        (reanchored && this.#anchors !== "" && summaries.some((s) => s.notes.linksInside))
++      ) {
+         const own = new Matcher(group.views, (view) => view);
+         group.views = viewsFor(this.#surface, own, nodes(), passOf(segment));
+         discard(own.rest());
+diff --git a/npm-packages/render/src/document.ts b/npm-packages/render/src/document.ts
+index aa480325..5b8b57c4 100644
+--- a/npm-packages/render/src/document.ts
++++ b/npm-packages/render/src/document.ts
+@@ -1,4 +1,5 @@
+-// What only the whole document has: footnote numbers, link reference definitions, and the plain text of a fallback.
++// What only the whole document has: footnote numbers, link reference definitions, its headings' anchors, and the
++// plain text of a fallback.
+ import { contentOf, isComponent, textOf, walk, type ExpandedNode } from "./tree.ts";
+ 
+ /** A link reference definition (`[id]: url "title"`), by its normalized identifier. */
+@@ -24,13 +25,19 @@ export interface Notes {
+   links: [string, LinkDefinition][];
+   /** Whether they have a link or image reference, which a definition anywhere resolves. */
+   usesLinks: boolean;
++  /** Their headings' anchors (spec §12.3). */
++  anchors: string[];
++  /** Whether they have a link that may lead to a heading of the document: a `#…` link, or a link reference. */
++  linksInside: boolean;
+ }
+ 
+-/** The footnotes and links of `nodes`, some of the document's blocks. */
++/** The footnotes, links and headings' anchors of `nodes`, some of the document's blocks. */
+ export function notesOf(nodes: readonly ExpandedNode[]): Notes {
+-  const notes: Notes = { references: [], footnotes: [], links: [], usesLinks: false };
++  const notes: Notes = { references: [], footnotes: [], links: [], usesLinks: false, anchors: [], linksInside: false };
+   walk(nodes, (node) => {
+     if (node.type === "linkReference" || node.type === "imageReference") notes.usesLinks = true;
++    if (node.type === "linkReference" || (node.type === "link" && textOf(node.url).startsWith("#"))) notes.linksInside = true;
++    if (node.type === "heading" && textOf(node.anchor)) notes.anchors.push(textOf(node.anchor));
+     if (isComponent(node)) return;
+     const identifier = node.identifier;
+     if (typeof identifier !== "string") return;
+@@ -61,6 +68,11 @@ export function linksFrom(parts: readonly Notes[]): Map<string, LinkDefinition>
+   return definitions;
+ }
+ 
++/** The anchors of the whole document's headings, from the notes of its blocks. */
++export function anchorsFrom(parts: readonly Notes[]): Set<string> {
++  return new Set(parts.flatMap(({ anchors }) => anchors));
++}
++
+ /**
+  * The footnotes of `nodes`, the whole document's blocks.
+  *
+diff --git a/npm-packages/render/src/example-view.test.ts b/npm-packages/render/src/example-view.test.ts
+index 3c9f72b7..548179f8 100644
+--- a/npm-packages/render/src/example-view.test.ts
++++ b/npm-packages/render/src/example-view.test.ts
+@@ -59,10 +59,20 @@ describe("an example", () => {
+     expect(hrefs).toEqual(["#compmd-example-3-notes", "#notes"]);
+   });
+ 
+-  it("leaves a link to a passage as it is, in an example too", () => {
+-    const passage = paragraph({ type: "link", url: "#:~:text=price", title: null, children: [text("the price")] });
+-    page().render({ type: "root", children: [example(4, [passage])] });
+-    expect(area.querySelector("a")?.getAttribute("href")).toBe("#:~:text=price");
++  it("leaves a link to what isn't one of its headings as it is: the page's, a passage", () => {
++    const link = (url: string) => paragraph({ type: "link", url, title: null, children: [text(url)] });
++    page().render({ type: "root", children: [example(4, [link("#canal"), link("#:~:text=price")])] });
++    const hrefs = [...area.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
++    expect(hrefs).toEqual(["#canal", "#:~:text=price"]);
++  });
++
++  it("follows a heading that comes or goes, with its links", () => {
++    const linked = paragraph({ type: "link", url: "#caf%C3%A9", title: null, children: [text("the café")] });
++    const view = page();
++    view.render({ type: "root", children: [example(5, [linked])] });
++    expect(area.querySelector("a")?.getAttribute("href")).toBe("#caf%C3%A9");
++    view.render({ type: "root", children: [example(5, [{ type: "heading", depth: 2, anchor: "café", children: [text("Café")] }, linked])] });
++    expect(area.querySelector("a")?.getAttribute("href")).toBe("#compmd-example-5-caf%C3%A9");
+   });
+ 
+   it("renders what its document renders, in a box with its params", () => {
+diff --git a/npm-packages/render/src/markdown-views.ts b/npm-packages/render/src/markdown-views.ts
+index b518d74b..45373680 100644
+--- a/npm-packages/render/src/markdown-views.ts
++++ b/npm-packages/render/src/markdown-views.ts
+@@ -50,13 +50,22 @@ function urlOf(surface: Surface, node: MarkdownNode): string | undefined {
+ }
+ 
+ /**
+- * A `#heading` link, to a heading of the root it is in (`anchors`, its headings' prefix): an example's headings are
+- * its own, so an example's `#notes` reaches its own heading, not the page's (spec §12.3, §15). A link to a passage
+- * (`#:~:text=`) is left as it is.
++ * A `#heading` link to a heading of the root it is in, with the root's prefix (`pass.anchors`): an example's headings
++ * are its own, so an example's `#notes` reaches its own `## Notes`, not the page's (spec §12.3, §15). A link to
++ * anything else, the page's headings, a passage (`#:~:text=`), is left as it is.
+  */
+-function inRoot(url: string | undefined, anchors: string): string | undefined {
+-  if (url === undefined || !anchors || !url.startsWith("#") || url.startsWith("#:~:")) return url;
+-  return `#${anchors}${url.slice(1)}`;
++function inRoot(url: string | undefined, pass: Pass): string | undefined {
++  if (url === undefined || !pass.anchors || !url.startsWith("#")) return url;
++  return pass.headings.has(fragmentOf(url)) ? `#${pass.anchors}${url.slice(1)}` : url;
++}
++
++/** A `#` link's target, its percent-encoding undone, as an anchor is written (`#caf%C3%A9` is `café`). */
++function fragmentOf(url: string): string {
++  try {
++    return decodeURIComponent(url.slice(1));
++  } catch {
++    return url.slice(1);
++  }
+ }
+ 
+ function linkOrText(url: string | undefined, title: unknown, children: readonly ExpandedNode[], schemes: readonly string[]): Rendering {
+@@ -124,12 +133,12 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
+       return { tag: "li", attributes: { class: "compmd-task" }, children: [box, ...children] };
+     }
+     case "link":
+-      return linkOrText(inRoot(urlOf(surface, node), pass.anchors), node.title, children, surface.ownSchemes);
++      return linkOrText(inRoot(urlOf(surface, node), pass), node.title, children, surface.ownSchemes);
+     case "image":
+       return image(urlOf(surface, node), node.alt, node.title, surface.ownSchemes);
+     case "linkReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+-      return definition ? linkOrText(inRoot(definition.url, pass.anchors), definition.title, children, surface.ownSchemes) : plain("span");
++      return definition ? linkOrText(inRoot(definition.url, pass), definition.title, children, surface.ownSchemes) : plain("span");
+     }
+     case "imageReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 057d958f..1fa71279 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -215,6 +215,7 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}):
+         footnotes: context.footnotes ?? new Map(),
+         ids: "compmd-",
+         anchors: "",
++        headings: new Set(),
+         definitions: context.definitions ?? new Map(),
+         keyOf: context.keyOf ?? (() => undefined),
+         parent: context.parent ?? "block",
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index 649585cb..0a712aa6 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -115,6 +115,8 @@ export interface Pass {
+    * ids are its anchors (spec §12.3), and one of its own in each example, so an example's `#notes` is its own heading's.
+    */
+   anchors: string;
++  /** Its headings' anchors: a `#` link takes `anchors` before it only when it leads to one of them. */
++  headings: ReadonlySet<string>;
+   definitions: ReadonlyMap<string, LinkDefinition>;
+   keyOf(node: ExpandedNode): string | undefined;
+   /** How the box around the current list lays it out. */

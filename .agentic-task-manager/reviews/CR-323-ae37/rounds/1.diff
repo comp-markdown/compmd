@@ -1,0 +1,530 @@
+diff --git a/compmd-index b/compmd-index
+index c57e7fa9..b5a73328 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit c57e7fa9caa36aa6383fff794dfccf2c967e1572
++Subproject commit b5a7332841d8d4dc8370ec436f4f430afd92c226
+diff --git a/compmd-packs/timeline/README.md b/compmd-packs/timeline/README.md
+index 74a3166d..bc8448e0 100644
+--- a/compmd-packs/timeline/README.md
++++ b/compmd-packs/timeline/README.md
+@@ -49,6 +49,7 @@ Apache 2.0.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.3.1:** a picture of each component, `timeline` and `event`, named in its `compmd` object's `previews`, for lists that show a card per component. Nothing else changed.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
+ - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/timeline/index.comp.md b/compmd-packs/timeline/index.comp.md
+index f62b8133..793ebf7e 100644
+--- a/compmd-packs/timeline/index.comp.md
++++ b/compmd-packs/timeline/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/timeline"
+-    version: "0.3.0"
++    version: "0.3.1"
+     names: [timeline, event]
+ ---
+ 
+diff --git a/compmd-packs/timeline/package.json b/compmd-packs/timeline/package.json
+index 60c21c6b..28f7be7f 100644
+--- a/compmd-packs/timeline/package.json
++++ b/compmd-packs/timeline/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/timeline",
+-  "version": "0.3.0",
++  "version": "0.3.1",
+   "description": "A CompMD pack: timeline, dates and what happened along a line, written as a list. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "timeline"],
+   "homepage": "https://compmd.dev/",
+@@ -13,8 +13,14 @@
+   "author": "Hakan Serce",
+   "license": "Apache-2.0",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
+-  "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png"],
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "layout",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png",
++    "previews": { "timeline": "./previews/timeline.png", "event": "./previews/event.png" }
++  },
++  "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png", "previews"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/timeline/previews/event.png b/compmd-packs/timeline/previews/event.png
+new file mode 100644
+index 00000000..f5dad4ad
+Binary files /dev/null and b/compmd-packs/timeline/previews/event.png differ
+diff --git a/compmd-packs/timeline/previews/timeline.png b/compmd-packs/timeline/previews/timeline.png
+new file mode 100644
+index 00000000..f5dad4ad
+Binary files /dev/null and b/compmd-packs/timeline/previews/timeline.png differ
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index f04b6400..1891bbae 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -12,7 +12,7 @@
+   "mermaid": "0.4.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+-  "timeline": "0.3.0",
++  "timeline": "0.3.1",
+   "weather": "0.1.0",
+   "wireframe": "0.4.0",
+   "word-cloud": "0.1.0"
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index ec24a3f9..8a74885c 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -115,7 +115,9 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+     pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9. It is versioned with the pack, so it shows the version it
+     describes and changes when the author publishes, without coming back to the index; the reviewer sees it at listing,
+     with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
+-    fails is left out, with a line in the report. The builder copies the demo and those files
++    fails is left out, with a line in the report. A pack of several components may name one for each too,
++    `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
++    component's card, under the same rules. The builder copies the demo and those files
+     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
+     a playground can open it. A pack without one has examples only (its signatures' `examples`).
+ 
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 7e646966..efe2a0dd 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -40,6 +40,13 @@ function exportedVersion(text: string): unknown {
+   return (mdOf(text).export as { version?: unknown } | undefined)?.version;
+ }
+ 
++/** The component names a pack's document exports: its `export.names`, or `*` for every one. */
++function exportedNames(text: string): readonly string[] | "*" {
++  const names = (mdOf(text).export as { names?: unknown } | undefined)?.names;
++  if (names === "*") return "*";
++  return Array.isArray(names) ? names.filter((name): name is string => typeof name === "string") : [];
++}
++
+ /** A licence's file name: `LICENSE`, `LICENCE`, `OFL`, `COPYING`, with any extension. */
+ const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
+ 
+@@ -91,7 +98,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
+     }
+     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+-    problems.push(...showcaseProblems(dir, manifest, published));
++    problems.push(...showcaseProblems(dir, manifest, published, exportedNames(text)));
+     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
+     if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
+     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
+diff --git a/npm-packages/pack/src/pack.ts b/npm-packages/pack/src/pack.ts
+index e990da69..a6aed1a1 100644
+--- a/npm-packages/pack/src/pack.ts
++++ b/npm-packages/pack/src/pack.ts
+@@ -15,10 +15,10 @@ export interface Manifest {
+   name: string;
+   version: string;
+   /**
+-   * The pack's document, or an object: its `document`, `languages`, `category`, `demo` and `preview`, or a library
+-   * pack's `library` (spec §6.4, the registry companion).
++   * The pack's document, or an object: its `document`, `languages`, `category`, `demo`, `preview` and `previews`, or
++   * a library pack's `library` (spec §6.4, the registry companion).
+    */
+-  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; library?: string };
++  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; previews?: unknown; library?: string };
+   files?: string[];
+   peerDependencies?: Record<string, string>;
+ }
+diff --git a/npm-packages/pack/src/showcase.test.ts b/npm-packages/pack/src/showcase.test.ts
+index 6861a61d..fe84ee4b 100644
+--- a/npm-packages/pack/src/showcase.test.ts
++++ b/npm-packages/pack/src/showcase.test.ts
+@@ -1,4 +1,4 @@
+-// A pack's demo and picture (the registry companion): what the publish check finds wrong with them.
++// A pack's demo and pictures (the registry companion): what the publish check finds wrong with them.
+ import { rm } from "node:fs/promises";
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import { folder, write } from "../test/folders.ts";
+@@ -8,7 +8,7 @@ let dir: string;
+ 
+ beforeEach(async () => {
+   dir = await folder();
+-  await write(dir, { "demo.comp.md": "# Demo\n", "preview.png": "png", "notes.md": "# Notes\n", "chart.gif": "gif", "big.png": "x".repeat(MAX_PREVIEW_SIZE + 1) });
++  await write(dir, { "demo.comp.md": "# Demo\n", "preview.png": "png", "previews/event.webp": "webp", "notes.md": "# Notes\n", "chart.gif": "gif", "big.png": "x".repeat(MAX_PREVIEW_SIZE + 1) });
+ });
+ 
+ afterEach(async () => {
+@@ -16,24 +16,35 @@ afterEach(async () => {
+ });
+ 
+ const manifest = (compmd: object) => ({ name: "@kit/charts", version: "0.1.0", compmd });
+-const ALL = new Set(["demo.comp.md", "preview.png", "notes.md", "chart.gif", "big.png"]);
++const ALL = new Set(["demo.comp.md", "preview.png", "previews/event.webp", "notes.md", "chart.gif", "big.png"]);
++const EXPORTED = ["timeline", "event"];
+ 
+ describe("showcaseProblems", () => {
+-  it("finds nothing wrong with a demo and a picture that are published files of the pack", () => {
+-    expect(showcaseProblems(dir, manifest({ demo: "./demo.comp.md", preview: "preview.png" }), ALL)).toEqual([]);
+-    expect(showcaseProblems(dir, manifest({ document: "index.comp.md" }), ALL)).toEqual([]);
++  it("finds nothing wrong with a demo and pictures that are published files of the pack", () => {
++    expect(showcaseProblems(dir, manifest({ demo: "./demo.comp.md", preview: "preview.png", previews: { timeline: "preview.png", event: "previews/event.webp" } }), ALL, EXPORTED)).toEqual([]);
++    expect(showcaseProblems(dir, manifest({ document: "index.comp.md" }), ALL, EXPORTED)).toEqual([]);
+   });
+ 
+   it("finds a path that isn't there, isn't published, or isn't a path", () => {
+-    expect(showcaseProblems(dir, manifest({ demo: "missing.comp.md" }), ALL)).toEqual(["package.json's `compmd.demo` is missing.comp.md, which isn't there: add it, or fix the path"]);
+-    expect(showcaseProblems(dir, manifest({ preview: "preview.png" }), new Set())).toEqual(["package.json's `compmd.preview` is preview.png, which package.json's `files` doesn't publish"]);
+-    expect(showcaseProblems(dir, manifest({ demo: 3 }), ALL)).toEqual(["package.json's `compmd.demo` is 3: give a path in the pack"]);
++    expect(showcaseProblems(dir, manifest({ demo: "missing.comp.md" }), ALL, EXPORTED)).toEqual(["package.json's `compmd.demo` is missing.comp.md, which isn't there: add it, or fix the path"]);
++    expect(showcaseProblems(dir, manifest({ preview: "preview.png" }), new Set(), EXPORTED)).toEqual(["package.json's `compmd.preview` is preview.png, which package.json's `files` doesn't publish"]);
++    expect(showcaseProblems(dir, manifest({ demo: 3 }), ALL, EXPORTED)).toEqual(["package.json's `compmd.demo` is 3: give a path in the pack"]);
+   });
+ 
+   it("finds a demo that isn't a CompMD document, and a picture of another type or too large", () => {
+-    expect(showcaseProblems(dir, manifest({ demo: "notes.md" }), ALL)).toEqual(["package.json's `compmd.demo` is notes.md: a demo is a CompMD document, `.comp.md`"]);
+-    expect(showcaseProblems(dir, manifest({ preview: "chart.gif" }), ALL)).toEqual(["package.json's `compmd.preview` is chart.gif: a picture is a PNG, WebP or JPEG file"]);
+-    expect(showcaseProblems(dir, manifest({ preview: "big.png" }), ALL)).toEqual(["package.json's `compmd.preview`, big.png, is larger than 200 KB: tools show none"]);
++    expect(showcaseProblems(dir, manifest({ demo: "notes.md" }), ALL, EXPORTED)).toEqual(["package.json's `compmd.demo` is notes.md: a demo is a CompMD document, `.comp.md`"]);
++    expect(showcaseProblems(dir, manifest({ preview: "chart.gif" }), ALL, EXPORTED)).toEqual(["package.json's `compmd.preview` is chart.gif: a picture is a PNG, WebP or JPEG file"]);
++    expect(showcaseProblems(dir, manifest({ preview: "big.png" }), ALL, EXPORTED)).toEqual(["package.json's `compmd.preview`, big.png, is larger than 200 KB: tools show none"]);
++  });
++
++  it("checks each component's picture as the pack's, and that the document exports its name", () => {
++    expect(showcaseProblems(dir, manifest({ previews: { timeline: "chart.gif", event: "big.png" } }), ALL, EXPORTED)).toEqual([
++      "package.json's `compmd.previews.timeline` is chart.gif: a picture is a PNG, WebP or JPEG file",
++      "package.json's `compmd.previews.event`, big.png, is larger than 200 KB: tools show none",
++    ]);
++    expect(showcaseProblems(dir, manifest({ previews: { chart: "preview.png" } }), ALL, EXPORTED)).toEqual(["package.json's `compmd.previews` names chart, which the document doesn't export: tools show none"]);
++    expect(showcaseProblems(dir, manifest({ previews: { chart: "preview.png" } }), ALL, "*")).toEqual([]);
++    expect(showcaseProblems(dir, manifest({ previews: ["preview.png"] }), ALL, EXPORTED)).toEqual(["package.json's `compmd.previews` is [\"preview.png\"]: give each component's name to its picture's path"]);
+   });
+ });
+ 
+diff --git a/npm-packages/pack/src/showcase.ts b/npm-packages/pack/src/showcase.ts
+index 966fc87f..e99b9e0e 100644
+--- a/npm-packages/pack/src/showcase.ts
++++ b/npm-packages/pack/src/showcase.ts
+@@ -1,4 +1,4 @@
+-// A pack's demo and picture, which its `compmd` object may name (the registry companion, *A registry pack*): what a
++// A pack's demo and pictures, which its `compmd` object may name (the registry companion, *A registry pack*): what a
+ // site, a playground or the pack index shows of the pack. The publish check finds one that breaks its rules.
+ 
+ import { existsSync, statSync } from "node:fs";
+@@ -11,24 +11,25 @@ export const MAX_PREVIEW_SIZE = 200_000;
+ /** The picture's file types the companion allows, by extension. */
+ const PREVIEW_TYPE = /\.(png|webp|jpe?g)$/i;
+ 
+-/** What `manifest` names: its demo's path and its picture's, when it names them. */
+-export function showcaseOf(manifest: Manifest): { demo?: unknown; preview?: unknown } {
++/** What `manifest` names: its demo's path, its picture's and its components' pictures, when it names them. */
++export function showcaseOf(manifest: Manifest): { demo?: unknown; preview?: unknown; previews?: unknown } {
+   const field = manifest.compmd;
+   if (typeof field !== "object") return {};
+-  return { demo: field.demo, preview: field.preview };
++  return { demo: field.demo, preview: field.preview, previews: field.previews };
+ }
+ 
+ /**
+- * What is wrong with the demo and the picture the pack in `dir` names, each saying what to fix: a path that isn't a
+- * file of the pack, or that npm doesn't publish (`published`), a demo that isn't a CompMD document, and a picture of
+- * another type or larger than the companion allows. Whether the demo processes is the document check's.
++ * What is wrong with the demo and the pictures the pack in `dir` names, each saying what to fix: a path that isn't a
++ * file of the pack, or that npm doesn't publish (`published`), a demo that isn't a CompMD document, a picture of
++ * another type or larger than the companion allows, and a component's picture for a name the document doesn't export
++ * (`exported`, its `export.names`; `*` exports every one). Whether the demo processes is the document check's.
+  *
+  * @example
+- * showcaseProblems("compmd-packs/chart", { compmd: { preview: "chart.gif" } }, new Set());
++ * showcaseProblems("compmd-packs/chart", { compmd: { preview: "chart.gif" } }, new Set(), ["chart"]);
+  * // ["package.json's `compmd.preview` is chart.gif: a picture is a PNG, WebP or JPEG file"]
+  */
+-export function showcaseProblems(dir: string, manifest: Manifest, published: ReadonlySet<string>): string[] {
+-  const { demo, preview } = showcaseOf(manifest);
++export function showcaseProblems(dir: string, manifest: Manifest, published: ReadonlySet<string>, exported: readonly string[] | "*"): string[] {
++  const { demo, preview, previews } = showcaseOf(manifest);
+   const problems: string[] = [];
+   /** The published file of the pack `path` names, by its path in the pack; or, when it names none, why. */
+   const fileOf = (key: string, path: unknown): { file: string } | { problem: string } => {
+@@ -38,16 +39,31 @@ export function showcaseProblems(dir: string, manifest: Manifest, published: Rea
+     if (!published.has(file)) return { problem: `package.json's \`compmd.${key}\` is ${path}, which package.json's \`files\` doesn't publish` };
+     return { file };
+   };
++  /** What is wrong with the picture `key` names, if anything. */
++  const pictureProblem = (key: string, path: unknown): string | undefined => {
++    const found = fileOf(key, path);
++    if ("problem" in found) return found.problem;
++    if (!PREVIEW_TYPE.test(found.file)) return `package.json's \`compmd.${key}\` is ${found.file}: a picture is a PNG, WebP or JPEG file`;
++    if (statSync(join(dir, ...found.file.split("/"))).size > MAX_PREVIEW_SIZE) return `package.json's \`compmd.${key}\`, ${found.file}, is larger than 200 KB: tools show none`;
++    return undefined;
++  };
+   if (demo !== undefined) {
+     const found = fileOf("demo", demo);
+     if ("problem" in found) problems.push(found.problem);
+     else if (!found.file.endsWith(".comp.md")) problems.push(`package.json's \`compmd.demo\` is ${found.file}: a demo is a CompMD document, \`.comp.md\``);
+   }
+-  if (preview !== undefined) {
+-    const found = fileOf("preview", preview);
+-    if ("problem" in found) problems.push(found.problem);
+-    else if (!PREVIEW_TYPE.test(found.file)) problems.push(`package.json's \`compmd.preview\` is ${found.file}: a picture is a PNG, WebP or JPEG file`);
+-    else if (statSync(join(dir, ...found.file.split("/"))).size > MAX_PREVIEW_SIZE) problems.push(`package.json's \`compmd.preview\`, ${found.file}, is larger than 200 KB: tools show none`);
++  const pictures: [string, unknown][] = preview === undefined ? [] : [["preview", preview]];
++  if (previews !== undefined) {
++    if (typeof previews !== "object" || previews === null || Array.isArray(previews)) problems.push(`package.json's \`compmd.previews\` is ${JSON.stringify(previews)}: give each component's name to its picture's path`);
++    else
++      for (const [name, path] of Object.entries(previews)) {
++        if (exported !== "*" && !exported.includes(name)) problems.push(`package.json's \`compmd.previews\` names ${name}, which the document doesn't export: tools show none`);
++        else pictures.push([`previews.${name}`, path]);
++      }
++  }
++  for (const [key, path] of pictures) {
++    const problem = pictureProblem(key, path);
++    if (problem !== undefined) problems.push(problem);
+   }
+   return problems;
+ }
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index 56ae71a3..2ff6d88d 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -62,7 +62,7 @@ export interface Entry {
+   readme?: string;
+   demo?: { path: string; files: string[] };
+   preview?: string;
+-  /** A picture of each component by its name, a path in the pack: CompMD's own index gives them for the built-ins. */
++  /** A picture of each component by its name, a path in the pack (section 6.4). */
+   previews?: Record<string, string>;
+ }
+ 
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index d9825c15..f25554e4 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
++
+ ### 1.0-draft.27, 2026-12-02
+ 
+ - **A component that throws later (§7.4, §10.2).** An error a host-language component throws after `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 too, when the processor can tell which component threw, as one that runs each component in a frame of its own can: reported once for each message until the next `update`, with the component's drawing kept, since only the component knows what the error broke. Before, the spec said nothing of it, so such an error reached only the browser's console, and a document's author never saw it. Not breaking: no document changes, and a component that can't draw what it was given still calls `fail`.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 02ce341a..9368ac37 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -23,6 +23,7 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
+ - **Its category** MAY be given, for registries, sites and editors that list packs: `"compmd": { "document": "index.comp.md", "category": "data" }`, one of `text`, `layout`, `media`, `data`, `diagrams`, `music`, `embeds` and `other`. It never changes how a document renders, and a processor ignores it. A tool that finds another value lists the pack under `other`.
+ - **Its demo** MAY be named, for sites, playgrounds and editors that show packs: `"compmd": { "document": "index.comp.md", "demo": "demo.comp.md" }`. It is a CompMD document of the pack that shows its components, each use with its source, importing the pack by its name as any document does. The files it reads (data, documents it imports) are files of the pack beside it. It never changes how a document renders, and a processor ignores it.
+ - **Its picture** MAY be named, for lists of packs: `"compmd": { "document": "index.comp.md", "preview": "preview.png" }`. It is an image file of the pack, PNG, WebP or JPEG, of at most 200 KB, shown at an aspect ratio of 16:9, of what its components draw. A tool that finds another kind of file, or a larger one, shows none.
++- **Its components' pictures** MAY be named, for lists of components: `"compmd": { "document": "index.comp.md", "previews": { "timeline": "previews/timeline.png", "event": "previews/event.png" } }`, a map from a component its document exports to an image file of the pack, each as its picture is (PNG, WebP or JPEG, at most 200 KB, 16:9), of what that component draws. A list of components shows a component's own picture, else the pack's. A tool shows none for a name the pack doesn't export, or for a file that isn't such an image.
+ - **Each built module SHOULD be one file**, with no relative imports, so it loads where it is passed as text (spec §6.4). Its imports are only its binding's runtime and the libraries its pack names in `peerDependencies` (spec §7.6); every other library it uses is bundled in. A pack whose modules import files of their own is still a pack, but a host that can't load them renders those components' fallbacks with W121.
+ - **Its `dependencies` are never installed** by a host. What its components use is bundled into their modules, and the packs it imports are its document's `md.import`, which the host resolves (section 3). `dependencies` MAY still list what its build used.
+ - **Its `files`** SHOULD leave out what a host never reads (sources, tests), so its tarball is small. A host reads only `package.json`, the pack's documents and the files they import.
+@@ -119,11 +120,12 @@ An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says co
+ | `readme` | its `README.md`, as Markdown, when it has one |
+ | `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 6.5 says |
+ | `preview` | its picture's path in the pack, served as section 6.5 says |
++| `previews` | its components' pictures: each component's name to its picture's path in the pack, served as section 6.5 says |
+ | `withdrawn` | `{reason, at}`, when the version is withdrawn (section 6.6) |
+ 
+ ### 6.5 A version's files
+ 
+-The files an entry's `demo` and `preview` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does: a client that shows it fetches the pack from a registry, as a host fetches any registry pack (section 3), and renders the demo with its files as the document's own.
++The files an entry's `demo`, `preview` and `previews` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does: a client that shows it fetches the pack from a registry, as a host fetches any registry pack (section 3), and renders the demo with its files as the document's own.
+ 
+ ### 6.6 What never changes, and withdrawal
+ 
+@@ -137,7 +139,7 @@ What follows is how an index stays truthful; how packs come to be listed (a revi
+ 
+ - **The builder SHOULD run no pack code.** It reads a version's files and processes its documents, as a processor validates a document, which runs no component. What an entry says of a component is what its signature says.
+ - **It checks what it reads**, as a host does (section 3): a tarball against its registry's `integrity`, before reading any file of it, and its size against the cap a host applies (spec §6.4); a version that fails either has no entry. So does a version whose document has an F diagnostic (spec §10): an index describes packs a host can load.
+-- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`.
++- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`. The same holds for each of `previews`, which also keeps only the components the entry lists.
+ - **Listing grants no trust.** An index says what a pack is and that it is described truthfully. A host runs a listed pack's code at the level its own configuration gives (spec §15), strict by default, as any registry pack's.
+ 
+ ### 6.8 What a client does
+diff --git a/spec/schemas/index-v1/entry.schema.json b/spec/schemas/index-v1/entry.schema.json
+index a36188bc..224e664c 100644
+--- a/spec/schemas/index-v1/entry.schema.json
++++ b/spec/schemas/index-v1/entry.schema.json
+@@ -45,6 +45,7 @@
+       }
+     },
+     "preview": { "type": "string" },
++    "previews": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Each component's picture, by its name: a path in the pack." },
+     "withdrawn": {
+       "type": "object",
+       "required": ["reason", "at"],
+diff --git a/tools/packs/take-previews.test.ts b/tools/packs/take-previews.test.ts
+index 1c3d6f7a..e3713b4b 100644
+--- a/tools/packs/take-previews.test.ts
++++ b/tools/packs/take-previews.test.ts
+@@ -1,6 +1,7 @@
+ import assert from "node:assert/strict";
++import { join } from "node:path";
+ import { describe, it } from "node:test";
+-import { packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip, sectionsOf } from "./take-previews.ts";
++import { examplesOf, firstExamples, namedPreviews, packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip, sectionsOf } from "./take-previews.ts";
+ 
+ describe("the packs' pictures", () => {
+   it("are taken of every pack, or of those named", () => {
+@@ -20,4 +21,43 @@ describe("the packs' pictures", () => {
+   it("of a built-in, one per component, each its demo's section headed by the component's name", () => {
+     assert.deepEqual(sectionsOf("Intro.\n\n# box\n\nA box.\n\n## Not one\n\n# select-input\n\n# A heading of words\n"), ["box", "select-input"]);
+   });
++
++  it("of a pack's component, its first example in the demo", () => {
++    const demo = [
++      "````compmd {render=both}",
++      "::: timeline",
++      "- **1897**: the wall.",
++      "::: /timeline",
++      "````",
++      "",
++      "```compmd",
++      "::: event {date=1}",
++      "```",
++      "",
++      "````compmd {render=both}",
++      "::: timeline",
++      "::: event {date=1897}",
++      "Built.",
++      "::: /event",
++      "::: /timeline",
++      "````",
++      "",
++      "````compmd {render=both}",
++      ":event-card[A leaf]",
++      "````",
++    ].join("\n");
++    assert.equal(examplesOf(demo).length, 3);
++    assert.deepEqual(firstExamples(demo, ["timeline", "event", "event-card", "badge"]), [
++      ["timeline", 0],
++      ["event", 1],
++      ["event-card", 2],
++    ]);
++  });
++
++  it("of a pack's components, those its `compmd.previews` names", () => {
++    assert.deepEqual(namedPreviews(join(import.meta.dirname, "../../compmd-packs/timeline")), [
++      ["timeline", "previews/timeline.png"],
++      ["event", "previews/event.png"],
++    ]);
++  });
+ });
+diff --git a/tools/packs/take-previews.ts b/tools/packs/take-previews.ts
+index 97ad6bcd..f69f1841 100644
+--- a/tools/packs/take-previews.ts
++++ b/tools/packs/take-previews.ts
+@@ -1,6 +1,7 @@
+ // Each of CompMD's own packs' picture (docs/pack-index.md, task I3): `preview.png`, the first screen of its demo in its
+ // test page, `compmd-pack dev`'s, in Chrome, light, 16:9, within the 200 KB the registry companion allows. Taken once
+-// and again when a demo changes what it shows first; its `compmd.preview` names it.
++// and again when a demo changes what it shows first; its `compmd.preview` names it. A pack of several components names
++// a picture for each in `compmd.previews`: what the component's first example in the demo draws.
+ //
+ //   node tools/packs/take-previews.ts             # every pack
+ //   node tools/packs/take-previews.ts chart card  # these
+@@ -10,7 +11,7 @@
+ // component, headed by the component's name, and each section's picture is `previews/<component>.png`.
+ 
+ import { mkdirSync, readFileSync, statSync } from "node:fs";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+ import { MAX_PREVIEW_SIZE, readPack, servePack } from "@compmd/pack";
+ import { chromium, type Page } from "playwright-core";
+ import { PACKS, readPacks } from "./versions.ts";
+@@ -77,6 +78,58 @@ async function takeSections(page: Page, dir: string, components: readonly string
+   }
+ }
+ 
++/** The source of each `render=both` example of a demo, in order, as the page shows them. */
++export function examplesOf(demo: string): string[] {
++  return [...demo.matchAll(/^(`{3,}|~{3,})compmd\b[^\n]*\brender=both\b[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm)].map((found) => found[2] ?? "");
++}
++
++/** Whether `source` uses the component `name`: a directive naming it, `:name`, `:: name` or `::: name`. */
++const uses = (source: string, name: string): boolean => new RegExp(`(^|[^:\\w]):{1,3} ?${name.replace(/-/g, "\\-")}(?![\\w-])`, "m").test(source);
++
++/** For each of `components`, the index of its first example in `demo`; one no example uses is left out. */
++export function firstExamples(demo: string, components: readonly string[]): [string, number][] {
++  const examples = examplesOf(demo);
++  return components.flatMap((component): [string, number][] => {
++    const at = examples.findIndex((source) => uses(source, component));
++    return at < 0 ? [] : [[component, at]];
++  });
++}
++
++/**
++ * Takes the picture of the `at`th example of the demo `page` shows, to `file`: from the example's top, where its code
++ * is folded to one line, down through what it draws.
++ */
++async function takeExample(page: Page, at: number, file: string): Promise<void> {
++  const frame = page.locator(".page-frame");
++  const left = (await frame.boundingBox())?.x ?? 0;
++  const example = frame.locator(".compmd-both").nth(at);
++  await example.evaluate((element) => {
++    element.scrollIntoView({ block: "start" });
++  });
++  await page.waitForTimeout(300);
++  const box = await example.boundingBox();
++  if (!box) throw new Error(`the demo has no example ${String(at + 1)}`);
++  mkdirSync(dirname(file), { recursive: true });
++  await page.screenshot({ path: file, clip: previewClip({ x: left, y: box.y }) });
++}
++
++/** The pictures `compmd.previews` names in the pack at `dir`: each component's name and its file's path in the pack. */
++export function namedPreviews(dir: string): [string, string][] {
++  const { compmd } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { compmd?: { previews?: Record<string, string> } };
++  return Object.entries(compmd?.previews ?? {}).map(([component, path]) => [component, path.replace(/^\.\//, "")]);
++}
++
++/** Whether the picture at `file` is within the companion's size, saying which it is. */
++function withinSize(file: string, label: string): boolean {
++  const size = statSync(file).size;
++  if (size > MAX_PREVIEW_SIZE) {
++    console.error(`${label} is ${String(size)} bytes, over the companion's ${String(MAX_PREVIEW_SIZE)}`);
++    return false;
++  }
++  console.log(`${label}: ${String(size)} bytes`);
++  return true;
++}
++
+ /** The components a built-in's demo has a section for: its `# <name>` headings, in order. */
+ export function sectionsOf(demo: string): string[] {
+   return [...demo.matchAll(/^# ([a-z][a-z-]*)$/gm)].map((found) => found[1] ?? "");
+@@ -122,14 +175,19 @@ export async function main(args: readonly string[], root: string): Promise<numbe
+       try {
+         const page = await browser.newPage({ viewport: { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT * 2 }, deviceScaleFactor: 1, colorScheme: "light" });
+         await page.goto(`http://localhost:${String(PORT)}/`);
+-        const file = join(dir, "preview.png");
+-        await takePicture(page, file);
+-        const size = statSync(file).size;
+-        if (size > MAX_PREVIEW_SIZE) {
+-          console.error(`${PACKS}/${name}/preview.png is ${String(size)} bytes, over the companion's ${String(MAX_PREVIEW_SIZE)}`);
+-          failed += 1;
+-        } else {
+-          console.log(`${PACKS}/${name}/preview.png: ${String(size)} bytes`);
++        await takePicture(page, join(dir, "preview.png"));
++        if (!withinSize(join(dir, "preview.png"), `${PACKS}/${name}/preview.png`)) failed += 1;
++        const named = namedPreviews(dir);
++        const examples = new Map(firstExamples(readFileSync(join(dir, "demo.comp.md"), "utf8"), named.map(([component]) => component)));
++        for (const [component, path] of named) {
++          const at = examples.get(component);
++          if (at === undefined) {
++            console.error(`${PACKS}/${name}'s demo has no example of ${component}, for ${path}`);
++            failed += 1;
++            continue;
++          }
++          await takeExample(page, at, join(dir, ...path.split("/")));
++          if (!withinSize(join(dir, ...path.split("/")), `${PACKS}/${name}/${path}`)) failed += 1;
+         }
+         await page.close();
+       } finally {

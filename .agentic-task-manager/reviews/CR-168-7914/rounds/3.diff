@@ -1,0 +1,87 @@
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 0d6bf4e7..74a72d51 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -43,6 +43,6 @@ It needs `nvim` (0.11 or later) and the tree-sitter CLI. It isn't part of `cargo
+ ## Try it
+ 
+ `cargo make nvim-interactive [file]` builds the same and opens Neovim with the drafts in place of your own config
+-([`test/interactive.lua`](test/interactive.lua)), on the file, or the Author's Guide's containers example without one.
++([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's containers example in a temporary folder.
+ Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers, `gra` lists the code actions and
+ `:LspCompmdPreview` opens the preview.
+diff --git a/editors/neovim/test/interactive.lua b/editors/neovim/test/interactive.lua
+index 02e23a5e..ecb25184 100644
+--- a/editors/neovim/test/interactive.lua
++++ b/editors/neovim/test/interactive.lua
+@@ -3,7 +3,7 @@
+ --
+ --   nvim -u editors/neovim/test/interactive.lua [file]
+ --
+--- Without a file, it opens the Author's Guide's containers example.
++-- Without a file, it opens a copy of the Author's Guide's containers example, in a folder of its own, to edit freely.
+ 
+ local neovim = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2)))
+ local repository = vim.fs.dirname(vim.fs.dirname(neovim))
+@@ -14,5 +14,9 @@ dofile(neovim .. '/test/setup.lua')(
+   {}
+ )
+ if vim.fn.argc() == 0 then
+-  vim.cmd.edit(repository .. '/guides/authors/examples/containers/garden.comp.md')
++  local folder = vim.fn.tempname()
++  vim.fn.mkdir(folder, 'p')
++  local copy = folder .. '/garden.comp.md'
++  vim.fn.writefile(vim.fn.readfile(repository .. '/guides/authors/examples/containers/garden.comp.md'), copy)
++  vim.cmd.edit(copy)
+ end
+diff --git a/npm-packages/devtools/src/processing.registry.test.ts b/npm-packages/devtools/src/processing.registry.test.ts
+index 325789f7..7ac4ad2e 100644
+--- a/npm-packages/devtools/src/processing.registry.test.ts
++++ b/npm-packages/devtools/src/processing.registry.test.ts
+@@ -111,4 +111,13 @@ describe("Processing, with a registry", () => {
+     await new Promise((resolved) => setTimeout(resolved, 20));
+     expect(codes(processing.handle({ type: "open", request: request(), caret: 0 }))).toEqual(["F026"]);
+   });
++
++  it("gives a pack's built module as code when the request holds the pack itself, as the language server's preview gives it", () => {
++    const held = { ...HELLO, files: { ...HELLO.files, "dist/hello.js": "export default () => {};" } };
++    const answer = new Processing(open).handle({ type: "open", request: { ...request(), packs: { "@kit/hello": [held] } }, caret: 0 });
++    expect(codes(answer)).toEqual([]);
++    const code = answer.type === "processed" ? answer.modules?.["@kit/hello@1.0.0/dist/hello.js"] : undefined;
++    expect(code?.type).toBe("text/javascript");
++    return expect(code?.text()).resolves.toBe("export default () => {};");
++  });
+ });
+diff --git a/npm-packages/devtools/src/processing.ts b/npm-packages/devtools/src/processing.ts
+index ce2dd58b..24a50d07 100644
+--- a/npm-packages/devtools/src/processing.ts
++++ b/npm-packages/devtools/src/processing.ts
+@@ -148,17 +148,26 @@ export class Processing {
+     return { ...request, packs: { ...this.#fetched, ...request.packs }, policy: { ...request.policy, refused: { ...this.#refused, ...request.policy?.refused } }, ...pending };
+   }
+ 
+-  /** The fetched text of each built module `components` load, by its place. */
++  /** The text of each built module `components` load, by its place: fetched, or in a pack the request holds. */
+   #modulesOf(components: readonly HostComponent[]): Record<string, Blob> {
+     const modules: Record<string, Blob> = {};
+     for (const { module } of components) {
+       if (!module) continue;
+-      const code = this.#resolutions.map((resolution) => resolution.modules(module)).find((found) => found !== undefined)?.code;
++      const code = this.#resolutions.map((resolution) => resolution.modules(module)).find((found) => found !== undefined)?.code ?? this.#heldModule(module);
+       if (code) modules[placeKey(module)] = code;
+     }
+     return modules;
+   }
+ 
++  /**
++   * The built module at `place` in a pack the request itself holds, as a host gives the packs it read with the
++   * request (the language server's preview); none when it doesn't hold it.
++   */
++  #heldModule({ pack, version, path }: ModulePlace): Blob | undefined {
++    const text = this.#request?.packs?.[pack]?.find((release) => release.version === version)?.files[path];
++    return text === undefined ? undefined : new Blob([text], { type: "text/javascript" });
++  }
++
+   /** Asks for the document's missing packs, and reports the remote URLs it needs, once typing pauses. */
+   #askLater(): void {
+     if (!this.#options.resolve && !this.#options.onRemote) return;

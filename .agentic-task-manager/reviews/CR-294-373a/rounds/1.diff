@@ -1,0 +1,3693 @@
+diff --git a/compmd-packs/mermaid/README.md b/compmd-packs/mermaid/README.md
+index 384c1fe9..b025d35e 100644
+--- a/compmd-packs/mermaid/README.md
++++ b/compmd-packs/mermaid/README.md
+@@ -26,13 +26,17 @@ graph LR
+ - **`theme`**: `auto` (the default) follows the page: Mermaid's dark theme on a dark page, its default theme on a light one. `default`, `dark`, `neutral` and `forest` are Mermaid's themes, as given: ```` ```mermaid {theme=forest} ````.
+ - **A diagram Mermaid can't read** shows its code, and the host reports what Mermaid found as W118 (an editor shows it on the block); the diagram draws again once the code is fixed.
+ 
++## In editors
++
++The pack ships Mermaid's grammars, so an editor or a highlighter that reads a pack's content languages (`compmd.languages` in `package.json`) colours a ```` ```mermaid ```` block as Mermaid: a TextMate grammar (`grammars/mermaid.tmLanguage.json`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-mermaid.wasm`) for Neovim, Helix and Zed. They also name the language as editors know it: `mmd`, and the files `.mmd` and `.mermaid`.
++
+ ## Size
+ 
+ `dist/mermaid.js` is 5.2 MB minified; the published package is 1.5 MB gzipped (measured 2026-11-02): all of Mermaid's diagram types, with the ELK layout engine (2.5 MB of it before minifying), in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+ 
+ ## Licences
+ 
+-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses.
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses. Its grammars are MIT, unmodified: `grammars/THIRD-PARTY-NOTICES.md` says where each comes from, with its licence.
+ 
+ ## Try it
+ 
+@@ -50,6 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms; a new Mermaid is a new version of the pack. A tag `mermaid-v<version>` publishes it from CI (`RELEASING.md`).
+ 
++- **0.4.0:** Mermaid's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`. Nothing else changed.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
+ - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.3:** a diagram's labels are in its box's type, its font and size (`font-family`, `font-size`), which Mermaid measures them in.
+diff --git a/compmd-packs/mermaid/grammars/THIRD-PARTY-NOTICES.md b/compmd-packs/mermaid/grammars/THIRD-PARTY-NOTICES.md
+new file mode 100644
+index 00000000..2fb4e23c
+--- /dev/null
++++ b/compmd-packs/mermaid/grammars/THIRD-PARTY-NOTICES.md
+@@ -0,0 +1,63 @@
++# The Mermaid grammars' notices
++
++The pack ships two grammars of Mermaid for editors and highlighters (`compmd.languages` in `package.json`), each
++unmodified, under the MIT License.
++
++## mermaid.tmLanguage.json
++
++The TextMate grammar of [vscode-mermaid-syntax-highlight](https://github.com/bpruitt-goddard/vscode-mermaid-syntax-highlight)
++(`syntaxes/mermaid.tmLanguage.yaml` at commit `8b62f487cb7a89afcd152febfbf47f5d4787657f`), as JSON, from
++[tm-grammars](https://github.com/shikijs/textmate-grammars-themes) 1.32.22.
++
++```
++MIT License
++
++Copyright (c) 2018 Brian Pruitt-Goddard
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
++
++## tree-sitter-mermaid.wasm
++
++[tree-sitter-mermaid](https://github.com/monaqa/tree-sitter-mermaid) at commit
++`90ae195b31933ceb9d079abfa8a3ad0a36fee4cc`, its generated parser built to WebAssembly by `tree-sitter build --wasm`.
++
++```
++MIT License
++
++Copyright (c) 2022 Mogami Shinichi
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
+diff --git a/compmd-packs/mermaid/grammars/mermaid.tmLanguage.json b/compmd-packs/mermaid/grammars/mermaid.tmLanguage.json
+new file mode 100644
+index 00000000..95112d61
+--- /dev/null
++++ b/compmd-packs/mermaid/grammars/mermaid.tmLanguage.json
+@@ -0,0 +1,3520 @@
++{
++  "displayName": "Mermaid",
++  "fileTypes": [
++  ],
++  "injectionSelector": "L:text.html.markdown",
++  "name": "mermaid",
++  "patterns": [
++    {
++      "include": "#mermaid-code-block"
++    },
++    {
++      "include": "#mermaid-code-block-with-attributes"
++    },
++    {
++      "include": "#mermaid-ado-code-block"
++    },
++    {
++      "include": "#mermaid"
++    }
++  ],
++  "repository": {
++    "mermaid": {
++      "patterns": [
++        {
++          "begin": "^\\s*(architecture-beta)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "11": {
++                  "name": "keyword.control.mermaid"
++                },
++                "12": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "4": {
++                  "name": "string"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "string"
++                },
++                "7": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "9": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(group|service)\\s+([-\\w]+)\\s*(\\()?([-\\w\\s]+)?(:)?([-\\w\\s]+)?(\\))?\\s*(\\[)?([-\\w\\s]+)?\\s*(])?\\s*(in)?\\s*([-\\w]+)?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "10": {
++                  "name": "variable"
++                },
++                "11": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "12": {
++                  "name": "variable"
++                },
++                "13": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "entity.name.function.mermaid"
++                },
++                "7": {
++                  "name": "keyword.control.mermaid"
++                },
++                "8": {
++                  "name": "entity.name.function.mermaid"
++                },
++                "9": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)\\s*([-\\w]+)\\s*(\\{)?\\s*(group)?(})?\\s*(:)\\s*([BLRT])\\s+(<?-->?)\\s+([BLRT])\\s*(:)\\s*([-\\w]+)\\s*(\\{)?\\s*(group)?(})?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "variable"
++                }
++              },
++              "match": "(?i)\\s*(junction)\\s+([-\\w]+)\\s*(in)?\\s*([-\\w]+)?"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(C4Component)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.section.group.begin.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "variable"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)(\\w+)(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(LAYOUT_TOP_DOWN|LAYOUT_LEFT_RIGHT|LAYOUT_LANDSCAPE|LAYOUT_WITH_LEGEND|SHOW_LEGEND|HIDE_STEREOTYPE)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateElementStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateRelStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Add(?:Element|Rel|Boundary|Person|System)Tag)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Component(?:|Db|Queue|_Ext|Db_Ext|Queue_Ext))\\b(\\()?(\\w+)?(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Component(?:|Db|Queue|_Ext|Db_Ext|Queue_Ext))\\b(\\()?(\\w+)?(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Component(?:|Db|Queue|_Ext|Db_Ext|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Deployment_Node|Node|Node_L|Node_R)\\b"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(C4Container)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Container(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b(\\()?(\\w+)?(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Container(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.section.group.begin.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "variable"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)(\\w+)(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_|Container_)Boundary)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_|Container_)Boundary)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(LAYOUT_TOP_DOWN|LAYOUT_LEFT_RIGHT|LAYOUT_LANDSCAPE|LAYOUT_WITH_LEGEND|SHOW_LEGEND|HIDE_STEREOTYPE)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateElementStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateRelStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Deployment_Node|Node|Node_L|Node_R)\\b"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(C4Deployment)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.section.group.begin.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "variable"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)(\\w+)(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(LAYOUT_TOP_DOWN|LAYOUT_LEFT_RIGHT|LAYOUT_LANDSCAPE|LAYOUT_WITH_LEGEND|SHOW_LEGEND|HIDE_STEREOTYPE)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateElementStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateRelStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Add(?:Element|Rel|Boundary|Person|System)Tag)\\b"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(C4Dynamic)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Person(?:|_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b(\\()?(\\w+)(\\))?(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(System(?:|_Ext|Db|Db_Ext|Queue|Queue_Ext))\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.section.group.begin.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.section.group.end.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "variable"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)(\\w+)(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Rel|BiRel|Rel_U|Rel_D|Rel_L|Rel_R|Rel_Up|Rel_Down|Rel_Left|Rel_Right)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "12": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "13": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "constant.numeric.mermaid"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "variable"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "variable"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(RelIndex)\\b(\\()?(\\d+)(\\))?(,\\s*)(\\w+)(,\\s*)(\\w+)(,\\s*)(\"(?:[^\"\\\\]|\\\\.)*\")(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(RelIndex)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "10": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "11": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "6": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "7": {
++                  "name": "punctuation.separator.comma.mermaid"
++                },
++                "8": {
++                  "name": "string.quoted.double.mermaid"
++                },
++                "9": {
++                  "name": "punctuation.separator.comma.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b(\\()?\\s*(\\w+)?\\s*(\\))?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(,\\s*)?(\"(?:[^\"\\\\]|\\\\.)*\")?(\\))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*((?:|Enterprise_|System_)Boundary)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(LAYOUT_TOP_DOWN|LAYOUT_LEFT_RIGHT|LAYOUT_LANDSCAPE|LAYOUT_WITH_LEGEND|SHOW_LEGEND|HIDE_STEREOTYPE)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateElementStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(UpdateRelStyle)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(Add(?:Element|Rel|Boundary|Person|System)Tag)\\b"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(classDiagram)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "4": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "5": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "6": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "7": {
++                  "name": "string.quoted.double.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(note)\\s+(for)\\s+(?:(`)([^`]+)(`)|([-.\\w]+))\\s+(\"[^\"]*\")\\s*$"
++            },
++            {
++              "begin": "(?i)^\\s*(namespace)\\s+([-.\\w]+)\\s*(\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable.other.namespace.mermaid"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(?i)^\\s*(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "match": "%%.*",
++                  "name": "comment"
++                },
++                {
++                  "begin": "(?i)(class)\\s+(?:(`)([^`]+)(`)|([-.\\w]+)(~)?([-.\\w]+)?(~)?)\\s*(\\{)",
++                  "beginCaptures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "punctuation.definition.string.begin.mermaid"
++                    },
++                    "3": {
++                      "name": "entity.name.type.class.mermaid"
++                    },
++                    "4": {
++                      "name": "punctuation.definition.string.end.mermaid"
++                    },
++                    "5": {
++                      "name": "entity.name.type.class.mermaid"
++                    },
++                    "6": {
++                      "name": "punctuation.definition.typeparameters.begin.mermaid"
++                    },
++                    "7": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "8": {
++                      "name": "punctuation.definition.typeparameters.end.mermaid"
++                    },
++                    "9": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "end": "(})",
++                  "endCaptures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "patterns": [
++                    {
++                      "match": "%%.*",
++                      "name": "comment"
++                    },
++                    {
++                      "begin": "(?i)\\s([-#+~])?([-.\\w]+)(\\()",
++                      "beginCaptures": {
++                        "1": {
++                          "name": "keyword.control.mermaid"
++                        },
++                        "2": {
++                          "name": "entity.name.function.mermaid"
++                        },
++                        "3": {
++                          "name": "punctuation.parenthesis.open.mermaid"
++                        }
++                      },
++                      "end": "(?i)(\\))([$*]{0,2})\\s?([-.\\w]+)?(~)?([-.\\w]+)?(~)?$",
++                      "endCaptures": {
++                        "1": {
++                          "name": "punctuation.parenthesis.closed.mermaid"
++                        },
++                        "2": {
++                          "name": "keyword.control.mermaid"
++                        },
++                        "3": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "4": {
++                          "name": "punctuation.definition.typeparameters.begin.mermaid"
++                        },
++                        "5": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "6": {
++                          "name": "punctuation.definition.typeparameters.end.mermaid"
++                        }
++                      },
++                      "patterns": [
++                        {
++                          "captures": {
++                            "1": {
++                              "name": "storage.type.mermaid"
++                            },
++                            "2": {
++                              "name": "punctuation.definition.typeparameters.begin.mermaid"
++                            },
++                            "3": {
++                              "name": "storage.type.mermaid"
++                            },
++                            "4": {
++                              "name": "punctuation.definition.typeparameters.end.mermaid"
++                            },
++                            "5": {
++                              "name": "entity.name.variable.parameter.mermaid"
++                            }
++                          },
++                          "match": "(?i)\\s*,?\\s*([-.\\w]+)?(~)?([-.\\w]+)?(~)?\\s?([-.\\w]+)?"
++                        }
++                      ]
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "keyword.control.map.mermaid"
++                        },
++                        "2": {
++                          "name": "punctuation.definition.generic.begin.mermaid"
++                        },
++                        "3": {
++                          "name": "support.type.primitive.mermaid"
++                        },
++                        "4": {
++                          "name": "punctuation.separator.comma.mermaid"
++                        },
++                        "5": {
++                          "name": "support.type.primitive.mermaid"
++                        },
++                        "6": {
++                          "name": "punctuation.definition.generic.end.mermaid"
++                        }
++                      },
++                      "match": "(?i)^\\s*(map)(~)([^,~]+)(,)([^~]+)(~)\\s*$"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "keyword.control.mermaid"
++                        },
++                        "2": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "3": {
++                          "name": "entity.name.variable.field.mermaid"
++                        }
++                      },
++                      "match": "(?i)\\s([-#+~])?\\s*((?:\\[]\\*?|\\*|\\*?\\*?)[.\\w]+(?:\\.[.\\w]+)*(?:\\[])?)\\s+([.\\w]+)\\s*$"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "keyword.control.mermaid"
++                        },
++                        "2": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "3": {
++                          "name": "punctuation.definition.typeparameters.begin.mermaid"
++                        },
++                        "4": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "5": {
++                          "name": "punctuation.definition.typeparameters.end.mermaid"
++                        },
++                        "6": {
++                          "name": "entity.name.variable.field.mermaid"
++                        }
++                      },
++                      "match": "(?i)\\s([-#+~])?([-.\\w]+)(~)?([-.\\w]+)?(~)?\\s([-.\\w]+)?$"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "punctuation.definition.stereotype.begin.mermaid"
++                        },
++                        "2": {
++                          "name": "entity.name.tag.stereotype.mermaid"
++                        },
++                        "3": {
++                          "name": "punctuation.definition.stereotype.end.mermaid"
++                        },
++                        "4": {
++                          "name": "entity.name.type.class.mermaid"
++                        }
++                      },
++                      "match": "(?i)(<<)([-\\w]+)(>>)\\s?([-.\\w]+)?"
++                    }
++                  ]
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "10": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "11": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "12": {
++                  "name": "keyword.control.mermaid"
++                },
++                "13": {
++                  "name": "string"
++                },
++                "2": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "3": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "4": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "keyword.control.mermaid"
++                },
++                "7": {
++                  "name": "keyword.control.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "9": {
++                  "name": "entity.name.type.class.mermaid"
++                }
++              },
++              "match": "(?i)(?:(`)([^`]+)(`)|([-.\\w]+))\\s*(\"(?:\\d+|\\*|0..\\d+|1..\\d+|1..\\*)\")?\\s*(--o|--\\*|<--|-->|<\\.\\.|\\.\\.>|<\\|\\.\\.|\\.\\.\\|>|<\\|--|--\\|>|--\\*?|\\.\\.|\\*--|o--)\\s*(\"(?:\\d+|\\*|0..\\d+|1..\\d+|1..\\*)\")?\\s*(?:(`)([^`]+)(`)|([-.\\w]+))\\s*(:)?\\s*(.*)$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "10": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "11": {
++                  "name": "storage.type.mermaid"
++                },
++                "12": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "13": {
++                  "name": "entity.name.variable.parameter.mermaid"
++                },
++                "14": {
++                  "name": "punctuation.parenthesis.closed.mermaid"
++                },
++                "15": {
++                  "name": "keyword.control.mermaid"
++                },
++                "16": {
++                  "name": "storage.type.mermaid"
++                },
++                "17": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "18": {
++                  "name": "storage.type.mermaid"
++                },
++                "19": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "3": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "4": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "keyword.control.mermaid"
++                },
++                "7": {
++                  "name": "entity.name.function.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "9": {
++                  "name": "storage.type.mermaid"
++                }
++              },
++              "match": "(?i)(?:(`)([^`]+)(`)|([-.\\w]+))\\s?(:)\\s([-#+~])?([-.\\w]+)(\\()([-.\\w]+)?(~)?([-.\\w]+)?(~)?\\s?([-.\\w]+)?(\\))([$*]{0,2})\\s?([-.\\w]+)?(~)?([-.\\w]+)?(~)?$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "10": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "11": {
++                  "name": "entity.name.variable.field.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "3": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "4": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "keyword.control.mermaid"
++                },
++                "7": {
++                  "name": "storage.type.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "9": {
++                  "name": "storage.type.mermaid"
++                }
++              },
++              "match": "(?i)(?:(`)([^`]+)(`)|([-.\\w]+))\\s?(:)\\s([-#+~])?([-.\\w]+)(~)?([-.\\w]+)?(~)?\\s([-.\\w]+)?$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "punctuation.definition.stereotype.begin.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.tag.stereotype.mermaid"
++                },
++                "3": {
++                  "name": "punctuation.definition.stereotype.end.mermaid"
++                },
++                "4": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "5": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "6": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "7": {
++                  "name": "entity.name.type.class.mermaid"
++                }
++              },
++              "match": "(?i)(<<)([-\\w]+)(>>)\\s?(?:(`)([^`]+)(`)|([-.\\w]+))?"
++            },
++            {
++              "begin": "(?i)(class)\\s+(?:(`)([^`]+)(`)|([-.\\w]+))(~)?([-.\\w]+)?(~)?\\s?(\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "3": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "4": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "5": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "6": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "7": {
++                  "name": "storage.type.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                },
++                "9": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "match": "%%.*",
++                  "name": "comment"
++                },
++                {
++                  "begin": "(?i)\\s([-#+~])?([-.\\w]+)(\\()",
++                  "beginCaptures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "entity.name.function.mermaid"
++                    },
++                    "3": {
++                      "name": "punctuation.parenthesis.open.mermaid"
++                    }
++                  },
++                  "end": "(?i)(\\))([$*]{0,2})\\s?([-.\\w]+)?(~)?([-.\\w]+)?(~)?$",
++                  "endCaptures": {
++                    "1": {
++                      "name": "punctuation.parenthesis.closed.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "4": {
++                      "name": "punctuation.definition.typeparameters.begin.mermaid"
++                    },
++                    "5": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "6": {
++                      "name": "punctuation.definition.typeparameters.end.mermaid"
++                    }
++                  },
++                  "patterns": [
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "2": {
++                          "name": "punctuation.definition.typeparameters.begin.mermaid"
++                        },
++                        "3": {
++                          "name": "storage.type.mermaid"
++                        },
++                        "4": {
++                          "name": "punctuation.definition.typeparameters.end.mermaid"
++                        },
++                        "5": {
++                          "name": "entity.name.variable.parameter.mermaid"
++                        }
++                      },
++                      "match": "(?i)\\s*,?\\s*([-.\\w]+)?(~)?([-.\\w]+)?(~)?\\s?([-.\\w]+)?"
++                    }
++                  ]
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.map.mermaid"
++                    },
++                    "2": {
++                      "name": "punctuation.definition.generic.begin.mermaid"
++                    },
++                    "3": {
++                      "name": "support.type.primitive.mermaid"
++                    },
++                    "4": {
++                      "name": "punctuation.separator.comma.mermaid"
++                    },
++                    "5": {
++                      "name": "support.type.primitive.mermaid"
++                    },
++                    "6": {
++                      "name": "punctuation.definition.generic.end.mermaid"
++                    }
++                  },
++                  "match": "(?i)^\\s*(map)(~)([^,~]+)(,)([^~]+)(~)\\s*$"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "3": {
++                      "name": "entity.name.variable.field.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s([-#+~])?\\s*((?:\\[]\\*?|\\*|\\*?\\*?)[.\\w]+(?:\\.[.\\w]+)*(?:\\[])?)\\s+([.\\w]+)\\s*$"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "3": {
++                      "name": "punctuation.definition.typeparameters.begin.mermaid"
++                    },
++                    "4": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "5": {
++                      "name": "punctuation.definition.typeparameters.end.mermaid"
++                    },
++                    "6": {
++                      "name": "entity.name.variable.field.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s([-#+~])?([-.\\w]+)(~)?([-.\\w]+)?(~)?\\s([-.\\w]+)?$"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "punctuation.definition.stereotype.begin.mermaid"
++                    },
++                    "2": {
++                      "name": "entity.name.tag.stereotype.mermaid"
++                    },
++                    "3": {
++                      "name": "punctuation.definition.stereotype.end.mermaid"
++                    },
++                    "4": {
++                      "name": "entity.name.type.class.mermaid"
++                    }
++                  },
++                  "match": "(?i)(<<)([-\\w]+)(>>)\\s?([-.\\w]+)?"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.definition.string.begin.mermaid"
++                },
++                "3": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "4": {
++                  "name": "punctuation.definition.string.end.mermaid"
++                },
++                "5": {
++                  "name": "entity.name.type.class.mermaid"
++                },
++                "6": {
++                  "name": "punctuation.definition.typeparameters.begin.mermaid"
++                },
++                "7": {
++                  "name": "storage.type.mermaid"
++                },
++                "8": {
++                  "name": "punctuation.definition.typeparameters.end.mermaid"
++                }
++              },
++              "match": "(?i)(class)\\s+(?:(`)([^`]+)(`)|([-.\\w]+))(~)?([-.\\w]+)?(~)?"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(erDiagram)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*([-\\w]+)\\s*(\\[)?\\s*([-\\w]+|\"[-\\w\\s]+\")?\\s*(])?$"
++            },
++            {
++              "begin": "(?i)\\s*([-\\w]+)\\s*(\\[)?\\s*([-\\w]+|\"[-\\w\\s]+\")?\\s*(])?\\s*(\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "storage.type.mermaid"
++                    },
++                    "2": {
++                      "name": "variable"
++                    },
++                    "3": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "4": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*([-\\w]+)\\s+([-\\w]+)\\s+([FPU]K(?:,\\s*[FPU]K){0,2})?\\s*(\"[^\\n\\r\"]*\")?\\s*"
++                },
++                {
++                  "match": "%%.*",
++                  "name": "comment"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*([-\\w]+)\\s*((?:\\|o|\\|\\||}o|}\\||one or (?:zero|more|many)|zero or (?:one|more|many)|many\\([01]\\)|only one|0\\+|1\\+?)(?:..|--)(?:o\\||\\|\\||o\\{|\\|\\{|one or (?:zero|more|many)|zero or (?:one|more|many)|many\\([01]\\)|only one|0\\+|1\\+?))\\s*([-\\w]+)\\s*(:)\\s*(\"[\\w\\s]*\"|[-\\w]+)"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(gantt)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(dateFormat)\\s+([-.\\w]+)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(axisFormat)\\s+([-%./\\\\\\w]+)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)(tickInterval)\\s+(([1-9][0-9]*)(millisecond|second|minute|hour|day|week|month))"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(excludes)\\s+((?:[-,\\d\\s]|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekends)+)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s+(todayMarker)\\s+(.*)$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(section)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "begin": "(?i)^\\s(.*)(:)",
++              "beginCaptures": {
++                "1": {
++                  "name": "string"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "match": "(crit|done|active|after)",
++                  "name": "entity.name.function.mermaid"
++                },
++                {
++                  "match": "%%.*",
++                  "name": "comment"
++                }
++              ]
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(gitGraph)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "begin": "(?i)^\\s*(commit)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*(id)(:)\\s?(\"[^\\n\"]*\")"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "entity.name.function.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(type)(:)\\s?(NORMAL|REVERSE|HIGHLIGHT)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*(tag)(:)\\s?(\"[!#-(*-/:-?\\\\^\\w\\s]*\")"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                }
++              },
++              "match": "(?i)^\\s*(checkout)\\s*([^\"\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "constant.numeric.decimal.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(branch)\\s*([^\"\\s]*)\\s*(?:(order)(:)\\s?(\\d+))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(merge)\\s*([^\"\\s]*)\\s*(?:(tag)(:)\\s?(\"[^\\n\"]*\"))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(cherry-pick)\\s+(id)(:)\\s*(\"[^\\n\"]*\")"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(graph|flowchart)\\s+([ 0-9\\p{L}]+)?",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            },
++            "2": {
++              "name": "entity.name.function.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "string"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)^\\s*(subgraph)\\s+(\\w+)(\\[)(\"?[!#-'*-/:<-?\\\\^`\\w\\s]*\"?)(])"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                }
++              },
++              "match": "^\\s*(subgraph)\\s+([ 0-9<>\\p{L}]+)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                }
++              },
++              "match": "^(?i)\\s*(direction)\\s+(RB|BT|RL|TD|LR)"
++            },
++            {
++              "match": "\\b(end)\\b",
++              "name": "keyword.control.mermaid"
++            },
++            {
++              "begin": "(?i)\\b((?:(?!--|==)[-\\w])+\\b\\s*)(\\(\\[|\\[\\[|\\[\\(?|\\(+|[>{]|\\(\\()",
++              "beginCaptures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "end": "(?i)(]\\)|]]|\\)]|]|\\)+|}|\\)\\))",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "begin": "\\s*(\")",
++                  "beginCaptures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "end": "(\")",
++                  "endCaptures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "patterns": [
++                    {
++                      "begin": "(?i)([^\"]*)",
++                      "beginCaptures": {
++                        "1": {
++                          "name": "string"
++                        }
++                      },
++                      "end": "(?=\")",
++                      "patterns": [
++                        {
++                          "captures": {
++                            "1": {
++                              "name": "comment"
++                            }
++                          },
++                          "match": "([^\"]*)"
++                        }
++                      ]
++                    }
++                  ]
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*([!#-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                }
++              ]
++            },
++            {
++              "begin": "(?i)\\s*((?:-?\\.{1,4}-|-{2,5}|={2,5})[>ox]?\\|)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(?i)(\\|)",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "begin": "\\s*(\")",
++                  "beginCaptures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "end": "(\")",
++                  "endCaptures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "patterns": [
++                    {
++                      "begin": "(?i)([^\"]*)",
++                      "beginCaptures": {
++                        "1": {
++                          "name": "string"
++                        }
++                      },
++                      "end": "(?=\")",
++                      "patterns": [
++                        {
++                          "captures": {
++                            "1": {
++                              "name": "comment"
++                            }
++                          },
++                          "match": "([^\"]*)"
++                        }
++                      ]
++                    }
++                  ]
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*([!#-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)\\s*([<ox]?(?:-{2,5}|={2,5}|-\\.{1,3}|-\\.))((?:(?!--|==)[!-'*-/:<-?\\[-^`\\w\\s])*)((?:-{2,5}|={2,5}|\\.{1,3}-|\\.-)[>ox]?)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)\\s*([<ox]?(?:-?\\.{1,4}-|-{1,4}|={1,4})[>ox]?)"
++            },
++            {
++              "match": "\\b((?:(?!--|==)[-\\w])+\\b\\s*)",
++              "name": "variable"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(class)\\s+\\b([-,\\w]+)\\s+\\b(\\w+)\\b"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(classDef)\\s+\\b(\\w+)\\b\\s+\\b([-#,:;\\w]+)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(click)\\s+\\b([-\\w]+\\b\\s*)(\\b\\w+\\b)?\\s(\"*.*\")"
++            },
++            {
++              "begin": "\\s*(@\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "entity.name.function.mermaid"
++                    },
++                    "3": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(shape\\s*:)([^,}]*)(,)?"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "string"
++                    },
++                    "3": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(label\\s*:)([^,}]*)(,)?"
++                }
++              ]
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(mindmap)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)(\\s*:::)(\\s*[!-$\\&'*-/;-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "punctuation.parenthesis.open.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                },
++                "4": {
++                  "name": "punctuation.parenthesis.close.mermaid"
++                }
++              },
++              "match": "(?i)(\\s*::icon)(\\s*\\()(\\s*[!-$\\&'*-/;-?\\\\^\\w\\s]*)(\\s*\\))"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)(\\s*[!-$\\&'*-/:-?\\\\^\\w\\s]*)(\\s*\\({1,2}|\\){1,2}|\\{\\{|\\[)(\\s*[!-$\\&'*-/:-?\\\\^\\w\\s]*)(\\s*\\){1,2}|\\({1,2}|}}|])"
++            },
++            {
++              "match": "^(\\s*[!-$\\&'*-/:-?\\\\^\\w\\s]*)",
++              "name": "string"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(pie)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "begin": "(?i)\\s(.*)(:)",
++              "beginCaptures": {
++                "1": {
++                  "name": "string"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "match": "%%.*",
++                  "name": "comment"
++                }
++              ]
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(quadrantChart)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s*([!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "begin": "(?i)^\\s*([xy]-axis)\\s+((?:(?!-->)[!#-'*-/=?\\\\\\w\\s])*)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*(-->)\\s*([!#-'*-/=?\\\\\\w\\s]*)"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(quadrant-[1-4])\\s*([!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "string"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "constant.numeric.decimal.mermaid"
++                },
++                "5": {
++                  "name": "keyword.control.mermaid"
++                },
++                "6": {
++                  "name": "constant.numeric.decimal.mermaid"
++                },
++                "7": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "(?i)\\s*([!#-'*-/=?\\\\\\w\\s]*)\\s*(:)\\s*(\\[)\\s*(\\d\\.\\d+)\\s*(,)\\s*(\\d\\.\\d+)\\s*(])"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(requirementDiagram)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "begin": "(?i)^\\s*((?:functional|interface|performance|physical)?requirement|designConstraint)\\s*([!-/:-?\\\\^\\w\\s]*)\\s*(\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(?i)\\s*(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "variable"
++                    }
++                  },
++                  "match": "(?i)\\s*(id:)\\s*([!#-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*(text:)\\s*([!#-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "entity.name.function.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(risk:)\\s*(low|medium|high)\\s*$"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "entity.name.function.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(verifymethod:)\\s*(analysis|inspection|test|demonstration)\\s*$"
++                }
++              ]
++            },
++            {
++              "begin": "(?i)^\\s*(element)\\s*([!-/:-?\\\\^\\w\\s]*)\\s*(\\{)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "(?i)\\s*(})",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "variable"
++                    }
++                  },
++                  "match": "(?i)\\s*(type:)\\s*([!-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "variable"
++                    }
++                  },
++                  "match": "(?i)\\s*(docref:)\\s*([!#-'*+,./:;<>?\\\\^_\\w\\s]+)"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "variable"
++                }
++              },
++              "match": "(?i)^\\s*(\\w+)\\s*(-)\\s*((?:contain|copie|derive|satisfie|verifie|refine|trace)s)\\s*(->)\\s*(\\w+)\\s*$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "variable"
++                }
++              },
++              "match": "(?i)^\\s*(\\w+)\\s*(<-)\\s*((?:contain|copie|derive|satisfie|verifie|refine|trace)s)\\s*(-)\\s*(\\w+)\\s*$"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(sequenceDiagram)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "(%%|#).*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)(title)\\s*(:)?\\s+(\\s*[!-/:<-?\\\\^\\w\\s]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(participant|actor)\\s+((?:(?! as )[!-*./<-?\\\\^\\w\\s])+)\\s*(as)?\\s([!-*,./<-?\\\\^\\w\\s]+)?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                }
++              },
++              "match": "(?i)\\s*((?:de)?activate)\\s+\\b([!-*./<-?\\\\^\\w\\s]+\\b\\)?\\s*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "variable"
++                },
++                "6": {
++                  "name": "keyword.control.mermaid"
++                },
++                "7": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(Note)\\s+((?:left|right)\\sof|over)\\s+\\b([!-*./<-?\\\\^\\w\\s]+\\b\\)?\\s*)(,)?(\\b[!-*./<-?\\\\^\\w\\s]+\\b\\)?\\s*)?(:)(?:\\s+([^#;]*))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(loop)(?:\\s+([^#;]*))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "\\s*(end)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(alt|else|option|par|and|rect|autonumber|critical|opt)(?:\\s+([^#;]*))?$"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*\\b([!-*./<-?\\\\^\\w\\s]+\\b\\)?)\\s*(-?-[)>x]>?[-+]?)\\s*([!-*./<-?\\\\^\\w\\s]+\\b\\)?)\\s*(:)\\s*([^#;]*)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(box)\\s+(transparent)(?:\\s+([^#;]*))?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)\\s*(box)(?:\\s+([^#;]*))?"
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(stateDiagram(?:-v2)?)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "entity.name.function.mermaid"
++                }
++              },
++              "match": "^(?i)\\s*(direction)\\s+(BT|RL|TB|LR)"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "\\s+(})\\s+"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "match": "\\s+(--)\\s+"
++            },
++            {
++              "match": "^\\s*([-\\w]+)$",
++              "name": "variable"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)([-\\w]+)\\s*(:)\\s*(\\s*[^:]+)"
++            },
++            {
++              "begin": "(?i)^\\s*(state)\\s+",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "variable"
++                    },
++                    "4": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(\"[^\"]+\")\\s*(as)\\s+([-\\w]+)\\s*(\\{)?"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "variable"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*([-\\w]+)\\s+(\\{)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "variable"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*([-\\w]+)\\s+(<<(?:fork|join)>>)"
++                }
++              ]
++            },
++            {
++              "begin": "(?i)([-\\w]+)\\s*(-->)",
++              "beginCaptures": {
++                "1": {
++                  "name": "variable"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "variable"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s*([-\\w]+)\\s*(:)?\\s*([^\\n:]+)?"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)(\\[\\*])\\s*(:)?\\s*([^\\n:]+)?"
++                }
++              ]
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "variable"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                },
++                "5": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)(\\[\\*])\\s*(-->)\\s*([-\\w]+)\\s*(:)?\\s*([^\\n:]+)?"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                },
++                "3": {
++                  "name": "keyword.control.mermaid"
++                },
++                "4": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(note (?:left|right) of)\\s+([-\\w]+)\\s*(:)\\s*([^\\n:]+)"
++            },
++            {
++              "begin": "(?i)^\\s*(note (?:left|right) of)\\s+([-\\w]+)(.|\\n)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "variable"
++                }
++              },
++              "contentName": "string",
++              "end": "(?i)(end note)",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              }
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(journey)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title|section)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "begin": "(?i)\\s*([!\"$-/<-?\\\\^\\w\\s]*)\\s*(:)\\s*(\\d+)\\s*(:)",
++              "beginCaptures": {
++                "1": {
++                  "name": "string"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                },
++                "3": {
++                  "name": "constant.numeric.decimal.mermaid"
++                },
++                "4": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "variable"
++                    }
++                  },
++                  "match": "(?i)\\s*,?\\s*([^\\n#,]+)"
++                }
++              ]
++            }
++          ]
++        },
++        {
++          "begin": "^\\s*(xychart(?:-beta)?(?:\\s+horizontal)?)",
++          "beginCaptures": {
++            "1": {
++              "name": "keyword.control.mermaid"
++            }
++          },
++          "end": "(^|\\G)(?=\\s*[:`~]{3,}\\s*$)",
++          "patterns": [
++            {
++              "match": "%%.*",
++              "name": "comment"
++            },
++            {
++              "captures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "string"
++                }
++              },
++              "match": "(?i)^\\s*(title)\\s+(\\s*[!-/:-?\\\\^\\w\\s]*)"
++            },
++            {
++              "begin": "(?i)^\\s*(x-axis)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "constant.numeric.decimal.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "constant.numeric.decimal.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*([-+]?\\d+\\.?\\d*)\\s*(-->)\\s*([-+]?\\d+\\.?\\d*)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s+(\"[!#-(*-/:-?\\\\^\\w\\s]*\")"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s+([!#-(*-/:-?\\\\^\\w]*)"
++                },
++                {
++                  "begin": "\\s*(\\[)",
++                  "beginCaptures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "end": "\\s*(])",
++                  "endCaptures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "patterns": [
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "constant.numeric.decimal.mermaid"
++                        }
++                      },
++                      "match": "(?i)\\s*([-+]?\\d+\\.?\\d*)"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "string"
++                        }
++                      },
++                      "match": "(?i)\\s*(\"[!#-(*-/:-?\\\\^\\w\\s]*\")"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "string"
++                        }
++                      },
++                      "match": "(?i)\\s*([-!#-(*+./:-?\\\\^\\w\\s]+)"
++                    },
++                    {
++                      "captures": {
++                        "1": {
++                          "name": "keyword.control.mermaid"
++                        }
++                      },
++                      "match": "(?i)\\s*(,)"
++                    }
++                  ]
++                }
++              ]
++            },
++            {
++              "begin": "(?i)^\\s*(y-axis)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "$",
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "constant.numeric.decimal.mermaid"
++                    },
++                    "2": {
++                      "name": "keyword.control.mermaid"
++                    },
++                    "3": {
++                      "name": "constant.numeric.decimal.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*([-+]?\\d+\\.?\\d*)\\s*(-->)\\s*([-+]?\\d+\\.?\\d*)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s+(\"[!#-(*-/:-?\\\\^\\w\\s]*\")"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "string"
++                    }
++                  },
++                  "match": "(?i)\\s+([!#-(*-/:-?\\\\^\\w]*)"
++                }
++              ]
++            },
++            {
++              "begin": "(?i)^\\s*(line|bar)\\s*(\\[)",
++              "beginCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                },
++                "2": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "end": "\\s*(])",
++              "endCaptures": {
++                "1": {
++                  "name": "keyword.control.mermaid"
++                }
++              },
++              "patterns": [
++                {
++                  "captures": {
++                    "1": {
++                      "name": "constant.numeric.decimal.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*([-+]?\\d+\\.?\\d*)"
++                },
++                {
++                  "captures": {
++                    "1": {
++                      "name": "keyword.control.mermaid"
++                    }
++                  },
++                  "match": "(?i)\\s*(,)"
++                }
++              ]
++            }
++          ]
++        }
++      ]
++    },
++    "mermaid-ado-code-block": {
++      "begin": "(?i)\\s*:::\\s*mermaid\\s*$",
++      "contentName": "meta.embedded.block.mermaid",
++      "end": "\\s*:::\\s*",
++      "patterns": [
++        {
++          "include": "#mermaid"
++        }
++      ]
++    },
++    "mermaid-code-block": {
++      "begin": "(?i)(?<=[`~])\\s*mermaid(\\s+[^`~]*)?$",
++      "contentName": "meta.embedded.block.mermaid",
++      "end": "(^|\\G)(?=\\s*[`~]{3,}\\s*$)",
++      "patterns": [
++        {
++          "include": "#mermaid"
++        }
++      ]
++    },
++    "mermaid-code-block-with-attributes": {
++      "begin": "(?i)(?<=[`~])\\s*\\{\\s*\\.?mermaid(\\s+[^`~]*)?$",
++      "contentName": "meta.embedded.block.mermaid",
++      "end": "(^|\\G)(?=\\s*[`~]{3,}\\s*$)",
++      "patterns": [
++        {
++          "include": "#mermaid"
++        }
++      ]
++    }
++  },
++  "scopeName": "markdown.mermaid.codeblock"
++}
+diff --git a/compmd-packs/mermaid/grammars/tree-sitter-mermaid.wasm b/compmd-packs/mermaid/grammars/tree-sitter-mermaid.wasm
+new file mode 100755
+index 00000000..95d490da
+Binary files /dev/null and b/compmd-packs/mermaid/grammars/tree-sitter-mermaid.wasm differ
+diff --git a/compmd-packs/mermaid/index.comp.md b/compmd-packs/mermaid/index.comp.md
+index f38bf552..4b9fcbbc 100644
+--- a/compmd-packs/mermaid/index.comp.md
++++ b/compmd-packs/mermaid/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [mermaid]
+   export:
+     pack: "@comp-markdown/mermaid"
+-    version: "0.3.0"
++    version: "0.4.0"
+     names: [mermaid]
+ ---
+ 
+diff --git a/compmd-packs/mermaid/package.json b/compmd-packs/mermaid/package.json
+index ed0710d7..1ffff88a 100644
+--- a/compmd-packs/mermaid/package.json
++++ b/compmd-packs/mermaid/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/mermaid",
+-  "version": "0.3.0",
++  "version": "0.4.0",
+   "description": "A CompMD pack that draws Mermaid diagrams, ```mermaid blocks and diagrams computed from data, with Mermaid 12.2.0 bundled in, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "mermaid", "diagrams"],
+   "homepage": "https://compmd.dev/",
+@@ -13,8 +13,22 @@
+   "author": "Hakan Serce",
+   "license": "Apache-2.0",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "diagrams", "demo": "./demo.comp.md", "preview": "./preview.png" },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "diagrams",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png",
++    "languages": [
++      {
++        "id": "mermaid",
++        "textmate": "grammars/mermaid.tmLanguage.json",
++        "treeSitter": "grammars/tree-sitter-mermaid.wasm",
++        "aliases": ["mmd"],
++        "extensions": [".mmd", ".mermaid"]
++      }
++    ]
++  },
++  "files": ["dist", "grammars", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index ca25aeca..d5994109 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -8,7 +8,7 @@
+   "figure": "0.3.0",
+   "gallery": "0.4.0",
+   "link-card": "0.3.0",
+-  "mermaid": "0.3.0",
++  "mermaid": "0.4.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+   "timeline": "0.3.0",

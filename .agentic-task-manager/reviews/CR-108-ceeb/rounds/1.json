@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "fa3d242038d60e17847d2c9c0a37a5d9837c5189",
+    "head": "83937890d2f9b9ce8a6e8ab18abeff98d323bbfd"
+  },
+  "files": [
+    {
+      "path": "crates/host/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/folder_store.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/folder_store/tests.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T15:19:36Z"
+}

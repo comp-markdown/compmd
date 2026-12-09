@@ -1,0 +1,154 @@
+diff --git a/editors/zed/README.md b/editors/zed/README.md
+index d00156cf..9713756e 100644
+--- a/editors/zed/README.md
++++ b/editors/zed/README.md
+@@ -13,6 +13,40 @@ server into Zed, and adds nothing of its own:
+ - **The language server**, `compmd-lsp`: diagnostics, completion, hover, go to definition, document symbols, semantic
+   tokens and code actions. The preview opens from the code action *Open preview*: Zed's extensions can't add a
+   command.
++- **Markdown files too**: the server also attaches to Zed's *Markdown* (below).
++
++## Markdown files
++
++The server serves `.md` files as well as `.comp.md` ones, beside Zed's own Markdown language, whose highlighting stays
++([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md),
++decision 13). It reads a `.md` file as the spec does: with an `md` key in its frontmatter it is CompMD, and gets
++everything a `.comp.md` file does. Without one it is CommonMark and GFM, where `:::`, `{…}` and `{{…}}` stay text, and
++it gets only what Markdown has:
++
++- tables aligned when formatted and as they are typed, and code actions on their rows and columns;
++- folding and the outline;
++- links and headings across the project: go to definition, references, hover, completion of paths and anchors, rename,
++  and a warning for a broken link;
++- the preview (*Open preview*), which renders it as CommonMark and GFM with its code highlighted;
++- *Read as CompMD*, a code action that adds `md.version: 1` to its frontmatter.
++
++Zed doesn't draw a document in place, so nothing is drawn. If you also use the Marksman extension, its links and
++headings repeat the server's: turn one off. To turn Markdown files off, or any other of the server's settings (its
++README lists them), set them in Zed's `settings.json`:
++
++```json
++{
++  "lsp": {
++    "compmd-lsp": {
++      "settings": {
++        "markdown": { "enabled": false }
++      }
++    }
++  }
++}
++```
++
++The extension gives the server these as its `compmd` settings, when it starts and whenever they change.
+ 
+ ## The language server
+ 
+@@ -48,6 +82,10 @@ and this folder; Zed builds it and fetches the grammars. Then, in `notes.comp.md
+ 3. a hover on `card` shows its documentation, and the outline (`outline: toggle`) lists the heading and `card`;
+ 4. the code actions (`editor: toggle code actions`) offer *Open preview*, which opens the document in the browser.
+ 
++And in `tides.md`, a Markdown file: the status bar names *Markdown* and `::: stays text` has no diagnostic; `#gone` is
++underlined as a broken link; `editor: format` aligns the table, and the code actions offer the table's and *Read as
++CompMD*.
++
+ After a change to the extension, `zed: rebuild dev extension` (or *Rebuild* in the extensions view) builds it again.
+ 
+ ## Development
+diff --git a/editors/zed/extension.toml b/editors/zed/extension.toml
+index bd900ac4..d4db486f 100644
+--- a/editors/zed/extension.toml
++++ b/editors/zed/extension.toml
+@@ -22,6 +22,8 @@ repository = "https://github.com/comp-markdown/compmd-grammars"
+ rev = "c2b6e2bf7bb0d88bc808c9ee623b916765192cf5"
+ path = "tree-sitter/cel"
+ 
++# Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one
++# (docs/editor-rendering.md, decision 13).
+ [language_servers.compmd-lsp]
+ name = "compmd-lsp"
+-languages = ["CompMD"]
++languages = ["CompMD", "Markdown"]
+diff --git a/editors/zed/src/lib.rs b/editors/zed/src/lib.rs
+index a7861e7d..fea673e1 100644
+--- a/editors/zed/src/lib.rs
++++ b/editors/zed/src/lib.rs
+@@ -1,6 +1,7 @@
+-//! CompMD for Zed: the language server for CompMD's documents, `compmd-lsp` from the writer's `PATH`, or else from
+-//! CompMD's latest release, checked (`docs/editor-support.md`, decision 9). The grammars and their queries are the
+-//! extension's `extension.toml` and `languages/`.
++//! CompMD for Zed: the language server for CompMD's documents and Markdown files, `compmd-lsp` from the writer's
++//! `PATH`, or else from CompMD's latest release, checked (`docs/editor-support.md`, decision 9), with the writer's
++//! settings, `lsp.compmd-lsp.settings`. The grammars and their queries are the extension's `extension.toml` and
++//! `languages/`.
+ 
+ pub mod release;
+ 
+@@ -9,10 +10,19 @@ mod install;
+ 
+ #[cfg(target_arch = "wasm32")]
+ mod extension {
++    use zed_extension_api::serde_json::{Value, json};
++    use zed_extension_api::settings::LspSettings;
+     use zed_extension_api::{self as zed, LanguageServerId, Worktree};
+ 
+     use crate::install::latest_binary;
+ 
++    /// The writer's settings for the server, `lsp.compmd-lsp.settings`, the keys of its `compmd` section.
++    fn writer_settings(server: &LanguageServerId, worktree: &Worktree) -> Option<Value> {
++        LspSettings::for_worktree(server.as_ref(), worktree)
++            .ok()
++            .and_then(|settings| settings.settings)
++    }
++
+     /// The extension: the release's binary it found, once, for the session.
+     struct CompmdExtension {
+         downloaded: Option<String>,
+@@ -45,6 +55,25 @@ mod extension {
+                 env: worktree.shell_env(),
+             })
+         }
++
++        /// The settings at `initialize`, as the server takes them there.
++        fn language_server_initialization_options(
++            &mut self,
++            server: &LanguageServerId,
++            worktree: &Worktree,
++        ) -> zed::Result<Option<Value>> {
++            Ok(writer_settings(server, worktree))
++        }
++
++        /// The settings Zed answers `workspace/configuration` with, then again when they change: the server asks for
++        /// the section `compmd`.
++        fn language_server_workspace_configuration(
++            &mut self,
++            server: &LanguageServerId,
++            worktree: &Worktree,
++        ) -> zed::Result<Option<Value>> {
++            Ok(writer_settings(server, worktree).map(|settings| json!({ "compmd": settings })))
++        }
+     }
+ 
+     zed::register_extension!(CompmdExtension);
+diff --git a/editors/zed/test/interactive.ts b/editors/zed/test/interactive.ts
+index c3f4c012..1b1510bf 100644
+--- a/editors/zed/test/interactive.ts
++++ b/editors/zed/test/interactive.ts
+@@ -22,6 +22,7 @@ writeFileSync(
+   join(work, "notes.comp.md"),
+   '---\nmd:\n  version: 1\n---\n\n# Harbour notes\n\n::: card {title="Setup {{md.doc.title}}" .wide md:gap=l tone=(1 + 2)}\nRun :badge[beta]{tone=info} and see [[Home|start]].\n::: /card\n\n:: missing[A component no import gives]\n',
+ );
++writeFileSync(join(work, "tides.md"), "# Tides\n\n| Day | High |\n|---|---|\n| Monday | 06:10 |\n\nBack to [the notes](notes.comp.md#harbour-notes) and [nowhere](#gone).\n\n::: stays text\n");
+ 
+ const extension = join(import.meta.dirname, "..");
+ console.log(`Zed on ${work}, with notes.comp.md.
+@@ -34,5 +35,10 @@ Then, in notes.comp.md:
+   - \`missing\` is underlined: the server's diagnostic, from the local compmd-lsp;
+   - hover \`card\` for its documentation; the outline (\`outline: toggle\`) lists the heading and \`card\`;
+   - the code actions (\`editor: toggle code actions\`) offer *Open preview*, which opens the document in the browser.
++
++And in tides.md, a Markdown file:
++  - the status bar names Markdown; \`::: stays text\` has no diagnostic;
++  - \`#gone\` is underlined (a broken link), and go to definition on the notes' link opens its heading;
++  - \`editor: format\` aligns the table; the code actions offer the table's and *Read as CompMD*.
+ `);
+ spawnSync("zed", [work, join(work, "notes.comp.md")], { stdio: "inherit" });

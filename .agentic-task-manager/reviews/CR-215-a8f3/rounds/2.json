@@ -1,0 +1,562 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "568616eb987c609a75e77f8919c2e2b2d1ddb5a5",
+    "head": "6321c4e33c7b72bd319b632727aa72de4a7923c0"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/components/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/client_drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/container.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/fit.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/planner.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/planning.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/shown_width.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/table.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/fallbacks.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/markdown.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/plan.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/tests/wide.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/drawing/wide_line.rs",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/server/tests/drawing.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/pack-types/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-rendering.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-drawing.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/terminal.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lsp/compmd.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lua/compmd/drawing.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/01-a-first-document.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/19-a-blog.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/20-writing-in-an-editor.md",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/20-writing-in-neovim.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/21-writing-in-emacs.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/22-writing-in-helix.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/23-the-syntax-at-a-glance.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/21-the-syntax-at-a-glance.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/24-the-diagnostics-and-their-fixes.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/22-the-diagnostics-and-their-fixes.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/01-introduction.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/03-how-it-fits-together.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/18-other-hosts.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/19-a-tauri-app.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/20-the-rust-crates.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/21-editors-and-the-language-server.md",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/21-neovim.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/22-emacs.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/23-helix.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/24-the-language-server.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/25-the-configurations-reference.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/22-the-configurations-reference.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/23-the-diagnostics.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/27-a-glossary.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/24-a-glossary.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-5.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/lsp/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/pack-placeholders.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-origin.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-origin.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-placeholders.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-placeholders.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T06:31:05Z"
+}

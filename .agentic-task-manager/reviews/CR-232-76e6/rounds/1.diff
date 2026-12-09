@@ -1,0 +1,76 @@
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index a8109961..e227aff4 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.24** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.14.0:** the release's version, on the spec's draft `1.0-draft.24`; nothing else changed.
++- **0.14.0:** on the spec's draft `1.0-draft.24`. The highlighter tokenizes each line of a block whole, with no time limit: Shiki's default stopped a line after half a second and gave the rest of it the last token's colour, in each theme on its own, so on a slow or busy machine a line came out half highlighted, its light and dark colours disagreeing.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder. `runCheck` checks a host's `registry/` proxy, given a pack its registries have (`registry`), and its report lists what it skipped (`skipped`).
+ - **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once. A frame that navigates itself gets nothing more: a use frame is given its own document again, and fails after three such loads in 10 s; the page and compile frames fail at once; `runCheck` checks the page's `frame-src`. A permissive pack's frame runs only its own pack's code (`HostComponent.pack`). A document's component and an example's of one name each compile to their own code, and a compile that never answers fails after 30 s. Every message from a frame is checked against one table before the parent acts on it; a frame's `link` goes through `safeUrl` with the host's schemes; a page frame sets only inputs a use it was sent binds. The frame runtime starts only in a sandboxed frame (an opaque origin), and where a host can set headers it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. `trusted` mounts the components the host implements (spec §7.1); of a strict or permissive pack, their uses show their fallbacks with `not-here`. A frame that navigated itself fails as `navigated`. The spec's drafts `1.0-draft.19` and `1.0-draft.20`. Breaking: the frames speak the sandbox protocol's version 4 (`compile`, `compiled` and `failed` carry an `id`, and code's components their `pack`), so a host's page and the frame documents it serves are upgraded together; a frame document embedded without `sandbox`, or opened on its own, runs nothing; an `ImageGate` outside a page throws without `base`.
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index 446dbb1e..e0e2315c 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -82,6 +82,23 @@ describe("the engine", () => {
+ });
+ 
+ describe("highlightWith", () => {
++  it("tokenizes each line whole, with no time limit, so the tokens don't depend on how fast the machine is", TEST, async () => {
++    const asked: unknown[] = [];
++    const shiki = {
++      loadLanguage: () => Promise.resolve(),
++      codeToTokensWithThemes: (_code: string, options: unknown) => {
++        asked.push(options);
++        return [];
++      },
++    };
++    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    await Promise.all([highlight("const a = 1;", "js"), highlight("Some text.", "md")]);
++    expect(asked).toEqual(
++      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "markdown", tokenizeTimeLimit: 0 })]),
++    );
++    expect(asked).toHaveLength(2);
++  });
++
+   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
+     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
+     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
+diff --git a/npm-packages/sandbox/src/highlight/highlight.ts b/npm-packages/sandbox/src/highlight/highlight.ts
+index 465e0388..28fe19b2 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.ts
+@@ -18,6 +18,13 @@ export interface Shikis {
+ 
+ const THEMES = { light: "github-light", dark: "github-dark" } as const;
+ 
++/**
++ * How a block is tokenized: in both themes, each line whole. Shiki stops a line past a time limit (half a second by
++ * default) and gives the rest of it the last token's scope, in each theme on its own, so on a slow or busy machine a
++ * line would come out half highlighted, its themes' colours disagreeing; with none, the tokens are the same everywhere.
++ */
++const TOKENIZE = { themes: THEMES, tokenizeTimeLimit: 0 } as const;
++
+ /** The regex engine Shiki runs grammars with. */
+ export type Engine = "oniguruma" | "javascript";
+ 
+@@ -120,14 +127,14 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+       loaded.set(name, grammar);
+     }
+     await grammar;
+-    return others.codeToTokensWithThemes(code, { lang: name, themes: THEMES });
++    return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+   };
+   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
+   const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
+     const [yaml, rest] = splitYaml(code, frontmatter);
+     const { markdown: md } = await (shikis ??= load());
+     const head = yaml === "" ? [] : await tokens(yaml, "yaml");
+-    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", themes: THEMES });
++    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
+     return [...head, ...body];
+   };
+   const linesOf = (code: string, language: string): Promise<Lines> | undefined => {

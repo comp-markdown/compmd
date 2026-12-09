@@ -1,0 +1,567 @@
+diff --git a/docs/box-controls.md b/docs/box-controls.md
+index c0dd8e0e..a0aef5fb 100644
+--- a/docs/box-controls.md
++++ b/docs/box-controls.md
+@@ -37,9 +37,9 @@ holds them.
+    image's alt text.
+ 
+ 4. **Zoom scales the drawing in the box, and the box scrolls it.** Where the view starts is the document's: a second
+-   common param, `zoom=natural | fit` (decided in CR-334), `natural` by default, the box as it shows without controls
+-   (CMD-363: at its natural size, the box scrolling a drawing wider than it), `fit` the whole drawing scaled down to the
+-   box's width. A bare value, no breakpoint; on a box without the `zoom` control it means nothing (W131, new). *Fit*
++   common param, `zoom=fit | natural` (decided in CR-334), `fit` by default (CMD-619: before, `natural`), the whole
++   drawing scaled down to the box's width, `natural` the box as it shows without controls (CMD-363: at its natural
++   size, the box scrolling a drawing wider than it). A bare value, no breakpoint; on a box without the `zoom` control it means nothing (W131, new). *Fit*
+    scales it down to the box's
+    width, *Zoom in* and *Zoom out* by steps of 1.25, from fitting to 4 times the natural size. The box scrolls a view
+    larger than it, so a reader pans it as they scroll anything: a trackpad, a wheel, a finger, the scroll bars, or the
+diff --git a/guides/authors/03-containers-and-params.md b/guides/authors/03-containers-and-params.md
+index 990ada4b..86794763 100644
+--- a/guides/authors/03-containers-and-params.md
++++ b/guides/authors/03-containers-and-params.md
+@@ -186,7 +186,7 @@ An image fits its box the same way when the box holds that image and nothing els
+ 
+ Such a box also gets two buttons in its corner, for a reader whose app runs scripts: zoom, to look closer at the image and move across it, and expand, to show it over the whole window and back. They are named for the image's alt text, so a screen reader says "Zoom in on Boats at the quay", and they never print. `controls=false` turns them off: `::: box {controls=false aspect-ratio=4/3 object-fit=cover}`. An image on its own has no box, so no buttons, and neither has a box with an image and a caption.
+ 
+-Any other box has the buttons when it asks for them with `controls`: on a box around a wide table, say, or on a component that draws, a chart or a map, `:: chart[Sign-ups rose from 12 to 31 this year] {controls}`. `controls=zoom` gives it the zoom buttons only, `controls=expand` the expand button only. A component's definition can ask for them for every use, in its fence's params (chapter 12), as the `@comp-markdown/figure` pack's `figure` does, and a use turns them off with `controls=false`. Where the zoom starts is `zoom`: `natural`, the default, shows the box as it would without buttons, what it holds at its own size and scrolling when it is wider; `zoom=fit` scales it down to the box's width, all of it in view. Both are written bare, as these words, never as an expression and without a width prefix (`F009`). `zoom` on a box without the zoom buttons means nothing, and gets a warning (`W131`). A component in a line of text has no corner to put the buttons in, so `controls` on it is a warning too (`W130`), and ignored. Chapter 17 has what each button does.
++Any other box has the buttons when it asks for them with `controls`: on a box around a wide table, say, or on a component that draws, a chart or a map, `:: chart[Sign-ups rose from 12 to 31 this year] {controls}`. `controls=zoom` gives it the zoom buttons only, `controls=expand` the expand button only. A component's definition can ask for them for every use, in its fence's params (chapter 12), as the `@comp-markdown/figure` pack's `figure` does, and a use turns them off with `controls=false`. Where the zoom starts is `zoom`: `fit`, the default, scales what the box holds down to the box's width, all of it in view, never larger than its own size; `zoom=natural` shows the box as it would without buttons, what it holds at its own size and scrolling when it is wider. Both are written bare, as these words, never as an expression and without a width prefix (`F009`). `zoom` on a box without the zoom buttons means nothing, and gets a warning (`W131`). A component in a line of text has no corner to put the buttons in, so `controls` on it is a warning too (`W130`), and ignored. Chapter 17 has what each button does.
+ 
+ The words (`s`, `subtle`, `accent`) follow the look of the app that shows the document, light or dark, so a document written with them fits wherever it is shown. Unless the app changes them, `s`, `m` and `l` are half the text's size, the text's size and twice it (0.5, 1 and 2 rem) for padding, and 4, 8 and 16 pixels for corners; `subtle` and `strong` are faint and stronger tints of the text's own color. A color or a length is the same everywhere: use them when that's what you mean.
+ 
+diff --git a/guides/authors/17-code-blocks-a-pack-draws.md b/guides/authors/17-code-blocks-a-pack-draws.md
+index cba1cd47..92f65c85 100644
+--- a/guides/authors/17-code-blocks-a-pack-draws.md
++++ b/guides/authors/17-code-blocks-a-pack-draws.md
+@@ -84,10 +84,10 @@ While the drawing has the keyboard's focus, `+`, `-` and `0` zoom in, out and to
+ 
+ They never print: on paper the diagram is whole, fitted to the page, however a reader last zoomed it. An app without scripts, a feed or an e-mail shows the block as it would without them, and a plain Markdown viewer shows nothing of them.
+ 
+-A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A wide diagram a reader should see whole first starts fitted to its box with `zoom=fit`, rather than at its own size and scrolling:
++A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A block starts fitted to its box: a diagram wider than the column is whole at first, scaled down to its width, and a reader zooms in to read it. One whose words should be read at their own size, wide as it is, starts there with `zoom=natural`, the block scrolling it:
+ 
+ ````md
+-```mermaid {zoom=fit alt="The year in the garden, from digging in March to the harvest supper in October"}
++```mermaid {zoom=natural alt="The year in the garden, from digging in March to the harvest supper in October"}
+ graph LR; Digging --> Sowing --> Planting --> Weeding --> Harvest --> Supper
+ ```
+ ````
+diff --git a/guides/authors/24-the-syntax-at-a-glance.md b/guides/authors/24-the-syntax-at-a-glance.md
+index f60595c8..02077c32 100644
+--- a/guides/authors/24-the-syntax-at-a-glance.md
++++ b/guides/authors/24-the-syntax-at-a-glance.md
+@@ -79,7 +79,7 @@ The number of colons tells the form (chapter 3):
+ - A bare value can't hold `(`, `)`, `[`, `]`, `{`, `}`, spaces or quotes: quote it, `"repeat(3, 1fr)"`, or make it an expression. `title=` with nothing after it is `F011`; `title=""` is empty text.
+ - `{{…}}` works in params only inside quotes: `title="{{md.doc.title}}"`, or `title=(md.doc.title)`.
+ - Every component takes `class`, `id`, `lang` and `dir`; every block takes the common params of its box (chapter 3): `width`, `height`, `min-width`, `max-width`, `padding` and its sides, `border`, `border-radius`, `background`, the type (`font-size`, `font-weight`, `font-style`, `font-family`, `color`, `text-align`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`), `grid-area`, `order`, `align-self`, `justify-self`, `aspect-ratio`, `object-fit`, `object-position`, the `inset-*` positions, `scroll`, `fill`, `sticky`, `show` and `hide`, and `controls` and `zoom`.
+-- `controls` puts buttons on a block's box that zoom into what it holds and expand it over the window: the flag, or `true`, is both; `controls=zoom` or `controls=expand` one; `controls=false` none. A drawn code block and a box around one image have both unless they say `controls=false`; another box has none unless it asks (chapters 3 and 17). `zoom=fit` starts the view scaled to the box's width, `zoom=natural` (the default) at its own size. Both are written bare, with no width prefix; `controls` on an inline component is `W130`, `zoom` without the zoom buttons `W131`.
++- `controls` puts buttons on a block's box that zoom into what it holds and expand it over the window: the flag, or `true`, is both; `controls=zoom` or `controls=expand` one; `controls=false` none. A drawn code block and a box around one image have both unless they say `controls=false`; another box has none unless it asks (chapters 3 and 17). `zoom=fit` (the default) starts the view scaled down to the box's width, `zoom=natural` at its own size. Both are written bare, with no width prefix; `controls` on an inline component is `W130`, `zoom` without the zoom buttons `W131`.
+ 
+ ## Slots and template slots
+ 
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 8d0fcf64..87641d39 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,7 +18,8 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.28** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** the spec's draft `1.0-draft.28`. Controls on a box (spec §9.2): a box with `controls` has a toolbar in its top end corner, shown while the pointer is over it or focus is in it: *Zoom in*, *Zoom out* and *Fit*, which scale the drawing from fitting the box's width to 4 times its natural size, the view scrolling it; a hand tool that pans it by dragging; and *Expand*, which shows the box over the whole window as a popover and back. A rendered code block and an image box have them by default; `zoom=fit` starts the view fitted. The keyboard's `+`, `-` and `0` zoom, the arrow keys scroll, and a live region says the scale. On paper the controls never print and the drawing prints whole. Their look is a host style's (`--compmd-control-background`, `-color` and `-border`); `VIEW_SCALE`, the view's scale, which a framed drawing is scaled by from outside its frame. `fitOf`, a use's `fit`. The host contract's `fit` has `sized` (spec §7.4), whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`), so a drawing in a box they didn't size keeps its natural size rather than shrinking to the column. `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
++
++- **0.18.0:** a box's view starts fitted (spec §9.2, unreleased): with the `zoom` control and no `zoom`, what it holds is scaled down to the box's width, never enlarged; `zoom=natural` starts it at its natural size, the box scrolling it. `NATURAL_WIDTH` and `NATURAL_HEIGHT`, custom properties by which an element in a box's inside declares the drawing's natural size (a framed drawing's sizer does), which the view takes instead of measuring what the element holds: a frame as wide as its column once no longer keeps its box that wide.- **0.17.0:** the spec's draft `1.0-draft.28`. Controls on a box (spec §9.2): a box with `controls` has a toolbar in its top end corner, shown while the pointer is over it or focus is in it: *Zoom in*, *Zoom out* and *Fit*, which scale the drawing from fitting the box's width to 4 times its natural size, the view scrolling it; a hand tool that pans it by dragging; and *Expand*, which shows the box over the whole window as a popover and back. A rendered code block and an image box have them by default; `zoom=fit` starts the view fitted. The keyboard's `+`, `-` and `0` zoom, the arrow keys scroll, and a live region says the scale. On paper the controls never print and the drawing prints whole. Their look is a host style's (`--compmd-control-background`, `-color` and `-border`); `VIEW_SCALE`, the view's scale, which a framed drawing is scaled by from outside its frame. `fitOf`, a use's `fit`. The host contract's `fit` has `sized` (spec §7.4), whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`), so a drawing in a box they didn't size keeps its natural size rather than shrinking to the column. `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
+ - **0.16.0:** the spec's draft `1.0-draft.27`; nothing else changed.
+ - **0.15.0:** the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before): a component's box's language (spec §7.4), `MountContext.lang`, a BCP 47 tag, the nearest `lang` around the box (`languageOf`, `DEFAULT_LANG` when none says), read with the box's type, at mount, after an update of its params and at `page.restyle()`, a change coming with an `update`. A page rendered in a shadow root works as in the document: its rules are adopted in the root (`styleRootOf`, `StyleRoot`, which `Stylesheet` takes), a code frame's buttons work, and an input keeps what the reader types. `applySplices(page, splices, change, replace)` applies a frame's `splices` to a page anywhere, a reopened document replacing the page. `nodesMountOf` is exported, for a wrapper of mounts. A code block whose view is gone (its page or region destroyed, the block removed) isn't highlighted, and the `CodeHighlighter` gets a `signal`, aborted then. An example's components are read at each mount, so a component a host gives once its registry pack is fetched draws in a rendered example. Breaking, for TypeScript code that builds a `MountContext`: it has `lang`.
+ - **0.14.0:** the spec's drafts `1.0-draft.23` and `1.0-draft.24`: a tree's `componentExamples`, the examples of the components a document uses, for a tool that asks for them (`Root.componentExamples`, `ComponentExample`); a definition's examples a tool asks for are example nodes, which the page draws as it draws any, the source and then the example. Nothing else changed.
+diff --git a/npm-packages/render/src/control-params.test.ts b/npm-packages/render/src/control-params.test.ts
+index ce8277c4..9f7d0e99 100644
+--- a/npm-packages/render/src/control-params.test.ts
++++ b/npm-packages/render/src/control-params.test.ts
+@@ -6,8 +6,8 @@ const param = (key: string, value: unknown, breakpoint: string | null = null): E
+ 
+ describe("controlsOf", () => {
+   it("reads the list the processor writes", () => {
+-    expect(controlsOf([param("controls", ["zoom", "expand"])])).toEqual({ zoom: true, expand: true, start: "natural" });
+-    expect(controlsOf([param("controls", ["expand"])])).toEqual({ zoom: false, expand: true, start: "natural" });
++    expect(controlsOf([param("controls", ["zoom", "expand"])])).toEqual({ zoom: true, expand: true, start: "fit" });
++    expect(controlsOf([param("controls", ["expand"])])).toEqual({ zoom: false, expand: true, start: "fit" });
+   });
+ 
+   it("gives none for an empty list, false, or no param", () => {
+@@ -17,10 +17,11 @@ describe("controlsOf", () => {
+   });
+ 
+   it("reads the flag as both", () => {
+-    expect(controlsOf([param("controls", true)])).toEqual({ zoom: true, expand: true, start: "natural" });
++    expect(controlsOf([param("controls", true)])).toEqual({ zoom: true, expand: true, start: "fit" });
+   });
+ 
+-  it("starts the view where zoom says", () => {
++  it("starts the view fitted unless zoom says natural", () => {
++    expect(controlsOf([param("controls", ["zoom"])])?.start).toBe("fit");
+     expect(controlsOf([param("controls", ["zoom"]), param("zoom", "fit")])?.start).toBe("fit");
+     expect(controlsOf([param("controls", ["zoom"]), param("zoom", "natural")])?.start).toBe("natural");
+   });
+diff --git a/npm-packages/render/src/control-params.ts b/npm-packages/render/src/control-params.ts
+index 0fdde578..d9ce0995 100644
+--- a/npm-packages/render/src/control-params.ts
++++ b/npm-packages/render/src/control-params.ts
+@@ -19,7 +19,7 @@ const valueOf = (params: readonly ExpandedParam[], key: string): unknown => para
+  * its caller doesn't ask.
+  *
+  * @example
+- * controlsOf([{ key: "controls", breakpoint: null, value: ["zoom", "expand"] }]); // { zoom: true, expand: true, start: "natural" }
++ * controlsOf([{ key: "controls", breakpoint: null, value: ["zoom", "expand"] }]); // { zoom: true, expand: true, start: "fit" }
+  */
+ export function controlsOf(params: readonly ExpandedParam[]): ControlParams | undefined {
+   const value = valueOf(params, "controls");
+@@ -27,5 +27,5 @@ export function controlsOf(params: readonly ExpandedParam[]): ControlParams | un
+   const zoom = names.includes("zoom");
+   const expand = names.includes("expand");
+   if (!zoom && !expand) return undefined;
+-  return { zoom, expand, start: valueOf(params, "zoom") === "fit" ? "fit" : "natural" };
++  return { zoom, expand, start: valueOf(params, "zoom") === "natural" ? "natural" : "fit" };
+ }
+diff --git a/npm-packages/render/src/control-rules.ts b/npm-packages/render/src/control-rules.ts
+index 55572922..7ba90986 100644
+--- a/npm-packages/render/src/control-rules.ts
++++ b/npm-packages/render/src/control-rules.ts
+@@ -17,6 +17,13 @@ export const INSIDE = "compmd-inside";
+  * and WebKit narrows its viewport too.
+  */
+ export const VIEW_SCALE = "--compmd-view-scale";
++/**
++ * The custom properties, in CSS pixels, on an element in the inside that knows the drawing's natural size: a frame's
++ * sizer, whose frame takes the box's size. The view takes the size from them, not from what the element holds, so a
++ * frame as wide as the box once doesn't keep the box that wide.
++ */
++export const NATURAL_WIDTH = "--compmd-natural-width";
++export const NATURAL_HEIGHT = "--compmd-natural-height";
+ /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
+ export const COMPONENT_INSIDE = "compmd-component-inside";
+ export const TOOLBAR = "compmd-toolbar";
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index da5f697b..9718b44f 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -13,7 +13,7 @@ export { Keys, codePointOffset, utf16Offset, type EditRange, type KeyOf, type Bl
+ export { reveal, REVEALED_MS, type Source } from "./source.ts";
+ export type { Line, Rect } from "./lines.ts";
+ export { BUSY_MS } from "./busy.ts";
+-export { VIEW_SCALE } from "./control-rules.ts";
++export { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+ export type { Change, Diagnostic } from "./stable.ts";
+ export { footnotesOf, definitionsOf, plainText, type Footnotes, type LinkDefinition } from "./document.ts";
+ export type { CodeRenderer, MathRenderer } from "./render.ts";
+diff --git a/npm-packages/render/src/zoom-view.test.ts b/npm-packages/render/src/zoom-view.test.ts
+index 3d8b27cb..10e7799e 100644
+--- a/npm-packages/render/src/zoom-view.test.ts
++++ b/npm-packages/render/src/zoom-view.test.ts
+@@ -1,5 +1,5 @@
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import { VIEW_SCALE } from "./control-rules.ts";
++import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+ import { MAX_SCALE, naturalSizeOf, ZoomView } from "./zoom-view.ts";
+ 
+ /** Gives `element` the layout sizes a browser would. */
+@@ -50,6 +50,16 @@ describe("naturalSizeOf", () => {
+     expect(inside.style.inlineSize).toBe("900px");
+     expect(inside.style.blockSize).toBe("48px");
+   });
++
++  it("takes the size an element declares, not what it holds: a frame as wide as the box once doesn't keep it so", () => {
++    const inside = document.createElement("div");
++    const sizer = inside.appendChild(document.createElement("div"));
++    sizer.style.setProperty(NATURAL_WIDTH, "640px");
++    sizer.style.setProperty(NATURAL_HEIGHT, "90px");
++    sized(sizer, { scrollWidth: 1250, scrollHeight: 400 });
++    sized(sizer.appendChild(document.createElement("iframe")), { scrollWidth: 1250, scrollHeight: 400 });
++    expect(naturalSizeOf(inside)).toMatchObject({ width: 640, height: 90 });
++  });
+ });
+ 
+ describe("ZoomView", () => {
+diff --git a/npm-packages/render/src/zoom-view.ts b/npm-packages/render/src/zoom-view.ts
+index 8a67a9b5..f0c74c64 100644
+--- a/npm-packages/render/src/zoom-view.ts
++++ b/npm-packages/render/src/zoom-view.ts
+@@ -4,7 +4,7 @@
+ // smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height. The
+ // scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
+ import type { ZoomStart } from "./control-params.ts";
+-import { VIEW_SCALE } from "./control-rules.ts";
++import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+ 
+ /** The largest scale, 4 times the natural size. */
+ export const MAX_SCALE = 4;
+@@ -42,9 +42,36 @@ function measuredIn(inside: Element): Element[] {
+   return elements;
+ }
+ 
++/** The size `element` declares as the drawing's natural size (`NATURAL_WIDTH`, `NATURAL_HEIGHT`), if it declares one. */
++function declaredSizeOf(element: Element): { width: number; height: number } | undefined {
++  const { style } = element as Partial<ElementCSSInlineStyle>;
++  const width = Number.parseFloat(style?.getPropertyValue(NATURAL_WIDTH) ?? "");
++  if (!Number.isFinite(width)) return undefined;
++  const height = Number.parseFloat(style?.getPropertyValue(NATURAL_HEIGHT) ?? "");
++  return { width, height: Number.isFinite(height) ? height : 0 };
++}
++
+ /**
+- * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, and the inside's
+- * own height, measured with `inside` at its column's width and its box's height and at scale 1, then put back as it was.
++ * The largest scroll size of `inside` and its elements down to `DEPTH` levels; an element that declares the drawing's
++ * natural size counts by it, and what it holds doesn't.
++ */
++function scrollSizeOf(inside: Element): { width: number; height: number } {
++  const size = { width: 0, height: 0 };
++  const visit = (element: Element, depth: number) => {
++    const declared = declaredSizeOf(element);
++    const { width, height } = declared ?? { width: element.scrollWidth, height: element.scrollHeight };
++    size.width = Math.max(size.width, width);
++    size.height = Math.max(size.height, height);
++    if (declared === undefined && depth < DEPTH) for (const child of element.children) visit(child, depth + 1);
++  };
++  visit(inside, 0);
++  return size;
++}
++
++/**
++ * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down (or the size an
++ * element declares), and the inside's own height, measured with `inside` at its column's width and its box's height
++ * and at scale 1, then put back as it was.
+  *
+  * @example
+  * const { width } = naturalSizeOf(inside);
+@@ -56,12 +83,7 @@ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
+   inside.style.removeProperty(VIEW_SCALE);
+   inside.style.inlineSize = "";
+   inside.style.blockSize = "";
+-  const elements = measuredIn(inside);
+-  const size = {
+-    width: Math.max(...elements.map((element) => element.scrollWidth)),
+-    height: Math.max(...elements.map((element) => element.scrollHeight)),
+-    layoutHeight: inside.getBoundingClientRect().height,
+-  };
++  const size = { ...scrollSizeOf(inside), layoutHeight: inside.getBoundingClientRect().height };
+   inside.style.zoom = zoom;
+   if (scale !== "") inside.style.setProperty(VIEW_SCALE, scale);
+   inside.style.inlineSize = inlineSize;
+diff --git a/npm-packages/render/test/browser/box-controls-layout.test.ts b/npm-packages/render/test/browser/box-controls-layout.test.ts
+index 8fd8f829..566242a6 100644
+--- a/npm-packages/render/test/browser/box-controls-layout.test.ts
++++ b/npm-packages/render/test/browser/box-controls-layout.test.ts
+@@ -1,6 +1,7 @@
+-// A box with controls lays out as it would without them at its starting zoom (docs/box-controls.md, decisions 4 and 9):
+-// the mermaid pack's demo, three framed drawings one after the other, a box 3rem tall the drawing is fitted in, one
+-// whose drawing is at the start of its box, and a drawing wider than its column, which keeps its natural size.
++// A box with controls at its starting zoom (docs/box-controls.md, decisions 4 and 9): the mermaid pack's demo, three
++// framed drawings one after the other, a box 3rem tall the drawing is fitted in, one whose drawing is at the start of
++// its box, and a drawing wider than its column, which starts fitted to it, or keeps its natural size at zoom=natural,
++// laid out as without controls.
+ import { afterEach, describe, expect, it } from "vitest";
+ import { createPage } from "../../src/page.ts";
+ import type { ExpandedNode } from "../../src/tree.ts";
+@@ -12,8 +13,11 @@ const DRAWINGS = { short: [360, 64], start: [200, 64], long: [1600, 64] } as con
+ 
+ type Name = keyof typeof DRAWINGS;
+ 
+-/** A ```mermaid block drawn by `name`, with the box params `params`, and the controls of a rendered block or none. */
+-const block = (name: Name, params: Record<string, string>, controls: boolean): ExpandedNode => ({
++/** Whether a block has a rendered block's controls, and with them where its view starts, when it says. */
++type Controls = false | { zoom?: "natural" };
++
++/** A ```mermaid block drawn by `name`, with the box params `params`, and `controls`. */
++const block = (name: Name, params: Record<string, string>, controls: Controls): ExpandedNode => ({
+   type: "code",
+   lang: "mermaid",
+   meta: null,
+@@ -21,11 +25,15 @@ const block = (name: Name, params: Record<string, string>, controls: boolean): E
+   alt: name,
+   component: {
+     name,
+-    params: [{ key: "controls", breakpoint: null, value: controls ? ["zoom", "expand"] : false }, ...Object.entries(params).map(([key, value]) => ({ key, breakpoint: null, value })), { key: "code", breakpoint: null, value: "A --> B" }],
++    params: [
++      { key: "controls", breakpoint: null, value: controls ? ["zoom", "expand"] : false },
++      ...Object.entries({ ...params, ...(controls ? controls : {}) }).map(([key, value]) => ({ key, breakpoint: null, value })),
++      { key: "code", breakpoint: null, value: "A --> B" },
++    ],
+   },
+ });
+ 
+-const demo = (controls: boolean): ExpandedNode[] => [block("short", { height: "3rem" }, controls), block("start", { "object-position": "center start" }, controls), block("long", {}, controls)];
++const demo = (controls: Controls): ExpandedNode[] => [block("short", { height: "3rem" }, controls), block("start", { "object-position": "center start" }, controls), block("long", {}, controls)];
+ 
+ let root: HTMLElement | undefined;
+ afterEach(() => {
+@@ -35,8 +43,8 @@ afterEach(() => {
+ 
+ type Rect = [left: number, top: number, width: number, height: number];
+ 
+-/** The demo, with or without controls, in a column `COLUMN` pixels wide. */
+-function draw(controls: boolean): HTMLElement {
++/** The demo, with `controls` or none, in a column `COLUMN` pixels wide. */
++function draw(controls: Controls): HTMLElement {
+   root?.remove();
+   root = document.body.appendChild(document.createElement("main"));
+   root.style.cssText = `width: ${String(COLUMN)}px; font: 16px/1.5 sans-serif`;
+@@ -60,14 +68,14 @@ function layoutOf(page: HTMLElement) {
+ }
+ 
+ describe("a box with controls, at its starting zoom", () => {
+-  it("lays out as without them: the same boxes, the drawings fitted, placed and at their natural size", async () => {
++  it("lays out as without them at zoom=natural: the same boxes, the drawings fitted, placed and at their natural size", async () => {
+     const without = layoutOf(draw(false));
+     expect(without.map(({ box }) => box)).toEqual([
+       [0, 0, COLUMN, 48],
+       [0, 48, COLUMN, 64],
+       [0, 112, COLUMN, 64],
+     ]);
+-    const page = draw(true);
++    const page = draw({ zoom: "natural" });
+     await expect.poll(() => page.querySelectorAll(".compmd-has-controls").length).toBe(3);
+     // The view measures the drawing at the next frame.
+     await expect.poll(() => layoutOf(page).map(({ box }) => box)).toEqual(without.map(({ box }) => box));
+@@ -79,8 +87,17 @@ describe("a box with controls, at its starting zoom", () => {
+     expect(without[2]?.drawing).toBe(DRAWINGS.long[0]);
+   });
+ 
++  it("fits by default a drawing wider than its column, its box as tall as it shows, and leaves narrower ones as they are", async () => {
++    const without = layoutOf(draw(false));
++    const page = draw({});
++    const fitted = Math.round((DRAWINGS.long[1] * COLUMN) / DRAWINGS.long[0]);
++    await expect.poll(() => layoutOf(page)[2]?.frame).toEqual([0, 112, COLUMN, fitted]);
++    expect(layoutOf(page)[2]?.box).toEqual([0, 112, COLUMN, fitted]);
++    expect(layoutOf(page).slice(0, 2)).toEqual(without.slice(0, 2));
++  });
++
+   it("keeps each drawing in its box, above the next", async () => {
+-    const page = draw(true);
++    const page = draw({ zoom: "natural" });
+     // The view measures the drawing at the next frame, and makes the long road's inside its width.
+     await expect.poll(() => layoutOf(page)[2]?.frame[2]).toBe(DRAWINGS.long[0]);
+     const layout = layoutOf(page);
+@@ -94,7 +111,7 @@ describe("a box with controls, at its starting zoom", () => {
+   });
+ 
+   it("zooms a box 3rem tall from the drawing fitted in it, the view scrolling it, the box keeping its size", async () => {
+-    const page = draw(true);
++    const page = draw({});
+     const box = page.querySelector<HTMLElement>(".compmd-has-controls") as HTMLElement;
+     await expect.poll(() => layoutOf(page)[0]?.frame).toEqual([0, 0, COLUMN, 48]);
+     (box.querySelector(".compmd-toolbar button") as HTMLButtonElement).click();
+diff --git a/npm-packages/render/test/browser/box-controls.test.ts b/npm-packages/render/test/browser/box-controls.test.ts
+index 0867e277..b617cb9b 100644
+--- a/npm-packages/render/test/browser/box-controls.test.ts
++++ b/npm-packages/render/test/browser/box-controls.test.ts
+@@ -25,16 +25,16 @@ const FIT = INNER / DRAWING.width;
+ const near = (value: number): unknown => expect.closeTo(value, 0);
+ 
+ describe("zoom", () => {
+-  it("starts at the natural size, the view scrolling the drawing, and is focusable so", async () => {
+-    const { view, box } = open();
++  it("starts at the natural size with zoom=natural, the view scrolling the drawing, and is focusable so", async () => {
++    const { view, box } = open(["zoom", "expand"], "natural");
+     await expect.poll(() => view.scrollWidth).toBe(DRAWING.width);
+     expect(shownWidth(box)).toBe(DRAWING.width);
+     expect(view.clientWidth).toBe(INNER);
+     expect(view.tabIndex).toBe(0);
+   });
+ 
+-  it("starts fitting the box's width with zoom=fit", async () => {
+-    const { box, view } = open(["zoom", "expand"], "fit");
++  it("starts fitting the box's width by default", async () => {
++    const { box, view } = open(["zoom", "expand"], null);
+     await expect.poll(() => Math.round(shownWidth(box))).toBe(INNER);
+     expect(view.scrollWidth).toBe(INNER);
+     expect(view.hasAttribute("tabindex")).toBe(false);
+diff --git a/npm-packages/render/test/browser/controls-page.ts b/npm-packages/render/test/browser/controls-page.ts
+index 318b46ae..c7edbc3f 100644
+--- a/npm-packages/render/test/browser/controls-page.ts
++++ b/npm-packages/render/test/browser/controls-page.ts
+@@ -28,8 +28,11 @@ export const mermaid: Mount = (target) => {
+   target.replaceChildren(scroller);
+ };
+ 
+-/** A Mermaid block a code renderer draws, its controls those given, `zoom` where it starts. */
+-export const diagram = (controls: string[] = ["zoom", "expand"], zoom?: "fit"): ExpandedNode => ({
++/**
++ * A Mermaid block a code renderer draws, its controls those given, `zoom` where it starts: at its natural size, where
++ * the view scrolls it, unless a test says otherwise; `null` leaves `zoom` out, so it starts where the default is.
++ */
++export const diagram = (controls: string[] = ["zoom", "expand"], zoom: "fit" | "natural" | null = "natural"): ExpandedNode => ({
+   type: "code",
+   lang: "mermaid",
+   meta: null,
+@@ -39,7 +42,7 @@ export const diagram = (controls: string[] = ["zoom", "expand"], zoom?: "fit"):
+     name: "mermaid",
+     params: [
+       { key: "controls", breakpoint: null, value: controls },
+-      ...(zoom ? [{ key: "zoom", breakpoint: null, value: zoom }] : []),
++      ...(zoom === null ? [] : [{ key: "zoom", breakpoint: null, value: zoom }]),
+       { key: "code", breakpoint: null, value: "A --> B" },
+       { key: "border", breakpoint: null, value: "1px solid gray" },
+     ],
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 63c4acbe..8c5c02fd 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.28** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.18.0:** `open()` takes, per view, `resolve(destination, kind)`, `@compmd/render`'s resolver, and `files(url, kind)`, the file of a relative image or font by the address it resolved to, for a host showing several documents in one page or a document whose folder isn't where the page is (a review's revision, an app with no server). Both page modes: the host's page renders with it, and a page frame's images, fonts and links, which it names as the document has them, are resolved in the host's page, so a link the reader follows in the frame comes as `link` resolved. The frames' protocol is unchanged.
++- **0.18.0:** `open()` takes, per view, `resolve(destination, kind)`, `@compmd/render`'s resolver, and `files(url, kind)`, the file of a relative image or font by the address it resolved to, for a host showing several documents in one page or a document whose folder isn't where the page is (a review's revision, an app with no server). Both page modes: the host's page renders with it, and a page frame's images, fonts and links, which it names as the document has them, are resolved in the host's page, so a link the reader follows in the frame comes as `link` resolved. The frames' protocol is unchanged. A framed drawing's sizer declares its natural size to the box's view (`@compmd/render`'s `NATURAL_WIDTH` and `NATURAL_HEIGHT`), so a drawing whose column narrowed keeps its own width in its box, where it kept the column's widest; with `@compmd/render` 0.18.0, it starts fitted to its box unless the box says `zoom=natural`.
+ - **0.17.0:** on the spec's draft `1.0-draft.28`. A framed drawing in a box with controls is zoomed and panned from outside its frame (a transform on the frame, which takes its size from the page's observer of its box), so the frame's document is told nothing and keeps its pixel ratio; on paper, a framed drawing wider than its box prints whole, scaled to the box's width by CSS alone. A frame told its box was sized by the author (`fit.sized`) fits its drawing to the box; one not sized keeps the drawing's natural size. The frames' policy allows WebAssembly compiled from bytes (`'wasm-unsafe-eval'`), for the packs that are WebAssembly (graphviz, jq), which reaches only what the frame's scripts reach. A function fence (`compmd function=…`) is highlighted, its name as a function's, its signature as YAML and its body as CEL (`@compmd/textmate` 0.5.0). Breaking: types are named for what their data is: `Observed` is `ObserverEntry`, `Compiled` `CompiledModule` (also from `@compmd/sandbox/build`).
+ - **0.16.0:** on the spec's draft `1.0-draft.27`. A framed component that throws after its `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 with what it threw, its drawing kept, once for each message until it updates: the view's `uncaught` event. A component in the host's page, or in a page frame with others, isn't told apart, and its errors reach only the browser's console. Markdown and CompMD blocks are highlighted by CompMD's own TextMate grammar, as the editors colour them, its frontmatter, params and expressions in their languages (`@compmd/textmate` 0.4.0, a dependency); `@compmd/sandbox/grammar` gives it to a host's own Shiki: `COMPMD`, the grammars it embeds (`EMBEDDED`), GitHub's themes with its interpolation coloured (`githubThemes`, `withInterpolation`), and a definition's inside as written (`asWritten`). Breaking: the protocol's version is 6 (`uncaught`), so a host's page and its frames are upgraded together; `highlightWith` takes one Shiki, which loads each language's grammar as a block needs it, in place of two (`Shikis` is gone), and `@compmd/sandbox/grammar`'s `splitYaml` is gone.
+ - **0.15.0:** on the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before). The basics, `@compmd/basics` (`BASICS`, `basics`), the sandbox's own components, which the processor serves when the host lists the pack as ambient: `foldable`, a section the reader folds and unfolds; `steps`, an ordered list drawn as numbered steps; and `tabs` and `tab`, one tab shown at a time, a code group among them, `selected` binding the chosen label to an input. They run wherever a use of them is, in the host's page and in every frame. Which component calls through `host` (spec §7.4): a host gives `host` as a function of a `Caller` (the component, its pack and version, its level and the use's `element`), and each caller gets the API it returns (`HostSource`). A component's box's language reaches its frame, whose root takes it, and the component gets `context.lang`, with an update when it changes. In host mode, `view.scheme()` also has each use read its box's type again, for a host that switches its theme with a stylesheet, and a document opened again replaces the page, as in frame mode. A view destroyed meanwhile highlights nothing more, and Shiki doesn't tokenize a block once its grammar loads. In frame mode, a registry pack's component draws in a rendered example, and a module given as code is imported once per place in a pack in a frame, so an example's uses share it with the document's. Breaking: the protocol's version is 5 (`lang`), so a host's page and its frames are upgraded together.
+diff --git a/npm-packages/sandbox/src/sizer.ts b/npm-packages/sandbox/src/sizer.ts
+index 57b2c540..7397ca2c 100644
+--- a/npm-packages/sandbox/src/sizer.ts
++++ b/npm-packages/sandbox/src/sizer.ts
+@@ -3,6 +3,7 @@
+ // On paper (docs/box-controls.md, decision 9), where no script runs as the browser lays the page out, a component wider
+ // than its box is scaled down to the box's width by CSS alone: the sizer is a size container, `PAPER_SCALE` is its
+ // width over the natural width, never above 1, and the block takes the scaled height, so the box does.
++import { NATURAL_HEIGHT, NATURAL_WIDTH } from "@compmd/render";
+ import { adoptRules } from "./adopt-rules.ts";
+ 
+ /** On paper, the scale of a frame in a sizer: the sizer's width over the component's natural width, at most 1. */
+@@ -10,8 +11,6 @@ export const PAPER_SCALE = "--compmd-paper-scale";
+ 
+ const SIZER = "compmd-sizer";
+ const NATURAL = "compmd-natural";
+-const NATURAL_WIDTH = "--compmd-natural-width";
+-const NATURAL_HEIGHT = "--compmd-natural-height";
+ 
+ /**
+  * The rules on paper. The sizer is a size container, its width from where it is as before: its box's, else, where the
+diff --git a/npm-packages/sandbox/test/box-controls.test.ts b/npm-packages/sandbox/test/box-controls.test.ts
+index 3ce682de..a804cc37 100644
+--- a/npm-packages/sandbox/test/box-controls.test.ts
++++ b/npm-packages/sandbox/test/box-controls.test.ts
+@@ -39,7 +39,8 @@ const WIDE = `export default function (target, context) {
+   setInterval(() => context.set("result", JSON.stringify({ width: innerWidth, ratio: devicePixelRatio, resizes })), 100);
+ }`;
+ 
+-const TREE: ExpandedRoot = {
++/** The wide drawing in a box with both controls, its view starting where `zoom` says, or where the default is. */
++const treeOf = (zoom: "natural" | undefined): ExpandedRoot => ({
+   type: "root",
+   inputs: { result: { type: "string", value: "" } },
+   children: [
+@@ -48,12 +49,13 @@ const TREE: ExpandedRoot = {
+       name: "wide",
+       params: [
+         { key: "controls", breakpoint: null, value: ["zoom", "expand"] },
++        ...(zoom === undefined ? [] : [{ key: "zoom", breakpoint: null, value: zoom }]),
+         { key: "result", breakpoint: null, value: "", input: "result" },
+       ],
+       fallback: [{ type: "text", value: "A wide drawing" }],
+     },
+   ],
+-};
++});
+ 
+ const views: View[] = [];
+ const areas: HTMLElement[] = [];
+@@ -63,8 +65,8 @@ afterEach(async () => {
+   await commands.emulateMedia("screen");
+ });
+ 
+-/** The wide drawing framed strict in a column `COLUMN` pixels wide, once its frame has reported its natural width. */
+-async function open() {
++/** The wide drawing framed strict in a column `COLUMN` pixels wide, its frame laid out. */
++async function frameIn(zoom: "natural" | undefined) {
+   const area = document.body.appendChild(document.createElement("div"));
+   area.style.width = `${String(COLUMN)}px`;
+   areas.push(area);
+@@ -73,17 +75,24 @@ async function open() {
+   views.push(view);
+   let reported: FrameWindow | undefined;
+   view.on("set", ({ value }) => (reported = JSON.parse(value as string) as FrameWindow));
+-  view.render(TREE);
+-  await expect.poll(() => reported, { timeout: 20_000 }).toMatchObject({ width: DRAWING.width, ratio: 1 });
++  view.render(treeOf(zoom));
++  await expect.poll(() => reported, { timeout: 20_000 }).toMatchObject({ ratio: 1 });
+   const iframe = area.querySelector<HTMLIFrameElement>("iframe.compmd-frame") as HTMLIFrameElement;
+   const viewport = area.querySelector<HTMLElement>(".compmd-view") as HTMLElement;
++  return { area, iframe, viewport, frameWindow: () => reported as FrameWindow };
++}
++
++/** The wide drawing at `zoom=natural`, once its frame has reported its natural width. */
++async function open() {
++  const { area, iframe, viewport, frameWindow } = await frameIn("natural");
++  await expect.poll(() => frameWindow()).toMatchObject({ width: DRAWING.width });
+   await expect.poll(() => viewport.scrollWidth).toBe(DRAWING.width);
+   // What the frame says from here on is after it was laid out.
+   await afterReports();
+   let loads = 0;
+   iframe.addEventListener("load", () => (loads += 1));
+   const button = (name: string) => area.querySelector<HTMLButtonElement>(`.compmd-toolbar button[aria-label^="${name}"]`) as HTMLButtonElement;
+-  return { area, iframe, viewport, button, frameWindow: () => reported as FrameWindow, loads: () => loads };
++  return { area, iframe, viewport, button, frameWindow, loads: () => loads };
+ }
+ 
+ /** Until the frame has reported twice more, so what it says is after what the test did. */
+@@ -96,6 +105,24 @@ const afterReports = () =>
+ const shownWidth = (element: Element) => Math.round(element.getBoundingClientRect().width);
+ 
+ describe("a framed drawing under its box's controls", () => {
++  it("starts fitted to its box by default", async () => {
++    const { iframe, viewport } = await frameIn(undefined);
++    await expect.poll(() => shownWidth(iframe)).toBe(viewport.clientWidth);
++    expect(viewport.scrollWidth).toBe(viewport.clientWidth);
++  });
++
++  it("keeps its natural width once its column narrows, though its frame was as wide as the column", async () => {
++    const { area, iframe, viewport } = await frameIn("natural");
++    area.style.width = `${String(DRAWING.width * 2)}px`;
++    await expect.poll(() => shownWidth(iframe)).toBe(DRAWING.width * 2);
++    // A change in the drawing as the column narrows has the view measure at the next frame, before the page's
++    // observer of the sizer narrows the frame: the frame is still as wide as the column was.
++    area.style.width = `${String(COLUMN)}px`;
++    area.querySelector(".compmd-inside")?.append(document.createElement("template"));
++    await expect.poll(() => viewport.scrollWidth).toBe(DRAWING.width);
++    expect(shownWidth(iframe)).toBe(DRAWING.width);
++  });
++
+   it("is zoomed by a transform on its frame, its document told nothing", async () => {
+     const { iframe, viewport, button, frameWindow } = await open();
+     const before = frameWindow();
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 912ddbc1..f28ea4ad 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A box's view starts fitted (§9.2).** `zoom`'s default is `fit`: a box with the `zoom` control first shows all of what it holds, scaled down to its width and never enlarged; `zoom=natural` starts it at its natural size, the box scrolling a drawing wider than it, as without controls. Before, a diagram wider than its column started cut off at its edge, and a reader had to scroll or press *Fit* to see it whole. Not breaking for any document's validity; a box that says neither starts fitted where it started at its natural size, and one that wants the old start says `zoom=natural`. Conformance: the renderer's, as for `sized` (`npm-packages/render`, `control-params.test.ts`); the processor's tree is unchanged, since it never writes `zoom`'s default.
++
+ ### 1.0-draft.28, 2026-12-06
+ 
+ - **Functions in expressions (§6, §7.9 new, §8.2, §10.2, §12.1; companion §6.3, §6.4).** Expressions gain CEL's common extensions by their cel-go names and meanings: bindings (`cel.bind`), lists (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`), math (`math.round`, `math.greatest`, `math.least` and the others but bit operations), strings (`reverse`, `strings.quote`), two-variable comprehensions, regex (`regex.replace`, `regex.extract`, `regex.extractAll`, RE2 patterns written as literals) and sets; and `md.encodeUriComponent`, as JavaScript's `encodeURIComponent`. A document defines functions in ` ```compmd function=<name> ` fences, with typed `params`, `returns`, a `doc` and one expression as the body, which sees only its params and is checked when defined. A document calls its own by name, and imports a pack's or a file's with `functions` in an import and calls them with the source's namespace (`qrCode.wifiEscape(…)`), which the import's `as` renames; `@compmd/core`'s are `md.`, declared by fences. Calls only, never methods. A namespaced call, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`), is the namespace's function even where a variable has its name, and a variable named as a namespace is W132 (new). A cycle of calls is F039 (new); two imports giving one namespace F023; F013, F021 and F024 cover functions too. The parse tree gains `functionDefinition`. The pack index lists a pack's functions: an entry's `functions`, and `functions` and `functionSummaries` in `packs.json`. Before, a document repeated a long expression wherever it needed it, and couldn't percent-encode a value for a URL. **Breaking** for a document that calls a function the extensions replace, now F024 with its CEL form as the fix: `md.sort(xs)` is `xs.sort()`, `md.sortBy(xs, "f")` `xs.sortBy(x, x.f)`, `md.reverse(xs)` `xs.reverse()`, `md.slice(xs, a, b)` `xs.slice(a, b)`, `md.unique(xs)` `xs.distinct()`, `md.min(xs)` `math.least(xs)` and `md.max(xs)` `math.greatest(xs)`. `slice` fails past the list's end, and `math.least` and `math.greatest` on an empty list, where the old functions clamped and gave `null`. Otherwise every valid document computes the same: functions and variables are apart in CEL, so a param or an `as` named like a new function is unaffected. One named as a namespace (`as=math`) is W132, and computes the same unless it calls a method on that variable, which is now the namespace's function.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index d59af6f6..e22ea442 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1428,7 +1428,7 @@ Any container or leaf (built-in or not) accepts these params, applied to its out
+ | `sticky`                                      | `top`, `bottom`, `none`                                 | `sticky=top`             |
+ | `stretch-link`                                | a flag, or `true` or `false`; no breakpoint             | `stretch-link`           |
+ | `controls`                                    | a flag, `true` or `false`, or a list of `zoom` and `expand`; no breakpoint | `controls="expand"` |
+-| `zoom`                                        | `natural` or `fit`; no breakpoint                       | `zoom=fit`               |
++| `zoom`                                        | `fit` or `natural`; no breakpoint                       | `zoom=natural`           |
+ | `show`, `hide`                                | `sm`, `md`, `lg`                                        | `show=md`                |
+ 
+ - **The outer box.** Every component invocation that is a block has one box, as a custom element does. A host-language component's box is its `target` (section 7.4). A `compmd` component's box holds its body, whatever its params, body or data: `::: row {height=8rem .toolbar}` is one box with the row's layout, the height and the class, so a block placed by position in it uses that height and `.toolbar > *` selects the row's items.
+@@ -1449,7 +1449,7 @@ Any container or leaf (built-in or not) accepts these params, applied to its out
+ - **Contrast.** A box whose `color` and `background` are both CSS colors written in hex, `rgb()` or `hsl()`, opaque, with a contrast ratio below 4.5:1 (WCAG 2's, for text), is W126. Tokens, other colors and colors from a theme are not checked, since the processor doesn't know the page's colors.
+ - **`stretch-link`** makes the box's first link cover the whole box: a click anywhere on the box follows it, as a card that is a link is used, while the box's other links stay above it and work as links. Markdown's links are inline, so no link can hold a box's heading and text; the link keeps its own text, which is its accessible name, and a plain renderer shows the link as it is. The box needs a link: without one, the flag is W124. It is written without a breakpoint.
+ - **`controls`** puts buttons on the box that change how a reader sees what it holds: `zoom`, to scale it and scroll across it, and `expand`, to show it over the whole window and back. The flag, or `true`, is both; `false` is none; a list names the ones the box has: `controls=expand`, `controls="zoom expand"`. Its value is written as it is, never as an expression, and takes no breakpoint, since what a reader can do with a box is decided as the document is written: `controls=(…)` is F009, and so is a name that isn't a control. On an inline box, which has no corner to put them in, it is W130 and ignored. They are a renderer's, for a reader with a script: they never print (section 14), and a renderer without scripts shows the box as it would without them. A rendered code block (section 7.7) and an image box (below) have both unless they say `controls=false`; any other box has none unless it, or its definition fence (section 7), asks for them. A plain Markdown image has no box, so no controls: only a `box` around it does.
+-- **`zoom`** is where the view of a box with the `zoom` control starts: `natural` (the default), the box as it shows without controls; `fit`, all of what it holds scaled down to the box's width. It is written as `controls` is, never as an expression and without a breakpoint. On a box without the `zoom` control it means nothing: W131.
++- **`zoom`** is where the view of a box with the `zoom` control starts: `fit` (the default), all of what it holds scaled down to the box's width, never enlarged; `natural`, the box as it shows without controls, a drawing wider than the box scrolling in it. It is written as `controls` is, never as an expression and without a breakpoint. On a box without the `zoom` control it means nothing: W131.
+ - **A block with a position** (an `inset-*` param that isn't `auto`) is taken out of the flow and placed in its **nearest box** in the expanded tree (section 12.3): a `box` (a `compmd` component's box among them), a host-language component's outer box, or one item of a host-language component's slot. `each`, `if`, slots of `compmd` components and `display=contents` components don't count, and neither do list items, quotes and table cells. At the top level, it is placed in the area the processor renders into.
+   - It is placed against that box's padding edge: `inset-inline-start` from the start edge (the left in left-to-right languages, the right in right-to-left ones), `inset-inline-end` from the end edge, `inset-block-start` from the top and `inset-block-end` from the bottom. Percentages are of the box's width or height.
+   - `width` and `height` size it. Without a `width` it fits its content; with both inline insets it stretches between them.

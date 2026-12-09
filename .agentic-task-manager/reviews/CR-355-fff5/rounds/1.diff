@@ -1,0 +1,313 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index a74d351b..a133e892 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -193,6 +193,43 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await page.close();
+   }, 60_000);
+ 
++  // On paper (docs/box-controls.md, decision 9) a drawing prints whole, fitted to the column, however it was zoomed:
++  // the frame keeps the diagram's natural width, scaled from outside, as zooming is. A page of its own, since it zooms.
++  it.each([false, true])("prints a diagram wider than its column whole, fitted to the column, zoomed in first: %s", async (zoomed) => {
++    const { page } = await open("light");
++    const label = LABELS[5] ?? "";
++    const frame = await frameWith(page, drawing(label));
++    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
++    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
++    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
++    const natural = await shownWidth();
++    if (zoomed) {
++      await box.hover();
++      await box.getByRole("button", { name: `Zoom in on ${label}`, exact: true }).click();
++      await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
++    }
++    const screen = await shownWidth();
++
++    // On paper the toolbar is gone, so the box is found from the frame.
++    await page.emulateMedia({ media: "print" });
++    const shown = () =>
++      frameElement.evaluate((element) => {
++        const view = element.closest(".compmd-view") as HTMLElement;
++        return { frame: element.getBoundingClientRect(), column: view.clientWidth, box: view.getBoundingClientRect().height };
++      });
++    await expect.poll(async () => (await shown()).frame.width).toBeLessThanOrEqual((await shown()).column + 0.5);
++    const printed = await shown();
++    expect(printed.frame.width).toBeCloseTo(printed.column, 0);
++    // The frame's document is as wide as the diagram: nothing of it is cut off.
++    expect(await frame.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(Math.floor(natural));
++    // The box is as tall as the diagram it shows, scaled.
++    expect(printed.box).toBeCloseTo(printed.frame.height, 0);
++
++    await page.emulateMedia({ media: "screen" });
++    await expect.poll(shownWidth).toBeCloseTo(screen, 0);
++    await page.close();
++  }, 60_000);
++
+   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
+     const { page } = await lightPage();
+     const label = "Draft, then review, then published, in a short box";
+diff --git a/docs/box-controls.md b/docs/box-controls.md
+index bca83f02..c0dd8e0e 100644
+--- a/docs/box-controls.md
++++ b/docs/box-controls.md
+@@ -48,7 +48,9 @@ holds them.
+    scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
+    zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
+    The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
+-   a moment while the controls measure it; on paper, where no observer runs, it falls back to the sizer's percentages.
++   a moment while the controls measure it. On paper, where no observer and no script runs, CSS alone fits it (CMD-602):
++   the sizer is a size container, the frame laid out at the drawing's natural width and scaled down to the sizer's
++   (`min(1, 100cqi / natural width)`, as `transform` scales it on screen), and the sizer as tall as the drawing scaled.
+    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
+      it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
+      (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging
+diff --git a/npm-packages/sandbox/src/basics/rules.ts b/npm-packages/sandbox/src/adopt-rules.ts
+similarity index 89%
+rename from npm-packages/sandbox/src/basics/rules.ts
+rename to npm-packages/sandbox/src/adopt-rules.ts
+index 1657caa2..4aa560da 100644
+--- a/npm-packages/sandbox/src/basics/rules.ts
++++ b/npm-packages/sandbox/src/adopt-rules.ts
+@@ -4,7 +4,7 @@ import { styleRootOf, type StyleRoot } from "@compmd/render";
+ const adopted = new WeakMap<StyleRoot, Set<string>>();
+ 
+ /**
+- * Gives the document or shadow root `node` is styled in the basics' `rules`, once: a constructed stylesheet, which a
++ * Gives the document or shadow root `node` is styled in `rules` (the basics', a sizer's), once: a constructed stylesheet, which a
+  * sandbox's CSP allows, or a `<style>` element where constructed stylesheets aren't supported. Kept for the root's
+  * life, so a use more or less never restyles the page.
+  */
+diff --git a/npm-packages/sandbox/src/basics/foldable.ts b/npm-packages/sandbox/src/basics/foldable.ts
+index d70bf6a3..1c79718c 100644
+--- a/npm-packages/sandbox/src/basics/foldable.ts
++++ b/npm-packages/sandbox/src/basics/foldable.ts
+@@ -6,7 +6,7 @@
+ // Not HTML's `<details>`: a browser lays out nothing of a closed one, so no print rule could show its content.
+ 
+ import type { Mount, Params, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotElements } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/basics/steps.ts b/npm-packages/sandbox/src/basics/steps.ts
+index 55f485be..2775686b 100644
+--- a/npm-packages/sandbox/src/basics/steps.ts
++++ b/npm-packages/sandbox/src/basics/steps.ts
+@@ -3,7 +3,7 @@
+ // is. Its fallback is its slot, so a reader without the pack sees the same numbered list.
+ 
+ import type { Mount, Params, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotElements } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/basics/tabs.ts b/npm-packages/sandbox/src/basics/tabs.ts
+index 0e33357f..66719da4 100644
+--- a/npm-packages/sandbox/src/basics/tabs.ts
++++ b/npm-packages/sandbox/src/basics/tabs.ts
+@@ -5,7 +5,7 @@
+ // under its label.
+ 
+ import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotItems } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/frame-placement.ts b/npm-packages/sandbox/src/frame-placement.ts
+index 8e606f69..c60a2365 100644
+--- a/npm-packages/sandbox/src/frame-placement.ts
++++ b/npm-packages/sandbox/src/frame-placement.ts
+@@ -1,24 +1,31 @@
+-// A use frame's place over its sizer (docs/sizing-components.md, *The mechanism*; docs/box-controls.md, decision 4).
+-// The frame covers the sizer and adds nothing to its size. It takes the sizer's size from the page's observer of the
+-// sizer, not from CSS percentages: a renderer that lays the box out at another size for a moment, to measure it, as a
+-// box's controls do, would otherwise resize the frame's document each time, and a browser that draws the frame in a
+-// process of its own draws it at that size. In a box whose controls zoom it, the frame cancels the inside's `zoom`
+-// and is scaled by a transform instead, so its document keeps its size and its pixel ratio: a browser zooms a frame's
+-// document with its element, and WebKit narrows its viewport too.
++// A use frame's place over its sizer (docs/sizing-components.md, *The mechanism*; docs/box-controls.md, decisions 4
++// and 9). The frame covers the sizer and adds nothing to its size. It takes the sizer's size from the page's observer of
++// the sizer, not from CSS percentages: a renderer that lays the box out at another size for a moment, to measure it, as
++// a box's controls do, would otherwise resize the frame's document each time, and a browser that draws the frame in a
++// process of its own draws it at that size. In a box whose controls zoom it, the frame cancels the inside's `zoom` and
++// is scaled by a transform instead, so its document keeps its size and its pixel ratio: a browser zooms a frame's
++// document with its element, and WebKit narrows its viewport too. On paper, where no observer runs, it is the sizer's
++// size over the sizer's paper scale, scaled by it: a component wider than its box prints whole, at the box's width.
+ import { VIEW_SCALE } from "@compmd/render";
++import { adoptRules } from "./adopt-rules.ts";
++import { PAPER_SCALE } from "./sizer.ts";
+ 
+-/** The view's scale where a box's controls zoom the frame, and 1 elsewhere. */
+-const SCALE = `var(${VIEW_SCALE}, 1)`;
++const FRAME = "compmd-frame";
+ 
+-/** The frame's style but its size: over the sizer from its top left corner, its zoom always 1, scaled up to the sizer. */
+-const FRAME_STYLE = `position: absolute; left: 0; top: 0; zoom: calc(1 / ${SCALE}); transform: scale(${SCALE}); transform-origin: 0 0; border: 0; display: block;`;
++/** What the frame is scaled by: on paper the sizer's paper scale, else the view's scale, 1 where nothing zooms it. */
++const SCALE = `var(${PAPER_SCALE}, var(${VIEW_SCALE}, 1))`;
+ 
+ /**
+- * The frame's size until the observer gives it the sizer's, and on paper, where no observer runs as the browser lays
+- * the page out: the sizer's, in the frame's own pixels.
++ * The frame's style but its size: over the sizer from its top left corner, its zoom cancelling the inside's (1 on
++ * paper), scaled up to the sizer.
+  */
++const FRAME_STYLE = `position: absolute; left: 0; top: 0; zoom: calc(1 / var(${VIEW_SCALE}, 1)); transform: scale(${SCALE}); transform-origin: 0 0; border: 0; display: block;`;
++
++/** The frame's size until the observer gives it the sizer's, and on paper: the sizer's, in the frame's own pixels. */
+ const SIZER_SIZE = `calc(100% / ${SCALE})`;
+ 
++const PAPER_RULES = `@media print { .${FRAME} { width: ${SIZER_SIZE} !important; height: ${SIZER_SIZE} !important; } }`;
++
+ export interface FramePlacement {
+   /** Stops following the sizer; the frame keeps its style. */
+   stop(): void;
+@@ -35,29 +42,22 @@ export interface FramePlacement {
+  * placement.stop();
+  */
+ export function placeFrame(iframe: HTMLIFrameElement, sizer: HTMLElement, resized: (width: number) => void): FramePlacement {
+-  iframe.style.cssText = FRAME_STYLE;
+-  const paper = sizer.ownerDocument.defaultView?.matchMedia("print");
+-  let size: { width: number; height: number } | undefined;
+-  const apply = () => {
+-    const pixels = paper?.matches ? undefined : size;
+-    iframe.style.width = pixels ? `${String(pixels.width)}px` : SIZER_SIZE;
+-    iframe.style.height = pixels ? `${String(pixels.height)}px` : SIZER_SIZE;
+-  };
+-  apply();
++  iframe.classList.add(FRAME);
++  iframe.style.cssText = `${FRAME_STYLE} width: ${SIZER_SIZE}; height: ${SIZER_SIZE};`;
++  adoptRules(sizer, PAPER_RULES);
+   // The page's observer of the sizer is never paused, unlike the frame's own off screen, and it runs once layout is
+   // done, never for a size the page had only while it measured.
+   const sizes = new ResizeObserver(([entry]) => {
+     if (!entry) return;
+-    size = { width: entry.contentRect.width, height: entry.contentRect.height };
+-    apply();
+-    resized(size.width);
++    const { width, height } = entry.contentRect;
++    iframe.style.width = `${String(width)}px`;
++    iframe.style.height = `${String(height)}px`;
++    resized(width);
+   });
+   sizes.observe(sizer);
+-  paper?.addEventListener("change", apply);
+   return {
+     stop: () => {
+       sizes.disconnect();
+-      paper?.removeEventListener("change", apply);
+     },
+   };
+ }
+diff --git a/npm-packages/sandbox/src/sizer.ts b/npm-packages/sandbox/src/sizer.ts
+index 202e7f16..57b2c540 100644
+--- a/npm-packages/sandbox/src/sizer.ts
++++ b/npm-packages/sandbox/src/sizer.ts
+@@ -1,11 +1,34 @@
+ // A framed use's sizer (docs/sizing-components.md, *The mechanism*): it fills the box's one cell and holds an invisible
+ // block of the component's natural size, so the box sizes as if it held the component, and the frame is placed over it.
++// On paper (docs/box-controls.md, decision 9), where no script runs as the browser lays the page out, a component wider
++// than its box is scaled down to the box's width by CSS alone: the sizer is a size container, `PAPER_SCALE` is its
++// width over the natural width, never above 1, and the block takes the scaled height, so the box does.
++import { adoptRules } from "./adopt-rules.ts";
++
++/** On paper, the scale of a frame in a sizer: the sizer's width over the component's natural width, at most 1. */
++export const PAPER_SCALE = "--compmd-paper-scale";
++
++const SIZER = "compmd-sizer";
++const NATURAL = "compmd-natural";
++const NATURAL_WIDTH = "--compmd-natural-width";
++const NATURAL_HEIGHT = "--compmd-natural-height";
++
++/**
++ * The rules on paper. The sizer is a size container, its width from where it is as before: its box's, else, where the
++ * box's width comes from its content, the natural width. The scale stays a token until a frame in the sizer uses it,
++ * so `100cqi` is the sizer's width; with no natural size yet, it is 1. A browser that can't divide a length by one
++ * prints as before, the frame the sizer's width.
++ */
++const PAPER_RULES = `@media print { @supports (scale: calc(2px / 1px)) {
++  .${SIZER} { container-type: inline-size; contain-intrinsic-inline-size: var(${NATURAL_WIDTH}, none); ${PAPER_SCALE}: min(1, 100cqi / var(${NATURAL_WIDTH}, 100cqi)); }
++  .${SIZER} > .${NATURAL} { height: calc(var(${NATURAL_HEIGHT}, 1px) * var(${PAPER_SCALE})) !important; }
++} }`;
+ 
+ export interface Sizer {
+   /** Fills the box's cell; the frame goes in it, over all of it. */
+   sizer: HTMLElement;
+-  /** The invisible block the component's natural size, which the frame reports. */
+-  natural: HTMLElement;
++  /** Takes the component's natural size, which the frame reports, in CSS pixels. */
++  takeNaturalSize: (width: number, height: number) => void;
+   /** Takes the sizer out of the box, and the box's cell back to the renderer's. */
+   remove(): void;
+ }
+@@ -15,8 +38,9 @@ export interface Sizer {
+  * it makes the box's whole inside; `span`s in an inline box.
+  *
+  * @example
+- * const { sizer, natural } = sizerIn(box, false);
++ * const { sizer, takeNaturalSize } = sizerIn(box, false);
+  * sizer.append(iframe);
++ * takeNaturalSize(640, 360);
+  */
+ export function sizerIn(box: Element, inline: boolean): Sizer {
+   const document = box.ownerDocument;
+@@ -24,15 +48,25 @@ export function sizerIn(box: Element, inline: boolean): Sizer {
+   const { style } = box as Partial<ElementCSSInlineStyle>;
+   const tag = inline ? "span" : "div";
+   const sizer = document.createElement(tag);
+-  sizer.className = "compmd-sizer";
++  sizer.className = SIZER;
+   sizer.style.cssText = "display: block; position: relative; min-width: 0; min-height: 0; overflow: hidden;";
+   const natural = sizer.appendChild(document.createElement(tag));
++  natural.className = NATURAL;
+   natural.style.cssText = "display: block; visibility: hidden; width: 1px; height: 1px;";
+   style?.setProperty("grid-template-rows", "minmax(0, 1fr)");
+   box.append(sizer);
++  adoptRules(sizer, PAPER_RULES);
+   return {
+     sizer,
+-    natural,
++    // Never without area: WebKit may stop rendering a frame with none, and its observers with it.
++    takeNaturalSize: (width, height) => {
++      const across = `${String(Math.max(1, width))}px`;
++      const down = `${String(Math.max(1, height))}px`;
++      natural.style.width = across;
++      natural.style.height = down;
++      sizer.style.setProperty(NATURAL_WIDTH, across);
++      sizer.style.setProperty(NATURAL_HEIGHT, down);
++    },
+     remove: () => {
+       sizer.remove();
+       style?.removeProperty("grid-template-rows");
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index d5f03f28..d6c622b2 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -84,9 +84,8 @@ const UNASKED_WITHIN = 10_000;
+ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   const document = target.ownerDocument;
+   const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
+-  iframe.className = "compmd-frame";
+   const placed = sizerIn(target, options.node.type === "componentInline");
+-  const { sizer, natural } = placed;
++  const { sizer, takeNaturalSize } = placed;
+   const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
+   let node = options.node;
+   let inputs = options.inputs;
+@@ -169,11 +168,9 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+         observer.threw(id, iframe.title, message);
+       });
+     }
+-    // The component's natural size, which the box takes as if it held the component; never without area: WebKit may
+-    // stop rendering a frame with none, and its observers with it.
++    // The component's natural size, which the box takes as if it held the component.
+     end.on("size", ({ width, height }) => {
+-      natural.style.width = `${String(Math.max(1, width))}px`;
+-      natural.style.height = `${String(Math.max(1, height))}px`;
++      takeNaturalSize(width, height);
+     });
+     // The component mounted in the frame: its drawing takes the fallback's place.
+     end.on("rendered", drawn);

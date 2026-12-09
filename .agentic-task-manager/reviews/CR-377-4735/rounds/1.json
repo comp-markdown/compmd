@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "44036b69a04a7ebdd50a020c830207f02cd9c9d8",
+    "head": "c3d45906f589d7e0eb2e4f18622d1ac7a1d7e26a"
+  },
+  "files": [
+    {
+      "path": "docs/sizing-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame/runtime.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame/size-reports.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame/size-reports.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T10:09:53Z"
+}

@@ -1,0 +1,3351 @@
+diff --git a/compmd-packs/calendar/README.md b/compmd-packs/calendar/README.md
+index 3b0475f3..d4a65b8a 100644
+--- a/compmd-packs/calendar/README.md
++++ b/compmd-packs/calendar/README.md
+@@ -27,7 +27,8 @@ md:
+ - **The body** is what a reader without the component sees: write the events as a list. The component draws from `rows` and doesn't show it.
+ - **Day and month names**, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`.
+ - **A row without a date**, or ending before it starts, fails the use with which row, and the body shows: a calendar that left an event out would say something false.
+-- **On paper** each month prints whole; the text follows the page's colours.
++- **Its look is the host's:** event days in the theme's accent (`--compmd-accent`, `--compmd-surface-accent`, `--compmd-text-accent`), rounded by `--compmd-radius-full`, weekday names in `--compmd-text-muted` over `--compmd-border-subtle`, in the host's font (spec §9.4, §9.5). A host's theme, a hand-drawn one too, is the calendar's; with none, the spec's defaults.
++- **On paper** each month prints whole.
+ 
+ ## Try it
+ 
+diff --git a/compmd-packs/calendar/src/calendar-css.ts b/compmd-packs/calendar/src/calendar-css.ts
+index 8d066076..fc939dc4 100644
+--- a/compmd-packs/calendar/src/calendar-css.ts
++++ b/compmd-packs/calendar/src/calendar-css.ts
+@@ -1,15 +1,17 @@
+-// The calendar's look: months side by side, wrapping on a narrow page, each a grid of days; an event's days marked in
+-// the text's own colour, so it reads in light and dark; the events listed under the months. Whole on paper.
++// The calendar's layout, its look the host's: months side by side, wrapping on a narrow page, each a grid of days, the
++// events listed under them. Colours, rounding and lines come from the theme's tokens (spec §9.4, §9.5), with their
++// defaults where the host sets none, and the text is the host's font, so a host's theme, a hand-drawn one too, is the
++// calendar's. Whole on paper.
+ export const CALENDAR_CSS = `
+-.compmd-calendar { display: grid; gap: 1rem; font-variant-numeric: tabular-nums; }
+-.compmd-calendar-months { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
++.compmd-calendar { display: grid; gap: var(--compmd-space-m, 1rem); font-variant-numeric: tabular-nums; }
++.compmd-calendar-months { display: flex; flex-wrap: wrap; gap: var(--compmd-space-m, 1rem) var(--compmd-space-l, 1.5rem); }
+ .compmd-calendar table { border-collapse: collapse; flex: 1 1 14rem; max-width: 22rem; text-align: center; }
+ .compmd-calendar caption { font-weight: 600; padding-block-end: 0.4rem; text-align: start; }
+-.compmd-calendar th { font-size: 0.75em; font-weight: 500; opacity: 0.7; padding-block-end: 0.25rem; }
++.compmd-calendar th { font-size: 0.75em; font-weight: 500; color: var(--compmd-text-muted, color-mix(in srgb, currentColor 65%, transparent)); padding-block-end: 0.25rem; border-block-end: var(--compmd-border-subtle, 1px solid color-mix(in srgb, currentColor 20%, transparent)); }
+ .compmd-calendar td { padding: 0.2rem 0; }
+-.compmd-calendar td span { display: inline-block; min-width: 1.9em; line-height: 1.9em; border-radius: 50%; }
+-.compmd-calendar td.compmd-event span { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 700; }
++.compmd-calendar td span { display: inline-block; min-width: 1.9em; line-height: 1.9em; border-radius: var(--compmd-radius-full, 9999px); }
++.compmd-calendar td.compmd-event span { background: var(--compmd-surface-accent, color-mix(in srgb, var(--compmd-accent, #0969da) 12%, transparent)); color: var(--compmd-text-accent, var(--compmd-accent, #0969da)); font-weight: 700; }
+ .compmd-calendar ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+-.compmd-calendar ol time { font-weight: 600; margin-inline-end: 0.6em; }
++.compmd-calendar ol time { font-weight: 600; margin-inline-end: 0.6em; color: var(--compmd-text-accent, var(--compmd-accent, #0969da)); }
+ @media print { .compmd-calendar table, .compmd-calendar li { break-inside: avoid; } }
+ `;
+diff --git a/compmd-packs/calendar/test/page.test.ts b/compmd-packs/calendar/test/page.test.ts
+index 3ce0612b..d0d28a94 100644
+--- a/compmd-packs/calendar/test/page.test.ts
++++ b/compmd-packs/calendar/test/page.test.ts
+@@ -93,6 +93,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(await month.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("Sunday");
+   }, 60_000);
+ 
++  it("takes its look from the host's theme tokens: an event day in the accent, the spec's default where none is set", async () => {
++    const [month] = await framesNow();
++    const day = month.locator(".compmd-calendar td.compmd-event span").first();
++    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(9, 105, 218)");
++    await month.evaluate(() => {
++      document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)");
++    });
++    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
++  }, 60_000);
++
+   it("prints its months whole", async () => {
+     await page.emulateMedia({ media: "print" });
+     try {
+diff --git a/compmd-packs/weather/README.md b/compmd-packs/weather/README.md
+index 14454e75..36d21e3d 100644
+--- a/compmd-packs/weather/README.md
++++ b/compmd-packs/weather/README.md
+@@ -1,6 +1,6 @@
+ # @comp-markdown/weather
+ 
+-A [CompMD](https://compmd.dev/) pack with one component, `weather`: a forecast from data rows of any source, or from a weather service's forecast as a document imports it, each day's name in the document's language, an icon for its weather ([Meteocons](https://github.com/basmilius/weather-icons), MIT, in the pack), and its high and low. It runs in the host's strict sandbox and reaches nothing itself. It is item 12 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++A [CompMD](https://compmd.dev/) pack with one component, `weather`: the weather from data rows of any source, or from a weather service's forecast as a document imports it, in one of four views, in the document's language, with animated icons for the weather ([Meteocons](https://github.com/basmilius/weather-icons), MIT, in the pack). It runs in the host's strict sandbox and reaches nothing itself. It is item 12 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
+ 
+ ## Use it in a document
+ 
+@@ -18,22 +18,24 @@ md:
+ :: weather[Berlin: grey, then rain, around 5°C] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ```
+ 
+-- **`rows`** are the days, a row each. **`date`**, **`condition`**, **`high`** and **`low`** name their fields; each is its own name by default (`date`, `condition`, `high`, `low`). Numbers may be text, as a CSV file's are.
++- **`view`** is what it shows: `now`, small (an icon, the temperature now, today's high and low); `today`, large (a large icon and its details: feels like, wind with an arrow the way it blows, humidity, the chance of rain, sunrise and sunset, labelled in the document's language, English where the pack doesn't know it); `daily`, the default (a day a column); `hourly` (an hour a column from the hour now, its chance of rain, `hours` of them, 12 by default). A detail the data doesn't give is left out; a view whose data it doesn't hold fails, saying what to import.
++- **`rows`**: a row with a `date` is a day, one with a `time` an hour, and the first row is the weather now. **`date`**, **`condition`**, **`high`**, **`low`**, **`time`** and **`temperature`** name their fields; each is its own name by default. The now's details are in fields of their own names: `feels-like`, `wind` (a number in km/h, or text with its unit, `12 mph`), `wind-direction` (degrees), `humidity`, `rain-chance` (percentages), `sunrise`, `sunset`. Numbers may be text, as a CSV file's are.
+ - **A day's condition** is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code (WMO code table 4677), which many sources give. A source with its own codes maps them to one of these in the document.
+ - **`unit`** follows each temperature, `°C` by default; **`days`** shows the first few.
+ - **`source`** says what the data is: `rows` by default, or a service's forecast in **`forecast`** (below).
+ - **The text in `[…]`** says the forecast in words: a screen reader's name for it, and what a reader without the component sees.
+ - **The days' names and numbers** are in the document's language (`md.lang`), or a use's own `lang`.
+-- **On paper** it prints as drawn; its text follows the page's colours.
++- **Inputs and the frontmatter** pick what it shows, as anywhere in a document: a select input of places choosing among forecasts imported once, `forecast=(md.input.place == "berlin" ? md.data.berlin : md.data.paris)`, or a date from the frontmatter, which a date input may change, keeping the rows from that day: `rows=(md.data.forecast.filter(r, r.day >= md.input.from))`. The demo has both.
++- **On paper** it prints as drawn; its text and muted text follow the host's theme (`--compmd-text-muted`).
+ 
+ ## Where a forecast comes from
+ 
+ Any source whose data a document can import (spec §8.6): a file the site writes, a service's JSON, a host's own source. The component reaches nothing itself: the document imports the data, the reader is asked once to allow a remote origin, and until then, as in a plain Markdown reader, the text in `[…]` shows. Credit the source as its terms ask, in the document's own text.
+ 
+-- **`rows`**, the default: a row a day, from a CSV file or any data, its fields named in the use.
+-- **`open-meteo`:** [Open-Meteo](https://open-meteo.com/)'s daily forecast (`daily=weather_code,temperature_2m_max,temperature_2m_min`), anywhere, with no key; its unit is the response's. Its data is CC BY 4.0; its free API is for non-commercial use, and a commercial site needs [one of its plans](https://open-meteo.com/en/pricing).
+-- **`nws`:** the US National Weather Service's gridpoint forecast (`https://api.weather.gov/gridpoints/<office>/<x>,<y>/forecast`), for a place in the United States: each day's high with the low of the night after.
+-- **`bright-sky`:** the Deutscher Wetterdienst's hourly data through [Bright Sky](https://brightsky.dev/) (`/weather?lat=…&lon=…&date=…&tz=…`), gathered into days.
++- **`rows`**, the default: from a CSV file or any data, its fields named in the use.
++- **`open-meteo`:** [Open-Meteo](https://open-meteo.com/), anywhere, with no key, its units the response's: `daily=weather_code,temperature_2m_max,temperature_2m_min` for the daily view (with `sunrise,sunset,precipitation_probability_max` for today's details), `hourly=weather_code,temperature_2m,precipitation_probability,is_day` for the hourly one, `current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day` for now and today. Its data is CC BY 4.0; its free API is for non-commercial use, and a commercial site needs [one of its plans](https://open-meteo.com/en/pricing).
++- **`nws`:** the US National Weather Service, for a place in the United States: a gridpoint's forecast (`https://api.weather.gov/gridpoints/<office>/<x>,<y>/forecast`), each day's high with the low of the night after; its hourly forecast (`…/forecast/hourly`), hours, the days they make and the weather now; or a station's latest observation (`/stations/<station>/observations/latest`), the weather now.
++- **`bright-sky`:** the Deutscher Wetterdienst's data through [Bright Sky](https://brightsky.dev/): `/weather?lat=…&lon=…&date=…&tz=…`, an hour a record, gathered into days, its first hour the weather now; or `/current_weather?lat=…&lon=…`, the weather now.
+ 
+ ```md
+ ---
+diff --git a/compmd-packs/weather/data/hours.csv b/compmd-packs/weather/data/hours.csv
+new file mode 100644
+index 00000000..7686d508
+--- /dev/null
++++ b/compmd-packs/weather/data/hours.csv
+@@ -0,0 +1,9 @@
++time,condition,temperature,rain-chance
++2026-12-01T13:00,cloudy,6.2,10
++2026-12-01T14:00,cloudy,6.8,10
++2026-12-01T15:00,overcast,6.5,20
++2026-12-01T16:00,drizzle,5.9,45
++2026-12-01T17:00,rain,5.1,70
++2026-12-01T18:00,rain,4.6,80
++2026-12-01T19:00,showers,4.0,55
++2026-12-01T20:00,cloudy,3.4,20
+diff --git a/compmd-packs/weather/data/now.csv b/compmd-packs/weather/data/now.csv
+new file mode 100644
+index 00000000..26994819
+--- /dev/null
++++ b/compmd-packs/weather/data/now.csv
+@@ -0,0 +1,2 @@
++date,time,condition,temperature,high,low,feels-like,wind,wind-direction,humidity,rain-chance,sunrise,sunset
++2026-12-01,2026-12-01T13:00,cloudy,6.2,7.4,1.8,3.1,18,250,81,60,2026-12-01T07:58,2026-12-01T15:56
+diff --git a/compmd-packs/weather/demo.comp.md b/compmd-packs/weather/demo.comp.md
+index 99fb7e66..2e7a711b 100644
+--- a/compmd-packs/weather/demo.comp.md
++++ b/compmd-packs/weather/demo.comp.md
+@@ -5,11 +5,29 @@ md:
+       names: [weather]
+ ---
+ 
+-Each example of `weather` shows its source, then what it draws. The first reads a CSV file of `data/`; the others a weather service's forecast by URL, which the page asks you to allow once for each.
++Each example of `weather` shows its source, then what it draws. Those from CSV files read `data/`; the others a weather service's forecast by URL, which the page asks you to allow once for each.
+ 
+-# From a CSV file
++# Today, large
+ 
+-A file of days, its fields named in the use.
++`view=today`: the weather now with its details, from a row of a CSV file, its details in fields of their own names.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/weather@0"
++      names: [weather]
++  data:
++    - from: ./data/now.csv
++      as: now
++---
++
++:: weather[Berlin now: 6°C and cloudy, feels like 3°C, a light westerly wind] {view=today rows=(md.data.now)}
++````
++
++# A day a column, from a CSV file
++
++The default view: a file of days, its fields named in the use.
+ 
+ ````compmd {render=both}
+ ---
+@@ -25,9 +43,50 @@ md:
+ :: weather[Berlin this week: grey, rain, then snow and a clear, cold Saturday] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ````
+ 
+-# From Open-Meteo
++# From a date in the frontmatter
++
++A trip's first day in the frontmatter, `trip`, which a date input lets the reader change: the forecast from that day on.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/weather@0"
++      names: [weather]
++  inputs:
++    from: date = (md.doc.trip)
++  data:
++    - from: ./data/forecast.csv
++      as: forecast
++trip: "2026-12-03"
++---
++
++:: date-input[Arriving: 3 December] {bind=from}
++
++:: weather[The trip's days: showers, snow, then clear] {rows=(md.data.forecast.filter(r, r.day >= md.input.from)) date=day condition=weather high=max low=min days=3}
++````
++
++# An hour a column
++
++`view=hourly`: the hours from the hour now, each with its chance of rain when there is one.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/weather@0"
++      names: [weather]
++  data:
++    - from: ./data/hours.csv
++      as: hours
++---
++
++:: weather[This afternoon: cloudy, rain from five] {view=hourly rows=(md.data.hours)}
++````
++
++# Now, small, from Open-Meteo
+ 
+-Open-Meteo's daily forecast, anywhere in the world, in the document's language and in °F as the URL asks.
++`view=now`: Open-Meteo's weather now, anywhere in the world, in the document's language and in °F as the URL asks.
+ 
+ ````compmd {render=both}
+ ---
+@@ -37,19 +96,19 @@ md:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
+   data:
+-    - from: https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4&temperature_unit=fahrenheit
++    - from: https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1&temperature_unit=fahrenheit
+       as: paris
+-      cache: 1h
++      cache: 15m
+ ---
+ 
+-:: weather[Paris, les quatre prochains jours] {source=open-meteo forecast=(md.data.paris)}
++:: weather[Paris, maintenant] {view=now source=open-meteo forecast=(md.data.paris)}
+ 
+ Prévisions : [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
+ ````
+ 
+-# From the US National Weather Service
++# Pick a place
+ 
+-A gridpoint's forecast, for a place in the United States: its days, the high of each and the low of the night after.
++A select input of places, each place's forecast imported once: changing the place draws its weather, with no new fetch.
+ 
+ ````compmd {render=both}
+ ---
+@@ -57,18 +116,49 @@ md:
+   import:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
++  inputs:
++    place: paris | berlin | washington = paris
+   data:
+-    - from: https://api.weather.gov/gridpoints/LWX/96,70/forecast
++    - from: https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=1
++      as: paris
++      cache: 15m
++    - from: https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=1
++      as: berlin
++      cache: 15m
++    - from: https://api.open-meteo.com/v1/forecast?latitude=38.9&longitude=-77.04&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=1
+       as: washington
+-      cache: 1h
++      cache: 15m
++---
++
++:: select-input[Place: Paris] {bind=place}
++
++:: weather[Today's weather in the place picked] {view=today source=open-meteo forecast=(md.input.place == "berlin" ? md.data.berlin : md.input.place == "washington" ? md.data.washington : md.data.paris)}
++
++Forecast: [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
++````
++
++# Hourly, from the US National Weather Service
++
++A gridpoint's hourly forecast, for a place in the United States: the next twelve hours.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/weather@0"
++      names: [weather]
++  data:
++    - from: https://api.weather.gov/gridpoints/LWX/96,70/forecast/hourly
++      as: washington
++      cache: 15m
+ ---
+ 
+-:: weather[Washington, D.C., this week] {source=nws forecast=(md.data.washington) days=5}
++:: weather[Washington, D.C., the next twelve hours] {view=hourly source=nws forecast=(md.data.washington)}
+ 
+ Forecast: the National Weather Service.
+ ````
+ 
+-# From Bright Sky
++# A day a column, from Bright Sky
+ 
+ The German Weather Service's data through Bright Sky, an hour a record, gathered into days in the place's time zone: here a fixed week, a forecast before it and the weather recorded after.
+ 
+diff --git a/compmd-packs/weather/index.comp.md b/compmd-packs/weather/index.comp.md
+index d34b8680..2d167334 100644
+--- a/compmd-packs/weather/index.comp.md
++++ b/compmd-packs/weather/index.comp.md
+@@ -11,21 +11,26 @@ md:
+ 
+ # @comp-markdown/weather
+ 
+-`weather` draws a forecast: each day's name in the document's language, an icon for its weather, and its high and low. Its data is rows from any source, or a weather service's forecast as the document imports it.
++`weather` draws the weather in one of four views, in the document's language: `now`, small (an icon, the temperature now, today's high and low); `today`, large (a large icon and its details: feels like, wind, humidity, the chance of rain, sunrise and sunset); `daily`, the default (a day a column: its name, an icon, its high and low); and `hourly` (an hour a column, from the hour now). Its data is rows from any source, or a weather service's forecast as the document imports it.
+ 
+ ```md
+ :: weather[Berlin: grey, then rain, around 5°C] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ 
+-:: weather[Berlin, the next three days] {source=open-meteo forecast=(md.data.berlin)}
++:: weather[Paris now: 6°C, cloudy] {view=now source=open-meteo forecast=(md.data.paris)}
+ ```
+ 
+-With rows (the default `source`), a row is a day: `date`, `condition`, `high` and `low` name its fields (each is its own name by default), and a day's condition is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code. With a service, `forecast` is its response as imported: `open-meteo` (Open-Meteo's daily forecast), `nws` (the US National Weather Service's gridpoint forecast), or `bright-sky` (Bright Sky's, the German Weather Service's data). The text in `[…]` says the forecast in words: a screen reader's name for it, and what a reader without the component sees.
++With rows (the default `source`), a row with a `date` is a day, one with a `time` an hour, and the first row is the weather now: `date`, `condition`, `high`, `low`, `time` and `temperature` name their fields (each is its own name by default), the now's details are in fields of their own names (`feels-like`, `wind`, `wind-direction`, `humidity`, `rain-chance`, `sunrise`, `sunset`), and a condition is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code. With a service, `forecast` is its response as imported: `open-meteo` (Open-Meteo's `current`, `hourly` and `daily`), `nws` (the US National Weather Service's gridpoint forecast, its hourly forecast, or a station's latest observation), or `bright-sky` (Bright Sky's, the German Weather Service's data, `/weather` or `/current_weather`). A view whose data the response doesn't hold fails, saying what to import. The text in `[…]` says the weather in words: a screen reader's name for it, and what a reader without the component sees.
+ 
+ ```compmd component=weather signature
+ doc: |
+-  A forecast: each day's name in the document's language, an icon for its weather, and its high and low. Its data is
+-  `rows` from any source, a row a day, or a service's response as imported, in `forecast` (`source` names it).
++  The weather in one of four views (`view`): now, small; today, large, with its details; a day a column; an hour a
++  column; in the document's language. Its data is `rows` from any source, or a service's response as imported, in
++  `forecast` (`source` names it).
+ params:
++  view:
++    type: now | today | daily | hourly
++    default: daily
++    doc: What it shows; the weather now, small; today, large, with its details; a day a column; an hour a column.
+   source:
+     type: rows | open-meteo | nws | bright-sky
+     default: rows
+@@ -52,13 +57,25 @@ params:
+     type: string
+     default: low
+     doc: With the `rows` source, the field of a day's lowest temperature.
++  time:
++    type: string
++    default: time
++    doc: With the `rows` source, the field of an hour's time, an ISO date and time (`2026-12-01T13:00`).
++  temperature:
++    type: string
++    default: temperature
++    doc: With the `rows` source, the field of an hour's temperature, or the temperature now.
+   unit:
+     type: string
+     default: "°C"
+     doc: With the `rows` source, what follows each temperature; a service's response says its own.
+   days:
+     type: number?
+-    doc: How many of its days to show; all of them unless set.
++    doc: The daily view's days, how many; all of them unless set.
++  hours:
++    type: number
++    default: 12
++    doc: The hourly view's hours, how many, from the hour now.
+ examples:
+   - |
+     :: weather[Two days: cloudy, then rain] {rows=[{"date": "2026-12-01", "condition": "overcast", "high": 6, "low": 2}, {"date": "2026-12-02", "condition": "rain", "high": 5, "low": 2}]}
+diff --git a/compmd-packs/weather/src/forecast.ts b/compmd-packs/weather/src/forecast.ts
+index 63f20d2a..beaa5a3d 100644
+--- a/compmd-packs/weather/src/forecast.ts
++++ b/compmd-packs/weather/src/forecast.ts
+@@ -1,5 +1,6 @@
+-// A forecast's days, whatever their source: each a date, the weather as one of the conditions the pack draws, and its
+-// high and low. A source's own codes are read into a condition by its adapter (`sources/`).
++// A forecast, whatever its source: the weather now, its hours and its days, each with the weather as one of the
++// conditions the pack draws. A source's own codes are read into a condition by its adapter (`sources/`). Times are as
++// the source writes them, in the place's own time: `2026-12-01T13:00`, with an offset or not.
+ 
+ /** The conditions the forecast draws, each with its icon. */
+ export const CONDITIONS = ["clear", "cloudy", "overcast", "fog", "drizzle", "sleet", "rain", "snow", "showers", "snow-showers", "thunder", "hail"] as const;
+@@ -15,6 +16,49 @@ export interface Day {
+   low?: number;
+ }
+ 
++/** One hour of the forecast. */
++export interface Hour {
++  /** Its start, `2026-12-01T13:00`, in the place's time. */
++  time: string;
++  condition?: Condition;
++  temperature?: number;
++  /** The chance of rain, a percentage. */
++  rainChance?: number;
++  /** Whether it is day, for a night's icons; day when the source doesn't say. */
++  night?: boolean;
++}
++
++/** The weather now, and what today's view shows of the day around it. */
++export interface Now {
++  /** When it is of, in the place's time. */
++  time?: string;
++  condition?: Condition;
++  temperature?: number;
++  feelsLike?: number;
++  windSpeed?: number;
++  /** Where the wind blows from, in degrees, 0 the north. */
++  windDirection?: number;
++  /** The relative humidity, a percentage. */
++  humidity?: number;
++  /** The chance of rain today, a percentage. */
++  rainChance?: number;
++  /** Today's sunrise and sunset, in the place's time. */
++  sunrise?: string;
++  sunset?: string;
++  night?: boolean;
++}
++
++/** The conditions from mildest to most telling: a day of hours is its most telling one that lasts two hours or more. */
++const TELLING: Condition[] = ["clear", "cloudy", "overcast", "fog", "drizzle", "showers", "snow-showers", "rain", "sleet", "snow", "hail", "thunder"];
++
++/** The condition of a day's hours: the most telling that two hours or more have, else the most telling of all. */
++export function dayCondition(hours: readonly Condition[]): Condition | undefined {
++  const count = new Map<Condition, number>();
++  for (const hour of hours) count.set(hour, (count.get(hour) ?? 0) + 1);
++  const ranked = [...count.keys()].sort((a, b) => TELLING.indexOf(b) - TELLING.indexOf(a));
++  return ranked.find((condition) => (count.get(condition) ?? 0) >= 2) ?? ranked[0];
++}
++
+ /** WMO code table 4677's codes as daily forecasts use them, by the condition each is. */
+ const BY_CODE: [codes: number[], condition: Condition][] = [
+   [[0], "clear"],
+diff --git a/compmd-packs/weather/src/icons.ts b/compmd-packs/weather/src/icons.ts
+index 11fdb6eb..40730b50 100644
+--- a/compmd-packs/weather/src/icons.ts
++++ b/compmd-packs/weather/src/icons.ts
+@@ -1,38 +1,63 @@
+-// A Meteocons icon (MIT, by Bas Milius, `@bybas/weather-icons`) for each condition, bundled into the pack's module, so
+-// a forecast draws with no network. Daytime icons: a daily forecast has no night.
++// Meteocons icons (MIT, by Bas Milius, `@bybas/weather-icons`), animated, bundled into the pack's module, so a forecast
++// draws with no network: one for each condition, by day and, where the sky differs, by night; and the large view's
++// details.
+ import clearDay from "@bybas/weather-icons/production/fill/all/clear-day.svg?raw";
+-import cloudy from "@bybas/weather-icons/production/fill/all/partly-cloudy-day.svg?raw";
++import clearNight from "@bybas/weather-icons/production/fill/all/clear-night.svg?raw";
++import cloudyDay from "@bybas/weather-icons/production/fill/all/partly-cloudy-day.svg?raw";
++import cloudyNight from "@bybas/weather-icons/production/fill/all/partly-cloudy-night.svg?raw";
+ import overcast from "@bybas/weather-icons/production/fill/all/overcast.svg?raw";
+ import fog from "@bybas/weather-icons/production/fill/all/fog.svg?raw";
+ import drizzle from "@bybas/weather-icons/production/fill/all/drizzle.svg?raw";
+ import sleet from "@bybas/weather-icons/production/fill/all/sleet.svg?raw";
+ import rain from "@bybas/weather-icons/production/fill/all/rain.svg?raw";
+ import snow from "@bybas/weather-icons/production/fill/all/snow.svg?raw";
+-import showers from "@bybas/weather-icons/production/fill/all/partly-cloudy-day-rain.svg?raw";
+-import snowShowers from "@bybas/weather-icons/production/fill/all/partly-cloudy-day-snow.svg?raw";
+-import thunder from "@bybas/weather-icons/production/fill/all/thunderstorms-day.svg?raw";
++import showersDay from "@bybas/weather-icons/production/fill/all/partly-cloudy-day-rain.svg?raw";
++import showersNight from "@bybas/weather-icons/production/fill/all/partly-cloudy-night-rain.svg?raw";
++import snowShowersDay from "@bybas/weather-icons/production/fill/all/partly-cloudy-day-snow.svg?raw";
++import snowShowersNight from "@bybas/weather-icons/production/fill/all/partly-cloudy-night-snow.svg?raw";
++import thunderDay from "@bybas/weather-icons/production/fill/all/thunderstorms-day.svg?raw";
++import thunderNight from "@bybas/weather-icons/production/fill/all/thunderstorms-night.svg?raw";
+ import hail from "@bybas/weather-icons/production/fill/all/hail.svg?raw";
+ import unknown from "@bybas/weather-icons/production/fill/all/not-available.svg?raw";
++import humidity from "@bybas/weather-icons/production/fill/all/humidity.svg?raw";
++import raindrops from "@bybas/weather-icons/production/fill/all/raindrops.svg?raw";
++import sunrise from "@bybas/weather-icons/production/fill/all/sunrise.svg?raw";
++import sunset from "@bybas/weather-icons/production/fill/all/sunset.svg?raw";
++import wind from "@bybas/weather-icons/production/fill/all/wind.svg?raw";
++import thermometer from "@bybas/weather-icons/production/fill/all/thermometer.svg?raw";
+ import type { Condition } from "./forecast.ts";
+ 
+-const ICONS: Record<Condition, string> = {
++const BY_DAY: Record<Condition, string> = {
+   clear: clearDay,
+-  cloudy,
++  cloudy: cloudyDay,
+   overcast,
+   fog,
+   drizzle,
+   sleet,
+   rain,
+   snow,
+-  showers,
+-  "snow-showers": snowShowers,
+-  thunder,
++  showers: showersDay,
++  "snow-showers": snowShowersDay,
++  thunder: thunderDay,
+   hail,
+ };
+ 
+-/** The icon's SVG for a condition; Meteocons' "not available" for none. */
+-export function iconOf(condition: Condition | undefined): string {
+-  return condition === undefined ? unknown : ICONS[condition];
++/** The conditions whose sky differs at night: the sun's place takes the moon. */
++const BY_NIGHT: Partial<Record<Condition, string>> = {
++  clear: clearNight,
++  cloudy: cloudyNight,
++  showers: showersNight,
++  "snow-showers": snowShowersNight,
++  thunder: thunderNight,
++};
++
++/** The large view's details' icons. */
++export const DETAIL_ICONS = { feelsLike: thermometer, wind, humidity, rainChance: raindrops, sunrise, sunset };
++
++/** The icon's SVG for a condition, by day or by `night`; Meteocons' "not available" for none. */
++export function iconOf(condition: Condition | undefined, night = false): string {
++  if (condition === undefined) return unknown;
++  return (night ? BY_NIGHT[condition] : undefined) ?? BY_DAY[condition];
+ }
+ 
+ /** An SVG as a `data:` URL, so each icon is a document of its own: Meteocons' ids (`a`, `b`, …) repeat in every icon. */
+diff --git a/compmd-packs/weather/src/sources/bright-sky.test.ts b/compmd-packs/weather/src/sources/bright-sky.test.ts
+new file mode 100644
+index 00000000..dda3d7b3
+--- /dev/null
++++ b/compmd-packs/weather/src/sources/bright-sky.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from "vitest";
++import { dayCondition } from "../forecast.ts";
++import { fromBrightSky } from "./bright-sky.ts";
++
++describe("bright-sky", () => {
++  const record = (timestamp: string, temperature: number, icon: string) => ({ timestamp, temperature, icon, wind_speed: 14.4, wind_direction: 230, relative_humidity: 88, precipitation_probability: 30 });
++
++  it("reads `/weather`'s hours, and gathers them into days, each its highest and lowest, its weather the most telling of two hours or more", () => {
++    const weather = [
++      record("2026-12-01T00:00:00+01:00", 1.2, "cloudy"),
++      record("2026-12-01T12:00:00+01:00", 5.8, "rain"),
++      record("2026-12-01T13:00:00+01:00", 6.1, "rain"),
++      record("2026-12-01T14:00:00+01:00", 5.0, "thunderstorm"),
++      record("2026-12-02T01:00:00+01:00", -0.5, "clear-night"),
++    ];
++    const forecast = fromBrightSky({ weather });
++    expect(forecast.days).toEqual([
++      { date: "2026-12-01", high: 6.1, low: 1.2, condition: "rain" },
++      { date: "2026-12-02", high: -0.5, low: -0.5, condition: "clear" },
++    ]);
++    expect(forecast.hours.at(-1)).toEqual({ time: "2026-12-02T01:00:00+01:00", temperature: -0.5, condition: "clear", rainChance: 30, night: true });
++    expect(forecast.now).toEqual({ time: "2026-12-01T00:00:00+01:00", temperature: 1.2, condition: "overcast", windSpeed: 14.4, windDirection: 230, humidity: 88, rainChance: 30 });
++  });
++
++  it("reads `/current_weather` as the weather now", () => {
++    const current = { weather: { timestamp: "2026-12-01T13:30:00+01:00", temperature: 4.6, icon: "partly-cloudy-day", wind_speed_10: 11.2, wind_direction_10: 240, relative_humidity: 79 } };
++    expect(fromBrightSky(current)).toEqual({
++      days: [],
++      hours: [],
++      now: { time: "2026-12-01T13:30:00+01:00", temperature: 4.6, condition: "cloudy", windSpeed: 11.2, windDirection: 240, humidity: 79 },
++      unit: "°C",
++      windUnit: "km/h",
++    });
++  });
++
++  it("takes the most telling of a day's conditions when none lasts two hours", () => {
++    expect(dayCondition(["clear", "snow"])).toBe("snow");
++    expect(dayCondition([])).toBeUndefined();
++  });
++
++  it("says what to import when the response has no weather", () => {
++    expect(() => fromBrightSky({})).toThrow("api.brightsky.dev/weather");
++  });
++});
+diff --git a/compmd-packs/weather/src/sources/bright-sky.ts b/compmd-packs/weather/src/sources/bright-sky.ts
+index 5114036e..5df45833 100644
+--- a/compmd-packs/weather/src/sources/bright-sky.ts
++++ b/compmd-packs/weather/src/sources/bright-sky.ts
+@@ -1,7 +1,16 @@
+-// Bright Sky (brightsky.dev): the German Weather Service's (DWD) forecast, an hour a record, each with its `icon`.
+-// Imported with `&tz=` the place's time zone, so its hours are grouped into the place's days.
+-import type { Condition, Day } from "../forecast.ts";
+-import { dayOf, listOf, numberOf, recordOf, SourceError, type Forecast } from "./source.ts";
++// Bright Sky (brightsky.dev): the German Weather Service's (DWD) data, in two responses: `/weather`, an hour a record,
++// each with its `icon`, imported with `&tz=` the place's time zone so its hours fall in the place's days; and
++// `/current_weather`, the weather now. Temperatures in °C, winds in km/h.
++import { dayCondition, type Condition, type Hour, type Now } from "../forecast.ts";
++import { daysOfHours, listOf, numberOf, recordOf, SourceError, textOf, withDefined, type Forecast } from "./source.ts";
++
++/** What to import for each view. */
++export const BRIGHT_SKY_NEEDS = {
++  daily: "`https://api.brightsky.dev/weather?lat=…&lon=…&date=…&last_date=…&tz=…`",
++  hourly: "`https://api.brightsky.dev/weather?lat=…&lon=…&date=…&tz=…`",
++  now: "`https://api.brightsky.dev/current_weather?lat=…&lon=…&tz=…`, or its `/weather`",
++  today: "`https://api.brightsky.dev/current_weather?lat=…&lon=…&tz=…`, or its `/weather`",
++};
+ 
+ /** Bright Sky's icons, as the pack's conditions; `wind` and nothing say nothing of the sky. */
+ const BY_ICON: Record<string, Condition> = {
+@@ -18,44 +27,46 @@ const BY_ICON: Record<string, Condition> = {
+   thunderstorm: "thunder",
+ };
+ 
+-/** The conditions from mildest to most telling: a day is its most telling one that lasts two hours or more. */
+-const TELLING: Condition[] = ["clear", "cloudy", "overcast", "fog", "drizzle", "showers", "snow-showers", "rain", "sleet", "snow", "hail", "thunder"];
++const conditionOf = (icon: unknown): Condition | undefined => (typeof icon === "string" ? BY_ICON[icon] : undefined);
++const nightOf = (icon: unknown): boolean | undefined => (typeof icon === "string" && icon.endsWith("-night") ? true : undefined);
+ 
+-/** The condition of a day's hours: the most telling that two hours or more have, else the most telling of all. */
+-export function dayCondition(hours: Condition[]): Condition | undefined {
+-  const count = new Map<Condition, number>();
+-  for (const hour of hours) count.set(hour, (count.get(hour) ?? 0) + 1);
+-  const ranked = [...count.keys()].sort((a, b) => TELLING.indexOf(b) - TELLING.indexOf(a));
+-  return ranked.find((condition) => (count.get(condition) ?? 0) >= 2) ?? ranked[0];
+-}
++/** A record of Bright Sky's as an hour. */
++const hourOf = (record: Record<string, unknown>): Hour =>
++  withDefined<Hour>({ time: String(record.timestamp) }, { temperature: numberOf(record.temperature), condition: conditionOf(record.icon), rainChance: numberOf(record.precipitation_probability), night: nightOf(record.icon) });
++
++/** A record of Bright Sky's as the weather now. */
++const nowOf = (record: Record<string, unknown>): Now =>
++  withDefined<Now>(
++    {},
++    {
++      time: textOf(record.timestamp),
++      temperature: numberOf(record.temperature),
++      condition: conditionOf(record.icon),
++      windSpeed: numberOf(record.wind_speed) ?? numberOf(record.wind_speed_10),
++      windDirection: numberOf(record.wind_direction) ?? numberOf(record.wind_direction_10),
++      humidity: numberOf(record.relative_humidity),
++      rainChance: numberOf(record.precipitation_probability),
++      night: nightOf(record.icon),
++    },
++  );
+ 
+ /**
+- * The days of Bright Sky's `/weather` response, its hours grouped by the date each starts, as written: each day's
+- * highest and lowest temperature, and its weather.
++ * The weather now, the hours and the days of a Bright Sky response: `/weather`'s hours, the days they make (each its
++ * highest, lowest and most telling weather) and its first hour as now; or `/current_weather`'s weather now.
+  *
+  * @example
+  * fromBrightSky({ weather: [{ timestamp: "2026-12-01T13:00:00+01:00", temperature: 4.2, icon: "rain" }] });
+  */
+ export function fromBrightSky(response: unknown): Forecast {
+-  const hours = recordOf(response).weather;
+-  if (!Array.isArray(hours)) throw new SourceError("A Bright Sky forecast needs its `weather`: import `https://api.brightsky.dev/weather?lat=…&lon=…&date=…&last_date=…&tz=…`.");
+-  const days = new Map<string, { day: Day; conditions: Condition[] }>();
+-  for (const given of listOf(hours)) {
+-    const hour = recordOf(given);
+-    const date = dayOf(hour.timestamp);
+-    const entry = days.get(date) ?? { day: { date }, conditions: [] };
+-    days.set(date, entry);
+-    const temperature = numberOf(hour.temperature);
+-    if (temperature !== undefined) {
+-      entry.day.high = Math.max(entry.day.high ?? temperature, temperature);
+-      entry.day.low = Math.min(entry.day.low ?? temperature, temperature);
+-    }
+-    const condition = typeof hour.icon === "string" ? BY_ICON[hour.icon] : undefined;
+-    if (condition !== undefined) entry.conditions.push(condition);
++  const weather = recordOf(response).weather;
++  if (!Array.isArray(weather)) {
++    if (typeof weather === "object" && weather !== null) return { days: [], hours: [], now: nowOf(recordOf(weather)), unit: "°C", windUnit: "km/h" };
++    throw new SourceError(`A Bright Sky forecast needs its \`weather\`: import ${BRIGHT_SKY_NEEDS.daily}.`);
+   }
+-  const forecast = [...days.values()].map(({ day, conditions }) => {
+-    const condition = dayCondition(conditions);
+-    return condition === undefined ? day : { ...day, condition };
+-  });
+-  return { days: forecast, unit: "°C" };
++  const records = listOf(weather).map(recordOf);
++  const hours = records.map(hourOf);
++  const forecast: Forecast = { days: daysOfHours(hours, dayCondition), hours, unit: "°C", windUnit: "km/h" };
++  const first = records[0];
++  if (first) forecast.now = nowOf(first);
++  return forecast;
+ }
+diff --git a/compmd-packs/weather/src/sources/index.test.ts b/compmd-packs/weather/src/sources/index.test.ts
+new file mode 100644
+index 00000000..037e9fd0
+--- /dev/null
++++ b/compmd-packs/weather/src/sources/index.test.ts
+@@ -0,0 +1,22 @@
++import { describe, expect, it } from "vitest";
++import { forecastFrom, type SourceInput } from "./index.ts";
++
++const input = (more: Partial<SourceInput> = {}): SourceInput => ({ date: "date", condition: "condition", high: "high", low: "low", time: "time", temperature: "temperature", unit: "°C", ...more });
++
++describe("forecastFrom", () => {
++  it("reads the source the use names", () => {
++    expect(forecastFrom("rows", input({ rows: [{ date: "2026-12-01" }] })).days).toEqual([{ date: "2026-12-01" }]);
++    expect(forecastFrom("open-meteo", input({ forecast: { daily: { time: ["2026-12-03"] } } })).days).toEqual([{ date: "2026-12-03" }]);
++  });
++
++  it("says a service's forecast isn't there until it loads", () => {
++    expect(() => forecastFrom("nws", input())).toThrow("The nws forecast isn't there");
++  });
++
++  it("says what to import for a view whose data the response doesn't hold", () => {
++    const daily = input({ forecast: { daily: { time: ["2026-12-03"] } } });
++    expect(() => forecastFrom("open-meteo", daily, "hourly")).toThrow("The hourly view needs `hourly=");
++    expect(() => forecastFrom("open-meteo", daily, "today")).toThrow("The today view needs `current=");
++    expect(() => forecastFrom("rows", input({ rows: [{ date: "2026-12-01" }] }), "hourly")).toThrow("The hourly view needs rows with a `time` each.");
++  });
++});
+diff --git a/compmd-packs/weather/src/sources/index.ts b/compmd-packs/weather/src/sources/index.ts
+index 38e880ed..722746dd 100644
+--- a/compmd-packs/weather/src/sources/index.ts
++++ b/compmd-packs/weather/src/sources/index.ts
+@@ -1,8 +1,8 @@
+-// The sources a forecast can come from, each turning its data into days: rows of any source, or a weather service's
+-// response as a document imports it. A new source is a new file here and its line in `SOURCES`.
+-import { fromBrightSky } from "./bright-sky.ts";
+-import { fromNws } from "./nws.ts";
+-import { fromOpenMeteo } from "./open-meteo.ts";
++// The sources a forecast can come from, each turning its data into the weather now, hours and days: rows of any source,
++// or a weather service's response as a document imports it. A new source is a new file here and its line in `SOURCES`.
++import { BRIGHT_SKY_NEEDS, fromBrightSky } from "./bright-sky.ts";
++import { fromNws, NWS_NEEDS } from "./nws.ts";
++import { fromOpenMeteo, OPEN_METEO_NEEDS } from "./open-meteo.ts";
+ import { fromRows, type Fields } from "./rows.ts";
+ import { SourceError, type Forecast } from "./source.ts";
+ 
+@@ -12,6 +12,9 @@ export { SourceError };
+ /** The names a use gives `source`. */
+ export type SourceName = "rows" | "open-meteo" | "nws" | "bright-sky";
+ 
++/** What a use shows: the weather now, small; today, large; a day a column; an hour a column. */
++export type View = "now" | "today" | "daily" | "hourly";
++
+ /** What a source reads: the use's rows and their fields, or a service's response. */
+ export interface SourceInput extends Fields {
+   rows?: unknown;
+@@ -19,19 +22,36 @@ export interface SourceInput extends Fields {
+   unit: string;
+ }
+ 
+-const SOURCES: Record<SourceName, (input: SourceInput) => Forecast> = {
+-  rows: ({ rows, unit, ...fields }) => fromRows(rows, fields, unit),
+-  "open-meteo": ({ forecast }) => fromOpenMeteo(forecast),
+-  nws: ({ forecast }) => fromNws(forecast),
+-  "bright-sky": ({ forecast }) => fromBrightSky(forecast),
++const ROWS_NEEDS: Record<View, string> = {
++  daily: "rows with a `date` each",
++  hourly: "rows with a `time` each",
++  now: "a row with the weather now",
++  today: "a row with the weather now",
++};
++
++const SOURCES: Record<SourceName, { read: (input: SourceInput) => Forecast; needs: Record<View, string> }> = {
++  rows: { read: ({ rows, unit, ...fields }) => fromRows(rows, fields, unit), needs: ROWS_NEEDS },
++  "open-meteo": { read: ({ forecast }) => fromOpenMeteo(forecast), needs: OPEN_METEO_NEEDS },
++  nws: { read: ({ forecast }) => fromNws(forecast), needs: NWS_NEEDS },
++  "bright-sky": { read: ({ forecast }) => fromBrightSky(forecast), needs: BRIGHT_SKY_NEEDS },
+ };
+ 
++/** Whether `forecast` holds what `view` shows. */
++function holds(forecast: Forecast, view: View): boolean {
++  if (view === "daily") return forecast.days.length > 0;
++  if (view === "hourly") return forecast.hours.length > 0;
++  return forecast.now !== undefined;
++}
++
+ /**
+- * The forecast `source` reads from `input`, the first `days` of its days when given. Throws a `SourceError` when a
+- * service's forecast isn't there yet (its import not loaded, or its origin not allowed): the fallback shows meanwhile.
++ * The forecast `source` reads from `input`, for `view`. Throws a `SourceError` when a service's forecast isn't there yet
++ * (its import not loaded, or its origin not allowed), when the fallback shows meanwhile, and when it doesn't hold what
++ * `view` shows, saying what to import.
+  */
+-export function forecastFrom(source: SourceName, input: SourceInput, days?: number): Forecast {
++export function forecastFrom(source: SourceName, input: SourceInput, view: View = "daily"): Forecast {
+   if (source !== "rows" && (input.forecast === undefined || input.forecast === null)) throw new SourceError(`The ${source} forecast isn't there: its import hasn't loaded, or its origin isn't allowed.`);
+-  const forecast = SOURCES[source](input);
+-  return days === undefined ? forecast : { ...forecast, days: forecast.days.slice(0, Math.max(0, Math.floor(days))) };
++  const { read, needs } = SOURCES[source];
++  const forecast = read(input);
++  if (!holds(forecast, view)) throw new SourceError(`The ${view} view needs ${needs[view]}.`);
++  return forecast;
+ }
+diff --git a/compmd-packs/weather/src/sources/nws.test.ts b/compmd-packs/weather/src/sources/nws.test.ts
+new file mode 100644
+index 00000000..266c57ac
+--- /dev/null
++++ b/compmd-packs/weather/src/sources/nws.test.ts
+@@ -0,0 +1,75 @@
++import { describe, expect, it } from "vitest";
++import { degreesOf, fromNws, nwsCondition } from "./nws.ts";
++
++describe("nws", () => {
++  const periods = [
++    { startTime: "2026-11-30T18:00:00-05:00", endTime: "2026-12-01T06:00:00-05:00", isDaytime: false, temperature: 37, temperatureUnit: "F", shortForecast: "Clear", windSpeed: "5 mph" },
++    { startTime: "2026-12-01T06:00:00-05:00", endTime: "2026-12-01T18:00:00-05:00", isDaytime: true, temperature: 49, temperatureUnit: "F", shortForecast: "Mostly Sunny" },
++    { startTime: "2026-12-01T18:00:00-05:00", endTime: "2026-12-02T06:00:00-05:00", isDaytime: false, temperature: 33, temperatureUnit: "F", shortForecast: "Chance Rain Showers" },
++    { startTime: "2026-12-02T06:00:00-05:00", endTime: "2026-12-02T18:00:00-05:00", isDaytime: true, temperature: 45, temperatureUnit: "F", shortForecast: "Showers And Thunderstorms Likely" },
++  ];
++
++  it("pairs a gridpoint forecast's day with the night after it, the day's weather from its words", () => {
++    const forecast = fromNws({ properties: { periods } });
++    expect(forecast.days).toEqual([
++      { date: "2026-11-30", low: 37, condition: "clear" },
++      { date: "2026-12-01", high: 49, condition: "clear", low: 33 },
++      { date: "2026-12-02", high: 45, condition: "thunder" },
++    ]);
++    expect([forecast.unit, forecast.windUnit, forecast.hours, forecast.now]).toEqual(["°F", "mph", [], undefined]);
++  });
++
++  it("reads an hourly forecast as hours, the days they make, and its first hour as the weather now", () => {
++    const hour = (start: string, temperature: number, words: string, isDaytime = true) => ({
++      startTime: `2026-12-01T${start}:00-05:00`,
++      endTime: `2026-12-01T${start.replace(/^\d+/, (h) => String(Number(h) + 1).padStart(2, "0"))}:00-05:00`,
++      isDaytime,
++      temperature,
++      temperatureUnit: "F",
++      shortForecast: words,
++      windSpeed: "10 mph",
++      windDirection: "NW",
++      relativeHumidity: { value: 64 },
++      probabilityOfPrecipitation: { value: 20 },
++    });
++    const forecast = fromNws({ properties: { periods: [hour("13", 47, "Mostly Sunny"), hour("14", 48, "Rain Showers"), hour("19", 41, "Rain Showers", false)] } });
++    expect(forecast.hours.map(({ time, temperature, condition, night }) => [time.slice(11, 13), temperature, condition, night])).toEqual([
++      ["13", 47, "clear", undefined],
++      ["14", 48, "showers", undefined],
++      ["19", 41, "showers", true],
++    ]);
++    expect(forecast.days).toEqual([{ date: "2026-12-01", high: 48, low: 41, condition: "showers" }]);
++    expect(forecast.now).toEqual({ time: "2026-12-01T13:00-05:00", temperature: 47, condition: "clear", windSpeed: 10, windDirection: 315, humidity: 64, rainChance: 20 });
++  });
++
++  it("reads a station's latest observation as the weather now, in °C and km/h", () => {
++    const observation = { properties: { timestamp: "2026-12-01T18:51:00+00:00", textDescription: "Light Rain", temperature: { value: 7.2 }, windChill: { value: 4.1 }, windSpeed: { value: 18.4 }, windDirection: { value: 200 }, relativeHumidity: { value: 92.5 } } };
++    expect(fromNws(observation)).toEqual({
++      days: [],
++      hours: [],
++      now: { time: "2026-12-01T18:51:00+00:00", temperature: 7.2, feelsLike: 4.1, condition: "rain", windSpeed: 18.4, windDirection: 200, humidity: 92.5 },
++      unit: "°C",
++      windUnit: "km/h",
++    });
++  });
++
++  it("reads a forecast's words, the most telling first, and a compass point as degrees", () => {
++    expect(["Patchy Fog", "Partly Cloudy", "Cloudy", "Snow Showers Likely", "Light Snow", "Freezing Rain", "Drizzle", "Rain", "Sunny", "Windy"].map(nwsCondition)).toEqual([
++      "fog",
++      "cloudy",
++      "overcast",
++      "snow-showers",
++      "snow",
++      "sleet",
++      "drizzle",
++      "rain",
++      "clear",
++      undefined,
++    ]);
++    expect([degreesOf("N"), degreesOf("ssw"), degreesOf("up")]).toEqual([0, 202.5, undefined]);
++  });
++
++  it("says what to import when the response has no periods", () => {
++    expect(() => fromNws({ properties: {} })).toThrow("/gridpoints/");
++  });
++});
+diff --git a/compmd-packs/weather/src/sources/nws.ts b/compmd-packs/weather/src/sources/nws.ts
+index 2ac413fb..8af978f1 100644
+--- a/compmd-packs/weather/src/sources/nws.ts
++++ b/compmd-packs/weather/src/sources/nws.ts
+@@ -1,7 +1,17 @@
+-// The US National Weather Service (api.weather.gov): a gridpoint's forecast, its periods a day and a night each, the
+-// weather in words (`shortForecast`). A day takes its daytime period's high and weather, and the night after it's low.
+-import type { Condition, Day } from "../forecast.ts";
+-import { dayOf, listOf, numberOf, recordOf, SourceError, type Forecast } from "./source.ts";
++// The US National Weather Service (api.weather.gov), in three responses: a gridpoint's forecast, its periods a day and a
++// night each (a day takes its daytime period's high and weather, and the night after it's low); its hourly forecast,
++// an hour a period; and a station's latest observation, the weather now. The weather is in words (`shortForecast`,
++// `textDescription`).
++import { dayCondition, type Condition, type Day, type Hour, type Now } from "../forecast.ts";
++import { dayOf, daysOfHours, listOf, numberOf, recordOf, SourceError, textOf, withDefined, type Forecast } from "./source.ts";
++
++/** What to import for each view. */
++export const NWS_NEEDS = {
++  daily: "a gridpoint's forecast, `https://api.weather.gov/gridpoints/{office}/{x},{y}/forecast`",
++  hourly: "a gridpoint's hourly forecast, `https://api.weather.gov/gridpoints/{office}/{x},{y}/forecast/hourly`",
++  now: "a gridpoint's hourly forecast, `…/forecast/hourly`, or a station's latest observation, `https://api.weather.gov/stations/{station}/observations/latest`",
++  today: "a gridpoint's hourly forecast, `…/forecast/hourly`, or a station's latest observation, `https://api.weather.gov/stations/{station}/observations/latest`",
++};
+ 
+ /** The words of a period's forecast, most telling first: "Chance Showers And Thunderstorms" is thunder. */
+ const BY_WORDS: [words: RegExp, condition: Condition][] = [
+@@ -22,34 +32,106 @@ const BY_WORDS: [words: RegExp, condition: Condition][] = [
+ /** A period's weather, from the words of its `shortForecast`. */
+ export const nwsCondition = (words: unknown): Condition | undefined => (typeof words === "string" ? BY_WORDS.find(([pattern]) => pattern.test(words))?.[1] : undefined);
+ 
+-/**
+- * The days of a NWS gridpoint forecast (`/gridpoints/{office}/{x},{y}/forecast`), by the date each period starts, in
+- * its own time zone, and the unit of its temperatures.
+- *
+- * @example
+- * fromNws({ properties: { periods: [{ startTime: "2026-12-01T06:00:00-05:00", isDaytime: true, temperature: 49, temperatureUnit: "F", shortForecast: "Mostly Sunny" }] } });
+- */
+-export function fromNws(response: unknown): Forecast {
+-  const periods = recordOf(recordOf(response).properties).periods;
+-  if (!Array.isArray(periods)) throw new SourceError("A National Weather Service forecast needs its `properties.periods`: import a gridpoint's forecast, `https://api.weather.gov/gridpoints/{office}/{x},{y}/forecast`.");
++/** The compass points the NWS writes a wind's direction in, from the north, a sixteenth of a turn each. */
++const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
++
++/** A compass point's direction in degrees: `NW` is 315. */
++export const degreesOf = (point: unknown): number | undefined => {
++  const index = typeof point === "string" ? POINTS.indexOf(point.trim().toUpperCase()) : -1;
++  return index === -1 ? undefined : index * 22.5;
++};
++
++/** A period's wind speed, the first number of its text (`"10 mph"`, `"5 to 10 mph"`), and its unit. */
++function windOf(text: unknown): { speed?: number; unit?: string } {
++  const match = typeof text === "string" ? /(\d+(?:\.\d+)?)(?:\s*to\s*\d+(?:\.\d+)?)?\s*([a-z/]+)?/i.exec(text) : null;
++  return match ? { speed: Number(match[1]), unit: match[2] } : {};
++}
++
++/** A quantity of the NWS's, `{ value }`, as its number. */
++const valueOf = (quantity: unknown): number | undefined => numberOf(recordOf(quantity).value);
++
++/** Whether a period is an hour long: an hourly forecast's. */
++function isHourly(periods: Record<string, unknown>[]): boolean {
++  const first = periods[0];
++  if (!first || typeof first.startTime !== "string" || typeof first.endTime !== "string") return false;
++  return Date.parse(first.endTime) - Date.parse(first.startTime) <= 3_600_000;
++}
++
++/** The days of a gridpoint's forecast, a day's period paired with the night after it. */
++function daysOfPeriods(periods: Record<string, unknown>[]): Day[] {
+   const days = new Map<string, Day>();
+-  let unit = "°F";
+-  for (const given of listOf(periods)) {
+-    const period = recordOf(given);
++  for (const period of periods) {
+     const date = dayOf(period.startTime);
+     const day = days.get(date) ?? { date };
+     days.set(date, day);
+     const temperature = numberOf(period.temperature);
+-    if (period.temperatureUnit === "C") unit = "°C";
+     const condition = nwsCondition(period.shortForecast);
+-    if (period.isDaytime === true) {
+-      if (temperature !== undefined) day.high = temperature;
+-      if (condition !== undefined) day.condition = condition;
+-    } else {
+-      if (temperature !== undefined) day.low = temperature;
+-      // A night alone, as the forecast's first period in the evening: its weather is the day's.
+-      if (day.condition === undefined && condition !== undefined) day.condition = condition;
+-    }
++    if (period.isDaytime === true) withDefined(day, { high: temperature, condition });
++    // A night alone, as the forecast's first period in the evening: its weather is the day's.
++    else withDefined(day, { low: temperature, condition: day.condition ?? condition });
+   }
+-  return { days: [...days.values()], unit };
++  return [...days.values()];
++}
++
++/** The hours of an hourly forecast. */
++const hoursOfPeriods = (periods: Record<string, unknown>[]): Hour[] =>
++  periods.map((period) =>
++    withDefined<Hour>({ time: String(period.startTime) }, { temperature: numberOf(period.temperature), condition: nwsCondition(period.shortForecast), rainChance: valueOf(period.probabilityOfPrecipitation), night: period.isDaytime === false ? true : undefined }),
++  );
++
++/** The weather now, from an hourly forecast's first period. */
++function nowOfPeriod(period: Record<string, unknown>): Now {
++  return withDefined<Now>(
++    {},
++    {
++      time: textOf(period.startTime),
++      temperature: numberOf(period.temperature),
++      condition: nwsCondition(period.shortForecast),
++      windSpeed: windOf(period.windSpeed).speed,
++      windDirection: degreesOf(period.windDirection),
++      humidity: valueOf(period.relativeHumidity),
++      rainChance: valueOf(period.probabilityOfPrecipitation),
++      night: period.isDaytime === false ? true : undefined,
++    },
++  );
++}
++
++/** The weather now, from a station's latest observation, which is in °C and km/h. */
++function fromObservation(observation: Record<string, unknown>): Forecast {
++  const feelsLike = valueOf(observation.heatIndex) ?? valueOf(observation.windChill);
++  const now = withDefined<Now>(
++    {},
++    {
++      time: textOf(observation.timestamp),
++      temperature: valueOf(observation.temperature),
++      feelsLike,
++      condition: nwsCondition(observation.textDescription),
++      windSpeed: valueOf(observation.windSpeed),
++      windDirection: valueOf(observation.windDirection),
++      humidity: valueOf(observation.relativeHumidity),
++    },
++  );
++  return { days: [], hours: [], now, unit: "°C", windUnit: "km/h" };
++}
++
++/**
++ * The weather now, the hours and the days of a NWS response: a gridpoint's forecast gives days, its hourly forecast
++ * hours (and the days they make, and the weather now), a station's latest observation the weather now.
++ *
++ * @example
++ * fromNws({ properties: { periods: [{ startTime: "2026-12-01T06:00:00-05:00", isDaytime: true, temperature: 49, temperatureUnit: "F", shortForecast: "Mostly Sunny" }] } });
++ */
++export function fromNws(response: unknown): Forecast {
++  const properties = recordOf(recordOf(response).properties);
++  if (properties.textDescription !== undefined || properties.temperature !== undefined) return fromObservation(properties);
++  if (!Array.isArray(properties.periods)) throw new SourceError(`A National Weather Service forecast needs its \`properties.periods\`: import ${NWS_NEEDS.daily}.`);
++  const periods = listOf(properties.periods).map(recordOf);
++  const unit = periods.some((period) => period.temperatureUnit === "C") ? "°C" : "°F";
++  const windUnit = windOf(periods[0]?.windSpeed).unit ?? "mph";
++  if (!isHourly(periods)) return { days: daysOfPeriods(periods), hours: [], unit, windUnit };
++  const hours = hoursOfPeriods(periods);
++  const first = periods[0];
++  const forecast: Forecast = { days: daysOfHours(hours, dayCondition), hours, unit, windUnit };
++  if (first) forecast.now = nowOfPeriod(first);
++  return forecast;
+ }
+diff --git a/compmd-packs/weather/src/sources/open-meteo.test.ts b/compmd-packs/weather/src/sources/open-meteo.test.ts
+new file mode 100644
+index 00000000..76b7d288
+--- /dev/null
++++ b/compmd-packs/weather/src/sources/open-meteo.test.ts
+@@ -0,0 +1,49 @@
++import { describe, expect, it } from "vitest";
++import { fromOpenMeteo } from "./open-meteo.ts";
++
++/** An Open-Meteo response with `current`, `hourly` and `daily`, as `timezone=auto` writes its times. */
++const RESPONSE = {
++  current_units: { temperature_2m: "°F", wind_speed_10m: "mp/h" },
++  current: { time: "2026-12-01T13:15", temperature_2m: 43.2, apparent_temperature: 38, relative_humidity_2m: 81, weather_code: 2, wind_speed_10m: 11, wind_direction_10m: 250, is_day: 1 },
++  hourly_units: { temperature_2m: "°F" },
++  hourly: { time: ["2026-12-01T13:00", "2026-12-01T14:00"], temperature_2m: [43, 42], weather_code: [2, 61], precipitation_probability: [10, 60], is_day: [1, 0] },
++  daily_units: { temperature_2m_max: "°F" },
++  daily: { time: ["2026-12-01", "2026-12-02"], weather_code: [61, null], temperature_2m_max: [45, 38], temperature_2m_min: [30, "cold"], sunrise: ["2026-12-01T07:58"], sunset: ["2026-12-01T16:31"], precipitation_probability_max: [60] },
++};
++
++describe("open-meteo", () => {
++  it("reads the daily lists into days, with the unit the response gives", () => {
++    const { days, unit } = fromOpenMeteo(RESPONSE);
++    expect(days).toEqual([{ date: "2026-12-01", condition: "rain", high: 45, low: 30 }, { date: "2026-12-02", high: 38 }]);
++    expect(unit).toBe("°F");
++  });
++
++  it("reads the hourly lists into hours, night ones told", () => {
++    expect(fromOpenMeteo(RESPONSE).hours).toEqual([
++      { time: "2026-12-01T13:00", condition: "cloudy", temperature: 43, rainChance: 10, night: false },
++      { time: "2026-12-01T14:00", condition: "rain", temperature: 42, rainChance: 60, night: true },
++    ]);
++  });
++
++  it("reads `current` as the weather now, with today's chance of rain, sunrise and sunset, and the wind's unit", () => {
++    const forecast = fromOpenMeteo(RESPONSE);
++    expect(forecast.now).toEqual({
++      time: "2026-12-01T13:15",
++      condition: "cloudy",
++      temperature: 43.2,
++      feelsLike: 38,
++      windSpeed: 11,
++      windDirection: 250,
++      humidity: 81,
++      night: false,
++      rainChance: 60,
++      sunrise: "2026-12-01T07:58",
++      sunset: "2026-12-01T16:31",
++    });
++    expect(forecast.windUnit).toBe("mp/h");
++  });
++
++  it("says what to import when the response has none of its parts", () => {
++    expect(() => fromOpenMeteo({ minutely_15: {} })).toThrow("daily=weather_code,temperature_2m_max,temperature_2m_min");
++  });
++});
+diff --git a/compmd-packs/weather/src/sources/open-meteo.ts b/compmd-packs/weather/src/sources/open-meteo.ts
+index 2c52436d..11ec6252 100644
+--- a/compmd-packs/weather/src/sources/open-meteo.ts
++++ b/compmd-packs/weather/src/sources/open-meteo.ts
+@@ -1,28 +1,64 @@
+-// Open-Meteo (open-meteo.com): a daily forecast, imported with
+-// `daily=weather_code,temperature_2m_max,temperature_2m_min`, one list per field, its weather WMO codes.
+-import { wmoCondition, type Day } from "../forecast.ts";
+-import { dayOf, listOf, numberOf, recordOf, SourceError, type Forecast } from "./source.ts";
++// Open-Meteo (open-meteo.com): a forecast imported with any of `current=`, `hourly=` and `daily=`, one list per field,
++// its weather WMO codes, its times in the place's own (`timezone=auto`).
++import { wmoCondition, type Day, type Hour, type Now } from "../forecast.ts";
++import { dayOf, listOf, numberOf, recordOf, SourceError, textOf, withDefined, type Forecast } from "./source.ts";
++
++/** What to import for each view, as the parts of Open-Meteo's URL. */
++export const OPEN_METEO_NEEDS = {
++  daily: "`daily=weather_code,temperature_2m_max,temperature_2m_min`",
++  hourly: "`hourly=weather_code,temperature_2m,precipitation_probability,is_day`",
++  now: "`current=weather_code,temperature_2m,is_day` and `daily=temperature_2m_max,temperature_2m_min`",
++  today: "`current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day` and `daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max`",
++};
++
++/** Open-Meteo's `is_day`, 1 or 0, as whether it is night. */
++const nightOf = (isDay: unknown): boolean | undefined => (isDay === 0 ? true : isDay === 1 ? false : undefined);
++
++function daysOf(daily: Record<string, unknown>): Day[] {
++  const [codes, highs, lows] = [listOf(daily.weather_code), listOf(daily.temperature_2m_max), listOf(daily.temperature_2m_min)];
++  return listOf(daily.time).map((time, i) => withDefined<Day>({ date: dayOf(time) }, { condition: wmoCondition(numberOf(codes[i])), high: numberOf(highs[i]), low: numberOf(lows[i]) }));
++}
++
++function hoursOf(hourly: Record<string, unknown>): Hour[] {
++  const [codes, temperatures, chances, days] = [listOf(hourly.weather_code), listOf(hourly.temperature_2m), listOf(hourly.precipitation_probability), listOf(hourly.is_day)];
++  return listOf(hourly.time).map((time, i) =>
++    withDefined<Hour>({ time: String(time) }, { condition: wmoCondition(numberOf(codes[i])), temperature: numberOf(temperatures[i]), rainChance: numberOf(chances[i]), night: nightOf(days[i]) }),
++  );
++}
++
++/** The weather now, from `current`, with today's chance of rain, sunrise and sunset from `daily`'s first day. */
++function nowOf(current: Record<string, unknown>, daily: Record<string, unknown>): Now {
++  return withDefined<Now>(
++    {},
++    {
++      time: textOf(current.time),
++      condition: wmoCondition(numberOf(current.weather_code)),
++      temperature: numberOf(current.temperature_2m),
++      feelsLike: numberOf(current.apparent_temperature),
++      windSpeed: numberOf(current.wind_speed_10m),
++      windDirection: numberOf(current.wind_direction_10m),
++      humidity: numberOf(current.relative_humidity_2m),
++      night: nightOf(current.is_day),
++      rainChance: numberOf(listOf(daily.precipitation_probability_max)[0]),
++      sunrise: textOf(listOf(daily.sunrise)[0]),
++      sunset: textOf(listOf(daily.sunset)[0]),
++    },
++  );
++}
+ 
+ /**
+- * The days of Open-Meteo's response, and the unit its `daily_units` gives.
++ * The weather now, the hours and the days of Open-Meteo's response, as much as it holds, with the units it gives.
+  *
+  * @example
+  * fromOpenMeteo({ daily: { time: ["2026-12-01"], weather_code: [61], temperature_2m_max: [6], temperature_2m_min: [2] } });
+  */
+ export function fromOpenMeteo(response: unknown): Forecast {
+   const given = recordOf(response);
+-  const daily = recordOf(given.daily);
+-  if (!Array.isArray(daily.time)) throw new SourceError("An Open-Meteo forecast needs its `daily` with `time`: import it with `daily=weather_code,temperature_2m_max,temperature_2m_min`.");
+-  const [codes, highs, lows] = [listOf(daily.weather_code), listOf(daily.temperature_2m_max), listOf(daily.temperature_2m_min)];
+-  const days = daily.time.map((time, i): Day => {
+-    const day: Day = { date: dayOf(time) };
+-    const condition = wmoCondition(numberOf(codes[i]));
+-    const [high, low] = [numberOf(highs[i]), numberOf(lows[i])];
+-    if (condition !== undefined) day.condition = condition;
+-    if (high !== undefined) day.high = high;
+-    if (low !== undefined) day.low = low;
+-    return day;
+-  });
+-  const unit = recordOf(given.daily_units).temperature_2m_max;
+-  return { days, unit: typeof unit === "string" ? unit : "°C" };
++  const [daily, hourly, current] = [recordOf(given.daily), recordOf(given.hourly), recordOf(given.current)];
++  if (!Array.isArray(daily.time) && !Array.isArray(hourly.time) && given.current === undefined) throw new SourceError(`An Open-Meteo forecast needs its \`daily\`, \`hourly\` or \`current\`: import it with ${OPEN_METEO_NEEDS.daily}.`);
++  const unit = textOf(recordOf(given.daily_units).temperature_2m_max) ?? textOf(recordOf(given.hourly_units).temperature_2m) ?? textOf(recordOf(given.current_units).temperature_2m) ?? "°C";
++  const windUnit = textOf(recordOf(given.current_units).wind_speed_10m) ?? "km/h";
++  const forecast: Forecast = { days: daysOf(daily), hours: hoursOf(hourly), unit, windUnit };
++  if (given.current !== undefined) forecast.now = nowOf(current, daily);
++  return forecast;
+ }
+diff --git a/compmd-packs/weather/src/sources/rows.test.ts b/compmd-packs/weather/src/sources/rows.test.ts
+new file mode 100644
+index 00000000..1be1f76f
+--- /dev/null
++++ b/compmd-packs/weather/src/sources/rows.test.ts
+@@ -0,0 +1,36 @@
++import { describe, expect, it } from "vitest";
++import { fromRows } from "./rows.ts";
++
++const FIELDS = { date: "day", condition: "weather", high: "max", low: "min", time: "at", temperature: "temp" };
++
++describe("rows", () => {
++  it("read a row with a date as a day, by the fields named, numbers from CSV text too, leaving out what isn't what it should be", () => {
++    const rows = [
++      { day: "2026-12-01", weather: "Rain", max: "6.4", min: 1.8 },
++      { day: "2026-12-02", weather: 3, max: 5, min: "cold" },
++      { day: "2026-12-03", weather: "meteors", max: "" },
++    ];
++    const { days, unit } = fromRows(rows, FIELDS, "°F");
++    expect(days).toEqual([{ date: "2026-12-01", condition: "rain", high: 6.4, low: 1.8 }, { date: "2026-12-02", condition: "overcast", high: 5 }, { date: "2026-12-03" }]);
++    expect(unit).toBe("°F");
++  });
++
++  it("read a row with a time as an hour, and the first row as the weather now, its details in fields of their own names", () => {
++    const rows = [
++      { at: "2026-12-01T13:00", weather: "cloudy", temp: "6", "feels-like": 3, wind: "18 mph", "wind-direction": 270, humidity: 81, "rain-chance": 40, sunrise: "2026-12-01T07:58", sunset: "2026-12-01T16:01" },
++      { at: "2026-12-01T14:00", weather: 61, temp: 5.5, "rain-chance": "70" },
++    ];
++    const forecast = fromRows(rows, FIELDS, "°C");
++    expect(forecast.hours).toEqual([
++      { time: "2026-12-01T13:00", condition: "cloudy", temperature: 6, rainChance: 40 },
++      { time: "2026-12-01T14:00", condition: "rain", temperature: 5.5, rainChance: 70 },
++    ]);
++    expect(forecast.now).toEqual({ time: "2026-12-01T13:00", condition: "cloudy", temperature: 6, feelsLike: 3, windSpeed: 18, windDirection: 270, humidity: 81, rainChance: 40, sunrise: "2026-12-01T07:58", sunset: "2026-12-01T16:01" });
++    expect(forecast.windUnit).toBe("mph");
++    expect(forecast.days).toEqual([]);
++  });
++
++  it("are no weather when they aren't a list, as data that couldn't be had", () => {
++    expect(fromRows(null, FIELDS, "°C")).toEqual({ days: [], hours: [], unit: "°C", windUnit: "km/h" });
++  });
++});
+diff --git a/compmd-packs/weather/src/sources/rows.ts b/compmd-packs/weather/src/sources/rows.ts
+index 9b349c13..e57254f9 100644
+--- a/compmd-packs/weather/src/sources/rows.ts
++++ b/compmd-packs/weather/src/sources/rows.ts
+@@ -1,6 +1,8 @@
+-// Rows, from any source a document imports: a row a day, its fields named by the use; a condition's name or a WMO code.
+-import { conditionOf, type Day } from "../forecast.ts";
+-import { listOf, numberOf, recordOf, type Forecast } from "./source.ts";
++// Rows, from any source a document imports, their fields named by the use; a condition's name or a WMO code. A row
++// with a `date` is a day; one with a `time` an hour; the first row is the weather now, its details in fields of their
++// own names (`feels-like`, `wind`, `wind-direction`, `humidity`, `rain-chance`, `sunrise`, `sunset`).
++import { conditionOf, type Day, type Hour, type Now } from "../forecast.ts";
++import { listOf, numberOf, recordOf, textOf, withDefined, type Forecast } from "./source.ts";
+ 
+ /** Which field of a row is which. */
+ export interface Fields {
+@@ -8,26 +10,53 @@ export interface Fields {
+   condition: string;
+   high: string;
+   low: string;
++  time: string;
++  temperature: string;
++}
++
++/** A wind's speed and unit: a number, in km/h, or its text with its unit, `12 mph`. */
++function windOf(value: unknown): { speed?: number; unit?: string } {
++  const number = numberOf(value);
++  if (number !== undefined) return { speed: number };
++  const match = typeof value === "string" ? /^\s*(\d+(?:\.\d+)?)\s*([a-z/]+)\s*$/i.exec(value) : null;
++  return match ? { speed: Number(match[1]), unit: match[2] } : {};
+ }
+ 
+ /**
+- * The days of `rows`, read by `fields`, with `unit`. A field a row doesn't have, or that isn't what it should be, is
+- * left out of its day; rows that aren't a list are no days.
++ * The weather now, the hours and the days of `rows`, read by `fields`, with `unit`. A field a row doesn't have, or
++ * that isn't what it should be, is left out; rows that aren't a list are no weather.
+  *
+  * @example
+- * fromRows([{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }], { date: "date", condition: "condition", high: "high", low: "low" }, "°C");
++ * fromRows([{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }], { date: "date", condition: "condition", high: "high", low: "low", time: "time", temperature: "temperature" }, "°C");
+  */
+ export function fromRows(rows: unknown, fields: Fields, unit: string): Forecast {
+-  const days = listOf(rows).map((given): Day => {
+-    const row = recordOf(given);
+-    const date = row[fields.date];
+-    const day: Day = { date: typeof date === "string" ? date : "" };
+-    const condition = conditionOf(row[fields.condition]);
+-    const [high, low] = [numberOf(row[fields.high]), numberOf(row[fields.low])];
+-    if (condition !== undefined) day.condition = condition;
+-    if (high !== undefined) day.high = high;
+-    if (low !== undefined) day.low = low;
+-    return day;
+-  });
+-  return { days, unit };
++  const records = listOf(rows).map(recordOf);
++  const days = records
++    .filter((row) => typeof row[fields.date] === "string")
++    .map((row) => withDefined<Day>({ date: String(row[fields.date]) }, { condition: conditionOf(row[fields.condition]), high: numberOf(row[fields.high]), low: numberOf(row[fields.low]) }));
++  const hours = records
++    .filter((row) => typeof row[fields.time] === "string")
++    .map((row) => withDefined<Hour>({ time: String(row[fields.time]) }, { condition: conditionOf(row[fields.condition]), temperature: numberOf(row[fields.temperature]), rainChance: numberOf(row["rain-chance"]) }));
++  const forecast: Forecast = { days, hours, unit, windUnit: "km/h" };
++  const first = records[0];
++  if (first) {
++    const wind = windOf(first.wind);
++    if (wind.unit) forecast.windUnit = wind.unit;
++    forecast.now = withDefined<Now>(
++      {},
++      {
++        time: textOf(first[fields.time]),
++        condition: conditionOf(first[fields.condition]),
++        temperature: numberOf(first[fields.temperature]),
++        feelsLike: numberOf(first["feels-like"]),
++        windSpeed: wind.speed,
++        windDirection: numberOf(first["wind-direction"]),
++        humidity: numberOf(first.humidity),
++        rainChance: numberOf(first["rain-chance"]),
++        sunrise: textOf(first.sunrise),
++        sunset: textOf(first.sunset),
++      },
++    );
++  }
++  return forecast;
+ }
+diff --git a/compmd-packs/weather/src/sources/source.ts b/compmd-packs/weather/src/sources/source.ts
+index afbecc68..6b5c9c07 100644
+--- a/compmd-packs/weather/src/sources/source.ts
++++ b/compmd-packs/weather/src/sources/source.ts
+@@ -1,12 +1,20 @@
+-// What every source gives the forecast: its days, and the unit of their temperatures.
+-import type { Day } from "../forecast.ts";
++// What every source gives the forecast: the weather now, its hours and its days, as much of them as its response holds,
++// and the units of its temperatures and its wind.
++import type { Day, Hour, Now } from "../forecast.ts";
+ 
+ export interface Forecast {
+   days: Day[];
++  hours: Hour[];
++  now?: Now;
+   /** What follows each temperature: `°C`, `°F`. */
+   unit: string;
++  /** What follows a wind speed: `km/h`, `mph`. */
++  windUnit: string;
+ }
+ 
++/** A forecast of `days` alone, with `unit`, as a source of days only gives. */
++export const ofDays = (days: Day[], unit: string): Forecast => ({ days, hours: [], unit, windUnit: "km/h" });
++
+ /** What a source's data can't be read as: the host reports the message, and the reader sees the fallback. */
+ export class SourceError extends Error {}
+ 
+@@ -22,5 +30,30 @@ export function numberOf(value: unknown): number | undefined {
+   return Number.isFinite(number) ? number : undefined;
+ }
+ 
++/** `value` as text, when it is some. */
++export const textOf = (value: unknown): string | undefined => (typeof value === "string" && value.trim() !== "" ? value : undefined);
++
+ /** A date's day, `2026-12-01`, from an ISO date or date-time, which keep the time zone they are written in. */
+ export const dayOf = (value: unknown): string => (typeof value === "string" ? value.slice(0, 10) : "");
++
++/** `target` with each of `fields` that has a value: a source leaves out what its response doesn't say. */
++export function withDefined<T extends object>(target: T, fields: Partial<T>): T {
++  for (const [key, value] of Object.entries(fields)) if (value !== undefined) (target as Record<string, unknown>)[key] = value;
++  return target;
++}
++
++/** The days of `hours`, grouped by the date each starts: each day's highest and lowest, its weather by `conditionOf`. */
++export function daysOfHours(hours: readonly Hour[], conditionOf: (conditions: NonNullable<Hour["condition"]>[]) => Day["condition"]): Day[] {
++  const days = new Map<string, { day: Day; conditions: NonNullable<Hour["condition"]>[] }>();
++  for (const hour of hours) {
++    const date = dayOf(hour.time);
++    const entry = days.get(date) ?? { day: { date }, conditions: [] };
++    days.set(date, entry);
++    if (hour.temperature !== undefined) {
++      entry.day.high = Math.max(entry.day.high ?? hour.temperature, hour.temperature);
++      entry.day.low = Math.min(entry.day.low ?? hour.temperature, hour.temperature);
++    }
++    if (hour.condition !== undefined) entry.conditions.push(hour.condition);
++  }
++  return [...days.values()].map(({ day, conditions }) => withDefined(day, { condition: conditionOf(conditions) }));
++}
+diff --git a/compmd-packs/weather/src/sources/sources.test.ts b/compmd-packs/weather/src/sources/sources.test.ts
+deleted file mode 100644
+index 2533bfa5..00000000
+--- a/compmd-packs/weather/src/sources/sources.test.ts
++++ /dev/null
+@@ -1,114 +0,0 @@
+-import { describe, expect, it } from "vitest";
+-import { dayCondition, fromBrightSky } from "./bright-sky.ts";
+-import { forecastFrom } from "./index.ts";
+-import { fromNws, nwsCondition } from "./nws.ts";
+-import { fromOpenMeteo } from "./open-meteo.ts";
+-import { fromRows } from "./rows.ts";
+-
+-const FIELDS = { date: "day", condition: "weather", high: "max", low: "min" };
+-
+-describe("rows", () => {
+-  it("reads each row by the fields named, numbers from CSV text too, leaving out what isn't what it should be", () => {
+-    const rows = [
+-      { day: "2026-12-01", weather: "Rain", max: "6.4", min: 1.8 },
+-      { day: "2026-12-02", weather: 3, max: 5, min: "cold" },
+-      { day: "2026-12-03", weather: "meteors", max: "" },
+-    ];
+-    expect(fromRows(rows, FIELDS, "°F")).toEqual({
+-      days: [{ date: "2026-12-01", condition: "rain", high: 6.4, low: 1.8 }, { date: "2026-12-02", condition: "overcast", high: 5 }, { date: "2026-12-03" }],
+-      unit: "°F",
+-    });
+-  });
+-
+-  it("are no days when they aren't a list, as data that couldn't be had", () => {
+-    expect(fromRows(null, FIELDS, "°C").days).toEqual([]);
+-  });
+-});
+-
+-describe("open-meteo", () => {
+-  it("reads the daily lists into days, with the unit the response gives", () => {
+-    const response = { daily_units: { temperature_2m_max: "°F" }, daily: { time: ["2026-12-01", "2026-12-02"], weather_code: [61, null], temperature_2m_max: [40, 38], temperature_2m_min: [30, "cold"] } };
+-    expect(fromOpenMeteo(response)).toEqual({ days: [{ date: "2026-12-01", condition: "rain", high: 40, low: 30 }, { date: "2026-12-02", high: 38 }], unit: "°F" });
+-  });
+-
+-  it("says what to import when the response has no daily times", () => {
+-    expect(() => fromOpenMeteo({ hourly: {} })).toThrow("daily=weather_code,temperature_2m_max,temperature_2m_min");
+-  });
+-});
+-
+-describe("nws", () => {
+-  const periods = [
+-    { startTime: "2026-11-30T18:00:00-05:00", isDaytime: false, temperature: 37, temperatureUnit: "F", shortForecast: "Clear" },
+-    { startTime: "2026-12-01T06:00:00-05:00", isDaytime: true, temperature: 49, temperatureUnit: "F", shortForecast: "Mostly Sunny" },
+-    { startTime: "2026-12-01T18:00:00-05:00", isDaytime: false, temperature: 33, temperatureUnit: "F", shortForecast: "Chance Rain Showers" },
+-    { startTime: "2026-12-02T06:00:00-05:00", isDaytime: true, temperature: 45, temperatureUnit: "F", shortForecast: "Showers And Thunderstorms Likely" },
+-  ];
+-
+-  it("pairs a day's period with the night after it, the day's weather from its words", () => {
+-    expect(fromNws({ properties: { periods } })).toEqual({
+-      days: [
+-        { date: "2026-11-30", low: 37, condition: "clear" },
+-        { date: "2026-12-01", high: 49, condition: "clear", low: 33 },
+-        { date: "2026-12-02", high: 45, condition: "thunder" },
+-      ],
+-      unit: "°F",
+-    });
+-  });
+-
+-  it("reads a forecast's words, the most telling first", () => {
+-    expect(["Patchy Fog", "Partly Cloudy", "Cloudy", "Snow Showers Likely", "Light Snow", "Freezing Rain", "Drizzle", "Rain", "Sunny", "Windy"].map(nwsCondition)).toEqual([
+-      "fog",
+-      "cloudy",
+-      "overcast",
+-      "snow-showers",
+-      "snow",
+-      "sleet",
+-      "drizzle",
+-      "rain",
+-      "clear",
+-      undefined,
+-    ]);
+-  });
+-
+-  it("says what to import when the response has no periods", () => {
+-    expect(() => fromNws({ properties: {} })).toThrow("/gridpoints/");
+-  });
+-});
+-
+-describe("bright-sky", () => {
+-  const hour = (timestamp: string, temperature: number, icon: string) => ({ timestamp, temperature, icon });
+-
+-  it("gathers the hours into days by their date, each its highest and lowest, its weather the most telling of two hours or more", () => {
+-    const weather = [
+-      hour("2026-12-01T00:00:00+01:00", 1.2, "cloudy"),
+-      hour("2026-12-01T12:00:00+01:00", 5.8, "rain"),
+-      hour("2026-12-01T13:00:00+01:00", 6.1, "rain"),
+-      hour("2026-12-01T14:00:00+01:00", 5.0, "thunderstorm"),
+-      hour("2026-12-02T09:00:00+01:00", -0.5, "clear-day"),
+-    ];
+-    expect(fromBrightSky({ weather })).toEqual({
+-      days: [
+-        { date: "2026-12-01", high: 6.1, low: 1.2, condition: "rain" },
+-        { date: "2026-12-02", high: -0.5, low: -0.5, condition: "clear" },
+-      ],
+-      unit: "°C",
+-    });
+-  });
+-
+-  it("takes the most telling of a day's conditions when none lasts two hours", () => {
+-    expect(dayCondition(["clear", "snow"])).toBe("snow");
+-    expect(dayCondition([])).toBeUndefined();
+-  });
+-
+-  it("says what to import when the response has no weather", () => {
+-    expect(() => fromBrightSky({})).toThrow("api.brightsky.dev/weather");
+-  });
+-});
+-
+-describe("forecastFrom", () => {
+-  it("reads the source the use names, and keeps the first `days`", () => {
+-    const input = { rows: [{ date: "2026-12-01" }, { date: "2026-12-02" }], date: "date", condition: "condition", high: "high", low: "low", unit: "°C" };
+-    expect(forecastFrom("rows", input, 1).days).toEqual([{ date: "2026-12-01" }]);
+-    expect(forecastFrom("open-meteo", { ...input, forecast: { daily: { time: ["2026-12-03"] } } }).days).toEqual([{ date: "2026-12-03" }]);
+-  });
+-});
+diff --git a/compmd-packs/weather/src/views/daily.ts b/compmd-packs/weather/src/views/daily.ts
+new file mode 100644
+index 00000000..7bd42d3a
+--- /dev/null
++++ b/compmd-packs/weather/src/views/daily.ts
+@@ -0,0 +1,21 @@
++// The daily view: a day a column, its name, an icon for its weather, and its high and low, in a row that wraps.
++import type { Day } from "../forecast.ts";
++import type { Forecast } from "../sources/index.ts";
++import { dayName, degrees } from "../words.ts";
++import { element, MUTED, timeElement, weatherIcon } from "./elements.ts";
++
++function dayColumn(document: Document, day: Day, unit: string, lang: string): HTMLElement {
++  const column = element(document, "li", "display: flex; flex-direction: column; align-items: center; gap: 0.25em; min-width: 4.5em;");
++  const range = element(document, "span", "", `${degrees(day.high, unit, lang)} / `);
++  range.append(element(document, "span", MUTED, degrees(day.low, unit, lang)));
++  column.append(timeElement(document, day.date, dayName(day.date, lang), "font-weight: 600;"), weatherIcon(document, day.condition, "3.5em"), range);
++  return column;
++}
++
++/** The first `days` of the forecast's days, all of them without it. */
++export function drawDaily(document: Document, forecast: Forecast, lang: string, days?: number): HTMLElement {
++  const shown = days === undefined ? forecast.days : forecast.days.slice(0, Math.max(0, Math.floor(days)));
++  const row = element(document, "ul", "display: flex; flex-wrap: wrap; gap: 1em; list-style: none; margin: 0; padding: 0;");
++  row.append(...shown.map((day) => dayColumn(document, day, forecast.unit, lang)));
++  return row;
++}
+diff --git a/compmd-packs/weather/src/views/elements.ts b/compmd-packs/weather/src/views/elements.ts
+new file mode 100644
+index 00000000..fa4f7d84
+--- /dev/null
++++ b/compmd-packs/weather/src/views/elements.ts
+@@ -0,0 +1,33 @@
++// What every view draws with: elements styled through the CSSOM, which a strict frame allows, and icons. Muted text is
++// the host's theme's (`--compmd-text-muted`), with the spec's default where the host sets none.
++import type { Condition } from "../forecast.ts";
++import { dataUrlOf, iconOf } from "../icons.ts";
++
++/** The theme's muted text colour. */
++export const MUTED = "color: var(--compmd-text-muted, color-mix(in srgb, currentColor 65%, transparent));";
++
++/** An element of `document` with its styles set through the CSSOM, and its text. */
++export function element<K extends keyof HTMLElementTagNameMap>(document: Document, name: K, css: string, text?: string): HTMLElementTagNameMap[K] {
++  const made = document.createElement(name);
++  made.style.cssText = css;
++  if (text !== undefined) made.textContent = text;
++  return made;
++}
++
++/** An icon `size` wide and high: the text beside it says what a reader needs, so a screen reader skips it. */
++export function iconElement(document: Document, svg: string, size: string): HTMLImageElement {
++  const icon = element(document, "img", `width: ${size}; height: ${size}; flex: none;`);
++  icon.src = dataUrlOf(svg);
++  icon.alt = "";
++  return icon;
++}
++
++/** The icon of a condition, by day or by night. */
++export const weatherIcon = (document: Document, condition: Condition | undefined, size: string, night = false): HTMLImageElement => iconElement(document, iconOf(condition, night), size);
++
++/** A `<time>` for `datetime`, its text `text`. */
++export function timeElement(document: Document, datetime: string, text: string, css = ""): HTMLTimeElement {
++  const time = element(document, "time", css, text);
++  time.dateTime = datetime;
++  return time;
++}
+diff --git a/compmd-packs/weather/src/views/hourly.ts b/compmd-packs/weather/src/views/hourly.ts
+new file mode 100644
+index 00000000..521b2e03
+--- /dev/null
++++ b/compmd-packs/weather/src/views/hourly.ts
+@@ -0,0 +1,30 @@
++// The hourly view: an hour a column from the hour of the weather now (or the first), its clock, an icon for its weather
++// by day or night, its temperature, and its chance of rain when there is one, in a strip that scrolls sideways.
++import type { Hour } from "../forecast.ts";
++import type { Forecast } from "../sources/index.ts";
++import { clockOf, degrees, percent } from "../words.ts";
++import { element, MUTED, timeElement, weatherIcon } from "./elements.ts";
++
++/** The hour a time is in, as its source writes it: `2026-12-01T13`. */
++const hourKey = (time: string): string => time.slice(0, 13);
++
++/** The `count` hours from the one the weather now is in, or from the first when the forecast has no time now. */
++export function hoursFrom(forecast: Forecast, count: number): Hour[] {
++  const now = forecast.now?.time;
++  const start = now === undefined ? 0 : Math.max(0, forecast.hours.findIndex((hour) => hourKey(hour.time) === hourKey(now)));
++  return forecast.hours.slice(start, start + Math.max(1, Math.floor(count)));
++}
++
++function hourColumn(document: Document, hour: Hour, unit: string, lang: string): HTMLElement {
++  const column = element(document, "li", "display: flex; flex-direction: column; align-items: center; gap: 0.2em; min-width: 3.5em; flex: none;");
++  column.append(timeElement(document, hour.time, clockOf(hour.time, lang), `font-size: 0.85em; ${MUTED}`), weatherIcon(document, hour.condition, "2.5em", hour.night), element(document, "span", "font-weight: 600;", degrees(hour.temperature, unit, lang)));
++  if (hour.rainChance !== undefined && hour.rainChance > 0) column.append(element(document, "span", `font-size: 0.8em; ${MUTED}`, percent(hour.rainChance, lang)));
++  return column;
++}
++
++/** The forecast's next `hours` hours. */
++export function drawHourly(document: Document, forecast: Forecast, lang: string, hours: number): HTMLElement {
++  const strip = element(document, "ul", "display: flex; gap: 0.75em; list-style: none; margin: 0; padding: 0 0 0.25em; overflow-x: auto;");
++  strip.append(...hoursFrom(forecast, hours).map((hour) => hourColumn(document, hour, forecast.unit, lang)));
++  return strip;
++}
+diff --git a/compmd-packs/weather/src/views/now.ts b/compmd-packs/weather/src/views/now.ts
+new file mode 100644
+index 00000000..82afdb8f
+--- /dev/null
++++ b/compmd-packs/weather/src/views/now.ts
+@@ -0,0 +1,24 @@
++// The now view, small: an icon for the weather now, the temperature now, and today's high and low under it.
++import type { Forecast } from "../sources/index.ts";
++import { degrees } from "../words.ts";
++import { element, MUTED, weatherIcon } from "./elements.ts";
++
++/** Today's high and low, `7°C / 2°C`, from the forecast's first day; nothing when it has none. */
++export function todayRange(document: Document, forecast: Forecast, lang: string): HTMLElement | undefined {
++  const today = forecast.days[0];
++  if (!today || (today.high === undefined && today.low === undefined)) return undefined;
++  const range = element(document, "span", MUTED, `${degrees(today.high, forecast.unit, lang)} / ${degrees(today.low, forecast.unit, lang)}`);
++  return range;
++}
++
++/** The weather now, small. */
++export function drawNow(document: Document, forecast: Forecast, lang: string): HTMLElement {
++  const now = forecast.now ?? {};
++  const box = element(document, "div", "display: inline-flex; align-items: center; gap: 0.5em;");
++  const text = element(document, "div", "display: flex; flex-direction: column; line-height: 1.2;");
++  text.append(element(document, "span", "font-size: 1.6em; font-weight: 600;", degrees(now.temperature, forecast.unit, lang)));
++  const range = todayRange(document, forecast, lang);
++  if (range) text.append(range);
++  box.append(weatherIcon(document, now.condition, "3em", now.night), text);
++  return box;
++}
+diff --git a/compmd-packs/weather/src/views/today.ts b/compmd-packs/weather/src/views/today.ts
+new file mode 100644
+index 00000000..f9a3b6ca
+--- /dev/null
++++ b/compmd-packs/weather/src/views/today.ts
+@@ -0,0 +1,51 @@
++// The today view, large: a large icon for the weather now beside the temperature now and today's high and low, and its
++// details under them, each an icon, a label in the box's language and its value: feels like, wind (its speed, and an
++// arrow the way it blows), humidity, the chance of rain, sunrise and sunset. A detail the source doesn't give is left
++// out.
++import { DETAIL_ICONS } from "../icons.ts";
++import type { Forecast } from "../sources/index.ts";
++import { clockOf, degrees, labelsFor, percent, speedOf } from "../words.ts";
++import { element, iconElement, MUTED, weatherIcon } from "./elements.ts";
++import { todayRange } from "./now.ts";
++
++/** A detail: its icon, its label, its value; an extra element after the value, as the wind's arrow. */
++function detail(document: Document, icon: string, label: string, value: string, extra?: HTMLElement): HTMLElement {
++  const item = element(document, "div", "display: flex; align-items: center; gap: 0.4em;");
++  const text = element(document, "div", "display: flex; flex-direction: column; line-height: 1.25;");
++  text.append(element(document, "span", `font-size: 0.8em; ${MUTED}`, label));
++  const shown = element(document, "span", "font-weight: 600;", value);
++  if (extra) shown.append(extra);
++  text.append(shown);
++  item.append(iconElement(document, icon, "2.25em"), text);
++  return item;
++}
++
++/** An arrow the way a wind from `from` degrees blows, decorative: the speed beside it is what a reader needs. */
++function windArrow(document: Document, from: number): HTMLElement {
++  const arrow = element(document, "span", `display: inline-block; margin-inline-start: 0.3em; transform: rotate(${String((from + 180) % 360)}deg);`, "↑");
++  arrow.setAttribute("aria-hidden", "true");
++  return arrow;
++}
++
++/** Today's weather, large. */
++export function drawToday(document: Document, forecast: Forecast, lang: string): HTMLElement {
++  const now = forecast.now ?? {};
++  const labels = labelsFor(lang);
++  const box = element(document, "div", "display: flex; flex-direction: column; gap: 1em;");
++  const head = element(document, "div", "display: flex; align-items: center; gap: 1em; flex-wrap: wrap;");
++  const text = element(document, "div", "display: flex; flex-direction: column; line-height: 1.15;");
++  text.append(element(document, "span", "font-size: 3em; font-weight: 600;", degrees(now.temperature, forecast.unit, lang)));
++  const range = todayRange(document, forecast, lang);
++  if (range) text.append(range);
++  head.append(weatherIcon(document, now.condition, "7em", now.night), text);
++  const details = element(document, "div", "display: grid; grid-template-columns: repeat(auto-fill, minmax(10em, 1fr)); gap: 0.75em 1.25em;");
++  if (now.feelsLike !== undefined) details.append(detail(document, DETAIL_ICONS.feelsLike, labels.feelsLike, degrees(now.feelsLike, forecast.unit, lang)));
++  if (now.windSpeed !== undefined) details.append(detail(document, DETAIL_ICONS.wind, labels.wind, speedOf(now.windSpeed, forecast.windUnit, lang), now.windDirection === undefined ? undefined : windArrow(document, now.windDirection)));
++  if (now.humidity !== undefined) details.append(detail(document, DETAIL_ICONS.humidity, labels.humidity, percent(now.humidity, lang)));
++  if (now.rainChance !== undefined) details.append(detail(document, DETAIL_ICONS.rainChance, labels.rainChance, percent(now.rainChance, lang)));
++  if (now.sunrise !== undefined) details.append(detail(document, DETAIL_ICONS.sunrise, labels.sunrise, clockOf(now.sunrise, lang, true)));
++  if (now.sunset !== undefined) details.append(detail(document, DETAIL_ICONS.sunset, labels.sunset, clockOf(now.sunset, lang, true)));
++  box.append(head);
++  if (details.childElementCount > 0) box.append(details);
++  return box;
++}
+diff --git a/compmd-packs/weather/src/weather.test.ts b/compmd-packs/weather/src/weather.test.ts
+index 5323a15f..a6508504 100644
+--- a/compmd-packs/weather/src/weather.test.ts
++++ b/compmd-packs/weather/src/weather.test.ts
+@@ -1,7 +1,7 @@
+ import { mountForTest } from "@compmd/pack/testing";
+ import { describe, expect, it } from "vitest";
+ import { iconOf } from "./icons.ts";
+-import mount, { dayName, degrees } from "./weather.ts";
++import mount from "./weather.ts";
+ 
+ const ROWS = [
+   { date: "2026-12-01", condition: "overcast", high: 6.4, low: 1.8 },
+@@ -9,30 +9,41 @@ const ROWS = [
+ ];
+ 
+ /** A use's params, with the signature's defaults for what it leaves out. */
+-const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ source: "rows", rows: ROWS, date: "date", condition: "condition", high: "high", low: "low", unit: "°C", ...params });
++const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({
++  view: "daily",
++  source: "rows",
++  rows: ROWS,
++  date: "date",
++  condition: "condition",
++  high: "high",
++  low: "low",
++  time: "time",
++  temperature: "temperature",
++  unit: "°C",
++  hours: 12,
++  ...params,
++});
+ 
+-/** Each day as it reads: its name, its high and low. */
+-const daysOf = (target: Element) => Array.from(target.querySelectorAll("li"), (day) => day.textContent);
++/** Each day or hour as it reads. */
++const itemsOf = (target: Element) => Array.from(target.querySelectorAll("li"), (item) => item.textContent);
+ 
+ /** How `lang` writes these, by the platform's own locale data, which differs between platforms. */
+ const weekday = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+ const whole = (n: number, lang: string) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n);
++const clock = (hour: number, lang: string) => new Intl.DateTimeFormat(lang, { hour: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(1970, 0, 1, hour)));
+ const read = (lang: string, unit = "°C") => [
+   `${weekday("2026-12-01", lang)}${whole(6.4, lang)}${unit} / ${whole(1.8, lang)}${unit}`,
+   `${weekday("2026-12-02", lang)}${whole(5.1, lang)}${unit} / ${whole(-2.3, lang)}${unit}`,
+ ];
+ 
+-describe("weather", () => {
++describe("the daily view", () => {
+   it("draws a day a column, in the box's language, in a group labelled by its fallback, its icons decorative", () => {
+     const shown = mountForTest(mount, { params: use(), fallback: "Grey, then rain", lang: "en" });
+-    expect(daysOf(shown.target)).toEqual(read("en"));
+-    expect(daysOf(shown.target)[0]).toMatch(/^Tue/);
++    expect(itemsOf(shown.target)).toEqual(read("en"));
+     expect(shown.target.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Grey, then rain");
+     expect(shown.target.querySelectorAll("img[alt='']")).toHaveLength(2);
+-    expect(shown.target.querySelector("a")).toBeNull();
+     shown.setLang("fr");
+-    expect(daysOf(shown.target)).toEqual(read("fr"));
+-    expect(daysOf(shown.target)[0]).toMatch(/^mar/);
++    expect(itemsOf(shown.target)).toEqual(read("fr"));
+     shown.destroy();
+     expect(shown.target.childElementCount).toBe(0);
+   });
+@@ -40,35 +51,67 @@ describe("weather", () => {
+   it("reads the fields the use names, with its unit, and shows the first `days`", () => {
+     const named = ROWS.map(({ date, condition, high, low }) => ({ day: date, weather: condition, max: high, min: low }));
+     const shown = mountForTest(mount, { params: use({ rows: named, date: "day", condition: "weather", high: "max", low: "min", unit: "°F" }), lang: "en" });
+-    expect(daysOf(shown.target)).toEqual(read("en", "°F"));
++    expect(itemsOf(shown.target)).toEqual(read("en", "°F"));
+     shown.update(use({ days: 1 }));
+-    expect(daysOf(shown.target)).toHaveLength(1);
++    expect(itemsOf(shown.target)).toHaveLength(1);
+     shown.destroy();
+   });
+ });
+ 
+-describe("weather from a service", () => {
+-  it("draws the service's days with the unit its response gives, and fails with what to import for data it can't read", () => {
+-    const forecast = { daily_units: { temperature_2m_max: "°F" }, daily: { time: ["2026-12-01"], weather_code: [61], temperature_2m_max: [40], temperature_2m_min: [30] } };
+-    const shown = mountForTest(mount, { params: use({ source: "open-meteo", forecast }), lang: "en" });
+-    expect(daysOf(shown.target)).toEqual([`${weekday("2026-12-01", "en")}40°F / 30°F`]);
+-    shown.update(use({ source: "nws", forecast: {} }));
+-    expect(shown.failures.at(-1)).toContain("/gridpoints/");
++/** An Open-Meteo response with the weather now, hours from midnight, and today. */
++const OPEN_METEO = {
++  current_units: { temperature_2m: "°C", wind_speed_10m: "km/h" },
++  current: { time: "2026-12-01T13:15", temperature_2m: 6.2, apparent_temperature: 3.1, relative_humidity_2m: 81, weather_code: 2, wind_speed_10m: 18, wind_direction_10m: 270, is_day: 1 },
++  hourly: { time: Array.from({ length: 24 }, (_, h) => `2026-12-01T${String(h).padStart(2, "0")}:00`), temperature_2m: Array.from({ length: 24 }, (_, h) => h / 2), weather_code: Array.from({ length: 24 }, () => 61), precipitation_probability: Array.from({ length: 24 }, (_, h) => (h === 14 ? 40 : 0)), is_day: Array.from({ length: 24 }, (_, h) => (h >= 8 && h < 17 ? 1 : 0)) },
++  daily: { time: ["2026-12-01"], weather_code: [61], temperature_2m_max: [7], temperature_2m_min: [1], sunrise: ["2026-12-01T07:58"], sunset: ["2026-12-01T16:01"], precipitation_probability_max: [60] },
++};
++
++describe("the hourly view", () => {
++  it("draws `hours` hours from the hour now, each its clock, icon and temperature, and its chance of rain when there is one", () => {
++    const shown = mountForTest(mount, { params: use({ view: "hourly", source: "open-meteo", forecast: OPEN_METEO, hours: 3 }), lang: "en" });
++    expect(itemsOf(shown.target)).toEqual([`${clock(13, "en")}${whole(6.5, "en")}°C`, `${clock(14, "en")}7°C40%`, `${clock(15, "en")}${whole(7.5, "en")}°C`]);
++    shown.destroy();
++  });
++
++  it("draws a night's hour with a night's icon", () => {
++    const shown = mountForTest(mount, { params: use({ view: "hourly", source: "open-meteo", forecast: { ...OPEN_METEO, current: undefined, hourly: { ...OPEN_METEO.hourly, weather_code: Array.from({ length: 24 }, () => 0) } }, hours: 1 }), lang: "en" });
++    expect(shown.target.querySelector("img")?.getAttribute("src")).toBe(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconOf("clear", true))}`);
+     shown.destroy();
+   });
+ });
+ 
+-describe("dayName and degrees", () => {
+-  it("write a weekday and a whole temperature as the language does, and a date or a dash for what isn't one", () => {
+-    expect([dayName("2026-12-06", "de"), dayName("2026-12-06T09:00", "en"), dayName("someday", "en")]).toEqual([weekday("2026-12-06", "de"), weekday("2026-12-06", "en"), "someday"]);
+-    expect([degrees(-3.7, "°C", "en"), degrees(undefined, "°C", "en")]).toEqual([`${whole(-3.7, "en")}°C`, "–"]);
+-    expect(degrees(1234.4, "°F", "de")).toBe("1.234°F");
++describe("the now and today views", () => {
++  it("draws the weather now small: its icon, the temperature now, today's high and low", () => {
++    const shown = mountForTest(mount, { params: use({ view: "now", source: "open-meteo", forecast: OPEN_METEO }), fallback: "Now: 6°C, cloudy", lang: "en" });
++    expect(shown.target.textContent).toBe("6°C7°C / 1°C");
++    expect(shown.target.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Now: 6°C, cloudy");
++    shown.destroy();
++  });
++
++  it("draws today large, its details labelled in the box's language, the wind's arrow the way it blows", () => {
++    const shown = mountForTest(mount, { params: use({ view: "today", source: "open-meteo", forecast: OPEN_METEO }), lang: "fr" });
++    const text = shown.target.textContent;
++    for (const part of ["Ressenti", "Vent", "18 km/h", "Humidité", "Risque de pluie", "Lever du soleil", "Coucher du soleil"]) expect(text).toContain(part);
++    const arrow = shown.target.querySelector<HTMLElement>("[aria-hidden='true']");
++    expect(arrow?.style.transform).toBe("rotate(90deg)");
++    shown.destroy();
++  });
++
++  it("leaves out a detail the source doesn't give, and fails with what to import for a view it can't show", () => {
++    const shown = mountForTest(mount, { params: use({ view: "today", rows: [{ temperature: 4, condition: "rain", humidity: 90 }] }), lang: "en" });
++    expect(shown.target.textContent).toContain("Humidity");
++    expect(shown.target.textContent).not.toContain("Wind");
++    shown.update(use({ view: "hourly", source: "nws", forecast: { properties: { periods: [] } } }));
++    expect(shown.failures.at(-1)).toContain("The hourly view needs a gridpoint's hourly forecast");
++    shown.destroy();
+   });
+ });
+ 
+ describe("iconOf", () => {
+-  it("gives each condition its own icon, and none Meteocons' not-available", () => {
++  it("gives each condition its own icon, a night's where the sky differs, and none Meteocons' not-available", () => {
+     expect(iconOf("rain")).not.toBe(iconOf("snow"));
++    expect(iconOf("clear", true)).not.toBe(iconOf("clear"));
++    expect(iconOf("rain", true)).toBe(iconOf("rain"));
+     expect(iconOf(undefined)).not.toBe(iconOf("clear"));
+   });
+ });
+diff --git a/compmd-packs/weather/src/weather.ts b/compmd-packs/weather/src/weather.ts
+index fd04a3ad..a1711666 100644
+--- a/compmd-packs/weather/src/weather.ts
++++ b/compmd-packs/weather/src/weather.ts
+@@ -1,14 +1,19 @@
+-// `weather`: a forecast, a day a column (docs/first-components.md, *Weather*): its name in the box's language, an icon
+-// for its weather, and its high and low. Its data is rows of any source, or a weather service's response as the
+-// document imports it, which its adapter reads (`sources/`). Text, so it flows and prints; styled through the CSSOM,
+-// which a strict frame allows. Crediting the data's source is the document's, in its own text.
++// `weather` (docs/first-components.md, *Weather*): the weather in one of four views (`view`): now, small; today,
++// large, with its details; a day a column; an hour a column. Its data is rows of any source, or a weather service's
++// response as the document imports it, which its adapter reads (`sources/`). Text in the box's language, so it flows
++// and prints; its look the host's theme's. Crediting the data's source is the document's, in its own text.
+ import { component, type Context } from "@compmd/pack/component";
+-import type { Day } from "./forecast.ts";
+-import { dataUrlOf, iconOf } from "./icons.ts";
+-import { forecastFrom, type SourceName } from "./sources/index.ts";
++import { forecastFrom, type SourceName, type View } from "./sources/index.ts";
++import { drawDaily } from "./views/daily.ts";
++import { drawHourly } from "./views/hourly.ts";
++import { drawNow } from "./views/now.ts";
++import { drawToday } from "./views/today.ts";
++
++export { clockOf, dayName, degrees } from "./words.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
++  view: View;
+   source: SourceName;
+   rows?: unknown;
+   forecast?: unknown;
+@@ -16,49 +21,26 @@ export interface Params {
+   condition: string;
+   high: string;
+   low: string;
++  time: string;
++  temperature: string;
+   unit: string;
+   days?: number;
++  hours: number;
+ }
+ 
+-/** An element of `document` with its styles set through the CSSOM, and its text. */
+-function element<K extends keyof HTMLElementTagNameMap>(document: Document, name: K, css: string, text?: string): HTMLElementTagNameMap[K] {
+-  const made = document.createElement(name);
+-  made.style.cssText = css;
+-  if (text !== undefined) made.textContent = text;
+-  return made;
+-}
+-
+-/** A day's name, as its language writes a weekday short: `Mon`, `lun.`. */
+-export function dayName(date: string, lang: string): string {
+-  const day = new Date(`${date.slice(0, 10)}T12:00:00Z`);
+-  return Number.isNaN(day.getTime()) ? date : new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(day);
+-}
+-
+-/** A temperature as its language writes a whole number, with its unit: `12°C`, `−3°C`. */
+-export function degrees(value: number | undefined, unit: string, lang: string): string {
+-  return value === undefined ? "–" : `${new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(value)}${unit}`;
+-}
+-
+-function dayOf(document: Document, day: Day, unit: string, lang: string): HTMLElement {
+-  const column = element(document, "li", "display: flex; flex-direction: column; align-items: center; gap: 0.25em; min-width: 4.5em;");
+-  const icon = element(document, "img", "width: 3.5em; height: 3.5em;");
+-  icon.src = dataUrlOf(iconOf(day.condition));
+-  // The day's text says what a reader needs; the icon adds nothing a screen reader should read.
+-  icon.alt = "";
+-  const time = element(document, "time", "font-weight: 600;", dayName(day.date, lang));
+-  time.dateTime = day.date;
+-  const range = element(document, "span", "", `${degrees(day.high, unit, lang)} / `);
+-  range.append(element(document, "span", "opacity: 0.7;", degrees(day.low, unit, lang)));
+-  column.append(time, icon, range);
+-  return column;
+-}
+-
+-/** The forecast `params` give, in `lang`: its days in a row that wraps. Throws a `SourceError` for data its source can't read. */
+-export function drawForecast(document: Document, params: Params, lang: string): HTMLElement {
+-  const { days, unit } = forecastFrom(params.source, params, params.days);
+-  const row = element(document, "ul", "display: flex; flex-wrap: wrap; gap: 1em; list-style: none; margin: 0; padding: 0;");
+-  row.append(...days.map((day) => dayOf(document, day, unit, lang)));
+-  return row;
++/** The weather `params` give, in `lang`, in their view. Throws a `SourceError` for data its source can't read. */
++export function drawWeather(document: Document, params: Params, lang: string): HTMLElement {
++  const forecast = forecastFrom(params.source, params, params.view);
++  switch (params.view) {
++    case "now":
++      return drawNow(document, forecast, lang);
++    case "today":
++      return drawToday(document, forecast, lang);
++    case "hourly":
++      return drawHourly(document, forecast, lang, params.hours);
++    default:
++      return drawDaily(document, forecast, lang, params.days);
++  }
+ }
+ 
+ const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+@@ -66,7 +48,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
+ export default component<Params>((target, context: Context<Params>) => {
+   const draw = (params: Params) => {
+     try {
+-      const drawn = drawForecast(target.ownerDocument, params, context.lang);
++      const drawn = drawWeather(target.ownerDocument, params, context.lang);
+       drawn.setAttribute("aria-label", context.fallback.text);
+       drawn.setAttribute("role", "group");
+       target.replaceChildren(drawn);
+diff --git a/compmd-packs/weather/src/words.test.ts b/compmd-packs/weather/src/words.test.ts
+new file mode 100644
+index 00000000..501394c1
+--- /dev/null
++++ b/compmd-packs/weather/src/words.test.ts
+@@ -0,0 +1,27 @@
++import { describe, expect, it } from "vitest";
++import { clockOf, dayName, degrees, labelsFor, percent } from "./words.ts";
++
++/** How `lang` writes these, by the platform's own locale data. */
++const weekday = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
++const whole = (n: number, lang: string) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n);
++
++describe("the words", () => {
++  it("write a weekday and a whole temperature as the language does, and a date or a dash for what isn't one", () => {
++    expect([dayName("2026-12-06", "de"), dayName("2026-12-06T09:00", "en"), dayName("someday", "en")]).toEqual([weekday("2026-12-06", "de"), weekday("2026-12-06", "en"), "someday"]);
++    expect([degrees(-3.7, "°C", "en"), degrees(undefined, "°C", "en")]).toEqual([`${whole(-3.7, "en")}°C`, "–"]);
++    expect(degrees(1234.4, "°F", "de")).toBe("1.234°F");
++  });
++
++  it("write a time's clock in the place's time it is written in, whatever its offset", () => {
++    const de = (hour: number, minute = 0) => new Intl.DateTimeFormat("de", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(Date.UTC(1970, 0, 1, hour, minute)));
++    expect(clockOf("2026-12-01T07:58+01:00", "de", true)).toBe(de(7, 58));
++    expect(clockOf("2026-12-01T16:01", "de", true)).toBe(de(16, 1));
++    expect(clockOf("soon", "de")).toBe("soon");
++  });
++
++  it("write a percentage as the language does, and the labels in the languages the pack knows, English for others", () => {
++    expect(percent(82, "en")).toBe("82%");
++    expect(labelsFor("de-AT").humidity).toBe("Luftfeuchtigkeit");
++    expect(labelsFor("ja").sunrise).toBe("Sunrise");
++  });
++});
+diff --git a/compmd-packs/weather/src/words.ts b/compmd-packs/weather/src/words.ts
+new file mode 100644
+index 00000000..2cd8d207
+--- /dev/null
++++ b/compmd-packs/weather/src/words.ts
+@@ -0,0 +1,54 @@
++// What the views write, in the box's language: days, hours and numbers by `Intl`; the large view's few labels by a
++// table of the languages the pack knows, English for any other.
++
++/** The large view's labels. */
++export interface Labels {
++  feelsLike: string;
++  wind: string;
++  humidity: string;
++  rainChance: string;
++  sunrise: string;
++  sunset: string;
++}
++
++const LABELS: Record<string, Labels> = {
++  en: { feelsLike: "Feels like", wind: "Wind", humidity: "Humidity", rainChance: "Chance of rain", sunrise: "Sunrise", sunset: "Sunset" },
++  de: { feelsLike: "Gefühlt", wind: "Wind", humidity: "Luftfeuchtigkeit", rainChance: "Regenrisiko", sunrise: "Sonnenaufgang", sunset: "Sonnenuntergang" },
++  fr: { feelsLike: "Ressenti", wind: "Vent", humidity: "Humidité", rainChance: "Risque de pluie", sunrise: "Lever du soleil", sunset: "Coucher du soleil" },
++  es: { feelsLike: "Sensación", wind: "Viento", humidity: "Humedad", rainChance: "Probabilidad de lluvia", sunrise: "Amanecer", sunset: "Atardecer" },
++  it: { feelsLike: "Percepita", wind: "Vento", humidity: "Umidità", rainChance: "Probabilità di pioggia", sunrise: "Alba", sunset: "Tramonto" },
++  nl: { feelsLike: "Voelt als", wind: "Wind", humidity: "Luchtvochtigheid", rainChance: "Kans op regen", sunrise: "Zonsopkomst", sunset: "Zonsondergang" },
++  pt: { feelsLike: "Sensação", wind: "Vento", humidity: "Humidade", rainChance: "Probabilidade de chuva", sunrise: "Nascer do sol", sunset: "Pôr do sol" },
++  tr: { feelsLike: "Hissedilen", wind: "Rüzgâr", humidity: "Nem", rainChance: "Yağış olasılığı", sunrise: "Gün doğumu", sunset: "Gün batımı" },
++};
++
++/** The labels in `lang`'s language, English where the pack doesn't know it. */
++export const labelsFor = (lang: string): Labels => LABELS[lang.toLowerCase().split("-")[0] ?? "en"] ?? (LABELS.en as Labels);
++
++/** A day's name, as its language writes a weekday short: `Mon`, `lun.`. */
++export function dayName(date: string, lang: string): string {
++  const day = new Date(`${date.slice(0, 10)}T12:00:00Z`);
++  return Number.isNaN(day.getTime()) ? date : new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(day);
++}
++
++/**
++ * A time's clock, as its language writes it, in the place's time it is written in (`2026-12-01T13:00+01:00` is
++ * `1 PM`, `13:00`): `minutes` writes them too; a time it can't read is written as it is.
++ */
++export function clockOf(time: string, lang: string, minutes = false): string {
++  const match = /T(\d{2}):(\d{2})/.exec(time);
++  if (!match) return time;
++  const at = new Date(`1970-01-01T${match[1] ?? "00"}:${match[2] ?? "00"}:00Z`);
++  return new Intl.DateTimeFormat(lang, minutes ? { hour: "numeric", minute: "2-digit", timeZone: "UTC" } : { hour: "numeric", timeZone: "UTC" }).format(at);
++}
++
++/** A temperature as its language writes a whole number, with its unit: `12°C`, `−3°C`. */
++export function degrees(value: number | undefined, unit: string, lang: string): string {
++  return value === undefined ? "–" : `${new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(value)}${unit}`;
++}
++
++/** A percentage as its language writes one: `82 %`, `82%`. */
++export const percent = (value: number, lang: string): string => new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
++
++/** A wind's speed, a whole number with its unit: `12 km/h`. */
++export const speedOf = (value: number, unit: string, lang: string): string => `${new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(value)} ${unit}`;
+diff --git a/compmd-packs/weather/test/page.test.ts b/compmd-packs/weather/test/page.test.ts
+index 4d0aba12..c734635a 100644
+--- a/compmd-packs/weather/test/page.test.ts
++++ b/compmd-packs/weather/test/page.test.ts
+@@ -1,7 +1,9 @@
+-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each forecast in a strict
+-// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The example from the demo's CSV
+-// file draws its days with their icons, labelled, and prints as drawn; and the strict policy refuses nothing. Those
+-// from a weather service wait for the reader to allow its origin, which a test doesn't: it needs no network.
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict frame
++// of its own with the pack's built module loaded by URL, in Chrome and WebKit. The examples from the demo's CSV files
++// draw: today, large, with its details; the days, each with its icon loaded and its day named; the trip's days from the
++// frontmatter's date, and from the date the reader picks; the hours from the hour now. They print as drawn, and the
++// strict policy refuses nothing. Those from a weather service wait for the reader to allow its origin, which a test
++// doesn't: it needs no network.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+ import { reported } from "@compmd/pack/test-page";
+@@ -17,8 +19,11 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+   ["WebKit", webkit, {}],
+ ];
+ 
+-/** The example from the CSV file. */
+-const FROM_FILE = "Berlin this week: grey, rain, then snow and a clear, cold Saturday";
++/** The examples from the CSV files, by their labels. */
++const TODAY = "Berlin now: 6°C and cloudy, feels like 3°C, a light westerly wind";
++const DAYS = "Berlin this week: grey, rain, then snow and a clear, cold Saturday";
++const TRIP = "The trip's days: showers, snow, then clear";
++const HOURS = "This afternoon: cloudy, rain from five";
+ 
+ let server: ViteDevServer;
+ 
+@@ -30,15 +35,16 @@ afterAll(async () => {
+   await server.close();
+ });
+ 
+-const forecast = (label: string) => `[role="group"][aria-label="${label}"]`;
++const drawn = (label: string) => `[role="group"][aria-label="${label}"]`;
+ 
+-/** The frame that draws the forecast labelled `label`, once it has. */
+-async function frameWith(page: Page, label: string): Promise<Frame> {
++/** The frame that draws the use labelled `label`, once it has drawn something with `inside`. */
++async function frameWith(page: Page, label: string, inside = "img"): Promise<Frame> {
+   let found: Frame | undefined;
+   await expect
+     .poll(
+       async () => {
+-        for (const frame of page.frames()) if ((await frame.locator(`${forecast(label)} li`).count().catch(() => 0)) > 0) found = frame;
++        found = undefined;
++        for (const frame of page.frames()) if ((await frame.locator(`${drawn(label)} ${inside}`).count().catch(() => 0)) > 0) found = frame;
+         return found !== undefined;
+       },
+       { timeout: 30_000 },
+@@ -47,6 +53,9 @@ async function frameWith(page: Page, label: string): Promise<Frame> {
+   return found as Frame;
+ }
+ 
++/** Each day's or hour's first line: its name or its clock. */
++const firstLines = (frame: Frame, label: string) => frame.locator(`${drawn(label)} li time`).allInnerTexts();
++
+ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   let browser: Browser;
+   let page: Page;
+@@ -67,21 +76,42 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   });
+ 
+   it("draws the file's days, each with its icon loaded and its day named, with nothing refused or reported but the services' data", async () => {
+-    const frame = await frameWith(page, FROM_FILE);
+-    expect(await frame.locator(`${forecast(FROM_FILE)} li`).count()).toBe(5);
+-    const icons = frame.locator(`${forecast(FROM_FILE)} img`);
++    const frame = await frameWith(page, DAYS, "li");
++    expect(await frame.locator(`${drawn(DAYS)} li`).count()).toBe(5);
++    const icons = frame.locator(`${drawn(DAYS)} img`);
+     await expect.poll(() => icons.evaluateAll((all) => all.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)), { timeout: 10_000 }).toBe(true);
+-    expect(await frame.locator(`${forecast(FROM_FILE)} li time`).first().innerText()).toMatch(/^Tue/);
+-    // The services' examples: their origins not allowed (F028), so their forecasts fail (W118).
++    expect((await firstLines(frame, DAYS))[0]).toMatch(/^Tue/);
++    // The services' examples: their origins not allowed (F028), so their uses fail (W118).
+     expect((await page.evaluate(reported)).filter((line) => !/^(F028 |W118 weather )/.test(line))).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+-  it("prints its forecast as drawn", async () => {
++  it("draws today large, with its details", async () => {
++    const frame = await frameWith(page, TODAY);
++    const text = await frame.locator(drawn(TODAY)).innerText();
++    for (const part of ["6°C", "Feels like", "3°C", "Wind", "18 km/h", "Humidity", "81%", "Chance of rain", "60%", "Sunrise", "Sunset"]) expect(text).toContain(part);
++  }, 60_000);
++
++  it("draws the trip's days from the frontmatter's date, and from the date the reader picks", async () => {
++    const frame = await frameWith(page, TRIP, "li");
++    expect(await firstLines(frame, TRIP)).toEqual(["Thu", "Fri", "Sat"]);
++    await page.getByLabel("Arriving").fill("2026-12-04");
++    await expect.poll(async () => firstLines(await frameWith(page, TRIP, "li"), TRIP), { timeout: 30_000 }).toEqual(["Fri", "Sat"]);
++  }, 60_000);
++
++  it("draws the hours from the hour now, each with its chance of rain", async () => {
++    const frame = await frameWith(page, HOURS, "li");
++    const hours = await firstLines(frame, HOURS);
++    expect(hours).toHaveLength(8);
++    expect(hours[0]).toMatch(/^1\s?PM$/);
++    expect(await frame.locator(`${drawn(HOURS)} li`).nth(4).innerText()).toContain("70%");
++  }, 60_000);
++
++  it("prints as drawn", async () => {
+     await page.emulateMedia({ media: "print" });
+     try {
+-      const frame = await frameWith(page, FROM_FILE);
+-      expect((await frame.locator(forecast(FROM_FILE)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
++      const frame = await frameWith(page, DAYS, "li");
++      expect((await frame.locator(drawn(DAYS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
+     } finally {
+       await page.emulateMedia({ media: "screen" });
+     }
+diff --git a/compmd-packs/word-cloud/README.md b/compmd-packs/word-cloud/README.md
+index 6204a016..a0e41f5a 100644
+--- a/compmd-packs/word-cloud/README.md
++++ b/compmd-packs/word-cloud/README.md
+@@ -20,8 +20,10 @@ md:
+ 
+ - **`rows`** are the words, a row each. **`text`** and **`size`** name the fields of a word and its weight; each is its own name by default (`text`, `size`). A weight is a number, or a number written as text, as a CSV file's are; a word of weight 0 is left out.
+ - **A word's area grows with its weight**, the heaviest placed first, nearest the middle. The same words give the same cloud each time.
++- **`turns`**: `some`, the default, about a third of the words upright, read bottom to top; `none`, all level; `any`, at any angle of a quarter turn either way, in eighths. The heaviest word is always level. (`rotate`, a common param, turns the whole box.)
++- **Its look is the host's theme:** the heaviest words in the accent (`--compmd-accent`, the spec's default where the host sets none), the rest in the text's colour, fainter as they are lighter, in the host's font.
+ - **The text in `[…]`** names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud".
+-- **The words stay text**, in the page's colour, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
++- **The words stay text**, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
+ - **Its box** is the column's width unless a use says otherwise (`width`, `height`, `aspect-ratio`); `object-fit` says how the cloud sits in a box of another shape.
+ - **A weight that isn't a number**, or is below 0, fails the use with which row, and the text in `[…]` shows.
+ 
+diff --git a/compmd-packs/word-cloud/index.comp.md b/compmd-packs/word-cloud/index.comp.md
+index 5f8e1744..c5c9d1c9 100644
+--- a/compmd-packs/word-cloud/index.comp.md
++++ b/compmd-packs/word-cloud/index.comp.md
+@@ -17,7 +17,7 @@ md:
+ :: word-cloud[What readers asked about most: tides, then parking] {rows=(md.data.topics) text=topic size=count}
+ ```
+ 
+-`text` and `size` name the fields of a word and its weight (a number, or a number written as text, as a CSV file's are). The text in `[…]` names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud". The words stay text, in the page's colour, so the cloud prints and reads in light and dark. It is as wide as its column unless a use says otherwise, and keeps its shape in a box of another (`object-fit`).
++`text` and `size` name the fields of a word and its weight (a number, or a number written as text, as a CSV file's are). The text in `[…]` names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud". About a third of the words stand upright (`turns`: `some`, `none` or `any`), the heaviest always level; `rotate`, a common param, turns the whole box. Its look is the host's theme: the heaviest words in its accent, the rest in the text's colour by weight, in the host's font. The words stay text, so the cloud prints and reads in light and dark. It is as wide as its column unless a use says otherwise, and keeps its shape in a box of another (`object-fit`).
+ 
+ ```compmd component=word-cloud signature {width=100%}
+ doc: |
+@@ -35,6 +35,10 @@ params:
+     type: string
+     default: size
+     doc: The field of a word's weight, a number; a word of weight 0 is left out.
++  turns:
++    type: none | some | any
++    default: some
++    doc: How words turn; `some`, about a third upright, read bottom to top; `none`, all level; `any`, at any angle of a quarter turn either way, in eighths. The heaviest word is always level.
+ examples:
+   - |
+     :: word-cloud[Tides, then parking, then the ferry] {rows=[{"text": "tides", "size": 9}, {"text": "parking", "size": 5}, {"text": "ferry", "size": 3}, {"text": "cafés", "size": 2}]}
+diff --git a/compmd-packs/word-cloud/src/layout.ts b/compmd-packs/word-cloud/src/layout.ts
+index e6f4001a..9fae7598 100644
+--- a/compmd-packs/word-cloud/src/layout.ts
++++ b/compmd-packs/word-cloud/src/layout.ts
+@@ -1,10 +1,11 @@
+-// The cloud's layout, by d3-cloud: each word sized by its weight, the heaviest placed first, nearest the middle. The
+-// layout is the same each time for the same words: its random numbers come from a seed.
++// The cloud's layout, by d3-cloud: each word sized by its weight, the heaviest placed first, nearest the middle, in the
++// font it is drawn in, the host's. The layout is the same each time for the same words and font: its random numbers
++// come from a seed.
+ import { CloudLayout } from "d3-cloud";
+ import type { Word } from "./words.ts";
+ 
+-/** The font the words are measured in, and drawn in. */
+-export const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
++/** The font where the host gives none. */
++export const DEFAULT_FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+ 
+ /** The smallest and largest font size, in the layout's units. */
+ const SMALLEST = 13;
+@@ -18,11 +19,14 @@ export interface PlacedWord {
+   y: number;
+   /** Its weight between the lightest's, 0, and the heaviest's, 1. */
+   share: number;
++  /** Its angle, in degrees, about its anchor. */
++  rotate: number;
+ }
+ 
+-/** The words placed, and the box around them, its left and top edge and its size. */
++/** The words placed, the font they were measured in, and the box around them, its left and top edge and its size. */
+ export interface Cloud {
+   words: PlacedWord[];
++  font: string;
+   box: { x: number; y: number; width: number; height: number };
+ }
+ 
+@@ -38,28 +42,43 @@ function seeded(seed: number): () => number {
+   };
+ }
+ 
++/**
++ * How words turn: `none`, all level; `some`, about a third upright, read bottom to top; `any`, at any angle of a
++ * quarter turn either way, in eighths. The heaviest word is always level, so the cloud's main word reads at a glance.
++ */
++export type Turns = "none" | "some" | "any";
++
++/** The angle of the `index`th word, in degrees, by `turns`, from `random`. */
++function angleOf(turns: Turns, index: number, random: () => number): number {
++  if (turns === "none" || index === 0) return 0;
++  if (turns === "some") return random() < 1 / 3 ? -90 : 0;
++  return [-90, -45, 0, 45, 90][Math.floor(random() * 5)] ?? 0;
++}
++
+ /**
+  * Lays `words` out in a cloud about `width` by `height` (an aspect, not pixels: the drawing is fitted in its box), a
+- * word's font size growing with the square root of its weight, so its area grows with its weight. A word that finds
+- * no place is left out.
++ * word's font size growing with the square root of its weight, so its area grows with its weight, each turned by
++ * `turns`. A word that finds no place is left out.
+  */
+-export function cloudOf(words: readonly Word[], width = 640, height = 400): Cloud {
++export function cloudOf(words: readonly Word[], turns: Turns = "some", font = DEFAULT_FONT, width = 640, height = 400): Cloud {
+   const weights = words.map(({ weight }) => Math.sqrt(weight));
+   const [least, most] = [Math.min(...weights), Math.max(...weights)];
+   const shareOf = (weight: number) => (most === least ? 1 : (Math.sqrt(weight) - least) / (most - least));
+   const layout = new CloudLayout().size([width, height]).random(seeded(7)).strategy("archimedean");
++  // The angles from a seed of their own, so the same words turn the same way each time.
++  const randomTurns = seeded(11);
+   const placed: PlacedWord[] = [];
+-  for (const word of words) {
++  for (const [index, word] of words.entries()) {
+     const share = shareOf(word.weight);
+     const size = Math.round(SMALLEST + share * (LARGEST - SMALLEST));
+-    const sprite = layout.getSprite(word.text, { font: FONT, weight: share > 0.5 ? 700 : 500, size, padding: 2 });
++    const angle = angleOf(turns, index, randomTurns);
++    const sprite = layout.getSprite(word.text, { font, weight: share > 0.5 ? 700 : 500, size, padding: 2, rotate: angle });
+     const at = sprite && layout.place(sprite);
+-    if (at) placed.push({ text: word.text, size, x: at.x, y: at.y, share });
++    if (at) placed.push({ text: word.text, size, x: at.x, y: at.y, share, rotate: angle });
+   }
+-  const bounds = layout.bounds();
+-  const [min, max] = bounds ?? [
++  const [min, max] = layout.bounds() ?? [
+     { x: 0, y: 0 },
+     { x: 1, y: 1 },
+   ];
+-  return { words: placed, box: { x: min.x, y: min.y, width: Math.max(1, max.x - min.x), height: Math.max(1, max.y - min.y) } };
++  return { words: placed, font, box: { x: min.x, y: min.y, width: Math.max(1, max.x - min.x), height: Math.max(1, max.y - min.y) } };
+ }
+diff --git a/compmd-packs/word-cloud/src/word-cloud.test.ts b/compmd-packs/word-cloud/src/word-cloud.test.ts
+index 28c9b9a5..4158de30 100644
+--- a/compmd-packs/word-cloud/src/word-cloud.test.ts
++++ b/compmd-packs/word-cloud/src/word-cloud.test.ts
+@@ -1,25 +1,37 @@
+ // The drawing of a cloud already laid out; the layout itself measures text in a canvas, which only a browser has: the
+ // page test (test/page.test.ts) lays the demo's words out in Chrome and WebKit.
+ import { describe, expect, it } from "vitest";
+-import { svgOf } from "./word-cloud.ts";
++import { fontOf, svgOf } from "./word-cloud.ts";
+ 
+ describe("svgOf", () => {
+-  it("draws each word as text in the page's colour, centred on its anchor, the heavier bolder, in a box around them all", () => {
++  it("draws each word as text centred on its anchor, the heaviest in the theme's accent, the rest in the text's colour, turned about its anchor", () => {
+     const svg = svgOf(
+       {
+         words: [
+-          { text: "tides", size: 60, x: 0, y: 10, share: 1 },
+-          { text: "fog", size: 13, x: 80, y: -40, share: 0 },
++          { text: "tides", size: 60, x: 0, y: 10, share: 1, rotate: 0 },
++          { text: "fog", size: 13, x: 80, y: -40, share: 0, rotate: -90 },
+         ],
++        font: "Georgia, serif",
+         box: { x: -90, y: -70, width: 200, height: 100 },
+       },
+       document,
+     );
+     expect(svg.getAttribute("viewBox")).toBe("-94 -74 208 108");
+-    const words = Array.from(svg.querySelectorAll("text"), (text) => [text.textContent, text.getAttribute("font-size"), text.getAttribute("font-weight"), text.getAttribute("fill"), text.getAttribute("text-anchor")]);
++    const words = Array.from(svg.querySelectorAll("text"), (text) => [text.textContent, text.getAttribute("font-size"), text.getAttribute("font-weight"), text.getAttribute("font-family"), text.getAttribute("text-anchor"), text.getAttribute("transform")]);
+     expect(words).toEqual([
+-      ["tides", "60", "700", "currentColor", "middle"],
+-      ["fog", "13", "500", "currentColor", "middle"],
++      ["tides", "60", "700", "Georgia, serif", "middle", null],
++      ["fog", "13", "500", "Georgia, serif", "middle", "rotate(-90 80 -40)"],
+     ]);
++    const [heaviest, lightest] = Array.from(svg.querySelectorAll("text"));
++    expect(heaviest?.style.fill).toBe("var(--compmd-accent, #0969da)");
++    expect(lightest?.style.fill).toBe("currentColor");
++  });
++});
++
++describe("fontOf", () => {
++  it("is the host's font for the frame's page, a system font without one", () => {
++    document.body.style.fontFamily = "Georgia, serif";
++    expect(fontOf(document)).toBe("Georgia, serif");
++    document.body.style.fontFamily = "";
+   });
+ });
+diff --git a/compmd-packs/word-cloud/src/word-cloud.ts b/compmd-packs/word-cloud/src/word-cloud.ts
+index 01361263..e0b455b6 100644
+--- a/compmd-packs/word-cloud/src/word-cloud.ts
++++ b/compmd-packs/word-cloud/src/word-cloud.ts
+@@ -1,8 +1,9 @@
+ // `word-cloud`: words sized by their weight, from data rows (docs/first-components.md, item 10b), laid out by d3-cloud
+-// and drawn as SVG, strict. A leaf: its label names the drawing and is its fallback. The words stay text, in the
+-// page's colour, so the cloud prints and reads in light and dark.
++// and drawn as SVG, strict. A leaf: its label names the drawing and is its fallback. Its look is the host's theme: the
++// heaviest words in its accent (`--compmd-accent`), the rest in the text's colour by weight, in the host's font; words
++// turn by `turns` (not `rotate`, the common param that turns the component's box). The words stay text, so the cloud prints and reads in light and dark.
+ import { draw } from "@compmd/pack/component";
+-import { cloudOf, FONT, type Cloud } from "./layout.ts";
++import { cloudOf, DEFAULT_FONT, type Cloud, type Turns } from "./layout.ts";
+ import { wordsOf, type Row } from "./words.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+@@ -10,11 +11,24 @@ export interface Params {
+   rows: Row[];
+   text: string;
+   size: string;
++  turns: Turns;
+ }
+ 
+ const SVG = "http://www.w3.org/2000/svg";
+ 
+-/** `cloud` as an SVG: its words in the text's colour, the heavier ones bolder and less faded. */
++/** The words heavy enough to take the accent: the top quarter of the weights. */
++const ACCENTED = 0.75;
++
++/** The theme's accent, with the spec's default where the host sets none (§9.4). */
++const ACCENT = "var(--compmd-accent, #0969da)";
++
++/** The font the host gives the frame's page, or a system font. */
++export const fontOf = (document: Document): string => getComputedStyle(document.body).fontFamily || DEFAULT_FONT;
++
++/**
++ * `cloud` as an SVG: its words in the text's colour, the heavier ones bolder and less faded, the heaviest in the
++ * theme's accent, each turned about its anchor. Colours go through the CSSOM, which a strict frame allows.
++ */
+ export function svgOf(cloud: Cloud, document: Document): SVGSVGElement {
+   const svg = document.createElementNS(SVG, "svg");
+   const margin = 4;
+@@ -26,11 +40,12 @@ export function svgOf(cloud: Cloud, document: Document): SVGSVGElement {
+     text.setAttribute("x", String(word.x));
+     text.setAttribute("y", String(word.y));
+     text.setAttribute("text-anchor", "middle");
+-    text.setAttribute("font-family", FONT);
++    text.setAttribute("font-family", cloud.font);
+     text.setAttribute("font-size", String(word.size));
+     text.setAttribute("font-weight", word.share > 0.5 ? "700" : "500");
+-    text.setAttribute("fill", "currentColor");
+-    text.setAttribute("fill-opacity", (0.55 + 0.45 * word.share).toFixed(2));
++    if (word.rotate !== 0) text.setAttribute("transform", `rotate(${String(word.rotate)} ${String(word.x)} ${String(word.y)})`);
++    text.style.fill = word.share >= ACCENTED ? ACCENT : "currentColor";
++    text.style.fillOpacity = word.share >= ACCENTED ? "1" : (0.55 + 0.45 * word.share).toFixed(2);
+   }
+   return svg;
+ }
+@@ -39,7 +54,7 @@ export default draw<Params>(
+   (params) => {
+     const words = wordsOf(params.rows, { text: params.text, size: params.size });
+     if (words.length === 0) throw new Error(`no row has a word in \`${params.text}\` and a weight above 0 in \`${params.size}\``);
+-    return svgOf(cloudOf(words), document);
++    return svgOf(cloudOf(words, params.turns, fontOf(document)), document);
+   },
+   { role: "img" },
+ );
+diff --git a/compmd-packs/word-cloud/test/page.test.ts b/compmd-packs/word-cloud/test/page.test.ts
+index 4fd0ea2b..6bb6af39 100644
+--- a/compmd-packs/word-cloud/test/page.test.ts
++++ b/compmd-packs/word-cloud/test/page.test.ts
+@@ -83,7 +83,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     // Each word inside the drawing: d3-cloud packs the glyphs' shapes, so their line boxes may overlap, not their ink.
+     const drawing = await frame.locator(cloud(QUESTIONS)).evaluate((svg) => svg.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
+     const outside = words.filter(({ box }) => box.x < drawing.x - 1 || box.y < drawing.y - 1 || box.x + box.width > drawing.x + drawing.width + 1 || box.y + box.height > drawing.y + drawing.height + 1);
+-    expect(outside).toEqual([]);    await frameWith(page, FEW);
++    expect(outside).toEqual([]);
++    // About a third stand upright, the heaviest always level.
++    const turns = await frame.locator(`${cloud(QUESTIONS)} text`).evaluateAll((all) => all.map((text) => text.getAttribute("transform")));
++    expect(turns[0]).toBeNull();
++    expect(turns.filter((turn) => turn?.startsWith("rotate(-90 ")).length).toBeGreaterThan(2);
++    await frameWith(page, FEW);
+     expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+@@ -96,14 +101,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(half).toBeLessThan(whole * 0.6);
+   }, 60_000);
+ 
+-  it("draws in the page's colour, in dark too", async () => {
++  it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {
+     const dark = await browser.newPage({ colorScheme: "dark" });
+     try {
+       await dark.goto(`http://localhost:${String(PORT)}/`);
+       const frame = await frameWith(dark, FEW);
+-      const fill = await frame.locator(`${cloud(FEW)} text`).first().evaluate((text) => getComputedStyle(text).fill);
++      const fills = await frame.locator(`${cloud(FEW)} text`).evaluateAll((all) => all.map((text) => getComputedStyle(text).fill));
+       const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
+-      expect(fill).toBe(ink);
++      // The spec's default accent: the test page's theme sets none.
++      expect(fills[0]).toBe("rgb(9, 105, 218)");
++      expect(fills.at(-1)).toBe(ink);
+       expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+     } finally {
+       await dark.close();
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 08cebbc1..56b89f8f 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -398,7 +398,8 @@ impl<'a> Checker<'a> {
+ /// value, and stays optional.
+ fn unwrapped(ty: Type) -> (Type, bool) {
+     match ty {
+-        Type::Optional(value) => ((*value).clone(), true),
++        // `optional.none()`'s value, of no type yet, is read as `dyn`.
++        Type::Optional(value) => (value.cel().clone(), true),
+         other => (other, false),
+     }
+ }
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index b9c3b61b..4b4dea60 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -110,7 +110,8 @@ pub(crate) enum Returns {
+     Unwrapped(usize),
+     /// The value's type of the optional at this index joined with the type of the argument after it: `orValue(v)`.
+     UnwrappedOr(usize),
+-    /// An optional of the type of the argument at this index: `optional.of(v)`; `optional(dyn)` without one.
++    /// An optional of the type of the argument at this index: `optional.of(v)`; without one, `optional.none()`, an
++    /// optional whose value's type is unbound, which takes the type it is joined with.
+     Optional(usize),
+ }
+ 
+@@ -135,9 +136,9 @@ impl Returns {
+                 _ => Type::Dyn,
+             },
+             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
+-            Self::Unwrapped(i) => unwrapped(arg(i)),
++            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
+             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
+-            Self::Optional(i) => Type::optional(arg(i)),
++            Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
+         }
+     }
+ }
+@@ -530,7 +531,16 @@ mod tests {
+         );
+         assert_eq!(
+             Returns::Optional(0).type_for(&[]),
+-            Type::optional(Type::Dyn)
++            Type::optional(Type::Unbound)
++        );
++        let none = Type::optional(Type::Unbound);
++        assert_eq!(
++            Returns::Unwrapped(0).type_for(std::slice::from_ref(&none)),
++            Type::Dyn
++        );
++        assert_eq!(
++            Returns::UnwrappedOr(0).type_for(&[none, Type::Double]),
++            Type::Double
+         );
+     }
+ }
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+index 4ca539af..ea913edb 100644
+--- a/crates/processor/src/cel/pure/tests.rs
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -80,6 +80,36 @@ fn a_distance_is_read_and_shown() {
+     assert_eq!(of_value(&show, 7.46), "7.5 mi");
+ }
+ 
++#[test]
++fn optional_none_takes_its_type_from_the_other_branch_or_element() {
++    let typed = |source: &str| compiled(source, &text()).result_type().clone();
++    let optional_double = Type::optional(Type::Double);
++    for source in [
++        "text == \"\" ? optional.none() : optional.of(1.5)",
++        "text == \"\" ? optional.of(1.5) : optional.none()",
++        "text == \"a\" ? optional.of(1.5) : text == \"b\" ? optional.none() : optional.of(2.5)",
++        "text == \"a\" ? optional.none() : text == \"b\" ? optional.none() : optional.of(2.5)",
++    ] {
++        assert_eq!(typed(source), optional_double, "{source}");
++    }
++    assert_eq!(
++        typed("[optional.of(1.5), optional.none()]"),
++        Type::list(optional_double.clone())
++    );
++    assert_eq!(
++        typed("optional.none().orValue(2.5)"),
++        Type::Double,
++        "orValue gives the default's type"
++    );
++    // The mistake it catches: meant to give an optional double, it gives an optional string on one branch.
++    let mistaken = typed("text == \"\" ? optional.none() : optional.of(text)");
++    assert_eq!(mistaken, Type::optional(Type::String));
++    assert!(!mistaken.fits(&optional_double));
++    // On its own, an optional of no type yet fits any optional.
++    assert!(typed("optional.none()").fits(&optional_double));
++    assert_eq!(typed("optional.none()").to_string(), "optional(dyn)");
++}
++
+ #[test]
+ fn md_is_refused_wherever_it_is_read() {
+     for (source, at) in [
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 1c813943..cbb3096a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -42,6 +42,10 @@ pub enum Type {
+     Optional(Rc<Type>),
+     /// Any type, checked when evaluated.
+     Dyn,
++    /// No type yet: the value of `optional.none()`, which has none. It is `dyn` wherever it is used ([`Type::cel`]),
++    /// and a join takes the other type, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`, as
++    /// cel-go's checker unifies its type parameter.
++    Unbound,
+ }
+ 
+ impl Type {
+@@ -118,14 +122,14 @@ impl Type {
+         }
+     }
+ 
+-    /// The type CEL has for this one: a `date` is a `string` (spec §8.2); every other type is its own. The
+-    /// operators and the functions take a type by it, so a date goes wherever a string goes.
++    /// The type CEL has for this one: a `date` is a `string` (spec §8.2), an unbound type is `dyn`; every other type
++    /// is its own. The operators and the functions take a type by it, so a date goes wherever a string goes.
+     #[must_use]
+     pub fn cel(&self) -> &Self {
+-        if *self == Self::Date {
+-            &Self::String
+-        } else {
+-            self
++        match self {
++            Self::Date => &Self::String,
++            Self::Unbound => &Self::Dyn,
++            other => other,
+         }
+     }
+ 
+@@ -134,13 +138,14 @@ impl Type {
+         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)
+     }
+ 
+-    /// One type for values of two: the same type; the other one when one is `null` (an absent value); a record of
+-    /// all the fields of two records, since a field may be missing from some records of data; `dyn` otherwise.
++    /// One type for values of two: the same type; the other one when one is `null` (an absent value) or unbound
++    /// (`optional.none()`'s value); a record of all the fields of two records, since a field may be missing from some
++    /// records of data; `dyn` otherwise.
+     #[must_use]
+     pub fn join(self, other: Self) -> Self {
+         match (self, other) {
+             (a, b) if a == b => a,
+-            (Self::Null, other) | (other, Self::Null) => other,
++            (Self::Null | Self::Unbound, other) | (other, Self::Null | Self::Unbound) => other,
+             (Self::Record(a), Self::Record(b)) => {
+                 let mut fields = (*a).clone();
+                 for (name, ty) in b.iter() {
+@@ -169,7 +174,10 @@ impl Type {
+     /// Whether this is a number type, or `dyn`.
+     #[must_use]
+     pub fn is_numeric(&self) -> bool {
+-        matches!(self, Self::Int | Self::Uint | Self::Double | Self::Dyn)
++        matches!(
++            self.cel(),
++            Self::Int | Self::Uint | Self::Double | Self::Dyn
++        )
+     }
+ 
+     /// Whether a value of this type can be given where `expected` is asked for: `dyn` fits everywhere and takes
+@@ -208,7 +216,8 @@ impl fmt::Display for Type {
+             Self::Map(key, value) => write!(f, "map({key}, {value})"),
+             Self::Record(_) => f.write_str("map(string, dyn)"),
+             Self::Optional(value) => write!(f, "optional({value})"),
+-            Self::Dyn => f.write_str("dyn"),
++            // As CEL writes a type it doesn't know: `optional.none()` is an `optional(dyn)` on its own.
++            Self::Dyn | Self::Unbound => f.write_str("dyn"),
+         }
+     }
+ }
+diff --git a/npm-packages/create-pack/test/pack.test.ts b/npm-packages/create-pack/test/pack.test.ts
+index 5a11933a..e026282b 100644
+--- a/npm-packages/create-pack/test/pack.test.ts
++++ b/npm-packages/create-pack/test/pack.test.ts
+@@ -220,6 +220,15 @@ describe("a pack of an npm package's component", () => {
+       expect(await title.textContent()).toBe("qr-code, as text");
+       expect(await page.evaluate(reported)).toEqual([]);
+       expect(errors).toEqual([]);
++      // The page in host mode, in the tools' shadow root: its example's Show code works, and it has the editors'
++      // preview's look, the code's bar on its desk.
++      const example = page.locator(".compmd-both").first();
++      const code = example.locator("pre");
++      await expect.poll(() => code.isVisible()).toBe(false);
++      await example.locator(".compmd-code-toggle").click();
++      await expect.poll(() => code.isVisible()).toBe(true);
++      const desk = await example.locator(".compmd-code-bar").evaluate((bar) => getComputedStyle(bar).backgroundColor);
++      expect(desk).not.toBe("rgba(0, 0, 0, 0)");
+     } finally {
+       await browser.close();
+     }
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 0a7b74e8..b733163d 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -69,7 +69,7 @@ const preview = mountPreview(document.getElementById("preview"), {   // not the
+ preview.destroy();
+ ```
+ 
+-A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
++A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. The preview's own look for the page is `@compmd/devtools/document.css`, one file for every host of it: the language server's page serves it to its frames, and `compmd-pack dev` links it in host mode. Its colours are `light-dark()`, so they follow the scheme the bar sets in either mode. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
+ 
+ The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
+ 
+diff --git a/npm-packages/devtools/package.json b/npm-packages/devtools/package.json
+index 767522b6..3df5bb73 100644
+--- a/npm-packages/devtools/package.json
++++ b/npm-packages/devtools/package.json
+@@ -31,7 +31,8 @@
+     "./testing": {
+       "types": "./dist/testing.d.ts",
+       "default": "./dist/testing.js"
+-    }
++    },
++    "./document.css": "./dist/document.css"
+   },
+   "scripts": {
+     "build": "node scripts/build.ts && tsc -p tsconfig.build.json",
+diff --git a/npm-packages/devtools/preview/document-css.ts b/npm-packages/devtools/preview/document-css.ts
+new file mode 100644
+index 00000000..19b3fab9
+--- /dev/null
++++ b/npm-packages/devtools/preview/document-css.ts
+@@ -0,0 +1,31 @@
++// The page's look, `@compmd/devtools`' `document.css`, at `/document.css` beside the preview's page: in its build, which
++// the language server embeds and serves to the frames, and on a dev server. One file for this page and for every other
++// host of the preview (`compmd-pack dev`'s page links the same).
++import { readFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import type { Plugin } from "vite";
++
++const FILE = "document.css";
++
++/** The stylesheet's text, from the Developer Tools as they are installed. */
++const stylesheet = (): string => readFileSync(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8");
++
++/** `document.css` beside the page, built and served. */
++export function documentCss(): Plugin {
++  return {
++    name: "compmd-preview:document-css",
++    configureServer(server) {
++      server.middlewares.use((request, response, next) => {
++        if (request.url !== `/${FILE}`) {
++          next();
++          return;
++        }
++        response.setHeader("Content-Type", "text/css");
++        response.end(stylesheet());
++      });
++    },
++    generateBundle() {
++      this.emitFile({ type: "asset", fileName: FILE, source: stylesheet() });
++    },
++  };
++}
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+index 807c9bfb..070d0759 100644
+--- a/npm-packages/devtools/preview/test/preview.test.ts
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -9,6 +9,7 @@ import { join } from "node:path";
+ import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
+ import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { documentCss } from "../document-css.ts";
+ 
+ const APP = join(import.meta.dirname, "..");
+ const OUT = join(import.meta.dirname, ".out");
+@@ -55,7 +56,7 @@ beforeAll(async () => {
+     base: "./",
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [compmd(), server],
++    plugins: [compmd(), documentCss(), server],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PORT, strictPort: true },
+diff --git a/npm-packages/devtools/preview/tsconfig.json b/npm-packages/devtools/preview/tsconfig.json
+index c3b3e4a0..54626411 100644
+--- a/npm-packages/devtools/preview/tsconfig.json
++++ b/npm-packages/devtools/preview/tsconfig.json
+@@ -12,6 +12,6 @@
+     "noEmit": true,
+     "skipLibCheck": true
+   },
+-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"],
++  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "document-css.ts"],
+   "exclude": ["test/.out"]
+ }
+diff --git a/npm-packages/devtools/preview/vite.config.ts b/npm-packages/devtools/preview/vite.config.ts
+index 388dbd7c..da230b12 100644
+--- a/npm-packages/devtools/preview/vite.config.ts
++++ b/npm-packages/devtools/preview/vite.config.ts
+@@ -3,6 +3,7 @@
+ // port of their own; the page takes their origin from the server (`globalThis.__COMPMD__`).
+ import { compmd } from "@compmd/vite";
+ import { defineConfig } from "vite";
++import { documentCss } from "./document-css.ts";
+ 
+ export default defineConfig({
+   base: "./",
+@@ -10,5 +11,5 @@ export default defineConfig({
+   worker: { format: "es" },
+   // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+   optimizeDeps: { exclude: ["@compmd/devtools"] },
+-  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" })],
++  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" }), documentCss()],
+ });
+diff --git a/npm-packages/devtools/scripts/build.ts b/npm-packages/devtools/scripts/build.ts
+index 4153ccc2..0243f949 100644
+--- a/npm-packages/devtools/scripts/build.ts
++++ b/npm-packages/devtools/scripts/build.ts
+@@ -3,7 +3,7 @@
+ // `new Worker(new URL("./worker.js", import.meta.url))` into a URL it marks to be ignored, which a host's bundler would
+ // then never build, and the workers' imports of the processor would reach the browser as they are.
+ 
+-import { readFile } from "node:fs/promises";
++import { copyFile, readFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { build, type Plugin } from "rolldown";
+ import { compile } from "svelte/compiler";
+@@ -63,4 +63,6 @@ await build({
+     cleanDir: true,
+   },
+ });
++// The preview's look for the page, a host's stylesheet: a file, for a host to serve and give in `stylesheets`.
++await copyFile(join(ROOT, "src/document.css"), join(ROOT, "dist/document.css"));
+ console.log("@compmd/devtools in dist/");
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index d972f884..ff0c98e3 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -50,6 +50,9 @@
+     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
+     const view = sandbox.open(container, { components: [] });
++    // A frame's page links them itself; a page in host mode is in this shadow root, which the host's own sheets don't
++    // reach, so they are linked here.
++    if (hostMode) linkStylesheets(container, stylesheets);
+     view.styles(stylesheets);
+     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
+     view.on("link", ({ url }) => {
+@@ -83,6 +86,13 @@
+     };
+   }
+ 
++  /** Links each of `urls` in the root `container` is in, before what it holds. */
++  function linkStylesheets(container: HTMLElement, urls: readonly string[]): void {
++    const root = container.getRootNode() as ShadowRoot | Document;
++    const parent = "host" in root ? root : root.head;
++    for (const href of [...urls].reverse()) parent.prepend(Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
++  }
++
+   /** The page takes the scheme chosen, and its frames follow. */
+   function switchScheme(): void {
+     if (pageContainer) pageContainer.style.colorScheme = scheme;
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 9c034aa5..1055b4e8 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -680,20 +680,10 @@ textarea::selection {
+   white-space: nowrap;
+ }
+ 
+-/* A page in host mode is in this shadow root, where no host stylesheet reaches: a reading column, in the system's font,
+-   in the page's colour scheme. */
++/* A page in host mode is as tall as what it holds; its look is the host's stylesheets', which the preview links in
++   this shadow root (`document.css`, the editors' preview's, for one). */
+ .page-frame.host-page {
+-  box-sizing: border-box;
+   height: auto;
+-  min-height: 100%;
+-  padding: 24px max(16px, (100% - 48rem) / 2);
+-  background: Canvas;
+-  color: CanvasText;
+-  font: 16px/1.5 system-ui, sans-serif;
+-}
+-
+-.page-frame.host-page pre {
+-  overflow: auto;
+ }
+ 
+ /* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
+diff --git a/npm-packages/devtools/preview/public/document.css b/npm-packages/devtools/src/document.css
+similarity index 72%
+rename from npm-packages/devtools/preview/public/document.css
+rename to npm-packages/devtools/src/document.css
+index 2417ac2e..b285bd3a 100644
+--- a/npm-packages/devtools/preview/public/document.css
++++ b/npm-packages/devtools/src/document.css
+@@ -1,48 +1,39 @@
+-/* The preview's look, the host's stylesheet the page's frame links: the playground's reference look
++/* The preview's look for the page, the host's stylesheet: the playground's reference look
+    (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
+    around it, the chart tokens charts read, tables bordered and banded, and code blocks in the site's frame. Boxes and
+-   components are the renderer's. */
++   components are the renderer's. One file for both of the preview's pages: a frame's (the editors' preview links it,
++   from the frames' origin), and a page in host mode, in the tools' shadow root (`.host-page`, which the preview adopts
++   it in). Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets, in
++   either. */
++
++:root,
++:host {
++  --viz-surface: light-dark(#fbfcfd, #161b22);
++  --viz-primary: light-dark(#1b2430, #e4e9ef);
++  --viz-secondary: light-dark(#5b6776, #97a3b1);
++  --viz-muted: #898781;
++  --viz-grid: light-dark(#d3dae2, #29313c);
++  --viz-axis: light-dark(#c3c2b7, #383835);
++  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
++  --viz-series-1: light-dark(#2a78d6, #3987e5);
++  --viz-series-2: light-dark(#eb6834, #d95926);
++  --viz-series-3: light-dark(#1baf7a, #199e70);
++  --viz-series-4: light-dark(#eda100, #c98500);
++  --viz-series-5: light-dark(#e87ba4, #d55181);
++  --viz-series-6: #008300;
++  --viz-series-7: light-dark(#6250d6, #9085e9);
++  --viz-series-8: light-dark(#e34948, #e66767);
++  --code-desk: light-dark(#e9edf1, #101419);
++  --code-accent: light-dark(#3557c4, #8da6ee);
++  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
++}
+ 
+ :root {
+   color-scheme: light dark;
+-  --viz-surface: #fbfcfd;
+-  --viz-primary: #1b2430;
+-  --viz-secondary: #5b6776;
+-  --viz-muted: #898781;
+-  --viz-grid: #d3dae2;
+-  --viz-axis: #c3c2b7;
+-  --viz-border: rgba(11, 11, 11, 0.1);
+-  --viz-series-1: #2a78d6;
+-  --viz-series-2: #eb6834;
+-  --viz-series-3: #1baf7a;
+-  --viz-series-4: #eda100;
+-  --viz-series-5: #e87ba4;
+-  --viz-series-6: #008300;
+-  --viz-series-7: #6250d6;
+-  --viz-series-8: #e34948;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --viz-surface: #161b22;
+-    --viz-primary: #e4e9ef;
+-    --viz-secondary: #97a3b1;
+-    --viz-muted: #898781;
+-    --viz-grid: #29313c;
+-    --viz-axis: #383835;
+-    --viz-border: rgba(255, 255, 255, 0.1);
+-    --viz-series-1: #3987e5;
+-    --viz-series-2: #d95926;
+-    --viz-series-3: #199e70;
+-    --viz-series-4: #c98500;
+-    --viz-series-5: #d55181;
+-    --viz-series-6: #008300;
+-    --viz-series-7: #9085e9;
+-    --viz-series-8: #e66767;
+-  }
+ }
+ 
+-body {
++body,
++.host-page {
+   margin: 0;
+   background: var(--viz-surface);
+   color: var(--viz-primary);
+@@ -50,42 +41,44 @@ body {
+   -webkit-font-smoothing: antialiased;
+ }
+ 
+-a {
+-  color: #3557c4;
+-  text-underline-offset: 2px;
++#page,
++.host-page {
++  padding: 28px 32px;
++  max-width: 72rem;
++  margin: 0 auto;
+ }
+ 
+-@media (prefers-color-scheme: dark) {
+-  a {
+-    color: #8da6ee;
+-  }
++/* A page in host mode fills the preview's page pane, the reading column in it. */
++.host-page {
++  box-sizing: border-box;
++  min-height: 100%;
++  max-width: none;
++  padding-inline: max(32px, (100% - 72rem) / 2);
+ }
+ 
+-#page {
+-  padding: 28px 32px;
+-  max-width: 72rem;
+-  margin: 0 auto;
++:is(#page, .host-page) a {
++  color: light-dark(#3557c4, #8da6ee);
++  text-underline-offset: 2px;
+ }
+ 
+ /* Tables: each cell bordered, the header row set apart, and the body's rows banded. A column's alignment is the
+    renderer's (`compmd-align-*`). */
+-table {
++:is(#page, .host-page) table {
+   border-collapse: collapse;
+   margin-block: 1em;
+ }
+ 
+-th,
+-td {
++:is(#page, .host-page) :is(th, td) {
+   padding: 6px 12px;
+   border: 1px solid var(--viz-grid);
+ }
+ 
+-thead th {
++:is(#page, .host-page) thead th {
+   background: color-mix(in srgb, var(--viz-series-1) 12%, var(--viz-surface));
+   font-weight: 600;
+ }
+ 
+-tbody tr:nth-child(even) {
++:is(#page, .host-page) tbody tr:nth-child(even) {
+   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
+ }
+ 
+@@ -93,21 +86,9 @@ tbody tr:nth-child(even) {
+    lines, with Copy, over the code, numbered, on a tint between the desk and the sheet, held at about twelve lines. In a
+    `render=both` block the frame is the box's top, its code folded until the reader shows it, and the output tagged in
+    its corner. */
+-:root {
+-  --code-desk: #e9edf1;
+-  --code-accent: #3557c4;
+-  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --code-desk: #101419;
+-    --code-accent: #8da6ee;
+-  }
+-}
+ 
+ /* No ligatures: source shows what is typed, `>=` and not `≥`. */
+-pre {
++:is(#page, .host-page) pre {
+   font-family: var(--code-mono);
+   font-variant-ligatures: none;
+ }
+diff --git a/npm-packages/devtools/src/editor.test.ts b/npm-packages/devtools/src/editor.test.ts
+index 896955ba..eef3b212 100644
+--- a/npm-packages/devtools/src/editor.test.ts
++++ b/npm-packages/devtools/src/editor.test.ts
+@@ -255,6 +255,17 @@ describe("Editor", () => {
+     expect(worker.received[3]).toMatchObject({ type: "open", request: { inputs: { region: "eu", live: true } } });
+   });
+ 
++  it("opens the document again with an example's input when the page sets one, the document's own inputs unchanged", () => {
++    const { worker, frame, editor } = setup();
++    editor.open(example);
++    worker.answer(processed(["whole"], { opened: true }));
++    frame.emit("exampleSet", { example: 2, input: "from", value: "2026-12-04" });
++    expect(worker.received[1]).toMatchObject({ type: "open", request: { inputs: {}, exampleInputs: { 2: { from: "2026-12-04" } } } });
++    worker.answer(processed(["whole"], { opened: true }));
++    frame.emit("exampleSet", { example: 2, input: "place", value: "berlin" });
++    expect(worker.received[2]).toMatchObject({ request: { exampleInputs: { 2: { from: "2026-12-04", place: "berlin" } } } });
++  });
++
+   it("opens the document again when packs arrive from the registry, its fetched modules where the sandbox finds them first", () => {
+     const worker = new FakeWorker();
+     const frame = new FakeFrame();
+diff --git a/npm-packages/devtools/src/editor.ts b/npm-packages/devtools/src/editor.ts
+index ca2baa1a..b90096d0 100644
+--- a/npm-packages/devtools/src/editor.ts
++++ b/npm-packages/devtools/src/editor.ts
+@@ -67,6 +67,8 @@ export class Editor {
+   #configured: ConfiguredOrigins = [];
+   readonly #load: typeof loadData;
+   #inputs: Record<string, unknown> = {};
++  /** What the reader set in each example's own inputs (spec §7.8), by the example's number, then by name. */
++  #exampleInputs: Record<number, Record<string, unknown>> = {};
+   /** When each render sent to the frame started, for its paint. */
+   readonly #rendering: number[] = [];
+ 
+@@ -113,6 +115,9 @@ export class Editor {
+     frame.on("set", ({ input, value }) => {
+       this.setInput(input, value);
+     });
++    frame.on("exampleSet", ({ example, input, value }) => {
++      this.setExampleInput(example, input, value);
++    });
+     // A component that couldn't compile, load or run (W121, W118), or isn't allowed where it is used; a page's own
+     // problem has none. A use that failed and draws again takes its problem off the list.
+     frame.on("error", ({ component, code, message, use }) => {
+@@ -138,6 +143,7 @@ export class Editor {
+     this.#request = { ...request, origins: true, definitionExamples: true };
+     this.#configured = request.allowedOrigins ?? [];
+     this.#inputs = {};
++    this.#exampleInputs = {};
+     this.#text = request.files?.[request.path] ?? "";
+     this.#caret = 0;
+     this.#unfetched = [];
+@@ -215,12 +221,22 @@ export class Editor {
+     this.#reopen();
+   }
+ 
++  /**
++   * Gives the input `name` of example `example` the value `value`, as an input component in the example does: the
++   * document opens again with it, the example showing it, the document's own inputs unchanged.
++   */
++  setExampleInput(example: number, name: string, value: unknown): void {
++    this.#exampleInputs = { ...this.#exampleInputs, [example]: { ...this.#exampleInputs[example], [name]: value } };
++    this.#reopen();
++  }
++
+   /** The document as it is now, with the current text and the inputs' values: a request to process it from scratch. */
+   get document(): Request | undefined {
+     const request = this.#request;
+     if (!request) return undefined;
+     const files = { ...request.files, [request.path]: this.#text };
+-    return { ...request, files, inputs: { ...request.inputs, ...this.#inputs } };
++    const exampleInputs = { ...request.exampleInputs, ...this.#exampleInputs };
++    return { ...request, files, inputs: { ...request.inputs, ...this.#inputs }, ...(Object.keys(exampleInputs).length > 0 ? { exampleInputs } : {}) };
+   }
+ 
+   /**
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index a56e261c..f97296b5 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -21,9 +21,10 @@ export const DEMO = "demo.comp.md";
+ 
+ const PAGE = "/@compmd-pack/page.ts";
+ const RESOLVED_PAGE = "\0compmd-pack-page";
+-/** The preview's routes: the demo's changes, and the files it reads. */
++/** The preview's routes: the demo's changes, the files it reads, and the page's look. */
+ const EVENTS = "/@compmd-pack/events";
+ const FILES = "/@compmd-pack/files.json";
++const LOOK = "/@compmd-pack/document.css";
+ 
+ /** The files a document reads (spec §8.6): its data and the documents it imports. */
+ const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+@@ -60,6 +61,8 @@ import { request, sandbox } from "virtual:compmd";
+ 
+ mountPreview(document.getElementById("preview"), {
+   sandbox: { ...sandbox, page: "host" },
++  // The page's look, the editors' preview's: the page and each use's frame link it.
++  stylesheets: [new URL("${LOOK}", location.href).href],
+   events: "${EVENTS}",
+   request: async () => {
+     const response = await fetch("${FILES}");
+@@ -107,7 +110,8 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
+ /**
+  * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
+  * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
+- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
++ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; its files; and
++ * the page's look, `@compmd/devtools`' `document.css`.
+  */
+ function testPage(pack: Pack): Plugin {
+   const here = fileURLToPath(import.meta.url);
+@@ -147,6 +151,15 @@ function testPage(pack: Pack): Plugin {
+           send(new Set([response]), "change", { text, line: 1 });
+           return;
+         }
++        if (path === LOOK) {
++          void readFile(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8").then((css) => {
++            response.setHeader("Content-Type", "text/css");
++            // The frames have an opaque origin: the stylesheet is theirs to load from any.
++            response.setHeader("Access-Control-Allow-Origin", "*");
++            response.end(css);
++          }, next);
++          return;
++        }
+         if (path === FILES) {
+           void demoFiles(pack.dir).then((files) => {
+             response.setHeader("Content-Type", "application/json");
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 6b72b883..bea3075f 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -71,6 +71,8 @@ page.splice([splice], { text, diagnostics });               // a keystroke, with
+ 
+ **The host's own styles.** A document's classes and ids (`{.note #intro}`) reach the page as written, so its own styles and its `#intro` links work (spec §15). So the host's CSS reaches the page too: a utility class such as `.fixed` would place a document's box over the host's interface, and an `id` could repeat one of the host's. A host SHOULD render into an element its own styles don't reach: a shadow root, or a page root outside the selectors its styles scope to its interface.
+ 
++**In a shadow root**, a page works as in the document, and its browser tests check it there (`test/browser/shadow-root.test.ts`): its rules are adopted in the root, a code frame's buttons work (their listener on the document reads a click's composed path, not its target, which is the root's host), an input keeps what the reader types (the root's focus, not the document's), and code is highlighted. Two things stay the document's: a document's fonts, whose `@font-face` rules a shadow root can't hold but uses, and the host's own stylesheets, which a host gives the root itself.
++
+ **Blocks.** The page keeps the tree's top-level nodes as blocks, each rendered once. A change is a splice of them, as a processor that keeps the document open gives it (`Splice`: the nodes `from..to` became `nodes`, and the nodes after them moved by `lines` and `offset`). `page.splice` takes splices in order, each of the tree the one before left, and renders only the blocks they replaced; `page.render` is a splice of every block. What only the whole tree has comes from a summary of each block, so a block elsewhere is updated only when it uses what changed: footnote numbers, a link definition, the inputs. Blocks that raw HTML pairs across (`<details>`, Markdown, `</details>`) render together.
+ 
+ **Keys.** Every node with an `origin` (spec §12.3, the `origins` feature) gets a key: an id per origin range, followed through each edit as an editor maps positions, with the node's occurrence. A node whose range lands where an old one went keeps its view. A splice has its edit, in code points. For `render`, `edit` is the old text's range the editor replaced, in UTF-16 offsets, as a text area's selection or a CodeMirror transaction gives it; without it, the texts are compared. Nodes without origins are matched by place.
+diff --git a/npm-packages/render/src/apply-splices.ts b/npm-packages/render/src/apply-splices.ts
+new file mode 100644
+index 00000000..6f50f35b
+--- /dev/null
++++ b/npm-packages/render/src/apply-splices.ts
+@@ -0,0 +1,24 @@
++// Splices on a page, as an editor sends them: each in turn, or, after the document was opened (again), the first as the
++// whole page. One rule for a page wherever it renders: in the host's page and in a page's frame.
++import type { Page } from "./page.ts";
++import type { Change } from "./stable.ts";
++import type { Splice } from "./tree.ts";
++
++/**
++ * Applies `splices` to `page`, each a `Splice` or its JSON text. With `replace`, the first is of an empty tree, as
++ * after opening the document (again): its nodes render as the whole page, in place of every block, and the rest
++ * apply after it.
++ *
++ * @example
++ * applySplices(page, update.splices, change, update.opened); // a reopened document replaces the page, not adds to it
++ */
++export function applySplices(page: Page, splices: readonly (Splice | string)[], change?: Change, replace = false): void {
++  const parsed = splices.map((splice) => (typeof splice === "string" ? (JSON.parse(splice) as Splice) : splice));
++  const [first, ...rest] = parsed;
++  if (!replace || !first) {
++    page.splice(parsed, change);
++    return;
++  }
++  page.render({ type: "root", children: first.nodes, ...(first.inputs ? { inputs: first.inputs } : {}) }, change);
++  if (rest.length > 0) page.splice(rest, change);
++}
+diff --git a/npm-packages/render/src/code-frame.test.ts b/npm-packages/render/src/code-frame.test.ts
+index c189cae3..c3a41fd6 100644
+--- a/npm-packages/render/src/code-frame.test.ts
++++ b/npm-packages/render/src/code-frame.test.ts
+@@ -108,6 +108,15 @@ describe("the frames' listener", () => {
+     expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
+   });
+ 
++  it("works the buttons of a frame in a shadow root, where a click's target is the root's host", () => {
++    const shadow = area.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
++    const inner = shadow.appendChild(document.createElement("pre"));
++    inner.textContent = "x";
++    const frame = new CodeFrame(inner, true);
++    frame.dom.querySelector<HTMLButtonElement>(".compmd-code-toggle")?.click();
++    expect(frame.dom.classList.contains(FOLDED)).toBe(false);
++  });
++
+   it("leaves other clicks alone", () => {
+     followCodeFrames(document);
+     const other = area.appendChild(document.createElement("button"));
+diff --git a/npm-packages/render/src/code-frame.ts b/npm-packages/render/src/code-frame.ts
+index 0e2152c2..8348db59 100644
+--- a/npm-packages/render/src/code-frame.ts
++++ b/npm-packages/render/src/code-frame.ts
+@@ -115,7 +115,9 @@ export function followCodeFrames(document: Document): void {
+   if (marked[FOLLOWED]) return;
+   marked[FOLLOWED] = true;
+   document.addEventListener("click", (event) => {
+-    const target = event.target as Element | null;
++    // What was clicked, in a shadow root too: there the event's target is the root's host, outside the frame.
++    const clicked = event.composedPath()[0];
++    const target = clicked instanceof Element ? clicked : null;
+     const pressed = target?.closest(`.${COPY}, .${TOGGLE}`);
+     const frame = pressed?.closest(`.${CODE_FRAME}`);
+     if (!pressed || !frame) return;
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index 3ad65805..044f4def 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -184,6 +184,12 @@ export class BoxView implements View {
+   }
+ }
+ 
++/** Whether `element` has the focus in its root: its document, or the shadow root it is in. */
++function isFocused(element: Element): boolean {
++  const root = element.getRootNode() as Document | ShadowRoot;
++  return "activeElement" in root && root.activeElement === element;
++}
++
+ /** An input's visible label: its fallback before the first colon, since a fallback writes the default after one ("From: today"). */
+ export function inputLabel(fallback: string): string {
+   const colon = fallback.indexOf(":");
+@@ -252,8 +258,9 @@ export class InputView implements View {
+     }
+     const value = declared?.value;
+     if (this.#kind === "checkbox") (control as HTMLInputElement).checked = value === true;
+-    // While the reader types, the control keeps what they typed.
+-    else if (control !== this.#surface.document.activeElement && control.value !== textOf(value)) control.value = textOf(value);
++    // While the reader types, the control keeps what they typed. Its root's focus, not the document's: in a shadow
++    // root, the document's focused element is the root's host.
++    else if (!isFocused(control) && control.value !== textOf(value)) control.value = textOf(value);
+   }
+ 
+   destroy(): void {
+diff --git a/npm-packages/render/src/frame.ts b/npm-packages/render/src/frame.ts
+index f8dc7eb7..2fed711a 100644
+--- a/npm-packages/render/src/frame.ts
++++ b/npm-packages/render/src/frame.ts
+@@ -1,6 +1,7 @@
+ // The host and frame protocol: the page renders inside a frame its caller supplies, such as a sandboxed
+ // iframe, and a port carries trees in and `set` calls out. Both ends take a port their caller made, so a host with its
+ // own channel to the frame (a sandbox's bootstrap) hands one over, and any bridge fits behind a small adapter.
++import { applySplices } from "./apply-splices.ts";
+ import type { Mount, RenderError } from "./contract.ts";
+ import type { Line, Rect } from "./lines.ts";
+ import { lookup } from "./lookup.ts";
+@@ -82,18 +83,6 @@ export interface FrameOptions extends Omit<PageOptions, "onSet" | "onSetExample"
+   components?: Record<string, Mount>;
+ }
+ 
+-/** A `splices` message on `page`; one that replaces every block renders the first splice's nodes as a whole tree. */
+-function applySplices(page: Page, { splices, change, replace }: Extract<HostMessage, { type: "splices" }>): void {
+-  const parsed = splices.map((splice) => (typeof splice === "string" ? (JSON.parse(splice) as Splice) : splice));
+-  const [first, ...rest] = parsed;
+-  if (!replace || !first) {
+-    page.splice(parsed, change);
+-    return;
+-  }
+-  page.render({ type: "root", children: first.nodes, ...(first.inputs ? { inputs: first.inputs } : {}) }, change);
+-  if (rest.length > 0) page.splice(rest, change);
+-}
+-
+ const rectOf = (element: Element): Rect => {
+   const { x, y, width, height } = element.getBoundingClientRect();
+   return { x, y, width, height };
+@@ -207,7 +196,7 @@ export function serveFrame(port: Port, options: FrameOptions): { page: Page; clo
+         drawn();
+         break;
+       case "splices":
+-        applySplices(page, message);
++        applySplices(page, message.splices, message.change, message.replace);
+         seen += 1;
+         drawn();
+         break;
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index db176a33..cd459879 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -1,5 +1,6 @@
+ // @compmd/render: a CompMD expanded tree (spec §12.3) as a live page, in three layers (README.md).
+ export { createPage, type Page, type PageOptions } from "./page.ts";
++export { applySplices } from "./apply-splices.ts";
+ export { createRegion, type Region, type RegionContext, type RegionOptions, type SurfaceOptions } from "./region.ts";
+ export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
+ export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
+diff --git a/npm-packages/render/test/browser/shadow-root.test.ts b/npm-packages/render/test/browser/shadow-root.test.ts
+new file mode 100644
+index 00000000..5227cd84
+--- /dev/null
++++ b/npm-packages/render/test/browser/shadow-root.test.ts
+@@ -0,0 +1,75 @@
++// A page rendered in a shadow root, as the README advises a host to (*The host's own styles*): the document's sheets
++// don't reach it and a click's target, seen from the document, is the root's host. Its block rules apply there, a
++// code frame's buttons work, an input keeps what the reader types, and code is highlighted, as in the document.
++import { afterEach, describe, expect, it } from "vitest";
++import { createPage, type Page } from "../../src/page.ts";
++import type { ExpandedNode, ExpandedRoot } from "../../src/tree.ts";
++
++let host: HTMLElement;
++afterEach(() => {
++  host.remove();
++});
++
++const param = (key: string, value: unknown, more: object = {}) => ({ key, breakpoint: null, value, ...more });
++const text = (value: string): ExpandedNode => ({ type: "text", value });
++
++/** A page in a fresh shadow root, and the root. */
++function inShadow(options: Parameters<typeof createPage>[1] = {}): { page: Page; shadow: ShadowRoot; root: HTMLElement } {
++  host = document.body.appendChild(document.createElement("div"));
++  const shadow = host.attachShadow({ mode: "open" });
++  const root = shadow.appendChild(document.createElement("main"));
++  root.style.cssText = "width: 480px; font: 16px/1.5 sans-serif";
++  return { page: createPage(root, options), shadow, root };
++}
++
++describe("a page in a shadow root", () => {
++  it("has its rules in the root, not the document: a box's width, and the code frame's words", () => {
++    const { page, shadow, root } = inShadow();
++    const before = document.adoptedStyleSheets.length;
++    page.render({ type: "root", children: [{ type: "componentContainer", name: "box", params: [param("width", "50%")], children: [{ type: "paragraph", children: [text("Half")] }] }, { type: "code", lang: "js", meta: null, value: "let a;" }] });
++    expect(shadow.adoptedStyleSheets.length).toBeGreaterThan(0);
++    expect(document.adoptedStyleSheets).toHaveLength(before);
++    expect(Math.round((root.querySelector(".compmd-box") as HTMLElement).getBoundingClientRect().width)).toBe(240);
++    expect(getComputedStyle(root.querySelector(".compmd-code-copy") as Element, "::before").content).toBe('"Copy"');
++  });
++
++  it("shows a both block's code when the reader clicks Show code, and hides it again", () => {
++    const { page, root } = inShadow({ components: { mermaid: (target) => void (target.textContent = "drawn") } });
++    page.render({ type: "root", children: [{ type: "code", lang: "mermaid", meta: null, value: "A --> B", render: "both", alt: "A, then B", component: { name: "mermaid", params: [param("code", "A --> B")] } }] });
++    const pre = root.querySelector("pre") as HTMLElement;
++    const toggle = root.querySelector<HTMLButtonElement>(".compmd-code-toggle") as HTMLButtonElement;
++    expect(getComputedStyle(pre).display).toBe("none");
++    toggle.click();
++    expect(getComputedStyle(pre).display).toBe("block");
++    expect(getComputedStyle(toggle, "::before").content).toBe('"Hide code"');
++    toggle.click();
++    expect(getComputedStyle(pre).display).toBe("none");
++  });
++
++  it("keeps what the reader types in a focused input while the page renders again", () => {
++    const sets: unknown[] = [];
++    const { page, root } = inShadow({ onSet: (_input, value) => sets.push(value) });
++    const at = (value: string): ExpandedRoot => ({ type: "root", inputs: { region: { type: "string", value } }, children: [{ type: "componentLeaf", name: "text-input", params: [param("bind", "region", { input: "region" })], fallback: [text("Region")] }] });
++    page.render(at("north"));
++    const field = root.querySelector("input") as HTMLInputElement;
++    field.focus();
++    field.value = "sou";
++    field.dispatchEvent(new Event("input"));
++    // The page renders again with the value set a keystroke ago.
++    page.render(at("so"));
++    expect(field.value).toBe("sou");
++    expect(sets).toEqual(["sou"]);
++    field.blur();
++    page.render(at("south"));
++    expect(field.value).toBe("south");
++  });
++
++  it("highlights a code block", async () => {
++    const { page, root } = inShadow({ highlight: (code) => [[{ text: code.slice(0, 3), color: { light: "#ff0000", dark: "#ff0000" } }, { text: code.slice(3) }]] });
++    page.render({ type: "root", children: [{ type: "code", lang: "js", meta: null, value: "let a;" }] });
++    await page.drawn();
++    const token = root.querySelector(".compmd-line > span") as HTMLElement;
++    expect(token.textContent).toBe("let");
++    expect(getComputedStyle(token).color).toBe("rgb(255, 0, 0)");
++  });
++});
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index 02287707..5d0ce07b 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -1,7 +1,7 @@
+ // Where a view's page renders (docs/running-components-in-the-sandbox.md, Q1, Q7): in the host's page, with the
+ // runtime's components, or in one strict frame, which renders it through `@compmd/render`'s frame protocol.
+ 
+-import { createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
++import { applySplices, createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+ import { connectFrame, type FrameConnection } from "@compmd/render/frame";
+ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+ import { frameUrl } from "./frame-url.ts";
+@@ -117,9 +117,10 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+       page.render(tree, change);
+       painted(started);
+     },
+-    splice: (splices, change) => {
++    // A document opened again replaces the page, as in a page's frame (`replace`), rather than adding to it.
++    splice: (splices, change, spliceOptions = {}) => {
+       const started = performance.now();
+-      page.splice(splices.map((splice) => (typeof splice === "string" ? (JSON.parse(splice) as Splice) : splice)), change);
++      applySplices(page, splices, change, spliceOptions.replace === true);
+       painted(started);
+     },
+     // The trusted components are the host's, loaded already; each frame loads its own as it mounts.
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index 9ea2e512..53bfc517 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -92,6 +92,16 @@ describe("render and splice", () => {
+     });
+   }
+ 
++  it("replaces the page with a document opened again, as a page's frame does, rather than adding to it (host mode)", async () => {
++    const { area, view, until, values } = open("host");
++    view.render({ type: "root", children: [use("one"), use("two")], inputs: RESULT });
++    await until(() => values().includes("two"));
++    // A document opened again: its first splice is of an empty tree, and replaces every block.
++    view.splice([{ from: 0, to: 0, nodes: [use("three")], lines: 0, offset: 0, inputs: RESULT }], undefined, { replace: true });
++    await until(() => values().includes("three"));
++    expect(area.querySelectorAll(".compmd-component")).toHaveLength(1);
++  });
++
+   for (const mode of MODES) {
+     it(`runs an example's own components, never for the document's uses of the same name (${mode} mode)`, async () => {
+       const card: HostComponent = { ...label("example: "), name: "card", example: 1 };

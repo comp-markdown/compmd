@@ -1,0 +1,555 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 9bab6b41..496c9b71 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+-- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a reference's definition), references (on a heading, every link to its anchor across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; `compmd.links.completion`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
++- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a reference's definition), references (on a heading, every link to its anchor across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked; `compmd.links.diagnostics`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 8e889e74..c20f28bd 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -4,6 +4,7 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-features
+ 
+ pub(crate) mod blocks;
++pub(crate) mod broken_links;
+ pub(crate) mod code_actions;
+ mod completion;
+ mod definition;
+diff --git a/crates/lsp/src/features/broken_links.rs b/crates/lsp/src/features/broken_links.rs
+new file mode 100644
+index 00000000..ee58f587
+--- /dev/null
++++ b/crates/lsp/src/features/broken_links.rs
+@@ -0,0 +1,94 @@
++//! The broken-link warning ([the language server], *Links and headings*, `links.diagnostics`): a link to a project
++//! file that isn't there, to a heading anchor its target hasn't, and a reference whose label no definition defines
++//! (Q10). The server's own warning, beside the processor's diagnostics: source `compmd`, code `broken-link`, never one
++//! of the spec's codes. A target the index hasn't read yet, or that isn't Markdown, has its anchors left unchecked.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use lsp_types::{Diagnostic, DiagnosticSeverity, NumberOrString, Range};
++
++use super::Asked;
++use super::link_targets::{headings_of, links, root};
++use crate::diagnostics::SOURCE;
++use crate::links::document_links::DocumentLink;
++use crate::links::target::target_of;
++
++/// The warning's code.
++pub(crate) const CODE: &str = "broken-link";
++
++/// The document's broken links, in its order: its links, then its references without a definition.
++pub(crate) fn broken_links(asked: &Asked) -> Vec<Diagnostic> {
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    let mut found: Vec<Diagnostic> = links(asked)
++        .iter()
++        .filter_map(|link| {
++            let message = broken(link, asked)?;
++            Some(warning(
++                asked.encoding.span(asked.text, &link.position),
++                message,
++            ))
++        })
++        .collect();
++    found.extend(
++        processor
++            .unresolved_references()
++            .into_iter()
++            .map(|reference| {
++                let range = asked.encoding.span(asked.text, &reference.position);
++                warning(
++                    range,
++                    format!("no definition defines the label `{}`", reference.label),
++                )
++            }),
++    );
++    found
++}
++
++/// What is broken about `link`, when something is: its file isn't there, or the heading its anchor names isn't in it.
++fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
++    let url = link.url()?;
++    let target = target_of(url, asked.path, &root(asked))?;
++    // The file as the link writes it, without its anchor.
++    let written = url.split('#').next().unwrap_or(url);
++    let file = match &target.file {
++        Some(file) if file.as_path() != asked.path => {
++            if !file.exists() {
++                return Some(format!("no file `{written}` is in the project"));
++            }
++            file.clone()
++        }
++        _ => asked.path.to_path_buf(),
++    };
++    let anchor = target.anchor?;
++    let headings = headings_of(&file, asked)?;
++    if headings.iter().any(|heading| heading.anchor == anchor) {
++        return None;
++    }
++    Some(if file == asked.path {
++        format!("the document has no heading `#{anchor}`")
++    } else {
++        format!("`{written}` has no heading `#{anchor}`")
++    })
++}
++
++/// Whether `diagnostic` is a broken-link warning.
++pub(crate) fn is_broken_link(diagnostic: &Diagnostic) -> bool {
++    diagnostic.code == Some(NumberOrString::String(CODE.to_owned()))
++}
++
++/// The broken-link warning `message` at `range`.
++fn warning(range: Range, message: String) -> Diagnostic {
++    Diagnostic {
++        range,
++        severity: Some(DiagnosticSeverity::WARNING),
++        code: Some(NumberOrString::String(CODE.to_owned())),
++        source: Some(SOURCE.to_owned()),
++        message,
++        ..Diagnostic::default()
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/broken_links/tests.rs b/crates/lsp/src/features/broken_links/tests.rs
+new file mode 100644
+index 00000000..33722c35
+--- /dev/null
++++ b/crates/lsp/src/features/broken_links/tests.rs
+@@ -0,0 +1,58 @@
++//! The broken-link warning on a project on the disk.
++
++use lsp_types::{Diagnostic, NumberOrString};
++
++use super::{CODE, broken_links, is_broken_link};
++use crate::features::testing::{asking_in_project, project_folder};
++
++const TIDES: &str = "# Tides\n\n## High water\n";
++
++/// The document's broken-link warnings, each its line, its first column and its message.
++fn warned(name: &str, text: &str) -> Vec<(u32, u32, String)> {
++    asking_in_project(
++        &project_folder(name),
++        &[("tides.md", TIDES), ("maps/harbour.png", "")],
++        ("posts/harbour.md", text),
++        |asked| {
++            broken_links(asked)
++                .into_iter()
++                .map(|diagnostic| {
++                    assert_is_the_servers(&diagnostic);
++                    let start = diagnostic.range.start;
++                    (start.line, start.character, diagnostic.message)
++                })
++                .collect()
++        },
++    )
++}
++
++fn assert_is_the_servers(diagnostic: &Diagnostic) {
++    assert!(is_broken_link(diagnostic));
++    assert_eq!(diagnostic.code, Some(NumberOrString::String(CODE.into())));
++    assert_eq!(diagnostic.source.as_deref(), Some("compmd"));
++}
++
++#[test]
++fn a_link_to_a_file_or_a_heading_that_isnt_there_is_warned_about() {
++    let text = "# Harbour\n\n[a](../tides.md) [b](../gone.md) [c](../tides.md#high-water) [d](../tides.md#low-water) [e](#harbour) [f](#nowhere) [g](../maps/harbour.png) [h](https://example.com/x.md)\n";
++    assert_eq!(
++        warned("files-and-anchors", text),
++        [
++            (2, 17, "no file `../gone.md` is in the project".into()),
++            (2, 61, "`../tides.md` has no heading `#low-water`".into()),
++            (2, 102, "the document has no heading `#nowhere`".into()),
++        ]
++    );
++}
++
++#[test]
++fn a_definitions_target_and_a_label_no_definition_defines() {
++    let text = "See [the tides][tides] and [the tables][tables].\n\n[tables]: ../tables.md\n";
++    assert_eq!(
++        warned("references", text),
++        [
++            (2, 0, "no file `../tables.md` is in the project".into()),
++            (0, 16, "no definition defines the label `tides`".into()),
++        ]
++    );
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index d8e2dd21..20df1a71 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -42,6 +42,7 @@ use crate::browser::open_in_browser;
+ use crate::document_preview::PreviewSource;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
++use crate::features::broken_links::is_broken_link;
+ use crate::features::code_actions::open_preview;
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+ use crate::features::{
+@@ -285,6 +286,7 @@ impl Server {
+     fn set_settings(&mut self, settings: Settings) {
+         let values_switched = settings.render.values != self.settings.render.values;
+         let markdown_switched = settings.markdown.enabled != self.settings.markdown.enabled;
++        let warnings_switched = settings.links.warns() != self.settings.links.warns();
+         self.registry.set_network(settings.packs.network);
+         if self
+             .registry
+@@ -305,6 +307,10 @@ impl Server {
+         if markdown_switched {
+             self.markdown_switched();
+         }
++        if warnings_switched {
++            // Each document's diagnostics posted again, with its broken links or without.
++            self.reload_all();
++        }
+         if values_switched && !self.documents.is_empty() {
+             self.refresh_inlay_hints();
+         }
+@@ -368,9 +374,14 @@ impl Server {
+                     .documents
+                     .get(uri.as_str())
+                     .is_none_or(|open| self.is_served(open));
++                let warns = self.settings.links.warns();
++                let diagnostics = diagnostics
++                    .into_iter()
++                    .filter(|diagnostic| served && (warns || !is_broken_link(diagnostic)))
++                    .collect();
+                 self.notify::<PublishDiagnostics>(PublishDiagnosticsParams {
+                     uri,
+-                    diagnostics: if served { diagnostics } else { Vec::new() },
++                    diagnostics,
+                     version,
+                 });
+             }
+diff --git a/crates/lsp/src/server/tests/links.rs b/crates/lsp/src/server/tests/links.rs
+index 62dd1834..3277b757 100644
+--- a/crates/lsp/src/server/tests/links.rs
++++ b/crates/lsp/src/server/tests/links.rs
+@@ -34,6 +34,28 @@ fn symbols_until(client: &Client, first_id: i32, query: &str, expected: &[&str])
+     }
+ }
+ 
++#[test]
++fn a_broken_link_is_warned_about_until_links_diagnostics_is_off() {
++    let dir = folder("broken-links");
++    let harbour = dir.join("harbour.md");
++    let text = "# Harbour\n\nSee [the tides](gone.md) and [the tables][tables].\n";
++    let (client, _) = Client::start(
++        json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }] }),
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(&harbour), "languageId": "markdown", "version": 1, "text": text } }));
++    assert_eq!(client.diagnostics(), ["broken-link", "broken-link"]);
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "links": { "diagnostics": false } } } }),
++    );
++    assert_eq!(
++        client.diagnostics(),
++        Vec::<String>::new(),
++        "switched off, posted again"
++    );
++    client.stop();
++}
++
+ #[test]
+ fn the_index_answers_workspace_symbols_and_definitions_across_files() {
+     let dir = folder("links");
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index 1c117d46..0f996452 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -143,12 +143,14 @@ mod tests {
+ 
+     #[test]
+     fn links_are_the_servers_unless_switched_off() {
+-        assert!(Settings::default().links.completes());
++        assert!(Settings::default().links.completes() && Settings::default().links.warns());
+         let off = Settings::from_value(&json!({ "links": { "enabled": false } }));
+         assert!(
+-            !off.links.enabled && !off.links.completes(),
++            !off.links.enabled && !off.links.completes() && !off.links.warns(),
+             "off altogether"
+         );
++        let quiet = Settings::from_value(&json!({ "links": { "diagnostics": false } }));
++        assert!(quiet.links.completes() && !quiet.links.warns());
+         let completion = Settings::from_value(&json!({ "links": { "completion": false } }));
+         assert!(completion.links.enabled && !completion.links.completes());
+     }
+diff --git a/crates/lsp/src/settings/links.rs b/crates/lsp/src/settings/links.rs
+index 2d493edf..08c25ab5 100644
+--- a/crates/lsp/src/settings/links.rs
++++ b/crates/lsp/src/settings/links.rs
+@@ -13,6 +13,8 @@ pub(crate) struct LinkSettings {
+     pub(crate) enabled: bool,
+     /// Whether a link's target and a reference's label are completed, while `enabled`.
+     pub(crate) completion: bool,
++    /// Whether a broken link is warned about, while `enabled`.
++    pub(crate) diagnostics: bool,
+ }
+ 
+ impl Default for LinkSettings {
+@@ -20,6 +22,7 @@ impl Default for LinkSettings {
+         Self {
+             enabled: true,
+             completion: true,
++            diagnostics: true,
+         }
+     }
+ }
+@@ -29,4 +32,9 @@ impl LinkSettings {
+     pub(crate) const fn completes(self) -> bool {
+         self.enabled && self.completion
+     }
++
++    /// Whether broken links are warned about: `enabled` and `diagnostics` both.
++    pub(crate) const fn warns(self) -> bool {
++        self.enabled && self.diagnostics
++    }
+ }
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index c856cf3e..0fcf9d73 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -370,6 +370,7 @@ impl Worker {
+     /// can't load. The first time there is one, the writer is asked whether to add their registry.
+     fn diagnostics_of(&mut self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
+         let mut diagnostics = self.lsp_diagnostics(processor);
++        diagnostics.extend(self.broken_links(processor));
+         let Some(unregistered) = &mut self.unregistered else {
+             return diagnostics;
+         };
+@@ -388,6 +389,25 @@ impl Worker {
+         diagnostics
+     }
+ 
++    /// The document's broken links (decision 15), which the server drops while `links.diagnostics` is off.
++    fn broken_links(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
++        let asked = Asked {
++            processor: Some(processor),
++            uri: &self.document.uri,
++            plain_markdown_file: is_plain_markdown_file(&self.document.path),
++            path: &self.document.path,
++            index: Some(&self.document.index),
++            links: LinkSettings::default(),
++            text: &self.document.text,
++            version: self.document.version,
++            encoding: self.encoding,
++            places: &self.places,
++            pack_components: &[],
++            unregistered: None,
++        };
++        features::broken_links::broken_links(&asked)
++    }
++
+     /// The processor's diagnostics as LSP's.
+     fn lsp_diagnostics(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
+         let Document { uri, text, .. } = &self.document;
+diff --git a/crates/markdown-rs b/crates/markdown-rs
+index dd129c6e..37b69734 160000
+--- a/crates/markdown-rs
++++ b/crates/markdown-rs
+@@ -1 +1 @@
+-Subproject commit dd129c6eafc478a91d1c4adab38505439285414e
++Subproject commit 37b697341470959995a41cd6c6fc570a6121fccb
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 238ab92c..72a0b7df 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -54,6 +54,7 @@ mod settings;
+ mod surrounding;
+ pub mod tokens;
+ pub mod tree;
++pub mod unresolved_references;
+ mod validate;
+ pub mod values;
+ 
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index 9c2e44b9..93f35572 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -25,6 +25,7 @@ use crate::diagnostic::{Code, Diagnostic, Location};
+ use crate::nesting::NESTING;
+ use crate::settings::Settings;
+ use crate::tree::{Point, Root};
++use crate::unresolved_references::UnresolvedReference;
+ use blocks::Marks;
+ use edit::Unit;
+ use markdown::mdast;
+@@ -66,6 +67,28 @@ impl Parsed {
+         self.syntax.plain_markdown
+     }
+ 
++    /// The references in `text`, the parsed text, whose label no definition of it defines, as the fork sees them
++    /// parsing it whole with the document's syntax. One in an inline component's fallback, which is parsed on its own,
++    /// isn't among them.
++    pub(crate) fn unresolved_references(&self, text: &str) -> Vec<UnresolvedReference> {
++        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
++        let options = self.syntax.fork_options(true);
++        let Ok((_, undefined)) = markdown::to_mdast_with_undefined_references(text, &options)
++        else {
++            return Vec::new();
++        };
++        let source = Source::new(text, START);
++        undefined
++            .into_iter()
++            .filter_map(|reference| {
++                Some(UnresolvedReference {
++                    position: source.position(Some(&reference.position))?,
++                    label: reference.label,
++                })
++            })
++            .collect()
++    }
++
+     /// The tree, shared, and the settings, for resolving: the caller keeps the diagnostics and the units.
+     pub(crate) fn for_resolving(&self) -> Self {
+         Self {
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 2ea673d0..e6681b10 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -221,6 +221,37 @@ impl Processor<Expanded> {
+         crate::tokens::of(resolved.document(resolved.main))
+     }
+ 
++    /// The references in the processed document whose label no definition of it defines (`[text][label]`,
++    /// `[label][]`, `[label]`), which CommonMark makes text, in written order, each with its label as written and
++    /// where the label is: what an editor warns about. In a plain Markdown document too. It parses the text again, so
++    /// it costs a parse.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "See [the tides][tides] and [the tables][tables].\n\n[tables]: ./tables.md\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let [tides] = processor.unresolved_references().try_into().unwrap();
++    /// assert_eq!((tides.label.as_str(), tides.position.start.column), ("tides", 17));
++    /// ```
++    #[must_use]
++    pub fn unresolved_references(&self) -> Vec<crate::unresolved_references::UnresolvedReference> {
++        let resolved = &self.state.validated.resolved;
++        self.state
++            .validated
++            .edit_context
++            .parsed
++            .unresolved_references(&resolved.document(resolved.main).text)
++    }
++
+     /// The processed document's tree (spec §12.1).
+     #[must_use]
+     pub fn tree(&self) -> &tree::Root {
+diff --git a/crates/processor/src/unresolved_references.rs b/crates/processor/src/unresolved_references.rs
+new file mode 100644
+index 00000000..feb8c67b
+--- /dev/null
++++ b/crates/processor/src/unresolved_references.rs
+@@ -0,0 +1,88 @@
++//! The references no definition resolves, for an editor (the language server, Q10): `[text][label]`, `[label][]` and
++//! `[label]` whose label no link reference definition of the document defines. CommonMark makes such a reference text,
++//! so the tree has no node for it; the fork of markdown-rs says where each one is as it parses.
++
++use crate::tree::Position;
++use serde::Serialize;
++
++/// A reference whose label no definition of the document defines: it is text, not a link.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct UnresolvedReference {
++    /// Its label, as written.
++    pub label: String,
++    /// Where the label's text is, between its brackets.
++    pub position: Position,
++}
++
++#[cfg(test)]
++mod tests {
++    use std::rc::Rc;
++
++    use crate::context::RenderContext;
++    use crate::processor::Expanded;
++    use crate::{Ambient, ParseOptions, Processor, TextEdit};
++
++    /// `text`, the file `name`, processed: a `.md` file as plain Markdown.
++    fn processed(name: &str, text: &str) -> Processor<Expanded> {
++        let context = RenderContext {
++            now: 0,
++            tz: "UTC".into(),
++            time: Rc::new(()),
++            inputs: serde_json::Map::new(),
++        };
++        let options = ParseOptions {
++            plain_markdown: name == "notes.md",
++            ..ParseOptions::default()
++        };
++        Processor::new(name, text)
++            .parse(&options)
++            .resolve((), (), &Ambient::default())
++            .validate(&[])
++            .load(context, (), ())
++            .expand(&crate::expand::Options::default())
++    }
++
++    /// Each unresolved reference's label, line and column.
++    fn unresolved(processor: &Processor<Expanded>) -> Vec<(String, usize, usize)> {
++        processor
++            .unresolved_references()
++            .into_iter()
++            .map(|reference| {
++                let start = reference.position.start;
++                (reference.label, start.line, start.column)
++            })
++            .collect()
++    }
++
++    fn at(label: &str, line: usize, column: usize) -> (String, usize, usize) {
++        (label.to_owned(), line, column)
++    }
++
++    #[test]
++    fn references_in_containers_and_plain_markdown_files_by_code_points() {
++        let text = "::: box\nThe [tide tables][tables].\n::: /box\n\n- [knots]\n";
++        assert_eq!(
++            unresolved(&processed("notes.comp.md", text)),
++            [at("tables", 2, 19), at("knots", 5, 4)]
++        );
++        let plain = "\u{feff}Café [crème][menu].\n";
++        assert_eq!(
++            unresolved(&processed("notes.md", plain)),
++            [at("menu", 1, 14)],
++            "a byte order mark and an é are no columns of their own"
++        );
++    }
++
++    #[test]
++    fn a_definition_anywhere_resolves_it_and_an_edit_is_followed() {
++        let text = "See [the tides][tides].\n";
++        let processor = processed("notes.comp.md", text);
++        assert_eq!(unresolved(&processor), [at("tides", 1, 17)]);
++        let defined = processor.edit(&TextEdit {
++            start: text.chars().count(),
++            end: text.chars().count(),
++            text: "\n::: box\n[tides]: ./tides.md\n::: /box\n".into(),
++        });
++        assert_eq!(unresolved(&defined), [], "defined in a container, after it");
++    }
++}

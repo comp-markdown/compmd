@@ -1,0 +1,104 @@
+diff --git a/npm-packages/pack/src/wrap/props.test.ts b/npm-packages/pack/src/wrap/props.test.ts
+index 4e418a16..e167fc09 100644
+--- a/npm-packages/pack/src/wrap/props.test.ts
++++ b/npm-packages/pack/src/wrap/props.test.ts
+@@ -1,17 +1,21 @@
+ // A wrapped component's props, from its package's types: only its own, each with its type, whether it is optional, its
+-// doc and its default.
++// doc and its default; each package read with its own global declarations, though the programs share TypeScript's.
+ import { rm } from "node:fs/promises";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+ import { folder, write } from "../../test/folders.ts";
+ import { WRAPPED } from "../../test/wrapped.ts";
+ import type { Wrap } from "./config.ts";
+-import { entryOf, readProps } from "./props.ts";
++import { elementTags, entryOf, readProps } from "./props.ts";
+ 
+ let dir: string;
+ 
+ beforeAll(async () => {
+   dir = await folder();
+-  await write(dir, WRAPPED);
++  await write(dir, {
++    ...WRAPPED,
++    "node_modules/dial/package.json": { name: "dial", version: "1.0.0", types: "index.d.ts" },
++    "node_modules/dial/index.d.ts": 'export declare class Dial extends HTMLElement { turns: number }\ndeclare global { interface HTMLElementTagNameMap { "x-dial": Dial } }\n',
++  });
+ });
+ 
+ afterAll(async () => {
+@@ -55,6 +59,16 @@ describe("readProps", () => {
+     expect(() => readProps(dir, wrap("nowhere", "react"))).toThrow(/can't be read: .*nowhere/);
+   });
+ 
++  it("reads each package with its own global declarations only, whichever was read before it", () => {
++    const tagOf = (from: string, tag: string) => readProps(dir, wrap(from, "web-component", tag)).map((prop) => prop.name);
++    expect(tagOf("viewer", "x-viewer")).toEqual(["src", "autoRotate", "play"]);
++    expect(tagOf("dial", "x-dial")).toEqual(["turns"]);
++    expect(elementTags(dir, "dial")).toEqual(["x-dial"]);
++    expect(() => tagOf("viewer", "x-dial")).toThrow(/can't be read: .*x-dial/);
++    expect(() => tagOf("dial", "x-viewer")).toThrow(/can't be read: .*x-viewer/);
++    expect(elementTags(dir, "viewer")).toEqual(["x-viewer"]);
++  });
++
+   it("imports the component as its kind needs", () => {
+     expect(entryOf(wrap("charts", "svelte", "BarChart"))).toContain('import { BarChart as Component } from "charts"');
+     expect(entryOf(wrap("viewer", "web-component", "x-viewer"))).toContain('HTMLElementTagNameMap["x-viewer"]');
+diff --git a/npm-packages/pack/src/wrap/props.ts b/npm-packages/pack/src/wrap/props.ts
+index 7eabc5dc..9789e51c 100644
+--- a/npm-packages/pack/src/wrap/props.ts
++++ b/npm-packages/pack/src/wrap/props.ts
+@@ -104,23 +104,34 @@ function defaultOf(symbol: ts.Symbol): string | undefined {
+   return text === undefined || text.trim() === "" ? undefined : text.trim();
+ }
+ 
++/** The folder of TypeScript's own library files, `lib.dom.d.ts` and the others. */
++const LIBRARIES = dirname(ts.getDefaultLibFilePath(OPTIONS));
++
+ /**
+- * The props of the component `wrap` names, in the pack in `dir`, where its package is installed, in the order the
+- * package declares them.
+- *
+- * @throws PackError when the checker can't find the component, saying what TypeScript said.
++ * TypeScript's library files, parsed once for the process: they are nearly all of what a program reads, and they parse
++ * the same way each time, with the one `OPTIONS`. A program merges a package's global declarations into copies of their
++ * symbols, never into these files, as TypeScript's language service shares them between programs too.
+  */
++const parsedLibraries = new Map<string, ts.SourceFile | undefined>();
++
+ /** A program of the one file `text`, in the pack in `dir`, which the checker reads with the pack's packages. */
+ function programOf(dir: string, text: string): { program: ts.Program; source: ts.SourceFile | undefined } {
+   const entry = join(dir, ENTRY);
+   const host = ts.createCompilerHost(OPTIONS);
+   const readFile = host.readFile.bind(host);
+   const getSourceFile = host.getSourceFile.bind(host);
++  const libraryFile = (file: string, language: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile | undefined => {
++    if (!parsedLibraries.has(file)) parsedLibraries.set(file, getSourceFile(file, language));
++    return parsedLibraries.get(file);
++  };
+   host.readFile = (file) => (file === entry ? text : readFile(file));
+   host.fileExists = (file) => file === entry || ts.sys.fileExists(file);
+-  host.getSourceFile = (file, language) => (file === entry ? ts.createSourceFile(file, text, language) : getSourceFile(file, language));
++  host.getSourceFile = (file, language) => {
++    if (file === entry) return ts.createSourceFile(file, text, language);
++    return dirname(file) === LIBRARIES ? libraryFile(file, language) : getSourceFile(file, language);
++  };
+   host.getCurrentDirectory = () => dir;
+-  host.getDefaultLibLocation = () => dirname(ts.getDefaultLibFilePath(OPTIONS));
++  host.getDefaultLibLocation = () => LIBRARIES;
+   const program = ts.createProgram([entry], OPTIONS, host);
+   return { program, source: program.getSourceFile(entry) };
+ }
+@@ -147,6 +158,12 @@ export function elementTags(dir: string, from: string): string[] {
+     .map((tag) => tag.name);
+ }
+ 
++/**
++ * The props of the component `wrap` names, in the pack in `dir`, where its package is installed, in the order the
++ * package declares them.
++ *
++ * @throws PackError when the checker can't find the component, saying what TypeScript said.
++ */
+ export function readProps(dir: string, wrap: Wrap): Prop[] {
+   const { program, source } = programOf(dir, entryOf(wrap));
+   const checker = program.getTypeChecker();

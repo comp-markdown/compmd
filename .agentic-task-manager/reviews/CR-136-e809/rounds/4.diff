@@ -1,0 +1,779 @@
+diff --git a/crates/macros/src/doc.rs b/crates/macros/src/doc.rs
+index 0df0bbb..69ddc05 100644
+--- a/crates/macros/src/doc.rs
++++ b/crates/macros/src/doc.rs
+@@ -145,7 +145,7 @@ impl Example {
+             }
+         });
+         quote! {
+-            crate::cel::overload::Example {
++            crate::cel::library::Example {
+                 expression: #expression,
+                 given: &[#(#given),*],
+                 result: #result,
+diff --git a/crates/macros/src/lib.rs b/crates/macros/src/lib.rs
+index 2a4b14b..bb80e39 100644
+--- a/crates/macros/src/lib.rs
++++ b/crates/macros/src/lib.rs
+@@ -11,7 +11,8 @@ mod overload;
+ 
+ use proc_macro::TokenStream;
+ 
+-/// Makes an enum of functions into a library of them, for `compmd`'s `cel::overload::Library`.
++/// Makes an enum of functions into a library of them, for `compmd`'s `cel::library::Library`: one `Definition` for
++/// each function.
+ ///
+ /// Each variant is a function, named as its variant in lower camel case (`GetFullYear` is `getFullYear`), with:
+ ///
+diff --git a/crates/macros/src/library.rs b/crates/macros/src/library.rs
+index 44dc6b1..4182035 100644
+--- a/crates/macros/src/library.rs
++++ b/crates/macros/src/library.rs
+@@ -1,5 +1,5 @@
+ //! `#[library]`: an enum of functions, each variant with its documentation, examples and overloads, made into the
+-//! enum, its names, its `Library` implementation and a test for each example.
++//! enum, its names, its `Library` implementation (one `Definition` for each function) and a test for each example.
+ 
+ use crate::doc::{self, Doc};
+ use crate::names;
+@@ -87,6 +87,26 @@ impl Function {
+             counts,
+         })
+     }
++
++    /// Its `&'static Definition`, its implementations of the type `call`.
++    fn definition(&self, call: &Type) -> TokenStream {
++        let name = &self.name;
++        let description = &self.doc.description;
++        let examples = self.doc.examples.iter().map(doc::Example::tokens);
++        let overloads = self.overloads.iter().map(|overload| overload.tokens(call));
++        let counts = self.counts;
++        quote! {
++            const {
++                &crate::cel::library::Definition {
++                    name: #name,
++                    description: #description,
++                    examples: &[#(#examples),*],
++                    overloads: &[#(#overloads),*],
++                    counts: #counts,
++                }
++            }
++        }
++    }
+ }
+ 
+ /// The library `item` defines, with the attribute's arguments `attr`.
+@@ -109,37 +129,7 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
+         .map(|function| &function.variant.ident)
+         .collect();
+     let names: Vec<&String> = functions.iter().map(|function| &function.name).collect();
+-    let overloads = functions.iter().map(|function| {
+-        let overloads = function
+-            .overloads
+-            .iter()
+-            .map(|overload| overload.tokens(call));
+-        quote!(const { &[#(#overloads),*] })
+-    });
+-    let entries = functions.iter().map(|function| {
+-        let description = &function.doc.description;
+-        let examples = function.doc.examples.iter().map(doc::Example::tokens);
+-        quote! {
+-            crate::cel::overload::Entry {
+-                description: #description,
+-                examples: const { &[#(#examples),*] },
+-            }
+-        }
+-    });
+-    let counted: Vec<&Ident> = functions
+-        .iter()
+-        .filter(|function| function.counts)
+-        .map(|function| &function.variant.ident)
+-        .collect();
+-    let counts = if counted.is_empty() {
+-        quote!()
+-    } else {
+-        quote! {
+-            fn counts(self) -> bool {
+-                matches!(self, #(Self::#counted)|*)
+-            }
+-        }
+-    };
++    let definitions = functions.iter().map(|function| function.definition(call));
+     let tests = tests(enumeration, &functions);
+     Ok(quote! {
+         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -155,9 +145,7 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
+ 
+             /// The name as it is written.
+             #vis fn name(self) -> &'static str {
+-                match self {
+-                    #(Self::#variants => #names),*
+-                }
++                crate::cel::library::Library::definition(self).name
+             }
+ 
+             /// The function written `name`.
+@@ -166,7 +154,7 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
+             }
+         }
+ 
+-        impl crate::cel::overload::Library for #enumeration {
++        impl crate::cel::library::Library for #enumeration {
+             type Call = #call;
+             const PREFIX: &'static str = #prefix;
+ 
+@@ -179,20 +167,11 @@ pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenS
+             }
+ 
+             #[allow(clippy::too_many_lines, reason = "one arm for each function")]
+-            fn overloads(self) -> &'static [crate::cel::overload::Overload<#call>] {
++            fn definition(self) -> &'static crate::cel::library::Definition<#call> {
+                 match self {
+-                    #(Self::#variants => #overloads),*
++                    #(Self::#variants => #definitions),*
+                 }
+             }
+-
+-            #[allow(clippy::too_many_lines, reason = "one arm for each function")]
+-            fn entry(self) -> crate::cel::overload::Entry {
+-                match self {
+-                    #(Self::#variants => #entries),*
+-                }
+-            }
+-
+-            #counts
+         }
+ 
+         #tests
+@@ -211,7 +190,7 @@ fn tests(enumeration: &Ident, functions: &[Function]) -> TokenStream {
+                 #[test]
+                 fn #test() {
+                     crate::functions::examples::assert_gives(
+-                        &<super::#enumeration as crate::cel::overload::Library>::entry(super::#enumeration::#variant)
++                        &crate::cel::library::Library::definition(super::#enumeration::#variant)
+                             .examples[#index],
+                     );
+                 }
+diff --git a/crates/macros/src/library/tests.rs b/crates/macros/src/library/tests.rs
+index 4082482..da08d25 100644
+--- a/crates/macros/src/library/tests.rs
++++ b/crates/macros/src/library/tests.rs
+@@ -38,12 +38,13 @@ fn a_library_gets_its_names_overloads_entries_and_tests() {
+         "# [doc = r\" The functions.\"] pub (crate) enum MdFunction",
+         "Currency , # [doc",
+         r#"pub (crate) const NAMES : & 'static [& 'static str] = & ["currency" , "indexOf"]"#,
+-        "impl crate :: cel :: overload :: Library for MdFunction",
++        "impl crate :: cel :: library :: Library for MdFunction",
+         "type Call = Call ;",
+         r#"const PREFIX : & 'static str = "md." ;"#,
++        r#"& crate :: cel :: library :: Definition { name : "currency" , description : "An amount written in a currency.""#,
+         r#"names : & ["n" , "code"]"#,
+-        r#"description : "An amount written in a currency.""#,
+-        "matches ! (self , Self :: IndexOf)",
++        "counts : false",
++        "counts : true",
+         "mod md_function_examples",
+         "fn currency_1 ()",
+         "fn index_of_2 ()",
+@@ -58,23 +59,6 @@ fn a_library_gets_its_names_overloads_entries_and_tests() {
+     assert!(!tokens.contains("# [counts]"));
+ }
+ 
+-#[test]
+-fn a_library_without_counts_keeps_the_default() {
+-    let tokens = expanded(quote! {
+-        enum Function {
+-            /// The length.
+-            ///
+-            /// ```cel
+-            /// size("a") // 1
+-            /// ```
+-            #[overload(fn(value: Sized) -> Int = size)]
+-            Size,
+-        }
+-    })
+-    .expect("a library");
+-    assert!(!tokens.contains("fn counts"));
+-}
+-
+ #[test]
+ fn what_a_function_lacks_stops_the_build() {
+     let error =
+diff --git a/crates/macros/src/overload.rs b/crates/macros/src/overload.rs
+index fa48b08..753e367 100644
+--- a/crates/macros/src/overload.rs
++++ b/crates/macros/src/overload.rs
+@@ -88,23 +88,23 @@ impl Overload {
+     pub(crate) fn tokens(&self, call: &Type) -> TokenStream {
+         let receiver = self.receiver.as_ref().map_or_else(
+             || quote!(None),
+-            |ty| quote!(Some(crate::cel::overload::Param::#ty)),
++            |ty| quote!(Some(crate::cel::library::Param::#ty)),
+         );
+         let types = self
+             .params
+             .iter()
+-            .map(|(_, ty)| quote!(crate::cel::overload::Param::#ty));
++            .map(|(_, ty)| quote!(crate::cel::library::Param::#ty));
+         let names = self.params.iter().map(|(name, _)| name);
+         let returns = &self.returns;
+         let index = self.returns_index.as_ref().map(|index| quote!((#index)));
+-        let returns = quote!(crate::cel::overload::Returns::#returns #index);
++        let returns = quote!(crate::cel::library::Returns::#returns #index);
+         let implementation = &self.call;
+         let size = self.size.as_ref().map_or_else(
+             || quote!(None),
+-            |size| quote!(Some(#size as crate::cel::overload::Size)),
++            |size| quote!(Some(#size as crate::cel::library::Size)),
+         );
+         quote! {
+-            crate::cel::overload::Overload {
++            crate::cel::library::Overload {
+                 receiver: #receiver,
+                 params: &[#(#types),*],
+                 names: &[#(#names),*],
+diff --git a/crates/macros/src/overload/tests.rs b/crates/macros/src/overload/tests.rs
+index 107a409..77fec88 100644
+--- a/crates/macros/src/overload/tests.rs
++++ b/crates/macros/src/overload/tests.rs
+@@ -12,11 +12,11 @@ fn a_function_names_and_types_its_params() {
+     assert_eq!(
+         tokens,
+         quote! {
+-            crate::cel::overload::Overload {
++            crate::cel::library::Overload {
+                 receiver: None,
+-                params: &[crate::cel::overload::Param::Number, crate::cel::overload::Param::String],
++                params: &[crate::cel::library::Param::Number, crate::cel::library::Param::String],
+                 names: &["n", "code"],
+-                returns: crate::cel::overload::Returns::String,
++                returns: crate::cel::library::Returns::String,
+                 call: currency as Call,
+                 size: None,
+             }
+@@ -29,7 +29,7 @@ fn a_function_names_and_types_its_params() {
+ fn a_method_takes_self_first() {
+     let tokens =
+         written("fn(self: String, substring: String, start: Int) -> Int = strings::index_of");
+-    assert!(tokens.contains("receiver : Some (crate :: cel :: overload :: Param :: String)"));
++    assert!(tokens.contains("receiver : Some (crate :: cel :: library :: Param :: String)"));
+     assert!(tokens.contains(r#"names : & ["substring" , "start"]"#));
+     assert!(tokens.contains("call : strings :: index_of as Call"));
+     let none = written("fn(self: Timestamp) -> Int = getters::hours");
+@@ -40,8 +40,8 @@ fn a_method_takes_self_first() {
+ fn a_result_can_name_an_argument_and_declare_its_size() {
+     let tokens =
+         written("fn(list: List, field: String) -> Same(0) = lists::sort_by, size = lists::size");
+-    assert!(tokens.contains("returns : crate :: cel :: overload :: Returns :: Same (0)"));
+-    assert!(tokens.contains("size : Some (lists :: size as crate :: cel :: overload :: Size)"));
++    assert!(tokens.contains("returns : crate :: cel :: library :: Returns :: Same (0)"));
++    assert!(tokens.contains("size : Some (lists :: size as crate :: cel :: library :: Size)"));
+ }
+ 
+ #[test]
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index cf83cb8..bef9880 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -11,8 +11,8 @@ mod eval;
+ pub(crate) mod functions;
+ mod getters;
+ mod lexer;
++pub(crate) mod library;
+ mod ops;
+-pub(crate) mod overload;
+ mod parser;
+ mod selections;
+ mod strings;
+@@ -142,13 +142,16 @@ impl Error {
+ /// The profile's functions and macros: those called on a value when `method`, as `s.trim()`, and the others
+ /// otherwise.
+ pub(crate) fn function_names(method: bool) -> Vec<&'static str> {
+-    let functions = functions::Function::NAMES.iter().copied().filter(|name| {
+-        functions::Function::from_name(name).is_some_and(|function| {
+-            overload::Library::overloads(function)
++    let functions = functions::Function::ALL
++        .iter()
++        .map(|function| library::Library::definition(*function))
++        .filter(|definition| {
++            definition
++                .overloads
+                 .iter()
+                 .any(|overload| overload.receiver.is_some() == method)
+         })
+-    });
++        .map(|definition| definition.name);
+     let macros = ast::Macro::NAMES.iter().copied().filter(|_| method);
+     let has = (!method).then_some("has");
+     functions.chain(macros).chain(has).collect()
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index e6b3d29..aa76326 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -3,8 +3,8 @@
+ 
+ use super::ast::{Expr, Literal, Macro};
+ use super::functions::{Function, LEFT_OUT};
++use super::library::{self, INT_HINT};
+ use super::ops::BinaryOp;
+-use super::overload::{self, INT_HINT};
+ use super::types::Type;
+ use super::{Error, FunctionTypes, Scope};
+ use crate::nearest::nearest;
+@@ -315,7 +315,7 @@ impl<'a> Checker<'a> {
+                 format!("{name}() isn't in the CompMD CEL profile"),
+             ));
+         }
+-        overload::type_of::<Function>(name, receiver.as_ref(), &arg_types)
++        library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
+             .map_err(|message| Error::type_error(at, message))
+     }
+ 
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index deed418..840c542 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::ast::{Expr, Macro};
+ use super::functions::Function;
+-use super::overload;
++use super::library;
+ use super::value::{Key, Value};
+ use super::{Error, Functions, Values};
+ use indexmap::IndexMap;
+@@ -308,7 +308,7 @@ impl<'a> Evaluator<'a> {
+             return self.built_by(at, size, || functions.call(name, &args));
+         }
+         // One of the profile's functions from CEL, by the overload its arguments' values select.
+-        let overload = overload::select::<Function>(name, receiver.as_ref(), &args)
++        let overload = library::select::<Function>(name, receiver.as_ref(), &args)
+             .map_err(|message| Error::evaluation(at, message))?;
+         let all: Vec<Value> = receiver.into_iter().chain(args).collect();
+         self.built_by(at, overload.result_size(&all), || {
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 9319c0e..1e5aebf 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -6,7 +6,7 @@
+     reason = "every implementation has an overload's signature, which can fail"
+ )]
+ 
+-use super::overload::text;
++use super::library::text;
+ use super::value::Value;
+ use super::{Functions, getters, strings, time};
+ use compmd_macros::library;
+diff --git a/crates/processor/src/cel/getters.rs b/crates/processor/src/cel/getters.rs
+index ff5efb7..43fe1ec 100644
+--- a/crates/processor/src/cel/getters.rs
++++ b/crates/processor/src/cel/getters.rs
+@@ -7,7 +7,7 @@
+ )]
+ 
+ use super::Functions;
+-use super::overload::text;
++use super::library::text;
+ use super::time::{self, DAY, NANOS};
+ use super::value::Value;
+ use icu::calendar::{Date, Iso};
+diff --git a/crates/processor/src/cel/overload.rs b/crates/processor/src/cel/library.rs
+similarity index 88%
+rename from crates/processor/src/cel/overload.rs
+rename to crates/processor/src/cel/library.rs
+index 55e80f6..8872092 100644
+--- a/crates/processor/src/cel/overload.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -1,5 +1,5 @@
+-//! A function's overloads: for each way to call it, what it takes, what it gives and what it does, together, so the
+-//! checker and the evaluator can't disagree.
++//! A library of functions: each one's definition, with its overloads (for each way to call it, what it takes, what it
++//! gives and what it does, together, so the checker and the evaluator can't disagree), and how a call picks one.
+ 
+ use super::types::Type;
+ use super::value::Value;
+@@ -145,12 +145,18 @@ impl<Call> Overload<Call> {
+     }
+ }
+ 
+-/// What the catalog of functions says of one (`crate::functions`), read from its doc (`compmd_macros::library`).
+-pub(crate) struct Entry {
++/// A function, as its variant of a library writes it (`compmd_macros::library`): what the catalog says of it
++/// (`crate::functions`), and its overloads.
++pub(crate) struct Definition<Call: 'static> {
++    /// Its name, without the library's prefix: `currency`.
++    pub(crate) name: &'static str,
+     /// What it gives: its doc's first paragraph.
+     pub(crate) description: &'static str,
+     /// What calls of it give, each evaluated by a test of its own.
+     pub(crate) examples: &'static [Example],
++    pub(crate) overloads: &'static [Overload<Call>],
++    /// Whether its `int` arguments are positions or counts, which a `double` from data is often given for.
++    pub(crate) counts: bool,
+ }
+ 
+ /// A call of a function and what it gives, at the catalog's render (`crate::functions::examples`).
+@@ -177,16 +183,8 @@ pub(crate) trait Library: Copy + 'static {
+     /// Every function's name.
+     fn names() -> &'static [&'static str];
+ 
+-    /// Its overloads.
+-    fn overloads(self) -> &'static [Overload<Self::Call>];
+-
+-    /// What the catalog says of it (`crate::functions`): what it gives and its examples.
+-    fn entry(self) -> Entry;
+-
+-    /// Whether its `int` arguments are positions or counts, which a `double` from data is often given for.
+-    fn counts(self) -> bool {
+-        false
+-    }
++    /// The function's definition.
++    fn definition(self) -> &'static Definition<Self::Call>;
+ }
+ 
+ impl Param {
+@@ -247,13 +245,13 @@ pub(crate) fn type_of<L: Library>(
+     receiver: Option<&Type>,
+     args: &[Type],
+ ) -> Result<Type, String> {
+-    let function = resolve::<L>(name)?;
++    let function = resolve::<L>(name)?.definition();
+     let overload = function
+-        .overloads()
++        .overloads
+         .iter()
+         .find(|overload| fits(overload, receiver, args, Param::takes_type));
+     let Some(overload) = overload else {
+-        let hint = if function.counts() && args.contains(&Type::Double) {
++        let hint = if function.counts && args.contains(&Type::Double) {
+             INT_HINT
+         } else {
+             ""
+@@ -276,9 +274,9 @@ pub(crate) fn select<L: Library>(
+     receiver: Option<&Value>,
+     args: &[Value],
+ ) -> Result<&'static Overload<L::Call>, String> {
+-    let function = resolve::<L>(name)?;
+-    function
+-        .overloads()
++    resolve::<L>(name)?
++        .definition()
++        .overloads
+         .iter()
+         .find(|overload| fits(overload, receiver, args, Param::takes_value))
+         .ok_or_else(|| {
+@@ -381,47 +379,45 @@ mod tests {
+             &["f"]
+         }
+ 
+-        fn overloads(self) -> &'static [Overload<u8>] {
++        fn definition(self) -> &'static Definition<u8> {
+             const {
+-                &[
+-                    Overload {
+-                        receiver: None,
+-                        params: &[Param::Int],
+-                        names: &["n"],
+-                        returns: Returns::Int,
+-                        call: 1,
+-                        size: None,
+-                    },
+-                    Overload {
+-                        receiver: Some(Param::String),
+-                        params: &[Param::Strings],
+-                        names: &["m"],
+-                        returns: Returns::Same(1),
+-                        call: 2,
+-                        size: None,
+-                    },
+-                ]
+-            }
+-        }
+-
+-        fn entry(self) -> Entry {
+-            Entry {
+-                description: "A test.",
+-                examples: &[],
++                &Definition {
++                    name: "f",
++                    description: "A test.",
++                    examples: &[],
++                    overloads: &[
++                        Overload {
++                            receiver: None,
++                            params: &[Param::Int],
++                            names: &["n"],
++                            returns: Returns::Int,
++                            call: 1,
++                            size: None,
++                        },
++                        Overload {
++                            receiver: Some(Param::String),
++                            params: &[Param::Strings],
++                            names: &["m"],
++                            returns: Returns::Same(1),
++                            call: 2,
++                            size: None,
++                        },
++                    ],
++                    counts: false,
++                }
+             }
+         }
+     }
+ 
+     #[test]
+     fn an_overload_writes_what_it_gives() {
+-        let [global, method] = Test.overloads() else {
++        let [global, method] = Test.definition().overloads else {
+             panic!("two overloads")
+         };
+         assert_eq!(
+             (global.returns_written(), method.returns_written()),
+             ("int", "list(string)")
+         );
+-        assert_eq!(Test.entry().description, "A test.");
+     }
+ 
+     #[test]
+@@ -450,7 +446,6 @@ mod tests {
+             select::<Test>("f", None, &[Value::Int(1), Value::Int(2)]).map(|o| o.call),
+             Err("t.f() doesn't take (int, int)".into())
+         );
+-        assert!(!Test.counts());
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/cel/strings.rs b/crates/processor/src/cel/strings.rs
+index 91d413a..76f4cd3 100644
+--- a/crates/processor/src/cel/strings.rs
++++ b/crates/processor/src/cel/strings.rs
+@@ -7,7 +7,7 @@
+ )]
+ 
+ use super::Functions;
+-use super::overload::{int, list, text};
++use super::library::{int, list, text};
+ use super::value::Value;
+ 
+ pub(crate) fn contains(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+diff --git a/crates/processor/src/cel/tests/errors/budget.rs b/crates/processor/src/cel/tests/errors/budget.rs
+index a36bcde..c16f74f 100644
+--- a/crates/processor/src/cel/tests/errors/budget.rs
++++ b/crates/processor/src/cel/tests/errors/budget.rs
+@@ -5,7 +5,7 @@
+ use super::*;
+ use crate::cel::eval::evaluate as evaluate_within;
+ use crate::cel::functions::Call;
+-use crate::cel::overload::Size;
++use crate::cel::library::Size;
+ use crate::cel::strings;
+ use serde_json::Value as Json;
+ 
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+index 8eab1ef..e25f8e9 100644
+--- a/crates/processor/src/functions.rs
++++ b/crates/processor/src/functions.rs
+@@ -17,7 +17,7 @@ mod macros;
+ mod tests;
+ 
+ use crate::cel::functions::Function as CelFunction;
+-use crate::cel::overload::{self, Library};
++use crate::cel::library::{self, Library};
+ use crate::md::MdFunction;
+ use serde::Serialize;
+ use serde_json::{Map, Value as Json};
+@@ -98,29 +98,29 @@ const SECTION: &str = "8.2";
+ pub fn all() -> Vec<Function> {
+     let md = MdFunction::ALL
+         .iter()
+-        .map(|function| of_library(*function, function.name(), Kind::Md));
++        .map(|function| of_library(*function, Kind::Md));
+     let cel = CelFunction::ALL
+         .iter()
+-        .map(|function| of_library(*function, function.name(), Kind::Cel));
++        .map(|function| of_library(*function, Kind::Cel));
+     md.chain(cel).chain(macros::all()).collect()
+ }
+ 
+ /// The function written `name`, `md.` and all (`md.currency`, `trim`, `map`).
+ pub(crate) fn named(name: &str) -> Option<Function> {
+     if let Some(name) = name.strip_prefix("md.") {
+-        return MdFunction::from_name(name).map(|function| of_library(function, name, Kind::Md));
++        return MdFunction::from_name(name).map(|function| of_library(function, Kind::Md));
+     }
+     CelFunction::from_name(name)
+-        .map(|function| of_library(function, name, Kind::Cel))
++        .map(|function| of_library(function, Kind::Cel))
+         .or_else(|| macros::named(name))
+ }
+ 
+-/// `function` of a [`Library`], written `name`, from its overloads and its entry.
+-fn of_library<L: Library>(function: L, name: &str, kind: Kind) -> Function {
+-    let written_name = format!("{}{name}", L::PREFIX);
+-    let entry = function.entry();
+-    let signatures = function
+-        .overloads()
++/// `function` of a [`Library`], from its definition.
++fn of_library<L: Library>(function: L, kind: Kind) -> Function {
++    let definition = function.definition();
++    let written_name = format!("{}{}", L::PREFIX, definition.name);
++    let signatures = definition
++        .overloads
+         .iter()
+         .map(|overload| {
+             let params = overload
+@@ -146,8 +146,8 @@ fn of_library<L: Library>(function: L, name: &str, kind: Kind) -> Function {
+         name: written_name,
+         kind,
+         signatures,
+-        description: entry.description.to_string(),
+-        examples: entry.examples.iter().map(example).collect(),
++        description: definition.description.to_string(),
++        examples: definition.examples.iter().map(example).collect(),
+         section: SECTION.to_string(),
+     }
+ }
+@@ -176,7 +176,7 @@ pub(crate) fn signature(
+ }
+ 
+ /// An entry's example, its JSON read.
+-pub(crate) fn example(example: &overload::Example) -> Example {
++pub(crate) fn example(example: &library::Example) -> Example {
+     let json = |text: &str| serde_json::from_str(text).unwrap_or(Json::Null);
+     Example {
+         expression: example.expression.to_string(),
+diff --git a/crates/processor/src/functions/examples.rs b/crates/processor/src/functions/examples.rs
+index 2371e5f..738dbf2 100644
+--- a/crates/processor/src/functions/examples.rs
++++ b/crates/processor/src/functions/examples.rs
+@@ -2,7 +2,7 @@
+ //! calls [`assert_gives`]; the macros' are checked here.
+ 
+ use super::{Example, macros};
+-use crate::cel::overload;
++use crate::cel::library;
+ use crate::cel::{Program, Scope, Type, Value, Values};
+ use crate::md::{Md, Signatures};
+ use serde_json::Value as Json;
+@@ -18,7 +18,7 @@ const LANG: &str = "en";
+ /// # Panics
+ ///
+ /// When it doesn't, with what it gave.
+-pub(crate) fn assert_gives(example: &overload::Example) {
++pub(crate) fn assert_gives(example: &library::Example) {
+     assert_example(&super::example(example));
+ }
+ 
+@@ -102,7 +102,7 @@ fn every_macro_example_gives_its_result() {
+ #[test]
+ #[should_panic(expected = "size(\"ab\") gives Ok(Number(2)), not 3")]
+ fn a_wrong_example_fails_its_test() {
+-    assert_gives(&overload::Example {
++    assert_gives(&library::Example {
+         expression: "size(\"ab\")",
+         given: &[],
+         result: "3",
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index 3683d75..64d7f4f 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -6,7 +6,7 @@ mod locale;
+ #[cfg(test)]
+ mod tests;
+ 
+-use crate::cel::overload;
++use crate::cel::library;
+ use crate::cel::time::{self, DAY, NANOS};
+ use crate::cel::{FunctionTypes, Functions, Type, Value};
+ use crate::host::Time;
+@@ -215,7 +215,7 @@ pub struct Signatures;
+ 
+ impl FunctionTypes for Signatures {
+     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
+-        overload::type_of::<MdFunction>(name, None, args)
++        library::type_of::<MdFunction>(name, None, args)
+     }
+ }
+ 
+@@ -235,11 +235,11 @@ impl Functions for Md<'_> {
+     }
+ 
+     fn call(&self, name: &str, args: &[Value]) -> Result<Value, String> {
+-        (overload::select::<MdFunction>(name, None, args)?.call)(self, args)
++        (library::select::<MdFunction>(name, None, args)?.call)(self, args)
+     }
+ 
+     fn result_size(&self, name: &str, args: &[Value]) -> Option<usize> {
+-        overload::select::<MdFunction>(name, None, args)
++        library::select::<MdFunction>(name, None, args)
+             .ok()?
+             .result_size(args)
+     }
+@@ -275,7 +275,7 @@ impl<'a> Md<'a> {
+ 
+     /// A date in the style the argument after it names.
+     fn formatted_date(&self, date: Date<Iso>, args: &[Value]) -> Result<Value, String> {
+-        let style = overload::text(args, 1);
++        let style = library::text(args, 1);
+         let style = DateStyle::from_name(style).ok_or_else(|| {
+             format!(
+                 "md.date() takes the style {}, not \"{style}\"",
+@@ -316,7 +316,7 @@ fn days_between(_: &Md, args: &[Value]) -> Result<Value, String> {
+ /// The first day of the week, month or year the date is in; a week starts on the locale's first day.
+ fn start_of(md: &Md, args: &[Value]) -> Result<Value, String> {
+     let date = date_arg(args, 0)?;
+-    let unit = overload::text(args, 1);
++    let unit = library::text(args, 1);
+     let (year, month) = (date.year().extended_year(), date.month().ordinal);
+     let start = match Unit::from_name(unit) {
+         Some(Unit::Week) => {
+@@ -354,7 +354,7 @@ fn number(md: &Md, args: &[Value]) -> Result<Value, String> {
+ fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
+     Ok(Value::string(
+         &md.language
+-            .currency(number_arg(args, 0), overload::text(args, 1))?,
++            .currency(number_arg(args, 0), library::text(args, 1))?,
+     ))
+ }
+ 
+@@ -376,7 +376,7 @@ fn plural(md: &Md, args: &[Value]) -> Result<Value, String> {
+ /// The items joined as the locale writes a list: with "and", or the kind the argument after them names.
+ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
+     let kind = if args.len() > 1 {
+-        let kind = overload::text(args, 1);
++        let kind = library::text(args, 1);
+         ListKind::from_name(kind).ok_or_else(|| {
+             format!(
+                 "md.list() takes {}, not \"{kind}\"",
+@@ -388,7 +388,7 @@ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
+     };
+     Ok(Value::string(
+         &md.language
+-            .list(&lists::written(overload::list(args, 0))?, kind)?,
++            .list(&lists::written(library::list(args, 0))?, kind)?,
+     ))
+ }
+ 
+@@ -419,7 +419,7 @@ fn timestamp(args: &[Value]) -> i128 {
+ 
+ /// The date argument at `i`, a `YYYY-MM-DD` string (spec §8.2).
+ fn date_arg(args: &[Value], i: usize) -> Result<Date<Iso>, String> {
+-    let s = overload::text(args, i);
++    let s = library::text(args, i);
+     time::parse_date(s).ok_or_else(|| format!("'{s}' is not a date (YYYY-MM-DD)"))
+ }
+ 
+diff --git a/crates/processor/src/md/lists.rs b/crates/processor/src/md/lists.rs
+index bbf05f3..fecafa9 100644
+--- a/crates/processor/src/md/lists.rs
++++ b/crates/processor/src/md/lists.rs
+@@ -7,7 +7,7 @@
+ )]
+ 
+ use super::{Md, number_of, whole};
+-use crate::cel::overload::{list, text};
++use crate::cel::library::{list, text};
+ use crate::cel::{Key, Value};
+ use indexmap::IndexMap;
+ use std::cmp::Ordering;

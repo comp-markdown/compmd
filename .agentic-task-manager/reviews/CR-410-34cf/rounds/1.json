@@ -1,0 +1,102 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "60f7423257e532c56bf48824ef07f5553f264aa2",
+    "head": "00f25c96aaa6978a1cb42ce9d06381cb4a60c5c0"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/embed-file/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/files/budget.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/files/minutes.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/embed-file/src/embed-file.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/src/embed-file.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/embed-file/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T00:37:33Z"
+}

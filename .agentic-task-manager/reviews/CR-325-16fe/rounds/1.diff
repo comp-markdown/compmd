@@ -1,0 +1,1221 @@
+diff --git a/compmd-index b/compmd-index
+index 3a041de9..a8299fec 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit 3a041de9700fe34dd6751bef75ebd9f572d4ae6d
++Subproject commit a8299fec57d088af5db23a425a2d357289985490
+diff --git a/compmd-packs/mermaid/README.md b/compmd-packs/mermaid/README.md
+index b025d35e..1e16331f 100644
+--- a/compmd-packs/mermaid/README.md
++++ b/compmd-packs/mermaid/README.md
+@@ -54,6 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms; a new Mermaid is a new version of the pack. A tag `mermaid-v<version>` publishes it from CI (`RELEASING.md`).
+ 
++- **0.4.1:** `keywords` in its signature (diagram, flowchart, design, …), which a list of components searches. Nothing else changed.
+ - **0.4.0:** Mermaid's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`. Nothing else changed.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
+ - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+diff --git a/compmd-packs/mermaid/index.comp.md b/compmd-packs/mermaid/index.comp.md
+index 4b9fcbbc..7ffb92d5 100644
+--- a/compmd-packs/mermaid/index.comp.md
++++ b/compmd-packs/mermaid/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [mermaid]
+   export:
+     pack: "@comp-markdown/mermaid"
+-    version: "0.4.0"
++    version: "0.4.1"
+     names: [mermaid]
+ ---
+ 
+@@ -16,6 +16,7 @@ md:
+ `theme` is `auto` by default: Mermaid's dark theme when the page's colour scheme is dark, its default theme otherwise. A block Mermaid can't read shows its code, and the host reports what Mermaid found.
+ 
+ ```compmd component=mermaid signature
++keywords: [diagram, flowchart, sequence, gantt, chart, design]
+ doc: |
+   Draws every ` ```mermaid ` or ` ```mmd ` block of the document with Mermaid; a reader without it sees the code.
+   Written as a leaf, its `code` is a param, for a diagram made from data.
+diff --git a/compmd-packs/mermaid/package.json b/compmd-packs/mermaid/package.json
+index 1ffff88a..8ea85fcb 100644
+--- a/compmd-packs/mermaid/package.json
++++ b/compmd-packs/mermaid/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/mermaid",
+-  "version": "0.4.0",
++  "version": "0.4.1",
+   "description": "A CompMD pack that draws Mermaid diagrams, ```mermaid blocks and diagrams computed from data, with Mermaid 12.2.0 bundled in, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "mermaid", "diagrams"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/timeline/README.md b/compmd-packs/timeline/README.md
+index bc8448e0..06fde4c7 100644
+--- a/compmd-packs/timeline/README.md
++++ b/compmd-packs/timeline/README.md
+@@ -49,7 +49,7 @@ Apache 2.0.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
+-- **0.3.1:** a picture of each component, `timeline` and `event`, named in its `compmd` object's `previews`, for lists that show a card per component. Nothing else changed.
++- **0.3.1:** for lists that show a card per component: a picture of each, `timeline` and `event`, named in its `compmd` object's `previews`; and in their signatures, `event`'s `parent`, `timeline`, so a list names it on `timeline`'s card and an editor offers it only inside one, and `timeline`'s `keywords`. A use of `event` outside a `timeline` is W129. Nothing else changed.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
+ - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/timeline/index.comp.md b/compmd-packs/timeline/index.comp.md
+index 793ebf7e..d0b966f7 100644
+--- a/compmd-packs/timeline/index.comp.md
++++ b/compmd-packs/timeline/index.comp.md
+@@ -30,6 +30,7 @@ All forty of them, restored.
+ A quick timeline is a list, with no events: `::: timeline` around `- **1897**: the harbour wall is built.`, the list's markers on the line. The line is the timeline's start border, `{border-inline-start=subtle}` for a fainter one. It prints as it shows. In a plain Markdown reader, a timeline is its events' text, each date, title and text in order.
+ 
+ ```compmd component=timeline {border-inline-start=strong padding-inline-start=m}
++keywords: [history, milestones, dates, events, chronology]
+ doc: |
+   Dates and what happened, along a line: a harbour's history in a post, a project's milestones, a trip day by
+   day. Each `event` in it has a dot on the line; a list in it, with no events, is a quick timeline.
+@@ -52,6 +53,7 @@ examples:
+ ```
+ 
+ ```compmd component=event {padding-block-end=m}
++parent: timeline
+ doc: |
+   One date on a `timeline`: a dot on the line, its date small and muted, a title, and what you write in it.
+ params:
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 1891bbae..d1953d56 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -9,11 +9,11 @@
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
+   "link-card": "0.3.0",
+-  "mermaid": "0.4.0",
++  "mermaid": "0.4.1",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+   "timeline": "0.3.1",
+   "weather": "0.1.0",
+-  "wireframe": "0.4.0",
++  "wireframe": "0.4.1",
+   "word-cloud": "0.1.0"
+ }
+diff --git a/compmd-packs/wireframe/README.md b/compmd-packs/wireframe/README.md
+index 1681da46..8e7774aa 100644
+--- a/compmd-packs/wireframe/README.md
++++ b/compmd-packs/wireframe/README.md
+@@ -98,5 +98,6 @@ The pack has its own version, for its language and its component's params.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo
+   and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from
+   this version (MIT before). Nothing else changed.
++- **0.4.1:** `keywords` in its signature (mockup, sketch, design, …), which a list of components searches. Nothing else changed.
+ - **0.4.0:** grammars of the wireframe language for editors and highlighters, a TextMate and a tree-sitter one, in
+   `compmd.languages`. Nothing else changed.
+diff --git a/compmd-packs/wireframe/index.comp.md b/compmd-packs/wireframe/index.comp.md
+index f16e78b7..a8e413bb 100644
+--- a/compmd-packs/wireframe/index.comp.md
++++ b/compmd-packs/wireframe/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [wireframe]
+   export:
+     pack: "@comp-markdown/wireframe"
+-    version: "0.4.0"
++    version: "0.4.1"
+     names: [wireframe]
+ ---
+ 
+@@ -16,6 +16,7 @@ md:
+ A source the language can't read shows its code, and the host reports its first mistake, with its line and column in the block.
+ 
+ ```compmd component=wireframe signature
++keywords: [mockup, sketch, ui, screen, layout, design]
+ doc: |
+   Draws every ` ```wireframe ` block of the document: a screen written as an indented outline, one part per
+   line, drawn as HTML and CSS in the page's colour scheme. A reader without it sees the code; `alt` says what the
+diff --git a/compmd-packs/wireframe/package.json b/compmd-packs/wireframe/package.json
+index 214782e6..2465eff5 100644
+--- a/compmd-packs/wireframe/package.json
++++ b/compmd-packs/wireframe/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/wireframe",
+-  "version": "0.4.0",
++  "version": "0.4.1",
+   "description": "A CompMD pack that draws wireframes from ```wireframe blocks, as HTML and CSS, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "wireframe", "mockup"],
+   "homepage": "https://compmd.dev/",
+diff --git a/conformance/README.md b/conformance/README.md
+index 9cf56b1f..f2ecf7b8 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -15,7 +15,7 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `interpolation/` | `{{ }}` in text, blocks, links and definitions (W106) |
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+-| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, and a signature's examples, whose diagnostics are at their places in the signature: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127 |
++| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129 |
+ | `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ | `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables |
+diff --git a/conformance/compmd-tree.schema.json b/conformance/compmd-tree.schema.json
+index 7679f388..7400ed4a 100644
+--- a/conformance/compmd-tree.schema.json
++++ b/conformance/compmd-tree.schema.json
+@@ -221,6 +221,20 @@
+           "minItems": 1,
+           "items": { "type": "string" }
+         },
++        "parent": {
++          "description": "The component it is meaningful only inside (§7.3); absent when the signature has none.",
++          "type": "string"
++        },
++        "category": {
++          "description": "Its category, when it differs from its pack's (§7.3); absent when the signature has none.",
++          "type": "string"
++        },
++        "keywords": {
++          "description": "Words a search finds it by (§7.3); absent when the signature has none.",
++          "type": "array",
++          "minItems": 1,
++          "items": { "type": "string" }
++        },
+         "headings": { "enum": ["relative", "absolute"] },
+         "renders": {
+           "description": "A code renderer's languages, names of one language (§7.3, §7.7); absent when the signature has none.",
+diff --git a/conformance/definitions/listed-signature/case.json b/conformance/definitions/listed-signature/case.json
+new file mode 100644
+index 00000000..8dd1a3d3
+--- /dev/null
++++ b/conformance/definitions/listed-signature/case.json
+@@ -0,0 +1 @@
++{"requires":["parser"]}
+diff --git a/conformance/definitions/listed-signature/input.comp.md b/conformance/definitions/listed-signature/input.comp.md
+new file mode 100644
+index 00000000..be865c1f
+--- /dev/null
++++ b/conformance/definitions/listed-signature/input.comp.md
+@@ -0,0 +1,7 @@
++```compmd component=event signature
++doc: One date on a timeline.
++parent: timeline
++category: history
++keywords: [date, milestone]
++slots: [default]
++```
+diff --git a/conformance/definitions/listed-signature/parse.json b/conformance/definitions/listed-signature/parse.json
+new file mode 100644
+index 00000000..b68a1ac0
+--- /dev/null
++++ b/conformance/definitions/listed-signature/parse.json
+@@ -0,0 +1,19 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "componentSignature",
++      "params": [],
++      "name": "event",
++      "signature": {
++        "params": [],
++        "slots": ["default"],
++        "headings": "relative",
++        "doc": "One date on a timeline.",
++        "parent": "timeline",
++        "category": "history",
++        "keywords": ["date", "milestone"]
++      }
++    }
++  ]
++}
+diff --git a/conformance/validate/signature-listing-W127/case.json b/conformance/validate/signature-listing-W127/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/signature-listing-W127/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/signature-listing-W127/diagnostics.json b/conformance/validate/signature-listing-W127/diagnostics.json
+new file mode 100644
+index 00000000..0a2e06e4
+--- /dev/null
++++ b/conformance/validate/signature-listing-W127/diagnostics.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "code": "W127",
++    "line": 2,
++    "column": 9
++  },
++  {
++    "code": "W127",
++    "line": 3,
++    "column": 11
++  },
++  {
++    "code": "W127",
++    "line": 4,
++    "column": 11
++  }
++]
+diff --git a/conformance/validate/signature-listing-W127/input.comp.md b/conformance/validate/signature-listing-W127/input.comp.md
+new file mode 100644
+index 00000000..b77f8ece
+--- /dev/null
++++ b/conformance/validate/signature-listing-W127/input.comp.md
+@@ -0,0 +1,7 @@
++```compmd component=note
++parent: [tabs]
++category: Margin notes
++keywords: notes
++---
++A note.
++```
+diff --git a/conformance/validate/signature-parent-W129/case.json b/conformance/validate/signature-parent-W129/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/validate/signature-parent-W129/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/validate/signature-parent-W129/diagnostics.json b/conformance/validate/signature-parent-W129/diagnostics.json
+new file mode 100644
+index 00000000..a3725058
+--- /dev/null
++++ b/conformance/validate/signature-parent-W129/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "W129",
++    "line": 28,
++    "column": 1
++  }
++]
+diff --git a/conformance/validate/signature-parent-W129/input.comp.md b/conformance/validate/signature-parent-W129/input.comp.md
+new file mode 100644
+index 00000000..3adeb0b6
+--- /dev/null
++++ b/conformance/validate/signature-parent-W129/input.comp.md
+@@ -0,0 +1,34 @@
++```compmd component=tabs
++slots: [default]
++---
++{{md.slot}}
++```
++
++```compmd component=tab
++parent: tabs
++slots: [default]
++---
++{{md.slot}}
++```
++
++```compmd component=panel
++slots: [default]
++---
++::: tab
++{{md.slot}}
++::: /tab
++```
++
++::: tabs
++::: tab
++Inside its parent.
++::: /tab
++::: /tabs
++
++::: tab
++Outside it, with a warning.
++::: /tab
++
++::: panel
++A definition's use of `tab` is checked where the definition is used, not in its body.
++::: /panel
+diff --git a/crates/processor/src/core.comp.md b/crates/processor/src/core.comp.md
+index cee7d0a2..2c9c82f0 100644
+--- a/crates/processor/src/core.comp.md
++++ b/crates/processor/src/core.comp.md
+@@ -13,6 +13,8 @@ The built-ins (spec §9), built into every processor and imported into every doc
+ a component the processor implements. Each documents itself (spec §7.3): what an editor's hover shows.
+ 
+ ```compmd component=box signature
++category: layout
++keywords: [border, padding, background, card, panel, design]
+ doc: |
+   A box around blocks, laid out by `display`: one after another (`block`), in a row or a column (`flex`), or on a
+   grid (`grid`). It is the layout the processor draws; `stack`, `row` and `grid` are boxes. A box is also how
+@@ -73,6 +75,8 @@ examples:
+ ```
+ 
+ ```compmd component=stack {display=flex flex-direction=column gap=(gap) align-items=(align_items)}
++category: layout
++keywords: [vertical, list, spacing, flex, design]
+ doc: Blocks top to bottom, with a space between them.
+ params:
+   gap:
+@@ -98,6 +102,8 @@ examples:
+ ```
+ 
+ ```compmd component=row {display=flex flex-direction=row gap=(gap) align-items=(align_items) justify-content=(justify_content) flex-wrap=(flex_wrap)}
++category: layout
++keywords: [columns, side by side, horizontal, flex, design]
+ doc: Blocks side by side, wrapping onto a new line when there isn't room.
+ params:
+   gap:
+@@ -131,6 +137,8 @@ examples:
+ ```
+ 
+ ```compmd component=grid {display=grid gap=(gap) align-items=(align_items) grid-template-columns=(grid_template_columns != null ? grid_template_columns : min != null ? "repeat(auto-fill, minmax(" + min + ", 1fr))" : null) grid-template-rows=(grid_template_rows) grid-auto-rows=(grid_auto_rows) grid-template-areas=(grid_template_areas)}
++category: layout
++keywords: [columns, cards, responsive, gallery, design]
+ doc: |
+   Blocks on a grid: as many to a row as fit, each column at least `min` wide, or on the columns and areas you give.
+   Without either, one column.
+@@ -177,6 +185,8 @@ examples:
+ ```
+ 
+ ```compmd component=if signature
++category: logic
++keywords: [condition, show, hide, when]
+ doc: |
+   Shows its blocks when `when` is true, and its `else` slot when it is false. When only a value differs, an
+   expression in a param is simpler: `tone=(done ? "success" : "neutral")`.
+@@ -203,6 +213,8 @@ examples:
+ ```
+ 
+ ```compmd component=each signature
++category: logic
++keywords: [loop, repeat, list, for, data]
+ doc: |
+   Repeats its blocks once for each item of `in`, which they read by its `as` name, with `md.loop` (`index`,
+   `number`, `count`, `first`, `last`). `join` makes one list or one paragraph of them.
+@@ -250,6 +262,8 @@ examples:
+ ```
+ 
+ ```compmd component=value signature
++category: data
++keywords: [computed, expression, number, format, text]
+ doc: |
+   Computed text in prose: what an expression gives, where `{{…}}` takes only paths. The text in `[…]` is what a
+   plain renderer shows, so write the value it normally gives.
+@@ -267,6 +281,8 @@ examples:
+ ```
+ 
+ ```compmd component=date-input signature
++category: logic
++keywords: [input, form, calendar, day, reader]
+ doc: |
+   A date the reader picks, for the input it is bound to: a field on an interactive page, the value as text
+   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
+@@ -286,6 +302,8 @@ examples:
+ ```
+ 
+ ```compmd component=number-input signature
++category: logic
++keywords: [input, form, field, number, reader]
+ doc: |
+   A number the reader sets, for the input it is bound to: a field on an interactive page, the value as text
+   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
+@@ -307,6 +325,8 @@ examples:
+ ```
+ 
+ ```compmd component=text-input signature
++category: logic
++keywords: [input, form, field, type, reader]
+ doc: |
+   Text the reader writes, for the input it is bound to: a field on an interactive page, the value as text
+   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
+@@ -328,6 +348,8 @@ examples:
+ ```
+ 
+ ```compmd component=select-input signature
++category: logic
++keywords: [input, form, choice, dropdown, reader]
+ doc: |
+   One of an enum's members, which the reader picks, for the input it is bound to: a list of choices on an
+   interactive page, the value as text elsewhere. The text in `[…]` is its label in a plain renderer; write the
+@@ -348,6 +370,8 @@ examples:
+ ```
+ 
+ ```compmd component=toggle-input signature
++category: logic
++keywords: [input, form, checkbox, switch, reader]
+ doc: |
+   Yes or no, which the reader switches, for the input it is bound to: a switch on an interactive page, the value
+   as text elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index a1499a6d..fa1447ce 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -144,6 +144,9 @@ named! {
+         W127 = "W127",
+         /// Values a host gave for a field of its object type that don't fit the field's type; they read as unset.
+         W128 = "W128",
++        /// A use of a component whose signature names a `parent` outside a use of that parent; it renders as it would
++        /// anywhere.
++        W129 = "W129",
+     }
+ }
+ 
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index b3dceb48..b59cc5d2 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -27,8 +27,8 @@ use crate::resolve::{Component, Document, Resolved};
+ use crate::settings::Input;
+ use crate::surrounding::{Surrounding, surrounding};
+ use crate::tree::{
+-    Declaration, DeclaredType, DefaultValue, ParamValue, Signature, SlotDeclaration, StringPart,
+-    TypeName,
++    Declaration, DeclaredType, DefaultValue, Node, ParamValue, Signature, SlotDeclaration,
++    StringPart, TypeName,
+ };
+ use crate::validate::params::binds;
+ use crate::validate::universal::Universal;
+@@ -390,11 +390,63 @@ impl<'r> Place<'r> {
+         })
+     }
+ 
+-    /// Every name the document can give a component, each with what implements it and its signature's `doc`.
++    /// The names, where they are defined, of the components whose uses hold the place, at any depth, in a default
++    /// slot or a named one. Found by the tree's nesting rather than by the containers' spans: a container still being
++    /// written has no closer yet, so its span is its opening line alone.
++    fn open_components(&self) -> Vec<String> {
++        let mut open = Vec::new();
++        self.path_to_caret(&self.document.root.children, &mut open);
++        open
++    }
++
++    /// Whether `nodes` hold the caret's line, with the components on the way to it pushed onto `open`.
++    fn path_to_caret(&self, nodes: &[Node], open: &mut Vec<String>) -> bool {
++        let line = self.line;
++        nodes.iter().any(|node| {
++            let Node::ComponentContainer(container) = node else {
++                let holds = node.position().is_some_and(|position| {
++                    position.start.line <= line && line <= position.end.line
++                });
++                return holds || self.path_to_caret(node.children(), open);
++            };
++            if container
++                .position
++                .is_some_and(|position| position.start.line == line)
++            {
++                return true;
++            }
++            let defined = self
++                .component(&container.name)
++                .map(|component| component.name.clone());
++            let pushed = defined.is_some();
++            open.extend(defined);
++            let inside = self.path_to_caret(&container.children, open)
++                || container
++                    .slots
++                    .iter()
++                    .any(|slot| self.path_to_caret(&slot.children, open));
++            if !inside && pushed {
++                open.pop();
++            }
++            inside
++        })
++    }
++
++    /// Every name the document can give a component here, each with what implements it and its signature's `doc`: a
++    /// component whose signature names a `parent` only inside a use of it (spec §7.3).
+     fn component_names(&self) -> Vec<Completion> {
++        let open = self.open_components();
++        let fits = |component: &Component| {
++            component
++                .signature
++                .as_ref()
++                .and_then(Signature::parent)
++                .is_none_or(|parent| open.iter().any(|name| name == parent))
++        };
+         self.document
+             .names
+             .components()
++            .filter(|(_, id)| fits(self.resolved.component(*id)))
+             .map(|(name, id)| {
+                 let component = self.resolved.component(id);
+                 Completion {
+diff --git a/crates/processor/src/hints/tests/names.rs b/crates/processor/src/hints/tests/names.rs
+index b5ad32f8..c80ae6cb 100644
+--- a/crates/processor/src/hints/tests/names.rs
++++ b/crates/processor/src/hints/tests/names.rs
+@@ -28,6 +28,30 @@ fn a_name_is_the_component_it_stands_for() {
+     assert_eq!(closer["subject"]["name"], "card");
+ }
+ 
++#[test]
++fn a_component_with_a_parent_is_offered_only_inside_a_use_of_it() {
++    let defined = "```compmd component=tabs\nslots: [default, aside]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n";
++    let outside = hint(&format!("{defined}::: ta{CARET}\n"));
++    let outside = texts(&outside);
++    assert!(outside.contains(&"tabs") && !outside.contains(&"tab"));
++    let inside = hint(&format!(
++        "{defined}::: tabs\n::: box\n::: ta{CARET}\n::: /box\n::: /tabs\n"
++    ));
++    let inside = texts(&inside);
++    assert!(
++        inside.contains(&"tabs") && inside.contains(&"tab"),
++        "at any depth: {inside:?}"
++    );
++    let in_slot = hint(&format!(
++        "{defined}::: tabs\nText.\n\n:: #aside\n::: ta{CARET}\n::: /tabs\n"
++    ));
++    assert!(texts(&in_slot).contains(&"tab"), "in a named slot");
++    let after = hint(&format!(
++        "{defined}::: tabs\nText.\n::: /tabs\n\nMore text.\n\n::: ta{CARET}\n"
++    ));
++    assert!(!texts(&after).contains(&"tab"), "after its parent");
++}
++
+ #[test]
+ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
+     let shout = "```compmd component=shout\nrenders: [shout, yell]\nparams:\n  loud: boolean = false\n---\n{{code}}\n```\n\n";
+diff --git a/crates/processor/src/parse/definitions.rs b/crates/processor/src/parse/definitions.rs
+index bb164eee..6014aaec 100644
+--- a/crates/processor/src/parse/definitions.rs
++++ b/crates/processor/src/parse/definitions.rs
+@@ -196,6 +196,7 @@ fn signature(value: &Value, places: &Places) -> Signature {
+         .unwrap_or_default();
+     let doc = documentation.text(value.get("doc"), "/doc", "the signature's `doc`");
+     let examples = documentation.examples(value.get("examples"));
++    documentation.listing(value);
+     let slots = slots(value.get("slots"), &mut documentation);
+     let headings = if value.get("headings").and_then(Value::as_str) == Some("absolute") {
+         Headings::Absolute
+diff --git a/crates/processor/src/parse/documentation.rs b/crates/processor/src/parse/documentation.rs
+index 2b61edd1..67019e29 100644
+--- a/crates/processor/src/parse/documentation.rs
++++ b/crates/processor/src/parse/documentation.rs
+@@ -1,5 +1,6 @@
+-//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots, and
+-//! `examples`, each kept with where it is written; one whose value has the wrong type is W127, and ignored.
++//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots,
++//! `examples`, and what tools list it by, `parent`, `category` and `keywords`, each kept with where it is written; one
++//! whose value has the wrong type is W127, and ignored.
+ 
+ use crate::diagnostic::Location;
+ use crate::tree::{Documentation, ExampleLines, SignatureExample};
+@@ -18,6 +19,26 @@ pub(super) struct Places<'p> {
+ pub(super) struct DocumentationKeys<'p> {
+     places: &'p Places<'p>,
+     found: Vec<(Location, String)>,
++    listing: Listing,
++}
++
++/// What tools list a component by: its `parent`, `category` and `keywords`.
++#[derive(Default)]
++struct Listing {
++    parent: Option<String>,
++    category: Option<String>,
++    keywords: Vec<String>,
++}
++
++/// Whether `text` is a category: lowercase words joined by `-`, at most 32 characters (the registry companion).
++fn is_category(text: &str) -> bool {
++    text.len() <= 32
++        && text.split('-').all(|word| {
++            !word.is_empty()
++                && word
++                    .bytes()
++                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
++        })
+ }
+ 
+ impl<'p> DocumentationKeys<'p> {
+@@ -25,9 +46,48 @@ impl<'p> DocumentationKeys<'p> {
+         Self {
+             places,
+             found: Vec::new(),
++            listing: Listing::default(),
+         }
+     }
+ 
++    /// The signature `value`'s `parent`, `category` and `keywords`, each kept when its value is of its kind.
++    pub(super) fn listing(&mut self, value: &Value) {
++        self.listing.parent = self.text(value.get("parent"), "/parent", "the signature's `parent`");
++        self.listing.category = match self.text(
++            value.get("category"),
++            "/category",
++            "the signature's `category`",
++        ) {
++            Some(category) if !is_category(&category) => {
++                self.found(
++                    "/category",
++                    "the signature's `category` isn't a label of lowercase words joined by `-`, so it is ignored"
++                        .to_string(),
++                );
++                None
++            }
++            category => category,
++        };
++        self.listing.keywords = match value.get("keywords") {
++            None => Vec::new(),
++            Some(keywords) => {
++                let words: Option<Vec<String>> = keywords.as_array().and_then(|items| {
++                    items
++                        .iter()
++                        .map(|item| item.as_str().map(str::to_string))
++                        .collect()
++                });
++                words.unwrap_or_else(|| {
++                    self.found(
++                        "/keywords",
++                        "`keywords` isn't a list of strings, so it is ignored".to_string(),
++                    );
++                    Vec::new()
++                })
++            }
++        };
++    }
++
+     /// The text of a `doc`, `what`, whose value is `value`, at `pointer`; `None` when it has none, or one that isn't a
+     /// string.
+     pub(super) fn text(
+@@ -72,17 +132,31 @@ impl<'p> DocumentationKeys<'p> {
+             .collect()
+     }
+ 
+-    /// The signature's documentation: its `doc`, its `examples` and the keys found with the wrong type; `None` when
+-    /// it has none of them.
++    /// The signature's documentation: its `doc`, its `examples`, what tools list it by and the keys found with the
++    /// wrong type; `None` when it has none of them.
+     pub(super) fn finish(
+         self,
+         doc: Option<String>,
+         examples: Vec<SignatureExample>,
+     ) -> Option<Box<Documentation>> {
+-        (doc.is_some() || !examples.is_empty() || !self.found.is_empty()).then(|| {
++        let Listing {
++            parent,
++            category,
++            keywords,
++        } = self.listing;
++        let any = doc.is_some()
++            || !examples.is_empty()
++            || parent.is_some()
++            || category.is_some()
++            || !keywords.is_empty()
++            || !self.found.is_empty();
++        any.then(|| {
+             Box::new(Documentation {
+                 doc,
+                 examples,
++                parent,
++                category,
++                keywords,
+                 misdocumented: self.found,
+             })
+         })
+diff --git a/crates/processor/src/resolve/basics.comp.md b/crates/processor/src/resolve/basics.comp.md
+index 095f33fb..a1125292 100644
+--- a/crates/processor/src/resolve/basics.comp.md
++++ b/crates/processor/src/resolve/basics.comp.md
+@@ -10,6 +10,8 @@ The components a sandbox ships with the processor, for every document its host r
+ so each is a component the host implements (spec §7.1), served when the host lists this pack as ambient.
+ 
+ ```compmd component=foldable signature
++category: layout
++keywords: [collapse, expand, details, accordion, faq, design]
+ doc: A section the reader folds and unfolds, its content under its summary.
+ params:
+   summary: string
+@@ -18,6 +20,8 @@ slots: [default]
+ ```
+ 
+ ```compmd component=tabs signature
++category: layout
++keywords: [tab, panels, switch, code group, install, design]
+ doc: Tabs, one shown at a time, the reader choosing which by its label. Each `tab` in it is one; a code group is tabs that each hold a code block.
+ params:
+   selected:
+@@ -27,12 +31,16 @@ slots: [default]
+ ```
+ 
+ ```compmd component=steps signature
++category: layout
++keywords: [numbered, how to, tutorial, guide, list, design]
+ doc: Numbered steps, for a how-to. An ordered list in it is drawn as steps, each item a number on the line that joins them; its fallback is the list itself.
+ params: {}
+ slots: [default]
+ ```
+ 
+ ```compmd component=tab signature
++parent: tabs
++category: layout
+ doc: One tab of `tabs`, labelled `label`; on its own, its content.
+ params:
+   label: string
+diff --git a/crates/processor/src/tree/definitions.rs b/crates/processor/src/tree/definitions.rs
+index 2eb108f4..474de48f 100644
+--- a/crates/processor/src/tree/definitions.rs
++++ b/crates/processor/src/tree/definitions.rs
+@@ -96,6 +96,15 @@ pub struct Documentation {
+     /// Its examples, in written order.
+     #[serde(skip_serializing_if = "Vec::is_empty")]
+     pub examples: Vec<SignatureExample>,
++    /// The component it is meaningful only inside, as `tab` is in `tabs`: a use outside one is W129.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub parent: Option<String>,
++    /// Its category, when it differs from its pack's: a label, as a pack's category is (the registry companion).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub category: Option<String>,
++    /// Words a search finds it by, besides its name and `doc`.
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub keywords: Vec<String>,
+     /// Where each documentation key whose value has the wrong type is written, with what W127 says of it: the key
+     /// is ignored.
+     #[serde(skip)]
+@@ -117,6 +126,26 @@ impl Signature {
+             .map_or(&[], |documentation| &documentation.examples)
+     }
+ 
++    /// The component it is meaningful only inside, as `tab` is in `tabs` (spec §7.3).
++    #[must_use]
++    pub fn parent(&self) -> Option<&str> {
++        self.documentation.as_ref()?.parent.as_deref()
++    }
++
++    /// Its category, when it differs from its pack's (spec §7.3).
++    #[must_use]
++    pub fn category(&self) -> Option<&str> {
++        self.documentation.as_ref()?.category.as_deref()
++    }
++
++    /// Words a search finds it by (spec §7.3).
++    #[must_use]
++    pub fn keywords(&self) -> &[String] {
++        self.documentation
++            .as_ref()
++            .map_or(&[], |documentation| &documentation.keywords)
++    }
++
+     /// Where each documentation key whose value has the wrong type is written, with what W127 says of it.
+     pub(crate) fn misdocumented(&self) -> &[(Location, String)] {
+         self.documentation
+diff --git a/crates/processor/src/tree/signature_json.rs b/crates/processor/src/tree/signature_json.rs
+index b116966b..f7bbe45c 100644
+--- a/crates/processor/src/tree/signature_json.rs
++++ b/crates/processor/src/tree/signature_json.rs
+@@ -90,7 +90,14 @@ fn doc_of(json: &Value) -> Result<Option<String>, Malformed> {
+     }
+ }
+ 
+-/// The signature's `doc` and `examples`, when it has either.
++/// A text key's value, `key`: none when absent.
++fn text_of(json: &Value, key: &str) -> Result<Option<String>, Malformed> {
++    json.get(key)
++        .map(|text| text.as_str().map(str::to_owned).ok_or(Malformed))
++        .transpose()
++}
++
++/// The signature's `doc`, `examples`, `parent`, `category` and `keywords`, when it has any.
+ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> {
+     let doc = doc_of(json)?;
+     let examples = match json.get("examples") {
+@@ -105,10 +112,24 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed>
+             })
+             .collect(),
+     };
+-    Ok((doc.is_some() || !examples.is_empty()).then(|| {
++    let parent = text_of(json, "parent")?;
++    let category = text_of(json, "category")?;
++    let keywords = match json.get("keywords") {
++        None => Vec::new(),
++        Some(keywords) => strings(keywords).ok_or(Malformed)?,
++    };
++    let any = doc.is_some()
++        || !examples.is_empty()
++        || parent.is_some()
++        || category.is_some()
++        || !keywords.is_empty();
++    Ok(any.then(|| {
+         Box::new(Documentation {
+             doc,
+             examples,
++            parent,
++            category,
++            keywords,
+             misdocumented: Vec::new(),
+         })
+     }))
+diff --git a/crates/processor/src/tree/signature_json/tests.rs b/crates/processor/src/tree/signature_json/tests.rs
+index 069a5742..44c4577a 100644
+--- a/crates/processor/src/tree/signature_json/tests.rs
++++ b/crates/processor/src/tree/signature_json/tests.rs
+@@ -139,6 +139,9 @@ fn refuses_what_isnt_a_signature() {
+         json!({ "params": [], "print": 1 }),
+         json!({ "params": [], "doc": 1 }),
+         json!({ "params": [], "examples": "one" }),
++        json!({ "params": [], "parent": 1 }),
++        json!({ "params": [], "category": ["layout"] }),
++        json!({ "params": [], "keywords": "design" }),
+         declaration(json!({ "type": "string", "optional": false })),
+         declaration(json!({ "name": "n", "optional": false })),
+         declaration(json!({ "name": "n", "type": 1, "optional": false })),
+diff --git a/crates/processor/src/validate.rs b/crates/processor/src/validate.rs
+index 291cc673..e745a039 100644
+--- a/crates/processor/src/validate.rs
++++ b/crates/processor/src/validate.rs
+@@ -250,6 +250,9 @@ struct Checker<'r, 'd> {
+     /// The areas of the box whose items are being checked, when its `grid-template-areas` is written literally, which
+     /// `grid-area` names one of (F009).
+     areas: Option<Rc<[String]>>,
++    /// The names, where they are defined, of the components whose uses hold the node being checked, for W129; `None`
++    /// in a definition's body, where only where the definition is used decides.
++    open: Option<Vec<&'r str>>,
+     found: Checks,
+     programs: &'d mut Programs,
+ }
+@@ -263,6 +266,7 @@ impl<'r, 'd> Checker<'r, 'd> {
+             file: resolved.file(id),
+             bound_by_hosts: HashSet::new(),
+             areas: None,
++            open: Some(Vec::new()),
+             found: Checks::default(),
+             programs,
+         }
+diff --git a/crates/processor/src/validate/body.rs b/crates/processor/src/validate/body.rs
+index 1bfefbfa..1faffe22 100644
+--- a/crates/processor/src/validate/body.rs
++++ b/crates/processor/src/validate/body.rs
+@@ -44,14 +44,15 @@ impl<'r> Checker<'r, '_> {
+             Node::Interpolation(interpolation) => self.interpolation(interpolation, scope),
+             Node::ComponentContainer(container) => self.container(container, scope),
+             Node::ComponentLeaf(leaf) | Node::ComponentInline(leaf) => {
++                self.inside_parent(&leaf.name, leaf.position);
+                 self.invocation(&leaf.name, &leaf.params, leaf.position, None, scope);
+                 self.within(None, |this| this.nodes(&leaf.fallback, scope));
+             }
+             Node::ComponentDefinition(definition) => {
+-                self.within(None, |this| this.definition(definition));
++                self.in_definition(|this| this.within(None, |this| this.definition(definition)));
+             }
+             Node::ComponentSignature(fence) => {
+-                self.within(None, |this| this.signature_fence(fence));
++                self.in_definition(|this| this.within(None, |this| this.signature_fence(fence)));
+             }
+             Node::Code(code) => self.code_block(code, scope),
+             _ => self.within(None, |this| this.nodes(node.children(), scope)),
+@@ -65,6 +66,60 @@ impl<'r> Checker<'r, '_> {
+         self.areas = outer;
+     }
+ 
++    /// Runs `check` on a definition, whose uses of a component with a parent are where the definition is used.
++    fn in_definition(&mut self, check: impl FnOnce(&mut Self)) {
++        let outer = self.open.take();
++        check(self);
++        self.open = outer;
++    }
++
++    /// Runs `check` on what the use of `name` holds, inside that use.
++    fn opened(&mut self, name: &str, check: impl FnOnce(&mut Self)) {
++        let resolved = self.resolved;
++        let defined = match resolved.document(self.id).names.get(name) {
++            Some(Binding::Component(id, _)) => Some(resolved.component(*id).name.as_str()),
++            _ => None,
++        };
++        let pushed = match (defined, self.open.as_mut()) {
++            (Some(defined), Some(open)) => {
++                open.push(defined);
++                true
++            }
++            _ => false,
++        };
++        check(self);
++        if pushed && let Some(open) = self.open.as_mut() {
++            open.pop();
++        }
++    }
++
++    /// W129 for a use of `name`, at `position`, outside a use of the parent its signature names (spec §7.3).
++    fn inside_parent(&mut self, name: &str, position: Option<Position>) {
++        let resolved = self.resolved;
++        let Some(open) = &self.open else {
++            return;
++        };
++        let Some(Binding::Component(id, _)) = resolved.document(self.id).names.get(name) else {
++            return;
++        };
++        let Some(parent) = resolved
++            .component(*id)
++            .signature
++            .as_ref()
++            .and_then(|signature| signature.parent())
++        else {
++            return;
++        };
++        if open.contains(&parent) {
++            return;
++        }
++        self.report(
++            Code::W129,
++            start_of(position),
++            format!("`{name}` is meant to be used inside `{parent}`; here it renders as it would anywhere"),
++        );
++    }
++
+     /// The areas a container's items are placed in, when they are known: those of a literal `grid-template-areas` its
+     /// invocation gives, or else its definition's fence; the outer ones in `if` and `each`, which expand to their
+     /// content; none for a host-language component, whose code makes its box.
+@@ -230,6 +285,7 @@ impl<'r> Checker<'r, '_> {
+     }
+ 
+     fn container(&mut self, container: &'r Container, scope: &Scope<'r>) {
++        self.inside_parent(&container.name, container.position);
+         let invoked = self.invocation(
+             &container.name,
+             &container.params,
+@@ -238,13 +294,15 @@ impl<'r> Checker<'r, '_> {
+             scope,
+         );
+         let areas = self.items_areas(container);
+-        self.within(areas, |this| {
+-            this.nodes(&container.children, &invoked.scope("default", scope));
+-        });
+-        self.within(None, |this| {
+-            for slot in &container.slots {
+-                this.nodes(&slot.children, &invoked.scope(&slot.name, scope));
+-            }
++        self.opened(&container.name, |this| {
++            this.within(areas, |this| {
++                this.nodes(&container.children, &invoked.scope("default", scope));
++            });
++            this.within(None, |this| {
++                for slot in &container.slots {
++                    this.nodes(&slot.children, &invoked.scope(&slot.name, scope));
++                }
++            });
+         });
+     }
+ 
+diff --git a/guides/authors/24-the-diagnostics-and-their-fixes.md b/guides/authors/24-the-diagnostics-and-their-fixes.md
+index 0e5ce5de..93a83692 100644
+--- a/guides/authors/24-the-diagnostics-and-their-fixes.md
++++ b/guides/authors/24-the-diagnostics-and-their-fixes.md
+@@ -31,6 +31,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `F015` | a slot line, `:: #name`, outside any container; it is ignored | move it into the container, or remove it |
+ | `F007` | a container has the same named slot twice; the second one's content joins the first | merge the two parts under one slot line |
+ | `F018` | a component that takes no body is written as a container, such as `::: mermaid` … `::: /mermaid`; the body shows after it, as ordinary content | write it as a leaf, `:: mermaid[…] {…}` |
++| `W129` | a component meant for inside another, such as `tab`, which belongs in `tabs`, or `event` in `timeline`, used outside it; it shows as it would anywhere, which is rarely what you meant | move it inside its parent: `::: tabs` around the `::: tab`s |
+ | `W108` | a component line directly after a line of a paragraph; a plain Markdown viewer reads it as part of the paragraph | put a blank line before it |
+ | `W116` | a line starting with `::` inside an HTML block, which makes it part of the HTML | put a blank line between the HTML and the component line |
+ | `W107` | an inline component followed by a space, then braces: `:value[x] {of=(…)}`; the braces are shown as text | remove the space: `:value[x]{of=(…)}` |
+@@ -88,7 +89,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a
+ | `W102` | a component in code that this app can't run: a `runtime` it doesn't have, such as `react@18`, any `runtime` on a `js` or `ts` fence, or an app that makes no web page; it shows its fallback | use a runtime the app has, or leave `runtime` out |
+ | `F029` | a component in code that the document exports, without a signature fence, which the documents that import it need, since they may be shown where its code can't run | add a signature fence |
+ | `W117` | a component in code that the document exports, without `runtime=` | add `runtime=`: `react@19`, `preact@10` or `svelte@5` |
+-| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, or `examples` that isn't a list of texts; it is left out of what an editor shows | write it as text, `doc: \|` and the lines under it for several, and each example as text in the list |
++| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, `examples` or `keywords` that isn't a list of texts, a `parent` that isn't a name, or a `category` that isn't a label such as `history`; it is left out of what an editor and lists show | write it as text, `doc: \|` and the lines under it for several, each example or keyword as text in the list, and a category in lowercase words joined by `-` |
+ 
+ ## Packs and imports
+ 
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 50fb4edb..0d6bab46 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -74,7 +74,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
+ | W117 | warning | an exported host-language component without `runtime=` | pack author | `runtime=react@19` or `svelte@5` on its fence |
+ | W121 | warning | a pack's `peerDependencies` names a runtime or library the host doesn't have in that range, or a library pack that can't be had (see also rendering, below) | pack author, host | the host offering it, a pack range it meets, or the library pack published |
+ | W122 | warning | a signature's `print` is neither `drawn` nor `fallback`, or is in a `compmd` definition; the component prints as drawn | pack author | `print: fallback` or `print: drawn` on a host-language component's signature fence |
+-| W127 | warning | a signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings; the key is ignored | pack author | the text as a string (`doc: \|` for several lines), each example a string in a list |
++| W127 | warning | a signature's `doc`, a param's or a slot's `doc` that isn't a string, an `examples` that isn't a list of strings, a `parent` that isn't a string, a `category` that isn't a label of lowercase words joined by `-`, or `keywords` that isn't a list of strings; the key is ignored | pack author | the text as a string (`doc: \|` for several lines), each example or keyword a string in a list, a label such as `history` |
+ 
+ ## Stage 3, `validate`
+ 
+@@ -95,6 +95,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
+ | W103 | warning | an `each` whose default slot is one list item, with `join` unset | writer | `join=list` |
+ | W120 | warning | a box param given to a `display=contents` component, which has no box; ignored | writer, pack author | removing it |
+ | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
++| W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
+ 
+ ## Stage 4a, `load`
+ 
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index 341e1494..240d8faf 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -274,6 +274,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   W122: { text: "```compmd component=note\nprint: sideways\n---\nN.\n```\n" },
+   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
+   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
++  W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
+   W128: {
+     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
+     host: { book: { $object: "Book", id: "b1" } },
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 4e83b7c0..a026f2a9 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** a pack's category is a label of its own choosing (the registry companion, *A registry pack*): `isCategory(value)`, a label's form, lowercase words joined by `-`; `categoryOf(manifest)` gives the label, `other` only for a value not of that form; `KNOWN_CATEGORIES`, the labels a list shows first, in order, `compareCategories` that order, any other by name, then `other`, and `categoryHeading(category)`, a label as a heading. `groupListed` groups by any label. They replace `PACK_CATEGORIES`, `PackCategory`, `isPackCategory`, `PACK_CATEGORY_LABELS`, `CARD_GROUPS` and `cardGroupLabel`.
++- **0.17.0:** a pack's category is a label of its own choosing (the registry companion, *A registry pack*): `isCategory(value)`, a label's form, lowercase words joined by `-`; `categoryOf(manifest)` gives the label, `other` only for a value not of that form; `KNOWN_CATEGORIES`, the labels a list shows first, in order, `compareCategories` that order, any other by name, then `other`, and `categoryHeading(category)`, a label as a heading. `groupListed` groups by any label. They replace `PACK_CATEGORIES`, `PackCategory`, `isPackCategory`, `PACK_CATEGORY_LABELS`, `CARD_GROUPS` and `cardGroupLabel`. `cardsOf` reads a component's `parent`, `category` and `keywords` from its signature (spec §7.3; `Listing`).
+ - **0.16.0:** a list of components, a card each whatever pack gives it (*A pack index*, below): `cardsOf(entry)` (`ComponentCard`), and `groupCards(cards, filter)` with `CARD_GROUPS` and `cardGroupLabel`, as the website's Components page shows them.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). A pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
+ - **0.14.0:** the release's version; nothing else changed.
+@@ -61,7 +61,7 @@ const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, f
+ importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
+ ```
+ 
+-A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known categories in `KNOWN_CATEGORIES`' order, then any other by name, then `other`, each group's by name; `categoryHeading(category)` heads one. A component's `category`, `parent` and `keywords` are CompMD's own index's keys, the built-ins' for now.
++A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known categories in `KNOWN_CATEGORIES`' order, then any other by name, then `other`, each group's by name; `categoryHeading(category)` heads one. A component's `parent`, `category` and `keywords` come from its signature (spec §7.3; `Listing`), or, in the entries CompMD's own index wrote for the built-ins before signatures gave them, from the entry's component.
+ 
+ `isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
+ 
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 039550db..0c5337e5 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -42,6 +42,19 @@ const ODD: Entry = { name: "@kit/maps", version: "1.0.0", category: "maps", comp
+ const NONE: Entry = { name: "@kit/misc", version: "1.0.0", components: [{ name: "thing", kind: "compmd", signature: signature() }] };
+ 
+ describe("cardsOf", () => {
++  it("lists a component as its signature says, before the keys the built-ins' first entries had", () => {
++    const notes: Entry = {
++      name: "@kit/notes",
++      version: "1.0.0",
++      category: "text",
++      components: [
++        { name: "notes", kind: "compmd", category: "data", signature: { ...signature("Notes in the margin."), category: "layout", keywords: ["margin"] } },
++        { name: "note", kind: "compmd", signature: { ...signature("One note."), parent: "notes" } },
++      ],
++    };
++    expect(cardsOf(notes)).toEqual([expect.objectContaining({ name: "notes", group: "layout", parts: ["note"], keywords: ["margin"] })]);
++  });
++
+   it("gives a card per component, its summary the doc's first line, its own picture else its pack's", () => {
+     expect(cardsOf(CORE)[0]).toEqual({
+       name: "grid",
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index 83364761..77290f4d 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -27,6 +27,7 @@ export {
+   type FetchText,
+   type Listed,
+   type ListedGroup,
++  type Listing,
+ } from "./pack-index.ts";
+ export { releaseKey, type ReleaseId } from "./release-id.ts";
+ export { registryProxy, type ProxyOptions } from "./proxy.ts";
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index b6df88d7..4f19dbd8 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -37,16 +37,28 @@ export interface EntryComponent {
+   name: string;
+   kind: "compmd" | "code" | "host";
+   language?: string;
+-  signature: { params: DeclaredParam[]; doc?: string; renders?: string[] };
+-  /**
+-   * CompMD's own index's keys, the built-ins' for now: the component's category when it differs from its pack's; the
+-   * component it is meaningful only inside; words a search finds it by.
+-   */
++  /** As the parse tree writes it (spec §12.1), with how tools list the component when it says (spec §7.3). */
++  signature: { params: DeclaredParam[]; doc?: string; renders?: string[] } & Listing;
++  /** The same, in the entries CompMD's own index wrote for the built-ins before signatures gave them; entries never change. */
+   category?: string;
+   parent?: string;
+   keywords?: string[];
+ }
+ 
++/** How tools list a component (spec §7.3): the component it is meaningful only inside, its category, words a search finds it by. */
++export interface Listing {
++  parent?: string;
++  category?: string;
++  keywords?: string[];
++}
++
++/** How `component`'s signature lists it, else what its entry says, for one written before signatures gave it. */
++const listingOf = (component: EntryComponent): { [Key in keyof Listing]-?: Listing[Key] | undefined } => ({
++  parent: component.signature.parent ?? component.parent,
++  category: component.signature.category ?? component.category,
++  keywords: component.signature.keywords ?? component.keywords,
++});
++
+ /** An entry: what the index says of one version of one pack (section 6.4). */
+ export interface Entry {
+   name: string;
+@@ -95,8 +107,9 @@ export function cardsOf(entry: Entry): ComponentCard[] {
+   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
+   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
+   return entry.components
+-    .filter((component) => component.parent === undefined)
++    .filter((component) => listingOf(component).parent === undefined)
+     .map((component) => {
++      const listing = listingOf(component);
+       const summary = component.signature.doc?.split("\n")[0]?.trim();
+       const picture = entry.previews?.[component.name] ?? entry.preview;
+       return {
+@@ -104,10 +117,10 @@ export function cardsOf(entry: Entry): ComponentCard[] {
+         ...(summary ? { summary } : {}),
+         pack: entry.name,
+         version: entry.version,
+-        group: [component.category, entry.category].find(isCategory) ?? "other",
++        group: [listing.category, entry.category].find(isCategory) ?? "other",
+         ...(picture === undefined ? {} : { picture: under(picture) }),
+-        parts: entry.components.filter((part) => part.parent === component.name).map((part) => part.name),
+-        keywords: [...new Set([...(component.keywords ?? []), ...packKeywords])],
++        parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
++        keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
+       };
+     });
+ }
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 1331526f..79f70684 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **How tools list a component (§7.3, §10.2, §12.1).** A signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`, `event` in `timeline`), `category`, its own when it differs from its pack's, a label as a pack's is, and `keywords`, words a search finds it by. A list of components names a component with a parent on its parent's entry, an editor offers it only inside its parent, and a use of it outside a use of its parent, in the document's body, is W129 (new); it renders as it would anywhere. A value of the wrong kind is W127, and the key is ignored. The parse tree writes the three keys when a signature gives them. Before, a tool had no way to know that `tab` belongs in `tabs`, and listed every component apart. Not breaking: no document's rendering changes. Conformance: `definitions/listed-signature`, `validate/signature-parent-W129`, `validate/signature-listing-W127`.
++
+ - **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
+ 
+ - **A pack's category is a label of its own (companion, *A registry pack*, §6.3, §6.4).** `compmd.category` is a short label of the pack's choosing, lowercase letters and digits, words joined by `-`, at most 32 characters, no longer one of eight; a tool chooses the labels it knows, their order and their headings, and lists any other as written, and one not of that form under `other`. An index's lists and entries give the category only when it is of that form, and the schemas check the form rather than a list. Before, a pack whose kind the eight didn't name was listed under `other`. Not breaking: every category the eight named is still one, and no document changes.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 921e9abc..e2430e28 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -535,7 +535,7 @@ slots: [default, footer]
+ 
+ ### 7.3 Signatures and type declarations
+ 
+-A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, and `doc` and `examples` document the component (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
++A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, `doc` and `examples` document the component, and `parent`, `category` and `keywords` say how tools list it (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
+ 
+ A declaration has a short form, a YAML string in this grammar:
+ 
+@@ -583,6 +583,7 @@ params:
+ - A `name` param is a bare value that must be a CEL identifier and is never evaluated: the name a template slot binds. A `name` param given an expression or anything but an identifier is F009. There is no `expression` type: any param accepts `(…)`, and its type says what the value is, not how it's written.
+ - A `compmd` definition's body MAY invoke other components, including built-ins. Direct or indirect recursion is F019. A code block a code renderer renders invokes it (section 7.7), so a body that leads back to its component through such a block recurses too.
+ - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the components of the document that holds the signature, those it defines and those it imports, are named as they are there, as if the example had imported them all: so an example of a pack's `timeline` uses its `event` too. The example's own definitions and imports come first, and it is its own document otherwise: its frontmatter, `md.doc` and inputs are its own. A processor processes them with the document that holds the signature, not where the component is imported or used. Their diagnostics are that document's: for an example written as a literal block scalar (`|`), at their line and column in the signature; for one written otherwise, at the start of its value. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, at the value, and the key is ignored: documentation never changes what a component does.
++- **How tools list it.** `parent` names the component this one is meaningful only inside, as `tab` is in `tabs` and `event` in `timeline`: a list of components gives it no entry of its own and names it on its parent's, and an editor offers it only inside its parent. A use of it that isn't inside a use of its parent, at any depth, in the document's body, is W129, and it renders as it would anywhere; a use in a definition's body is checked where the definition is used. `category` is the component's own category, when it differs from its pack's, a label as a pack's is (*CompMD packs on a registry*, section 2). `keywords` is a list of words a search finds the component by, besides its name and `doc`; a tool shows them nowhere else. A `parent` that isn't a string, a `category` that isn't such a label, or `keywords` that isn't a list of strings is W127, at the value, and the key is ignored.
+ 
+ ```yaml
+ doc: A box with an image on top, then what you write in it, then a footer.
+@@ -1580,8 +1581,9 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W124 | `stretch-link` on a box that holds no link (section 9.2): nothing to cover the box with | the block                                                            |
+ | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
+ | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
+-| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
++| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, an `examples` that isn't a list of strings, a `parent` that isn't a string, a `category` that isn't a label, or `keywords` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
+ | W128 | Values a host gave for a field of its object type that don't fit the field's type (section 8.6); they read as the field's default, or none; one for each type and field, with their count | the data entry whose source the first such value was read through   |
++| W129 | A use of a component whose signature names a `parent`, in the document's body but not inside a use of that parent (section 7.3); it renders as it would anywhere | the invocation                                                       |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+@@ -1697,7 +1699,7 @@ A param is `{key, breakpoint, kind, value, position}`:
+ - Params from continuation lines join their opener's or leaf's `params`; their positions keep the line they came from.
+ - A repeated param (F017) keeps only its first occurrence.
+ 
+-A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc` and `examples` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
++A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc`, `examples`, `parent`, `category` and `keywords` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
+ 
+ - `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`.
+ - `default` is null, or a param value from the short form (`{"kind": "bare", "value": "tip"}`), or `{"kind": "yaml", "value": …}` from the long form.

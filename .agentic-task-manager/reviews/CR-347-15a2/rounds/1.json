@@ -1,0 +1,357 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5a35586e3403f1c3f420def7ea0cba26a6ff21f0",
+    "head": "c570d551cd009e7d65e448946f109ee77a611a4d"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/compmd-tree.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/function/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/function/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/definitions/function/parse.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/math-namespace-over-variable/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/other/text.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/registry/qr-code-1.0.0/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/registry/qr-code-1.0.0/qr-code.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/function-import/text-functions.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-F024/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-F024/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-F024/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-cycle-F039/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-cycle-F039/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-cycle-F039/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-cycle-F039/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-names-F009-F013/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-names-F009-F013/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/function-names-F009-F013/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/namespace-variable-W132/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/namespace-variable-W132/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/namespace-variable-W132/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/validate/namespace-variable-W132/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/document_function.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/eval.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/function_scope.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/namespaces.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/tests/profile/extensions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/variables.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/core.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/diagnostic.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/load/inputs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md/document_signatures.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/definitions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/edit.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/evaluate.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/core_functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/settings.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/surrounding.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree/functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree/shift.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate/params.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/functions.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/25-the-diagnostics-and-their-fixes.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-5.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/llms.txt",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T06:22:01Z"
+}

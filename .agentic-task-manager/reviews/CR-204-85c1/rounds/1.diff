@@ -1,0 +1,1419 @@
+diff --git a/conformance/expand/optional-values/case.json b/conformance/expand/optional-values/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/optional-values/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/optional-values/diagnostics.json b/conformance/expand/optional-values/diagnostics.json
+new file mode 100644
+index 00000000..fe51488c
+--- /dev/null
++++ b/conformance/expand/optional-values/diagnostics.json
+@@ -0,0 +1 @@
++[]
+diff --git a/conformance/expand/optional-values/expanded.json b/conformance/expand/optional-values/expanded.json
+new file mode 100644
+index 00000000..daa208cf
+--- /dev/null
++++ b/conformance/expand/optional-values/expanded.json
+@@ -0,0 +1,14 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "Harbour notes, no subtitle, [], false, 13."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/optional-values/input.comp.md b/conformance/expand/optional-values/input.comp.md
+new file mode 100644
+index 00000000..5bd81a08
+--- /dev/null
++++ b/conformance/expand/optional-values/input.comp.md
+@@ -0,0 +1,5 @@
++---
++title: Harbour notes
++---
++
++:value[Harbour notes]{of=(md.doc.?title.orValue("Untitled"))}, :value[no subtitle]{of=(md.doc.?subtitle.orValue("no subtitle"))}, [:value[]{of=(md.doc.?subtitle.orValue(""))}], :value[false]{of=(string([1, 2][?5].hasValue()))}, :value[13]{of=(string(md.doc.?title.optMap(t, t.size()).value()))}.
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index ee5fa0ee..d94b3442 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -13,6 +13,7 @@ mod getters;
+ mod lexer;
+ pub(crate) mod library;
+ mod ops;
++pub(crate) mod optionals;
+ mod parser;
+ mod selections;
+ mod strings;
+diff --git a/crates/processor/src/cel/ast.rs b/crates/processor/src/cel/ast.rs
+index d9840d34..2718aed0 100644
+--- a/crates/processor/src/cel/ast.rs
++++ b/crates/processor/src/cel/ast.rs
+@@ -6,6 +6,9 @@ use crate::named::named;
+ /// Where a node is: the code point its errors are reported at (an operator, a call's name, a `[`, a `.`), 0-based.
+ pub(crate) type At = usize;
+ 
++/// The namespace of CEL's optional functions: `optional.of(v)`, `optional.none()`.
++pub(crate) const OPTIONAL: &str = "optional";
++
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) enum Literal {
+     Int(i64),
+@@ -17,13 +20,22 @@ pub(crate) enum Literal {
+ }
+ 
+ named! {
+-    /// The comprehension macros of the profile.
++    /// The comprehension macros of the profile: those on a list or a map, and those on an optional.
+     pub(crate) enum Macro {
+         All = "all",
+         Exists = "exists",
+         ExistsOne = "exists_one",
+         Filter = "filter",
+         Map = "map",
++        OptMap = "optMap",
++        OptFlatMap = "optFlatMap",
++    }
++}
++
++impl Macro {
++    /// Whether it is called on an optional, `opt.optMap(x, e)`, rather than on a list or a map.
++    pub(crate) fn on_optional(self) -> bool {
++        matches!(self, Self::OptMap | Self::OptFlatMap)
+     }
+ }
+ 
+@@ -35,6 +47,10 @@ pub(crate) enum Expr {
+     Select(Box<Expr>, String, At),
+     /// `operand[index]`, at the `[`.
+     Index(Box<Expr>, Box<Expr>, At),
++    /// `operand.?field`, an optional: the field when the map has it, none otherwise; at the field's name.
++    OptSelect(Box<Expr>, String, At),
++    /// `operand[?index]`, an optional: the element or the key's value when there is one, none otherwise; at the `[`.
++    OptIndex(Box<Expr>, Box<Expr>, At),
+     /// `!operand` or `-operand`, at the operator.
+     Unary(UnaryOp, Box<Expr>, At),
+     /// `left op right`, at the operator.
+@@ -71,6 +87,8 @@ impl Expr {
+             | Self::Ident(_, at)
+             | Self::Select(_, _, at)
+             | Self::Index(_, _, at)
++            | Self::OptSelect(_, _, at)
++            | Self::OptIndex(_, _, at)
+             | Self::Unary(_, _, at)
+             | Self::Binary(_, _, _, at)
+             | Self::Call { at, .. }
+@@ -89,6 +107,8 @@ impl Expr {
+         match self {
+             Self::Select(operand, ..)
+             | Self::Index(operand, ..)
++            | Self::OptSelect(operand, ..)
++            | Self::OptIndex(operand, ..)
+             | Self::Binary(_, operand, ..)
+             | Self::And(operand, ..)
+             | Self::Or(operand, ..)
+@@ -101,6 +121,12 @@ impl Expr {
+         }
+     }
+ 
++    /// Whether this is `optional.<name>(…)`, a function of the `optional.` namespace, unless a variable is named
++    /// `optional`, which the caller checks.
++    pub(crate) fn is_optional_call(target: Option<&Self>) -> bool {
++        matches!(target, Some(Self::Ident(namespace, _)) if namespace == OPTIONAL)
++    }
++
+     /// Whether this is `md.<name>(…)`, a function of the `md.` namespace rather than a method on the `md` variable.
+     pub(crate) fn is_md_call(target: Option<&Self>, name: &str, names: &[&str]) -> bool {
+         matches!(target, Some(Self::Ident(namespace, _)) if namespace == "md")
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index aa763260..b581355b 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -1,10 +1,11 @@
+ //! The type-checker: every expression is checked before it is evaluated (spec §8.2), each branch of `&&`, `||` and
+ //! `?:` too, so an error in a branch that isn't taken is still found.
+ 
+-use super::ast::{Expr, Literal, Macro};
++use super::ast::{Expr, Literal, Macro, OPTIONAL};
+ use super::functions::{Function, LEFT_OUT};
+ use super::library::{self, INT_HINT};
+ use super::ops::BinaryOp;
++use super::optionals::OptionalFunction;
+ use super::types::Type;
+ use super::{Error, FunctionTypes, Scope};
+ use crate::nearest::nearest;
+@@ -73,13 +74,16 @@ impl<'a> Checker<'a> {
+                     .chain(self.scope.names());
+                 unknown(*at, "name", name, names)
+             }),
+-            Expr::Select(operand, field, at) => {
+-                let operand_type = self.check(operand)?;
+-                self.select(expr, &operand_type, field, *at)
++            Expr::Select(operand, field, at) | Expr::OptSelect(operand, field, at) => {
++                let (operand_type, optional) = unwrapped(self.check(operand)?);
++                let selected = self.select(expr, &operand_type, field, *at);
++                read(expr, selected, &operand_type, optional)
+             }
+-            Expr::Index(operand, index, at) => {
+-                let (operand, index_type) = (self.check(operand)?, self.check(index)?);
+-                self::index(&operand, &index_type, index, *at)
++            Expr::Index(operand, index, at) | Expr::OptIndex(operand, index, at) => {
++                let (operand, optional) = unwrapped(self.check(operand)?);
++                let index_type = self.check(index)?;
++                let found = self::index(&operand, &index_type, index, *at);
++                read(expr, found, &operand, optional)
+             }
+             Expr::Unary(op, operand, at) => {
+                 let operand = self.check(operand)?;
+@@ -150,9 +154,21 @@ impl<'a> Checker<'a> {
+         }
+     }
+ 
+-    /// The type of the elements a macro ranges over: a list's elements, or a map's keys.
++    /// The type of the elements a macro ranges over: a list's elements, or a map's keys; an optional's value for
++    /// `optMap` and `optFlatMap`.
+     fn element(&mut self, kind: Macro, range: &'a Expr, at: usize) -> Result<Type, Error> {
+-        match self.check(range)? {
++        let range = self.check(range)?;
++        if kind.on_optional() {
++            return match range {
++                Type::Optional(value) => Ok((*value).clone()),
++                Type::Dyn => Ok(Type::Dyn),
++                other => Err(Error::type_error(
++                    at,
++                    format!("{}() needs an optional, not {other}", kind.name()),
++                )),
++            };
++        }
++        match range {
+             Type::List(element) => Ok((*element).clone()),
+             Type::Map(key, _) => Ok((*key).clone()),
+             Type::Record(_) => Ok(Type::String),
+@@ -283,6 +299,14 @@ impl<'a> Checker<'a> {
+         }
+         match kind {
+             Macro::Map => Ok(Type::list(self.check(body)?)),
++            Macro::OptMap => Ok(Type::optional(self.check(body)?)),
++            Macro::OptFlatMap => match self.check(body)? {
++                optional @ (Type::Optional(_) | Type::Dyn) => Ok(optional),
++                other => Err(Error::type_error(
++                    at,
++                    format!("optFlatMap() needs an optional expression, not {other}"),
++                )),
++            },
+             Macro::Filter => {
+                 predicate(self, body)?;
+                 Ok(Type::list(element))
+@@ -304,6 +328,14 @@ impl<'a> Checker<'a> {
+         if matches!(target, Some(Expr::Ident(namespace, _)) if namespace == "md") {
+             return self.md_call(name, args, at);
+         }
++        if Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none() {
++            let arg_types = args
++                .iter()
++                .map(|a| self.check(a))
++                .collect::<Result<Vec<_>, _>>()?;
++            return library::type_of::<OptionalFunction>(name, None, &arg_types)
++                .map_err(|message| Error::type_error(at, message));
++        }
+         let receiver = target.map(|t| self.check(t)).transpose()?;
+         let arg_types = args
+             .iter()
+@@ -330,6 +362,38 @@ impl<'a> Checker<'a> {
+     }
+ }
+ 
++/// `ty`'s value's type when it is an optional, and whether it was one: a select or an index on an optional reads its
++/// value, and stays optional.
++fn unwrapped(ty: Type) -> (Type, bool) {
++    match ty {
++        Type::Optional(value) => ((*value).clone(), true),
++        other => (other, false),
++    }
++}
++
++/// The type of `expr`, a select or an index whose operand has type `operand` and gives `found`: optional when it is
++/// `.?` or `[?…]`, or reads an optional (`on_optional`). `.?` and `[?…]` read a field a record of known fields lacks
++/// as `dyn`, which is none when evaluated rather than an error.
++fn read(
++    expr: &Expr,
++    found: Result<Type, Error>,
++    operand: &Type,
++    on_optional: bool,
++) -> Result<Type, Error> {
++    if !matches!(expr, Expr::OptSelect(..) | Expr::OptIndex(..)) {
++        let found = found?;
++        return Ok(if on_optional {
++            Type::optional(found)
++        } else {
++            found
++        });
++    }
++    match (found, operand) {
++        (Err(_), Type::Record(_)) => Ok(Type::optional(Type::Dyn)),
++        (found, _) => found.map(Type::optional),
++    }
++}
++
+ fn int_hint(given: &[Type]) -> &'static str {
+     if given.contains(&Type::Double) {
+         INT_HINT
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 840c542d..77b69f82 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -1,8 +1,9 @@
+ //! The evaluator: CEL's semantics for the profile, with errors at their node's column and a work budget.
+ 
+-use super::ast::{Expr, Macro};
++use super::ast::{Expr, Macro, OPTIONAL};
+ use super::functions::Function;
+ use super::library;
++use super::optionals::OptionalFunction;
+ use super::value::{Key, Value};
+ use super::{Error, Functions, Values};
+ use indexmap::IndexMap;
+@@ -83,20 +84,19 @@ impl<'a> Evaluator<'a> {
+             Expr::Ident(name, at) => self
+                 .lookup(name)
+                 .ok_or_else(|| Error::evaluation(*at, format!("unknown name '{name}'"))),
+-            Expr::Select(operand, field, at) => match self.eval(operand)? {
+-                Value::Map(entries) => entries
+-                    .get(&Key::String(Rc::from(field.as_str())))
+-                    .cloned()
+-                    .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'"))),
+-                other => Err(Error::evaluation(
+-                    *at,
+-                    format!("{} has no fields", other.kind()),
+-                )),
+-            },
++            Expr::Select(operand, field, at) => {
++                let operand = self.eval(operand)?;
++                within(&operand, |value| {
++                    select(value, field, *at)?
++                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'")))
++                })
++            }
+             Expr::Index(operand, index, at) => {
+                 let (operand, index) = (self.eval(operand)?, self.eval(index)?);
+-                self::index(&operand, &index, *at)
++                within(&operand, |value| self::index(value, &index, *at))
+             }
++            Expr::OptSelect(operand, field, at) => self.optional_field(operand, field, *at),
++            Expr::OptIndex(operand, index, at) => self.optional_element(operand, index, *at),
+             Expr::Unary(op, operand, at) => {
+                 let operand = self.eval(operand)?;
+                 op.apply(&operand)
+@@ -173,6 +173,33 @@ impl<'a> Evaluator<'a> {
+         }
+     }
+ 
++    /// `operand.?field`: the field as an optional, none when the map has no such field.
++    fn optional_field(
++        &mut self,
++        operand: &'a Expr,
++        field: &str,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let operand = self.eval(operand)?;
++        found(&operand, |value| select(value, field, at))
++    }
++
++    /// `operand[?index]`: the element or the key's value as an optional, none when there is none.
++    fn optional_element(
++        &mut self,
++        operand: &'a Expr,
++        index: &'a Expr,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let (operand, index) = (self.eval(operand)?, self.eval(index)?);
++        found(&operand, |value| match self::index(value, &index, at) {
++            Ok(value) => Ok(Some(value)),
++            Err(_) if matches!(value, Value::Map(_)) => Ok(None),
++            Err(_) if matches!((value, &index), (Value::List(_), Value::Int(_))) => Ok(None),
++            Err(error) => Err(error),
++        })
++    }
++
+     fn lookup(&self, name: &str) -> Option<Value> {
+         let local = self
+             .locals
+@@ -222,7 +249,11 @@ impl<'a> Evaluator<'a> {
+         body: &'a Expr,
+         at: usize,
+     ) -> Result<Value, Error> {
+-        let items = match self.eval(range)? {
++        let range = self.eval(range)?;
++        if kind.on_optional() {
++            return self.on_optional(kind, &range, var, body, at);
++        }
++        let items = match range {
+             Value::List(items) => items,
+             Value::Map(entries) => Rc::new(entries.keys().map(Key::to_value).collect()),
+             other => {
+@@ -262,7 +293,46 @@ impl<'a> Evaluator<'a> {
+             Macro::All => Ok(Value::Bool(true)),
+             Macro::Exists => Ok(Value::Bool(false)),
+             Macro::ExistsOne => Ok(Value::Bool(count == 1)),
+-            Macro::Filter | Macro::Map => self.built(at, Value::list(results)),
++            // `optMap` and `optFlatMap` were answered by `on_optional`.
++            Macro::Filter | Macro::Map | Macro::OptMap | Macro::OptFlatMap => {
++                self.built(at, Value::list(results))
++            }
++        }
++    }
++
++    /// `optMap` and `optFlatMap`: none stays none; a value is named `var` for the body, whose value is made optional
++    /// (`optMap`) or must be one (`optFlatMap`).
++    fn on_optional(
++        &mut self,
++        kind: Macro,
++        range: &Value,
++        var: &'a str,
++        body: &'a Expr,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let value = match range {
++            Value::Optional(None) => return Ok(Value::optional(None)),
++            Value::Optional(Some(value)) => (**value).clone(),
++            other => {
++                return Err(Error::evaluation(
++                    at,
++                    format!("{}() needs an optional, not {}", kind.name(), other.kind()),
++                ));
++            }
++        };
++        self.locals.push((var, value));
++        let result = self.eval(body);
++        self.locals.pop();
++        match (kind, result?) {
++            (Macro::OptMap, value) => Ok(Value::optional(Some(value))),
++            (_, optional @ Value::Optional(_)) => Ok(optional),
++            (_, other) => Err(Error::evaluation(
++                at,
++                format!(
++                    "optFlatMap() needs an optional expression, not {}",
++                    other.kind()
++                ),
++            )),
+         }
+     }
+ 
+@@ -293,7 +363,8 @@ impl<'a> Evaluator<'a> {
+         at: usize,
+     ) -> Result<Value, Error> {
+         let md = Expr::is_md_call(target, name, self.functions.names());
+-        let receiver = if md {
++        let optional = Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none();
++        let receiver = if md || optional {
+             None
+         } else {
+             target.map(|t| self.eval(t)).transpose()?
+@@ -307,6 +378,12 @@ impl<'a> Evaluator<'a> {
+             let size = functions.result_size(name, &args);
+             return self.built_by(at, size, || functions.call(name, &args));
+         }
++        if optional {
++            let overload = library::select::<OptionalFunction>(name, None, &args)
++                .map_err(|message| Error::evaluation(at, message))?;
++            return (overload.call)(functions, &args)
++                .map_err(|message| Error::evaluation(at, message));
++        }
+         // One of the profile's functions from CEL, by the overload its arguments' values select.
+         let overload = library::select::<Function>(name, receiver.as_ref(), &args)
+             .map_err(|message| Error::evaluation(at, message))?;
+@@ -317,6 +394,42 @@ impl<'a> Evaluator<'a> {
+     }
+ }
+ 
++/// `read` of `operand`, or of its value when it is an optional, which the result then is too: none stays none.
++fn within(
++    operand: &Value,
++    read: impl FnOnce(&Value) -> Result<Value, Error>,
++) -> Result<Value, Error> {
++    match operand {
++        Value::Optional(None) => Ok(Value::optional(None)),
++        Value::Optional(Some(value)) => Ok(Value::optional(Some(read(value)?))),
++        value => read(value),
++    }
++}
++
++/// What `find` finds in `operand`, or in its value when it is an optional, as an optional: none when it finds
++/// nothing.
++fn found(
++    operand: &Value,
++    find: impl FnOnce(&Value) -> Result<Option<Value>, Error>,
++) -> Result<Value, Error> {
++    match operand {
++        Value::Optional(None) => Ok(Value::optional(None)),
++        Value::Optional(Some(value)) => find(value).map(Value::optional),
++        value => find(value).map(Value::optional),
++    }
++}
++
++/// The field `field` of the map `operand`, `None` when it has none.
++fn select(operand: &Value, field: &str, at: usize) -> Result<Option<Value>, Error> {
++    match operand {
++        Value::Map(entries) => Ok(entries.get(&Key::String(Rc::from(field))).cloned()),
++        other => Err(Error::evaluation(
++            at,
++            format!("{} has no fields", other.kind()),
++        )),
++    }
++}
++
+ fn index(operand: &Value, index: &Value, at: usize) -> Result<Value, Error> {
+     match (operand, index) {
+         (Value::List(items), Value::Int(i)) => usize::try_from(*i)
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 1e5aebf6..6ea30b00 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -8,7 +8,7 @@
+ 
+ use super::library::text;
+ use super::value::Value;
+-use super::{Functions, getters, strings, time};
++use super::{Functions, getters, optionals, strings, time};
+ use compmd_macros::library;
+ 
+ /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
+@@ -293,6 +293,39 @@ pub(crate) enum Function {
+     #[overload(fn(self: Strings) -> String = strings::join, size = strings::join_size)]
+     #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
+     Join,
++
++    /// Whether the optional has a value.
++    ///
++    /// ```cel
++    /// optional.of(1).hasValue() // true
++    /// [1, 2][?5].hasValue() // false
++    /// ```
++    #[overload(fn(self: Optional) -> Bool = optionals::has_value)]
++    HasValue,
++
++    /// The optional's value; an error without one.
++    ///
++    /// ```cel
++    /// {"a": 1}.?a.value() // 1
++    /// ```
++    #[overload(fn(self: Optional) -> Unwrapped(0) = optionals::value)]
++    Value,
++
++    /// The optional's value, or the value given without one.
++    ///
++    /// ```cel
++    /// {"a": 1}.?b.orValue(0) // 0
++    /// ```
++    #[overload(fn(self: Optional, otherwise: Any) -> UnwrappedOr(0) = optionals::or_value)]
++    OrValue,
++
++    /// The optional when it has a value, the other optional otherwise.
++    ///
++    /// ```cel
++    /// optional.none().or(optional.of(2)).value() // 2
++    /// ```
++    #[overload(fn(self: Optional, otherwise: Optional) -> Same(0) = optionals::or)]
++    Or,
+ }
+ 
+ /// CEL functions the profile leaves out, named as such when used.
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index 88720923..a82e75bf 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -26,6 +26,10 @@ pub(crate) enum Param {
+     Map,
+     /// A string, a list or a map: what has a size.
+     Sized,
++    /// An optional of any type.
++    Optional,
++    /// Any value.
++    Any,
+ }
+ 
+ impl Param {
+@@ -33,6 +37,8 @@ impl Param {
+     pub(crate) fn takes_type(self, ty: &Type) -> bool {
+         match (self, ty.cel()) {
+             (_, Type::Dyn)
++            | (Self::Any, _)
++            | (Self::Optional, Type::Optional(_))
+             | (Self::Int, Type::Int)
+             | (Self::Uint, Type::Uint)
+             | (Self::Double, Type::Double)
+@@ -54,7 +60,9 @@ impl Param {
+     pub(crate) fn takes_value(self, value: &Value) -> bool {
+         matches!(
+             (self, value),
+-            (Self::Int, Value::Int(_))
++            (Self::Any, _)
++                | (Self::Optional, Value::Optional(_))
++                | (Self::Int, Value::Int(_))
+                 | (Self::Uint, Value::Uint(_))
+                 | (Self::Double, Value::Double(_))
+                 | (
+@@ -94,6 +102,12 @@ pub(crate) enum Returns {
+     Values(usize),
+     /// A map from any key to the type of the argument at this index, such as groups of a list.
+     Groups(usize),
++    /// The value's type of the optional at this index: an optional's `value()`.
++    Unwrapped(usize),
++    /// The value's type of the optional at this index joined with the type of the argument after it: `orValue(v)`.
++    UnwrappedOr(usize),
++    /// An optional of the type of the argument at this index: `optional.of(v)`; `optional(dyn)` without one.
++    Optional(usize),
+ }
+ 
+ impl Returns {
+@@ -115,10 +129,21 @@ impl Returns {
+                 _ => Type::Dyn,
+             },
+             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
++            Self::Unwrapped(i) => unwrapped(arg(i)),
++            Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
++            Self::Optional(i) => Type::optional(arg(i)),
+         }
+     }
+ }
+ 
++/// The value's type of an optional of type `ty`: `dyn` for any other type, whose value is checked when evaluated.
++fn unwrapped(ty: Type) -> Type {
++    match ty {
++        Type::Optional(value) => (*value).clone(),
++        _ => Type::Dyn,
++    }
++}
++
+ /// The size of a call's result, from its arguments (the receiver first), in the evaluator's steps: a string's
+ /// characters or a list's elements. Worked out without building the result.
+ pub(crate) type Size = fn(&[Value]) -> usize;
+@@ -204,6 +229,8 @@ impl Param {
+             Self::Strings => "list(string)",
+             Self::Map => "map",
+             Self::Sized => "string | list | map",
++            Self::Optional => "optional",
++            Self::Any => "dyn",
+         }
+     }
+ }
+@@ -226,8 +253,9 @@ impl<Call> Overload<Call> {
+             Returns::Duration => "duration",
+             Returns::Strings => "list(string)",
+             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+-            Returns::Values(_) => "dyn",
++            Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
+             Returns::Groups(_) => "map",
++            Returns::Optional(_) => "optional",
+         }
+     }
+ }
+@@ -474,5 +502,27 @@ mod tests {
+             Type::map(Type::Dyn, Type::Int)
+         );
+         assert_eq!(Returns::Same(3).type_for(&[]), Type::Dyn);
++        let optional = Type::optional(Type::Int);
++        assert_eq!(
++            Returns::Unwrapped(0).type_for(std::slice::from_ref(&optional)),
++            Type::Int
++        );
++        assert_eq!(Returns::Unwrapped(0).type_for(&[Type::Dyn]), Type::Dyn);
++        assert_eq!(
++            Returns::UnwrappedOr(0).type_for(&[optional.clone(), Type::Int]),
++            Type::Int
++        );
++        assert_eq!(
++            Returns::UnwrappedOr(0).type_for(&[optional, Type::String]),
++            Type::Dyn
++        );
++        assert_eq!(
++            Returns::Optional(0).type_for(&[Type::String]),
++            Type::optional(Type::String)
++        );
++        assert_eq!(
++            Returns::Optional(0).type_for(&[]),
++            Type::optional(Type::Dyn)
++        );
+     }
+ }
+diff --git a/crates/processor/src/cel/optionals.rs b/crates/processor/src/cel/optionals.rs
+new file mode 100644
+index 00000000..61ac6ffa
+--- /dev/null
++++ b/crates/processor/src/cel/optionals.rs
+@@ -0,0 +1,79 @@
++//! CEL's optional types (spec §8.2): `optional.of` and `optional.none`, the methods on an optional, and selecting or
++//! indexing one. A reading that may find nothing gives an optional, so finding nothing isn't an error.
++
++#![allow(
++    clippy::unnecessary_wraps,
++    reason = "every implementation has an overload's signature, which can fail"
++)]
++
++use super::Functions;
++use super::value::Value;
++use compmd_macros::library;
++
++/// An optional function's implementation, as a CEL function's: the render, then the arguments.
++pub(crate) type Call = fn(&dyn Functions, &[Value]) -> Result<Value, String>;
++
++/// The functions of the `optional.` namespace.
++#[library(prefix = "optional.", call = Call)]
++pub(crate) enum OptionalFunction {
++    /// An optional with the value given.
++    ///
++    /// ```cel
++    /// optional.of(2).value() // 2
++    /// ```
++    #[overload(fn(value: Any) -> Optional(0) = of)]
++    Of,
++
++    /// An optional without a value.
++    ///
++    /// ```cel
++    /// optional.none().hasValue() // false
++    /// ```
++    #[overload(fn() -> Optional(0) = none)]
++    None,
++}
++
++fn of(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    Ok(Value::optional(args.first().cloned()))
++}
++
++fn none(_: &dyn Functions, _: &[Value]) -> Result<Value, String> {
++    Ok(Value::optional(None))
++}
++
++/// The value of the optional `args[0]`, if it has one.
++fn inner(args: &[Value]) -> Option<&Value> {
++    match args.first() {
++        Some(Value::Optional(Some(value))) => Some(value),
++        _ => None,
++    }
++}
++
++/// Whether the optional has a value.
++pub(crate) fn has_value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    Ok(Value::Bool(inner(args).is_some()))
++}
++
++/// The optional's value, an error without one.
++pub(crate) fn value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    inner(args).cloned().ok_or_else(|| {
++        "optional.none() has no value; use orValue() for one in its place".to_string()
++    })
++}
++
++/// The optional's value, or the value given without one.
++pub(crate) fn or_value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    Ok(inner(args)
++        .or_else(|| args.get(1))
++        .cloned()
++        .unwrap_or(Value::Null))
++}
++
++/// The optional when it has a value, the other one otherwise.
++pub(crate) fn or(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    let first = args.first().filter(|_| inner(args).is_some());
++    Ok(first
++        .or_else(|| args.get(1))
++        .cloned()
++        .unwrap_or(Value::Null))
++}
+diff --git a/crates/processor/src/cel/parser.rs b/crates/processor/src/cel/parser.rs
+index 3ae11540..707a95a3 100644
+--- a/crates/processor/src/cel/parser.rs
++++ b/crates/processor/src/cel/parser.rs
+@@ -226,13 +226,21 @@ impl Parser {
+         loop {
+             if let Some(dot) = self.eat(".") {
+                 self.deeper()?;
++                let optional = self.eat("?").is_some();
+                 let (Token::Ident(name), at) = self.next() else {
++                    let what = if optional {
++                        "a field"
++                    } else {
++                        "a field or method"
++                    };
+                     return Err(Error::syntax(
+                         dot,
+-                        "expected a field or method name after '.'",
++                        format!("expected {what} name after '.'"),
+                     ));
+                 };
+-                expr = if self.eat("(").is_some() {
++                expr = if optional {
++                    Expr::OptSelect(Box::new(expr), name, at)
++                } else if self.eat("(").is_some() {
+                     let args = self.list_until(")")?;
+                     macro_or_call(expr, name, args, at)?
+                 } else {
+@@ -240,9 +248,14 @@ impl Parser {
+                 };
+             } else if let Some(at) = self.eat("[") {
+                 self.deeper()?;
+-                let index = self.expr()?;
++                let optional = self.eat("?").is_some();
++                let index = Box::new(self.expr()?);
+                 self.expect("]")?;
+-                expr = Expr::Index(Box::new(expr), Box::new(index), at);
++                expr = if optional {
++                    Expr::OptIndex(Box::new(expr), index, at)
++                } else {
++                    Expr::Index(Box::new(expr), index, at)
++                };
+             } else {
+                 return Ok(expr);
+             }
+@@ -405,6 +418,8 @@ mod tests {
+                 Expr::Ident(name, _) => name.clone(),
+                 Expr::Select(operand, field, _) => format!("{}.{field}", walk(operand)),
+                 Expr::Index(operand, index, _) => format!("{}[{}]", walk(operand), walk(index)),
++                Expr::OptSelect(operand, field, _) => format!("{}.?{field}", walk(operand)),
++                Expr::OptIndex(operand, index, _) => format!("{}[?{}]", walk(operand), walk(index)),
+                 Expr::Unary(op, operand, _) => format!("({} {})", op.name(), walk(operand)),
+                 Expr::Binary(op, a, b, _) => format!("({} {} {})", op.name(), walk(a), walk(b)),
+                 Expr::Call {
+@@ -524,6 +539,8 @@ mod tests {
+             shape("l.map(x)"),
+             "error at 2: map() takes a variable name, optionally a filter, and an expression"
+         );
++        assert_eq!(shape("o.optMap(x, x + 1)"), "(optMap o x (+ x 1))");
++        assert_eq!(shape("o.optFlatMap(x, x)"), "(optFlatMap o x x)");
+         assert_eq!(shape("has(a.b)"), "(has a.b)");
+         assert_eq!(
+             shape("has(a)"),
+@@ -531,6 +548,19 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn optional_selections_and_indexes() {
++        assert_eq!(shape("a.?b.c"), "a.?b.c");
++        assert_eq!(shape("l[?0]"), "l[?0]");
++        assert_eq!(shape("m[?'k'].?v"), "m[?String(\"k\")].?v");
++        assert_eq!(shape("a ? b : c"), "(? a b c)", "a conditional still");
++        assert_eq!(shape("a.?1"), "error at 1: expected a field name after '.'");
++        assert!(matches!(
++            parse("a.?b"),
++            Ok(Expr::OptSelect(_, field, 3)) if field == "b"
++        ));
++    }
++
+     #[test]
+     fn nodes_are_at_their_operator_or_name() {
+         let expr = parse("a.b * c[1]");
+diff --git a/crates/processor/src/cel/selections.rs b/crates/processor/src/cel/selections.rs
+index 5de89b11..5c4105bd 100644
+--- a/crates/processor/src/cel/selections.rs
++++ b/crates/processor/src/cel/selections.rs
+@@ -58,7 +58,9 @@ fn is_path(expr: &Expr, path: &[&str], bound: &[String]) -> bool {
+ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) {
+     match expr {
+         Expr::Literal(..) | Expr::Ident(..) => {}
+-        Expr::Select(operand, field, at) | Expr::Has(operand, field, _, at) => {
++        Expr::Select(operand, field, at)
++        | Expr::OptSelect(operand, field, at)
++        | Expr::Has(operand, field, _, at) => {
+             if is_path(operand, path, bound) {
+                 found.selections.push(Selection {
+                     name: field.clone(),
+@@ -68,7 +70,7 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads)
+             walk(operand, path, bound, found);
+         }
+         Expr::Unary(_, operand, _) => walk(operand, path, bound, found),
+-        Expr::Index(left, right, at) => {
++        Expr::Index(left, right, at) | Expr::OptIndex(left, right, at) => {
+             if is_path(left, path, bound) {
+                 match &**right {
+                     Expr::Literal(Literal::String(key), literal) => {
+@@ -165,6 +167,11 @@ mod tests {
+             names("md.doc.title.size() > 0 && md.doc . note != ''"),
+             ["title", "note"]
+         );
++        // Optionally, and inside a sign, a map and a list.
++        assert_eq!(
++            names("md.doc.?a.orValue(-md.doc.b) + {'k': md.doc.c}.size()"),
++            ["a", "b", "c"]
++        );
+         // Code points, not bytes: `é` before the selection is one.
+         assert_eq!(
+             selected("'é' + md.doc.name"),
+@@ -214,10 +221,15 @@ mod tests {
+             ]
+         );
+         assert_eq!(
+-            indexed("md.data[0] + md.doc.a[1] + [md.doc][0]"),
++            indexed("md.data[0] + md.doc.a[1] + [md.doc][0] + md.doc[0]"),
+             [],
+             "not the path's, or a number"
+         );
++        assert_eq!(
++            indexed("md.doc[?'due']"),
++            [(Some("due".into()), "'due']".into())],
++            "optionally"
++        );
+         assert_eq!(
+             indexed("[1].map(md, md.doc['a'])"),
+             [],
+diff --git a/crates/processor/src/cel/tests/profile.rs b/crates/processor/src/cel/tests/profile.rs
+index 0aee7484..3f8c4d95 100644
+--- a/crates/processor/src/cel/tests/profile.rs
++++ b/crates/processor/src/cel/tests/profile.rs
+@@ -1,5 +1,7 @@
+ //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
+ 
++mod optionals;
++
+ use crate::cel::{Program, Scope, Type, Value, Values};
+ use crate::host::Time;
+ use crate::md::{Md, Signatures};
+diff --git a/crates/processor/src/cel/tests/profile/optionals.rs b/crates/processor/src/cel/tests/profile/optionals.rs
+new file mode 100644
+index 00000000..fd381336
+--- /dev/null
++++ b/crates/processor/src/cel/tests/profile/optionals.rs
+@@ -0,0 +1,115 @@
++//! CEL's optional types in the profile (spec §8.2): an optional made, selected or indexed into, its methods and
++//! macros, and the errors that are left.
++
++use super::{Failed, Refused, V, check};
++use serde_json::{Value as Json, json};
++
++#[test]
++fn an_optional_is_made_and_read() {
++    check(&[
++        ("optional.of(2).value()", V(json!(2))),
++        ("optional.of(2).hasValue()", V(json!(true))),
++        ("optional.none().hasValue()", V(json!(false))),
++        ("optional.none().orValue(\"x\")", V(json!("x"))),
++        ("optional.of(1).orValue(2)", V(json!(1))),
++        ("optional.none().or(optional.of(3)).value()", V(json!(3))),
++        ("optional.of(1).or(optional.of(3)).value()", V(json!(1))),
++        ("optional.of(1) == optional.of(1)", V(json!(true))),
++        ("optional.none() == optional.none()", V(json!(true))),
++        ("optional.of(\"a\")", V(json!("a"))),
++        ("optional.none()", V(Json::Null)),
++    ]);
++}
++
++#[test]
++fn a_field_or_an_element_that_isnt_there_is_none() {
++    check(&[
++        ("md.doc.?title.orValue(\"untitled\")", V(json!("Release"))),
++        ("md.doc.?subtitle.orValue(\"none\")", V(json!("none"))),
++        ("md.doc.?subtitle.hasValue()", V(json!(false))),
++        ("rows[?1].value()", V(json!(2.0))),
++        ("rows[?5].hasValue()", V(json!(false))),
++        ("rows[?-1].hasValue()", V(json!(false))),
++        ("{\"a\": 1}[?\"b\"].orValue(0)", V(json!(0))),
++        ("{\"a\": 1}.?a.value()", V(json!(1))),
++    ]);
++}
++
++#[test]
++fn a_select_or_an_index_on_an_optional_reads_its_value_and_stays_optional() {
++    check(&[
++        ("md.?doc.title.value()", V(json!("Release"))),
++        // A method isn't lifted: `optMap` calls it on the value.
++        ("md.doc.?subtitle.size()", Refused(18)),
++        (
++            "md.doc.?subtitle.optMap(s, s.size()).hasValue()",
++            V(json!(false)),
++        ),
++        ("md.doc.?title.optMap(s, s.size()).value()", V(json!(7))),
++        ("md.data.?sales[0].region.value()", V(json!("eu"))),
++        ("md.?nothing.title.hasValue()", V(json!(false))),
++        ("md.data.sales[?1].?note.value()", V(json!("late"))),
++        ("md.data.sales[?0].?note.hasValue()", V(json!(false))),
++    ]);
++}
++
++#[test]
++fn opt_map_and_opt_flat_map_keep_none_as_none() {
++    check(&[
++        ("optional.of(2).optMap(x, x * 3).value()", V(json!(6))),
++        (
++            "optional.none().optMap(x, x * 3).hasValue()",
++            V(json!(false)),
++        ),
++        (
++            "optional.of(2).optFlatMap(x, x > 1 ? optional.of(x) : optional.none()).value()",
++            V(json!(2)),
++        ),
++        (
++            "rows[?0].optFlatMap(r, r > 1.0 ? optional.of(r) : optional.none()).hasValue()",
++            V(json!(false)),
++        ),
++    ]);
++}
++
++#[test]
++fn what_is_still_an_error() {
++    check(&[
++        // No value to give.
++        ("optional.none().value()", Failed(17)),
++        // Not an optional, or not of the right kind.
++        ("rows.optMap(x, x)", Refused(6)),
++        ("optional.of(1).optFlatMap(x, x)", Refused(16)),
++        ("optional.of(1).map(x, x)", Refused(16)),
++        ("count.?a", Refused(8)),
++        ("rows[?\"a\"]", Refused(5)),
++        ("optional.some(1)", Refused(10)),
++        ("1.hasValue()", Refused(3)),
++        ("optional.of(1).?a", Refused(17)),
++        // At the start of an optional read, as at any other operand's.
++        ("md.doc.?title + 1", Refused(1)),
++        ("rows[?0] + 1", Refused(1)),
++    ]);
++}
++
++#[test]
++fn what_the_checker_cant_tell_fails_when_evaluated() {
++    // A list of an optional and an int is a list of `dyn`.
++    check(&[
++        ("[optional.of(1), 1][1].optMap(x, x)", Failed(24)),
++        ("[optional.of(1), 1][0].optMap(x, x).value()", V(json!(1))),
++        (
++            "optional.of(1).optFlatMap(x, [x, optional.none()][0])",
++            Failed(16),
++        ),
++        ("[1][?[\"a\", 1][0]]", Failed(4)),
++    ]);
++}
++
++#[test]
++fn none_read_into_is_none() {
++    check(&[
++        ("optional.none().?a.hasValue()", V(json!(false))),
++        ("optional.none()[?0].hasValue()", V(json!(false))),
++    ]);
++}
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 316cc5ac..1c813943 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -38,6 +38,8 @@ pub enum Type {
+     Map(Rc<Type>, Rc<Type>),
+     /// A map from strings whose fields are known: frontmatter, a record of data, `md` itself.
+     Record(Rc<BTreeMap<String, Type>>),
++    /// `optional(value)`: a value of the type, or none (CEL's optional types).
++    Optional(Rc<Type>),
+     /// Any type, checked when evaluated.
+     Dyn,
+ }
+@@ -61,6 +63,12 @@ impl Type {
+         Self::Record(Rc::new(fields))
+     }
+ 
++    /// An optional `value`.
++    #[must_use]
++    pub fn optional(value: Self) -> Self {
++        Self::Optional(Rc::new(value))
++    }
++
+     /// The type of a JSON value: every number is a `double` (spec §8.2), an object a record of its fields, and a
+     /// list's element type is what its elements share.
+     #[must_use]
+@@ -145,6 +153,9 @@ impl Type {
+                 Self::record(fields)
+             }
+             (Self::List(a), Self::List(b)) => Self::list((*a).clone().join((*b).clone())),
++            (Self::Optional(a), Self::Optional(b)) => {
++                Self::optional((*a).clone().join((*b).clone()))
++            }
+             (Self::Map(k, v), Self::Map(l, w)) => Self::map(
+                 (*k).clone().join((*l).clone()),
+                 (*v).clone().join((*w).clone()),
+@@ -170,7 +181,7 @@ impl Type {
+             (Self::Dyn, _)
+             | (_, Self::Dyn)
+             | (Self::String | Self::Grammar(_), Self::String | Self::Grammar(_)) => true,
+-            (Self::List(a), Self::List(b)) => a.fits(b),
++            (Self::List(a), Self::List(b)) | (Self::Optional(a), Self::Optional(b)) => a.fits(b),
+             (Self::Map(k, v), Self::Map(l, w)) => k.fits(l) && v.fits(w),
+             (Self::Record(fields), Self::Map(key, value)) => {
+                 Self::String.fits(key) && fields.values().all(|field| field.fits(value))
+@@ -196,6 +207,7 @@ impl fmt::Display for Type {
+             Self::List(element) => write!(f, "list({element})"),
+             Self::Map(key, value) => write!(f, "map({key}, {value})"),
+             Self::Record(_) => f.write_str("map(string, dyn)"),
++            Self::Optional(value) => write!(f, "optional({value})"),
+             Self::Dyn => f.write_str("dyn"),
+         }
+     }
+@@ -307,6 +319,17 @@ mod tests {
+         assert!(!record(&[("a", Type::Int)]).fits(&Type::map(Type::String, Type::String)));
+         assert!(!record(&[]).fits(&Type::map(Type::Int, Type::Dyn)));
+         assert!(!Type::Null.fits(&Type::Int));
++        assert!(Type::optional(Type::Int).fits(&Type::optional(Type::Dyn)));
++        assert!(!Type::optional(Type::Int).fits(&Type::optional(Type::String)));
++        assert!(!Type::optional(Type::Int).fits(&Type::Int));
++        assert_eq!(
++            Type::optional(Type::Int).join(Type::optional(Type::Int)),
++            Type::optional(Type::Int)
++        );
++        assert_eq!(
++            Type::optional(Type::Int).join(Type::optional(Type::String)),
++            Type::optional(Type::Dyn)
++        );
+     }
+ 
+     #[test]
+@@ -338,6 +361,7 @@ mod tests {
+             Type::list(Type::Int),
+             Type::map(Type::String, Type::Dyn),
+             record(&[]),
++            Type::optional(Type::String),
+         ]
+         .iter()
+         .map(ToString::to_string)
+@@ -355,7 +379,8 @@ mod tests {
+                 "duration",
+                 "list(int)",
+                 "map(string, dyn)",
+-                "map(string, dyn)"
++                "map(string, dyn)",
++                "optional(string)"
+             ]
+         );
+     }
+diff --git a/crates/processor/src/cel/value.rs b/crates/processor/src/cel/value.rs
+index 0e0eb92f..449d451a 100644
+--- a/crates/processor/src/cel/value.rs
++++ b/crates/processor/src/cel/value.rs
+@@ -32,6 +32,8 @@ pub enum Value {
+     List(Rc<Vec<Value>>),
+     /// A map, in the order its keys were given.
+     Map(Rc<IndexMap<Key, Value>>),
++    /// An optional value (CEL's optional types): `optional.of(v)`, or `optional.none()`.
++    Optional(Option<Rc<Value>>),
+ }
+ 
+ /// A map key: an `int`, `uint`, `bool` or `string`, as in CEL. Number keys are equal by value, so `1` and `1u`
+@@ -155,6 +157,12 @@ impl Value {
+         Self::List(Rc::new(items))
+     }
+ 
++    /// An optional value: `optional.of(value)`, or `optional.none()` without one.
++    #[must_use]
++    pub fn optional(value: Option<Self>) -> Self {
++        Self::Optional(value.map(Rc::new))
++    }
++
+     /// A `date` (spec §8.2), as a frontmatter's or data's date is: the string of an ISO 8601 calendar date. `None`
+     /// when `text` isn't one.
+     ///
+@@ -264,6 +272,9 @@ impl Value {
+                     .map(|(k, v)| (k.to_json_key(), v.json_with(double)))
+                     .collect(),
+             ),
++            Self::Optional(value) => value
++                .as_ref()
++                .map_or(Json::Null, |value| value.json_with(double)),
+         }
+     }
+ 
+@@ -281,6 +292,7 @@ impl Value {
+             Self::Duration(_) => "duration",
+             Self::List(_) => "list",
+             Self::Map(_) => "map",
++            Self::Optional(_) => "optional",
+         }
+     }
+ 
+@@ -307,7 +319,8 @@ impl Value {
+                     && a.iter()
+                         .all(|(k, v)| b.get(k).is_some_and(|w| v.equals_visiting(w, visited)))
+             }
+-            (Self::Null, Self::Null) => true,
++            (Self::Null, Self::Null) | (Self::Optional(None), Self::Optional(None)) => true,
++            (Self::Optional(Some(a)), Self::Optional(Some(b))) => a.equals_visiting(b, visited),
+             _ => self.order(other) == Ok(Some(Ordering::Equal)),
+         }
+     }
+@@ -340,14 +353,15 @@ impl Value {
+     }
+ 
+     /// The value as text, as interpolation writes it (spec §8.1): `None` for `null`, which writes nothing, and a
+-    /// map by its string `name`.
++    /// map by its string `name`; an optional as its value, and nothing without one.
+     ///
+     /// # Errors
+     ///
+     /// A list, or a map without a string `name`, which aren't written.
+     pub fn written(&self) -> Result<Option<String>, &'static str> {
+         Ok(Some(match self {
+-            Self::Null => return Ok(None),
++            Self::Null | Self::Optional(None) => return Ok(None),
++            Self::Optional(Some(value)) => return value.written(),
+             Self::String(s) => s.to_string(),
+             Self::Double(d) => double_text(*d),
+             Self::Map(entries) => match entries.get(&Key::String(Rc::from("name"))) {
+@@ -370,6 +384,8 @@ impl Value {
+             Self::Timestamp(t) => time::format_timestamp(*t),
+             Self::Duration(d) => time::format_duration(*d),
+             Self::Null | Self::List(_) | Self::Map(_) => self.to_json().to_string(),
++            Self::Optional(None) => "optional.none()".to_string(),
++            Self::Optional(Some(value)) => format!("optional.of({})", value.text()),
+         }
+     }
+ }
+@@ -582,6 +598,23 @@ mod tests {
+         assert_eq!(Value::Uint(4).text(), "4");
+     }
+ 
++    #[test]
++    fn an_optional_is_its_value_or_none() {
++        let some = Value::optional(Some(Value::string("a")));
++        let none = Value::optional(None);
++        assert_eq!(some.written(), Ok(Some("a".into())));
++        assert_eq!(none.written(), Ok(None), "as null, nothing");
++        assert_eq!((some.to_json(), none.to_json()), (json!("a"), Json::Null));
++        assert_eq!(
++            (some.text(), none.text()),
++            ("optional.of(a)".into(), "optional.none()".into())
++        );
++        assert_eq!(some.kind(), "optional");
++        assert!(some.equals(&Value::optional(Some(Value::string("a")))));
++        assert!(none.equals(&Value::optional(None)));
++        assert!(!some.equals(&none) && !some.equals(&Value::string("a")));
++    }
++
+     #[test]
+     fn doubles_are_written_as_javascript_writes_them() {
+         let cases = [
+diff --git a/crates/processor/src/cel/variables.rs b/crates/processor/src/cel/variables.rs
+index 7c374d76..72a12ba8 100644
+--- a/crates/processor/src/cel/variables.rs
++++ b/crates/processor/src/cel/variables.rs
+@@ -1,6 +1,6 @@
+ //! The variables an expression reads: the names it doesn't bind itself, in the order it reads them.
+ 
+-use super::ast::Expr;
++use super::ast::{Expr, OPTIONAL};
+ 
+ /// The variables `expr` reads, each once, in order: a comprehension's own variable is left out of its body.
+ pub(super) fn variables(expr: &Expr) -> Vec<String> {
+@@ -17,10 +17,14 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
+                 found.push(name.clone());
+             }
+         }
+-        Expr::Select(operand, ..) | Expr::Unary(_, operand, _) | Expr::Has(operand, ..) => {
++        Expr::Select(operand, ..)
++        | Expr::OptSelect(operand, ..)
++        | Expr::Unary(_, operand, _)
++        | Expr::Has(operand, ..) => {
+             read(operand, bound, found);
+         }
+         Expr::Index(left, right, _)
++        | Expr::OptIndex(left, right, _)
+         | Expr::Binary(_, left, right, _)
+         | Expr::And(left, right, _)
+         | Expr::Or(left, right, _) => {
+@@ -33,7 +37,11 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
+             }
+         }
+         Expr::Call { target, args, .. } => {
+-            for expr in target.iter().map(AsRef::as_ref).chain(args) {
++            // `optional.of(…)` names a namespace, not a variable, unless one is bound so.
++            let target = target.as_deref().filter(|target| {
++                !Expr::is_optional_call(Some(target)) || bound.contains(&OPTIONAL.to_string())
++            });
++            for expr in target.into_iter().chain(args) {
+                 read(expr, bound, found);
+             }
+         }
+@@ -86,6 +94,8 @@ mod tests {
+         );
+         assert_eq!(variables("[x, {k: y}, \"s\", 1]"), ["x", "k", "y"]);
+         assert_eq!(variables("x.trim()"), ["x"]);
++        assert_eq!(variables("a.?b.orValue(c[?d])"), ["a", "c", "d"]);
++        assert_eq!(variables("optional.of(x)"), ["x"], "a namespace");
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+index aca08ef8..f5937ec9 100644
+--- a/crates/processor/src/functions.rs
++++ b/crates/processor/src/functions.rs
+@@ -21,6 +21,7 @@ pub use by_type::of_type;
+ 
+ use crate::cel::functions::Function as CelFunction;
+ use crate::cel::library::{self, Library};
++use crate::cel::optionals::OptionalFunction;
+ use crate::md::MdFunction;
+ use serde::Serialize;
+ use serde_json::{Map, Value as Json};
+@@ -105,7 +106,10 @@ pub fn all() -> Vec<Function> {
+     let cel = CelFunction::ALL
+         .iter()
+         .map(|function| of_library(*function, Kind::Cel));
+-    md.chain(cel).chain(macros::all()).collect()
++    let optional = OptionalFunction::ALL
++        .iter()
++        .map(|function| of_library(*function, Kind::Cel));
++    md.chain(cel).chain(optional).chain(macros::all()).collect()
+ }
+ 
+ /// The function written `name`, `md.` and all (`md.currency`, `trim`, `map`).
+@@ -113,6 +117,9 @@ pub(crate) fn named(name: &str) -> Option<Function> {
+     if let Some(name) = name.strip_prefix("md.") {
+         return MdFunction::from_name(name).map(|function| of_library(function, Kind::Md));
+     }
++    if let Some(name) = name.strip_prefix("optional.") {
++        return OptionalFunction::from_name(name).map(|function| of_library(function, Kind::Cel));
++    }
+     CelFunction::from_name(name)
+         .map(|function| of_library(function, Kind::Cel))
+         .or_else(|| macros::named(name))
+diff --git a/crates/processor/src/functions/by_type.rs b/crates/processor/src/functions/by_type.rs
+index 658efebd..d6c98842 100644
+--- a/crates/processor/src/functions/by_type.rs
++++ b/crates/processor/src/functions/by_type.rs
+@@ -6,7 +6,7 @@ use crate::cel::functions::Function as CelFunction;
+ use crate::cel::library::Library;
+ 
+ /// The functions a value of type `ty` is called with as `value.f(…)`: CEL's methods whose receiver takes it, then
+-/// the comprehensions, for a list, a map or a record. A `date` takes what a `string` takes, and `dyn`, whose type is
++/// the comprehensions, for a list, a map or a record, and `optMap` and `optFlatMap` for an optional. A `date` takes what a `string` takes, and `dyn`, whose type is
+ /// known only when evaluated, takes them all; a number, a `bool` or `null` takes none.
+ ///
+ /// ```
+@@ -36,10 +36,11 @@ pub fn of_type(ty: &Type) -> Vec<Function> {
+         ty.cel(),
+         Type::List(_) | Type::Map(..) | Type::Record(_) | Type::Dyn
+     );
+-    let comprehensions = if ranged {
+-        macros::comprehensions()
+-    } else {
+-        Vec::new()
+-    };
++    let optional = matches!(ty.cel(), Type::Optional(_) | Type::Dyn);
++    let comprehensions = ranged
++        .then(|| macros::comprehensions(false))
++        .into_iter()
++        .chain(optional.then(|| macros::comprehensions(true)))
++        .flatten();
+     methods.chain(comprehensions).collect()
+ }
+diff --git a/crates/processor/src/functions/macros.rs b/crates/processor/src/functions/macros.rs
+index 8350edb7..63d127e8 100644
+--- a/crates/processor/src/functions/macros.rs
++++ b/crates/processor/src/functions/macros.rs
+@@ -5,14 +5,22 @@ use super::{Example, Function, Kind, Param, SECTION, signature};
+ use crate::cel::ast::Macro;
+ use serde_json::{Map, Value as Json};
+ 
+-/// Every macro: `has`, then the comprehensions.
++/// Every macro: `has`, then the comprehensions, those on a list or a map first.
+ pub(super) fn all() -> Vec<Function> {
+-    std::iter::once(has()).chain(comprehensions()).collect()
++    std::iter::once(has())
++        .chain(Macro::ALL.iter().copied().map(comprehension))
++        .collect()
+ }
+ 
+-/// The comprehensions, which a list or a map is called with: `list.map(x, …)`.
+-pub(super) fn comprehensions() -> Vec<Function> {
+-    Macro::ALL.iter().copied().map(comprehension).collect()
++/// The comprehensions a list or a map is called with (`list.map(x, …)`), or, when `optional`, those an optional is
++/// called with (`opt.optMap(x, …)`).
++pub(super) fn comprehensions(optional: bool) -> Vec<Function> {
++    Macro::ALL
++        .iter()
++        .copied()
++        .filter(|found| found.on_optional() == optional)
++        .map(comprehension)
++        .collect()
+ }
+ 
+ /// The macro written `name`.
+@@ -82,15 +90,34 @@ fn comprehension(found: Macro) -> Function {
+             "[1, 2, 3].map(x, x * 2)",
+             serde_json::json!([2, 4, 6]),
+         ),
++        Macro::OptMap => (
++            "expression",
++            "optional",
++            "the optional's value made into another, as an optional; none stays none",
++            "optional.of(2).optMap(x, x * 3).value()",
++            serde_json::json!(6),
++        ),
++        Macro::OptFlatMap => (
++            "expression",
++            "optional",
++            "the optional the expression gives for the optional's value; none stays none",
++            "optional.of(2).optFlatMap(x, x > 1 ? optional.of(x) : optional.none()).hasValue()",
++            Json::Bool(true),
++        ),
+     };
+     let ty = if body == "predicate" { "bool" } else { "dyn" };
++    // A map's comprehension ranges over its keys (spec §8.2).
++    let receiver = if found.on_optional() {
++        "optional"
++    } else {
++        "list | map"
++    };
+     Function {
+         name: found.name().to_string(),
+         kind: Kind::Macro,
+         signatures: vec![signature(
+             found.name(),
+-            // A map's comprehension ranges over its keys (spec §8.2).
+-            Some("list | map".to_string()),
++            Some(receiver.to_string()),
+             vec![param("x", "name"), param(body, ty)],
+             result,
+         )],
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index 265f8881..a2ca9467 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -171,6 +171,11 @@ fn a_function_or_a_macro_is_found_by_its_name() {
+         Some(vec!["md.sum(list: list(number)) → double".to_string()])
+     );
+     assert!(written("map").is_some() && written("has").is_some());
++    assert_eq!(
++        written("optional.of"),
++        Some(vec!["optional.of(value: dyn) → optional".to_string()])
++    );
++    assert_eq!(written("optional.nothing"), None);
+     assert_eq!(written("md.nothing"), None);
+     assert_eq!(written("nothing"), None);
+ }
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 6ed09405..9f2d823e 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Optional values (§8.2).** The profile takes CEL's optional types: `optional.of` and `optional.none`, `x.?field`, `list[?i]` and `map[?key]`, the methods `hasValue`, `value`, `orValue` and `or`, and the macros `optMap` and `optFlatMap`; the checker types them `optional(T)`. A field, an element or a key that isn't there is then none rather than F024 (`md.doc.?subtitle.orValue("")`), and a select or an index on an optional reads its value and stays optional. Before, a reading that might find nothing had to be guarded with `has()` or a size, and an expression couldn't say "no value". Not breaking: `.?`, `[?` and the `optional` namespace were syntax errors or unknown names before. Conformance: `expand/optional-values`.
+ - **What a registry still learns, and what any registry pack can do (companion §3, §4).** §4 says that npm publishes each version's download count, so even when the host fetches, a pack's publisher can tell a version was fetched somewhere, once per host or cache; a host that wants to tell less MAY accept from a registry only imports pinned to an exact version with its `integrity`. §3 says that any published pack a document imports runs at its configured trust, strict by default, and so can do what a sandbox can't stop, such as a frame WebKit can't stop; a host that doesn't want that MAY allow only the packs its configuration lists. Not breaking: nothing a document or a host does changes.
+ 
+ ### 1.0-draft.21, 2026-11-27
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 24a6c0c7..0403737d 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -867,6 +867,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ 
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+ - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`.
++- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
+ - **The CompMD functions** in the tables below.
+ 
+ It excludes protocol buffer messages, `matches` (regular expression dialects differ between implementations, and some can be made slow), and every other extension.

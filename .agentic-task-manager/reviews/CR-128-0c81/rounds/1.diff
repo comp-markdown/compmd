@@ -1,0 +1,505 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 860f2a9..e8684e8 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -41,7 +41,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, a frontmatter key or a type name; with what may be written there and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
+ - `evaluate`, from the expanded state: a CEL expression's value in the scope the document's body sees at its top level (`md.doc`, `md.data`, `md.input` with this render's values, the `md.` functions at its time), as JSON, or its F024 placed in the expression. It is checked against the document's types and evaluated within the work budget, as an expression in the document is, and changes nothing: for a developer's console.
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+-- `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A name two documents give different components is the processed document's, or else the first loaded.
++- `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
+ ```rust
+ use compmd::{Ambient, ParseOptions, Processor, TextEdit};
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 36c02fb..e35acb0 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -299,7 +299,8 @@ impl Processor<Expanded> {
+     /// change with the inputs, which may show a branch the last render didn't. A component the documents could name
+     /// but the document never uses, such as most of an ambient pack's, isn't listed, so a host loads no code for it.
+     /// Those of an example (spec §7.8) come after the document's, each with its example's number. Only those one of
+-    /// the processor's bindings runs (others render their fallback, W102); a name two documents give different
++    /// the processor's bindings runs (others render their fallback, W102), and those the host implements (a signature
++    /// fence alone in an ambient pack, spec §7.1), with no language or code; a name two documents give different
+     /// components is the processed document's, or else the first loaded.
+     ///
+     /// ```
+@@ -316,7 +317,7 @@ impl Processor<Expanded> {
+     ///     .load(context, (), ())
+     ///     .expand(&Default::default());
+     /// let [hello] = processor.host_components().try_into().unwrap();
+-    /// assert_eq!((hello.name.as_str(), hello.language), ("hello", Language::Jsx));
++    /// assert_eq!((hello.name.as_str(), hello.language), ("hello", Some(Language::Jsx)));
+     /// assert_eq!(hello.code, "export default () => <b>Hi</b>;");
+     /// ```
+     #[must_use]
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 2d2aae4..1fcfe44 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -215,13 +215,16 @@ pub(crate) struct Component {
+ pub struct HostComponent {
+     /// The name a document gives it, as its nodes in the expanded tree have it.
+     pub name: String,
+-    /// The language: the definition fence's first word, or the component file's extension.
+-    pub language: Language,
++    /// The language: the definition fence's first word, or the component file's extension. `None` for a component
++    /// the host implements (spec §7.1), a signature fence alone in an ambient pack, which has no code: the host's
++    /// own code runs it, at the trusted level only.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub language: Option<Language>,
+     /// The fence's `runtime=`; `None` for the binding's default.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub runtime: Option<String>,
+     /// The code: the fence's content, or the component file's text; empty for a built module, which loads from
+-    /// `module`.
++    /// `module`, and for a component the host implements.
+     pub code: String,
+     /// For a built module, a `.js` file in a pack (spec §6.4), where it is: the renderer loads it from the pack's
+     /// files instead of passing its text.
+@@ -276,7 +279,8 @@ pub struct Module {
+ impl Component {
+     /// It as a host-language component named `name`, when one of the processor's bindings runs it on a runtime the
+     /// host's `policy` runs, and its code is there: a fence's, its file's from `store`, or a built module's place;
+-    /// trusted as `trust`, importing `libraries`.
++    /// or, implemented by the processor, as one the host implements, with no code; trusted as `trust`, importing
++    /// `libraries`.
+     fn host_code(
+         &self,
+         name: &str,
+@@ -292,7 +296,7 @@ impl Component {
+                 runtime,
+                 source,
+             } => (
+-                Language::from_name(language)?,
++                Some(Language::from_name(language)?),
+                 runtime.clone(),
+                 source.clone(),
+                 None,
+@@ -311,16 +315,17 @@ impl Component {
+                     place: place.clone(),
+                     integrity,
+                 };
+-                (Language::Js, None, String::new(), Some(module), None)
++                (Some(Language::Js), None, String::new(), Some(module), None)
+             }
+             Body::File { origin, language } => {
+                 let place = match origin {
+                     Origin::Pack(place) => Some(place.clone()),
+                     Origin::File(_) | Origin::Unplaced(_) => None,
+                 };
+-                (*language, None, store.read(origin)?, None, place)
++                (Some(*language), None, store.read(origin)?, None, place)
+             }
+-            Body::Compmd(_) | Body::Processor => return None,
++            Body::Processor => (None, None, String::new(), None, None),
++            Body::Compmd(_) => return None,
+         };
+         Some(HostComponent {
+             name: name.to_string(),
+@@ -449,7 +454,8 @@ impl Resolved {
+     }
+ 
+     /// Every host-language component the processed document reaches (`reached.rs`) that one of this processor's
+-    /// bindings runs, by each name a document gives it, with its code from `store`; by name. A name two documents
++    /// bindings runs, by each name a document gives it, with its code from `store`, and every component the host
++    /// implements that it reaches (an ambient pack's signature fence alone, spec §7.1); by name. A name two documents
+     /// give different components is the processed document's, or else the first document's in load order.
+     pub(crate) fn host_components(&self, store: Store<'_>) -> Vec<HostComponent> {
+         let reached = reached::reached(self);
+@@ -461,7 +467,12 @@ impl Resolved {
+                     continue;
+                 }
+                 let component = self.component(component);
+-                let (trust, libraries, pack) = match &self.document(component.document).origin {
++                let origin = &self.document(component.document).origin;
++                // `@compmd/core`'s components are the renderer's own, never the host's.
++                if origin.is_core() {
++                    continue;
++                }
++                let (trust, libraries, pack) = match origin {
+                     Origin::Pack(place) => (
+                         self.policy.trust(&place.release.pack),
+                         self.libraries.of(&place.release),
+diff --git a/crates/processor/tests/examples.rs b/crates/processor/tests/examples.rs
+index 073f945..f5fa978 100644
+--- a/crates/processor/tests/examples.rs
++++ b/crates/processor/tests/examples.rs
+@@ -114,7 +114,7 @@ fn an_examples_components_are_its_own_numbered_by_it() {
+         components,
+         [("hello", None, false), ("hello", Some(1), true)]
+     );
+-    assert!(all.iter().all(|c| c.language == Language::Js));
++    assert!(all.iter().all(|c| c.language == Some(Language::Js)));
+     let json = serde_json::to_value(processor.expanded()).expect("a tree");
+     let example = json["children"]
+         .as_array()
+diff --git a/crates/processor/tests/expand/host_components.rs b/crates/processor/tests/expand/host_components.rs
+index e81ebae..488b610 100644
+--- a/crates/processor/tests/expand/host_components.rs
++++ b/crates/processor/tests/expand/host_components.rs
+@@ -1,5 +1,6 @@
+ //! The host-language components a renderer gets: their code from fences, files and packs, a pack's built module by
+-//! its place, each with its pack's trust, what no binding runs, and a name two documents give.
++//! its place, each with its pack's trust, the components the host implements, what no binding runs, and a name two
++//! documents give.
+ 
+ use super::*;
+ use crate::common;
+@@ -14,16 +15,16 @@ fn host_components_come_with_their_code_from_fences_files_and_packs() {
+     let setup = common::Setup::of(&dir, &Value::Null);
+     let processor = setup.process("input.comp.md", &setup.files["input.comp.md"]);
+     let components = processor.host_components();
+-    let found: Vec<(&str, Language, Option<&str>)> = components
++    let found: Vec<(&str, Option<Language>, Option<&str>)> = components
+         .iter()
+         .map(|c| (c.name.as_str(), c.language, c.runtime.as_deref()))
+         .collect();
+     assert_eq!(
+         found,
+         [
+-            ("board", Language::Jsx, None),
+-            ("chart", Language::Jsx, None),
+-            ("sparkline", Language::Jsx, Some("react@19")),
++            ("board", Some(Language::Jsx), None),
++            ("chart", Some(Language::Jsx), None),
++            ("sparkline", Some(Language::Jsx), Some("react@19")),
+         ],
+         "an imported file, a pack's file, a fence"
+     );
+@@ -135,6 +136,52 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
+     );
+ }
+ 
++#[test]
++fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code() {
++    let app = LoadedRelease {
++        release: Release {
++            version: Version::new(1, 0, 0),
++            integrity: None,
++            broken: None,
++        },
++        files: HashMap::from([
++            (
++                "package.json".to_string(),
++                r#"{"name": "@acme/app", "version": "1.0.0"}"#.to_string(),
++            ),
++            (
++                "index.comp.md".to_string(),
++                "---\nmd:\n  export:\n    pack: \"@acme/app\"\n    version: \"1.0.0\"\n    names: \"*\"\n---\n\n```compmd component=item-header signature\nparams:\n  item: string?\nprint: fallback\n```\n\n```compmd component=unused signature\nparams: {}\n```\n".to_string(),
++            ),
++        ]),
++    };
++    let packs = HashMap::from([("@acme/app".to_string(), vec![app])]);
++    let ambient = Ambient {
++        packs: vec!["@acme/app".parse().expect("a pack name")],
++        report: false,
++    };
++    let policy: Policy =
++        serde_json::from_value(json!({ "packs": { "@acme/app": { "level": "trusted" } } }))
++            .expect("a policy");
++    let input = ":: item-header[Name]\n\n::: box {padding=m}\nIn a box\n::: /box\n";
++    let expanded = Processor::new("input.comp.md", input)
++        .parse(&ParseOptions::default())
++        .resolve_with((), packs, &ambient, &policy)
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&expand::Options::default());
++    assert_eq!(expanded.diagnostics(), []);
++    let components = expanded.host_components();
++    assert_eq!(
++        serde_json::to_value(&components).expect("serializes"),
++        json!([{
++            "name": "item-header", "code": "", "trust": { "level": "trusted" }, "pack": "@acme/app", "print": "fallback",
++        }]),
++        "the one the document uses, with no language: core's `box` and the unused `unused` aren't listed"
++    );
++    assert_eq!(components[0].language, None);
++}
++
+ #[test]
+ fn host_components_are_those_the_document_uses_in_any_branch() {
+     let components = ["chart", "map", "rating", "stars", "unused"]
+@@ -175,12 +222,12 @@ fn host_components_leave_out_what_no_binding_runs() {
+         .validate(&[])
+         .load(context(), (), ())
+         .expand(&expand::Options::default());
+-    let names: Vec<(String, Language)> = rendered
++    let names: Vec<(String, Option<Language>)> = rendered
+         .host_components()
+         .into_iter()
+         .map(|c| (c.name, c.language))
+         .collect();
+-    assert_eq!(names, [("c".into(), Language::Svelte)]);
++    assert_eq!(names, [("c".into(), Some(Language::Svelte))]);
+ }
+ 
+ #[test]
+@@ -225,8 +272,11 @@ fn a_name_two_documents_give_is_the_processed_documents() {
+     };
+     // Both are used: the processed document's.
+     let both = render(&document("\n:: chip[Mine]\n"), kit());
+-    assert_eq!(both.components, [("chip".to_string(), Language::Jsx)]);
++    assert_eq!(both.components, [("chip".to_string(), Some(Language::Jsx))]);
+     // Only the kit's, through `wrap`: the kit's.
+     let theirs = render(&document(""), kit());
+-    assert_eq!(theirs.components, [("chip".to_string(), Language::Js)]);
++    assert_eq!(
++        theirs.components,
++        [("chip".to_string(), Some(Language::Js))]
++    );
+ }
+diff --git a/crates/processor/tests/expand/main.rs b/crates/processor/tests/expand/main.rs
+index 35404cc..95d68db 100644
+--- a/crates/processor/tests/expand/main.rs
++++ b/crates/processor/tests/expand/main.rs
+@@ -40,8 +40,8 @@ struct Rendered {
+     found: Vec<(String, usize, usize)>,
+     files: Vec<Option<String>>,
+     sources: Needed,
+-    /// The host-language components, by name and language.
+-    components: Vec<(String, Language)>,
++    /// The host-language components, by name and language (none for one the host implements).
++    components: Vec<(String, Option<Language>)>,
+     /// Whether processing failed, in the setup's mode.
+     failed: bool,
+     cache_keys: Vec<CacheKey>,
+diff --git a/docs/running-components-in-the-sandbox.md b/docs/running-components-in-the-sandbox.md
+index c6c8722..d63a87a 100644
+--- a/docs/running-components-in-the-sandbox.md
++++ b/docs/running-components-in-the-sandbox.md
+@@ -1,6 +1,6 @@
+ # Running components in the sandbox
+ 
+-**Status: accepted (2026-10-30; the boundary's gaps closed 2026-11-24, decision 10).** How `@compmd/sandbox` runs component code in a browser at the three trust levels of spec §15. Part of [components from apps and packs](components-from-apps-and-packs.md), which decided *that* the sandbox is a package (decision 4) and *what* each level may reach (Q1); this design decides *how*. The messages between its windows are their own design: [the sandbox's frame protocol](sandbox-protocol.md).
++**Status: accepted (2026-10-30; the boundary's gaps closed 2026-11-24, decision 10; components the host implements 2026-11-24, decision 11).** How `@compmd/sandbox` runs component code in a browser at the three trust levels of spec §15. Part of [components from apps and packs](components-from-apps-and-packs.md), which decided *that* the sandbox is a package (decision 4) and *what* each level may reach (Q1); this design decides *how*. The messages between its windows are their own design: [the sandbox's frame protocol](sandbox-protocol.md).
+ 
+ ## Proposed decisions
+ 
+@@ -26,6 +26,10 @@
+     - **`link` is checked in the parent (S17).** The parent checks a frame's `link` with `safeUrl`, against the host's schemes, before passing it on. Its URL and its timing come from the frame's code, so neither is a reader's click until the host has shown the URL to the reader (spec §15 rule 4).
+     - **A frame starts only sandboxed (S18).** The frame runtime refuses to start unless its origin is opaque (`self.origin === "null"`), whatever headers served it. Where the host can set headers, it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. The runtime's check is what holds where it can't, such as GitHub Pages.
+     - **Trust and print by entry (B7).** The host runtime keeps a component's trust and `print` by its entry (`entryOf`: its name, with its example's number for an example's), as it keeps its code, so a document's `chart` and an example's `chart` each keep their own.
++11. **A component the host implements runs only in the host's page** (decided 2026-11-24, from a host's request). It is a signature fence alone in an ambient pack (spec §7.1), and its code is a mount the host gives in `trusted`.
++    - **The processor lists it** among the host components the document reaches, with its name, its pack, its pack's trust from the policy and its `print`. It has no language and no code, and is marked as provided by the host. `@compmd/core`'s components stay out of the list: the renderer draws them itself.
++    - **Only at the trusted level.** A trusted one mounts the host's `trusted` mount of its name, in host mode. An ambient pack that the policy makes strict or permissive runs none of its host-implemented components: their uses show their fallbacks, with `not-here`. The host's code is its page's, and never goes into a frame. Spec §7.1 says so.
++    - **No mount, the fallback.** A trusted one with no mount in `trusted` shows its fallback, and the view reports it as `missing`, naming the component.
+ 
+ ## Today
+ 
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index ea279cf..218c765 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -135,6 +135,8 @@ view.lineHeights(new Map([[4, 45]]));         // line 4 of a code block at least
+ view.destroy();
+ ```
+ 
++**`trusted`** mounts the host's own components in its page, by name: those the processor lists as trusted. A component the host implements, a signature fence alone in an ambient pack (spec §7.1), comes in `hostComponents` with no language and no code, and runs only by its `trusted` mount, when the configuration makes its pack trusted. Of a strict or permissive pack, its uses show their fallbacks, with an error `not-here`: your page's code never goes into a frame. A trusted component with no mount in `trusted` shows its fallback, with an error `missing`.
++
+ **`host`** (spec §7.4) is the same for a trusted component in the host's page and a permissive one in its frame, so one component works at either level: `host.call(name, ...args)` calls the host's function of that name and resolves with what it returned (the arguments and the result must be copyable, since a frame's cross a port), and `host.on(event, listener)` hears what `view.emit(event, data)` sends, until the function it returns is called. A name the host doesn't give fails the call. Strict components never get `host`, nor hear its events. `HostClient` is its type, for a component written in TypeScript.
+ 
+ **Failures and recoveries, by use.** An `error` names the use that shows its fallback in `use`, an opaque id, when it has one: each window gives each mounted use its own, and a frame's parent puts the frame's key in front, so ids from different frames never meet. When a use that failed (W118, by `fail` or a throw in `update`) draws again after its next update, `recovered` comes with the same `use`, so a host that lists failures removes the one it listed, and keeps another use's of the same component. A frame's code could send `recovered` itself; it only clears a listing.
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index e014265..3f3698f 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -313,6 +313,8 @@ export class HostRuntime {
+   async #codeOf(component: HostComponent): Promise<ComponentCode | undefined> {
+     const level = levelOf(component.trust);
+     if (level === "trusted") return { name: component.name, level };
++    // A component the host implements has no code: below the trusted level its uses show their fallbacks (decision 11).
++    if (component.language === undefined) return { name: component.name, level };
+     const given = this.#given(component);
+     if (typeof given === "string") {
+       this.#fallback(component.name, "failed", given);
+diff --git a/npm-packages/sandbox/src/mounts.test.ts b/npm-packages/sandbox/src/mounts.test.ts
+index d5de019..90acd1e 100644
+--- a/npm-packages/sandbox/src/mounts.test.ts
++++ b/npm-packages/sandbox/src/mounts.test.ts
+@@ -121,6 +121,18 @@ describe("Mounts: where each use runs", () => {
+     ]);
+   });
+ 
++  it("shows the fallback of a component the host implements of a strict pack, in the host's page or a strict frame (decision 11)", () => {
++    const header: ComponentCode = { name: "item-header", level: "strict", pack: "@acme/app" };
++    const why = "`item-header` is implemented by the host and its pack is strict: the host's own code runs only at the trusted level, in its page";
++    for (const here of ["host", "strict"] as const) {
++      const { mounts, reports, framed } = setup(here, { "item-header": () => undefined });
++      mounts.set([header]);
++      expect(use(mounts, "item-header").textContent).toBe("item-header's fallback");
++      expect(framed).toEqual([]);
++      expect(reports).toEqual([["item-header", "not-here", why]]);
++    }
++  });
++
+   it("has no mount for a component of the part's level it wasn't given: the renderer shows it as missing", () => {
+     const { mounts } = setup("host", {});
+     mounts.set([trusted]);
+diff --git a/npm-packages/sandbox/src/mounts.ts b/npm-packages/sandbox/src/mounts.ts
+index bd21999..7496867 100644
+--- a/npm-packages/sandbox/src/mounts.ts
++++ b/npm-packages/sandbox/src/mounts.ts
+@@ -81,6 +81,10 @@ function notHereMessage(name: string, level: ComponentCode["level"], here: Here)
+   return `\`${name}\` is ${level} and can't be in ${where}: ${fix}`;
+ }
+ 
++/** Why a component the host implements, of a pack below the trusted level, runs nowhere (decision 11). */
++const hostImplementedMessage = ({ name, level }: ComponentCode): string =>
++  `\`${name}\` is implemented by the host and its pack is ${level}: the host's own code runs only at the trusted level, in its page`;
++
+ /**
+  * The components for a renderer in a part rendered `options.here`, as one object that stays the same as `set` changes
+  * them, since a page reads it at each mount.
+@@ -142,6 +146,8 @@ export class Mounts {
+     const rank = RANK[component.level];
+     // Another permissive pack's component in a permissive frame comes without its code: it is never run here (Q2).
+     if (here === "permissive" && component.level === "permissive" && !hasCode(component)) return this.#notHere(component);
++    // Any other one below the trusted level without code is a component the host implements: the host's page's own code.
++    if (component.level !== "trusted" && rank <= RANK[here] && !hasCode(component)) return this.#notHere(component, hostImplementedMessage(component));
+     if (rank === RANK[here]) {
+       const mount = inline.get(component);
+       return mount && observer ? timed(component.name, mount, observer) : mount;
+@@ -150,8 +156,7 @@ export class Mounts {
+     return this.#framed(component);
+   }
+ 
+-  #notHere({ name, level }: ComponentCode): Mount {
+-    const message = notHereMessage(name, level, this.#options.here);
++  #notHere({ name, level }: ComponentCode, message = notHereMessage(name, level, this.#options.here)): Mount {
+     return (target, { fallback }) => {
+       target.replaceChildren(fallback.element);
+       this.#options.report(name, "not-here", message);
+diff --git a/npm-packages/sandbox/test/host-implemented.test.ts b/npm-packages/sandbox/test/host-implemented.test.ts
+new file mode 100644
+index 0000000..8254b0d
+--- /dev/null
++++ b/npm-packages/sandbox/test/host-implemented.test.ts
+@@ -0,0 +1,74 @@
++// A component the host implements (spec §7.1; docs/running-components-in-the-sandbox.md, decision 11): a signature
++// fence alone in an ambient pack, which the processor lists with no language and no code. Only at the trusted level
++// does the host's `trusted` mount of its name run it, in the host's page.
++
++import type { HostComponent } from "@compmd/processor";
++import type { Mount } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { HostRuntime } from "../src/host/runtime.ts";
++import { frames, leaf } from "./harness.ts";
++
++const runtimes: HostRuntime[] = [];
++const areas: HTMLElement[] = [];
++afterEach(() => {
++  for (const runtime of runtimes.splice(0)) runtime.destroy();
++  for (const area of areas.splice(0)) area.remove();
++});
++
++/** A runtime with the host's `trusted` mounts, the errors it reports, and a place on the page for one use. */
++function setup(trusted: Record<string, Mount>) {
++  const errors: [string, string, string][] = [];
++  const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null, trusted }, {
++    set: () => undefined,
++    link: () => undefined,
++    error: (component, reason, message) => {
++      errors.push([component, reason, message]);
++    },
++  });
++  runtimes.push(runtime);
++  const area = document.body.appendChild(document.createElement("div"));
++  areas.push(area);
++  return { runtime, area, errors };
++}
++
++/** `item-header` as the processor lists it: an ambient pack's, of `trust`, with no language and no code. */
++const itemHeader = (trust: HostComponent["trust"]): HostComponent => ({ name: "item-header", code: "", trust, pack: "@acme/app" });
++
++describe("a component the host implements", () => {
++  it("mounts the host's trusted mount of its name, in the host's page, when its pack is trusted", async () => {
++    const { runtime, area, errors } = setup({
++      "item-header": (target) => {
++        target.textContent = "The host's header";
++      },
++    });
++    await runtime.set([itemHeader({ level: "trusted" })]);
++    runtime.mountUse(area, leaf("item-header"), {});
++    expect(area.textContent).toBe("The host's header");
++    expect(area.querySelector("iframe")).toBeNull();
++    expect(errors).toEqual([]);
++  });
++
++  it("runs no host code when its pack is strict: its uses show their fallback, as not-here", async () => {
++    let ran = false;
++    const { runtime, area, errors } = setup({
++      "item-header": () => {
++        ran = true;
++      },
++    });
++    await runtime.set([itemHeader({ level: "strict" })]);
++    runtime.mountUse(area, leaf("item-header"), {});
++    expect(ran).toBe(false);
++    expect(area.textContent).toBe("item-header's fallback");
++    expect(area.querySelector("iframe")).toBeNull();
++    expect(errors).toEqual([["item-header", "not-here", "`item-header` is implemented by the host and its pack is strict: the host's own code runs only at the trusted level, in its page"]]);
++    expect(runtime.code).toEqual([{ name: "item-header", level: "strict", pack: "@acme/app" }]);
++  });
++
++  it("shows its fallback, reported as missing, when the host has no mount for it", async () => {
++    const { runtime, area, errors } = setup({});
++    await runtime.set([itemHeader({ level: "trusted" })]);
++    runtime.mountUse(area, leaf("item-header"), {});
++    expect(area.textContent).toBe("item-header's fallback");
++    expect(errors.map(([component, reason]) => [component, reason])).toEqual([["item-header", "missing"]]);
++  });
++});
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 932cb29..22f64d0 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -413,10 +413,17 @@ export function plainHtml(text: string): string {
+ export interface HostComponent {
+   /** The name its nodes have in the expanded tree. */
+   name: string;
+-  language: "jsx" | "tsx" | "svelte" | "js" | "ts";
++  /**
++   * Its language; absent for a component the host implements (spec §7.1), a signature fence alone in an ambient pack,
++   * which has no code: a host in host mode runs it with its `trusted` mount of that name, at the trusted level only.
++   */
++  language?: "jsx" | "tsx" | "svelte" | "js" | "ts";
+   /** The fence's `runtime=`; absent for the binding's default. */
+   runtime?: string;
+-  /** A fence's content, or a component file's text; empty for a built module, which loads from `module`. */
++  /**
++   * A fence's content, or a component file's text; empty for a built module, which loads from `module`, and for a
++   * component the host implements.
++   */
+   code: string;
+   /** For a built module, a `.js` file in a pack (spec §6.4): where it is, for the renderer to load from the pack's files. */
+   module?: { pack: string; version: string; path: string; integrity?: string };
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 3d905a7..9aebe84 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A component the host implements runs only at the trusted level (§7.1).** A signature fence alone in an ambient pack declares a component whose code is the host's own, so it runs only when the configuration gives the pack the trusted level. At another level its uses render their fallbacks. Before, §7.1 said it ran at whatever level the configuration gave it, which a host can't do with its own page's code. Not breaking for a document; a host that gave such a pack a lower level now gets the fallbacks.
++
+ ### 1.0-draft.19, 2026-11-24
+ 
+ - **A release is the pack it was imported as (§6.4, §10.2).** A release whose `package.json` `name` isn't the pack the import names, or whose `version` is outside the import's version, can't be loaded: F026, with the reason. Before, only `export.pack` was checked against the release's own `package.json`, so a release from a cache or a store could arrive under another pack's name, with that pack's trust. Not breaking for a pack published as itself.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 71e9c03..8628178 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -490,7 +490,7 @@ slots: [default, footer]
+ ````
+ 
+ - A signature fence uses the `compmd` language with the `signature` flag, holds only the signature (section 7.3; no `---` or body), and attaches to the component of that name, whether defined in the same document or imported from a component file.
+-- **Components the host implements.** In an ambient pack (section 6.3), a signature fence with no component of its name declares one whose code the processor provides, such as a component built with the host application. Its uses are validated against the signature and rendered through the host contract with the processor's code, at the trust level its configuration gives it (section 15). In any other document, a signature fence with no component of its name is F002.
++- **Components the host implements.** In an ambient pack (section 6.3), a signature fence with no component of its name declares one whose code the processor provides, such as a component built with the host application. Its uses are validated against the signature and rendered through the host contract with the processor's code. That code is the host's own, so it runs only where trusted code runs: when the configuration gives the pack the trusted level (section 15). At another level its uses render their fallbacks. In any other document, a signature fence with no component of its name is F002.
+ 
+ ````md
+ ```compmd component=stars signature

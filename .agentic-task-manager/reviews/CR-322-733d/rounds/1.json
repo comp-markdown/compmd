@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c4b41285cb7efdeb51881f13f60a65ce2e57d133",
+    "head": "8f93b064fcf0b30f788733f666c76e5f8db453fe"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/graphviz/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/LICENSE-expat.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/LICENSE-graphviz.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/THIRD-PARTY-NOTICES.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/src/graphviz.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/src/graphviz.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/webassembly-in-the-frames.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/build/policy.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/build/policy.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/strict.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T07:50:33Z"
+}

@@ -1,0 +1,102 @@
+diff --git a/compmd-packs/music-abc/demo.comp.md b/compmd-packs/music-abc/demo.comp.md
+index 60868ee6..03e8126c 100644
+--- a/compmd-packs/music-abc/demo.comp.md
++++ b/compmd-packs/music-abc/demo.comp.md
+@@ -7,9 +7,9 @@ md:
+ 
+ Each example of `music-abc` shows its source, then what it draws. Press a tune's play button to hear it.
+ 
+-# A tune
++# A tune, with its chords
+ 
+-A `music-abc` code block draws its tune, written in ABC notation; `alt` is what a screen reader reads, and what shows where it can't draw. `T:` is its title, `M:` its metre, `L:` the length of a plain note, `Q:` its tempo and `K:` its key.
++A `music-abc` code block draws its tune, written in ABC notation; `alt` is what a screen reader reads, and what shows where it can't draw. `T:` is its title, `M:` its metre, `L:` the length of a plain note, `Q:` its tempo and `K:` its key. A chord in quotes over a note is written above the staff, and played under the tune; `:|` repeats, and `[1` and `[2` are the two endings.
+ 
+ ````compmd {render=both}
+ ---
+@@ -19,23 +19,22 @@ md:
+       names: [music-abc]
+ ---
+ 
+-```music-abc {alt="Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C"}
++```music-abc {alt="Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in E minor, with its chords"}
+ X:1
+-T:Ah! vous dirai-je, maman
+-C:Traditional
++T:Üsküdar'a Gider İken
++C:Turkish folk song
+ M:2/4
+-L:1/8
+-Q:1/4=96
+-K:C
+-CC GG|AA G2|FF EE|DD C2|
+-GG FF|EE D2|GG FF|EE D2|
+-CC GG|AA G2|FF EE|DD C2|]
++L:1/16
++Q:1/4=80
++K:Em
++"Em"E3B B2B2|"Am"(cB)(cd) "Em"B2B2|"Am"A2AA G2A2|"B"B4 z4:|
++|:"Em"E3F G2A2|BcBA GF E2|[1"Am"AGGF FE^DE|"B"F4 z4:|[2"Am"AGGF FEE^D|"Em"E4 z4|]
+ ```
+ ````
+ 
+-# With chords
++# A piano piece
+ 
+-A chord in quotes over a note is written above the staff, and played under the tune.
++Grace notes in braces before a note, and staccato dots: the opening of Mozart's Rondo alla Turca, its first eight bars.
+ 
+ ````compmd {render=both}
+ ---
+@@ -45,18 +44,16 @@ md:
+       names: [music-abc]
+ ---
+ 
+-```music-abc {alt="Amazing Grace in G, with its chords"}
++```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor"}
+ X:2
+-T:Amazing Grace
+-C:Traditional
+-M:3/4
+-L:1/4
+-Q:1/4=80
+-K:G
+-D|"G"G2 B/G/|"G"B2 A|"C"G2 E|"G"D2 D|
+-"G"G2 B/G/|"G"B2 A|"D"d3-|"D"d2 B|
+-"G"d2 B/d/|"G"B2 A|"C"G2 E|"G"D2 D|
+-"G"G2 B/G/|"D"B2 A|"G"G3-|"G"G2|]
++T:Rondo alla Turca
++C:W. A. Mozart, K. 331
++M:2/4
++L:1/16
++Q:1/4=126
++K:Am
++BA^GA|.c2 z2 dcBc|.e2 z2 fe^de|ba^ga ba^ga|c'4 .a2.c'2|
++{ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.^f2|e4|]
+ ```
+ ````
+ 
+diff --git a/compmd-packs/music-abc/test/page.test.ts b/compmd-packs/music-abc/test/page.test.ts
+index 227a2f82..ad7d5d9c 100644
+--- a/compmd-packs/music-abc/test/page.test.ts
++++ b/compmd-packs/music-abc/test/page.test.ts
+@@ -18,7 +18,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+   ["WebKit", webkit, {}],
+ ];
+ 
+-const LABELS = ["Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C", "Amazing Grace in G, with its chords", "A G major scale, up one octave and down"];
++const LABELS = ["Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in E minor, with its chords", "The opening of Mozart's Rondo alla Turca, in A minor", "A G major scale, up one octave and down"];
+ 
+ /** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
+ const INK = { light: "#1f2328", dark: "#e6edf3" };
+@@ -92,8 +92,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   it("draws every tune, as a block and as a leaf, with nothing refused", async () => {
+     const { page, problems } = await lightPage();
+     const textOf = async (label: string) => (await frameWith(page, score(label))).locator(score(label)).textContent();
+-    expect(await textOf(LABELS[0] ?? "")).toContain("Ah! vous dirai-je, maman");
+-    expect(await textOf(LABELS[1] ?? "")).toContain("Amazing Grace");
++    expect(await textOf(LABELS[0] ?? "")).toContain("Üsküdar'a Gider İken");
++    expect(await textOf(LABELS[1] ?? "")).toContain("Rondo alla Turca");
+     expect(await textOf(LABELS[2] ?? "")).toContain("G major, up and down");
+     expect(problems).toEqual([]);
+   }, 60_000);

@@ -1,0 +1,2052 @@
+diff --git a/compmd-packs/chart/.gitignore b/compmd-packs/chart/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/chart/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/chart/LICENSE b/compmd-packs/chart/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/chart/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/chart/README.md b/compmd-packs/chart/README.md
+new file mode 100644
+index 00000000..09560c9d
+--- /dev/null
++++ b/compmd-packs/chart/README.md
+@@ -0,0 +1,63 @@
++# @comp-markdown/chart
++
++A [CompMD](https://compmd.dev/) pack with one component, `chart`: a chart of a document's data rows, bar, line, area, scatter, histogram, heatmap, box, pie or donut. It is drawn as SVG by [Observable Plot](https://observablehq.com/plot/) (ISC), pie and donut by d3-shape, bundled in, in the host's strict sandbox. It is item 10 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount series=region}
++```
++
++| Param | Value |
++|---|---|
++| `type` | `bar` (the default), `line`, `area`, `scatter`, `histogram`, `heatmap`, `box`, `pie`, `donut`; a bubble chart is `scatter` with `size` |
++| `rows` | the records: a data import's rows (`md.data`), or written out as JSON |
++| `x`, `y` | the fields along the bottom and up the side; a histogram takes `x` alone, a heatmap `x`, `y` and `value` |
++| `series` | a field splitting the rows into series, each its own colour in the legend; a pie's slices |
++| `stack` | `grouped`, `stacked` or `normalized`, for bars and areas of several series; `stacked` unless set |
++| `size` | a field for each dot's size |
++| `value` | a field for a heatmap's cells, or a pie's slices |
++| `horizontal` | bars and boxes across instead of up |
++| `xlabel`, `ylabel` | the axes' titles; the fields' names otherwise |
++| `legend` | `auto` (the default) or `none` |
++| `description` | a longer text alternative than the label |
++
++- **The text in `[…]`** is the chart's title for a screen reader, and what a reader without the component sees.
++- **Categories keep the data's order:** months come Jan, Feb, Mar, as the rows give them.
++- **Its box** is the column's width and 20rem tall unless a use says otherwise (`height`, `aspect-ratio`); the chart fills it, and draws again when it changes size.
++- **On paper** it prints as drawn, and its text follows the page's colours.
++- **A use that leaves out a field its kind needs** (a bar chart's `y`) shows its text, and the host reports what is missing.
++- **In a plain Markdown reader,** and on GitHub, a chart is its text.
++
++The series param is `series`, not `color`: `color` is a common param, the box's text colour, which a component never gets.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/chart dev     # the test page: demo.comp.md, each kind as an example, its data in data/
++pnpm --dir compmd-packs/chart test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/chart lint    # eslint and the type check
++```
++
++## Licence
++
++MIT. Observable Plot and d3 are ISC; their licences are in `dist/LICENSES.md`.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/chart/data/cities.csv b/compmd-packs/chart/data/cities.csv
+new file mode 100644
+index 00000000..c441a698
+--- /dev/null
++++ b/compmd-packs/chart/data/cities.csv
+@@ -0,0 +1,7 @@
++city,area,population,parks
++Harbourside,120,410000,34
++Millbrook,45,95000,12
++Eastfield,210,620000,48
++Northgate,80,150000,9
++Riverton,160,300000,27
++Lakeview,60,210000,22
+diff --git a/compmd-packs/chart/data/commutes.csv b/compmd-packs/chart/data/commutes.csv
+new file mode 100644
+index 00000000..9bb6afb0
+--- /dev/null
++++ b/compmd-packs/chart/data/commutes.csv
+@@ -0,0 +1,19 @@
++mode,minutes
++Bike,14
++Bike,18
++Bike,21
++Bike,17
++Bike,25
++Bike,16
++Bus,28
++Bus,35
++Bus,31
++Bus,42
++Bus,30
++Bus,38
++Car,22
++Car,19
++Car,33
++Car,26
++Car,24
++Car,45
+diff --git a/compmd-packs/chart/data/sales.csv b/compmd-packs/chart/data/sales.csv
+new file mode 100644
+index 00000000..530ce096
+--- /dev/null
++++ b/compmd-packs/chart/data/sales.csv
+@@ -0,0 +1,9 @@
++month,region,amount
++Jan,North,12
++Jan,South,8
++Feb,North,15
++Feb,South,11
++Mar,North,9
++Mar,South,14
++Apr,North,18
++Apr,South,13
+diff --git a/compmd-packs/chart/data/visits.csv b/compmd-packs/chart/data/visits.csv
+new file mode 100644
+index 00000000..c05644f0
+--- /dev/null
++++ b/compmd-packs/chart/data/visits.csv
+@@ -0,0 +1,16 @@
++day,time,visits
++Mon,Morning,40
++Mon,Afternoon,65
++Mon,Evening,30
++Tue,Morning,45
++Tue,Afternoon,70
++Tue,Evening,35
++Wed,Morning,38
++Wed,Afternoon,80
++Wed,Evening,52
++Thu,Morning,50
++Thu,Afternoon,60
++Thu,Evening,41
++Fri,Morning,33
++Fri,Afternoon,55
++Fri,Evening,75
+diff --git a/compmd-packs/chart/demo.comp.md b/compmd-packs/chart/demo.comp.md
+new file mode 100644
+index 00000000..25a497dc
+--- /dev/null
++++ b/compmd-packs/chart/demo.comp.md
+@@ -0,0 +1,251 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++---
++
++Each example of `chart` shows its source, then what it draws. The data is in `data/`.
++
++# Bars
++
++`x` along the bottom, `y` up the side.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount}
++````
++
++# Stacked by a field
++
++`series` splits the rows into series, stacked, with a legend.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by month and region] {type=bar rows=(md.data.sales) x=month y=amount series=region}
++````
++
++# Grouped
++
++`stack=grouped` puts the series side by side.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by region, side by side] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=grouped}
++````
++
++# Normalized
++
++`stack=normalized` shows each series' share of its bar.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Each region's share of the month] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=normalized ylabel=Share}
++````
++
++# Across
++
++`horizontal` draws the bars across, in a shorter box.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by month, across] {type=bar rows=(md.data.sales) x=month y=amount series=region horizontal height=14rem}
++````
++
++# A line
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales over the months] {type=line rows=(md.data.sales) x=month y=amount series=region xlabel=Month ylabel=Sales}
++````
++
++# An area
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales over the months, stacked] {type=area rows=(md.data.sales) x=month y=amount series=region}
++````
++
++# A scatter chart, and bubbles
++
++`size` makes each dot as large as its field.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/cities.csv
++      as: cities
++      schema: {city: string, area: number, population: number, parks: number}
++---
++
++:: chart[Population by area] {type=scatter rows=(md.data.cities) x=area y=population}
++
++:: chart[Population by area, sized by parks] {type=scatter rows=(md.data.cities) x=area y=population size=parks}
++````
++
++# A histogram
++
++How often each value comes, in bins along `x`.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/commutes.csv
++      as: commutes
++      schema: {mode: string, minutes: number}
++---
++
++:: chart[How long commutes take] {type=histogram rows=(md.data.commutes) x=minutes}
++````
++
++# A heatmap
++
++`value` colours each cell.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/visits.csv
++      as: visits
++      schema: {day: string, time: string, visits: number}
++---
++
++:: chart[Visits by day and time] {type=heatmap rows=(md.data.visits) x=day y=time value=visits}
++````
++
++# Boxes
++
++The spread of `y` for each `x`.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/commutes.csv
++      as: commutes
++      schema: {mode: string, minutes: number}
++---
++
++:: chart[Commute times by mode] {type=box rows=(md.data.commutes) x=mode y=minutes}
++````
++
++# A pie, and a donut
++
++`series` names the slices, `value` sizes them; each slice is the sum of its rows.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by region] {type=pie rows=(md.data.sales) series=region value=amount}
++
++:: chart[Each month's share of sales] {type=donut rows=(md.data.sales) series=month value=amount}
++````
++
++# Written out
++
++Rows can be written in the use, as JSON.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++---
++
++:: chart[Books read by month] {type=bar x=month y=books height=12rem rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
++````
+diff --git a/compmd-packs/chart/eslint.config.js b/compmd-packs/chart/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/chart/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/chart/index.comp.md b/compmd-packs/chart/index.comp.md
+new file mode 100644
+index 00000000..efdcffa3
+--- /dev/null
++++ b/compmd-packs/chart/index.comp.md
+@@ -0,0 +1,77 @@
++---
++md:
++  import:
++    - from: ./dist/chart.js
++      names: [chart]
++  export:
++    pack: "@comp-markdown/chart"
++    version: "0.1.0"
++    names: [chart]
++---
++
++# @comp-markdown/chart
++
++`chart` draws a chart of a document's data rows: bar, line, area, scatter, histogram, heatmap, box, pie or donut, with Observable Plot.
++
++```md
++:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount series=region}
++```
++
++`rows` are the records, from a data import (`md.data`) or written out; `x`, `y`, `series`, `size` and `value` name their fields. The text in `[…]` is the chart's title for a screen reader, and what a reader without the component sees.
++
++The chart fills its box: the column's width, 20rem tall unless a use says otherwise (`height`, `aspect-ratio`). It prints as drawn, and its text follows the page's colours.
++
++```compmd component=chart signature {height=20rem}
++doc: |
++  A chart of data rows, drawn as SVG: `bar`, `line`, `area`, `scatter`, `histogram`, `heatmap`, `box`, `pie` or
++  `donut`. `x`, `y`, `series`, `size` and `value` name fields of the rows. It fills its box, 20rem tall unless a use
++  says otherwise. The text in `[…]` is its title for a screen reader, and what a reader without it sees.
++params:
++  type:
++    type: bar | line | area | scatter | histogram | heatmap | box | pie | donut
++    default: bar
++    doc: The kind of chart. A bubble chart is `scatter` with `size`.
++  rows:
++    type: array
++    doc: The records, each a row of the chart's data, such as a CSV file's rows from `md.data`.
++  x:
++    type: string?
++    doc: The field along the bottom; a histogram counts its values, a pie's slices are its categories without `series`.
++  y:
++    type: string?
++    doc: The field up the side; a box chart's values, a pie's amounts without `value`.
++  series:
++    type: string?
++    doc: A field that splits the rows into series, each its own colour in the legend; a pie's slices.
++  stack:
++    type: grouped | stacked | normalized?
++    doc: How bars and areas of several series are drawn, when `series` splits them; `stacked` unless set.
++  size:
++    type: string?
++    doc: A field for each dot's size, which makes a scatter chart a bubble chart.
++  value:
++    type: string?
++    doc: A field for a heatmap's cells, or a pie's slices.
++  horizontal:
++    type: boolean
++    default: false
++    doc: Bars and boxes across instead of up.
++  xlabel:
++    type: string?
++    doc: The title of `x`'s axis; the field's name otherwise.
++  ylabel:
++    type: string?
++    doc: The title of `y`'s axis; the field's name otherwise.
++  legend:
++    type: auto | none
++    default: auto
++    doc: '`auto` shows a legend when the chart has `series` (or a heatmap''s `value`); `none` shows none.'
++  description:
++    type: string?
++    doc: A longer text alternative than the label, for a screen reader.
++examples:
++  - |
++    :: chart[Books read by month] {type=bar x=month y=books rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
++  - |
++    :: chart[Visitors by week] {type=line x=week y=visitors series=site rows=[{"week": 1, "visitors": 120, "site": "blog"}, {"week": 2, "visitors": 180, "site": "blog"}, {"week": 1, "visitors": 60, "site": "docs"}, {"week": 2, "visitors": 95, "site": "docs"}]}
++```
+diff --git a/compmd-packs/chart/package.json b/compmd-packs/chart/package.json
+new file mode 100644
+index 00000000..3490f002
+--- /dev/null
++++ b/compmd-packs/chart/package.json
+@@ -0,0 +1,37 @@
++{
++  "name": "@comp-markdown/chart",
++  "version": "0.1.0",
++  "description": "A CompMD pack: chart, bar, line, area, scatter, histogram, heatmap, box, pie and donut charts over data rows, drawn as SVG by Observable Plot in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "chart", "observable-plot"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/chart"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@observablehq/plot": "0.6.19",
++    "@types/d3-shape": "3.2.0",
++    "@types/node": "26.6.5",
++    "d3-shape": "3.2.1",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/chart/src/chart.test.ts b/compmd-packs/chart/src/chart.test.ts
+new file mode 100644
+index 00000000..f24d98d5
+--- /dev/null
++++ b/compmd-packs/chart/src/chart.test.ts
+@@ -0,0 +1,73 @@
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import mount, { type Params } from "./chart.ts";
++
++const SALES = [
++  { month: "Jan", region: "North", amount: 12 },
++  { month: "Jan", region: "South", amount: 8 },
++  { month: "Feb", region: "North", amount: 15 },
++  { month: "Feb", region: "South", amount: 11 },
++];
++
++/** A use's params, with the signature's defaults for what it leaves out, as the host contract gives them. */
++const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", ...params });
++
++/** The chart's box: its role and label, as a screen reader finds them. */
++const boxOf = (target: Element) => target.querySelector('[role="img"]');
++
++describe("chart", () => {
++  it("draws a bar for each row in a box labelled by its fallback, and goes when destroyed", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount" }), fallback: "Sales by month" });
++    expect(boxOf(shown.target)?.getAttribute("aria-label")).toBe("Sales by month");
++    expect(shown.target.querySelectorAll("svg g[aria-label='bar'] rect")).toHaveLength(SALES.length);
++    expect(shown.failures).toEqual([]);
++    shown.destroy();
++    expect(shown.target.childElementCount).toBe(0);
++  });
++
++  it("gives a legend of the series, in the data's order", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", series: "region" }) });
++    expect(shown.target.textContent).toMatch(/North[\s\S]*South/);
++    shown.update(use({ x: "month", y: "amount", series: "region", legend: "none" }));
++    expect(shown.target.textContent).not.toContain("North");
++    shown.destroy();
++  });
++
++  it.each<[Params["type"], Partial<Params>]>([
++    ["line", { x: "month", y: "amount", series: "region" }],
++    ["area", { x: "month", y: "amount", series: "region" }],
++    ["scatter", { x: "amount", y: "amount", size: "amount" }],
++    ["histogram", { x: "amount" }],
++    // Without its legend, whose ramp Plot paints on a canvas, which happy-dom lacks: the page tests draw it.
++    ["heatmap", { x: "month", y: "region", value: "amount", legend: "none" }],
++    ["box", { x: "region", y: "amount" }],
++    ["pie", { series: "region", value: "amount" }],
++    ["donut", { x: "month", y: "amount" }],
++  ])("draws a %s chart", (type, fields) => {
++    const shown = mountForTest(mount, { params: use({ type, ...fields }) });
++    expect(shown.failures).toEqual([]);
++    expect(shown.target.querySelector("svg")).not.toBeNull();
++    shown.destroy();
++  });
++
++  it("fails with the field a kind needs, shows its fallback, and draws again once given it", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month" }), fallback: "Sales by month" });
++    expect(shown.failures).toEqual(["A bar chart needs `y`, the name of a field of its rows."]);
++    expect(shown.target.querySelector("svg")).toBeNull();
++    shown.update(use({ x: "month", y: "amount" }));
++    expect(shown.target.querySelector("svg")).not.toBeNull();
++    shown.destroy();
++  });
++
++  it("gives its description to a screen reader", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", description: "North sells more each month." }) });
++    expect(boxOf(shown.target)?.getAttribute("aria-description")).toBe("North sells more each month.");
++    shown.destroy();
++  });
++
++  it("leaves no style element in what it draws", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", series: "region" }) });
++    expect(boxOf(shown.target)?.querySelector("style")).toBeNull();
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/chart/src/chart.ts b/compmd-packs/chart/src/chart.ts
+new file mode 100644
+index 00000000..efef24e9
+--- /dev/null
++++ b/compmd-packs/chart/src/chart.ts
+@@ -0,0 +1,79 @@
++// `chart`: a chart of `md.data` rows (docs/first-components.md, *Charts*), drawn as SVG by Observable Plot, pie and
++// donut by d3-shape. It has no aspect ratio of its own: it fills its box, which the document sizes (`height=20rem`),
++// and draws again when the box changes size. Its label is its accessible name; it follows the colour scheme through
++// the box's text colour, and prints as drawn.
++import * as Plot from "@observablehq/plot";
++import { component, DrawingSheet, fillBox, type TypeStyle } from "@compmd/pack/component";
++import type { Params } from "./params.ts";
++import { drawnBy } from "./plot-options.ts";
++import { drawPie } from "./pie.ts";
++
++export type { ChartType, Params, Row } from "./params.ts";
++
++/** The size a chart takes where its box has none, as when nothing lays it out: Plot's own default width. */
++const UNSIZED = { width: 640, height: 400 };
++
++/** Plot's text a little smaller than the box's, as a chart's labels are. */
++const styleOf = (type: TypeStyle | undefined) =>
++  type === undefined ? { background: "transparent" } : { background: "transparent", color: type.color, fontFamily: type.family, fontSize: `${String(Math.max(10, Math.round(type.size * 0.75)))}px` };
++
++/**
++ * The chart `params` asks for, `width` by `height` pixels: an SVG, or an HTML figure with its legend. Throws a
++ * `ChartError` when the use doesn't give a field its kind needs.
++ */
++export function drawChart(params: Params, width: number, height: number, type?: TypeStyle): Element {
++  if (params.type === "pie" || params.type === "donut") return drawPie(params, width, height);
++  return Plot.plot({ ...drawnBy(params), width, height, style: styleOf(type), ...(params.description === undefined ? {} : { ariaDescription: params.description }) });
++}
++
++/** Takes the `<style>` elements out of `drawing`, whose CSS a strict frame would refuse there, and gives their text. */
++function takeStyles(drawing: Element): string {
++  const styles = Array.from(drawing.querySelectorAll("style"));
++  for (const style of styles) style.remove();
++  return styles.map((style) => style.textContent).join("\n");
++}
++
++const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
++
++export default component<Params>((target, context) => {
++  const box = fillBox(target.ownerDocument.createElement("div"));
++  box.setAttribute("role", "img");
++  const sheet = new DrawingSheet(target);
++  let params = context.params;
++  let drawnAt = "";
++  const draw = () => {
++    const width = box.clientWidth || UNSIZED.width;
++    const height = box.clientHeight || UNSIZED.height;
++    drawnAt = `${String(width)}x${String(height)}`;
++    try {
++      const drawing = drawChart(params, width, height, context.type);
++      const css = takeStyles(drawing);
++      box.setAttribute("aria-label", context.fallback.text);
++      if (params.description === undefined) box.removeAttribute("aria-description");
++      else box.setAttribute("aria-description", params.description);
++      box.replaceChildren(drawing);
++      sheet.replace(css, box);
++      // After a failure, the box was the renderer's, with the fallback: the chart goes back into it.
++      if (box.parentNode !== target) target.replaceChildren(box);
++    } catch (error) {
++      context.fail(messageOf(error));
++    }
++  };
++  target.append(box);
++  draw();
++  const resized = new ResizeObserver(() => {
++    if (`${String(box.clientWidth)}x${String(box.clientHeight)}` !== drawnAt && box.clientWidth > 0) draw();
++  });
++  resized.observe(box);
++  return {
++    update: (next) => {
++      params = next;
++      draw();
++    },
++    destroy: () => {
++      resized.disconnect();
++      sheet.drop();
++      target.replaceChildren();
++    },
++  };
++});
+diff --git a/compmd-packs/chart/src/params.ts b/compmd-packs/chart/src/params.ts
+new file mode 100644
+index 00000000..62696724
+--- /dev/null
++++ b/compmd-packs/chart/src/params.ts
+@@ -0,0 +1,33 @@
++// The params, as the signature in `index.comp.md` declares them (docs/first-components.md, *Charts*).
++
++/** The kinds of chart. A bubble chart is `scatter` with `size`. */
++export type ChartType = "bar" | "line" | "area" | "scatter" | "histogram" | "heatmap" | "box" | "pie" | "donut";
++
++/** One record of the data: a row of a CSV, an item of a JSON list. */
++export type Row = Record<string, unknown>;
++
++export interface Params {
++  type: ChartType;
++  rows: Row[];
++  x?: string;
++  y?: string;
++  /** Not `color`, a common param (the box's text colour, spec §9.2), which a component never gets. */
++  series?: string;
++  stack?: "grouped" | "stacked" | "normalized";
++  size?: string;
++  value?: string;
++  horizontal: boolean;
++  xlabel?: string;
++  ylabel?: string;
++  legend: "auto" | "none";
++  description?: string;
++}
++
++/** A chart its params can't draw, with what is missing: the host reports the message, and the reader sees the fallback. */
++export class ChartError extends Error {}
++
++/** `field`, or a `ChartError` naming the param a chart of `type` needs. */
++export function needed(field: string | undefined, param: string, type: ChartType): string {
++  if (field === undefined || field === "") throw new ChartError(`A ${type} chart needs \`${param}\`, the name of a field of its rows.`);
++  return field;
++}
+diff --git a/compmd-packs/chart/src/pie.test.ts b/compmd-packs/chart/src/pie.test.ts
+new file mode 100644
+index 00000000..0c835213
+--- /dev/null
++++ b/compmd-packs/chart/src/pie.test.ts
+@@ -0,0 +1,45 @@
++import { describe, expect, it } from "vitest";
++import type { Params } from "./params.ts";
++import { drawPie, fieldsOf, slicesOf } from "./pie.ts";
++
++const ROWS = [
++  { region: "North", amount: 12 },
++  { region: "South", amount: 8 },
++  { region: "North", amount: 3 },
++  { region: "West", amount: "none" },
++];
++
++const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", ...params });
++
++describe("slicesOf", () => {
++  it("sums each category's values, in the order the categories first come, and counts what isn't a number as nothing", () => {
++    expect(slicesOf(ROWS, "region", "amount")).toEqual([
++      ["North", 15],
++      ["South", 8],
++      ["West", 0],
++    ]);
++  });
++});
++
++describe("fieldsOf", () => {
++  it("reads the slices from `series`, or `x`, and their sizes from `value`, or `y`", () => {
++    expect(fieldsOf(use({ series: "region", value: "amount" }))).toEqual({ category: "region", value: "amount" });
++    expect(fieldsOf(use({ x: "region", y: "amount" }))).toEqual({ category: "region", value: "amount" });
++    expect(() => fieldsOf(use({ value: "amount" }))).toThrow("A pie chart needs `series`");
++  });
++});
++
++describe("drawPie", () => {
++  it("draws a slice for each category, titled with its total, under a legend", () => {
++    const drawn = drawPie(use({ series: "region", value: "amount" }), 400, 300);
++    expect(Array.from(drawn.querySelectorAll("path title"), (title) => title.textContent)).toEqual(["North: 15", "South: 8", "West: 0"]);
++    expect(drawn.textContent).toMatch(/North[\s\S]*South[\s\S]*West/);
++  });
++
++  it("gives a donut its hole, and leaves out the legend when the use says none", () => {
++    const drawn = drawPie(use({ type: "donut", series: "region", value: "amount", legend: "none" }), 400, 300);
++    expect(drawn.localName).toBe("svg");
++    // An arc with a hole goes out and back: its path has two arcs per slice.
++    expect(drawn.querySelector("path")?.getAttribute("d")?.match(/A/g)).toHaveLength(2);
++  });
++});
+diff --git a/compmd-packs/chart/src/pie.ts b/compmd-packs/chart/src/pie.ts
+new file mode 100644
+index 00000000..77d402c4
+--- /dev/null
++++ b/compmd-packs/chart/src/pie.ts
+@@ -0,0 +1,75 @@
++// Pie and donut charts, which Plot lacks: d3-shape's `pie` and `arc`, already in Plot's bundle, coloured by Plot's own
++// categorical scale so a pie's colours and legend match the other charts'.
++import * as Plot from "@observablehq/plot";
++import { arc, pie } from "d3-shape";
++import { needed, type Params, type Row } from "./params.ts";
++
++const SVG = "http://www.w3.org/2000/svg";
++/** The room a legend takes above the pie: Plot's swatches are one line. */
++const LEGEND = 40;
++
++/** A slice: a category and its total. */
++export type Slice = [category: string, total: number];
++
++/** A category as its slice's name: text as it is, a number as written, a record or a list as JSON, nothing as empty. */
++function nameOf(value: unknown): string {
++  if (value === undefined || value === null) return "";
++  if (typeof value === "string") return value;
++  if (typeof value === "number" || typeof value === "boolean") return String(value);
++  return JSON.stringify(value);
++}
++
++/**
++ * The slices of `rows`: the sum of `value` for each `category`, in the order each category first appears. A value that
++ * isn't a number, or is below zero, counts as nothing.
++ */
++export function slicesOf(rows: Row[], category: string, value: string): Slice[] {
++  const totals = new Map<string, number>();
++  for (const row of rows) {
++    const amount = Number(row[value]);
++    const name = nameOf(row[category]);
++    totals.set(name, (totals.get(name) ?? 0) + (Number.isFinite(amount) && amount > 0 ? amount : 0));
++  }
++  return [...totals];
++}
++
++/** The fields a pie reads: its categories (`series`, or `x`) and its amounts (`value`, or `y`). */
++export function fieldsOf(params: Params): { category: string; value: string } {
++  return { category: needed(params.series ?? params.x, "series", params.type), value: needed(params.value ?? params.y, "value", params.type) };
++}
++
++function element(name: string, attributes: Record<string, string>): SVGElement {
++  const made = document.createElementNS(SVG, name);
++  for (const [key, value] of Object.entries(attributes)) made.setAttribute(key, value);
++  return made;
++}
++
++/**
++ * A pie, or a donut with a hole half its radius, `width` by `height`, its slices coloured as Plot colours categories,
++ * each with its category and total as its title; with its legend above it when `legend` is `auto`.
++ */
++export function drawPie(params: Params, width: number, boxHeight: number): Element {
++  const { category, value } = fieldsOf(params);
++  const slices = slicesOf(params.rows, category, value);
++  const legended = params.legend === "auto" && slices.length > 0;
++  const height = Math.max(0, legended ? boxHeight - LEGEND : boxHeight);
++  const colour = Plot.scale({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
++  const radius = Math.max(0, Math.min(width, height) / 2 - 4);
++  const path = arc<{ startAngle: number; endAngle: number; padAngle: number }>()
++    .innerRadius(params.type === "donut" ? radius / 2 : 0)
++    .outerRadius(radius);
++  const drawing = element("svg", { viewBox: `${String(-width / 2)} ${String(-height / 2)} ${String(width)} ${String(height)}`, width: String(width), height: String(height) });
++  for (const slice of pie<Slice>().value(([, total]) => total).sort(null)(slices)) {
++    const [name, total] = slice.data;
++    const shape = element("path", { d: path(slice) ?? "", fill: String(colour.apply(name)), stroke: "var(--plot-background, white)", "stroke-width": "1" });
++    const title = element("title", {});
++    title.textContent = `${name}: ${String(total)}`;
++    shape.append(title);
++    drawing.append(shape);
++  }
++  if (!legended) return drawing;
++  const figure = document.createElement("div");
++  const legend = Plot.legend({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
++  figure.append(legend, drawing);
++  return figure;
++}
+diff --git a/compmd-packs/chart/src/plot-options.test.ts b/compmd-packs/chart/src/plot-options.test.ts
+new file mode 100644
+index 00000000..567c083b
+--- /dev/null
++++ b/compmd-packs/chart/src/plot-options.test.ts
+@@ -0,0 +1,58 @@
++import { describe, expect, it } from "vitest";
++import type { Params } from "./params.ts";
++import { drawnBy, inOrder } from "./plot-options.ts";
++
++const ROWS = [
++  { month: "Mar", region: "North", amount: 1 },
++  { month: "Jan", region: "South", amount: 2 },
++  { month: "Mar", region: "South", amount: 3 },
++];
++
++const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", ...params });
++
++describe("inOrder", () => {
++  it("gives a field's values once each, in the order the rows first give them", () => {
++    expect(inOrder(ROWS, "month")).toEqual(["Mar", "Jan"]);
++  });
++});
++
++describe("drawnBy", () => {
++  it("keeps a bar chart's categories and series in the data's order, titled by the fields", () => {
++    const drawn = drawnBy(use({ x: "month", y: "amount", series: "region" }));
++    expect(drawn.x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
++    expect(drawn.y).toEqual({ label: "amount" });
++    expect(drawn.color).toEqual({ legend: true, domain: ["North", "South"], label: "region" });
++  });
++
++  it("puts the categories down the side when horizontal, with the labels the use gives", () => {
++    const drawn = drawnBy(use({ x: "month", y: "amount", horizontal: true, xlabel: "Month", ylabel: "Sales" }));
++    expect(drawn.y).toEqual({ label: "Month", domain: ["Mar", "Jan"] });
++    expect(drawn.x).toEqual({ label: "Sales" });
++  });
++
++  it("facets grouped bars by category, the series side by side", () => {
++    const drawn = drawnBy(use({ x: "month", y: "amount", series: "region", stack: "grouped" }));
++    expect(drawn.fx).toEqual({ label: "month", domain: ["Mar", "Jan"] });
++    expect(drawn.x).toEqual({ axis: null, domain: ["North", "South"] });
++  });
++
++  it("draws text along a line as points in the data's order, and numbers on Plot's own scale", () => {
++    expect(drawnBy(use({ type: "line", x: "month", y: "amount" })).x).toEqual({ label: "month", type: "point", domain: ["Mar", "Jan"] });
++    expect(drawnBy(use({ type: "line", x: "amount", y: "amount" })).x).toEqual({ label: "amount" });
++  });
++
++  it("titles a histogram's counts, and leaves out the legend when the use says none", () => {
++    const drawn = drawnBy(use({ type: "histogram", x: "amount", series: "region", legend: "none" }));
++    expect(drawn.y).toEqual({ label: "Count" });
++    expect(drawn.color).toMatchObject({ legend: false });
++  });
++
++  it.each<[Partial<Params>, string]>([
++    [{ type: "bar", x: "month" }, "A bar chart needs `y`"],
++    [{ type: "heatmap", x: "month", y: "region" }, "A heatmap chart needs `value`"],
++    [{ type: "histogram" }, "A histogram chart needs `x`"],
++    [{ type: "box" }, "A box chart needs `y`"],
++  ])("names the field a kind needs: %j", (params, message) => {
++    expect(() => drawnBy(use(params))).toThrow(message);
++  });
++});
+diff --git a/compmd-packs/chart/src/plot-options.ts b/compmd-packs/chart/src/plot-options.ts
+new file mode 100644
+index 00000000..1938941a
+--- /dev/null
++++ b/compmd-packs/chart/src/plot-options.ts
+@@ -0,0 +1,129 @@
++// A chart's params as Observable Plot's options: each param is a Plot channel or option almost one to one (`fill` for
++// `series`, `r` for `size`, the stack transform for `stack`, `bin`, `cell`, `box`). Pie and donut are `pie.ts`'s.
++import * as Plot from "@observablehq/plot";
++import { needed, type Params, type Row } from "./params.ts";
++
++/** What a chart of a kind Plot draws needs from Plot: its marks, its scales' options. */
++export type Drawn = Pick<Plot.PlotOptions, "marks" | "x" | "y" | "fx" | "fy" | "color">;
++
++/** `field`'s values in the order the rows first give them: a category axis keeps the data's order (Jan, Feb, Mar). */
++export function inOrder(rows: Row[], field: string): unknown[] {
++  return [...new Set(rows.map((row) => row[field]))];
++}
++
++/** A category axis titled `label`, its values in the data's order. */
++const categories = (rows: Row[], field: string, label: string | undefined): Plot.ScaleOptions => ({ label, domain: inOrder(rows, field) });
++
++/** An axis along a line or an area: a field of text as points in the data's order; numbers and dates as Plot scales them. */
++const along = (rows: Row[], field: string, label: string | undefined): Plot.ScaleOptions =>
++  typeof rows[0]?.[field] === "string" ? { label, type: "point", domain: inOrder(rows, field) } : { label };
++
++/** How bars and areas split into series are drawn: stacked unless the document says otherwise. */
++const stackOf = ({ series, stack }: Params): Params["stack"] => (series === undefined ? undefined : (stack ?? "stacked"));
++
++/** The axes' titles: `xlabel` and `ylabel`, or the fields' names. */
++const titles = (params: Params, x: string | undefined, y: string | undefined) => ({ x: params.xlabel ?? x, y: params.ylabel ?? y });
++
++function bar(params: Params): Drawn {
++  const x = needed(params.x, "x", "bar");
++  const y = needed(params.y, "y", "bar");
++  const { series, horizontal, rows } = params;
++  const title = titles(params, x, y);
++  // Across, the categories are down the side and the amounts along the bottom.
++  const [category, amount, facet] = horizontal ? (["y", "x", "fy"] as const) : (["x", "y", "fx"] as const);
++  const mark = horizontal ? Plot.barX : Plot.barY;
++  const zero = horizontal ? Plot.ruleX([0]) : Plot.ruleY([0]);
++  if (series !== undefined && stackOf(params) === "grouped") {
++    // Side by side: a facet per category, a bar per series in it.
++    return {
++      marks: [mark(rows, { [facet]: x, [category]: series, [amount]: y, fill: series }), zero],
++      [facet]: categories(rows, x, title.x),
++      [category]: { axis: null, domain: inOrder(rows, series) },
++      [amount]: { label: title.y },
++    };
++  }
++  const channels = { [category]: x, [amount]: y, fill: series ?? "currentColor" };
++  const normalized = stackOf(params) === "normalized";
++  const stacked = !normalized ? channels : horizontal ? Plot.stackX({ offset: "normalize" }, channels) : Plot.stackY({ offset: "normalize" }, channels);
++  return { marks: [mark(rows, stacked), zero], [category]: categories(rows, x, title.x), [amount]: { label: title.y } };
++}
++
++function line(params: Params): Drawn {
++  const x = needed(params.x, "x", "line");
++  const y = needed(params.y, "y", "line");
++  const title = titles(params, x, y);
++  return { marks: [Plot.lineY(params.rows, { x, y, stroke: params.series ?? "currentColor" })], x: along(params.rows, x, title.x), y: { label: title.y } };
++}
++
++function area(params: Params): Drawn {
++  const x = needed(params.x, "x", "area");
++  const y = needed(params.y, "y", "area");
++  const { series, rows } = params;
++  const title = titles(params, x, y);
++  const fill = series ?? "currentColor";
++  const scales = { x: along(rows, x, title.x), y: { label: title.y } };
++  // Grouped, each series from zero, seen through the others.
++  if (stackOf(params) === "grouped") return { marks: [Plot.areaY(rows, { x, y1: 0, y2: y, fill, fillOpacity: 0.4 }), Plot.ruleY([0])], ...scales };
++  const channels = { x, y, fill };
++  const stacked = stackOf(params) === "normalized" ? Plot.stackY({ offset: "normalize" }, channels) : channels;
++  return { marks: [Plot.areaY(rows, stacked), Plot.ruleY([0])], ...scales };
++}
++
++function scatter(params: Params): Drawn {
++  const x = needed(params.x, "x", "scatter");
++  const y = needed(params.y, "y", "scatter");
++  const { series, size } = params;
++  const title = titles(params, x, y);
++  const dots = Plot.dot(params.rows, { x, y, r: size, fill: series ?? "currentColor", fillOpacity: size === undefined ? 1 : 0.6 });
++  return { marks: [dots], x: { label: title.x }, y: { label: title.y } };
++}
++
++function histogram(params: Params): Drawn {
++  const x = needed(params.x, "x", "histogram");
++  const fill = params.series ?? "currentColor";
++  return {
++    marks: [Plot.rectY(params.rows, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x, fill })), Plot.ruleY([0])],
++    x: { label: params.xlabel ?? x },
++    y: { label: params.ylabel ?? "Count" },
++  };
++}
++
++function heatmap(params: Params): Drawn {
++  const x = needed(params.x, "x", "heatmap");
++  const y = needed(params.y, "y", "heatmap");
++  const value = needed(params.value, "value", "heatmap");
++  const { rows } = params;
++  const title = titles(params, x, y);
++  return {
++    marks: [Plot.cell(rows, { x, y, fill: value, inset: 0.5 })],
++    x: categories(rows, x, title.x),
++    y: categories(rows, y, title.y),
++    color: { legend: params.legend === "auto", label: value, scheme: "ylgnbu" },
++  };
++}
++
++function box(params: Params): Drawn {
++  const y = needed(params.y, "y", "box");
++  const { x, horizontal, rows } = params;
++  const title = titles(params, x, y);
++  const grouping = x === undefined ? { label: title.x } : categories(rows, x, title.x);
++  if (horizontal) return { marks: [Plot.boxX(rows, { x: y, y: x })], x: { label: title.y }, y: grouping };
++  return { marks: [Plot.boxY(rows, { x, y })], x: grouping, y: { label: title.y } };
++}
++
++const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Partial<Record<Params["type"], (params: Params) => Drawn>>;
++
++/**
++ * Plot's options for a chart of any kind but `pie` and `donut`: its marks, and its scales, titled, categories in the
++ * data's order, with the legend `series` asks for. Throws a `ChartError` naming a field the kind needs and the use
++ * doesn't give.
++ *
++ * @example
++ * Plot.plot({ ...drawnBy({ type: "bar", rows, x: "month", y: "amount", horizontal: false, legend: "auto" }), width, height });
++ */
++export function drawnBy(params: Params): Drawn {
++  const drawn = KINDS[params.type as keyof typeof KINDS](params);
++  const { series } = params;
++  if (series === undefined || params.type === "heatmap") return drawn;
++  return { ...drawn, color: { legend: params.legend === "auto", domain: inOrder(params.rows, series), label: series } };
++}
+diff --git a/compmd-packs/chart/test/page.test.ts b/compmd-packs/chart/test/page.test.ts
+new file mode 100644
+index 00000000..9b840928
+--- /dev/null
++++ b/compmd-packs/chart/test/page.test.ts
+@@ -0,0 +1,140 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each chart in a strict
++// frame of its own with the pack's built module loaded by URL, its rows from the demo's data files, in Chrome and
++// WebKit. Every example draws, labelled, filling its box; a legend names the series; the text follows the colour
++// scheme; charts print as drawn; and the strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4236;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++/** Every example's label, in the demo's order. */
++const CHARTS = [
++  "Sales by month",
++  "Sales by month and region",
++  "Sales by region, side by side",
++  "Each region's share of the month",
++  "Sales by month, across",
++  "Sales over the months",
++  "Sales over the months, stacked",
++  "Population by area",
++  "Population by area, sized by parks",
++  "How long commutes take",
++  "Visits by day and time",
++  "Commute times by mode",
++  "Sales by region",
++  "Each month's share of sales",
++  "Books read by month",
++];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++const chart = (label: string) => `[role="img"][aria-label="${label}"]`;
++
++/** The frame that draws the chart labelled `label`, once it has. */
++async function frameWith(page: Page, label: string): Promise<Frame> {
++  let found: Frame | undefined;
++  await expect
++    .poll(
++      async () => {
++        for (const frame of page.frames()) if ((await frame.locator(`${chart(label)} svg`).count().catch(() => 0)) > 0) found = frame;
++        return found !== undefined;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(true);
++  return found as Frame;
++}
++
++/** The size of the chart labelled `label`, in pixels. */
++async function sizeOf(page: Page, label: string): Promise<{ width: number; height: number }> {
++  const box = await (await frameWith(page, label)).locator(chart(label)).boundingBox();
++  return { width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) };
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light" });
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws every example, each labelled, with nothing refused or reported", async () => {
++    for (const label of CHARTS) {
++      const size = await sizeOf(page, label);
++      expect(size.width, label).toBeGreaterThan(100);
++      expect(size.height, label).toBeGreaterThan(100);
++    }
++    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 120_000);
++
++  it("fills its box: 20rem tall by default, the height a use gives, the column's width", async () => {
++    const plain = await sizeOf(page, "Sales by month");
++    expect(plain.height).toBe(320);
++    expect((await sizeOf(page, "Sales by month, across")).height).toBe(224);
++    expect((await sizeOf(page, "Books read by month")).height).toBe(192);
++    const svg = await (await frameWith(page, "Sales by month")).locator(`${chart("Sales by month")} svg`).boundingBox();
++    expect(Math.round(svg?.width ?? 0)).toBe(plain.width);
++  }, 60_000);
++
++  it("draws a bar per row, and a legend naming the series in the data's order", async () => {
++    const bars = await frameWith(page, "Sales by month");
++    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"] rect`).count()).toBe(8);
++    const legend = await frameWith(page, "Sales by month and region");
++    expect(await legend.locator(chart("Sales by month and region")).innerText()).toMatch(/North[\s\S]*South/);
++    const heatmap = await frameWith(page, "Visits by day and time");
++    expect(await heatmap.locator(`${chart("Visits by day and time")} svg`).count()).toBe(2);
++  }, 60_000);
++
++  it("draws its text in the page's colours, light and dark", async () => {
++    const colourOf = async () => {
++      const frame = await frameWith(page, "Sales by month");
++      return frame.locator(chart("Sales by month")).evaluate((element) => getComputedStyle(element.querySelector("svg") ?? element).color);
++    };
++    const light = await colourOf();
++    await page.emulateMedia({ colorScheme: "dark" });
++    try {
++      await expect.poll(colourOf, { timeout: 20_000 }).not.toBe(light);
++    } finally {
++      await page.emulateMedia({ colorScheme: "light" });
++    }
++  }, 60_000);
++
++  it("prints its charts as drawn", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      expect((await sizeOf(page, "Sales by region")).width).toBeGreaterThan(100);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/chart/tsconfig.json b/compmd-packs/chart/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/chart/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index e3a2ad17..85a3d57c 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -1,6 +1,7 @@
+ {
+   "badge": "0.2.0",
+   "card": "0.2.0",
++  "chart": "0.1.0",
+   "columns": "0.2.0",
+   "figure": "0.2.0",
+   "gallery": "0.3.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 36096788..64706463 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -29,8 +29,9 @@ pages have, and what CompMD covers already, with the list, each component's pack
+    `@compmd/basics` (the reserved scope, never fetched from a registry), ambient in every document it renders, and
+    trusted, since it is the host's own code shipped with it: they run in the page, with no frame to load. The spec
+    doesn't change; a processor without the pack shows their fallbacks.
+-7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `color` over
+-   `md.data` rows, drawn by Observable Plot.
++7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `series` over
++   `md.data` rows, drawn by Observable Plot. The series param is `series`, not `color` (decided 2026-11-30, CMD-321):
++   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013).
+ 8. **One package per kind,** by licence (MIT, BSD, ISC, Apache-2.0, or MPL-2.0 bundled unmodified), size, and whether
+    it draws without the network and prints. A GPL package is not used.
+ 9. **A host makes the packs it wants built in once, in its configuration, and no document imports them.** A pack the
+@@ -103,7 +104,7 @@ How they are grouped into packs is the packs' design (CMD-11): the basics are `@
+ **The params**, over `md.data` rows, the label in brackets its title and accessible name:
+ 
+ ```md
+-:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount color=region}
++:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount series=region}
+ ```
+ 
+ | Param | Value |
+@@ -111,8 +112,8 @@ How they are grouped into packs is the packs' design (CMD-11): the basics are `@
+ | `type` | `bar`, `line`, `area`, `scatter`, `histogram`, `heatmap`, `box`, `pie`, `donut` (a bubble chart is `scatter` with `size`) |
+ | `rows` | the records |
+ | `x`, `y` | field names; a histogram takes `x` alone, a heatmap `x`, `y` and `value` |
+-| `color` | a field splitting the rows into series: the legend and the colours |
+-| `stack` | `grouped`, `stacked` or `normalized`, for bars and areas; stacked when `color` is set |
++| `series` | a field splitting the rows into series: the legend and the colours |
++| `stack` | `grouped`, `stacked` or `normalized`, for bars and areas; stacked when `series` is set |
+ | `size` | a field for a bubble's radius |
+ | `value` | a field for a heatmap's cells and a pie's slices |
+ | `horizontal` | bars and boxes across instead of up |
+@@ -124,7 +125,7 @@ The chart's height is its box's: `height=20rem` on the use, a common param (spec
+ the box and never passes to the component ([the spike of CMD-8](../spikes/wrap-npm-package/README.md), finding 2), so
+ the chart fills its box.
+ 
+-**Observable Plot draws them.** Each param is a Plot channel or option almost one to one (`fill` for `color`, `r` for
++**Observable Plot draws them.** Each param is a Plot channel or option almost one to one (`fill` for `series`, `r` for
+ `size`, its stack transform and facets for stacked and grouped, `bin`, `cell`, `box`), it takes records as they are,
+ it draws SVG, which prints, follows the colour scheme with CSS (`currentColor`), writes ARIA labels, and fetches and
+ evaluates nothing: 95 KB gzipped with the parts of d3 it uses. Pie and donut, which Plot lacks, are drawn with
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 5782f6e5..448008a7 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -70,6 +70,8 @@ export default component<{ value: string }>((target, { params }) => {
+ 
+ A component fits its box, and has no size params of its own. `fitBox(drawing, context.fit)` gives a drawing with an aspect ratio of its own (an SVG, an `img`, a `canvas`) the box's size, scaled and placed as the use's `object-fit` and `object-position` say. `fillBox(element)` is for a drawing with no ratio, sized in script from its box (a chart, a map): it fills the box, and what it drew last never counts as its size.
+ 
++A library that writes `<style>` elements into what it draws (Observable Plot, Mermaid) is refused them in a strict frame. `draw()` keeps them for a drawing given as markup; a plain component takes them out of its drawing before inserting it, and gives their CSS to a `DrawingSheet`, which the page adopts: `const sheet = new DrawingSheet(target); sheet.replace(css, drawing)`, and `sheet.drop()` on `destroy`.
++
+ ```ts
+ import { component, fitBox } from "@compmd/pack/component";
+ 
+diff --git a/npm-packages/pack/src/component.ts b/npm-packages/pack/src/component.ts
+index 074c9abf..72772955 100644
+--- a/npm-packages/pack/src/component.ts
++++ b/npm-packages/pack/src/component.ts
+@@ -9,6 +9,7 @@ import { DrawingSheet, parseMarkup } from "./markup.ts";
+ /** The host contract's types (spec §7.4). */
+ export type { Fallback, Fit, Mount, MountContext, Mounted, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+ export { fillBox, fitBox } from "./fit.ts";
++export { DrawingSheet } from "./markup.ts";
+ 
+ /** The contract's context, its params typed as the component's signature declares them. */
+ export interface Context<P> extends Omit<MountContext, "params"> {
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index a6252f11..61f31d94 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -218,6 +218,39 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/chart:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@observablehq/plot':
++        specifier: 0.6.19
++        version: 0.6.19
++      '@types/d3-shape':
++        specifier: 3.2.0
++        version: 3.2.0
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      d3-shape:
++        specifier: 3.2.1
++        version: 3.2.1
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/columns:
+     devDependencies:
+       '@compmd/pack':
+@@ -1751,6 +1784,10 @@ packages:
+     resolution: {integrity: sha512-k+ph/D8H9GS8ZZ48okvHrKeJynkqAA1kMUZRuzRWNlQUDHXngq7oRaWMZBdmSfd9ZhVy9bwNKei/7wMboI/uMg==}
+     engines: {node: '>= 10'}
+ 
++  '@observablehq/plot@0.6.19':
++    resolution: {integrity: sha512-8Tg8+doIBDKTG6gL9Px7Tws+Tuni+bwjhaJufAKR3V8HFi2dtGQf57fH0UKwOrMYgjmEdX2PP1E4LIi7gyhgYw==}
++    engines: {node: '>=12'}
++
+   '@oxc-project/types@0.155.0':
+     resolution: {integrity: sha512-SeE8JPwW1xs1tHeNycjUtUBdhorRa8o4jlvjwk49R7/Z291i+4DQa7JJIgOm/TaYQZx+QrPQbVJ/9c8dMIZN8Q==}
+ 
+@@ -2200,6 +2237,9 @@ packages:
+     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
+     engines: {node: 18 || 20 || >=22}
+ 
++  binary-search-bounds@2.0.5:
++    resolution: {integrity: sha512-H0ea4Fd3lS1+sTEB2TgcLoK21lLhwEJzlQv3IN47pJS976Gx4zoWe0ak3q+uYh60ppQxg9F16Ri4tS1sfD4+jA==}
++
+   brace-expansion@5.0.12:
+     resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+     engines: {node: 20 || >=22}
+@@ -2317,59 +2357,116 @@ packages:
+     resolution: {integrity: sha512-tdQAmyA18i4J7wprpYq8ClcxZy3SC31QMeByyCFyRt7BVHdREQZ5lpzoe5mFEYZUWe+oq8HBvk9JjpibyEV4Jg==}
+     engines: {node: '>=12'}
+ 
++  d3-array@3.2.5:
++    resolution: {integrity: sha512-Th8qGXoBalmWsstpkuhmBuTsBQIFqYOJtjlBvNVvBfJ8E3uYusBUwUR8HU20U0qKKQkgCvKyR1YjiozWadk5QA==}
++    engines: {node: '>=12'}
++
+   d3-axis@3.0.0:
+     resolution: {integrity: sha512-IH5tgjV4jE/GhHkRV0HiVYPDtvfjHQlQfJHs0usq7M30XcSBvOotpmH1IgkcXsO/5gEQZD43B//fc7SRT5S+xw==}
+     engines: {node: '>=12'}
+ 
++  d3-axis@3.0.1:
++    resolution: {integrity: sha512-E5QCXfaf/uJZEHHiqoWRq+bQEm2PzoVFv2rDC7CZ3wwI0MjfMW3w83J3ubobG4IJj3lShAI5eiPJhOu/8wHofA==}
++    engines: {node: '>=12'}
++
+   d3-brush@3.0.0:
+     resolution: {integrity: sha512-ALnjWlVYkXsVIGlOsuWH1+3udkYFI48Ljihfnh8FZPF2QS9o+PzGLBslO0PjzVoHLZ2KCVgAM8NVkXPJB2aNnQ==}
+     engines: {node: '>=12'}
+ 
++  d3-brush@3.0.1:
++    resolution: {integrity: sha512-L5Glqa/Gb7LU3ndIOMtA5mDzlJ0aXKp5ELP2X09ctWF23jO7+faIUVDbmaIi+D6k3EemXFWn1F3lkfguExoVhA==}
++    engines: {node: '>=12'}
++
+   d3-chord@3.0.1:
+     resolution: {integrity: sha512-VE5S6TNa+j8msksl7HwjxMHDM2yNK3XCkusIlpX5kwauBfXuyLAtNg9jCp/iHH61tgI4sb6R/EIMWCqEIdjT/g==}
+     engines: {node: '>=12'}
+ 
++  d3-chord@3.0.2:
++    resolution: {integrity: sha512-cGmADo5M2PTi3ewJZ2lcE32eURd4JmHtQ5JwRIUcas5L1SXqufG9yPyjWp8fW0gRi7aZi9bgbZPFZO1eyZ+1CQ==}
++    engines: {node: '>=12'}
++
+   d3-color@3.1.0:
+     resolution: {integrity: sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==}
+     engines: {node: '>=12'}
+ 
++  d3-color@3.1.1:
++    resolution: {integrity: sha512-lfab8x0Bj0UO7SNsY8dZSbNIA6ipbkE3X0NG9nqjCu6CfCHZseuDnOSJY7hidKrjpP++i1M2qT+FlAdPKYRilA==}
++    engines: {node: '>=12'}
++
+   d3-contour@4.0.2:
+     resolution: {integrity: sha512-4EzFTRIikzs47RGmdxbeUvLWtGedDUNkTcmzoeyg4sP/dvCexO47AaQL7VKy/gul85TOxw+IBgA8US2xwbToNA==}
+     engines: {node: '>=12'}
+ 
++  d3-contour@4.0.3:
++    resolution: {integrity: sha512-5DYURc8KwXPOhSUBblU0P9rVcArsSPxPOxsfO0Eud0s28oU0sB2e80aRHRL9AZW3usT8ikFKyIHpHHLNWLdRVA==}
++    engines: {node: '>=12'}
++
+   d3-delaunay@6.0.4:
+     resolution: {integrity: sha512-mdjtIZ1XLAM8bm/hx3WwjfHt6Sggek7qH043O8KEjDXN40xi3vx/6pYSVTwLjEgiXQTbvaouWKynLBiUZ6SK6A==}
+     engines: {node: '>=12'}
+ 
++  d3-delaunay@6.0.6:
++    resolution: {integrity: sha512-DMQIEvSJhZCB6pwedcXaAlQ+MeKU5LlM2XakKtc73b/VM+RBiI1SRXycOEOKg2jsKj4zZ9F0KGYG6nCGwwWu/g==}
++    engines: {node: '>=12'}
++
+   d3-dispatch@3.0.1:
+     resolution: {integrity: sha512-rzUyPU/S7rwUflMyLc1ETDeBj0NRuHKKAcvukozwhshr6g6c5d8zh4c2gQjY2bZ0dXeGLWc1PF174P2tVvKhfg==}
+     engines: {node: '>=12'}
+ 
++  d3-dispatch@3.0.2:
++    resolution: {integrity: sha512-sAzH4Y4nsLo8eSqw5jKiZt+LU2wZmL/qS+OkxQGjhwazB/D7TY34R/QK1eshfGr7cZEKymKZ/Haem7m+lu98Sg==}
++    engines: {node: '>=12'}
++
+   d3-drag@3.0.0:
+     resolution: {integrity: sha512-pWbUJLdETVA8lQNJecMxoXfH6x+mO2UQo8rSmZ+QqxcbyA3hfeprFgIT//HW2nlHChWeIIMwS2Fq+gEARkhTkg==}
+     engines: {node: '>=12'}
+ 
++  d3-drag@3.0.1:
++    resolution: {integrity: sha512-OWeoayCq8J69hUIjvL+Mb6Q6Oaj/fyHV5XaXByEUAG+JUjIfTGDnk3qGpcXrD3VmQ3BSV96fcbM6fqq7C0tbPA==}
++    engines: {node: '>=12'}
++
+   d3-dsv@3.0.1:
+     resolution: {integrity: sha512-UG6OvdI5afDIFP9w4G0mNq50dSOsXHJaRE8arAS5o9ApWnIElp8GZw1Dun8vP8OyHOZ/QJUKUJwxiiCCnUwm+Q==}
+     engines: {node: '>=12'}
+     hasBin: true
+ 
++  d3-dsv@3.0.2:
++    resolution: {integrity: sha512-FUnXhX7I4/AXyRCZzwfZTDGSq8PGZ4oR0tiCBqNGOZMsDrQ+6sIWNQnBzcCGhzJKZ6uCvCezTwflUqI209RRiQ==}
++    engines: {node: '>=12'}
++    hasBin: true
++
+   d3-ease@3.0.1:
+     resolution: {integrity: sha512-wR/XK3D3XcLIZwpbvQwQ5fK+8Ykds1ip7A2Txe0yxncXSdq1L9skcG7blcedkOX+ZcgxGAmLX1FrRGbADwzi0w==}
+     engines: {node: '>=12'}
+ 
++  d3-ease@3.0.2:
++    resolution: {integrity: sha512-B5znKqRmKROAN4oHWQ50W/qisVjA9GXh2WMsVKdFVp4DxWmcrOsweqgUOUVsv5th96kwaZlokU6SlV4J3gak1w==}
++    engines: {node: '>=12'}
++
+   d3-fetch@3.0.1:
+     resolution: {integrity: sha512-kpkQIM20n3oLVBKGg6oHrUchHM3xODkTzjMoj7aWQFq5QEM+R6E4WkzT5+tojDY7yjez8KgCBRoj4aEr99Fdqw==}
+     engines: {node: '>=12'}
+ 
++  d3-fetch@3.0.2:
++    resolution: {integrity: sha512-1wGF62bgjMRbF6mqbD+6rRWBL2hwWVYQjFO2UP3Wm1nIAvJZKaQxXM5caVY7athoCa8wIq9lCf7g44lPWFk50g==}
++    engines: {node: '>=12'}
++
+   d3-force@3.0.0:
+     resolution: {integrity: sha512-zxV/SsA+U4yte8051P4ECydjD/S+qeYtnaIyAs9tgHCqfguma/aAQDjo85A9Z6EKhBirHRJHXIgJUlffT4wdLg==}
+     engines: {node: '>=12'}
+ 
++  d3-force@3.0.1:
++    resolution: {integrity: sha512-kAaaHLFebBYwgi5cYBXAI8vKrQFMCD2MEswj2QuPKKbdU1wYLc8WXtS7O8F/b6POCIe3gJjY6hkDstHi1yMETQ==}
++    engines: {node: '>=12'}
++
+   d3-format@3.1.2:
+     resolution: {integrity: sha512-AJDdYOdnyRDV5b6ArilzCPPwc1ejkHcoyFarqlPqT7zRYjhavcT3uSrqcMvsgh2CgoPbK3RCwyHaVyxYcP2Arg==}
+     engines: {node: '>=12'}
+ 
++  d3-format@3.1.3:
++    resolution: {integrity: sha512-+F+/49swqmGuQJmSKnVMIDH/QkEFV5li9QRj0xm/KhyAUBv099O5PrvpQFxBp24PYph17Mnvt9mjKQV0ii0nMA==}
++    engines: {node: '>=12'}
++
+   d3-geo-polygon@2.0.1:
+     resolution: {integrity: sha512-e+CxAgyQLWaitzftCisJ7DUIYhUzSN8VSbDozouKp3bMb6QbRrRLShplpPLYisuyyZLtrdC1+5yAjpiTOne33g==}
+     engines: {node: '>=18'}
+@@ -2387,10 +2484,18 @@ packages:
+     resolution: {integrity: sha512-637ln3gXKXOwhalDzinUgY83KzNWZRKbYubaG+fGVuc/dxO64RRljtCTnf5ecMyE1RIdtqpkVcq0IbtU2S8j2Q==}
+     engines: {node: '>=12'}
+ 
++  d3-geo@3.1.2:
++    resolution: {integrity: sha512-5R8ZgDQorIxmauv7R6gpE/ndz+Z0qAZssigq0aXFdvPHdY41RqtW02jrRUQAL724NdPABYXo1+gQEGBBr7uKNg==}
++    engines: {node: '>=12'}
++
+   d3-hierarchy@3.1.2:
+     resolution: {integrity: sha512-FX/9frcub54beBdugHjDCdikxThEqjnR93Qt7PvQTOHxyiNCAlvMrHhclk3cD5VeAaq9fxmfRp+CnWw9rEMBuA==}
+     engines: {node: '>=12'}
+ 
++  d3-hierarchy@3.1.3:
++    resolution: {integrity: sha512-GRajN5ZcnEwYFWqqdzhG1qJ3+fDg6WWzk47TJg7ePY7yvYAgRfD2r1mUx+wviBOWuCwamCUzjwMSdato43jbGA==}
++    engines: {node: '>=12'}
++
+   d3-interpolate-path@2.3.0:
+     resolution: {integrity: sha512-tZYtGXxBmbgHsIc9Wms6LS5u4w6KbP8C09a4/ZYc4KLMYYqub57rRBUgpUr2CIarIrJEpdAWWxWQvofgaMpbKQ==}
+ 
+@@ -2398,6 +2503,10 @@ packages:
+     resolution: {integrity: sha512-3bYs1rOD33uo8aqJfKP3JWPAibgw8Zm2+L9vBKEHJ2Rg+viTR7o5Mmv5mZcieN+FRYaAOWX5SJATX6k1PWz72g==}
+     engines: {node: '>=12'}
+ 
++  d3-interpolate@3.0.2:
++    resolution: {integrity: sha512-IRzGU62DtxhvsnSTWMQIdnoZ6gA+BCWwBon1EJI6SjoN595799b6z/QRBzXfFhE8iupUPp3042yBNo0STPqnzQ==}
++    engines: {node: '>=12'}
++
+   d3-path@1.0.9:
+     resolution: {integrity: sha512-VLaYcn81dtHVTjEHd8B+pbe9yHWpXKZUC87PzoFmsFrJqgFwDe/qxfp5MlfsfM1V5E/iVt0MmEbWQ7FVIXh/bg==}
+ 
+@@ -2405,18 +2514,34 @@ packages:
+     resolution: {integrity: sha512-p3KP5HCf/bvjBSSKuXid6Zqijx7wIfNW+J/maPs+iwR35at5JCbLUT0LzF1cnjbCHWhqzQTIN2Jpe8pRebIEFQ==}
+     engines: {node: '>=12'}
+ 
++  d3-path@3.1.1:
++    resolution: {integrity: sha512-jsbgV8zIT38ReB9O7X7gcLndTQRONSqNNd+oGIaTBdUug4r5jFmp0N6RY9R5GWbdUDucn0qoTGyfjapT4tDhcg==}
++    engines: {node: '>=12'}
++
+   d3-polygon@3.0.1:
+     resolution: {integrity: sha512-3vbA7vXYwfe1SYhED++fPUQlWSYTTGmFmQiany/gdbiWgU/iEyQzyymwL9SkJjFFuCS4902BSzewVGsHHmHtXg==}
+     engines: {node: '>=12'}
+ 
++  d3-polygon@3.0.2:
++    resolution: {integrity: sha512-WAUvPudGU1Dn4mDPfb6+JnnbeVEV53hG/BoT+bxts6AkZsOpTEiV1jHYX+2vtwCICNFG9Wxv8QS+eW1zE/Dwfg==}
++    engines: {node: '>=12'}
++
+   d3-quadtree@3.0.1:
+     resolution: {integrity: sha512-04xDrxQTDTCFwP5H6hRhsRcb9xxv2RzkcsygFzmkSIOJy3PeRJP7sNk3VRIbKXcog561P9oU0/rVH6vDROAgUw==}
+     engines: {node: '>=12'}
+ 
++  d3-quadtree@3.0.2:
++    resolution: {integrity: sha512-9Lu9mqJKRbIk0d6mKDjpvPURaPdwHVK5CYbcdd0/4vBgz4ldz/7TIOse3kNERsByGNfld58KEco507AztJWyTQ==}
++    engines: {node: '>=12'}
++
+   d3-random@3.0.1:
+     resolution: {integrity: sha512-FXMe9GfxTxqd5D6jFsQ+DJ8BJS4E/fT5mqqdjovykEB2oFbTMDVdg1MGFxfQW+FBOGoB++k8swBrgwSHT1cUXQ==}
+     engines: {node: '>=12'}
+ 
++  d3-random@3.0.2:
++    resolution: {integrity: sha512-PxJi9LNV+7mulaYO77nd+oGurXGL1fhedXjHnB3pWLUcqDnQtF4VASoqnQGHgoXLByVdv5QJ/2kfwkGn5HTS8g==}
++    engines: {node: '>=12'}
++
+   d3-sankey@0.12.3:
+     resolution: {integrity: sha512-nQhsBRmM19Ax5xEIPLMY9ZmJ/cDvd1BG3UVvt5h3WRxKg5zGRbvnteTyWAbzeSvlh3tW7ZEmq4VwR5mB3tutmQ==}
+ 
+@@ -2424,14 +2549,26 @@ packages:
+     resolution: {integrity: sha512-A3s5PWiZ9YCXFye1o246KoscMWqf8BsD9eRiJ3He7C9OBaxKhAd5TFCdEx/7VbKtxxTsu//1mMJFrEt572cEyQ==}
+     engines: {node: '>=12'}
+ 
++  d3-scale-chromatic@3.1.1:
++    resolution: {integrity: sha512-lA5gfN2yMvmChubmptnDiBfeGpHD7Yb1EbvCz0TZE0WHXhyR6W2allPuhKtzV5ILQRqeOdefF0qYtERReLUBDg==}
++    engines: {node: '>=12'}
++
+   d3-scale@4.0.2:
+     resolution: {integrity: sha512-GZW464g1SH7ag3Y7hXjf8RoUuAFIqklOAq3MRl4OaWabTFJY9PN/E1YklhXLh+OQ3fM9yS2nOkCoS+WLZ6kvxQ==}
+     engines: {node: '>=12'}
+ 
++  d3-scale@4.0.3:
++    resolution: {integrity: sha512-66cWobCNzcMvlfoaDHCxuIv9TBUWG1BLOWdv9kHHFuCr1JdqAWPvTmsaEYDD5NRMyWZ5+7u0GqiCDfMXMqh3hg==}
++    engines: {node: '>=12'}
++
+   d3-selection@3.0.0:
+     resolution: {integrity: sha512-fmTRWbNMmsmWq6xJV8D19U/gw/bwrHfNXxrIN+HfZgnzqTHp9jOmKMhsTUjXOJnZOdZY9Q28y4yebKzqDKlxlQ==}
+     engines: {node: '>=12'}
+ 
++  d3-selection@3.0.1:
++    resolution: {integrity: sha512-ODSf35vqCrlCfp7hrm0eZjvOosSXSYLjqvIlhMBV9q9VOx7EBJG6pc+uXBswEZNJgCGJ+qnKYcWutbZDIxe/Xg==}
++    engines: {node: '>=12'}
++
+   d3-shape@1.3.7:
+     resolution: {integrity: sha512-EUkvKjqPFUAZyOlhY5gzCxCeI0Aep04LwIRpsZ/mLFelJiUfnK56jo5JMDSE7yyP2kLSb6LtF+S5chMk7uqPqw==}
+ 
+@@ -2439,6 +2576,10 @@ packages:
+     resolution: {integrity: sha512-SaLBuwGm3MOViRq2ABk3eLoxwZELpH6zhl3FbAoJ7Vm1gofKx6El1Ib5z23NUEhF9AsGl7y+dzLe5Cw2AArGTA==}
+     engines: {node: '>=12'}
+ 
++  d3-shape@3.2.1:
++    resolution: {integrity: sha512-dm2o+lbKdzg9tY7GEag/dB9hcbodLfwkE/DkvqbELJXaMz0yKzWWhZqhbI7CKubukA7HnRyz0avdtvi7EPxPvw==}
++    engines: {node: '>=12'}
++
+   d3-tile@1.0.0:
+     resolution: {integrity: sha512-79fnTKpPMPDS5xQ0xuS9ir0165NEwwkFpe/DSOmc2Gl9ldYzKKRDWogmTTE8wAJ8NA7PMapNfEcyKhI9Lxdu5Q==}
+ 
+@@ -2446,20 +2587,38 @@ packages:
+     resolution: {integrity: sha512-dJxPBlzC7NugB2PDLwo9Q8JiTR3M3e4/XANkreKSUxF8vvXKqm1Yfq4Q5dl8budlunRVlUUaDUgFt7eA8D6NLg==}
+     engines: {node: '>=12'}
+ 
++  d3-time-format@4.1.1:
++    resolution: {integrity: sha512-22XaqjyCjpqgda20erhsOjGmC3vvYwTNYniKAd45W5UWLDF43moeOuV9qYpRqobIlsnK0UhnKZjUUJm3VgORUA==}
++    engines: {node: '>=12'}
++
+   d3-time@3.1.0:
+     resolution: {integrity: sha512-VqKjzBLejbSMT4IgbmVgDjpkYrNWUYJnbCGo874u7MMKIWsILRX+OpX/gTk8MqjpT1A/c6HY2dCA77ZN0lkQ2Q==}
+     engines: {node: '>=12'}
+ 
++  d3-time@3.1.1:
++    resolution: {integrity: sha512-Ze7rjrhMzdeulh0/hjcfFj7XLAHOfowtEMfsoG6DU866HPynQNW7Wfen6hzXcqKTv8XzxvF6Hzr5XD6bMHr2ug==}
++    engines: {node: '>=12'}
++
+   d3-timer@3.0.1:
+     resolution: {integrity: sha512-ndfJ/JxxMd3nw31uyKoY2naivF+r29V+Lc0svZxe1JvvIRmi8hUsrMvdOwgS1o6uBHmiz91geQ0ylPP0aj1VUA==}
+     engines: {node: '>=12'}
+ 
++  d3-timer@3.0.2:
++    resolution: {integrity: sha512-1Il1aliroVSErrv5aulRBxAY+7+DnaoLIWGd1C6SsBTWDeobWiP/V69vwb8vT6abR1kKwaNe1196pmaQ1fK90A==}
++    engines: {node: '>=12'}
++
+   d3-transition@3.0.1:
+     resolution: {integrity: sha512-ApKvfjsSR6tg06xrL434C0WydLr7JewBB3V+/39RMHsaXTOG0zmt/OAXeng5M5LBm0ojmxJrpomQVZ1aPvBL4w==}
+     engines: {node: '>=12'}
+     peerDependencies:
+       d3-selection: 2 - 3
+ 
++  d3-transition@3.0.2:
++    resolution: {integrity: sha512-RcjCsdFgyFoDB+QXLC5m60ZkTN0k9zH+ovoLlTdJnDS1AbfbcuowiM4pCKSTOclNibS4f4J4cbv2m7O7y8NTOQ==}
++    engines: {node: '>=12'}
++    peerDependencies:
++      d3-selection: 2 - 3
++
+   d3-tricontour@1.1.0:
+     resolution: {integrity: sha512-G7gHKj89n2owmkGb6WX6ixcnQ0Kf/0wpa9VIh9DGdbHu8wdrlaHU4ir3/bFNERl8N8nn4G7e7qbtBG8N9caihQ==}
+     engines: {node: '>=12'}
+@@ -2468,10 +2627,18 @@ packages:
+     resolution: {integrity: sha512-b8AmV3kfQaqWAuacbPuNbL6vahnOJflOhexLzMMNLga62+/nh0JzvJ0aO/5a5MVgUFGS7Hu1P9P03o3fJkDCyw==}
+     engines: {node: '>=12'}
+ 
++  d3-zoom@3.0.1:
++    resolution: {integrity: sha512-kfjD3BDQu/FOatpZ6JdMSyIoDwTxIpI29ySTI2J5ZlDaH1WbuJGQJ2Q9oJkWTEZEW98j6idezoomSD3Cn2zwiw==}
++    engines: {node: '>=12'}
++
+   d3@7.9.0:
+     resolution: {integrity: sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==}
+     engines: {node: '>=12'}
+ 
++  d3@7.9.2:
++    resolution: {integrity: sha512-ZKb/mONPVKzaO5UlcWcwN8bS4ezvQaYu+bsou+XgNABdGC800kwH651ADTbbTxMPHW13UlvbQafdmJQDk1w7Mg==}
++    engines: {node: '>=12'}
++
+   d@1.0.2:
+     resolution: {integrity: sha512-MOqHvMWF9/9MX6nza0KgvFH4HpMU0EF5uUDXqX/BtxtU8NfB0QzRtJ8Oe/6SuS4kbhyzVJwjd97EA4PKrzJ8bw==}
+     engines: {node: '>=0.12'}
+@@ -2745,6 +2912,9 @@ packages:
+     resolution: {integrity: sha512-5Hh7Y1wQbvY5ooGgPbDaL5iYLAPzMTUrjMulskHLH6wnv/A+1q5rgEaiuqEjB+oxGXIVZs1FF+R/KPN3ZSQYYg==}
+     engines: {node: '>=12'}
+ 
++  interval-tree-1d@1.0.4:
++    resolution: {integrity: sha512-wY8QJH+6wNI0uh4pDQzMvl+478Qh7Rl4qLmqiluxALlNvl+I+o5x38Pw3/z7mDPTPS1dQalZJXsmbvxx5gclhQ==}
++
+   is-extglob@2.1.1:
+     resolution: {integrity: sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==}
+     engines: {node: '>=0.10.0'}
+@@ -2766,6 +2936,9 @@ packages:
+   isexe@2.0.0:
+     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
+ 
++  isoformat@0.2.1:
++    resolution: {integrity: sha512-tFLRAygk9NqrRPhJSnNGh7g7oaVWDwR0wKh/GM2LgmPa50Eg4UfyaCO4I8k6EqJHl1/uh2RAD6g06n5ygEnrjQ==}
++
+   js-tokens@4.0.0:
+     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
+ 
+@@ -3917,6 +4090,12 @@ snapshots:
+       '@napi-rs/canvas-win32-x64-msvc': 1.1.0
+     optional: true
+ 
++  '@observablehq/plot@0.6.19':
++    dependencies:
++      d3: 7.9.2
++      interval-tree-1d: 1.0.4
++      isoformat: 0.2.1
++
+   '@oxc-project/types@0.155.0': {}
+ 
+   '@polka/url@1.0.0-next.29': {}
+@@ -4394,6 +4573,8 @@ snapshots:
+ 
+   balanced-match@4.0.4: {}
+ 
++  binary-search-bounds@2.0.5: {}
++
+   brace-expansion@5.0.12:
+     dependencies:
+       balanced-match: 4.0.4
+@@ -4503,8 +4684,14 @@ snapshots:
+     dependencies:
+       internmap: 2.0.3
+ 
++  d3-array@3.2.5:
++    dependencies:
++      internmap: 2.0.3
++
+   d3-axis@3.0.0: {}
+ 
++  d3-axis@3.0.1: {}
++
+   d3-brush@3.0.0:
+     dependencies:
+       d3-dispatch: 3.0.1
+@@ -4513,47 +4700,96 @@ snapshots:
+       d3-selection: 3.0.0
+       d3-transition: 3.0.1(d3-selection@3.0.0)
+ 
++  d3-brush@3.0.1:
++    dependencies:
++      d3-dispatch: 3.0.1
++      d3-drag: 3.0.0
++      d3-interpolate: 3.0.1
++      d3-selection: 3.0.0
++      d3-transition: 3.0.1(d3-selection@3.0.0)
++
+   d3-chord@3.0.1:
+     dependencies:
+       d3-path: 3.1.0
+ 
++  d3-chord@3.0.2:
++    dependencies:
++      d3-path: 3.1.0
++
+   d3-color@3.1.0: {}
+ 
++  d3-color@3.1.1: {}
++
+   d3-contour@4.0.2:
+     dependencies:
+       d3-array: 3.2.4
+ 
++  d3-contour@4.0.3:
++    dependencies:
++      d3-array: 3.2.4
++
+   d3-delaunay@6.0.4:
+     dependencies:
+       delaunator: 5.1.0
+ 
++  d3-delaunay@6.0.6:
++    dependencies:
++      delaunator: 5.1.0
++
+   d3-dispatch@3.0.1: {}
+ 
++  d3-dispatch@3.0.2: {}
++
+   d3-drag@3.0.0:
+     dependencies:
+       d3-dispatch: 3.0.1
+       d3-selection: 3.0.0
+ 
++  d3-drag@3.0.1:
++    dependencies:
++      d3-dispatch: 3.0.1
++      d3-selection: 3.0.0
++
+   d3-dsv@3.0.1:
+     dependencies:
+       commander: 7.2.0
+       iconv-lite: 0.6.3
+       rw: 1.3.3
+ 
++  d3-dsv@3.0.2:
++    dependencies:
++      commander: 7.2.0
++      iconv-lite: 0.6.3
++      rw: 1.3.3
++
+   d3-ease@3.0.1: {}
+ 
++  d3-ease@3.0.2: {}
++
+   d3-fetch@3.0.1:
+     dependencies:
+       d3-dsv: 3.0.1
+ 
++  d3-fetch@3.0.2:
++    dependencies:
++      d3-dsv: 3.0.1
++
+   d3-force@3.0.0:
+     dependencies:
+       d3-dispatch: 3.0.1
+       d3-quadtree: 3.0.1
+       d3-timer: 3.0.1
+ 
++  d3-force@3.0.1:
++    dependencies:
++      d3-dispatch: 3.0.1
++      d3-quadtree: 3.0.1
++      d3-timer: 3.0.1
++
+   d3-format@3.1.2: {}
+ 
++  d3-format@3.1.3: {}
++
+   d3-geo-polygon@2.0.1:
+     dependencies:
+       d3-array: 3.2.4
+@@ -4577,24 +4813,42 @@ snapshots:
+     dependencies:
+       d3-array: 3.2.4
+ 
++  d3-geo@3.1.2:
++    dependencies:
++      d3-array: 3.2.4
++
+   d3-hierarchy@3.1.2: {}
+ 
++  d3-hierarchy@3.1.3: {}
++
+   d3-interpolate-path@2.3.0: {}
+ 
+   d3-interpolate@3.0.1:
+     dependencies:
+       d3-color: 3.1.0
+ 
++  d3-interpolate@3.0.2:
++    dependencies:
++      d3-color: 3.1.0
++
+   d3-path@1.0.9: {}
+ 
+   d3-path@3.1.0: {}
+ 
++  d3-path@3.1.1: {}
++
+   d3-polygon@3.0.1: {}
+ 
++  d3-polygon@3.0.2: {}
++
+   d3-quadtree@3.0.1: {}
+ 
++  d3-quadtree@3.0.2: {}
++
+   d3-random@3.0.1: {}
+ 
++  d3-random@3.0.2: {}
++
+   d3-sankey@0.12.3:
+     dependencies:
+       d3-array: 2.12.1
+@@ -4605,6 +4859,12 @@ snapshots:
+       d3-color: 3.1.0
+       d3-interpolate: 3.0.1
+ 
++  d3-scale-chromatic@3.1.1:
++    dependencies:
++      d3-color: 3.1.0
++      d3-interpolate: 3.0.1
++      d3-scale: 4.0.2
++
+   d3-scale@4.0.2:
+     dependencies:
+       d3-array: 3.2.4
+@@ -4613,8 +4873,18 @@ snapshots:
+       d3-time: 3.1.0
+       d3-time-format: 4.1.0
+ 
++  d3-scale@4.0.3:
++    dependencies:
++      d3-array: 3.2.4
++      d3-format: 3.1.2
++      d3-interpolate: 3.0.1
++      d3-time: 3.1.0
++      d3-time-format: 4.1.0
++
+   d3-selection@3.0.0: {}
+ 
++  d3-selection@3.0.1: {}
++
+   d3-shape@1.3.7:
+     dependencies:
+       d3-path: 1.0.9
+@@ -4623,18 +4893,32 @@ snapshots:
+     dependencies:
+       d3-path: 3.1.0
+ 
++  d3-shape@3.2.1:
++    dependencies:
++      d3-path: 3.1.1
++
+   d3-tile@1.0.0: {}
+ 
+   d3-time-format@4.1.0:
+     dependencies:
+       d3-time: 3.1.0
+ 
++  d3-time-format@4.1.1:
++    dependencies:
++      d3-time: 3.1.0
++
+   d3-time@3.1.0:
+     dependencies:
+       d3-array: 3.2.4
+ 
++  d3-time@3.1.1:
++    dependencies:
++      d3-array: 3.2.4
++
+   d3-timer@3.0.1: {}
+ 
++  d3-timer@3.0.2: {}
++
+   d3-transition@3.0.1(d3-selection@3.0.0):
+     dependencies:
+       d3-color: 3.1.0
+@@ -4644,6 +4928,15 @@ snapshots:
+       d3-selection: 3.0.0
+       d3-timer: 3.0.1
+ 
++  d3-transition@3.0.2(d3-selection@3.0.1):
++    dependencies:
++      d3-color: 3.1.0
++      d3-dispatch: 3.0.1
++      d3-ease: 3.0.1
++      d3-interpolate: 3.0.1
++      d3-selection: 3.0.1
++      d3-timer: 3.0.1
++
+   d3-tricontour@1.1.0:
+     dependencies:
+       d3-delaunay: 6.0.4
+@@ -4657,6 +4950,14 @@ snapshots:
+       d3-selection: 3.0.0
+       d3-transition: 3.0.1(d3-selection@3.0.0)
+ 
++  d3-zoom@3.0.1:
++    dependencies:
++      d3-dispatch: 3.0.1
++      d3-drag: 3.0.0
++      d3-interpolate: 3.0.1
++      d3-selection: 3.0.0
++      d3-transition: 3.0.1(d3-selection@3.0.0)
++
+   d3@7.9.0:
+     dependencies:
+       d3-array: 3.2.4
+@@ -4690,6 +4991,39 @@ snapshots:
+       d3-transition: 3.0.1(d3-selection@3.0.0)
+       d3-zoom: 3.0.0
+ 
++  d3@7.9.2:
++    dependencies:
++      d3-array: 3.2.5
++      d3-axis: 3.0.1
++      d3-brush: 3.0.1
++      d3-chord: 3.0.2
++      d3-color: 3.1.1
++      d3-contour: 4.0.3
++      d3-delaunay: 6.0.6
++      d3-dispatch: 3.0.2
++      d3-drag: 3.0.1
++      d3-dsv: 3.0.2
++      d3-ease: 3.0.2
++      d3-fetch: 3.0.2
++      d3-force: 3.0.1
++      d3-format: 3.1.3
++      d3-geo: 3.1.2
++      d3-hierarchy: 3.1.3
++      d3-interpolate: 3.0.2
++      d3-path: 3.1.1
++      d3-polygon: 3.0.2
++      d3-quadtree: 3.0.2
++      d3-random: 3.0.2
++      d3-scale: 4.0.3
++      d3-scale-chromatic: 3.1.1
++      d3-selection: 3.0.1
++      d3-shape: 3.2.1
++      d3-time: 3.1.1
++      d3-time-format: 4.1.1
++      d3-timer: 3.0.2
++      d3-transition: 3.0.2(d3-selection@3.0.1)
++      d3-zoom: 3.0.1
++
+   d@1.0.2:
+     dependencies:
+       es5-ext: 0.10.64
+@@ -4973,6 +5307,10 @@ snapshots:
+ 
+   internmap@2.0.3: {}
+ 
++  interval-tree-1d@1.0.4:
++    dependencies:
++      binary-search-bounds: 2.0.5
++
+   is-extglob@2.1.1: {}
+ 
+   is-fullwidth-code-point@3.0.0: {}
+@@ -4989,6 +5327,8 @@ snapshots:
+ 
+   isexe@2.0.0: {}
+ 
++  isoformat@0.2.1: {}
++
+   js-tokens@4.0.0: {}
+ 
+   json-schema-traverse@0.4.1: {}
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index c92ff1c4..6a5adf01 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -15,6 +15,7 @@ packages:
+   - npm-packages/wasm
+   - compmd-packs/badge
+   - compmd-packs/card
++  - compmd-packs/chart
+   - compmd-packs/columns
+   - compmd-packs/figure
+   - compmd-packs/gallery

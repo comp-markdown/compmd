@@ -1,0 +1,182 @@
+diff --git a/npm-packages/render/src/block-lines.test.ts b/npm-packages/render/src/block-lines.test.ts
+new file mode 100644
+index 0000000..7ef543e
+--- /dev/null
++++ b/npm-packages/render/src/block-lines.test.ts
+@@ -0,0 +1,76 @@
++import { afterEach, describe, expect, it } from "vitest";
++import type { Mount, SlotItem } from "./contract.ts";
++import { createPage, type Page, type PageOptions } from "./page.ts";
++import type { ExpandedComponent, ExpandedNode, Origin } from "./tree.ts";
++
++/** An origin from line `from` to line `to`, each at column 1, with no offsets. */
++const lines = (from: number, to = from): Origin => ({ start: { line: from, column: 1 }, end: { line: to, column: 1 }, occurrence: 0 });
++const text = (value: string): ExpandedNode => ({ type: "text", value });
++const paragraph = (value: string, origin: Origin): ExpandedNode => ({ type: "paragraph", children: [text(value)], origin });
++
++let root: HTMLElement;
++function page(options: PageOptions = {}): Page {
++  root = document.body.appendChild(document.createElement("main"));
++  return createPage(root, options);
++}
++afterEach(() => {
++  root.remove();
++});
++
++/** The `data-line` of each of the page's top-level elements. */
++const marks = () => [...root.children].map((element) => element.getAttribute("data-line"));
++
++/** A component that places its default slot's items in its box. */
++const card: Mount = (target, { slots }) => {
++  for (const item of (slots.default ?? []) as SlotItem[]) target.append(item.element);
++};
++
++describe("each block of the page", () => {
++  it("carries the line it starts on", () => {
++    // "# Notes\n\nIntro.\n\n- a\n- b\n"
++    page().render({
++      type: "root",
++      children: [
++        { type: "heading", depth: 1, children: [text("Notes")], origin: lines(1) },
++        paragraph("Intro.", lines(3)),
++        { type: "list", ordered: false, children: [{ type: "listItem", children: [paragraph("a", lines(5))], origin: lines(5) }], origin: lines(5, 6) },
++      ],
++    });
++    expect(marks()).toEqual(["1", "3", "5"]);
++  });
++
++  it("a container carries its line, and what its slots hold doesn't", () => {
++    const container: ExpandedComponent = { type: "componentContainer", name: "card", params: [], children: [paragraph("Inside.", lines(4))], slots: [], origin: lines(3, 5) };
++    page({ components: { card } }).render({ type: "root", children: [paragraph("Intro.", lines(1)), container] });
++    expect(marks()).toEqual(["1", "3"]);
++    expect(root.querySelector(".compmd-component p")?.hasAttribute("data-line")).toBe(false);
++  });
++
++  it("a definition's use carries the use's line, not the definition's", () => {
++    // A `compmd` component's use is a box holding its body, whose nodes come from the definition, on lines 1 to 3.
++    const box: ExpandedComponent = { type: "componentContainer", name: "box", params: [], children: [paragraph("The body.", lines(2))], slots: [], origin: lines(8) };
++    page().render({ type: "root", children: [box] });
++    expect(marks()).toEqual(["8"]);
++  });
++
++  it("an example carries the line of its fence", () => {
++    const example: ExpandedNode = { type: "code", lang: "compmd", meta: null, value: "Rated.", render: "output", document: { type: "root", children: [paragraph("Rated.", lines(1))], example: 1 }, origin: lines(4, 6) };
++    page().render({ type: "root", children: [paragraph("Intro.", lines(1)), example] });
++    expect(marks()).toEqual(["1", "4"]);
++  });
++
++  it("is marked again when a change before it moves it, the same element", () => {
++    const p = page();
++    p.render({ type: "root", children: [paragraph("Intro.", lines(1)), paragraph("Then.", lines(3))] });
++    const then = root.children[1];
++    // A line typed above the first paragraph: the second, kept, is one line on.
++    p.splice([{ from: 0, to: 0, nodes: [paragraph("New line.", lines(1))], lines: 1, offset: 10 }]);
++    expect(marks()).toEqual(["1", "2", "4"]);
++    expect(root.children[2]).toBe(then);
++  });
++
++  it("carries none where the tree has no origins", () => {
++    page().render({ type: "root", children: [{ type: "paragraph", children: [text("No origin.")] }] });
++    expect(marks()).toEqual([null]);
++  });
++});
+diff --git a/npm-packages/render/src/block-lines.ts b/npm-packages/render/src/block-lines.ts
+new file mode 100644
+index 0000000..de92070
+--- /dev/null
++++ b/npm-packages/render/src/block-lines.ts
+@@ -0,0 +1,22 @@
++// Each block of the page with the line it starts on (docs/editor-support.md, decision 8): every top-level element the
++// renderer draws carries `data-line`, its line in the current text, so a page that follows an editor (the preview)
++// scrolls to the block being edited. A block moved by a change before it is marked again, the same element.
++import type { Placed } from "./source.ts";
++
++/** `Node.ELEMENT_NODE`, which a DOM made outside a browser (happy-dom's, for a build) doesn't put on the global. */
++const ELEMENT_NODE = 1;
++
++/**
++ * Marks each element of `placed` that is a child of `root` with the line its range starts on, `data-line`: of DOM drawn
++ * for several nodes (a component's box and its body), the outermost node's, which `placed` has first.
++ */
++export function markBlockLines(placed: Iterable<Placed>, root: Node): void {
++  const marked = new Set<Node>();
++  for (const { dom, source } of placed) {
++    if (dom.parentNode !== root || dom.nodeType !== ELEMENT_NODE || marked.has(dom)) continue;
++    marked.add(dom);
++    const line = String(source.start.line);
++    const element = dom as Element;
++    if (element.getAttribute("data-line") !== line) element.setAttribute("data-line", line);
++  }
++}
+diff --git a/npm-packages/render/src/blocks.ts b/npm-packages/render/src/blocks.ts
+index e23249a..5096784 100644
+--- a/npm-packages/render/src/blocks.ts
++++ b/npm-packages/render/src/blocks.ts
+@@ -4,6 +4,7 @@
+ // whole document has changed for them: footnote numbers, link definitions, the inputs. What only the whole document
+ // has comes from each block's summary, so a render costs what the blocks it renders cost, plus a little per block.
+ import { footnotesFrom, linksFrom, notesOf, type Footnotes, type LinkDefinition, type Notes } from "./document.ts";
++import { markBlockLines } from "./block-lines.ts";
+ import { numberCodeLines } from "./code-lines.ts";
+ import { stillOpen, tagsOf, withHtml, type Tag } from "./html.ts";
+ import { Keys, type Edit, type KeyOf, type Keyed } from "./keys.ts";
+@@ -42,7 +43,10 @@ interface Block {
+   shown?: Shown;
+   /** Absent until a render renders it, and after a change to the blocks it renders with. */
+   group?: Group;
+-  /** The `lines` its code blocks' lines were numbered at; absent until they are, and after its views render again. */
++  /**
++   * The `lines` its elements were marked with their lines, and its code blocks' lines numbered, at; absent until they
++   * are, and after its views render again.
++   */
+   numbered?: number;
+ }
+ 
+@@ -215,7 +219,9 @@ export class Blocks {
+     // Only blocks drawn again, or moved by what changed before them: a kept block's lines are as they were.
+     for (const block of this.#blocks) {
+       if (block.numbered === block.lines) continue;
+-      if (shown(block).summary.code) numberCodeLines(this.#placedOf(block));
++      const placed = this.#placedOf(block);
++      markBlockLines(placed, this.#root);
++      if (shown(block).summary.code) numberCodeLines(placed);
+       block.numbered = block.lines;
+     }
+     this.#keys.settle();
+diff --git a/npm-packages/render/src/page.test.ts b/npm-packages/render/src/page.test.ts
+index 8f02c01..a9a5fdd 100644
+--- a/npm-packages/render/src/page.test.ts
++++ b/npm-packages/render/src/page.test.ts
+@@ -429,7 +429,7 @@ describe("splices", () => {
+     // "two" is at 11..14 now, though its origin, from before, says 10..13; an edit in it keeps its element.
+     shown.splice([{ from: 2, to: 3, nodes: [on(paragraph(text("two?")), 5, 11, 15)], lines: 0, offset: 1, edit: typed(14, "?") }]);
+     expect(root.children[2]).toBe(two);
+-    expect(root.innerHTML).toBe(fresh(tree(heading(1, "A"), paragraph(text("one!")), paragraph(text("two?")))));
++    expect(root.innerHTML).toBe(fresh(tree(on(heading(1, "A"), 1, 0, 3), on(paragraph(text("one!")), 3, 5, 9), on(paragraph(text("two?")), 5, 11, 15))));
+   });
+ 
+   it("applies several splices in order, and blocks added and replaced in between", () => {
+@@ -451,7 +451,9 @@ describe("splices", () => {
+     shown.render(tree(on(paragraph(text("A"), ref("a")), 1, 0, 6), on(paragraph(text("B"), ref("b")), 3, 8, 14), on(definition("a"), 5, 16, 28), on(definition("b"), 6, 29, 41)));
+     shown.splice([{ from: 0, to: 0, nodes: [on(paragraph(text("first"), ref("b")), 1, 0, 10)], lines: 2, offset: 12, edit: typed(0, "first[^b]\n\n") }]);
+     expect([...root.querySelectorAll("sup a")].map((a) => a.textContent)).toEqual(["1", "2", "1"]);
+-    expect(root.innerHTML).toBe(fresh(tree(paragraph(text("first"), ref("b")), paragraph(text("A"), ref("a")), paragraph(text("B"), ref("b")), definition("a"), definition("b"))));
++    expect(root.innerHTML).toBe(
++      fresh(tree(on(paragraph(text("first"), ref("b")), 1, 0, 10), on(paragraph(text("A"), ref("a")), 3, 12, 18), on(paragraph(text("B"), ref("b")), 5, 20, 26), on(definition("a"), 7, 28, 40), on(definition("b"), 8, 41, 53))),
++    );
+   });
+ 
+   it("resolves link references in other blocks again when a definition changes", () => {
+@@ -476,10 +478,10 @@ describe("splices", () => {
+     shown.render(tree(on(html("<details>"), 1, 0, 9), on(paragraph(text("inside")), 3, 11, 17), on(html("</details>"), 5, 19, 29), on(paragraph(text("after")), 7, 31, 36)));
+     const after = root.children[1];
+     shown.splice([{ from: 1, to: 2, nodes: [on(paragraph(text("inside!")), 3, 11, 18)], lines: 0, offset: 1, edit: typed(17, "!") }]);
+-    expect(root.innerHTML).toBe("<details><p>inside!</p></details><p>after</p>");
++    expect(root.innerHTML).toBe('<details><p>inside!</p></details><p data-line="7">after</p>');
+     expect(root.children[1]).toBe(after);
+     shown.splice([{ from: 2, to: 3, nodes: [], lines: -2, offset: -12, edit: { start: 19, end: 31, text: "" } }]);
+-    expect(root.innerHTML).toBe(fresh(tree(html("<details>"), paragraph(text("inside!")), paragraph(text("after")))));
++    expect(root.innerHTML).toBe(fresh(tree(on(html("<details>"), 1, 0, 9), on(paragraph(text("inside!")), 3, 11, 18), on(paragraph(text("after")), 5, 19, 24))));
+   });
+ 
+   it("follows the inputs in blocks it didn't render, and the container breakpoints need", () => {

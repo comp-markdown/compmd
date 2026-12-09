@@ -1,0 +1,786 @@
+diff --git a/docs/devtools.md b/docs/devtools.md
+index bbc3f609..359a04a2 100644
+--- a/docs/devtools.md
++++ b/docs/devtools.md
+@@ -16,7 +16,7 @@
+    - **fallbacks**: each use that shows its fallback, why (W118, W121, `not-here`), and its component.
+ 6. **The observer sees the whole hierarchy** (Q3), [walked through below](#the-observer-walked-through). It is built into the sandbox's protocol layer, which records what passes each `Port` as a runtime sets up a frame, with **one view per window**: the host's page's, and each frame's. A permissive frame's strict frames, and the uses inside a page frame (frame mode), are made in a frame, with ports the host's page doesn't hold, so each frame's view records its own part: the frames it makes, the messages on its ports, the uses it mounts, with each render's and each component's time. A frame records only once its parent asks (`observe {on}` down the tree), and sends its view's events up in batches (`observed {events}`); its parent passes on its children's unchanged. The host's view puts them together into one tree, which the tools read live. What a frame's view reports comes from the window that frame's components share, so the tools mark it as that frame's report, never act on it, and show it only as text (O6, O7, and the [accepted risk](#the-accepted-risk)).
+ 7. **Three new tabs** on the observer:
+-   - **Console**: a history of what went wrong, newest last: the diagnostics as each change left them, component fallbacks with why, refused `set`s, frames stopped, packs that couldn't be fetched. The diagnostics stay under the text as they are; the console is their history, with the rest.
++   - **Console**: a history of what went wrong, newest last: the diagnostics as each change left them, component fallbacks with why, what a framed component threw after it drew (W118, spec §7.4), refused `set`s, frames stopped, packs that couldn't be fetched. The diagnostics stay under the text as they are; the console is their history, with the rest.
+    - **Sandbox**: the frame tree, down to the uses in each frame, each frame's level and network, each fallback where it happened, and how long each frame and component took to render and update; what a frame reported is marked so.
+    - **Messages**: the protocol on a timeline, a lane per frame, each message expandable as the trees are.
+ 8. **Tabs, in order** (Q4; revised 2026-11-03, since nine tabs in one row were crowded, and 2026-11-06, with the inputs moved into the drawer and the text added): the editor has two, **Page** and **CompMD Inspector**, and a third, **Packs**, when its host gives a pack index ([the pack index](pack-index.md), I13; settled with the user 2026-12-01: the playground's tools only, not the editors' preview): the index's packs by category with a filter, each with its demo, which the host opens, and its import to copy. The Inspector holds the views as tabs of its own, the first open when it opens: **Parse tree**, **Expanded tree**, **Data**, **Components**, **Sandbox**, **Messages**, **Plain Text** (the document's text as written, read-only) and **Plain Markdown**. Under them, whichever shows, a drawer that hides (Esc) and resizes, as a browser's developer tools have it, with two tabs: the **Console**, and **Inputs**, the document's inputs, each with a control by its type, which the editor sets; Inputs shows when the document declares any. The page has nothing over it. The inspector alone, which has no page, shows the Inspector, without Inputs: the inputs are the host's. A layout of panes, as a browser's developer tools have, may later take their place.
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 0e18348d..e86f1cd7 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -64,6 +64,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `set {input, value}` | a component set an input, in `@compmd/render`'s shape; the parent checks that the input is an own key of the document's inputs and that one of the uses it sent the frame binds a param to it, P's page included (decision 7), and passes it up | P, U |
+ | `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, or another permissive pack's, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up. A parent reports a frame whose `ready` names another version itself, naming that version, as it reports one that navigated itself | P, U |
+ | `recovered {component, use}` | a use that failed draws again, by the `use` its `error` named: H takes the failure off what it listed | P, U |
++| `uncaught {message}` | the use's component threw after its `mount` or `update` returned, nothing catching it: an `error` or `unhandledrejection` event of the frame's window, each message once until the next `part` (spec §7.4, *A component that throws later*). The parent names the component from its own records, never the frame's code, cuts the message to 2,000 characters, records it as `threw` in its observer and reports W118, the drawing kept. A browser's notice with no error (Chrome's ResizeObserver loop) is none; WebKit gives a `blob:` module's error as "Script error.", which is sent as "an error the browser shows only in its console". P holds many components and can't tell whose an error is: it sends none | U |
+ | `link {url}` | the frame says a link was clicked. Its URL and its timing come from the frame's code, so the parent passes it on only when `safeUrl` takes it, against the host's schemes, and H shows the reader the URL before anything opens (spec §15 rule 4) | P, U |
+ | `rendered {ms}` | `@compmd/render`'s, from P; from U, its use's `mount` has run with its code loaded, its `size` sent just before: the parent shows the use's fallback in its box until then, and the drawing in its place after (spec §7.4, *A component not drawn yet*) | P, U |
+ | `rects {id, rects}`, `pointed {source}` | `@compmd/render`'s: the boxes asked for, in P's viewport; the source of what the reader clicked, only after `point {on: true}` | P |
+@@ -219,6 +220,7 @@ sequenceDiagram
+ The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
+ 
+ - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
++- **Version 6** (2026-12-02, CMD-535) adds `uncaught {message}`: a use frame says its component threw after it drew, which was W118 nowhere before but the browser's console (spec §7.4).
+ - **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
+ - **Version 4** (2026-11-24, decisions 6 and 7) gives `compile`, `compiled` and `failed` an `id`, and `code`'s components their `pack`.
+ - **Version 3** made a use frame's `size` its component's natural size, and added `box {width}`, with which the parent says the width of the box's inside when the frame loads and when the box changes size ([sizing a component in its box](sizing-components.md)). The parent says it because a browser pauses a frame's own observers while it is off screen, and may not give it its new size then; a message always arrives.
+diff --git a/npm-packages/devtools/src/ConsoleView.svelte b/npm-packages/devtools/src/ConsoleView.svelte
+index 1736ced6..a3f2540a 100644
+--- a/npm-packages/devtools/src/ConsoleView.svelte
++++ b/npm-packages/devtools/src/ConsoleView.svelte
+@@ -110,6 +110,9 @@
+         {:else if line.kind === "fallback"}
+           <span><code class="code">{line.code ?? line.reason}</code> <code>{line.component}</code> shows its fallback in {frameName(line.frame)}: {line.message}</span>
+           <Reported by={line.by} />
++        {:else if line.kind === "threw"}
++          <span><code class="code">W118</code> <code>{line.component}</code> threw in {frameName(line.frame)}, after it drew: {line.message}</span>
++          <Reported by={line.by} />
+         {:else if line.kind === "refused"}
+           <span>A <code>set</code> of <code>{line.input}</code> from {frameName(line.frame)} was refused: none of its uses binds it.</span>
+           <Reported by={line.by} />
+diff --git a/npm-packages/devtools/src/console.ts b/npm-packages/devtools/src/console.ts
+index 485ebbf5..d1af0e16 100644
+--- a/npm-packages/devtools/src/console.ts
++++ b/npm-packages/devtools/src/console.ts
+@@ -1,6 +1,7 @@
+ // The Console tab (docs/devtools.md, decision 7): a history of what went wrong, newest last. The diagnostics as each
+ // change left them, and what the editor couldn't do (a pack it couldn't fetch, a request the worker couldn't open), come
+-// from the editor; component fallbacks with why, refused `set`s and frames stopped come from the sandbox's observer.
++// from the editor; component fallbacks with why, what a framed component threw later, refused `set`s and frames stopped
++// come from the sandbox's observer.
+ // Among them, the expressions the developer evaluated in the document, with their values.
+ 
+ import type { Diagnostic, Evaluated } from "@compmd/processor";
+@@ -11,6 +12,8 @@ export type ConsoleEntry =
+   | { kind: "diagnostics"; at: number; diagnostics: readonly Diagnostic[] }
+   | { kind: "problem"; at: number; message: string }
+   | { kind: "fallback"; at: number; frame: FrameId; component: string; reason: string; code?: SandboxDiagnostic; message: string; by?: FrameId }
++  /** A framed component threw after its mount or update returned (spec §7.4): W118, its drawing kept. */
++  | { kind: "threw"; at: number; frame: FrameId; component: string; message: string; by?: FrameId }
+   | { kind: "refused"; at: number; frame: FrameId; input: string; by?: FrameId }
+   | { kind: "stopped"; at: number; frame: FrameId; why: Exclude<Gone, "removed">; by?: FrameId };
+ 
+@@ -50,6 +53,8 @@ function sandboxEntries(events: readonly ObservedEvent[]): ConsoleEntry[] {
+         const code = diagnosticOf(event.reason);
+         return [{ kind: "fallback", at, frame, component: event.component, reason: event.reason, ...(code ? { code } : {}), message: event.message, ...marked(by) }];
+       }
++      case "threw":
++        return [{ kind: "threw", at, frame, component: event.component, message: event.message, ...marked(by) }];
+       case "refused":
+         return [{ kind: "refused", at, frame, input: event.input, ...marked(by) }];
+       case "gone":
+diff --git a/npm-packages/devtools/src/observed.test.ts b/npm-packages/devtools/src/observed.test.ts
+index 12cd9c53..75290c76 100644
+--- a/npm-packages/devtools/src/observed.test.ts
++++ b/npm-packages/devtools/src/observed.test.ts
+@@ -76,11 +76,12 @@ describe("the console", () => {
+     ]);
+   });
+ 
+-  it("puts the sandbox's fallbacks, refused sets and stopped frames among them, in time, each marked as its reporter's", () => {
++  it("puts the sandbox's fallbacks, later throws, refused sets and stopped frames among them, in time, each marked as its reporter's", () => {
+     const history = new EditorHistory();
+     history.note([diagnostic("F002")], [], 11.5);
+     const events: ObservedEvent[] = [
+       ...EXAMPLE,
++      { type: "threw", frame: "3/1", component: "legend", message: "boom later", at: 12.5, by: "3" },
+       { type: "refused", frame: "2", input: "secret", at: 13 },
+       { type: "gone", frame: "3", why: "hung", at: 14 },
+       { type: "gone", frame: "1", why: "removed", at: 15 },
+@@ -88,6 +89,7 @@ describe("the console", () => {
+     expect(consoleOf(history.entries, events)).toEqual([
+       { kind: "diagnostics", at: 11.5, diagnostics: [diagnostic("F002")] },
+       { kind: "fallback", at: 12, frame: "2", component: "chart", reason: "threw", code: "W118", message: "boom", by: "2" },
++      { kind: "threw", at: 12.5, frame: "3/1", component: "legend", message: "boom later", by: "3" },
+       { kind: "refused", at: 13, frame: "2", input: "secret" },
+       { kind: "stopped", at: 14, frame: "3", why: "hung" },
+     ]);
+diff --git a/npm-packages/pack/src/test-page.ts b/npm-packages/pack/src/test-page.ts
+index 9ec243f8..f76f4b54 100644
+--- a/npm-packages/pack/src/test-page.ts
++++ b/npm-packages/pack/src/test-page.ts
+@@ -32,8 +32,8 @@ export function problemsOn(page: PageEvents): string[] {
+ 
+ /**
+  * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
+- * its place, its message), and each component's failure (its code, the component, why) and the tools' problems since
+- * it opened. Runs in the page: pass it to the browser's `evaluate`.
++ * its place, its message), and each component's failure (its code, the component, why), what a component threw after
++ * it drew (W118), and the tools' problems since it opened. Runs in the page: pass it to the browser's `evaluate`.
+  *
+  * @example
+  * expect(await page.evaluate(reported)).toEqual([]);
+@@ -46,6 +46,6 @@ export function reported(): string[] {
+   const lines = Array.from(console.children);
+   const diagnostics = lines.filter((line) => line.classList.contains("diagnostics")).at(-1);
+   const now = diagnostics ? Array.from(diagnostics.querySelectorAll("li"), textOf) : [];
+-  const failures = lines.filter((line) => ["problem", "fallback", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
++  const failures = lines.filter((line) => ["problem", "fallback", "threw", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
+   return [...new Set([...now, ...failures])];
+ }
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index 7e839f7a..902e2781 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "https://compmd.dev/schema/sandbox-protocol.schema.json",
+   "title": "The CompMD sandbox's frame protocol",
+-  "description": "The messages between a frame and its parent, the window that made it (docs/sandbox-protocol.md), version 5. `@compmd/render`'s frame protocol travels on the same port beside them. `host` carries a MessagePort in the message's ports, and `code` may carry a Blob, which JSON can't hold.",
++  "description": "The messages between a frame and its parent, the window that made it (docs/sandbox-protocol.md), version 6. `@compmd/render`'s frame protocol travels on the same port beside them. `host` carries a MessagePort in the message's ports, and `code` may carry a Blob, which JSON can't hold.",
+   "oneOf": [{ "$ref": "#/$defs/toFrame" }, { "$ref": "#/$defs/fromFrame" }],
+   "$defs": {
+     "toFrame": {
+@@ -33,6 +33,7 @@
+         { "$ref": "#/$defs/set" },
+         { "$ref": "#/$defs/error" },
+         { "$ref": "#/$defs/recovered" },
++        { "$ref": "#/$defs/uncaught" },
+         { "$ref": "#/$defs/link" },
+         { "$ref": "#/$defs/rendered" },
+         { "$ref": "#/$defs/size" },
+@@ -299,6 +300,13 @@
+       "required": ["type", "component", "use"],
+       "additionalProperties": false
+     },
++    "uncaught": {
++      "description": "A use frame's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4): W118, its drawing kept. Once for each message until the next `part`. The parent names the component from its own records: code of the frame's level may have sent it.",
++      "type": "object",
++      "properties": { "type": { "const": "uncaught" }, "message": { "type": "string" } },
++      "required": ["type", "message"],
++      "additionalProperties": false
++    },
+     "link": {
+       "description": "A link was clicked; the host's page decides what opens, after showing the reader the URL.",
+       "type": "object",
+@@ -506,6 +514,12 @@
+           "required": ["component", "reason", "message"],
+           "additionalProperties": false
+         },
++        {
++          "description": "The use frame `frame` of `component` said its component threw after its mount or update returned (`uncaught`): W118, its drawing kept.",
++          "properties": { "type": { "const": "threw" }, "frame": true, "at": true, "component": { "type": "string" }, "message": { "type": "string" } },
++          "required": ["component", "message"],
++          "additionalProperties": false
++        },
+         {
+           "description": "The window dropped a `set` of `input` from its frame: none of the frame's uses binds it.",
+           "properties": { "type": { "const": "refused" }, "frame": true, "at": true, "input": { "type": "string" } },
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index a4d29342..34983241 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -22,6 +22,7 @@ import { load } from "./load.ts";
+ import { temmlMath } from "../math.ts";
+ import { narrowed, networkPolicy } from "./narrow.ts";
+ import { withSource } from "./source.ts";
++import { reportUncaught } from "./uncaught.ts";
+ import { naturalSize, USE_FRAME } from "./use-layout.ts";
+ 
+ /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
+@@ -322,6 +323,8 @@ function start(port: MessagePort): void {
+   /** What the frame renders: one use (`part`), or the page (frame mode). */
+   let region: Region | undefined;
+   let page: Page | undefined;
++  /** A use frame's errors nothing caught, once it renders its use. */
++  let uncaught: { updated(): void } | undefined;
+   /** Whether a component's uses print their fallback, as the code the parent sent says (spec §7.3, §14). */
+   const printsFallback = (name: string) => components.some((component) => component.name === name && component.print === "fallback");
+   /** The region a part renders in: with the components of the example its use is in, if it is in one (spec §7.8). */
+@@ -372,6 +375,11 @@ function start(port: MessagePort): void {
+       if (!target) return;
+       document.documentElement.classList.add(USE_FRAME);
+       region ??= regionFor(target, example);
++      // What the use's component throws later (spec §7.4), each message reported again after an update.
++      uncaught ??= reportUncaught(window, (message) => {
++        parent.uncaught(message);
++      });
++      uncaught.updated();
+       const start = performance.now();
+       region.render([node], { inputs });
+       // The use's mount has run, with its code once that has loaded (a code change mounts it again before `loading`
+diff --git a/npm-packages/sandbox/src/frame/uncaught.test.ts b/npm-packages/sandbox/src/frame/uncaught.test.ts
+new file mode 100644
+index 00000000..9ef1eabc
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/uncaught.test.ts
+@@ -0,0 +1,62 @@
++import { describe, expect, it } from "vitest";
++import { HIDDEN, reportUncaught, type ErrorEvents } from "./uncaught.ts";
++
++/** A window whose errors a test fires. */
++function windowFiring() {
++  const errors: ((event: { error?: unknown; message?: string }) => void)[] = [];
++  const rejections: ((event: { reason?: unknown }) => void)[] = [];
++  const window: ErrorEvents = {
++    addEventListener(type: "error" | "unhandledrejection", listener: never) {
++      if (type === "error") errors.push(listener);
++      else rejections.push(listener);
++    },
++  };
++  return {
++    window,
++    thrown: (event: { error?: unknown; message?: string }) => {
++      for (const listener of errors) listener(event);
++    },
++    rejected: (reason: unknown) => {
++      for (const listener of rejections) listener({ reason });
++    },
++  };
++}
++
++describe("reportUncaught", () => {
++  it("reports what a timer throws and what a promise rejects with, as their messages", () => {
++    const { window, thrown, rejected } = windowFiring();
++    const reported: string[] = [];
++    reportUncaught(window, (message) => reported.push(message));
++    thrown({ error: new TypeError("Cannot read properties of undefined (reading 'x')") });
++    rejected(new Error("The tiles didn't load"));
++    rejected("no data");
++    expect(reported).toEqual(["Cannot read properties of undefined (reading 'x')", "The tiles didn't load", "no data"]);
++  });
++
++  it("leaves out the browser's notices, which throw nothing", () => {
++    const { window, thrown } = windowFiring();
++    const reported: string[] = [];
++    reportUncaught(window, (message) => reported.push(message));
++    thrown({ error: null, message: "ResizeObserver loop completed with undelivered notifications." });
++    expect(reported).toEqual([]);
++  });
++
++  it("says when the browser hid what was thrown, as WebKit does from a strict frame's modules", () => {
++    const { window, thrown } = windowFiring();
++    const reported: string[] = [];
++    reportUncaught(window, (message) => reported.push(message));
++    thrown({ error: null, message: "Script error." });
++    expect(reported).toEqual([HIDDEN]);
++  });
++
++  it("reports each message once until the use updates, then again", () => {
++    const { window, thrown } = windowFiring();
++    const reported: string[] = [];
++    const uncaught = reportUncaught(window, (message) => reported.push(message));
++    for (let frame = 0; frame < 60; frame += 1) thrown({ error: new Error("boom") });
++    expect(reported).toEqual(["boom"]);
++    uncaught.updated();
++    thrown({ error: new Error("boom") });
++    expect(reported).toEqual(["boom", "boom"]);
++  });
++});
+diff --git a/npm-packages/sandbox/src/frame/uncaught.ts b/npm-packages/sandbox/src/frame/uncaught.ts
+new file mode 100644
+index 00000000..9ed559e8
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/uncaught.ts
+@@ -0,0 +1,57 @@
++// What a use frame's component throws after its `mount` or `update` returned, nothing catching it (spec §7.4, *A
++// component that throws later*): an observer's callback, a timer, a promise. The frame holds one use, so whatever
++// throws here is its component's; a page frame holds many, and says nothing.
++
++import { messageOf } from "../message-of.ts";
++
++/** The events a window fires for an error nothing caught. */
++export interface ErrorEvents {
++  addEventListener(type: "error", listener: (event: { error?: unknown; message?: string }) => void): void;
++  addEventListener(type: "unhandledrejection", listener: (event: { reason?: unknown }) => void): void;
++}
++
++/**
++ * What is reported of an error the browser keeps from the frame's code: WebKit gives a strict frame's `blob:` modules'
++ * errors as "Script error.", with no error, since their origin isn't the frame's. Its console has the error.
++ */
++export const HIDDEN = "an error the browser shows only in its console";
++
++/**
++ * The text of an `error` event: its error's, or `HIDDEN` for one the browser hid. An event with no error and another
++ * message is the browser's notice, not a throw (Chrome's "ResizeObserver loop completed with undelivered
++ * notifications."): none.
++ */
++function errorText({ error, message }: { error?: unknown; message?: string }): string | undefined {
++  if (error !== undefined && error !== null) return messageOf(error);
++  return message === "Script error." ? HIDDEN : undefined;
++}
++
++/**
++ * Reports each error `window` sees that nothing caught, with `report`, once for each message until `updated()`: a
++ * component that throws at each frame of an animation is reported once, not sixty times a second. The browser still
++ * logs it in its console.
++ *
++ * @example
++ * const uncaught = reportUncaught(window, (message) => parent.uncaught(message));
++ * uncaught.updated(); // at each `part`
++ */
++export function reportUncaught(window: ErrorEvents, report: (message: string) => void): { updated(): void } {
++  const reported = new Set<string>();
++  const once = (message: string) => {
++    if (reported.has(message)) return;
++    reported.add(message);
++    report(message);
++  };
++  window.addEventListener("error", (event) => {
++    const text = errorText(event);
++    if (text !== undefined) once(text);
++  });
++  window.addEventListener("unhandledrejection", (event) => {
++    once(messageOf(event.reason));
++  });
++  return {
++    updated: () => {
++      reported.clear();
++    },
++  };
++}
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 8fe3e8da..800831d9 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -113,6 +113,8 @@ export interface HostEvents {
+   error(component: string, reason: ErrorReason, message: string, use?: string): void;
+   /** The use `use` of `component`, which failed, draws again. */
+   recovered?(component: string, use: string): void;
++  /** A framed use's component threw after its `mount` or `update` returned (spec §7.4): W118, its drawing kept. */
++  uncaught?(component: string, message: string): void;
+   /**
+    * The host's page refused an inline style while trusted components were mounted there: its policy breaks the
+    * promise that inline styles apply in a component's box (spec §7.4). Keep such a component in a frame, by giving
+@@ -518,6 +520,9 @@ export class HostRuntime {
+         recovered: ({ component: name, use }) => {
+           this.#events.recovered?.(name, use);
+         },
++        uncaught: ({ message }) => {
++          this.#events.uncaught?.(component.name, message);
++        },
+         failed: (failure) => {
+           const message = `its frame ${failureText(failure, url)}`;
+           // The host's page says why too: a frame that never loaded has nothing of its own in the console.
+diff --git a/npm-packages/sandbox/src/observer.ts b/npm-packages/sandbox/src/observer.ts
+index 7783e35f..dacf5671 100644
+--- a/npm-packages/sandbox/src/observer.ts
++++ b/npm-packages/sandbox/src/observer.ts
+@@ -5,7 +5,7 @@
+ // frames and mounted components, so that a start reports the tree as it is.
+ 
+ import type { ErrorReason, Level, Port } from "./protocol/messages.ts";
+-import { copyOf, now, observedOf, within, type FrameId, type Gone, type Observed, type Renders } from "./protocol/observed.ts";
++import { copyOf, now, observedOf, shortened, within, type FrameId, type Gone, type Observed, type Renders } from "./protocol/observed.ts";
+ import type { ChildEnd } from "./protocol/parent-end.ts";
+ 
+ /** Where an observer's events go, with `by`, the frame whose report they are, or none for what the window saw. */
+@@ -144,6 +144,11 @@ export class Observer {
+     this.#record({ type: "fallback", frame: "", component, reason, message, at: now() });
+   }
+ 
++  /** The use frame `frame` of `component` said its component threw later (spec §7.4). */
++  threw(frame: FrameId, component: string, message: string): void {
++    this.#record({ type: "threw", frame, component, message: shortened(message), at: now() });
++  }
++
+   /** The window dropped a `set` of `input` from its frame `frame`, which none of its uses binds. */
+   refused(frame: FrameId, input: string): void {
+     this.#record({ type: "refused", frame, input, at: now() });
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.test.ts b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+index 938e2d32..af20a1ab 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+@@ -162,6 +162,7 @@ describe("the frame's end (serveParent)", () => {
+     end.set("region", "eu");
+     end.error("threw", "boom", "chart");
+     end.error("not-here", "map can't be in a strict frame");
++    end.uncaught("boom later");
+     end.link("https://example.com");
+     end.rendered(3);
+     end.size(320, 200);
+@@ -170,6 +171,7 @@ describe("the frame's end (serveParent)", () => {
+       { type: "set", input: "region", value: "eu" },
+       { type: "error", reason: "threw", message: "boom", component: "chart" },
+       { type: "error", reason: "not-here", message: "map can't be in a strict frame" },
++      { type: "uncaught", message: "boom later" },
+       { type: "link", url: "https://example.com" },
+       { type: "rendered", ms: 3 },
+       { type: "size", width: 320, height: 200 },
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.ts b/npm-packages/sandbox/src/protocol/frame-end.ts
+index 2021d2ce..005eb1c2 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.ts
+@@ -55,6 +55,8 @@ export interface FrameEnd {
+   error(reason: ErrorReason, message: string, component?: string, use?: string): void;
+   /** The use `use` of `component`, which failed, draws again. */
+   recovered(component: string, use: string): void;
++  /** A use frame's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4). */
++  uncaught(message: string): void;
+   link(url: string): void;
+   rendered(ms: number): void;
+   size(width: number, height: number): void;
+@@ -202,6 +204,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+     recovered: (component, use) => {
+       post({ type: "recovered", component, use });
+     },
++    uncaught: (message) => {
++      post({ type: "uncaught", message });
++    },
+     link: (url) => {
+       post({ type: "link", url });
+     },
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index c532701d..b1bebde3 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -7,9 +7,9 @@ import type { CodeLines, ExpandedInput, ExpandedUse, TypeStyle } from "@compmd/r
+  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
+  * `highlighted`, and the level's `timeout`; 3 made a use frame's `size` its component's natural size, and added `box`
+  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
+- * (docs/sandbox-protocol.md, decisions 6 and 7).
++ * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4).
+  */
+-export const SANDBOX_VERSION = 5;
++export const SANDBOX_VERSION = 6;
+ 
+ /** What the parent first posts to the frame's window, with the frame's port. */
+ export const HELLO = "compmd-sandbox";
+@@ -176,6 +176,11 @@ export type FromFrame =
+   | { type: "error"; reason: ErrorReason; component?: string; use?: string; message: string }
+   /** A use that failed draws again, by the `use` its `error` named. */
+   | { type: "recovered"; component: string; use: string }
++  /**
++   * A use frame's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4): W118, its
++   * drawing kept. Once for each message until the next `part`. The parent names the component, never the frame.
++   */
++  | { type: "uncaught"; message: string }
+   | { type: "link"; url: string }
+   | { type: "rendered"; ms: number }
+   /**
+@@ -209,7 +214,7 @@ export type FromFrame =
+ 
+ /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
+ export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "highlighted", "box"];
+-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
++export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
+ 
+ /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
+ export const HIGHLIGHT_MS = 5000;
+diff --git a/npm-packages/sandbox/src/protocol/observed.test.ts b/npm-packages/sandbox/src/protocol/observed.test.ts
+index 9fe7e1a3..6e6d5602 100644
+--- a/npm-packages/sandbox/src/protocol/observed.test.ts
++++ b/npm-packages/sandbox/src/protocol/observed.test.ts
+@@ -50,6 +50,7 @@ describe("observedOf", () => {
+       { type: "updated", frame: "", use: 1, ms: 0.1, at: 5 },
+       { type: "unmounted", frame: "", use: 1, at: 6 },
+       { type: "fallback", frame: "", component: "legend", reason: "threw", message: "boom", at: 7 },
++      { type: "threw", frame: "1", component: "chart", message: "boom later", at: 7 },
+       { type: "refused", frame: "1", input: "secret", at: 8 },
+       { type: "dropped", frame: "", count: 3, at: 9 },
+     ];
+@@ -75,6 +76,7 @@ describe("observedOf", () => {
+     ["a trusted frame", { type: "frame", frame: "1", level: "trusted", renders: { kind: "page" }, at: 1 }],
+     ["a frame that renders something unknown", { type: "frame", frame: "1", level: "strict", renders: { kind: "other" }, at: 1 }],
+     ["a reason no fallback has", { type: "fallback", frame: "", component: "c", reason: "other", message: "", at: 1 }],
++    ["a later throw with no component", { type: "threw", frame: "1", message: "boom", at: 1 }],
+     ["a way that isn't up or down", { type: "message", frame: "1", way: "sideways", data: {}, at: 1 }],
+     ["a negative time to mount", { type: "mounted", frame: "", use: 1, component: "c", ms: -1, at: 1 }],
+   ])("drops %s", (_rule, event) => {
+diff --git a/npm-packages/sandbox/src/protocol/observed.ts b/npm-packages/sandbox/src/protocol/observed.ts
+index 3452c44a..c3fb66e8 100644
+--- a/npm-packages/sandbox/src/protocol/observed.ts
++++ b/npm-packages/sandbox/src/protocol/observed.ts
+@@ -31,6 +31,8 @@ export type Observed =
+   | { type: "unmounted"; frame: FrameId; use: number; at: number }
+   /** A component shows its fallback in the window `frame`. */
+   | { type: "fallback"; frame: FrameId; component: string; reason: ErrorReason; message: string; at: number }
++  /** The use frame `frame` said its component, `component` by the window's records, threw later (spec §7.4): W118. */
++  | { type: "threw"; frame: FrameId; component: string; message: string; at: number }
+   /** The window dropped a `set` of `input` from its frame `frame`: none of the frame's uses binds it. */
+   | { type: "refused"; frame: FrameId; input: string; at: number }
+   /** The window `frame` dropped `count` events it couldn't keep. */
+@@ -78,6 +80,9 @@ const LEVELS: readonly string[] = ["strict", "permissive"];
+ const REASONS: readonly string[] = ["missing", "threw", "failed", "not-here"];
+ const GONE: readonly string[] = ["removed", "hung", "version", "unloaded", "navigated"];
+ 
++/** A message kept to its first 2,000 characters. */
++export const shortened = (message: string): string => (message.length > LIMITS.text ? `${message.slice(0, LIMITS.text)}…` : message);
++
+ const isText = (value: unknown, max = 1000): value is string => typeof value === "string" && value.length <= max;
+ const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+ const isFrameId = (value: unknown): value is FrameId => isText(value, 200) && /^(\d+(\/\d+)*)?$/.test(value);
+@@ -119,7 +124,11 @@ export function observedOf(data: unknown): Observed | undefined {
+     case "fallback": {
+       const { component, reason, message } = event;
+       if (!isText(component) || !isText(reason) || !REASONS.includes(reason) || typeof message !== "string") return undefined;
+-      return { type: "fallback", frame, component, reason: reason as ErrorReason, message: message.length > LIMITS.text ? `${message.slice(0, LIMITS.text)}…` : message, at };
++      return { type: "fallback", frame, component, reason: reason as ErrorReason, message: shortened(message), at };
++    }
++    case "threw": {
++      const { component, message } = event;
++      return isText(component) && typeof message === "string" ? { type: "threw", frame, component, message: shortened(message), at } : undefined;
+     }
+     case "refused":
+       return isText(event.input) ? { type: "refused", frame, input: event.input, at } : undefined;
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.test.ts b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+index 3d89f036..8d999b2b 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+@@ -175,6 +175,20 @@ describe("the parent's end (connectChild)", () => {
+     ]);
+   });
+ 
++  it("passes on what the frame's component threw later, as text of at most 2,000 characters, and nothing that isn't text", async () => {
++    const { parent, frame } = parentChannel();
++    const child = connectChild(parent, { level: "strict", binds: () => false });
++    const events: unknown[] = [];
++    child.on("uncaught", (event) => events.push(event));
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    frame.postMessage({ type: "uncaught", message: "boom later" });
++    frame.postMessage({ type: "uncaught", message: "x".repeat(2500) });
++    frame.postMessage({ type: "uncaught", message: { toString: "boom" } });
++    frame.postMessage({ type: "uncaught", component: "map", message: "not mine" });
++    await settle();
++    expect(events).toEqual([{ message: "boom later" }, { message: `${"x".repeat(2000)}…` }, { message: "not mine" }]);
++  });
++
+   it("drops what strict code may have written that isn't the protocol's: a `link` no page may follow, a malformed error, a size or time that isn't a number (S17, S28)", async () => {
+     const { parent, frame } = parentChannel();
+     const child = connectChild(parent, { level: "strict", binds: () => false, schemes: ["app"] });
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index 6f5672b5..804d6bfb 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -4,6 +4,7 @@
+ import { BUSY_MS, safeUrl, type CodeLines, type TypeStyle } from "@compmd/render";
+ import { afterAwake } from "./awake.ts";
+ import { FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
++import { shortened } from "./observed.ts";
+ 
+ export interface ChildOptions {
+   level: Level;
+@@ -81,6 +82,11 @@ export interface ChildEvents {
+   error: { reason: ErrorReason; component?: string; use?: string; message: string };
+   /** A use that failed draws again, as the frame says: code of its level may have said it, so it only clears a listing. */
+   recovered: { component: string; use: string };
++  /**
++   * The frame's component threw after its `mount` or `update` returned (spec §7.4), as the frame says: the parent
++   * names the component, and the message is at most 2,000 characters.
++   */
++  uncaught: { message: string };
+   link: { url: string };
+   loaded: Record<string, never>;
+   rendered: { ms: number };
+@@ -155,7 +161,7 @@ type Listeners = { [T in keyof ChildEvents]: ((event: ChildEvents[T]) => void)[]
+  */
+ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+   if (options.host && options.level !== "permissive") throw new Error("only a permissive frame is given host");
+-  const listeners: Listeners = { set: [], error: [], recovered: [], link: [], loaded: [], rendered: [], size: [], failed: [], observed: [], refused: [] };
++  const listeners: Listeners = { set: [], error: [], recovered: [], uncaught: [], link: [], loaded: [], rendered: [], size: [], failed: [], observed: [], refused: [] };
+   const emit = <T extends keyof ChildEvents>(type: T, event: ChildEvents[T]) => {
+     for (const listener of listeners[type]) listener(event);
+   };
+@@ -274,6 +280,11 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+         if (typeof component === "string" && typeof use === "string") emit("recovered", { component, use });
+         break;
+       }
++      case "uncaught": {
++        const message = data.message as unknown;
++        if (typeof message === "string") emit("uncaught", { message: shortened(message) });
++        break;
++      }
+       case "link": {
+         // The URL and when it comes are the frame's code's, not a reader's click: only one a page may follow goes on,
+         // and the host shows it to the reader before anything opens (spec §15 rule 4).
+diff --git a/npm-packages/sandbox/src/protocol/schema.test.ts b/npm-packages/sandbox/src/protocol/schema.test.ts
+index 8945bef4..e88ac157 100644
+--- a/npm-packages/sandbox/src/protocol/schema.test.ts
++++ b/npm-packages/sandbox/src/protocol/schema.test.ts
+@@ -58,6 +58,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   { type: "set", input: "region", value: "eu" },
+   { type: "error", reason: "not-here", component: "map", message: "a permissive component can't be in a strict frame" },
+   { type: "recovered", component: "mermaid", use: "f2/u7" },
++  { type: "uncaught", message: "Cannot read properties of undefined (reading 'x')" },
+   { type: "link", url: "https://example.com" },
+   { type: "rendered", ms: 2.5 },
+   { type: "size", width: 320, height: 200 },
+@@ -75,6 +76,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+       { type: "updated", frame: "", use: 1, ms: 0.1, at: 5 },
+       { type: "unmounted", frame: "", use: 1, at: 6 },
+       { type: "fallback", frame: "", component: "legend", reason: "threw", message: "boom", at: 7 },
++      { type: "threw", frame: "1", component: "chart", message: "boom later", at: 7 },
+       { type: "refused", frame: "1", input: "secret", at: 8 },
+       { type: "dropped", frame: "", count: 12, at: 9 },
+     ],
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index 1bb63a94..4a98fb98 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -49,6 +49,12 @@ export interface ViewEvents {
+   error: { component: string; reason: ErrorReason; code?: SandboxDiagnostic; message: string; use?: string };
+   /** A use that failed draws again: what the host listed for its `error`, with the same `use`, can go. */
+   recovered: { component: string; use: string };
++  /**
++   * A framed use's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4): W118, with
++   * its drawing kept. Once for each message until the use updates. A component in the host's page, or in a page frame
++   * with others, isn't told apart, and its errors reach only the browser's console.
++   */
++  uncaught: { component: string; code: "W118"; message: string };
+   /**
+    * The host's page refused an inline style while trusted components were mounted there, in host mode: its policy
+    * breaks the promise that inline styles apply in a component's box (spec §7.4). `component` names the one whose box
+@@ -234,7 +240,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+   const options: FoundOptions = found(given);
+   return {
+     open(container, { components }) {
+-      const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
++      const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+       /** What the page shows changed or moved: it isn't settled until it settles again. */
+       let changed: () => void = () => undefined;
+       const emit = <T extends keyof ViewEvents>(type: T, event: ViewEvents[T]) => {
+@@ -267,6 +273,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+           recovered: (component, use) => {
+             emit("recovered", { component, use });
+           },
++          uncaught: (component, message) => {
++            emit("uncaught", { component, code: "W118", message });
++          },
+           refusedStyle: (refused) => {
+             emit("refusedStyle", refused);
+           },
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index e338341e..9ad5564d 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -166,6 +166,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+       end.on("refused", ({ input }) => {
+         observer.refused(id, input);
+       });
++      // The component by this window's records: the frame's code may have said anything.
++      end.on("uncaught", ({ message }) => {
++        observer.threw(id, iframe.title, message);
++      });
+     }
+     // The component's natural size, which the box takes as if it held the component; never without area: WebKit may
+     // stop rendering a frame with none, and its observers with it.
+diff --git a/npm-packages/sandbox/test/open-view.ts b/npm-packages/sandbox/test/open-view.ts
+index 2e9e79ea..a9acdaf8 100644
+--- a/npm-packages/sandbox/test/open-view.ts
++++ b/npm-packages/sandbox/test/open-view.ts
+@@ -48,9 +48,9 @@ export function open(mode: "frame" | "host", components: HostComponent[] = [labe
+   areas.push(area);
+   const view = createSandbox({ base: frames, page: mode, ...options }).open(area, { components });
+   views.push(view);
+-  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
++  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+   const waiting: (() => void)[] = [];
+-  for (const type of ["set", "exampleSet", "link", "error", "recovered", "rendered", "loaded", "layout", "settled"] as const) {
++  for (const type of ["set", "exampleSet", "link", "error", "recovered", "uncaught", "rendered", "loaded", "layout", "settled"] as const) {
+     view.on(type, (event) => {
+       (events[type] as unknown[]).push(event);
+       for (const check of waiting) check();
+diff --git a/npm-packages/sandbox/test/sandbox.test.ts b/npm-packages/sandbox/test/sandbox.test.ts
+index ef68bab1..66f0423a 100644
+--- a/npm-packages/sandbox/test/sandbox.test.ts
++++ b/npm-packages/sandbox/test/sandbox.test.ts
+@@ -42,7 +42,7 @@ function open(page: "frame" | "host", given: HostComponent[] = components, root:
+   areas.push(area);
+   const view = createSandbox({ base: frames, page, trusted: { stars } }).open(area, { components: given });
+   views.push(view);
+-  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
++  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+   const waiters: (() => void)[] = [];
+   for (const type of ["set", "link", "error", "recovered", "rendered", "loaded"] as const) {
+     view.on(type, (event) => {
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index 8a41cc53..4832b00a 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -4,6 +4,7 @@
+ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedComponent, ExpandedRoot, Mount, Splice } from "@compmd/render";
+ import { afterEach, describe, expect, it, vi } from "vitest";
++import { HIDDEN } from "../src/frame/uncaught.ts";
+ import type { HostClient } from "../src/host-api.ts";
+ import { createSandbox, type SandboxOptions, type ViewEvents } from "../src/index.ts";
+ import { frames, missing, pause, probeCode, refused } from "./harness.ts";
+@@ -352,6 +353,44 @@ describe("a component that fails", () => {
+   }
+ });
+ 
++describe("a component that throws later (host mode, spec §7.4)", () => {
++  /**
++   * `label`, throwing after it drew, twice from timers and once from a promise nothing handles, then setting its input
++   * to what it shows.
++   */
++  const throwing: HostComponent = {
++    name: "label",
++    language: "js",
++    code: `export default function mount(target, { params, set }) {
++  const show = (next) => {
++    target.textContent = next.label;
++    setTimeout(() => { throw new Error("late: " + next.label); });
++    setTimeout(() => { throw new Error("late: " + next.label); });
++    void Promise.reject(new Error("rejected: " + next.label));
++    setTimeout(() => set("result", JSON.stringify(target.textContent)), 50);
++  };
++  show(params);
++  return { update: show };
++}`,
++    trust: { level: "strict" },
++  };
++
++  /** What a timer's throw is reported as: WebKit hides it from the frame's code, a rejection's reason it doesn't. */
++  const late = (label: string) => (navigator.userAgent.includes("Chrome") ? `late: ${label}` : HIDDEN);
++
++  it("reports each message once as W118 of the use's component, keeps its drawing, and reports again after an update", async () => {
++    const { view, events, until, values } = open("host", [throwing]);
++    view.render(page("one"));
++    await until(() => events.uncaught.length >= 2 && values().includes("one"));
++    expect(events.uncaught.map(({ message }) => message).sort()).toEqual([late("one"), "rejected: one"].sort());
++    for (const event of events.uncaught) expect(event).toMatchObject({ component: "label", code: "W118" });
++    expect(events.error, "its drawing is kept: no fallback").toEqual([]);
++    view.render(page("two"));
++    await until(() => events.uncaught.length >= 4 && values().includes("two"));
++    expect(events.uncaught.slice(2).map(({ message }) => message).sort()).toEqual([late("two"), "rejected: two"].sort());
++  });
++});
++
+ describe("a use's frame size (host mode)", () => {
+   /** `label`, but drawing a 120px block 300ms after it mounts, as a component that loads or parses first does. */
+   const late: HostComponent = {
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index e53717fc..15866f35 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A component that throws later (§7.4, §10.2).** An error a host-language component throws after `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 too, when the processor can tell which component threw, as one that runs each component in a frame of its own can: reported once for each message until the next `update`, with the component's drawing kept, since only the component knows what the error broke. Before, the spec said nothing of it, so such an error reached only the browser's console, and a document's author never saw it. Not breaking: no document changes, and a component that can't draw what it was given still calls `fail`.
++
+ ### 1.0-draft.26, 2026-12-01
+ 
+ - **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. With its declarations the host names each such source's type, so a document is checked with it, and a source whose value isn't of it is a failed source (F026); the checker types an object by its type (an unknown field is F024 with the nearest one, and so is `==` with anything but an object of its type), and where it can't tell (`dyn`), an object compared with anything else is unequal, by CEL's heterogeneous equality; an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types`, `sources` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 3d766e08..33cd2503 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -644,6 +644,7 @@ type SlotInstance = { value: unknown; items: SlotItem[] }   // a template slot:
+ - **A component still drawing.** A component that draws after `mount` or `update` returned (a diagram drawn asynchronously, data it gets through `host`) calls `busy(work)` with a promise of that drawing, once for each. A processor that waits for its page to settle, to print it, to scroll to a link's target, or in a test, waits until every such promise has settled, fulfilled or rejected, or as long as it chooses. It shows nothing differently while a component is busy. A component that never calls `busy` has drawn when `mount` or `update` returns.
+ - **A component not drawn yet.** Until `mount` returns, or, for a component that runs somewhere other than the page (a sandbox's frame, section 15), until it reports that its `mount` returned, the processor shows the use's fallback in its box, as for a component on its way (section 4.5): a use whose code or frame is still loading reads as its fallback, never as a gap. The drawing then takes the fallback's place in one change, so the text around an inline use moves at most once. What a component shows after `mount` returned, while it is busy, is its own, as above.
+ - **A component that throws** while mounting renders its fallback, with W118, and is never mounted. One that throws while updating is treated as if it called `fail`: it is still mounted, and is updated again at the next change.
++- **A component that throws later**, after `mount` or `update` returned (in an observer, a timer, a promise nothing handles): a processor that can tell which component threw, as one that runs each component in a frame of its own can, SHOULD report W118 with what it threw, once for each message until the next `update`. What the component shows stays: unlike a failure, its drawing may still be usable, and only the component knows what the error broke. A component that can't draw what it was given calls `fail`.
+ - **What a host gives permissive and trusted components.** A processor MAY give components from packs its configuration makes permissive or trusted (section 15) more than this contract, in `host`: an API to the host's data, events to the host. What `host` holds is the processor's, and it is the same at both levels, so a component written against it works whichever of the two its pack is given; a trusted component reaches what the processor's own code reaches anyway, so `host` gives it nothing more than a way to be written once for both. The trust level comes from the processor's configuration, never from a document. A document that uses such components works only in that host, as with names from ambient packs (section 6.3). A processor knows which component a call through `host` comes from, its pack and its use, from its own records, never from what the component says about itself, so it can name the component when it shows the reader what an action will do. Section 15 says what such components may do with it.
+ - **Accessible text.** A component that renders non-text content (a chart, a map, a canvas) SHOULD use `fallback.text` as its text alternative, for example `<svg role="img" aria-label="…">`, since the leaf's fallback is the sentence plain renderers show in its place. Only the component knows the role of its content, so the processor doesn't label `target`.
+ - **Changing an input.** A param declared `input<type>` (section 7.3) is bound to an input by the document (`selected=region`): the component receives the input's current value, and `set("selected", value)` changes the input, checked against its type, after which the processor renders again (section 8.5). `set` on any other param, or during `update`, is refused. Components have no other outputs in version 1.
+@@ -1570,7 +1571,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W115 | Host metadata given for a document that has its own frontmatter; the host's metadata is ignored                                        | line 1                                                               |
+ | W116 | Line starting with `::` inside an HTML block, which makes it HTML, not CompMD                                                            | the line                                                             |
+ | W117 | Exported host-language component without `runtime`                                                                                        | the definition fence                                                 |
+-| W118 | Host-language component threw while mounting or updating, or failed (section 7.4); fallback rendered                                   | the invocation                                                       |
++| W118 | Host-language component threw while mounting or updating, or failed (section 7.4); fallback rendered. Or threw later; its drawing kept   | the invocation                                                       |
+ | W119 | A box that places all its blocks by position has no `height`, `aspect-ratio` or `fill` at some width (section 9.2)            | the box's opener; at the top level, the placed block                 |
+ | W120 | A param for a box given to a `display=contents` component, which has none, on its fence or by an invocation; ignored (section 9.2) | the param                                                            |
+ | W121 | Host-language component's code can't load: an import of something it may not import (section 7.6), a compile error, a built module that doesn't match its file, or a runtime or library its pack's `peerDependencies` name that the processor doesn't have in that range (section 6.4); fallback rendered | the invocation, or the import's `from` for `peerDependencies` |

@@ -1,0 +1,695 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 5b5bd10..860f2a9 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -62,6 +62,7 @@ let splice = processor.splice(); // nodes `from..to` became `splice.nodes`
+ - **What a param takes** is `compmd::values` ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/param-values.md)): one `Kind` per kind of value (its tokens, forms and examples), which checks a value, says in an F009 what the param takes, and suggests a misspelt token. `values::vocabulary()` is the fixed vocabulary every document can write, the common params, the attributes and `box`'s params, each with its kind; `conformance/params.json` is its JSON, for the renderer and editors. A diagnostic whose message suggests a name or a token carries the edit as its `fix`.
+ - `compmd::plain::html` gives what a plain CommonMark and GFM renderer shows of a document (spec §14): markdown-rs with CompMD's syntax off.
+ - Each stage is a `tracing` span, `compmd` with its `stage` (`parse`, `resolve`, `validate`, `load`, `expand`), and ends with an event of the diagnostics it found. The crate installs no subscriber: a host that wants them installs its own.
++- **An expression outside a document**, such as a computed field worked out for each row of a table: `compmd::cel` parses it once (`Program::parse`), checks it against the types of what it reads for its result type (`check`, with `compmd::md::Signatures`; a date is `Type::Date`), and evaluates it for each set of values (`evaluate`, with `compmd::md::Md`), with the same values, errors and budget as in a body. `Error::diagnostic` gives a body's F024 for an error, and `Program::selections("md.doc")` each field read by dot with where its name is, for renaming. The Developer's Guide's chapter on the Rust crates shows it.
+ - Expressions follow the CEL profile with the `md.` functions: each is type-checked against the variables' declared types before it runs, and runs within a work budget. Formatting uses [ICU4X](https://github.com/unicode-org/icu4x) with all its compiled locale data, and time zone offsets come from the host's `Time`.
+ - Parsing alone is the first two calls:
+ 
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 6810712..15bceab 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -14,6 +14,7 @@ mod lexer;
+ mod ops;
+ pub(crate) mod overload;
+ mod parser;
++mod selections;
+ mod strings;
+ #[cfg(test)]
+ mod tests;
+@@ -23,17 +24,20 @@ mod value;
+ mod variables;
+ 
+ pub use eval::BUDGET;
++pub use parser::MAX_DEPTH;
++pub use selections::Selection;
+ pub use types::Type;
+ pub use value::{Key, Value};
+ 
+-use crate::diagnostic::Stage;
++use crate::diagnostic::{Code, Diagnostic, Stage};
++use crate::line_index::LineIndex;
+ use std::collections::BTreeMap;
+ 
+ /// An error in an expression, reported as F024. Each kind has the code point it is at, from the start of the
+ /// expression, 0-based, and says what is wrong: where it helps, with the nearest known name or the way out.
+ #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+ pub enum Error {
+-    /// Not an expression of the profile, or nested deeper than [`parser::MAX_DEPTH`].
++    /// Not an expression of the profile, or nested deeper than [`MAX_DEPTH`].
+     #[error("column {}: {message}", at + 1)]
+     Syntax {
+         /// Where it is.
+@@ -116,6 +120,23 @@ impl Error {
+             Self::Budget { .. } => "the expression takes too much work",
+         }
+     }
++
++    /// The F024 a document reports for this error in `expression`, the text it was parsed from: at the error's line
++    /// and column in it, found by the stage that finds it in a document (validating for parse and type errors,
++    /// evaluating for the rest), so an expression outside a document gets the same diagnostic as one in a body.
++    ///
++    /// ```
++    /// use compmd::cel::Program;
++    ///
++    /// let error = Program::parse("1 +").expect_err("not an expression");
++    /// let diagnostic = error.diagnostic("1 +");
++    /// assert_eq!((diagnostic.code.to_string(), diagnostic.range.start.column), ("F024".into(), 4));
++    /// ```
++    #[must_use]
++    pub fn diagnostic(&self, expression: &str) -> Diagnostic {
++        let at = LineIndex::new(expression).location(self.at());
++        Diagnostic::new(Code::F024, at, self.message()).in_stage(self.stage())
++    }
+ }
+ 
+ /// What an editor's hint says of a function: each way to call it, and what it gives.
+@@ -256,7 +277,7 @@ impl Program {
+     ///
+     /// # Errors
+     ///
+-    /// A syntax error, or nesting deeper than [`parser::MAX_DEPTH`].
++    /// A syntax error, or nesting deeper than [`MAX_DEPTH`].
+     pub fn parse(source: &str) -> Result<Self, Error> {
+         Ok(Self {
+             expr: parser::parse(source)?,
+@@ -284,9 +305,33 @@ impl Program {
+         eval::evaluate(&self.expr, values, functions, BUDGET)
+     }
+ 
++    /// Each field the program selects by dot under `path`, `md.doc` say, in the order they are written: its name,
++    /// and where the name is in the source, from its parse, so a string, raw or triple-quoted, that looks like one
++    /// isn't one. A field read by index (`md.doc["title"]`) isn't selected by dot, and what a comprehension's own
++    /// variable of `path`'s first name selects isn't under `path`.
++    ///
++    /// ```
++    /// use compmd::cel::Program;
++    ///
++    /// let program = Program::parse("md.doc.price * (1 + md.doc.tax) + size('md.doc.x')").expect("an expression");
++    /// let fields: Vec<_> = program.selections("md.doc").into_iter().map(|s| (s.name, s.range)).collect();
++    /// assert_eq!(fields, [("price".to_string(), 7..12), ("tax".to_string(), 27..30)]);
++    /// ```
++    #[must_use]
++    pub fn selections(&self, path: &str) -> Vec<Selection> {
++        let path: Vec<&str> = path.split('.').collect();
++        selections::selections(&self.expr, &path)
++    }
++
+     /// The variables the program reads, each once, in the order it reads them; a comprehension's own variable is
+     /// left out.
+     pub(crate) fn variables(&self) -> Vec<String> {
+         variables::variables(&self.expr)
+     }
+ }
++
++/// A parsed program is kept and evaluated on other threads: it holds nothing shared.
++const _: () = {
++    const fn shared_across_threads<T: Send + Sync>() {}
++    shared_across_threads::<Program>();
++};
+diff --git a/crates/processor/src/cel/ast.rs b/crates/processor/src/cel/ast.rs
+index 3208179..80d0964 100644
+--- a/crates/processor/src/cel/ast.rs
++++ b/crates/processor/src/cel/ast.rs
+@@ -57,7 +57,7 @@ impl Macro {
+ pub(crate) enum Expr {
+     Literal(Literal, At),
+     Ident(String, At),
+-    /// `operand.field`, at the `.`.
++    /// `operand.field`, at the field's name.
+     Select(Box<Expr>, String, At),
+     /// `operand[index]`, at the `[`.
+     Index(Box<Expr>, Box<Expr>, At),
+@@ -77,8 +77,8 @@ pub(crate) enum Expr {
+     Conditional(Box<Expr>, Box<Expr>, Box<Expr>, At),
+     List(Vec<Expr>, At),
+     Map(Vec<(Expr, Expr)>, At),
+-    /// `has(operand.field)`.
+-    Has(Box<Expr>, String, At),
++    /// `has(operand.field)`, at `has`, with where the field's name is.
++    Has(Box<Expr>, String, At, At),
+     /// `range.macro(var, body)`, or `range.map(var, filter, body)`.
+     Comprehension {
+         kind: Macro,
+@@ -105,7 +105,7 @@ impl Expr {
+             | Self::Conditional(_, _, _, at)
+             | Self::List(_, at)
+             | Self::Map(_, at)
+-            | Self::Has(_, _, at)
++            | Self::Has(_, _, at, _)
+             | Self::Comprehension { at, .. } => *at,
+         }
+     }
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 6dd694c..e6b3d29 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -40,7 +40,7 @@ fn path(expr: &Expr) -> Option<Vec<&str>> {
+ /// The fields `condition` proves present when it is true: `has(a.b)`, and those of either side of `&&`.
+ fn proven(condition: &Expr) -> Vec<Vec<&str>> {
+     match condition {
+-        Expr::Has(operand, field, _) => path(operand)
++        Expr::Has(operand, field, ..) => path(operand)
+             .map(|mut names| {
+                 names.push(field);
+                 names
+@@ -126,7 +126,7 @@ impl<'a> Checker<'a> {
+                 Ok(Type::list(Type::joined(types)))
+             }
+             Expr::Map(entries, _) => self.map(entries),
+-            Expr::Has(operand, _, at) => match self.check(operand)? {
++            Expr::Has(operand, _, at, _) => match self.check(operand)? {
+                 Type::Record(_) | Type::Map(..) | Type::Dyn => Ok(Type::Bool),
+                 other => Err(Error::type_error(
+                     *at,
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 55a1b55..deed418 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -153,7 +153,7 @@ impl<'a> Evaluator<'a> {
+                 }
+                 Ok(Value::Map(Rc::new(map)))
+             }
+-            Expr::Has(operand, field, at) => match self.eval(operand)? {
++            Expr::Has(operand, field, at, _) => match self.eval(operand)? {
+                 Value::Map(entries) => Ok(Value::Bool(
+                     entries.contains_key(&Key::String(Rc::from(field.as_str()))),
+                 )),
+diff --git a/crates/processor/src/cel/parser.rs b/crates/processor/src/cel/parser.rs
+index dae2c54..3ae1154 100644
+--- a/crates/processor/src/cel/parser.rs
++++ b/crates/processor/src/cel/parser.rs
+@@ -341,7 +341,9 @@ fn unary(op: UnaryOp, operand: Expr, at: usize) -> Expr {
+ /// `has(operand.field)`.
+ fn has(mut args: Vec<Expr>, at: usize) -> Result<Expr, Error> {
+     match (args.pop(), args.is_empty()) {
+-        (Some(Expr::Select(operand, field, _)), true) => Ok(Expr::Has(operand, field, at)),
++        (Some(Expr::Select(operand, field, field_at)), true) => {
++            Ok(Expr::Has(operand, field, at, field_at))
++        }
+         _ => Err(Error::syntax(
+             at,
+             "has() takes one field selection, such as has(md.doc.title)",
+@@ -428,7 +430,7 @@ mod tests {
+                         .collect();
+                     format!("{{{}}}", entries.join(", "))
+                 }
+-                Expr::Has(operand, field, _) => format!("(has {}.{field})", walk(operand)),
++                Expr::Has(operand, field, ..) => format!("(has {}.{field})", walk(operand)),
+                 Expr::Comprehension {
+                     kind,
+                     range,
+diff --git a/crates/processor/src/cel/selections.rs b/crates/processor/src/cel/selections.rs
+new file mode 100644
+index 0000000..ee67f2d
+--- /dev/null
++++ b/crates/processor/src/cel/selections.rs
+@@ -0,0 +1,157 @@
++//! Where an expression selects a field by dot under a path, `title` in `md.doc.title`: for a caller that rewrites the
++//! names of the fields an expression reads, such as one that stores them by an ID and shows them by their name.
++
++use super::ast::Expr;
++use std::ops::Range;
++
++/// A field an expression selects by dot under a path: `title` in `md.doc.title`, or in `has(md.doc.title)`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Selection {
++    /// The field's name.
++    pub name: String,
++    /// Where the name is written, in code points from the start of the expression.
++    pub range: Range<usize>,
++}
++
++/// The fields `expr` selects by dot under `path` (`["md", "doc"]`), in the order they are written. A comprehension's
++/// own variable that has `path`'s first name hides it, so what is selected from that variable isn't counted.
++pub(super) fn selections(expr: &Expr, path: &[&str]) -> Vec<Selection> {
++    let mut found = Vec::new();
++    walk(expr, path, &mut Vec::new(), &mut found);
++    found.sort_by_key(|selection| selection.range.start);
++    found
++}
++
++/// Whether `expr` is `path`, its first name not one a comprehension binds.
++fn is_path(expr: &Expr, path: &[&str], bound: &[String]) -> bool {
++    match (expr, path.split_last()) {
++        (Expr::Ident(name, _), Some((last, []))) => name == last && !bound.contains(name),
++        (Expr::Select(operand, field, _), Some((last, rest))) if !rest.is_empty() => {
++            field == last && is_path(operand, rest, bound)
++        }
++        _ => false,
++    }
++}
++
++fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Vec<Selection>) {
++    match expr {
++        Expr::Literal(..) | Expr::Ident(..) => {}
++        Expr::Select(operand, field, at) | Expr::Has(operand, field, _, at) => {
++            if is_path(operand, path, bound) {
++                found.push(Selection {
++                    name: field.clone(),
++                    range: *at..*at + field.chars().count(),
++                });
++            }
++            walk(operand, path, bound, found);
++        }
++        Expr::Unary(_, operand, _) => walk(operand, path, bound, found),
++        Expr::Index(left, right, _)
++        | Expr::Binary(_, left, right, _)
++        | Expr::And(left, right, _)
++        | Expr::Or(left, right, _) => {
++            walk(left, path, bound, found);
++            walk(right, path, bound, found);
++        }
++        Expr::Conditional(condition, then, otherwise, _) => {
++            for expr in [condition, then, otherwise] {
++                walk(expr, path, bound, found);
++            }
++        }
++        Expr::Call { target, args, .. } => {
++            for expr in target.iter().map(AsRef::as_ref).chain(args) {
++                walk(expr, path, bound, found);
++            }
++        }
++        Expr::List(items, _) => {
++            for item in items {
++                walk(item, path, bound, found);
++            }
++        }
++        Expr::Map(entries, _) => {
++            for (key, value) in entries {
++                walk(key, path, bound, found);
++                walk(value, path, bound, found);
++            }
++        }
++        Expr::Comprehension {
++            range,
++            var,
++            filter,
++            body,
++            ..
++        } => {
++            walk(range, path, bound, found);
++            bound.push(var.clone());
++            for expr in filter.iter().map(AsRef::as_ref).chain([body.as_ref()]) {
++                walk(expr, path, bound, found);
++            }
++            bound.pop();
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use crate::cel::Program;
++
++    /// Each field `source` selects under `md.doc`, with what its range covers in `source`.
++    fn selected(source: &str) -> Vec<(String, String)> {
++        let chars: Vec<char> = source.chars().collect();
++        Program::parse(source)
++            .expect("an expression")
++            .selections("md.doc")
++            .into_iter()
++            .map(|selection| {
++                let written: String = chars[selection.range.clone()].iter().collect();
++                (selection.name, written)
++            })
++            .collect()
++    }
++
++    fn names(source: &str) -> Vec<String> {
++        selected(source)
++            .into_iter()
++            .map(|(name, written)| {
++                assert_eq!(name, written, "the range covers the name");
++                name
++            })
++            .collect()
++    }
++
++    #[test]
++    fn each_field_selected_by_dot_with_its_range() {
++        assert_eq!(names("md.doc.price * 2 + md.doc.tax"), ["price", "tax"]);
++        assert_eq!(
++            names("has(md.doc.due) ? md.doc.due : md.today()"),
++            ["due", "due"]
++        );
++        assert_eq!(
++            names("md.doc.title.size() > 0 && md.doc . note != ''"),
++            ["title", "note"]
++        );
++        // Code points, not bytes: `é` before the selection is one.
++        assert_eq!(
++            selected("'é' + md.doc.name"),
++            [("name".into(), "name".into())]
++        );
++    }
++
++    #[test]
++    fn what_isn_t_a_field_of_the_path_selected_by_dot_is_left_out() {
++        // In strings, of all kinds.
++        let none: [String; 0] = [];
++        assert_eq!(
++            names(r#""md.doc.a" + 'md.doc.b' + r"md.doc.c" + """md.doc.d""""#),
++            none
++        );
++        // By index, under another path, the path itself, a method of it.
++        assert_eq!(
++            names("md.doc['a'] + md.data.b + string(md.doc) + string(md.doc.size())"),
++            none
++        );
++        assert_eq!(names("doc.a + x.md.doc.b"), none);
++        // A comprehension's own `md` hides the document's.
++        assert_eq!(names("[1].map(md, md.doc.a) + [md.doc.b]"), ["b"]);
++    }
++}
+diff --git a/crates/processor/src/cel/value.rs b/crates/processor/src/cel/value.rs
+index c8dc1bd..0e0eb92 100644
+--- a/crates/processor/src/cel/value.rs
++++ b/crates/processor/src/cel/value.rs
+@@ -155,6 +155,33 @@ impl Value {
+         Self::List(Rc::new(items))
+     }
+ 
++    /// A `date` (spec §8.2), as a frontmatter's or data's date is: the string of an ISO 8601 calendar date. `None`
++    /// when `text` isn't one.
++    ///
++    /// ```
++    /// use compmd::cel::Value;
++    ///
++    /// assert_eq!(Value::date("2026-10-21").and_then(|date| date.written().ok().flatten()), Some("2026-10-21".into()));
++    /// assert!(Value::date("2026-02-30").is_none());
++    /// ```
++    #[must_use]
++    pub fn date(text: &str) -> Option<Self> {
++        time::parse_date(text).map(|date| Self::string(&time::format_date(date)))
++    }
++
++    /// A `timestamp`, `nanos` nanoseconds since 1970-01-01T00:00:00Z, as `md.now()` gives one. `None` outside the
++    /// years CEL's timestamps take, 0001 to 9999.
++    ///
++    /// ```
++    /// use compmd::cel::Value;
++    ///
++    /// assert_eq!(Value::timestamp(0).map(|t| t.to_json()), Some(serde_json::json!("1970-01-01T00:00:00Z")));
++    /// ```
++    #[must_use]
++    pub fn timestamp(nanos: i128) -> Option<Self> {
++        time::timestamp_in_range(nanos).then_some(Self::Timestamp(nanos))
++    }
++
+     /// A bare param value read by its declared type (spec §5.1): a `number` or a `boolean` when it reads as one,
+     /// text otherwise.
+     pub(crate) fn bare(text: &str, declared: Option<&DeclaredType>) -> Self {
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 7012402..4ce9f56 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -22,7 +22,7 @@
+ 
+ mod allowed_origins;
+ mod breakpoint;
+-mod cel;
++pub mod cel;
+ pub mod components;
+ pub mod context;
+ pub mod diagnostic;
+@@ -35,7 +35,7 @@ pub mod host;
+ mod line_index;
+ mod lines;
+ mod load;
+-mod md;
++pub mod md;
+ mod named;
+ mod nearest;
+ mod parse;
+diff --git a/crates/processor/src/processor/evaluate.rs b/crates/processor/src/processor/evaluate.rs
+index a3ddd6a..9097dcd 100644
+--- a/crates/processor/src/processor/evaluate.rs
++++ b/crates/processor/src/processor/evaluate.rs
+@@ -3,8 +3,7 @@
+ 
+ use super::{Expanded, Processor};
+ use crate::cel::{self, Program, Values};
+-use crate::diagnostic::{Code, Diagnostic};
+-use crate::line_index::LineIndex;
++use crate::diagnostic::Diagnostic;
+ use crate::md::Signatures;
+ use crate::validate::scope::Scope;
+ 
+@@ -43,11 +42,7 @@ impl Processor<Expanded> {
+         let main = resolved.main;
+         let settings = &resolved.document(main).settings;
+         let context = &self.state.render.context;
+-        // F024 at the error's line and column in the expression, found by the stage that finds it in a document.
+-        let failed = |error: cel::Error| {
+-            let at = LineIndex::new(expression).location(error.at());
+-            Box::new(Diagnostic::new(Code::F024, at, error.message()).in_stage(error.stage()))
+-        };
++        let failed = |error: cel::Error| Box::new(error.diagnostic(expression));
+         let program = Program::parse(expression).map_err(failed)?;
+         program
+             .check(&Scope::body(resolved, main).cel(), &Signatures)
+diff --git a/crates/processor/tests/expressions.rs b/crates/processor/tests/expressions.rs
+new file mode 100644
+index 0000000..4b105ae
+--- /dev/null
++++ b/crates/processor/tests/expressions.rs
+@@ -0,0 +1,191 @@
++//! An expression outside a document, as a host uses `compmd::cel` and `compmd::md` for a computed field of a table:
++//! parsed once, checked against the record type of `md.doc` for its result type, evaluated for each row with the real
++//! `md.` functions, and the same values, errors and budget as the expression gets in a body.
++
++use compmd::cel::{BUDGET, Program, Scope, Type, Value, Values};
++use compmd::context::{RenderContext, parse_time};
++use compmd::diagnostic::Diagnostic;
++use compmd::expand::Options;
++use compmd::md::{Md, Signatures};
++use compmd::{Ambient, ParseOptions, Processor};
++use serde_json::{Value as Json, json};
++use std::collections::BTreeMap;
++use std::fmt::Write as _;
++use std::rc::Rc;
++
++/// The render's time: 2026-10-21T09:00:00Z.
++const NOW: &str = "2026-10-21T09:00:00Z";
++
++/// A table's rows: a title, a price, a count and a due date.
++fn rows() -> Vec<Json> {
++    vec![
++        json!({ "title": "Harbour", "price": 12.5, "count": 3, "due": "2026-11-01" }),
++        json!({ "title": "Lighthouse at dusk", "price": 4, "count": 10, "due": "2026-10-01" }),
++    ]
++}
++
++/// The type of `md`: `md.doc` a record of the table's fields, its date a date.
++fn md_type() -> Type {
++    let fields = BTreeMap::from([
++        ("title".to_string(), Type::String),
++        ("price".to_string(), Type::Double),
++        ("count".to_string(), Type::Double),
++        ("due".to_string(), Type::Date),
++    ]);
++    Type::record(BTreeMap::from([("doc".to_string(), Type::record(fields))]))
++}
++
++/// The values of `md` for `row`: its fields, its date made with `Value::date`.
++fn md_value(row: &Json) -> Value {
++    let mut doc = row.clone();
++    let due = Value::date(row["due"].as_str().expect("a date")).expect("an ISO date");
++    doc["due"] = due.to_json();
++    Value::from_json(&json!({ "doc": doc }))
++}
++
++fn now() -> i128 {
++    parse_time(NOW).expect("a time")
++}
++
++/// The same expression in a body: `md.evaluate` in a document whose frontmatter is `row`.
++fn in_a_body(row: &Json, expression: &str) -> Result<Json, Box<Diagnostic>> {
++    let frontmatter =
++        row.as_object()
++            .expect("a row")
++            .iter()
++            .fold(String::new(), |mut text, (key, value)| {
++                let _ = writeln!(text, "{key}: {value}");
++                text
++            });
++    let context = RenderContext {
++        now: now(),
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    Processor::new("row.comp.md", format!("---\n{frontmatter}---\n"))
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default())
++        .evaluate(expression)
++}
++
++/// `expression` checked once against `md_type()`, then evaluated for each row: its result type, and each row's value.
++fn per_row(expression: &str) -> (Type, Vec<Result<Json, Box<Diagnostic>>>) {
++    let program = Program::parse(expression).expect("an expression");
++    let scope = Scope::default().with("md", md_type());
++    let result_type = program.check(&scope, &Signatures).expect("it checks");
++    let md = Md::new(now(), "en", "UTC", &());
++    let values = rows()
++        .iter()
++        .map(|row| {
++            program
++                .evaluate(&Values::default().with("md", md_value(row)), &md)
++                .map(|value| value.to_json())
++                .map_err(|error| Box::new(error.diagnostic(expression)))
++        })
++        .collect();
++    (result_type, values)
++}
++
++#[test]
++fn an_expression_is_checked_once_for_its_type_and_evaluated_for_each_row() {
++    let cases = [
++        ("md.doc.price * md.doc.count", Type::Double),
++        (
++            "md.doc.title + ', due ' + md.date(md.doc.due, 'long')",
++            Type::String,
++        ),
++        ("md.addDays(md.doc.due, 7)", Type::Date),
++        ("md.doc.due < md.today()", Type::Bool),
++        ("md.daysBetween(md.today(), md.doc.due)", Type::Int),
++        ("md.now()", Type::Timestamp),
++    ];
++    for (expression, expected) in cases {
++        let (result_type, values) = per_row(expression);
++        assert_eq!(result_type, expected, "{expression}");
++        for (row, value) in rows().iter().zip(values) {
++            assert_eq!(
++                value.map_err(|d| d.message),
++                in_a_body(row, expression).map_err(|d| d.message),
++                "{expression}"
++            );
++        }
++    }
++    let (_, values) = per_row("md.addDays(md.doc.due, 7)");
++    assert_eq!(
++        values.into_iter().map(Result::unwrap).collect::<Vec<_>>(),
++        [json!("2026-11-08"), json!("2026-10-08")]
++    );
++}
++
++#[test]
++fn an_error_is_the_f024_a_body_reports_at_its_place_in_the_expression() {
++    // A type error, refused when the expression is set.
++    let expression = "md.doc.price +\n md.doc.title";
++    let error = Program::parse(expression)
++        .and_then(|program| program.check(&Scope::default().with("md", md_type()), &Signatures))
++        .expect_err("a double and a string");
++    let row = &rows()[0];
++    assert_eq!(
++        Some(error.diagnostic(expression)),
++        in_a_body(row, expression).err().map(|d| *d)
++    );
++    // An evaluation error, in one row only: "Harbour" has 7 characters.
++    let (_, values) = per_row("1 / (size(md.doc.title) - 7)");
++    let first = values[0].clone().expect_err("divided by zero");
++    assert_eq!(
++        Some(first),
++        in_a_body(row, "1 / (size(md.doc.title) - 7)").err()
++    );
++    assert!(values[1].is_ok());
++}
++
++#[test]
++fn the_budget_is_a_body_s() {
++    // Each of 50 characters joined with each of 50 with each of 50: far more than the budget's steps.
++    let expression = "size(md.doc.title.split('').map(a, md.doc.title.split('').map(b, md.doc.title.split('').map(c, a + b + c))))";
++    let row = json!({ "title": "x".repeat(50) });
++    let program = Program::parse(expression).expect("an expression");
++    let error = program
++        .evaluate(
++            &Values::default().with("md", Value::from_json(&json!({ "doc": row }))),
++            &Md::new(now(), "en", "UTC", &()),
++        )
++        .expect_err("over the budget");
++    const { assert!(BUDGET < 50 * 50 * 50) };
++    assert_eq!(
++        Some(error.diagnostic(expression)),
++        in_a_body(&row, expression).err().map(|d| *d)
++    );
++}
++
++#[test]
++fn the_fields_an_expression_reads_are_found_to_rename_them() {
++    let expression = "has(md.doc.due) ? md.doc.title + ' (md.doc.title)' : md.doc.title";
++    let program = Program::parse(expression).expect("an expression");
++    let chars: Vec<char> = expression.chars().collect();
++    let found: Vec<(String, String)> = program
++        .selections("md.doc")
++        .into_iter()
++        .map(|selection| (selection.name, chars[selection.range].iter().collect()))
++        .collect();
++    // Three, each covering its name in the source; the one in the string isn't one.
++    assert_eq!(
++        found,
++        [("due", "due"), ("title", "title"), ("title", "title")]
++            .map(|(a, b)| (a.to_string(), b.to_string()))
++    );
++    // Renamed from the last, so the ranges before stay where they are.
++    let mut renamed = chars;
++    for selection in program.selections("md.doc").into_iter().rev() {
++        let id: Vec<char> = format!("f{}", selection.name.len()).chars().collect();
++        renamed.splice(selection.range, id);
++    }
++    assert_eq!(
++        renamed.into_iter().collect::<String>(),
++        "has(md.doc.f3) ? md.doc.f5 + ' (md.doc.title)' : md.doc.f5"
++    );
++}
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index 8959dc8..f913b16 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -175,6 +175,37 @@ What it leaves to you:
+ 
+ The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 21](21-the-configurations-reference.md#what-the-plugin-checks)).
+ 
++## Expressions outside a document
++
++An app that works an expression out on its own, with no document around it, uses the CEL profile directly: `compmd::cel` and the `md.` functions in `compmd::md`. A computed field of a table is one: one expression, set once, worked out for every row. Parse it once, check it once against the types of what it reads, and evaluate it for each row; it gives the same values, errors and budget as the same expression in a body.
++
++```rust
++use compmd::cel::{Program, Scope, Type, Value, Values};
++use compmd::md::{Md, Signatures};
++use std::collections::BTreeMap;
++
++// Set once: parsed, and checked against the row's fields, which gives its result type.
++let expression = "md.addDays(md.doc.due, md.doc.days)";
++let program = Program::parse(expression).map_err(|e| e.diagnostic(expression))?;
++let fields = BTreeMap::from([("due".to_string(), Type::Date), ("days".to_string(), Type::Double)]);
++let md = Type::record(BTreeMap::from([("doc".to_string(), Type::record(fields))]));
++let result = program.check(&Scope::default().with("md", md), &Signatures).map_err(|e| e.diagnostic(expression))?;
++assert_eq!(result, Type::Date);
++
++// For each row: its values, and the `md.` functions at the time of this render (`md.today()`, `md.now()`).
++let now = compmd::context::parse_time("2026-10-21T09:00:00Z").expect("a time");
++let functions = Md::new(now, "en", "UTC", &());
++let row = serde_json::json!({ "doc": { "due": "2026-11-01", "days": 7 } });
++let values = Values::default().with("md", Value::from_json(&row));
++let value = program.evaluate(&values, &functions).map_err(|e| e.diagnostic(expression))?;
++assert_eq!(value.to_json(), "2026-11-08");
++```
++
++- **The result type** is a `Type`: `Int` or `Double` a number, `String` text, `Bool` a yes or no, `Timestamp` a time, and `Date` a date, which is a string that the checker knows holds an ISO date (spec §8.2): `md.today()`, `md.addDays`, `md.startOf`, `md.dateOf` and a field you type `Date` give one.
++- **Values** are built as a body's frontmatter would give them: `Value::from_json` for numbers, text and records, `Value::date("2026-11-01")` for a date (`None` for one that isn't), and `Value::timestamp(nanos)` for a time. They live for one evaluation; the parsed `Program` is `Send + Sync`, so it is kept and evaluated on other threads.
++- **Errors** are a `cel::Error`, at its code point in the expression; `error.diagnostic(expression)` is the F024 a body reports for it, at its line and column, so an editor shows the same message as for the expression in a document. An evaluation stops after `cel::BUDGET` steps, as in a body.
++- **Renaming a field.** `program.selections("md.doc")` gives each field read by dot, `md.doc.title` and `has(md.doc.title)`, with where its name is written, in code points, from the parse: a string that looks like one isn't one. An app that keeps an expression with each field written by an ID and shows it with the field's name rewrites those ranges, from the last.
++
+ ## What the crate doesn't do
+ 
+ It implements stages 1 to 4b, and is a "compmd/1 processor with remote data and origins" in the spec's [conformance](https://compmd.dev/spec/#131-what-conforms) terms. It doesn't run host-language components: it gives their code (`host_components`) to a renderer that does, such as `@compmd/sandbox` in a browser, and W118, found only by running one, is a renderer's. It doesn't analyse a component's code against its signature fence (W104). And it renders no HTML, but for what a plain CommonMark renderer shows, `compmd::plain::html`.

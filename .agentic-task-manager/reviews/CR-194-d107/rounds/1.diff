@@ -1,0 +1,539 @@
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/acme/index.comp.md b/conformance/resolve/ambient-two-packs-F023-either-order/acme/index.comp.md
+new file mode 100644
+index 00000000..8433629a
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/acme/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/acme/package.json b/conformance/resolve/ambient-two-packs-F023-either-order/acme/package.json
+new file mode 100644
+index 00000000..273e2a85
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/acme/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/case.json b/conformance/resolve/ambient-two-packs-F023-either-order/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/context.json b/conformance/resolve/ambient-two-packs-F023-either-order/context.json
+new file mode 100644
+index 00000000..6bee4f4f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@kit/fields": "kit", "@acme/fields": "acme"}}
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/diagnostics.json b/conformance/resolve/ambient-two-packs-F023-either-order/diagnostics.json
+new file mode 100644
+index 00000000..ffd56fd9
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F023",
++    "line": 7,
++    "column": 4
++  }
++]
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/input.comp.md b/conformance/resolve/ambient-two-packs-F023-either-order/input.comp.md
+new file mode 100644
+index 00000000..3fef3cd2
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/input.comp.md
+@@ -0,0 +1,7 @@
++---
++due: "1 December"
++---
++
++The host lists the two packs the other way round: still F023.
++
++:: field[Due: {{md.doc.due}}] {value=(md.doc.due)}
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/kit/index.comp.md b/conformance/resolve/ambient-two-packs-F023-either-order/kit/index.comp.md
+new file mode 100644
+index 00000000..4480cd3f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/kit/index.comp.md
+@@ -0,0 +1,11 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++  label: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-F023-either-order/kit/package.json b/conformance/resolve/ambient-two-packs-F023-either-order/kit/package.json
+new file mode 100644
+index 00000000..3a5d8db2
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023-either-order/kit/package.json
+@@ -0,0 +1 @@
++{"name": "@kit/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-F023/acme/index.comp.md b/conformance/resolve/ambient-two-packs-F023/acme/index.comp.md
+new file mode 100644
+index 00000000..8433629a
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/acme/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-F023/acme/package.json b/conformance/resolve/ambient-two-packs-F023/acme/package.json
+new file mode 100644
+index 00000000..273e2a85
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/acme/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-F023/case.json b/conformance/resolve/ambient-two-packs-F023/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/ambient-two-packs-F023/context.json b/conformance/resolve/ambient-two-packs-F023/context.json
+new file mode 100644
+index 00000000..e5d4020f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@acme/fields": "acme", "@kit/fields": "kit"}}
+diff --git a/conformance/resolve/ambient-two-packs-F023/diagnostics.json b/conformance/resolve/ambient-two-packs-F023/diagnostics.json
+new file mode 100644
+index 00000000..ffd56fd9
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F023",
++    "line": 7,
++    "column": 4
++  }
++]
+diff --git a/conformance/resolve/ambient-two-packs-F023/input.comp.md b/conformance/resolve/ambient-two-packs-F023/input.comp.md
+new file mode 100644
+index 00000000..3a40c30a
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/input.comp.md
+@@ -0,0 +1,7 @@
++---
++due: "1 December"
++---
++
++Two packs the host provides both export `field`: using it is F023, whatever order the host lists them in.
++
++:: field[Due: {{md.doc.due}}] {value=(md.doc.due)}
+diff --git a/conformance/resolve/ambient-two-packs-F023/kit/index.comp.md b/conformance/resolve/ambient-two-packs-F023/kit/index.comp.md
+new file mode 100644
+index 00000000..4480cd3f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/kit/index.comp.md
+@@ -0,0 +1,11 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++  label: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-F023/kit/package.json b/conformance/resolve/ambient-two-packs-F023/kit/package.json
+new file mode 100644
+index 00000000..3a5d8db2
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-F023/kit/package.json
+@@ -0,0 +1 @@
++{"name": "@kit/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-listed/acme/index.comp.md b/conformance/resolve/ambient-two-packs-listed/acme/index.comp.md
+new file mode 100644
+index 00000000..8433629a
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/acme/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-listed/acme/package.json b/conformance/resolve/ambient-two-packs-listed/acme/package.json
+new file mode 100644
+index 00000000..273e2a85
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/acme/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-listed/case.json b/conformance/resolve/ambient-two-packs-listed/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/ambient-two-packs-listed/context.json b/conformance/resolve/ambient-two-packs-listed/context.json
+new file mode 100644
+index 00000000..e5d4020f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@acme/fields": "acme", "@kit/fields": "kit"}}
+diff --git a/conformance/resolve/ambient-two-packs-listed/input.comp.md b/conformance/resolve/ambient-two-packs-listed/input.comp.md
+new file mode 100644
+index 00000000..7eb5dcee
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/input.comp.md
+@@ -0,0 +1,11 @@
++---
++due: "1 December"
++md:
++  import:
++    - from: "@acme/fields"
++      names: [field]
++---
++
++Listing `field` from one of the two packs the host provides chooses it: Acme's, with nothing reported.
++
++:: field[Due: {{md.doc.due}}] {value=(md.doc.due)}
+diff --git a/conformance/resolve/ambient-two-packs-listed/kit/index.comp.md b/conformance/resolve/ambient-two-packs-listed/kit/index.comp.md
+new file mode 100644
+index 00000000..f766658b
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/kit/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  label: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-listed/kit/package.json b/conformance/resolve/ambient-two-packs-listed/kit/package.json
+new file mode 100644
+index 00000000..3a5d8db2
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-listed/kit/package.json
+@@ -0,0 +1 @@
++{"name": "@kit/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-unused/acme/index.comp.md b/conformance/resolve/ambient-two-packs-unused/acme/index.comp.md
+new file mode 100644
+index 00000000..8433629a
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/acme/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  value: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-unused/acme/package.json b/conformance/resolve/ambient-two-packs-unused/acme/package.json
+new file mode 100644
+index 00000000..273e2a85
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/acme/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/fields", "version": "1.0.0"}
+diff --git a/conformance/resolve/ambient-two-packs-unused/case.json b/conformance/resolve/ambient-two-packs-unused/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/ambient-two-packs-unused/context.json b/conformance/resolve/ambient-two-packs-unused/context.json
+new file mode 100644
+index 00000000..e5d4020f
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@acme/fields": "acme", "@kit/fields": "kit"}}
+diff --git a/conformance/resolve/ambient-two-packs-unused/input.comp.md b/conformance/resolve/ambient-two-packs-unused/input.comp.md
+new file mode 100644
+index 00000000..028ddc51
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/input.comp.md
+@@ -0,0 +1,5 @@
++---
++due: "1 December"
++---
++
++Two packs the host provides both export `field`, and this document doesn't use it: nothing is reported. Due {{md.doc.due}}.
+diff --git a/conformance/resolve/ambient-two-packs-unused/kit/index.comp.md b/conformance/resolve/ambient-two-packs-unused/kit/index.comp.md
+new file mode 100644
+index 00000000..f766658b
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/kit/index.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=field signature
++params:
++  label: string
++```
+diff --git a/conformance/resolve/ambient-two-packs-unused/kit/package.json b/conformance/resolve/ambient-two-packs-unused/kit/package.json
+new file mode 100644
+index 00000000..3a5d8db2
+--- /dev/null
++++ b/conformance/resolve/ambient-two-packs-unused/kit/package.json
+@@ -0,0 +1 @@
++{"name": "@kit/fields", "version": "1.0.0"}
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 6227d8ef..abedc11a 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -456,9 +456,14 @@ impl<'h, 'p> Loader<'h, 'p> {
+             }
+         }
+         for pack in self.ambient.iter().filter(|pack| **pack != id) {
+-            for (name, binding) in &self.document(*pack).exports {
++            let document = self.document(*pack);
++            let source = match &document.origin {
++                Origin::Pack(place) => place.release.pack.to_string(),
++                other => other.to_string(),
++            };
++            for (name, binding) in &document.exports {
+                 if let Binding::Component(component, _) = binding {
+-                    names.ambient(name, *component);
++                    names.ambient(name, *component, &source);
+                 }
+             }
+         }
+diff --git a/crates/processor/src/resolve/names.rs b/crates/processor/src/resolve/names.rs
+index 147c2c51..31f59d29 100644
+--- a/crates/processor/src/resolve/names.rs
++++ b/crates/processor/src/resolve/names.rs
+@@ -25,7 +25,8 @@ pub enum Level {
+ pub enum Binding {
+     /// A component, from this level.
+     Component(ComponentId, Level),
+-    /// A name several wildcard imports, or one and `@compmd/core`, provide: these sources. Using it is F023.
++    /// A name several sources of one level provide: wildcard imports, or one and `@compmd/core`, or ambient packs.
++    /// Using it is F023, naming them.
+     Ambiguous(Vec<String>),
+     /// A name from an import that failed: its uses render fallbacks, without F002.
+     Dropped,
+@@ -104,8 +105,8 @@ pub(crate) struct Builder {
+     declared: BTreeMap<String, Binding>,
+     /// Wildcard imports and `@compmd/core`: each name's components, with the sources providing them.
+     shared: BTreeMap<String, Vec<(ComponentId, String, Level)>>,
+-    /// Ambient packs; the first to provide a name wins.
+-    ambient: BTreeMap<String, ComponentId>,
++    /// Ambient packs: each name's components, with the packs providing them, whatever order the host lists them in.
++    ambient: BTreeMap<String, Vec<(ComponentId, String, Level)>>,
+     incomplete: bool,
+     pending: Option<Binding>,
+ }
+@@ -128,15 +129,12 @@ impl Builder {
+ 
+     /// Adds `name` from a wildcard import or `@compmd/core`, named `source`.
+     pub(crate) fn share(&mut self, name: &str, id: ComponentId, source: &str, level: Level) {
+-        let providers = self.shared.entry(name.to_string()).or_default();
+-        if !providers.iter().any(|(known, ..)| *known == id) {
+-            providers.push((id, source.to_string(), level));
+-        }
++        provide(&mut self.shared, name, (id, source, level));
+     }
+ 
+-    /// Adds `name` from an ambient pack.
+-    pub(crate) fn ambient(&mut self, name: &str, id: ComponentId) {
+-        self.ambient.entry(name.to_string()).or_insert(id);
++    /// Adds `name` from the ambient pack `pack`.
++    pub(crate) fn ambient(&mut self, name: &str, id: ComponentId, pack: &str) {
++        provide(&mut self.ambient, name, (id, pack, Level::Ambient));
+     }
+ 
+     /// Notes that a wildcard import failed.
+@@ -153,7 +151,12 @@ impl Builder {
+     /// The names, each with what the highest level gives it.
+     pub(crate) fn build(self) -> Names {
+         let mut bindings = self.declared;
+-        for (name, providers) in self.shared {
++        // Ambient packs have no order among them: their sources are named the same whatever the host's list says.
++        let ambient = self.ambient.into_iter().map(|(name, mut providers)| {
++            providers.sort_by(|a, b| a.1.cmp(&b.1));
++            (name, providers)
++        });
++        for (name, providers) in self.shared.into_iter().chain(ambient) {
+             bindings
+                 .entry(name)
+                 .or_insert_with(|| match &providers[..] {
+@@ -163,11 +166,6 @@ impl Builder {
+                     ),
+                 });
+         }
+-        for (name, id) in self.ambient {
+-            bindings
+-                .entry(name)
+-                .or_insert(Binding::Component(id, Level::Ambient));
+-        }
+         Names {
+             bindings,
+             incomplete: self.incomplete,
+@@ -176,6 +174,19 @@ impl Builder {
+     }
+ }
+ 
++/// Adds `name`'s component from a source to `level`'s providers, once: a component two sources give (one re-exporting
++/// the other's) is one.
++fn provide(
++    level: &mut BTreeMap<String, Vec<(ComponentId, String, Level)>>,
++    name: &str,
++    (id, source, rank): (ComponentId, &str, Level),
++) {
++    let providers = level.entry(name.to_string()).or_default();
++    if !providers.iter().any(|(known, ..)| *known == id) {
++        providers.push((id, source.to_string(), rank));
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -194,9 +205,11 @@ mod tests {
+             "./re-export.comp.md",
+             Level::Wildcard,
+         );
+-        names.ambient("row", ComponentId(5));
+-        names.ambient("list-view", ComponentId(6));
+-        names.ambient("list-view", ComponentId(7));
++        names.ambient("row", ComponentId(5), "@acme/rows");
++        names.ambient("list-view", ComponentId(6), "@kit/views");
++        names.ambient("list-view", ComponentId(7), "@acme/views");
++        names.ambient("chart", ComponentId(8), "@kit/charts");
++        names.ambient("chart", ComponentId(8), "@kit/all");
+         assert!(names.is_declared("card"));
+         let names = names.build();
+         assert_eq!(
+@@ -216,10 +229,19 @@ mod tests {
+         );
+         assert_eq!(
+             names.get("list-view"),
+-            Some(&Binding::Component(ComponentId(6), Level::Ambient))
++            Some(&Binding::Ambiguous(vec![
++                "@acme/views".into(),
++                "@kit/views".into()
++            ])),
++            "two ambient packs, named in one order whatever the host's"
++        );
++        assert_eq!(
++            names.get("chart"),
++            Some(&Binding::Component(ComponentId(8), Level::Ambient)),
++            "one component two ambient packs give"
+         );
+         assert_eq!(names.get("nothing"), None);
+-        assert_eq!(names.all().count(), 4);
++        assert_eq!(names.all().count(), 5);
+     }
+ 
+     #[test]
+diff --git a/guides/developers/10-your-apps-own-components.md b/guides/developers/10-your-apps-own-components.md
+index 862370f3..69192b3f 100644
+--- a/guides/developers/10-your-apps-own-components.md
++++ b/guides/developers/10-your-apps-own-components.md
+@@ -168,7 +168,7 @@ The same holds for anything the component reads through `set`'s bound input: it
+ }
+ ```
+ 
+-A folder pack is listed by its path, from your app's root; documents can also import it by its name, `@you/app`. `@compmd/vite` reads it when your app builds: it checks the pack's document through the processor, imports `Stars.tsx` and `Spoiler.svelte` into your app's bundle, each wrapped in its binding (a plain file stays as it is), and gives them to the sandbox in `virtual:compmd`'s `sandbox.trusted`. Their code is never sent to a frame.
++A folder pack is listed by its path, from your app's root; documents can also import it by its name, `@you/app`. When two ambient packs export the same name, a document that uses it gets F023, naming both, and the component's fallback, whatever order the configuration lists them in; importing the name from one of them (`from: "@you/app"`, `names: [stars]`) chooses it. `@compmd/vite` reads it when your app builds: it checks the pack's document through the processor, imports `Stars.tsx` and `Spoiler.svelte` into your app's bundle, each wrapped in its binding (a plain file stays as it is), and gives them to the sandbox in `virtual:compmd`'s `sandbox.trusted`. Their code is never sent to a frame.
+ 
+ ## The document
+ 
+diff --git a/guides/developers/22-the-diagnostics.md b/guides/developers/22-the-diagnostics.md
+index 0b023a32..33c4d767 100644
+--- a/guides/developers/22-the-diagnostics.md
++++ b/guides/developers/22-the-diagnostics.md
+@@ -62,7 +62,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
+ | F020 | error | an import cycle | writer, pack author | removing the import that closes it |
+ | F021 | error | an import names something its source doesn't export | writer | the name the source exports, or `"*"` |
+ | F022 | error | a pack's `export.pack` or `export.version` disagrees with its `package.json` | pack author | the two the same; `compmd-pack build` checks it |
+-| F023 | error | a name, or a code block's language, that two wildcard imports, or one and `@compmd/core`, give is used; for a code block's language found in validation | writer | listing the name in one import |
++| F023 | error | a name, or a code block's language, that two wildcard imports, one and `@compmd/core`, or two ambient packs give is used; for a code block's language found in validation | writer | listing the name in one import |
+ | F026 | error | an import that can't be loaded: a missing file, no release matching the version, an unscoped name, `@compmd/*` other than core, a path leaving its root, a pack the host's policy doesn't allow, denies, or left out (its size), or a release whose `package.json` names another pack or version; for data, found when loading. Never for a pack or data source the request names as `pending`: it waits for the host to give up | writer, host | the path or version; for a pack the host refuses, the host's configuration, or another pack |
+ | F029 | error | an exported host-language component without a signature fence | pack author | its signature fence |
+ | F035 | error | a pack whose release doesn't match the import's `integrity`, or that the host found broken | writer, host | the integrity npm publishes for that version, or the host giving the release's real integrity |
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index f4f1c703..c213503b 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A name two ambient packs give is F023 where it is used (§6.3, §10.2).** At level 4, as at level 3: a name two ambient packs provide is not an error until it is used; using it is F023, naming both packs, whatever order the processor has them in, and a local definition or an explicit import of the name resolves it. An explicit import of an ambient pack is an import like any other (its listed names at level 2, its wildcard at level 3), so it chooses between them. Before, §6.3 had no rule for it, and a processor took whichever pack it had first, so a host's order, which no author sees, decided what a document showed. Breaking for a document that used such a name: it now renders the fallback, with F023, until it imports the name.
+ - **Every heading has its anchor (§8.1, §12.3).** Each heading of the expanded tree has `anchor`, by GitHub's rule: its expanded text in lower case, characters other than letters, marks, numbers, `-`, `_` and spaces dropped, spaces as `-`, and a repeat in the same root given `-1`, `-2`, …; an example's headings are its own root's. A renderer gives a heading its `anchor` as its `id`, an example's with a prefix of its own, as its links to them, so a document's `#heading` links work in a CompMD renderer as on GitHub, and an editor can check and rename them. The tree schema has it. Before, §8.1 said only that anchors use the expanded text, not how, and no tree carried one. Not breaking: a renderer that ignores `anchor` renders as before.
+ - **A pack's `compmd` field may be an object (§6.4; companion §2, §5).** The field names the pack's document by its path, as before, or, as an object, by its `document`, so a pack can say more beside it: the content languages its code renderers read, for editors and highlighters (`languages`, each with its `id`, its TextMate and tree-sitter grammars and the names other tools know it by), which never change how a document renders. A library pack is the object with `library`. Before, an object in the field always meant a library pack, so a pack had nowhere to name its languages. Not breaking: a string field reads as before.
+ - **`md.dateOf`'s example converts its string (§8.2).** The example reads `md.dateOf(timestamp(md.doc.created))`: a frontmatter value is never a `timestamp` (§2.1), and `md.dateOf` takes one, so the example as it was, `md.dateOf(md.doc.created)`, was F024. Not breaking: the example only.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index fd5fe1f0..15bb4883 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -405,6 +405,7 @@ Rules:
+ - Two local names from levels 1 and 2 that are equal are F013, reported on the second declaration.
+ - A wildcard name equal to a level 1 or 2 name is silently shadowed, so a pack update can never change the meaning of a name you defined or listed.
+ - A name provided by two sources at level 3 (two wildcard imports, or a wildcard import and `@compmd/core`) is not an error until it is used; using it is F023, and listing it explicitly resolves it. So neither a pack update nor a new `@compmd/core` version can silently change what a name means.
++- A name provided by two ambient packs at level 4 is the same: not an error until it is used; using it is F023, naming both packs, whatever order the processor has them in, and a local definition or an explicit import of the name resolves it. So a new version of one ambient pack can't silently change what a document shows.
+ - **Code blocks resolve by language** (section 7.7): a code block's language selects the code renderer, among the components the document can name, whose signature names that language, through the same levels. Two at the same level are F023 when a block of that language is used; listing one explicitly resolves it. Renaming a code renderer on import (`as`) renames it as a leaf only; it still renders its language.
+ - **Fonts resolve the same way**, among names of their own (section 9.4): the fonts `md.fonts` declares at level 1, those an import lists at level 2, and those of `fonts: "*"` at level 3. Two equal names at levels 1 and 2 are F013, a name at level 3 is shadowed by one above it, and a name two wildcard imports give is F023 where a param uses it. Importing a font its source doesn't export is F021.
+ - **Keywords.** `if`, `each`, `value` and `box` are fixed for a major version: no document may define, import, export or rename to them (F013).
+@@ -413,7 +414,7 @@ Rules:
+ - Import cycles are F020, reported on the `from` that closes the cycle.
+ - **Scope is lexical.** An imported definition resolves names and `md.doc` in its own document, never in the importer's, and an example (section 7.8) in its own, never in the document it is in. A `compmd` definition's body is a document of its own too: it resolves footnotes and link reference definitions among its own lines, so a `[^1]` in a body doesn't reach a note outside it. Slot content resolves in the document it is written in: in `::: card` … `::: /card`, the content's components, `md.doc`, `md.input` and `each` variables are the caller's, even though `card`'s body comes from another document.
+ 
+-**Ambient packs.** A processor MAY provide packs that every document imports implicitly, like `@compmd/core`, at the lowest priority, so local names and imports always win. Names from them are not portable: another processor reports F002 and renders fallbacks. A processor SHOULD also let documents import an ambient pack explicitly (`from: "@host/components"`), so a document can state what it depends on, and MAY report W113 for each ambient name used.
++**Ambient packs.** A processor MAY provide packs that every document imports implicitly, like `@compmd/core`, at the lowest priority, so local names and imports always win. Names from them are not portable: another processor reports F002 and renders fallbacks. A processor SHOULD also let documents import an ambient pack explicitly (`from: "@host/components"`), so a document can state what it depends on, and MAY report W113 for each ambient name used. Such an import is an import like any other: the names it lists are at level 2 and its wildcard at level 3, so it chooses between two ambient packs, and F013 applies to it.
+ 
+ - **An ambient pack's name is the processor's.** A document that imports an ambient pack by name gets the processor's pack, never a registry package of the same name, as for `@compmd/*` (section 6.4). So a package published under a host's pack name can't stand in for the host's components.
+ - An ambient pack MAY declare components the host implements, by their signatures alone (section 7.1).
+@@ -1462,7 +1463,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | F020 | Import cycle                                                                                                                          | the `from` that closes the cycle                                     |
+ | F021 | Imported name, or font, not exported by its source                                                                                    | the `names` or `fonts` entry                                         |
+ | F022 | `export.pack` or `export.version` disagrees with the registry manifest                                                                | the `export` key                                                     |
+-| F023 | Name provided by two wildcard imports, or by a wildcard import and `@compmd/core`, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3) | the use, naming both sources                                         |
++| F023 | Name provided by two wildcard imports, by a wildcard import and `@compmd/core`, or by two ambient packs, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3) | the use, naming both sources                                         |
+ | F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text                               | the column inside the expression, or the interpolation               |
+ | F025 | each iteration does not match the shape its join mode requires                                                                        | the each opener, naming the first offending line                     |
+ | F026 | Data or import source missing, unreachable, unparseable or not provided (`host:`), a relative path leaving its root (a font's file's too, section 9.4), a bad CSV header, a pack the processor's configuration doesn't allow or that exceeds its size cap, or a release whose `package.json` isn't the imported pack's name and version (section 6.4); never for a source the host says is pending (sections 6.4, 8.6) | the data entry or the import's `from`, and the position inside the data file when available |

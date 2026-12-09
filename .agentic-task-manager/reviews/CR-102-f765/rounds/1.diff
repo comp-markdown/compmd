@@ -1,0 +1,244 @@
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index db77488..5774d90 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+ import { join, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { compmd } from "@compmd/vite";
++import { compmd, serialized } from "@compmd/vite";
+ import { build, createServer, type Plugin, type ViteDevServer } from "vite";
+ import { buildModules, moduleConfig } from "./build.ts";
+ import { readWrap } from "./wrap/config.ts";
+@@ -124,17 +124,32 @@ function testPage(pack: Pack): Plugin {
+   };
+ }
+ 
+-/** Builds a module again when its source changes; the sandbox's plugin then loads the page again. */
++/**
++ * Builds the modules again when a source is saved, added or removed, one build at a time and a burst of saves as one
++ * (audit B14): a build that fails, as on a syntax error, is logged, and the next save builds again. The sandbox's
++ * plugin then loads the page again.
++ */
+ function rebuild(pack: Pack): Plugin {
+   const sources = join(pack.dir, "src");
+   return {
+     name: "compmd-pack:rebuild",
+     configureServer(server) {
+       server.watcher.add(sources);
+-      server.watcher.on("change", (file) => {
+-        if (!file.startsWith(sources + sep) || /\.test\.[jt]sx?$/.test(file)) return;
+-        for (const module of pack.modules) void build(moduleConfig(pack, module, { svelte: readWrap(pack.dir)?.kind === "svelte" }));
+-      });
++      const again = serialized(
++        async () => {
++          const svelte = readWrap(pack.dir)?.kind === "svelte";
++          for (const module of pack.modules) await build(moduleConfig(pack, module, { svelte }));
++        },
++        {
++          onError: (error) => {
++            server.config.logger.error(`[compmd-pack] ${error instanceof Error ? error.message : String(error)}`);
++          },
++        },
++      );
++      const onSource = (file: string): void => {
++        if (file.startsWith(sources + sep) && !/\.test\.[jt]sx?$/.test(file)) again();
++      };
++      for (const event of ["change", "add", "unlink"] as const) server.watcher.on(event, onSource);
+     },
+   };
+ }
+diff --git a/npm-packages/vite/src/index.ts b/npm-packages/vite/src/index.ts
+index 61dcee8..8e7b5b8 100644
+--- a/npm-packages/vite/src/index.ts
++++ b/npm-packages/vite/src/index.ts
+@@ -5,3 +5,4 @@ export { buildBundle, MANIFEST, type BuiltBundle, type BundledPack, type BundleO
+ export { ConfigError, cspFor, isFolder, policyOf, readConfig, type Config, type Csp, type Library, type PackOptions, type ReadConfig, type TrustLevel } from "./config.ts";
+ export { CONTRACT_HEADERS, headersFile } from "./headers.ts";
+ export { PackError } from "./packs.ts";
++export { serialized, type SerializedOptions } from "./serial.ts";
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index e8d3f29..bff9746 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -16,6 +16,7 @@ import { configOf, loadApp, requestWith, type App, type ServedModule } from "./a
+ import { servedModules, writeFrames, writePacks, type BundledFrames } from "./bundle.ts";
+ import type { ReadConfig } from "./config.ts";
+ import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
++import { serialized } from "./serial.ts";
+ 
+ /** The plugin's options. */
+ export interface CompmdOptions {
+@@ -166,8 +167,16 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+   let served: Promise<Bundle> | undefined;
+   const source = options.source === undefined ? {} : { source: options.source };
+ 
++  /** The loads so far, each after the one before, so two never write the bundle at once (audit B20). */
++  let loads: Promise<unknown> = Promise.resolve();
++  /** Reads the app again and writes its packs, after the loads before it. */
++  const load = (): Promise<App> => {
++    const next = loads.then(loadOnce, loadOnce);
++    loads = next.catch(() => undefined);
++    return next;
++  };
+   /** Reads the app again and writes its packs, after its frames, which are built once. */
+-  const load = async (): Promise<App> => {
++  const loadOnce = async (): Promise<App> => {
+     const loaded = await loadApp(config.root, options.config);
+     proxy = proxyOf(loaded.config, `${prefix}registry/`);
+     built ??= writeFrames(loaded, { root: config.root, out: bundle, ...source });
+@@ -206,20 +215,26 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+     configureServer(server) {
+       const watched = [join(config.root, "compmd.config.json"), join(config.root, "package.json")];
+       server.watcher.add(watched);
+-      server.watcher.on("change", (file) => {
+-        const inPack = app?.packs.some((pack) => file.startsWith(pack.dir + sep));
+-        if (!watched.includes(file) && !inPack) return;
+-        void load().then(
+-          () => {
+-            const module = server.moduleGraph.getModuleById(RESOLVED);
+-            if (module) server.moduleGraph.invalidateModule(module);
+-            server.ws.send({ type: "full-reload" });
+-          },
+-          (error: unknown) => {
++      // Saves in a burst are one reload, never two at once, and a failed one is logged (audit B20).
++      const reload = serialized(
++        async () => {
++          await load();
++          const module = server.moduleGraph.getModuleById(RESOLVED);
++          if (module) server.moduleGraph.invalidateModule(module);
++          server.ws.send({ type: "full-reload" });
++        },
++        {
++          onError: (error) => {
+             config.logger.error(`[compmd] ${error instanceof Error ? error.message : String(error)}`);
+           },
+-        );
+-      });
++        },
++      );
++      // A file added to a pack, or taken out of it, changes it as an edit does.
++      const onFile = (file: string): void => {
++        const inPack = app?.packs.some((pack) => file.startsWith(pack.dir + sep));
++        if (watched.includes(file) || inPack) reload();
++      };
++      for (const event of ["change", "add", "unlink"] as const) server.watcher.on(event, onFile);
+       server.middlewares.use(proxying(`${prefix}registry/`, () => proxy));
+       // With `out`, the adapter serves the bundle.
+       if (options.out !== undefined) return;
+diff --git a/npm-packages/vite/src/serial.test.ts b/npm-packages/vite/src/serial.test.ts
+new file mode 100644
+index 0000000..2807540
+--- /dev/null
++++ b/npm-packages/vite/src/serial.test.ts
+@@ -0,0 +1,55 @@
++import { describe, expect, it, vi } from "vitest";
++import { serialized } from "./serial.ts";
++
++/** A job that records each run, taking `ms` each, and fails on the runs `failing` names (from 1). */
++function job(ms: number, failing: number[] = []) {
++  const runs: { started: number; ended?: number }[] = [];
++  let inFlight = 0;
++  let overlapped = false;
++  const run = async () => {
++    const each = { started: Date.now() };
++    runs.push(each);
++    inFlight += 1;
++    overlapped ||= inFlight > 1;
++    await new Promise((resolve) => setTimeout(resolve, ms));
++    inFlight -= 1;
++    if (failing.includes(runs.length)) throw new Error(`run ${String(runs.length)} failed`);
++  };
++  return { run, runs, overlapped: () => overlapped };
++}
++
++describe("serialized", () => {
++  it("runs a burst of calls once, never two runs at once, and once more after a call made while it ran", async () => {
++    const { run, runs, overlapped } = job(30);
++    const rebuild = serialized(run, { wait: 5, onError: () => undefined });
++    rebuild();
++    rebuild();
++    rebuild();
++    await vi.waitFor(() => {
++      expect(runs).toHaveLength(1);
++    });
++    rebuild();
++    rebuild();
++    await vi.waitFor(() => {
++      expect(runs).toHaveLength(2);
++    });
++    await new Promise((resolve) => setTimeout(resolve, 80));
++    expect(runs).toHaveLength(2);
++    expect(overlapped()).toBe(false);
++  });
++
++  it("logs a run that fails, as a save with a syntax error does, and runs again at the next call", async () => {
++    const { run, runs } = job(1, [1]);
++    const errors: string[] = [];
++    const rebuild = serialized(run, { wait: 1, onError: (error) => errors.push(error instanceof Error ? error.message : String(error)) });
++    rebuild();
++    await vi.waitFor(() => {
++      expect(errors).toEqual(["run 1 failed"]);
++    });
++    rebuild();
++    await vi.waitFor(() => {
++      expect(runs).toHaveLength(2);
++    });
++    expect(errors).toHaveLength(1);
++  });
++});
+diff --git a/npm-packages/vite/src/serial.ts b/npm-packages/vite/src/serial.ts
+new file mode 100644
+index 0000000..54ff611
+--- /dev/null
++++ b/npm-packages/vite/src/serial.ts
+@@ -0,0 +1,48 @@
++// A rebuild on save, one at a time (audit B14, B20): `compmd-pack dev`'s modules and the Vite plugin's packs are built
++// again when a file changes, and two quick saves must not build at once into the same files, nor a failed build end the
++// dev server.
++
++/** How a serialized job runs. */
++export interface SerializedOptions {
++  /** How long, in ms, the job waits after the last call before it runs: saves in a burst are one run. */
++  wait?: number;
++  /** Hears why a run failed; the next call runs it again. */
++  onError: (error: unknown) => void;
++}
++
++/**
++ * `job` as a function to call whenever it should run again: never two runs at once, calls in a burst one run, and a
++ * call made while it runs one more run after it, with what changed meanwhile. A run that fails goes to `onError`, and
++ * the job runs again at the next call.
++ *
++ * @example
++ * const rebuild = serialized(() => buildModules(pack), { onError: (error) => console.error(error) });
++ * watcher.on("change", rebuild);
++ */
++export function serialized(job: () => Promise<void>, { wait = 50, onError }: SerializedOptions): () => void {
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  let running = false;
++  let again = false;
++  const run = async (): Promise<void> => {
++    running = true;
++    try {
++      await job();
++    } catch (error) {
++      onError(error);
++    } finally {
++      running = false;
++      if (again) {
++        again = false;
++        schedule();
++      }
++    }
++  };
++  const schedule = (): void => {
++    clearTimeout(timer);
++    timer = setTimeout(() => {
++      if (running) again = true;
++      else void run();
++    }, wait);
++  };
++  return schedule;
++}

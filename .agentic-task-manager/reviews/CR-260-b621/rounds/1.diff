@@ -1,0 +1,124 @@
+diff --git a/npm-packages/render/src/example-view.test.ts b/npm-packages/render/src/example-view.test.ts
+index 548179f8..45b5bb66 100644
+--- a/npm-packages/render/src/example-view.test.ts
++++ b/npm-packages/render/src/example-view.test.ts
+@@ -98,6 +98,15 @@ describe("an example", () => {
+     expect(drawn).toEqual(["the document's", "the example's", "Hi"]);
+   });
+ 
++  it("runs its components whose mounts came after it was drawn, as a pack fetched later gives them", () => {
++    const examples: Record<number, Record<string, Mount>> = {};
++    const shown = page({ examples });
++    shown.render({ type: "root", children: [example(1, [paragraph(text("A rating:"))])] });
++    examples[1] = { hello: writes("the example's") };
++    shown.render({ type: "root", children: [example(1, [paragraph(text("A rating:")), leaf("hello", [], [text("Hi")])])] });
++    expect(area.querySelector(".compmd-example .compmd-component")?.textContent).toBe("the example's");
++  });
++
+   it("sets its own inputs, not the document's", () => {
+     const onSet = vi.fn();
+     const onSetExample = vi.fn();
+diff --git a/npm-packages/render/src/example-view.ts b/npm-packages/render/src/example-view.ts
+index 4065bdf2..873da8f6 100644
+--- a/npm-packages/render/src/example-view.ts
++++ b/npm-packages/render/src/example-view.ts
+@@ -10,11 +10,16 @@ import { CodeBlockView } from "./markdown-views.ts";
+ import { shapeOf, type Pass, type Surface, type View } from "./render.ts";
+ import type { ExpandedCode, ExpandedNode, ExpandedRoot, MarkdownNode } from "./tree.ts";
+ 
+-/** The surface an example's content renders on: its own components and inputs, the rest the page's. */
++/**
++ * The surface an example's content renders on: its own components and inputs, the rest the page's. Its components are
++ * read at each mount: a host may give an example's mounts only after it is drawn, once a pack it imports is fetched.
++ */
+ function exampleSurface(surface: Surface, example: number): Surface {
+   return {
+     ...surface,
+-    components: surface.examples[example] ?? {},
++    get components() {
++      return surface.examples[example] ?? {};
++    },
+     examples: {},
+     onSet: (input, value) => {
+       surface.onSetExample(example, input, value);
+diff --git a/npm-packages/sandbox/src/frame/load.ts b/npm-packages/sandbox/src/frame/load.ts
+index 0d1a67aa..14f97af1 100644
+--- a/npm-packages/sandbox/src/frame/load.ts
++++ b/npm-packages/sandbox/src/frame/load.ts
+@@ -83,13 +83,34 @@ function cssOf(component: Runnable, module: Module): { css?: string } {
+   return typeof css === "string" && css !== "" ? { css } : {};
+ }
+ 
++/**
++ * The modules given as code with their place in a pack, imported once per place and kept for the frame's life: one
++ * instance, as a module loaded by its URL is, so an example's uses share it with the document's. Two instances would
++ * each count from the same start, as Mermaid does its diagrams' ids, which then collide in the page.
++ */
++const placedModules = new Map<string, Promise<Module>>();
++
++/** Loads the code of `component`, given as text or a `Blob`: once per place in a pack when it has one. */
++function codeModule(component: Extract<Runnable, { code: unknown }>): Promise<Module> {
++  if (!("place" in component)) return importedWith(component.code, component.libraries);
++  const libraries = Object.entries(component.libraries ?? {}).map(([name, library]) => `${name}=${library.place}`);
++  const key = `${component.place}\n${libraries.sort().join(",")}`;
++  let module = placedModules.get(key);
++  if (!module) {
++    module = importedWith(component.code, component.libraries);
++    placedModules.set(key, module);
++    module.catch(() => placedModules.delete(key));
++  }
++  return module;
++}
++
+ /**
+  * `component`'s code loaded and bound.
+  *
+  * @throws Error when it doesn't load, or its module has no default export to mount.
+  */
+ export async function load(component: Runnable): Promise<Loaded> {
+-  const module = "module" in component ? await checked(component.module) : await importedWith(component.code, component.libraries);
++  const module = "module" in component ? await checked(component.module) : await codeModule(component);
+   const exported = module.default;
+   if (typeof exported !== "function") throw new Error(`\`${component.name}\`'s module has no default export to mount`);
+   // A built module is a plain mount; one compiled ahead mounts through its binding, its styles in its `css` export.
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index 48667b16..3182b891 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -167,6 +167,26 @@ describe("a listed pack's demo, `?pack=`", () => {
+     await page.close();
+   });
+ 
++  it("draws the pack's components in the demo's rendered examples, each an example of its own", async () => {
++    const page = await browser.newPage();
++    const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
++    const files: Record<string, string> = {
++      [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md"] } }),
++      [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
++    };
++    await page.route(`${INDEX}**`, async (route) => {
++      const body = files[route.request().url().slice(INDEX.length)];
++      await route.fulfill(body === undefined ? { status: 404 } : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
++    });
++    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=${NAME}&version=${version}`);
++    const frame = await frameWith(page, `.compmd-example ${drawing("Draft, then review, then published")}`);
++    // The sequence diagram too: each example's Mermaid is the document's one module, so their diagrams' ids don't collide.
++    await expect.poll(() => frame.locator(`.compmd-example ${drawing("The reader asks the host for a page, and the host answers")}`).count(), { timeout: 10_000 }).toBe(1);
++    // The one problem is the demo's own: its diagram with a mistake.
++    await expect.poll(() => page.locator(".diagnostics li").allTextContents(), { timeout: 10_000 }).toEqual([expect.stringContaining("Parse error")]);
++    await page.close();
++  });
++
+   it("that the index doesn't list opens a page saying so", async () => {
+     const page = await browser.newPage();
+     await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));
+@@ -182,8 +202,7 @@ describe.each(["light", "dark"] as const)("the document of a pack from npm, %s",
+     const errors: string[] = [];
+     page.on("pageerror", (error) => errors.push(error.message));
+     await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?doc=npm`);
+-    const frame = await frameWith(page, drawing("An idea becomes a draft, is reviewed, then published"));
+-    expect(await frame.locator(drawing("The steps: Idea, Draft, Review and Published")).innerHTML()).toContain("Published");
++    const frame = await frameWith(page, drawing("An idea becomes a draft, is reviewed, then published"));    expect(await frame.locator(drawing("The steps: Idea, Draft, Review and Published")).innerHTML()).toContain("Published");
+     expect(await frame.locator(drawing("The reader asks the playground for the pack; the playground asks npm, checks it, and draws")).innerHTML()).toContain("Open the document");
+     expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(scheme);
+     // The diagnostics the page lists, once it opened again with the pack: none.

@@ -1,0 +1,122 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ab0e95995a4c35637878b9786f545a4555765957",
+    "head": "bf6165da9af4cad8d32cfdd0bdcbee415f3b6549"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/pack_folders.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/18-other-hosts.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/js_project.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/configs.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/node-files.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/packs.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/packs.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T19:53:07Z"
+}

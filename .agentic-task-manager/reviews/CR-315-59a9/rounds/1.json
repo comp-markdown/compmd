@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "f35f9a086419c9675c0cf2d1d84dd487ef78d8cd",
+    "head": "081f84532fa867699720fbfbc13ed3866ce528b8"
+  },
+  "files": [
+    {
+      "path": "editors/helix/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/languages.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/upstream/parsers.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/extension.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-04T10:12:31Z"
+}

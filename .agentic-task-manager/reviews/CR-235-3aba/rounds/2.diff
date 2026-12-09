@@ -1,0 +1,1763 @@
+diff --git a/compmd-packs/data-table/.gitignore b/compmd-packs/data-table/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/data-table/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/data-table/LICENSE b/compmd-packs/data-table/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/data-table/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/data-table/README.md b/compmd-packs/data-table/README.md
+new file mode 100644
+index 00000000..626437f7
+--- /dev/null
++++ b/compmd-packs/data-table/README.md
+@@ -0,0 +1,52 @@
++# @comp-markdown/data-table
++
++A [CompMD](https://compmd.dev/) pack with one component, `data-table`: a document's data rows as a table the reader sorts, by clicking a column's header, and searches. It is drawn by [Grid.js](https://gridjs.io/) (MIT), bundled in, in the host's strict sandbox. It is item 14 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++  data:
++    - from: ./books.csv
++      as: books
++      schema: {title: string, author: string, year: number}
++---
++
++::: data-table {rows=(md.data.books) columns=["title", "year"]}
++| title | year |
++| --- | --- |
++| Klara and the Sun | 2021 |
++| Piranesi | 2020 |
++::: /data-table
++```
++
++- **It is a container:** its body is the table as Markdown shows it, which a reader without the component sees, and GitHub too. The component draws from `rows`, and doesn't show the body: write in it what a reader without the component should have, all the rows or the first few.
++- **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
++- **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
++- **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
++- **On paper** the whole table prints, without the search; it follows the page's colours and type.
++- A change of the rows draws the table again, as it starts: unsorted, with an empty search.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/data-table dev     # the test page: demo.comp.md, its data in data/
++pnpm --dir compmd-packs/data-table test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/data-table lint    # eslint and the type check
++```
++
++## Licence
++
++MIT. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/data-table/data/books.csv b/compmd-packs/data-table/data/books.csv
+new file mode 100644
+index 00000000..856a980a
+--- /dev/null
++++ b/compmd-packs/data-table/data/books.csv
+@@ -0,0 +1,7 @@
++title,author,year,pages
++Klara and the Sun,Kazuo Ishiguro,2021,303
++Piranesi,Susanna Clarke,2020,272
++The Left Hand of Darkness,Ursula K. Le Guin,1969,304
++A Gentleman in Moscow,Amor Towles,2016,462
++The Remains of the Day,Kazuo Ishiguro,1989,258
++Station Eleven,Emily St. John Mandel,2014,1333
+diff --git a/compmd-packs/data-table/demo.comp.md b/compmd-packs/data-table/demo.comp.md
+new file mode 100644
+index 00000000..53dfd574
+--- /dev/null
++++ b/compmd-packs/data-table/demo.comp.md
+@@ -0,0 +1,79 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++---
++
++Each example of `data-table` shows its source, then what it draws. The data is in `data/`.
++
++# A reading list
++
++Every field of the rows, sorted by a column's header, searched in the box above.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++  data:
++    - from: ./data/books.csv
++      as: books
++      schema: {title: string, author: string, year: number, pages: number}
++---
++
++::: data-table {rows=(md.data.books)}
++| title | author | year |
++| --- | --- | --- |
++| Klara and the Sun | Kazuo Ishiguro | 2021 |
++| Piranesi | Susanna Clarke | 2020 |
++::: /data-table
++````
++
++# Some columns, no search
++
++`columns` picks the fields and their order; `search=false` leaves out the box.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++  data:
++    - from: ./data/books.csv
++      as: books
++      schema: {title: string, author: string, year: number, pages: number}
++---
++
++::: data-table {rows=(md.data.books) columns=["year", "title"] search=false}
++| year | title |
++| --- | --- |
++| 2021 | Klara and the Sun |
++::: /data-table
++````
++
++# In the document's language
++
++Numbers are written as the document's language writes them.
++
++````compmd {render=both}
++---
++md:
++  lang: de
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++  data:
++    - from: ./data/books.csv
++      as: books
++      schema: {title: string, author: string, year: number, pages: number}
++---
++
++::: data-table {rows=(md.data.books) columns=["title", "pages"]}
++| title | pages |
++| --- | --- |
++| Station Eleven | 1333 |
++::: /data-table
++````
+diff --git a/compmd-packs/data-table/eslint.config.js b/compmd-packs/data-table/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/data-table/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/data-table/index.comp.md b/compmd-packs/data-table/index.comp.md
+new file mode 100644
+index 00000000..14189c19
+--- /dev/null
++++ b/compmd-packs/data-table/index.comp.md
+@@ -0,0 +1,54 @@
++---
++md:
++  import:
++    - from: ./dist/data-table.js
++      names: [data-table]
++  export:
++    pack: "@comp-markdown/data-table"
++    version: "0.1.0"
++    names: [data-table]
++---
++
++# @comp-markdown/data-table
++
++`data-table` shows data rows as a table the reader sorts, by clicking a column's header, and searches. It is a container: its body is the table as Markdown shows it, which a reader without the component sees; the component draws from `rows`.
++
++```md
++::: data-table {rows=(md.data.books)}
++| title | author | year |
++| --- | --- | --- |
++| Klara and the Sun | Kazuo Ishiguro | 2021 |
++::: /data-table
++```
++
++`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. On paper the whole table prints, without the search.
++
++```compmd component=data-table signature
++doc: |
++  Data rows as a table the reader sorts, by a column's header, and searches. A container: its body is the table as
++  Markdown shows it, for a reader without the component; the component draws from `rows`.
++params:
++  rows:
++    type: array
++    doc: The records, each a row, such as a CSV file's rows from `md.data`.
++  columns:
++    type: array?
++    doc: The fields to show, in order, as their names; every field of the rows otherwise.
++  search:
++    type: boolean
++    default: true
++    doc: A search box above the table, which keeps the rows that have what is typed.
++  sort:
++    type: boolean
++    default: true
++    doc: A column's header sorts the rows by it.
++slots: [default]
++examples:
++  - |
++    ::: data-table {rows=[{"title": "Klara and the Sun", "year": 2021}, {"title": "Piranesi", "year": 2020}]}
++    | title | year |
++    | --- | --- |
++    | Klara and the Sun | 2021 |
++    | Piranesi | 2020 |
++    ::: /data-table
++```
+diff --git a/compmd-packs/data-table/package.json b/compmd-packs/data-table/package.json
+new file mode 100644
+index 00000000..daa52eef
+--- /dev/null
++++ b/compmd-packs/data-table/package.json
+@@ -0,0 +1,35 @@
++{
++  "name": "@comp-markdown/data-table",
++  "version": "0.1.0",
++  "description": "A CompMD pack: data-table, a table of data rows the reader sorts and searches, with Grid.js bundled in, in the host's strict sandbox; its fallback is the author's Markdown table.",
++  "keywords": ["compmd", "compmd-pack", "table", "data-table", "gridjs"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/data-table"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "gridjs": "6.2.0",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/data-table/src/columns.ts b/compmd-packs/data-table/src/columns.ts
+new file mode 100644
+index 00000000..9dce0306
+--- /dev/null
++++ b/compmd-packs/data-table/src/columns.ts
+@@ -0,0 +1,25 @@
++// A table's columns: the fields a use names, or every field of its rows in the order they first come.
++
++/** One record of the data: a row of a CSV, an item of a JSON list. */
++export type Row = Record<string, unknown>;
++
++/**
++ * The columns of `rows`: `given` when the use names them, else each field the rows have, in the order they first come.
++ *
++ * @example
++ * columnsOf([{ name: "Ana", city: "Lisbon" }, { name: "Kenji", team: "Ops" }]); // ["name", "city", "team"]
++ */
++export function columnsOf(rows: Row[], given?: string[]): string[] {
++  if (given !== undefined && given.length > 0) return given;
++  const fields = new Set<string>();
++  for (const row of rows) for (const field of Object.keys(row)) fields.add(field);
++  return [...fields];
++}
++
++/** A cell as the table shows and searches it: text, a number, or empty; a record or a list as JSON. */
++export function cellOf(value: unknown): string | number {
++  if (value === undefined || value === null) return "";
++  if (typeof value === "number" || typeof value === "string") return value;
++  if (typeof value === "boolean") return String(value);
++  return JSON.stringify(value);
++}
+diff --git a/compmd-packs/data-table/src/data-table.test.ts b/compmd-packs/data-table/src/data-table.test.ts
+new file mode 100644
+index 00000000..b5f3d78f
+--- /dev/null
++++ b/compmd-packs/data-table/src/data-table.test.ts
+@@ -0,0 +1,71 @@
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import { cellOf, columnsOf } from "./columns.ts";
++import mount, { gridConfig, type Params } from "./data-table.ts";
++
++const BOOKS = [
++  { title: "Piranesi", year: 2020, pages: 272 },
++  { title: "Station Eleven", year: 2014, pages: 1333, note: { shelf: 2 } },
++];
++
++const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, ...params });
++
++/** The table's header and cells, as they read. */
++const tableOf = (target: Element) => ({
++  head: Array.from(target.querySelectorAll("th"), (th) => th.textContent.trim()),
++  rows: Array.from(target.querySelectorAll("tbody tr"), (tr) => Array.from(tr.querySelectorAll("td"), (td) => td.textContent)),
++});
++
++describe("columnsOf and cellOf", () => {
++  it("take the fields a use names, or every field in the order they first come", () => {
++    expect(columnsOf(BOOKS)).toEqual(["title", "year", "pages", "note"]);
++    expect(columnsOf(BOOKS, ["year", "title"])).toEqual(["year", "title"]);
++    expect(columnsOf(BOOKS, [])).toEqual(["title", "year", "pages", "note"]);
++  });
++
++  it("show a cell as text or a number, nothing as empty, and a record as JSON", () => {
++    expect([cellOf("a"), cellOf(3), cellOf(undefined), cellOf(null), cellOf(true), cellOf({ shelf: 2 })]).toEqual(["a", 3, "", "", "true", '{"shelf":2}']);
++  });
++});
++
++describe("gridConfig", () => {
++  it("gives a column per field and writes numbers in the box's language", () => {
++    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true }, "de");
++    expect(config.columns.map(({ id }) => id)).toEqual(["title", "pages"]);
++    expect(config.data).toEqual([
++      ["Piranesi", 272],
++      ["Station Eleven", 1333],
++    ]);
++    expect([config.columns[1]?.formatter(1333), config.columns[1]?.formatter(12500.5)]).toEqual(["1333", new Intl.NumberFormat("de", { useGrouping: "min2" }).format(12500.5)]);
++    expect(config.columns[1]?.formatter(12500.5)).toMatch(/^12\.500,5$/);
++    expect(config.columns[1]?.attributes(1333)).toEqual({ className: "compmd-number" });
++    expect([config.search, config.sort]).toEqual([false, true]);
++  });
++});
++
++describe("data-table", () => {
++  it("draws the rows as a table with a search box, and goes when destroyed", async () => {
++    const shown = mountForTest(mount, { params: use({ columns: ["title", "year"] }), lang: "en" });
++    await shown.settled();
++    expect(tableOf(shown.target)).toEqual({
++      head: ["title", "year"],
++      rows: [
++        ["Piranesi", "2020"],
++        ["Station Eleven", "2014"],
++      ],
++    });
++    expect(shown.target.querySelector("input")).not.toBeNull();
++    shown.destroy();
++    expect(shown.target.childElementCount).toBe(0);
++  });
++
++  it("follows new params: other columns, and no search box", async () => {
++    const shown = mountForTest(mount, { params: use({}) });
++    await shown.settled();
++    shown.update(use({ columns: ["pages"], search: false }));
++    await shown.settled();
++    expect(tableOf(shown.target).head).toEqual(["pages"]);
++    expect(shown.target.querySelector("input")).toBeNull();
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/data-table/src/data-table.ts b/compmd-packs/data-table/src/data-table.ts
+new file mode 100644
+index 00000000..a2c03f1b
+--- /dev/null
++++ b/compmd-packs/data-table/src/data-table.ts
+@@ -0,0 +1,80 @@
++// `data-table`: data rows as a table the reader sorts by a column's header and searches (docs/first-components.md,
++// item 14), drawn by Grid.js, strict. Its body is the author's Markdown table, its fallback (spec §4.5), which it
++// doesn't show: it draws from `rows`. Numbers are written in the box's language and sorted as numbers.
++import { Grid } from "gridjs";
++import { component, DrawingSheet, type Context } from "@compmd/pack/component";
++import { cellOf, columnsOf, type Row } from "./columns.ts";
++import { TABLE_CSS } from "./table-css.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  rows: Row[];
++  columns?: string[];
++  search: boolean;
++  sort: boolean;
++}
++
++/** Grid.js's settings for `params`, in `lang`: a column per field, a row per record, numbers written as `lang` does. */
++export function gridConfig(params: Params, lang: string) {
++  const fields = columnsOf(params.rows, params.columns);
++  // Grouped from five digits only, so a year or a page count reads as written: 2021, 1333, but 12,500.
++  const number = new Intl.NumberFormat(lang, { useGrouping: "min2" });
++  return {
++    columns: fields.map((field) => ({
++      id: field,
++      name: field,
++      formatter: (cell: unknown) => (typeof cell === "number" ? number.format(cell) : String(cell)),
++      attributes: (cell: unknown) => (typeof cell === "number" ? { className: "compmd-number" } : {}),
++    })),
++    data: params.rows.map((row) => fields.map((field) => cellOf(row[field]))),
++    search: params.search,
++    sort: params.sort,
++    language: { search: { placeholder: "⌕" } },
++  };
++}
++
++/** Resolves once `box` shows the table's rows, or that none matched: Grid.js draws them after `render` returns. */
++function tableShown(box: Element): Promise<void> {
++  const shown = () => box.querySelector("tbody tr") !== null;
++  if (shown()) return Promise.resolve();
++  return new Promise((resolve) => {
++    const watching = new MutationObserver(() => {
++      if (!shown()) return;
++      watching.disconnect();
++      resolve();
++    });
++    watching.observe(box, { childList: true, subtree: true });
++  });
++}
++
++export default component<Params>((target, context: Context<Params>) => {
++  // A table, which reads as one: a container has no label, and its fallback's text is the whole Markdown table.
++  const box = target.ownerDocument.createElement("div");
++  box.className = "compmd-data-table";
++  target.append(box);
++  const sheet = new DrawingSheet(target);
++  sheet.replace(TABLE_CSS, box);
++  let grid: Grid | undefined;
++  const draw = (params: Params) => {
++    try {
++      const config = gridConfig(params, context.lang);
++      // Drawn again from nothing, so the rows looked for are the new ones.
++      box.replaceChildren();
++      grid?.destroy();
++      grid = new Grid(config);
++      grid.render(box);
++      context.busy(tableShown(box));
++    } catch (error) {
++      context.fail(error instanceof Error ? error.message : String(error));
++    }
++  };
++  draw(context.params);
++  return {
++    update: draw,
++    destroy: () => {
++      grid?.destroy();
++      sheet.drop();
++      target.replaceChildren();
++    },
++  };
++});
+diff --git a/compmd-packs/data-table/src/table-css.ts b/compmd-packs/data-table/src/table-css.ts
+new file mode 100644
+index 00000000..d9346bda
+--- /dev/null
++++ b/compmd-packs/data-table/src/table-css.ts
+@@ -0,0 +1,29 @@
++// The table's styles, the pack's own in place of Grid.js's theme, which is light only: borders and shading from the
++// text's colour, so it follows the page's scheme and type; the search hidden on paper, the whole table printed.
++export const TABLE_CSS = `
++.compmd-data-table .gridjs-search { margin-block-end: 0.5em; }
++.compmd-data-table .gridjs-search-input {
++  font: inherit; color: inherit; background: transparent; padding: 0.25em 0.5em; min-width: 12em;
++  border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 0.25em;
++}
++.compmd-data-table .gridjs-wrapper { overflow-x: auto; }
++.compmd-data-table table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
++.compmd-data-table th, .compmd-data-table td {
++  padding: 0.35em 0.75em; text-align: start; border-block-end: 1px solid color-mix(in srgb, currentColor 18%, transparent);
++}
++.compmd-data-table th { font-weight: 600; white-space: nowrap; }
++.compmd-data-table th.gridjs-th-sort { cursor: pointer; }
++.compmd-data-table .gridjs-th-content { display: inline; }
++.compmd-data-table button.gridjs-sort {
++  border: none; background: none; color: inherit; cursor: pointer; padding: 0 0 0 0.35em; font: inherit; opacity: 0.4;
++}
++.compmd-data-table button.gridjs-sort::after { content: "↕"; }
++.compmd-data-table button.gridjs-sort-asc { opacity: 1; }
++.compmd-data-table button.gridjs-sort-asc::after { content: "↑"; }
++.compmd-data-table button.gridjs-sort-desc { opacity: 1; }
++.compmd-data-table button.gridjs-sort-desc::after { content: "↓"; }
++.compmd-data-table td.compmd-number { text-align: end; }
++.compmd-data-table tr:nth-child(even) td { background: color-mix(in srgb, currentColor 4%, transparent); }
++.compmd-data-table .gridjs-notfound td { text-align: center; opacity: 0.7; }
++@media print { .compmd-data-table .gridjs-search { display: none; } }
++`;
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+new file mode 100644
+index 00000000..934ded93
+--- /dev/null
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -0,0 +1,109 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each table in a strict
++// frame of its own with the pack's built module loaded by URL, its rows from the demo's data file, in Chrome and
++// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match; numbers are in
++// the document's language; the search is left off paper; and the strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4238;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The frames that draw a table, in the demo's order, once all three have. */
++async function tables(page: Page): Promise<Frame[]> {
++  let found: Frame[] = [];
++  await expect
++    .poll(
++      async () => {
++        found = [];
++        for (const frame of page.frames()) if ((await frame.locator(".compmd-data-table tbody tr").count().catch(() => 0)) > 0) found.push(frame);
++        return found.length;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(3);
++  return found;
++}
++
++const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
++const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table tbody tr td:nth-child(${String(n)})`).allInnerTexts();
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let found: Frame[] | undefined;
++  /** The three tables' frames, looked for once, in a test: `expect.poll` runs only there. */
++  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame];
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage();
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws every example's rows and columns, with nothing refused or reported", async () => {
++    const [all, some, german] = await framesNow();
++    expect((await headOf(all)).map((text) => text.trim())).toEqual(["title", "author", "year", "pages"]);
++    expect(await all.locator(".compmd-data-table tbody tr").count()).toBe(6);
++    expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
++    expect(await some.locator(".compmd-data-table input").count()).toBe(0);
++    expect(await german.locator(".compmd-data-table input").count()).toBe(1);
++    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("sorts by a column when its header is clicked, numbers as numbers", async () => {
++    const [, some] = await framesNow();
++    await some.locator(".compmd-data-table th").first().click();
++    await expect.poll(() => columnOf(some, 1)).toEqual(["1969", "1989", "2014", "2016", "2020", "2021"]);
++  }, 60_000);
++
++  it("keeps the rows that have what is searched", async () => {
++    const [all] = await framesNow();
++    await all.locator(".compmd-data-table input").fill("Ishiguro");
++    await expect.poll(() => columnOf(all, 1)).toEqual(["Klara and the Sun", "The Remains of the Day"]);
++  }, 60_000);
++
++  it("writes numbers in the document's language, grouped from five digits", async () => {
++    const [, , german] = await framesNow();
++    expect(await columnOf(german, 2)).toContain("1333");
++    expect(await german.evaluate(() => new Intl.NumberFormat(document.documentElement.lang, { useGrouping: "min2" }).format(12500.5))).toBe("12.500,5");
++  }, 60_000);
++
++  it("prints the table without its search", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      const [, , german] = await framesNow();
++      await expect.poll(() => german.locator(".compmd-data-table input").isVisible()).toBe(false);
++      expect(await german.locator(".compmd-data-table table").isVisible()).toBe(true);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/data-table/tsconfig.json b/compmd-packs/data-table/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/data-table/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 729eb95e..0cd4453f 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -3,6 +3,7 @@
+   "card": "0.2.0",
+   "chart": "0.1.0",
+   "columns": "0.2.0",
++  "data-table": "0.1.0",
+   "figure": "0.2.0",
+   "gallery": "0.3.0",
+   "link-card": "0.2.0",
+diff --git a/compmd-packs/weather/README.md b/compmd-packs/weather/README.md
+index ecd88b4c..7be58002 100644
+--- a/compmd-packs/weather/README.md
++++ b/compmd-packs/weather/README.md
+@@ -1,6 +1,6 @@
+ # @comp-markdown/weather
+ 
+-A [CompMD](https://compmd.dev/) pack with one component, `weather`: a forecast a document imports from [Open-Meteo](https://open-meteo.com/), each day's name in the document's language, an icon for its weather ([Meteocons](https://github.com/basmilius/weather-icons), MIT, in the pack), and its high and low. It runs in the host's strict sandbox, and reaches nothing itself: the document imports the forecast, and the reader allows Open-Meteo's origin once. It is item 12 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++A [CompMD](https://compmd.dev/) pack with one component, `weather`: a forecast from data rows, from whatever source a document imports, each day's name in the document's language, an icon for its weather ([Meteocons](https://github.com/basmilius/weather-icons), MIT, in the pack), and its high and low. It runs in the host's strict sandbox and reaches nothing itself. It is item 12 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
+ 
+ ## Use it in a document
+ 
+@@ -11,30 +11,48 @@ md:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
+   data:
+-    - from: https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3
++    - from: ./forecast.csv
+       as: forecast
+-      cache: 1h
+ ---
+ 
+-:: weather[Berlin: grey, then rain, around 5°C] {forecast=(md.data.forecast)}
++:: weather[Berlin: grey, then rain, around 5°C] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ```
+ 
+-- **`forecast`** is Open-Meteo's response, imported with `daily=weather_code,temperature_2m_max,temperature_2m_min` (and `&temperature_unit=fahrenheit` for °F). A day without a code shows Meteocons' "not available"; a missing temperature, a dash.
+-- **`days`** shows the first few of its days; all of them unless set.
+-- **The text in `[…]`** says the forecast in words: what a screen reader reads as the forecast's name, and what a reader without the component, or who hasn't allowed Open-Meteo yet, sees.
++- **`rows`** are the days, a row each. **`date`**, **`condition`**, **`high`** and **`low`** name their fields; each is its own name by default (`date`, `condition`, `high`, `low`). Numbers may be text, as a CSV file's are.
++- **A day's condition** is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code (WMO code table 4677), which many sources give. A source with its own codes maps them to one of these in the document.
++- **`unit`** follows each temperature, `°C` by default; **`days`** shows the first few.
++- **The text in `[…]`** says the forecast in words: a screen reader's name for it, and what a reader without the component sees.
+ - **The days' names and numbers** are in the document's language (`md.lang`), or a use's own `lang`.
+ - **On paper** it prints as drawn; its text follows the page's colours.
+ 
+-## Open-Meteo's terms
++## Where a forecast comes from
++
++Any source whose data a document can import (spec §8.6): a file the site writes, a service's JSON, a host's own source. The reader is asked once to allow a remote origin, and until then, as in a plain Markdown reader, the text in `[…]` shows. Credit the source as its terms ask, in the document's own text.
++
++**Open-Meteo**, for one, needs no key, and gives WMO codes. Its daily forecast comes as one list per field, so the document makes the rows:
++
++```md
++---
++md:
++  data:
++    - from: https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3
++      as: om
++      cache: 1h
++---
++
++:: weather[Berlin: grey, then rain] {rows=([0, 1, 2].map(i, {"date": md.data.om.daily.time[i], "condition": md.data.om.daily.weather_code[i], "high": md.data.om.daily.temperature_2m_max[i], "low": md.data.om.daily.temperature_2m_min[i]}))}
++
++Forecast: [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
++```
+ 
+-Open-Meteo's data is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the forecast credits it, with a link under the days. Its free API is for **non-commercial use**, under 10,000 calls a day; a commercial site needs [one of its plans](https://open-meteo.com/en/pricing), with its own URL. A data import's `cache` keeps the calls down: each reader's browser asks once in that time.
++Its data is CC BY 4.0, so the document credits it; its free API is for non-commercial use, under 10,000 calls a day, and a commercial site needs [one of its plans](https://open-meteo.com/en/pricing).
+ 
+ ## Try it
+ 
+ From the repository (`pnpm install` at its root first):
+ 
+ ```sh
+-pnpm --dir compmd-packs/weather dev     # the test page: demo.comp.md, with a copy of a forecast in data/
++pnpm --dir compmd-packs/weather dev     # the test page: demo.comp.md, its data in data/
+ pnpm --dir compmd-packs/weather test    # the publish check, the component's tests, and the page in Chrome and WebKit
+ pnpm --dir compmd-packs/weather lint    # eslint and the type check
+ ```
+diff --git a/compmd-packs/weather/data/berlin.json b/compmd-packs/weather/data/berlin.json
+deleted file mode 100644
+index 541b825c..00000000
+--- a/compmd-packs/weather/data/berlin.json
++++ /dev/null
+@@ -1,12 +0,0 @@
+-{
+-  "latitude": 52.52,
+-  "longitude": 13.419998,
+-  "timezone": "Europe/Berlin",
+-  "daily_units": { "time": "iso8601", "weather_code": "wmo code", "temperature_2m_max": "°C", "temperature_2m_min": "°C" },
+-  "daily": {
+-    "time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"],
+-    "weather_code": [3, 61, 80, 71, 0],
+-    "temperature_2m_max": [6.4, 5.1, 4.8, 1.2, 2.9],
+-    "temperature_2m_min": [1.8, 2.3, 0.6, -2.4, -3.7]
+-  }
+-}
+diff --git a/compmd-packs/weather/data/codes.json b/compmd-packs/weather/data/codes.json
+new file mode 100644
+index 00000000..b5a88cc2
+--- /dev/null
++++ b/compmd-packs/weather/data/codes.json
+@@ -0,0 +1,5 @@
++[
++  { "date": "2026-12-01", "condition": 3, "high": 6.4, "low": 1.8 },
++  { "date": "2026-12-02", "condition": 61, "high": 5.1, "low": 2.3 },
++  { "date": "2026-12-03", "condition": 80, "high": 4.8, "low": 0.6 }
++]
+diff --git a/compmd-packs/weather/data/forecast.csv b/compmd-packs/weather/data/forecast.csv
+new file mode 100644
+index 00000000..fd13a9b5
+--- /dev/null
++++ b/compmd-packs/weather/data/forecast.csv
+@@ -0,0 +1,6 @@
++day,weather,max,min
++2026-12-01,overcast,6.4,1.8
++2026-12-02,rain,5.1,2.3
++2026-12-03,showers,4.8,0.6
++2026-12-04,snow,1.2,-2.4
++2026-12-05,clear,2.9,-3.7
+diff --git a/compmd-packs/weather/demo.comp.md b/compmd-packs/weather/demo.comp.md
+index 8d56cae9..9722da7c 100644
+--- a/compmd-packs/weather/demo.comp.md
++++ b/compmd-packs/weather/demo.comp.md
+@@ -5,10 +5,12 @@ md:
+       names: [weather]
+ ---
+ 
+-Each example of `weather` shows its source, then what it draws. A real document imports the forecast from Open-Meteo's URL (`https://api.open-meteo.com/v1/forecast?…&daily=weather_code,temperature_2m_max,temperature_2m_min`); these import a copy of one, `data/berlin.json`, so they show the same days every time.
++Each example of `weather` shows its source, then what it draws. The data is in `data/`; a real document imports it from wherever its forecast comes from.
+ 
+ # A forecast
+ 
++A CSV file of days, its fields named in the use.
++
+ ````compmd {render=both}
+ ---
+ md:
+@@ -16,16 +18,16 @@ md:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
+   data:
+-    - from: ./data/berlin.json
++    - from: ./data/forecast.csv
+       as: forecast
+ ---
+ 
+-:: weather[Berlin this week: grey, rain, then snow and a clear, cold Saturday] {forecast=(md.data.forecast)}
++:: weather[Berlin this week: grey, rain, then snow and a clear, cold Saturday] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ````
+ 
+-# The next days only
++# WMO codes, and the next days only
+ 
+-`days` shows the first few.
++A source that gives WMO weather codes, each field its own name; `days` shows the first few.
+ 
+ ````compmd {render=both}
+ ---
+@@ -34,11 +36,11 @@ md:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
+   data:
+-    - from: ./data/berlin.json
++    - from: ./data/codes.json
+       as: forecast
+ ---
+ 
+-:: weather[Berlin, the next three days: grey, then rain] {forecast=(md.data.forecast) days=3}
++:: weather[The next two days: grey, then rain] {rows=(md.data.forecast) days=2}
+ ````
+ 
+ # In the document's language
+@@ -53,9 +55,9 @@ md:
+     - from: "@comp-markdown/weather@0"
+       names: [weather]
+   data:
+-    - from: ./data/berlin.json
++    - from: ./data/forecast.csv
+       as: forecast
+ ---
+ 
+-:: weather[Berlin cette semaine : gris, pluie, puis neige] {forecast=(md.data.forecast)}
++:: weather[Berlin cette semaine : gris, pluie, puis neige] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ````
+diff --git a/compmd-packs/weather/index.comp.md b/compmd-packs/weather/index.comp.md
+index fc8982d1..16edd807 100644
+--- a/compmd-packs/weather/index.comp.md
++++ b/compmd-packs/weather/index.comp.md
+@@ -11,34 +11,47 @@ md:
+ 
+ # @comp-markdown/weather
+ 
+-`weather` draws a forecast the document imports from [Open-Meteo](https://open-meteo.com/): each day's name in the document's language, an icon for its weather, and its high and low.
++`weather` draws a forecast from data rows, from whatever source a document imports: each day's name in the document's language, an icon for its weather, and its high and low.
+ 
+ ```md
+----
+-md:
+-  data:
+-    - from: https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3
+-      as: forecast
+----
+-
+-:: weather[Berlin: grey, then rain, around 5°C] {forecast=(md.data.forecast)}
++:: weather[Berlin: grey, then rain, around 5°C] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
+ ```
+ 
+-The reader is asked once to allow Open-Meteo's origin; until then, and in a plain Markdown reader, the text in `[…]` shows. Open-Meteo's data is CC BY 4.0, so the forecast credits it.
++A row is a day. `date`, `condition`, `high` and `low` name its fields (each is its own name by default); a day's condition is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code (WMO code table 4677), which many sources give. `unit` follows each temperature, `°C` by default. The text in `[…]` says the forecast in words: a screen reader's name for it, and what a reader without the component sees.
+ 
+ ```compmd component=weather signature
+ doc: |
+-  A forecast from Open-Meteo, which the document imports with `daily=weather_code,temperature_2m_max,temperature_2m_min`:
+-  each day's name in the document's language, an icon for its weather, and its high and low. The text in `[…]` says it
+-  in words, for a screen reader and a reader without the component.
++  A forecast from data rows, a row a day, from any source: each day's name in the document's language, an icon for
++  its weather, and its high and low. A day's condition is a name (`clear`, `cloudy`, `overcast`, `fog`, `drizzle`,
++  `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder`, `hail`) or a WMO weather code.
+ params:
+-  forecast:
+-    type: object
+-    doc: Open-Meteo's forecast, as the document imports it (`md.data.forecast`), with its `daily` series.
++  rows:
++    type: array
++    doc: The days, a row each, such as a CSV file's rows from `md.data`.
++  date:
++    type: string
++    default: date
++    doc: The field of a day's date, an ISO date (`2026-12-01`).
++  condition:
++    type: string
++    default: condition
++    doc: The field of a day's weather, a condition's name or a WMO weather code.
++  high:
++    type: string
++    default: high
++    doc: The field of a day's highest temperature.
++  low:
++    type: string
++    default: low
++    doc: The field of a day's lowest temperature.
++  unit:
++    type: string
++    default: "°C"
++    doc: What follows each temperature.
+   days:
+     type: number?
+     doc: How many of its days to show; all of them unless set.
+ examples:
+   - |
+-    :: weather[Two days: cloudy, then rain] {forecast={"daily": {"time": ["2026-12-01", "2026-12-02"], "weather_code": [3, 61], "temperature_2m_max": [6, 5], "temperature_2m_min": [2, 2]}, "daily_units": {"temperature_2m_max": "°C"}}}
++    :: weather[Two days: cloudy, then rain] {rows=[{"date": "2026-12-01", "condition": "overcast", "high": 6, "low": 2}, {"date": "2026-12-02", "condition": "rain", "high": 5, "low": 2}]}
+ ```
+diff --git a/compmd-packs/weather/package.json b/compmd-packs/weather/package.json
+index 03ca927f..1d3f58a2 100644
+--- a/compmd-packs/weather/package.json
++++ b/compmd-packs/weather/package.json
+@@ -1,8 +1,8 @@
+ {
+   "name": "@comp-markdown/weather",
+   "version": "0.1.0",
+-  "description": "A CompMD pack: weather, a forecast from a data import of Open-Meteo, its days in the document's language with Meteocons icons, drawn in the host's strict sandbox.",
+-  "keywords": ["compmd", "compmd-pack", "weather", "forecast", "open-meteo"],
++  "description": "A CompMD pack: weather, a forecast from data rows of any source, its days in the document's language with Meteocons icons, drawn in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "weather", "forecast"],
+   "homepage": "https://compmd.dev/",
+   "bugs": "https://github.com/comp-markdown/compmd/issues",
+   "repository": {
+diff --git a/compmd-packs/weather/src/forecast.test.ts b/compmd-packs/weather/src/forecast.test.ts
+index a850312b..08a5f52b 100644
+--- a/compmd-packs/weather/src/forecast.test.ts
++++ b/compmd-packs/weather/src/forecast.test.ts
+@@ -1,31 +1,36 @@
+ import { describe, expect, it } from "vitest";
+-import { forecastOf } from "./forecast.ts";
++import { conditionOf, daysOf } from "./forecast.ts";
+ 
+-const FORECAST = {
+-  daily_units: { temperature_2m_max: "°F" },
+-  daily: { time: ["2026-12-01", "2026-12-02", "2026-12-03"], weather_code: [3, 61, null], temperature_2m_max: [40, 38, 36], temperature_2m_min: [30, "cold", 28] },
+-};
++const FIELDS = { date: "day", condition: "weather", high: "max", low: "min" };
+ 
+-describe("forecastOf", () => {
+-  it("reads each day's code, high and low, and the temperatures' unit, leaving out what isn't a number", () => {
+-    expect(forecastOf(FORECAST)).toEqual({
+-      days: [
+-        { date: "2026-12-01", code: 3, high: 40, low: 30 },
+-        { date: "2026-12-02", code: 61, high: 38 },
+-        { date: "2026-12-03", high: 36, low: 28 },
+-      ],
+-      unit: "°F",
+-    });
++describe("daysOf", () => {
++  it("reads each row by the fields named, numbers from CSV text too, leaving out what isn't what it should be", () => {
++    const rows = [
++      { day: "2026-12-01", weather: "Rain", max: "6.4", min: 1.8 },
++      { day: "2026-12-02", weather: 3, max: 5, min: "cold" },
++      { day: "2026-12-03", weather: "meteors", max: "" },
++    ];
++    expect(daysOf(rows, FIELDS)).toEqual([
++      { date: "2026-12-01", condition: "rain", high: 6.4, low: 1.8 },
++      { date: "2026-12-02", condition: "overcast", high: 5 },
++      { date: "2026-12-03" },
++    ]);
+   });
+ 
+-  it("keeps the first `days`, and takes °C when the forecast says no unit", () => {
+-    const { days, unit } = forecastOf({ daily: { time: ["2026-12-01", "2026-12-02"] } }, 1);
+-    expect(days).toEqual([{ date: "2026-12-01" }]);
+-    expect(unit).toBe("°C");
++  it("keeps the first `days`", () => {
++    expect(daysOf([{ day: "2026-12-01" }, { day: "2026-12-02" }], FIELDS, 1)).toEqual([{ date: "2026-12-01" }]);
+   });
++});
+ 
+-  it("says what to import when the forecast has no daily times", () => {
+-    expect(() => forecastOf({ hourly: {} })).toThrow("A weather forecast needs Open-Meteo's `daily` with its `time`");
+-    expect(() => forecastOf("rain")).toThrow("`daily`");
++describe("conditionOf", () => {
++  it("takes a condition's name, or a WMO weather code as a number or as text", () => {
++    expect([conditionOf("snow-showers"), conditionOf(" Clear "), conditionOf(95), conditionOf("61"), conditionOf(4), conditionOf("sunny")]).toEqual([
++      "snow-showers",
++      "clear",
++      "thunder",
++      "rain",
++      undefined,
++      undefined,
++    ]);
+   });
+ });
+diff --git a/compmd-packs/weather/src/forecast.ts b/compmd-packs/weather/src/forecast.ts
+index aa6e1dfa..45622a18 100644
+--- a/compmd-packs/weather/src/forecast.ts
++++ b/compmd-packs/weather/src/forecast.ts
+@@ -1,52 +1,78 @@
+-// An Open-Meteo forecast, as a document imports it (docs/first-components.md, *Weather*): its daily series read into
+-// days. Only what the request's `daily` asked for is there, so each field may be missing.
++// A forecast as rows, from any source: a row a day, the fields a use names. A day's weather is a named condition, or a
++// WMO weather code (WMO code table 4677), an international standard that sources such as national weather services
++// and Open-Meteo use; a source with neither maps its own to one in the document.
++
++/** One record of the data: a row of a CSV, an item of a JSON list. */
++export type Row = Record<string, unknown>;
++
++/** The conditions the forecast draws, each with its icon. */
++export const CONDITIONS = ["clear", "cloudy", "overcast", "fog", "drizzle", "sleet", "rain", "snow", "showers", "snow-showers", "thunder", "hail"] as const;
++export type Condition = (typeof CONDITIONS)[number];
+ 
+ /** One day of the forecast. */
+ export interface Day {
+   /** Its date, `2026-11-30`. */
+   date: string;
+-  /** Its WMO weather code, when the forecast has one. */
+-  code?: number;
++  /** Its weather, when its row says one this knows. */
++  condition?: Condition;
+   high?: number;
+   low?: number;
+ }
+ 
+-/** The days of a forecast, and the unit of its temperatures (`°C`). */
+-export interface Forecast {
+-  days: Day[];
+-  unit: string;
++/** Which field of a row is which. */
++export interface Fields {
++  date: string;
++  condition: string;
++  high: string;
++  low: string;
+ }
+ 
+-/** What a forecast's data can't be read as: the host reports the message, and the reader sees the fallback. */
+-export class ForecastError extends Error {}
++/** WMO code table 4677's codes as daily forecasts use them, by the condition each is. */
++const BY_CODE: [codes: number[], condition: Condition][] = [
++  [[0], "clear"],
++  [[1, 2], "cloudy"],
++  [[3], "overcast"],
++  [[45, 48], "fog"],
++  [[51, 53, 55], "drizzle"],
++  [[56, 57, 66, 67], "sleet"],
++  [[61, 63, 65], "rain"],
++  [[71, 73, 75, 77], "snow"],
++  [[80, 81, 82], "showers"],
++  [[85, 86], "snow-showers"],
++  [[95], "thunder"],
++  [[96, 99], "hail"],
++];
++
++/** A row's weather: a condition's name, or a WMO code, as a number or as text; nothing for anything else. */
++export function conditionOf(value: unknown): Condition | undefined {
++  if (typeof value === "string" && (CONDITIONS as readonly string[]).includes(value.trim().toLowerCase())) return value.trim().toLowerCase() as Condition;
++  const code = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : undefined;
++  return code === undefined ? undefined : BY_CODE.find(([codes]) => codes.includes(code))?.[1];
++}
+ 
+-const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+-const numbers = (value: unknown): (number | undefined)[] => (Array.isArray(value) ? value.map((item) => (typeof item === "number" && Number.isFinite(item) ? item : undefined)) : []);
++const numberOf = (value: unknown): number | undefined => {
++  const number = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
++  return Number.isFinite(number) ? number : undefined;
++};
+ 
+ /**
+- * The days of `forecast`, Open-Meteo's response with `daily` (`time`, and `weather_code`, `temperature_2m_max` and
+- * `temperature_2m_min` when asked for), the first `days` of them when given.
++ * The days of `rows`, a row a day, read by `fields`, the first `days` of them when given. A field a row doesn't have,
++ * or that isn't what it should be, is left out of its day.
+  *
+  * @example
+- * forecastOf({ daily: { time: ["2026-11-30"], weather_code: [3] }, daily_units: { temperature_2m_max: "°C" } });
+- * // { days: [{ date: "2026-11-30", code: 3 }], unit: "°C" }
++ * daysOf([{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }], { date: "date", condition: "condition", high: "high", low: "low" });
++ * // [{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }]
+  */
+-export function forecastOf(forecast: unknown, days?: number): Forecast {
+-  const given = record(forecast);
+-  const daily = record(given.daily);
+-  if (!Array.isArray(daily.time)) throw new ForecastError("A weather forecast needs Open-Meteo's `daily` with its `time`: import it with `daily=weather_code,temperature_2m_max,temperature_2m_min`.");
+-  const codes = numbers(daily.weather_code);
+-  const highs = numbers(daily.temperature_2m_max);
+-  const lows = numbers(daily.temperature_2m_min);
+-  const read = daily.time.map((date, i): Day => {
+-    const day: Day = { date: String(date) };
+-    const [code, high, low] = [codes[i], highs[i], lows[i]];
+-    if (code !== undefined) day.code = code;
++export function daysOf(rows: Row[], fields: Fields, days?: number): Day[] {
++  const read = rows.map((row): Day => {
++    const given = row[fields.date];
++    const day: Day = { date: typeof given === "string" ? given : "" };
++    const condition = conditionOf(row[fields.condition]);
++    const [high, low] = [numberOf(row[fields.high]), numberOf(row[fields.low])];
++    if (condition !== undefined) day.condition = condition;
+     if (high !== undefined) day.high = high;
+     if (low !== undefined) day.low = low;
+     return day;
+   });
+-  const units = record(given.daily_units);
+-  const unit = typeof units.temperature_2m_max === "string" ? units.temperature_2m_max : "°C";
+-  return { days: days === undefined ? read : read.slice(0, Math.max(0, Math.floor(days))), unit };
++  return days === undefined ? read : read.slice(0, Math.max(0, Math.floor(days)));
+ }
+diff --git a/compmd-packs/weather/src/icons.ts b/compmd-packs/weather/src/icons.ts
+index a863760a..11fdb6eb 100644
+--- a/compmd-packs/weather/src/icons.ts
++++ b/compmd-packs/weather/src/icons.ts
+@@ -1,5 +1,5 @@
+-// A Meteocons icon (MIT, by Bas Milius, `@bybas/weather-icons`) for each WMO weather code Open-Meteo gives, bundled
+-// into the pack's module, so a forecast draws with no network. Daytime icons: a daily forecast has no night.
++// A Meteocons icon (MIT, by Bas Milius, `@bybas/weather-icons`) for each condition, bundled into the pack's module, so
++// a forecast draws with no network. Daytime icons: a daily forecast has no night.
+ import clearDay from "@bybas/weather-icons/production/fill/all/clear-day.svg?raw";
+ import cloudy from "@bybas/weather-icons/production/fill/all/partly-cloudy-day.svg?raw";
+ import overcast from "@bybas/weather-icons/production/fill/all/overcast.svg?raw";
+@@ -13,26 +13,26 @@ import snowShowers from "@bybas/weather-icons/production/fill/all/partly-cloudy-
+ import thunder from "@bybas/weather-icons/production/fill/all/thunderstorms-day.svg?raw";
+ import hail from "@bybas/weather-icons/production/fill/all/hail.svg?raw";
+ import unknown from "@bybas/weather-icons/production/fill/all/not-available.svg?raw";
++import type { Condition } from "./forecast.ts";
+ 
+-/** WMO code table 4677's codes as Open-Meteo uses them, by the icon that shows each. */
+-const BY_CODE: [codes: number[], icon: string][] = [
+-  [[0], clearDay],
+-  [[1, 2], cloudy],
+-  [[3], overcast],
+-  [[45, 48], fog],
+-  [[51, 53, 55], drizzle],
+-  [[56, 57, 66, 67], sleet],
+-  [[61, 63, 65], rain],
+-  [[71, 73, 75, 77], snow],
+-  [[80, 81, 82], showers],
+-  [[85, 86], snowShowers],
+-  [[95], thunder],
+-  [[96, 99], hail],
+-];
++const ICONS: Record<Condition, string> = {
++  clear: clearDay,
++  cloudy,
++  overcast,
++  fog,
++  drizzle,
++  sleet,
++  rain,
++  snow,
++  showers,
++  "snow-showers": snowShowers,
++  thunder,
++  hail,
++};
+ 
+-/** The icon's SVG for a WMO weather code; Meteocons' "not available" for one Open-Meteo doesn't use, or none. */
+-export function iconOf(code: number | undefined): string {
+-  return BY_CODE.find(([codes]) => code !== undefined && codes.includes(code))?.[1] ?? unknown;
++/** The icon's SVG for a condition; Meteocons' "not available" for none. */
++export function iconOf(condition: Condition | undefined): string {
++  return condition === undefined ? unknown : ICONS[condition];
+ }
+ 
+ /** An SVG as a `data:` URL, so each icon is a document of its own: Meteocons' ids (`a`, `b`, …) repeat in every icon. */
+diff --git a/compmd-packs/weather/src/weather.test.ts b/compmd-packs/weather/src/weather.test.ts
+index 4aca4d4a..15c98ec3 100644
+--- a/compmd-packs/weather/src/weather.test.ts
++++ b/compmd-packs/weather/src/weather.test.ts
+@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
+ import { iconOf } from "./icons.ts";
+ import mount, { dayName, degrees } from "./weather.ts";
+ 
+-const FORECAST = {
+-  daily_units: { temperature_2m_max: "°C" },
+-  daily: { time: ["2026-12-01", "2026-12-02"], weather_code: [3, 61], temperature_2m_max: [6.4, 5.1], temperature_2m_min: [1.8, -2.3] },
+-};
++const ROWS = [
++  { date: "2026-12-01", condition: "overcast", high: 6.4, low: 1.8 },
++  { date: "2026-12-02", condition: 61, high: 5.1, low: -2.3 },
++];
++
++/** A use's params, with the signature's defaults for what it leaves out. */
++const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ rows: ROWS, date: "date", condition: "condition", high: "high", low: "low", unit: "°C", ...params });
+ 
+ /** Each day as it reads: its name, its high and low. */
+ const daysOf = (target: Element) => Array.from(target.querySelectorAll("li"), (day) => day.textContent);
+@@ -14,19 +17,19 @@ const daysOf = (target: Element) => Array.from(target.querySelectorAll("li"), (d
+ /** How `lang` writes these, by the platform's own locale data, which differs between platforms. */
+ const weekday = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+ const whole = (n: number, lang: string) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n);
+-const read = (lang: string) => [
+-  `${weekday("2026-12-01", lang)}${whole(6.4, lang)}°C / ${whole(1.8, lang)}°C`,
+-  `${weekday("2026-12-02", lang)}${whole(5.1, lang)}°C / ${whole(-2.3, lang)}°C`,
++const read = (lang: string, unit = "°C") => [
++  `${weekday("2026-12-01", lang)}${whole(6.4, lang)}${unit} / ${whole(1.8, lang)}${unit}`,
++  `${weekday("2026-12-02", lang)}${whole(5.1, lang)}${unit} / ${whole(-2.3, lang)}${unit}`,
+ ];
+ 
+ describe("weather", () => {
+-  it("draws a day a column, in the box's language, in a group labelled by its fallback, credited", () => {
+-    const shown = mountForTest(mount, { params: { forecast: FORECAST }, fallback: "Grey, then rain", lang: "en" });
++  it("draws a day a column, in the box's language, in a group labelled by its fallback, its icons decorative", () => {
++    const shown = mountForTest(mount, { params: use(), fallback: "Grey, then rain", lang: "en" });
+     expect(daysOf(shown.target)).toEqual(read("en"));
+     expect(daysOf(shown.target)[0]).toMatch(/^Tue/);
+     expect(shown.target.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("Grey, then rain");
+-    expect(shown.target.querySelector("a")?.getAttribute("href")).toBe("https://open-meteo.com/");
+     expect(shown.target.querySelectorAll("img[alt='']")).toHaveLength(2);
++    expect(shown.target.querySelector("a")).toBeNull();
+     shown.setLang("fr");
+     expect(daysOf(shown.target)).toEqual(read("fr"));
+     expect(daysOf(shown.target)[0]).toMatch(/^mar/);
+@@ -34,36 +37,27 @@ describe("weather", () => {
+     expect(shown.target.childElementCount).toBe(0);
+   });
+ 
+-  it("shows the first `days`, and follows a new forecast", () => {
+-    const shown = mountForTest(mount, { params: { forecast: FORECAST, days: 1 } });
++  it("reads the fields the use names, with its unit, and shows the first `days`", () => {
++    const named = ROWS.map(({ date, condition, high, low }) => ({ day: date, weather: condition, max: high, min: low }));
++    const shown = mountForTest(mount, { params: use({ rows: named, date: "day", condition: "weather", high: "max", low: "min", unit: "°F" }), lang: "en" });
++    expect(daysOf(shown.target)).toEqual(read("en", "°F"));
++    shown.update(use({ days: 1 }));
+     expect(daysOf(shown.target)).toHaveLength(1);
+-    shown.update({ forecast: FORECAST });
+-    expect(daysOf(shown.target)).toHaveLength(2);
+-    shown.destroy();
+-  });
+-
+-  it("fails with what to import for a forecast without daily times, and draws again once given one", () => {
+-    const shown = mountForTest(mount, { params: { forecast: { hourly: {} } }, fallback: "Rain" });
+-    expect(shown.failures[0]).toContain("Open-Meteo's `daily`");
+-    shown.update({ forecast: FORECAST });
+-    expect(daysOf(shown.target)).toHaveLength(2);
+     shown.destroy();
+   });
+ });
+ 
+ describe("dayName and degrees", () => {
+   it("write a weekday and a whole temperature as the language does, and a date or a dash for what isn't one", () => {
+-    expect([dayName("2026-12-06", "de"), dayName("someday", "en")]).toEqual([weekday("2026-12-06", "de"), "someday"]);
+-    expect(dayName("2026-12-06", "de")).toMatch(/^So/);
+-    expect([degrees(-3.7, "°C", "en"), degrees(1234.4, "°F", "de"), degrees(undefined, "°C", "en")]).toEqual([`${whole(-3.7, "en")}°C`, `${whole(1234.4, "de")}°F`, "–"]);
++    expect([dayName("2026-12-06", "de"), dayName("2026-12-06T09:00", "en"), dayName("someday", "en")]).toEqual([weekday("2026-12-06", "de"), weekday("2026-12-06", "en"), "someday"]);
++    expect([degrees(-3.7, "°C", "en"), degrees(undefined, "°C", "en")]).toEqual([`${whole(-3.7, "en")}°C`, "–"]);
+     expect(degrees(1234.4, "°F", "de")).toBe("1.234°F");
+   });
+ });
+ 
+ describe("iconOf", () => {
+-  it("gives each WMO code Open-Meteo uses an icon, and the same one to the codes of one kind", () => {
+-    expect(iconOf(61)).toBe(iconOf(65));
+-    expect(iconOf(0)).not.toBe(iconOf(3));
+-    expect(iconOf(4)).toBe(iconOf(undefined));
++  it("gives each condition its own icon, and none Meteocons' not-available", () => {
++    expect(iconOf("rain")).not.toBe(iconOf("snow"));
++    expect(iconOf(undefined)).not.toBe(iconOf("clear"));
+   });
+ });
+diff --git a/compmd-packs/weather/src/weather.ts b/compmd-packs/weather/src/weather.ts
+index 6fae3f6f..eae24cc8 100644
+--- a/compmd-packs/weather/src/weather.ts
++++ b/compmd-packs/weather/src/weather.ts
+@@ -1,13 +1,18 @@
+-// `weather`: a forecast the document imports from Open-Meteo (docs/first-components.md, *Weather*), a day a column:
++// `weather`: a forecast from data rows, whatever their source (docs/first-components.md, *Weather*), a day a column:
+ // its name in the box's language, an icon for its weather, and its high and low. Text, so it flows and prints; styled
+-// through the CSSOM, which a strict frame allows. Open-Meteo's data is CC BY 4.0, so the forecast credits it.
++// through the CSSOM, which a strict frame allows. Crediting the data's source is the document's, in its own text.
+ import { component, type Context } from "@compmd/pack/component";
+-import { forecastOf, type Day } from "./forecast.ts";
++import { daysOf, type Day, type Row } from "./forecast.ts";
+ import { dataUrlOf, iconOf } from "./icons.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
+-  forecast: unknown;
++  rows: Row[];
++  date: string;
++  condition: string;
++  high: string;
++  low: string;
++  unit: string;
+   days?: number;
+ }
+ 
+@@ -21,7 +26,7 @@ function element<K extends keyof HTMLElementTagNameMap>(document: Document, name
+ 
+ /** A day's name, as its language writes a weekday short: `Mon`, `lun.`. */
+ export function dayName(date: string, lang: string): string {
+-  const day = new Date(`${date}T12:00:00Z`);
++  const day = new Date(`${date.slice(0, 10)}T12:00:00Z`);
+   return Number.isNaN(day.getTime()) ? date : new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(day);
+ }
+ 
+@@ -33,7 +38,7 @@ export function degrees(value: number | undefined, unit: string, lang: string):
+ function dayOf(document: Document, day: Day, unit: string, lang: string): HTMLElement {
+   const column = element(document, "li", "display: flex; flex-direction: column; align-items: center; gap: 0.25em; min-width: 4.5em;");
+   const icon = element(document, "img", "width: 3.5em; height: 3.5em;");
+-  icon.src = dataUrlOf(iconOf(day.code));
++  icon.src = dataUrlOf(iconOf(day.condition));
+   // The day's text says what a reader needs; the icon adds nothing a screen reader should read.
+   icon.alt = "";
+   const time = element(document, "time", "font-weight: 600;", dayName(day.date, lang));
+@@ -44,30 +49,20 @@ function dayOf(document: Document, day: Day, unit: string, lang: string): HTMLEl
+   return column;
+ }
+ 
+-/** The forecast `params` give, in `lang`: its days in a row that wraps, and the credit under them. */
++/** The forecast `params` give, in `lang`: its days in a row that wraps. */
+ export function drawForecast(document: Document, params: Params, lang: string): HTMLElement {
+-  const { days, unit } = forecastOf(params.forecast, params.days);
+-  const drawn = element(document, "div", "display: flex; flex-direction: column; gap: 0.5em;");
++  const days = daysOf(params.rows, params, params.days);
+   const row = element(document, "ul", "display: flex; flex-wrap: wrap; gap: 1em; list-style: none; margin: 0; padding: 0;");
+-  row.append(...days.map((day) => dayOf(document, day, unit, lang)));
+-  const credit = element(document, "a", "font-size: 0.75em; opacity: 0.7; color: inherit; align-self: flex-end;", "Open-Meteo");
+-  credit.href = "https://open-meteo.com/";
+-  drawn.append(row, credit);
+-  return drawn;
++  row.append(...days.map((day) => dayOf(document, day, params.unit, lang)));
++  return row;
+ }
+ 
+-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+-
+ export default component<Params>((target, context: Context<Params>) => {
+   const draw = (params: Params) => {
+-    try {
+-      const drawn = drawForecast(target.ownerDocument, params, context.lang);
+-      drawn.setAttribute("aria-label", context.fallback.text);
+-      drawn.setAttribute("role", "group");
+-      target.replaceChildren(drawn);
+-    } catch (error) {
+-      context.fail(messageOf(error));
+-    }
++    const drawn = drawForecast(target.ownerDocument, params, context.lang);
++    drawn.setAttribute("aria-label", context.fallback.text);
++    drawn.setAttribute("role", "group");
++    target.replaceChildren(drawn);
+   };
+   draw(context.params);
+   return {
+diff --git a/compmd-packs/weather/test/page.test.ts b/compmd-packs/weather/test/page.test.ts
+index f640032a..1b8e7544 100644
+--- a/compmd-packs/weather/test/page.test.ts
++++ b/compmd-packs/weather/test/page.test.ts
+@@ -1,6 +1,6 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each forecast in a strict
+-// frame of its own with the pack's built module loaded by URL, its data a copy of an Open-Meteo forecast, in Chrome and
+-// WebKit. Every example draws its days with their icons, labelled; the French one in French; it prints as drawn; and
++// frame of its own with the pack's built module loaded by URL, its data the demo's files (named conditions in a CSV, WMO
++// codes in JSON), in Chrome and WebKit. Every example draws its days with their icons, labelled; the French one in French; it prints as drawn; and
+ // the strict policy refuses nothing.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+@@ -19,7 +19,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ /** Each example's label, and how many days it shows. */
+ const FORECASTS: [label: string, days: number][] = [
+   ["Berlin this week: grey, rain, then snow and a clear, cold Saturday", 5],
+-  ["Berlin, the next three days: grey, then rain", 3],
++  ["The next two days: grey, then rain", 2],
+   ["Berlin cette semaine : gris, pluie, puis neige", 5],
+ ];
+ 
+diff --git a/docs/first-components.md b/docs/first-components.md
+index e23db418..81050763 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -87,7 +87,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 11 | `calendar` | a leaf over data rows | — | strict | A month, or several, with dates marked and their events listed, from data: about 150 lines over `Intl.DateTimeFormat`; `vanilla-calendar-pro` (MIT, 25 KB) if it grows. |
+ | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
+ | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+-| 14 | `data-table` | a leaf over data rows | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches. |
++| 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
+ | 15 | `jq` | a code renderer for ```` ```jq ```` | `jq-wasm` (MIT, real jq 1.8, 330 to 500 KB) | strict | A query over JSON with `render=both`: the query, then its output; with an input the reader changes, a playground in the page. [jq](#jq). |
+ | 16 | `music` | a code renderer for ```` ```abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
+ | 17 | `chord` | a leaf | `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT) | strict | A guitar or ukulele chord diagram from its name (`Am7`) or a fingering; transposed with `chord-symbol` (MIT). |
+@@ -151,7 +151,7 @@ day's events listed under the grid, by date. Its body is the author's list of th
+ component sees (spec §4.5): the component draws from `rows` and doesn't show it.
+ 
+ ```md
+-::: calendar[Club meetings this spring] {rows=(md.data.meetings) date=day title=topic month=2026-03 months=3}
++::: calendar {rows=(md.data.meetings) date=day title=topic month=2026-03 months=3}
+ - 14 March: Opening night
+ - 2 April: Spring walk
+ ::: /calendar
+@@ -206,13 +206,17 @@ md:
+       as: forecast
+ ```
+ 
+-Open-Meteo's data is CC BY 4.0, so the component credits it; its free use is for non-commercial sites, under 10,000
+-calls a day (G8).
+-
+-**Its params (CMD-323, 2026-11-30, for the review to confirm):** `forecast`, the imported response, and `days`, how many
+-of its days to show: `:: weather[Berlin: grey, then rain] {forecast=(md.data.forecast) days=3}`. A day a column, its
+-name in the box's language (spec §7.4's `lang`), its icon an `<img>` of a `data:` URL, since Meteocons' ids repeat in
+-every icon, and its high and low; the label is the forecast's name for a screen reader, and the icons say nothing more.
++Open-Meteo's data is CC BY 4.0, so a document that uses it credits it; its free use is for non-commercial sites, under
++10,000 calls a day (G8).
++
++**Its params (CMD-323, 2026-11-30, its review CR-235):** the component depends on no source: Open-Meteo is one a
++document may import, as any other. It takes rows, a row a day, and the names of their fields: `rows`, `date`,
++`condition`, `high`, `low` (each its own name by default), `unit` (`°C`) and `days`. A day's condition is a name
++(`clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder`,
++`hail`) or a WMO weather code, an international standard many sources give. Crediting a source is the document's, in its
++own text. A day a column, its name in the box's language (spec §7.4's `lang`), its icon an `<img>` of a `data:` URL,
++since Meteocons' ids repeat in every icon, and its high and low; the label is the forecast's name for a screen reader,
++and the icons say nothing more.
+ 
+ ## Embeds
+ 
+diff --git a/npm-packages/render/src/highlight-queue.ts b/npm-packages/render/src/highlight-queue.ts
+index 614dc9d3..05f5bae6 100644
+--- a/npm-packages/render/src/highlight-queue.ts
++++ b/npm-packages/render/src/highlight-queue.ts
+@@ -11,6 +11,9 @@ import { nextTask } from "./next-task.ts";
+  */
+ export const HIGHLIGHT_TIMEOUT_MS = 10_000;
+ 
++/** Whether a block's tokens may still be drawn: it wasn't dropped while they came, and it is still in its document. */
++const isLive = (target: HTMLElement, gone: AbortSignal): boolean => !gone.aborted && target.isConnected;
++
+ /** A block waiting: what to ask for, and what to tell once it is drawn or dropped. */
+ interface Job {
+   target: HTMLElement;
+@@ -31,6 +34,8 @@ class HighlightQueue {
+   readonly #shown = new WeakSet<Element>();
+   readonly #observer: IntersectionObserver | undefined;
+   #running = false;
++  /** The block being highlighted, out of `#waiting`, with what tells its highlighter it is gone. */
++  #current: { target: HTMLElement; gone: AbortController } | undefined;
+ 
+   static of(document: Document): HighlightQueue {
+     let queue = HighlightQueue.#all.get(document);
+@@ -63,8 +68,9 @@ class HighlightQueue {
+     if (!this.#running) void this.#run();
+   }
+ 
+-  /** The block is gone: it isn't highlighted. */
++  /** The block is gone: it isn't highlighted, and if it is being highlighted now, its highlighter is told. */
+   drop(target: HTMLElement): void {
++    if (this.#current?.target === target) this.#current.gone.abort();
+     const job = this.#waiting.get(target);
+     if (!job) return;
+     this.#forget(job);
+@@ -101,20 +107,26 @@ class HighlightQueue {
+ 
+   /**
+    * Asks for `job`'s tokens and draws them, unless its block has been asked for again meanwhile, or they take longer
+-   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped.
++   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped. A block that is gone,
++   * dropped or out of its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
++   * so, for one that loads a grammar before it tokenizes.
+    */
+   async #highlight({ target, code, language, highlight, timeout }: Job): Promise<void> {
++    if (!target.isConnected) return;
++    const gone = new AbortController();
++    this.#current = { target, gone };
+     let timer: ReturnType<typeof setTimeout> | undefined;
+     const late = new Promise<undefined>((resolve) => {
+       timer = setTimeout(resolve, timeout, undefined);
+     });
+     try {
+-      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language)), late]);
+-      if (lines && !this.#waiting.has(target)) drawTokens(target, code, lines);
++      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language, gone.signal)), late]);
++      if (lines && isLive(target, gone.signal) && !this.#waiting.has(target)) drawTokens(target, code, lines);
+     } catch {
+       // The block keeps its text.
+     } finally {
+       clearTimeout(timer);
++      this.#current = undefined;
+     }
+   }
+ }
+diff --git a/npm-packages/render/src/highlight.test.ts b/npm-packages/render/src/highlight.test.ts
+index 533610e8..2a9889ce 100644
+--- a/npm-packages/render/src/highlight.test.ts
++++ b/npm-packages/render/src/highlight.test.ts
+@@ -178,6 +178,49 @@ describe("a page of many blocks", () => {
+   });
+ });
+ 
++describe("a block that is gone", () => {
++  it("is never drawn, and its highlighter is told while it loads, when its page is destroyed meanwhile", async () => {
++    let grammarLoaded: () => void = () => undefined;
++    const grammar = new Promise<void>((resolve) => {
++      grammarLoaded = resolve;
++    });
++    const asked: string[] = [];
++    const told: boolean[] = [];
++    const loading: CodeHighlighter = async (code, _language, signal) => {
++      asked.push(code);
++      await grammar;
++      told.push(signal?.aborted ?? false);
++      return words(code, "js");
++    };
++    const root = area.appendChild(document.createElement("div"));
++    const page = createPage(root, { highlight: loading });
++    page.render(tree(block("let a;"), block("let b;"), block("let c;")));
++    await vi.waitFor(() => {
++      expect(asked).toEqual(["let a;"]);
++    });
++    page.destroy();
++    grammarLoaded();
++    await grammar;
++    await new Promise((resolve) => setTimeout(resolve, 20));
++    expect(told).toEqual([true]);
++    expect(asked).toEqual(["let a;"]);
++    expect(root.querySelector(".compmd-line > span")).toBeNull();
++  });
++
++  it("is never asked for when it left its document before its turn", async () => {
++    const asked: string[] = [];
++    const counting: CodeHighlighter = (code) => {
++      asked.push(code);
++      return words(code, "js");
++    };
++    const code = area.appendChild(document.createElement("code"));
++    const highlighted = highlightCode(code, "let a;", "js", counting);
++    code.remove();
++    await highlighted;
++    expect(asked).toEqual([]);
++  });
++});
++
+ describe("a block keeps its text", () => {
+   const kept = '<pre><code class="language-js"><span class="compmd-line" data-line="5">let a;</span></code></pre>';
+   /** What a page of the block `let a;` shows with `highlight`, once it has drawn. */
+diff --git a/npm-packages/render/src/highlight.ts b/npm-packages/render/src/highlight.ts
+index 99b9fd6a..8c30ae6e 100644
+--- a/npm-packages/render/src/highlight.ts
++++ b/npm-packages/render/src/highlight.ts
+@@ -26,12 +26,15 @@ export type CodeLines = readonly (readonly CodeToken[])[];
+  * The tokens must be the block's text: each line's texts joined give the line, and the lines are the code's. Tokens
+  * that aren't are dropped, and the block keeps its text.
+  *
++ * `signal` is aborted when the block is gone before its tokens are drawn (its page or region destroyed, the block
++ * removed): a highlighter that loads something before it tokenizes may stop then, and give nothing.
++ *
+  * @example
+  * const highlight: CodeHighlighter = (code, language) =>
+  *   language === "todo" ? code.split("\n").map((line) => [{ text: line, bold: line.startsWith("!") }]) : undefined;
+  * createPage(root, { highlight });
+  */
+-export type CodeHighlighter = (code: string, language: string) => CodeLines | undefined | Promise<CodeLines | undefined>;
++export type CodeHighlighter = (code: string, language: string, signal?: AbortSignal) => CodeLines | undefined | Promise<CodeLines | undefined>;
+ 
+ /**
+  * Puts `lines` in `target` as spans, each line's in its line's element, which keeps its attributes and its line break,
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index e227aff4..1f7023e4 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -190,7 +190,7 @@ view.on("settled", () => print());             // each time it settles again, af
+ 
+ - **Settled** is, after the latest render or splice: every use in the host's page and in every frame, at any depth, mounted or showing its fallback; every promise a component gave `busy` settled (spec §7.4); every frame's own frames settled and every frame's last reported size applied; the page's images and stylesheets loaded or failed, and its fonts loaded; then one animation frame in which nothing moved (`@compmd/render`'s `layout`, [where each line is](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/README.md#where-each-line-is)).
+ - **`view.print()`** prints the page as paper shows it: light, once the page and every frame have redrawn for it and the view has settled; then the scheme is put back. A component whose signature says `print: fallback` prints its fallback, in both modes. A reader's own ⌘P prints at once, light, without waiting ([docs/printing.md](https://github.com/comp-markdown/compmd/blob/main/docs/printing.md)).
+-- **`view.settled()`** resolves the next time that holds, at once if it does; a render or splice after it makes it wait for that one. **`settled`** comes each time the view settles again. The container has the attribute `data-compmd-settled` while it is settled, so a browser test waits for it without reaching into the app: `await page.locator("#page[data-compmd-settled]").waitFor()`.
++- **`view.settled()`** resolves the next time that holds, at once if it does; a render or splice after it makes it wait for that one. It covers the code blocks' highlighting, which the `rendered` event doesn't: `rendered` comes once the page's text and uses are in place, before any block has its tokens, so a host that must know when that work is over waits for `settled()`. A view destroyed meanwhile highlights nothing more: the block being highlighted isn't drawn, and its highlighter is told (`CodeHighlighter`'s `signal`), so Shiki doesn't tokenize it once its grammar loads. **`settled`** comes each time the view settles again. The container has the attribute `data-compmd-settled` while it is settled, so a browser test waits for it without reaching into the app: `await page.locator("#page[data-compmd-settled]").waitFor()`.
+ - **What can't hold it forever:** a frame that hangs is stopped (W118) and counts as settled; a `busy` promise, a frame that never loads, and a frame that never says it settled count after 10 s (`BUSY_MS`); a frame that reports settled early, or never reports a size, moves the page later, which `layout` says. A frame's code can only make `settled` come early or late, never change what the page shows.
+ - **Not for drawing a gutter:** what moves the page comes as `layout`, which a gutter follows; `settled` is for waiting until it stops.
+ 
+diff --git a/npm-packages/sandbox/src/from-frames.ts b/npm-packages/sandbox/src/from-frames.ts
+index 16607fdd..787b3f5e 100644
+--- a/npm-packages/sandbox/src/from-frames.ts
++++ b/npm-packages/sandbox/src/from-frames.ts
+@@ -27,14 +27,14 @@ const shared = new Map<string, Promise<CodeHighlighter>>();
+  */
+ export function framesHighlight(base: string, load: LoadHighlighter = loadFramesHighlighter): CodeHighlighter {
+   const url = frameUrl(base, "highlight.js");
+-  return async (code, language) => {
++  return async (code, language, signal) => {
+     let highlighter = shared.get(url);
+     if (!highlighter) {
+       highlighter = load(url);
+       shared.set(url, highlighter);
+       highlighter.catch(() => shared.delete(url));
+     }
+-    return (await highlighter)(code, language);
++    return (await highlighter)(code, language, signal);
+   };
+ }
+ 
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index e0e2315c..807b8f75 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -99,6 +99,30 @@ describe("highlightWith", () => {
+     expect(asked).toHaveLength(2);
+   });
+ 
++  it("loads the grammar but tokenizes nothing for a block gone meanwhile", async () => {
++    let tokenized = 0;
++    let loadedGrammar: () => void = () => undefined;
++    const grammar = new Promise<void>((resolve) => {
++      loadedGrammar = resolve;
++    });
++    const shiki = {
++      loadLanguage: () => grammar,
++      codeToTokensWithThemes: () => {
++        tokenized += 1;
++        return [];
++      },
++    };
++    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    const gone = new AbortController();
++    const asked = highlight("const a = 1;", "js", gone.signal);
++    gone.abort();
++    loadedGrammar();
++    await expect(asked).rejects.toThrow("the block is gone");
++    expect(tokenized).toBe(0);
++    await highlight("const b = 2;", "js");
++    expect(tokenized).toBe(1);
++  });
++
+   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
+     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
+     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
+diff --git a/npm-packages/sandbox/src/highlight/highlight.ts b/npm-packages/sandbox/src/highlight/highlight.ts
+index 28fe19b2..e3b95c42 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.ts
+@@ -119,7 +119,11 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+   /** The grammars the other languages' Shiki has, or is loading, by name. */
+   const loaded = new Map<string, Promise<void>>();
+ 
+-  const tokens = async (code: string, name: string): Promise<Lines> => {
++  /** Thrown when the block went while Shiki or its grammar loaded: what loaded stays, and nothing is tokenized. */
++  const gone = (signal: AbortSignal | undefined) => {
++    if (signal?.aborted) throw new Error("the block is gone");
++  };
++  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
+     const { others } = await (shikis ??= load());
+     let grammar = loaded.get(name);
+     if (!grammar) {
+@@ -127,22 +131,24 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+       loaded.set(name, grammar);
+     }
+     await grammar;
++    gone(signal);
+     return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+   };
+   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
+-  const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
++  const markdown = async (code: string, frontmatter: boolean, signal?: AbortSignal): Promise<Lines> => {
+     const [yaml, rest] = splitYaml(code, frontmatter);
+     const { markdown: md } = await (shikis ??= load());
+-    const head = yaml === "" ? [] : await tokens(yaml, "yaml");
++    const head = yaml === "" ? [] : await tokens(yaml, "yaml", signal);
++    gone(signal);
+     const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
+     return [...head, ...body];
+   };
+-  const linesOf = (code: string, language: string): Promise<Lines> | undefined => {
++  const linesOf = (code: string, language: string, signal?: AbortSignal): Promise<Lines> | undefined => {
+     const name = language === "compmd" ? "compmd" : languageOf(language);
+-    if (name === "markdown") return markdown(code, true);
+-    if (name === "compmd") return markdown(code, false);
+-    return name === undefined ? undefined : tokens(code, name);
++    if (name === "markdown") return markdown(code, true, signal);
++    if (name === "compmd") return markdown(code, false, signal);
++    return name === undefined ? undefined : tokens(code, name, signal);
+   };
+ 
+-  return (code, language) => linesOf(code, language)?.then(codeTokens);
++  return (code, language, signal) => linesOf(code, language, signal)?.then(codeTokens);
+ }
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 6c5488ad..84424be4 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -275,6 +275,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/data-table:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      gridjs:
++        specifier: 6.2.0
++        version: 6.2.0
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/figure:
+     devDependencies:
+       '@compmd/pack':
+@@ -2887,6 +2914,9 @@ packages:
+     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
+     engines: {node: '>=10.13.0'}
+ 
++  gridjs@6.2.0:
++    resolution: {integrity: sha512-EAGGfHjyEXWh12Txs6DjTGnWTo226wbowtMrLI+yNZQaJpvs0m7yDcyM7r+D4RA7rZQVj/cfmwEaRz/rlxg8LA==}
++
+   hachure-fill@0.5.2:
+     resolution: {integrity: sha512-3GKBOn+m2LX9iq+JC1064cSFprJY4jL1jCXTcpnfER5HYE2l/4EfWSGzkPa/ZDBmYI0ZOEj5VHV/eKnPGkHuOg==}
+ 
+@@ -3430,6 +3460,14 @@ packages:
+     resolution: {integrity: sha512-YUbWYCgErwnMAVkjUnYa+KlMBzGpHwiIt/DE7f0G33AuX2LH9UcTk6KgWxd3zRU+pN3u/C+Xl3EnMLM4Hea7Sg==}
+     engines: {node: ^10 || ^12 || >=14}
+ 
++  preact@10.29.8:
++    resolution: {integrity: sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==}
++    peerDependencies:
++      preact-render-to-string: '>=5'
++    peerDependenciesMeta:
++      preact-render-to-string:
++        optional: true
++
+   prelude-ls@1.2.1:
+     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
+     engines: {node: '>= 0.8.0'}
+@@ -5278,6 +5316,12 @@ snapshots:
+     dependencies:
+       is-glob: 4.0.3
+ 
++  gridjs@6.2.0:
++    dependencies:
++      preact: 10.29.8
++    transitivePeerDependencies:
++      - preact-render-to-string
++
+   hachure-fill@0.5.2: {}
+ 
+   happy-dom@21.0.3:
+@@ -5701,6 +5745,8 @@ snapshots:
+       picocolors: 1.1.1
+       source-map-js: 1.2.2
+ 
++  preact@10.29.8: {}
++
+   prelude-ls@1.2.1: {}
+ 
+   promise-worker-transferable@1.0.4:
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 33b9c16c..f7c9fa18 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -17,6 +17,7 @@ packages:
+   - compmd-packs/card
+   - compmd-packs/chart
+   - compmd-packs/columns
++  - compmd-packs/data-table
+   - compmd-packs/figure
+   - compmd-packs/gallery
+   - compmd-packs/link-card

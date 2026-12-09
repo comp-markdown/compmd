@@ -1,0 +1,1167 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 7c62aa49..aad090cf 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -8,7 +8,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - **A host's object types** (spec §8.6): an app whose `host:` sources are objects gives the server its declarations, `{types, sources}`, so the editor checks a document as the app's processing does, and completion and hover on `md.data.book.` list the type's fields with their labels and docs. An app that runs the server sends them as the `objectTypes` setting, and sends them again when its types change; for an editor its user starts, the app writes them to a JSON file that `compmd.config.json`'s `editor.objectTypes` names (`"./object-types.json"`), which the server reads again when it changes. The setting wins. Declarations of the wrong shape, or that the processing refuses, are told once, and documents are checked as with none: a source with no type is `dyn` until it is read.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - An import of one of CompMD's own packs (`@comp-markdown`) that the site can't load is warned about on its line. The server asks once per project whether to add npm as their registry (`window/showMessageRequest`); **Add**, or the import's quick fix, the command `compmd.addRegistry` (the document's URI its argument), writes it into the configuration on the disk, or a new `compmd.config.json`, and says which file it wrote (`window/showMessage`).
+-- Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
++- Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, functions with their documentation from the processor's catalog, and an expression's operators and literals from its syntax catalog (a hover on `in`, `?:`, `.?` or a raw string; completion offers them with their documentation); a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+ - Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a passage's first match, a reference's definition), references (on a heading, every link to its anchor and every wiki link to it across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; after `[[`, in a document that has wiki links, the project's pages by name and, after `#`, their headings by text; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a passage that matches nothing in it, a wiki link to a page or a heading that isn't there, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked, and a wiki link's page is checked once the index has read the root; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text and every wiki link to it the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying, and a wiki link given the file's new name; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). **Wiki links** (`[[Page#Heading|label]]`) are links in a CompMD document that opts in with `md.syntax` and, with `compmd.markdown.wikiLinks` (`false`), in a `.md` file: a page is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first, or by the end of its path where it writes folders; a heading is named by its text, any case, or its anchor; `compmd.links.wiki` (`true`) set to `false` leaves them unfollowed. A **passage** link (`#:~:text=[prefix-,]start[,end][,-suffix]`) is matched in its target's source text as written. A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - **Templates**: completions with snippets at the start of a line, from the signatures the document can name: each component as a container when it takes a body (its required params as tab stops, the value its type takes first or a choice of its enum's members, and its other params in a choice; a line for each named slot), else as a leaf, and inline either way; in a container, a line for each slot its signature declares; a `row` of two boxes; a `compmd` component definition and a signature fence for a host-language component.
+ - **Refactorings** ([their design](https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md)), each keeping the document valid; one that can't be done is refused with the reason:
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+index a1a0c2c2..3a7cc7f8 100644
+--- a/crates/lsp/src/features/completion.rs
++++ b/crates/lsp/src/features/completion.rs
+@@ -158,14 +158,27 @@ fn described(
+                 ""
+             };
+             match function(&format!("{prefix}{}", completion.label)) {
+-                (_, None) => (CompletionItemKind::FIELD, None),
++                (_, None) => syntax(completion).unwrap_or((CompletionItemKind::FIELD, None)),
+                 found => found,
+             }
+         }
++        Some(Subject::Syntax { .. }) => {
++            syntax(completion).unwrap_or((CompletionItemKind::OPERATOR, None))
++        }
+         None => (CompletionItemKind::TEXT, None),
+     }
+ }
+ 
++/// The operator or literal `completion` offers, with its documentation, when it offers one.
++fn syntax(completion: &Completion) -> Option<(CompletionItemKind, Option<String>)> {
++    let entry = markdown::syntax_labelled(&completion.label)?;
++    let kind = match entry.kind {
++        compmd::syntax::SyntaxKind::Operator => CompletionItemKind::OPERATOR,
++        compmd::syntax::SyntaxKind::Literal => CompletionItemKind::VALUE,
++    };
++    Some((kind, Some(markdown::syntax(&entry))))
++}
++
+ /// The function written `name`, with its documentation, when the catalog has it.
+ fn function(name: &str) -> (CompletionItemKind, Option<String>) {
+     let documentation = markdown::function_named(name).map(markdown::function);
+diff --git a/crates/lsp/src/features/completion/tests.rs b/crates/lsp/src/features/completion/tests.rs
+index 8f1a8c72..246b3175 100644
+--- a/crates/lsp/src/features/completion/tests.rs
++++ b/crates/lsp/src/features/completion/tests.rs
+@@ -244,6 +244,21 @@ fn paths_and_functions_with_the_catalogs_documentation() {
+     assert_eq!(method.kind, Some(CompletionItemKind::FUNCTION));
+ }
+ 
++#[test]
++fn operators_and_literals_with_the_catalogs_documentation() {
++    let member = item("::: if {when=(x i|)}\nYes.\n::: /if\n", "in");
++    assert_eq!(member.kind, Some(CompletionItemKind::OPERATOR));
++    assert!(
++        documentation(&member).contains("a in b"),
++        "{}",
++        documentation(&member)
++    );
++    let null = item("::: if {when=(x == n|)}\nYes.\n::: /if\n", "null");
++    assert_eq!(null.kind, Some(CompletionItemKind::VALUE));
++    let on_operator = item("::: if {when=(a &|& b)}\nYes.\n::: /if\n", "||");
++    assert_eq!(on_operator.kind, Some(CompletionItemKind::OPERATOR));
++}
++
+ #[test]
+ fn slots_frontmatter_keys_and_types() {
+     assert!(
+diff --git a/crates/lsp/src/features/hover.rs b/crates/lsp/src/features/hover.rs
+index c96ba294..020168a5 100644
+--- a/crates/lsp/src/features/hover.rs
++++ b/crates/lsp/src/features/hover.rs
+@@ -110,6 +110,9 @@ fn about(subject: &Subject) -> String {
+             Some(function) => format!("**`{name}`**\n\n{}", markdown::function(function)),
+             None => format!("**`{name}`** is no function"),
+         },
++        Subject::Syntax { syntax } => {
++            format!("**`{}`**\n\n{}", syntax.id, markdown::syntax(syntax))
++        }
+         Subject::Frontmatter { path, about } => {
+             let key = path.join(".");
+             about.as_ref().map_or_else(
+diff --git a/crates/lsp/src/features/hover/tests.rs b/crates/lsp/src/features/hover/tests.rs
+index 3edea894..86e7d30d 100644
+--- a/crates/lsp/src/features/hover/tests.rs
++++ b/crates/lsp/src/features/hover/tests.rs
+@@ -117,6 +117,25 @@ fn a_name_that_stands_for_nothing_with_its_diagnostic() {
+     );
+ }
+ 
++#[test]
++fn operators_and_literals_in_an_expression() {
++    let (member, range) =
++        hovered("::: if {when=(\"a\" i|n [\"a\"])}\nYes.\n::: /if\n").expect("a hover");
++    assert!(
++        member.starts_with("**`in`**\n\n```cel\na in b\n```"),
++        "{member}"
++    );
++    assert!(
++        member.contains("`\"b\" in [\"a\", \"b\"]` gives `true`"),
++        "{member}"
++    );
++    assert_eq!((range.start.character, range.end.character), (18, 20));
++    let optional = text_at("::: box {padding=(md.doc|.?a.orValue(1))}\n::: /box\n");
++    assert!(optional.starts_with("**`.?`**"), "{optional}");
++    let raw = text_at("::: box {class=(r\"\\d|+\")}\n::: /box\n");
++    assert!(raw.starts_with("**`raw string`**"), "{raw}");
++}
++
+ #[test]
+ fn paths_functions_frontmatter_keys_and_types() {
+     let path = text_at("Hello {{ md.do|c.title }}.\n");
+diff --git a/crates/lsp/src/features/markdown.rs b/crates/lsp/src/features/markdown.rs
+index 51dd8a83..8e9cc054 100644
+--- a/crates/lsp/src/features/markdown.rs
++++ b/crates/lsp/src/features/markdown.rs
+@@ -1,5 +1,5 @@
+ //! What a hint is about, written as Markdown for hovers and completions' documentation: a component, a param, a
+-//! function from the processor's catalog (`compmd::functions`). Writing to a `String` never fails, so `write!`'s result
++//! function from the processor's catalog (`compmd::functions`), an operator or a literal (`compmd::syntax`). Writing to a `String` never fails, so `write!`'s result
+ //! is let go.
+ 
+ use std::collections::HashMap;
+@@ -8,6 +8,7 @@ use std::sync::OnceLock;
+ 
+ use compmd::functions::{self, Function};
+ use compmd::hints::{ComponentHint, ParameterHint};
++use compmd::syntax::{self, Syntax, SyntaxKind};
+ use compmd::tree::{Signature, SlotDeclaration};
+ 
+ use crate::pack_components::PackComponent;
+@@ -48,6 +49,39 @@ pub(crate) fn function(function: &Function) -> String {
+     text
+ }
+ 
++/// The operator or literal form a completion's `label` offers (`in`, `?:`, `null`), from the catalog.
++pub(crate) fn syntax_labelled(label: &str) -> Option<Syntax> {
++    syntax::all().into_iter().find(|entry| {
++        entry.id != "negate"
++            && match entry.kind {
++                SyntaxKind::Operator => entry.id == label,
++                SyntaxKind::Literal => entry.written.first().is_some_and(|form| form == label),
++            }
++    })
++}
++
++/// An operator or a literal: how it is written, what it does, what it takes and gives, and its example.
++pub(crate) fn syntax(entry: &Syntax) -> String {
++    let mut text = format!(
++        "```cel\n{}\n```\n\n{}",
++        entry.written.join("\n"),
++        entry.description
++    );
++    if !entry.types.is_empty() {
++        let types: Vec<String> = entry.types.iter().map(|ty| format!("`{ty}`")).collect();
++        let _ = write!(text, "\n\n{}", types.join(", "));
++    }
++    if let Some(example) = entry.examples.first() {
++        let _ = write!(
++            text,
++            "\n\n`{}` gives `{}`",
++            example.expression, example.result
++        );
++    }
++    let _ = write!(text, "\n\n(spec §{})", entry.section);
++    text
++}
++
+ /// A param: what it takes, whether it must be given, its default and its doc.
+ pub(crate) fn param(param: &ParameterHint) -> String {
+     let mut text = format!("`{}`: {}", param.name, param.takes.description);
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 09874f20..484056fe 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -44,7 +44,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `frontmatter`, from the expanded state: what the document's frontmatter gives the render (`frontmatter::Frontmatter`): its own fields (`md.doc`), its settings, each data import with what was loaded, and its inputs, for a tool that shows them.
+ - `components`, from the expanded state: the components the document can name (`components::Components`), grouped by the file that defines them, each with its kind, its signature, the range of every use and, for its own, of its definition; and the names it uses that stand for none, for a tool that lists them.
+ - `rendered_blocks`, from the expanded state: each code block a code renderer renders (`rendered_blocks::RenderedBlock`), with its language, its renderer and where its text is, so an editor hands the requests inside it to the writer's language server for that language.
+-- `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, a frontmatter key or a type name; with what may be written there and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
++- `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, an operator or a literal (`hints::Subject::Syntax`), a frontmatter key or a type name; with what may be written there (at a value's start or after one, the operators and literal forms too) and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
+ - `signature_at` and `definition_at`, from the expanded state, lookups as `hint_at` is: what is being written at a place (`hints::SignatureHelp`: the call of an expression with its function and argument, or a component's param list with every param it takes and the one written), and where what a place names is defined (`hints::Defined`: a component's definition fence or the file that exports it, what an import's `from` loads, a data import). A ` ```compmd ` example's param list has its hints too: `render`, the common params, `class` and `id`. `tree::DeclaredType::written` is public.
+ - `tokens`, from the expanded state: where each span of CompMD's syntax is and what it is (`tokens::SyntaxToken`, by the token names every grammar and the language server share: a component's marker and name, a slot's name, a param's breakpoint, key and value, an expression's parentheses, an interpolation's braces and path, the frontmatter's `md` key), a name that stands for no component marked `unknown`. A lookup that reads each line again, as `hint_at` does.
+ - `path_references` and `rename_key`, from the expanded state: every place the document reads a metadata path (`md.doc.due_date`, `md.input.week`, `md.data.sales`), in every expression it writes (a param's `(…)`, an interpolation's `{{…}}`), by dot, in `has(…)` or by a string literal index, in code points; and the `TextEdit`s that rename its key, each over the key's name only (`path_references::KeyRename`). An index computed when it runs (`md.doc[name]`) is listed as `unrewritable`, not edited; text that only looks like a read, in code, prose or a CEL string, isn't one. For a host that lets a writer rename a field its documents read. `Program::indexings` gives an expression's indexes of a path, as `selections` gives its selections.
+@@ -53,7 +53,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
+-Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too. Each function is written once, with its doc, its examples and its overloads (`compmd-macros`' `#[library]`), and each example is a test. `functions::of_type(&ty)` gives the functions a value of a type (`compmd::cel::Type`) is called with, `value.f(…)`: a string's `contains`, `startsWith`, …, a list's `size`, `map`, `filter`, …, a timestamp's getters; the hints offer them after a `.`.
++Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too. Each function is written once, with its doc, its examples and its overloads (`compmd-macros`' `#[library]`), and each example is a test. `functions::of_type(&ty)` gives the functions a value of a type (`compmd::cel::Type`) is called with, `value.f(…)`: a string's `contains`, `startsWith`, …, a list's `size`, `map`, `filter`, …, a timestamp's getters; the hints offer them after a `.`. Beside it, `syntax::all()` is the catalog of the operators and literal forms (`+`, `in`, `&&`, `?:`, `.?`, `[?`, …; ints, uints, doubles, the strings' four forms, `null`, lists and maps), each with how it is written, what it does, what it takes and gives, an example and what a completion inserts; each example is a test, and a test checks that every operator the parser takes has an entry.
+ 
+ ```rust
+ use compmd::{Ambient, ParseOptions, Processor, TextEdit};
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 8f65dbfb..229ca41b 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -11,12 +11,12 @@ mod eval;
+ mod format;
+ pub(crate) mod functions;
+ mod getters;
+-mod lexer;
++pub(crate) mod lexer;
+ pub(crate) mod library;
+ mod object_reader;
+ mod object_type;
+ mod object_value;
+-mod ops;
++pub(crate) mod ops;
+ pub(crate) mod optionals;
+ mod parser;
+ mod paths;
+diff --git a/crates/processor/src/functions/examples.rs b/crates/processor/src/functions/examples.rs
+index 738dbf23..960a856b 100644
+--- a/crates/processor/src/functions/examples.rs
++++ b/crates/processor/src/functions/examples.rs
+@@ -23,7 +23,7 @@ pub(crate) fn assert_gives(example: &library::Example) {
+ }
+ 
+ /// Asserts that `example` evaluates to its result.
+-fn assert_example(example: &Example) {
++pub(crate) fn assert_example(example: &Example) {
+     let given = evaluate(&example.expression, &example.given);
+     assert!(
+         given
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index ec991527..b3dceb48 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -11,6 +11,7 @@ mod frontmatter;
+ mod invocation;
+ mod language;
+ mod signature;
++mod syntax;
+ 
+ pub use definition::Defined;
+ pub(crate) use definition::at as definition_at;
+@@ -116,6 +117,11 @@ pub enum Subject {
+         #[serde(skip_serializing_if = "Option::is_none")]
+         function: Option<crate::functions::Function>,
+     },
++    /// An operator or a literal in an expression (spec §8.2).
++    Syntax {
++        /// Its entry in the catalog: how it is written, what it does for which types, and an example.
++        syntax: crate::syntax::Syntax,
++    },
+     /// A key in the frontmatter, or a value CompMD reads.
+     Frontmatter {
+         /// The keys to it, outermost first: `["md", "data", "schema"]`.
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index 7829f821..fe633813 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -191,6 +191,9 @@ pub(super) fn interpolation(place: &Place) -> Option<Found> {
+ 
+ /// The hint in the expression `source`, a param's value without its parentheses, whose caret is at `at`.
+ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Found> {
++    if let Some(found) = super::syntax::syntax_at(source, at) {
++        return Some(found);
++    }
+     let quotes = source[..at]
+         .iter()
+         .filter(|c| matches!(c, '"' | '\''))
+@@ -218,7 +221,12 @@ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Fo
+     if called {
+         return Some(function(source, start, end));
+     }
+-    Some(path(place, &sees, &source[..end], start, at, &locals))
++    let mut found = path(place, &sees, &source[..end], start, at, &locals);
++    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too.
++    if !source[start..at].contains(&'.') {
++        found.completions.extend(super::syntax::completions());
++    }
++    Some(found)
+ }
+ 
+ /// The names the macros around `at` bind in `source`, `b` in `md.data.books.exists(b, …)`, with the types of the
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index cecb0054..291bfe9d 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -283,11 +283,12 @@ fn an_expression_names_its_paths_and_functions() {
+     assert_eq!(unknown["subject"].get("function"), None);
+     let text = books(&format!(":value[x]{{of=(\"a b{CARET}\")}}\n"));
+     assert_eq!(
+-        text["subject"]["kind"], "param",
+-        "inside a string, the param's hint"
++        (&text["subject"]["kind"], &text["subject"]["syntax"]["id"]),
++        (&json!("syntax"), &json!("string")),
++        "inside a string, the string literal's hint"
+     );
+     let number = books(&format!(":value[x]{{of=(string(1{CARET}2))}}\n"));
+-    assert_eq!(number["subject"]["kind"], "param");
++    assert_eq!(number["subject"]["syntax"]["id"], "int");
+     let unclosed = books(&format!("::: if {{when=(md.input.si{CARET}nce"));
+     assert_eq!(unclosed["subject"]["name"]["type"], "double");
+     let quoted = books(&format!(
+diff --git a/crates/processor/src/hints/syntax.rs b/crates/processor/src/hints/syntax.rs
+new file mode 100644
+index 00000000..5d09904b
+--- /dev/null
++++ b/crates/processor/src/hints/syntax.rs
+@@ -0,0 +1,181 @@
++//! The hint on an operator or a literal in an expression (spec §8.2), from the token under the caret as the profile's
++//! lexer reads it: its entry in [`crate::syntax`]. What a token is can depend on the token before it: a `-` after a
++//! value subtracts and one before a value negates, a `?` after `.` or `[` is optional selection or indexing and
++//! another is the conditional, a `[` after a value indexes and another opens a list.
++
++use super::{Completion, Found, Subject};
++use crate::cel::lexer::{Token, tokens};
++use crate::syntax::{self, SyntaxKind};
++
++/// The hint on the operator or literal at `at` of the expression `source`; `None` on a name, or in an expression the
++/// lexer can't read yet.
++pub(super) fn syntax_at(source: &[char], at: usize) -> Option<Found> {
++    let text: String = source.iter().collect();
++    let tokens = tokens(&text).ok()?;
++    let ends: Vec<usize> = tokens
++        .iter()
++        .enumerate()
++        .map(|(index, (token, start))| {
++            end_of(
++                token,
++                *start,
++                tokens.get(index + 1).map(|(_, next)| *next),
++                source,
++            )
++        })
++        .collect();
++    let index = (0..tokens.len()).find(|&index| tokens[index].1 <= at && at < ends[index])?;
++    let id = id_of(&tokens, index, source)?;
++    Some(Found {
++        start: tokens[index].1,
++        end: ends[index],
++        subject: Subject::Syntax {
++            syntax: syntax::named(id)?,
++        },
++        completions: completions(),
++    })
++}
++
++/// Where the token at `start` ends: past its text for a punctuation or a word; for a literal, before the spaces
++/// before the token after it, at `next`.
++fn end_of(token: &Token, start: usize, next: Option<usize>, source: &[char]) -> usize {
++    match token {
++        Token::Punct(punct) => start + punct.chars().count(),
++        Token::Ident(word) => start + word.chars().count(),
++        Token::End => start,
++        _ => {
++            let next = next.unwrap_or(source.len());
++            next - source[start..next]
++                .iter()
++                .rev()
++                .take_while(|c| c.is_whitespace())
++                .count()
++        }
++    }
++}
++
++/// Whether `token` ends a value, so that what follows it is an operator on it.
++fn ends_value(token: Option<&Token>) -> bool {
++    match token {
++        Some(Token::Ident(word)) => word != "in",
++        Some(Token::Punct(punct)) => matches!(*punct, ")" | "]" | "}"),
++        Some(Token::End) | None => false,
++        Some(_) => true,
++    }
++}
++
++/// The entry the token at `index` stands for.
++fn id_of(tokens: &[(Token, usize)], index: usize, source: &[char]) -> Option<&'static str> {
++    let token = |offset: isize| {
++        tokens
++            .get(index.checked_add_signed(offset)?)
++            .map(|(token, _)| token)
++    };
++    Some(match &tokens[index].0 {
++        Token::Punct(punct) => match *punct {
++            "-" if ends_value(token(-1)) => "-",
++            "-" => "negate",
++            "?" => match token(-1) {
++                Some(Token::Punct(".")) => ".?",
++                Some(Token::Punct("[")) => "[?",
++                _ => "?:",
++            },
++            "." if token(1) == Some(&Token::Punct("?")) => ".?",
++            "[" if token(1) == Some(&Token::Punct("?")) => "[?",
++            "[" if ends_value(token(-1)) => "[]",
++            "[" => "list",
++            "]" => id_of(tokens, opening(tokens, index)?, source)?,
++            ":" if in_conditional(tokens, index) => "?:",
++            "{" | "}" | ":" => "map",
++            known @ ("+" | "*" | "/" | "%" | "==" | "!=" | "<" | "<=" | ">" | ">=" | "!" | "&&"
++            | "||") => known,
++            _ => return None,
++        },
++        Token::Ident(word) => match word.as_str() {
++            "in" => "in",
++            "true" | "false" => "bool",
++            "null" => "null",
++            _ => return None,
++        },
++        Token::Int(_) | Token::MinIntMagnitude => "int",
++        Token::Uint(_) => "uint",
++        Token::Double(_) => "double",
++        Token::String(_) => {
++            let start = tokens[index].1;
++            let quote = start + usize::from(matches!(source[start], 'r' | 'R'));
++            if quote > start {
++                "raw string"
++            } else if source
++                .get(quote..quote + 3)
++                .is_some_and(|three| three.iter().all(|c| *c == source[quote]))
++            {
++                "triple-quoted string"
++            } else {
++                "string"
++            }
++        }
++        Token::End => return None,
++    })
++}
++
++/// The index of the `[` that the `]` at `index` closes.
++fn opening(tokens: &[(Token, usize)], index: usize) -> Option<usize> {
++    let mut depth = 0usize;
++    (0..index).rev().find(|&before| match tokens[before].0 {
++        Token::Punct("]") => {
++            depth += 1;
++            false
++        }
++        Token::Punct("[") if depth == 0 => true,
++        Token::Punct("[") => {
++            depth -= 1;
++            false
++        }
++        _ => false,
++    })
++}
++
++/// Whether the `:` at `index` is a conditional's: a `?` that isn't optional's comes before it at the same depth.
++fn in_conditional(tokens: &[(Token, usize)], index: usize) -> bool {
++    let mut depth = 0isize;
++    for before in (0..index).rev() {
++        match &tokens[before].0 {
++            Token::Punct(")" | "]" | "}") => depth += 1,
++            Token::Punct("(" | "[" | "{") if depth == 0 => return false,
++            Token::Punct("(" | "[" | "{") => depth -= 1,
++            Token::Punct("?") if depth == 0 => {
++                let optional = before
++                    .checked_sub(1)
++                    .is_some_and(|previous| matches!(tokens[previous].0, Token::Punct("." | "[")));
++                if !optional {
++                    return true;
++                }
++            }
++            _ => {}
++        }
++    }
++    false
++}
++
++/// A completion for each operator and literal form: what it inserts, with what it is as its detail; the prefix `-` is
++/// left out, which `-` already offers.
++pub(super) fn completions() -> Vec<Completion> {
++    syntax::all()
++        .into_iter()
++        .filter(|entry| entry.id != "negate")
++        .map(|entry| {
++            let label = match entry.kind {
++                SyntaxKind::Operator => entry.id.clone(),
++                SyntaxKind::Literal => entry.written[0].clone(),
++            };
++            Completion {
++                label,
++                text: entry.inserted.clone(),
++                ..Completion::new("", Some(entry.description.clone()))
++            }
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/hints/syntax/tests.rs b/crates/processor/src/hints/syntax/tests.rs
+new file mode 100644
+index 00000000..3327e74e
+--- /dev/null
++++ b/crates/processor/src/hints/syntax/tests.rs
+@@ -0,0 +1,105 @@
++use super::{completions, syntax_at};
++use crate::hints::Subject;
++
++/// The entry the hint at the caret `|` of the expression `marked` is on, if any.
++fn entry_at(marked: &str) -> Option<String> {
++    let at = marked.find('|').expect("a caret");
++    let source: Vec<char> = marked.replacen('|', "", 1).chars().collect();
++    let found = syntax_at(&source, at)?;
++    match found.subject {
++        Subject::Syntax { syntax } => Some(syntax.id),
++        _ => None,
++    }
++}
++
++#[test]
++fn an_operator_is_found_under_the_caret() {
++    for (marked, id) in [
++        ("a |+ b", "+"),
++        ("a |&& b", "&&"),
++        ("a &|& b", "&&"),
++        ("x |in [1]", "in"),
++        ("|!done", "!"),
++        ("a |== b", "=="),
++        ("a |<= b", "<="),
++    ] {
++        assert_eq!(entry_at(marked).as_deref(), Some(id), "{marked}");
++    }
++}
++
++#[test]
++fn what_a_token_is_depends_on_the_token_before_it() {
++    for (marked, id) in [
++        ("a |- b", "-"),
++        ("|-a", "negate"),
++        ("f(|-1)", "negate"),
++        ("c |? a : b", "?:"),
++        ("c ? a |: b", "?:"),
++        ("m|.?b", ".?"),
++        ("m.|?b", ".?"),
++        ("l|[?0]", "[?"),
++        ("l[|?0]", "[?"),
++        ("l|[0]", "[]"),
++        ("l[0|]", "[]"),
++        ("|[1, 2]", "list"),
++        ("[1, 2|]", "list"),
++        ("|{\"a\": 1}", "map"),
++        ("{\"a\"|: 1}", "map"),
++        ("c ? {\"a\"|: 1} : 2", "map"),
++        ("c ? {\"a\": 1} |: 2", "?:"),
++    ] {
++        assert_eq!(entry_at(marked).as_deref(), Some(id), "{marked}");
++    }
++}
++
++#[test]
++fn a_literal_by_its_form() {
++    for (marked, id) in [
++        ("|42", "int"),
++        ("|0x2A", "int"),
++        ("|42u", "uint"),
++        ("|1.5", "double"),
++        ("|\"text\"", "string"),
++        ("'te|xt'", "string"),
++        ("|'''text'''", "triple-quoted string"),
++        ("r\"\\d|+\"", "raw string"),
++        ("|true", "bool"),
++        ("|null", "null"),
++    ] {
++        assert_eq!(entry_at(marked).as_deref(), Some(id), "{marked}");
++    }
++}
++
++#[test]
++fn none_on_a_name_a_parenthesis_or_what_the_lexer_cant_read() {
++    for marked in [
++        "|price",
++        "f|(a)",
++        "a|, b",
++        "md|.doc",
++        "\"unclosed |",
++        "a |= b",
++    ] {
++        assert_eq!(entry_at(marked), None, "{marked}");
++    }
++}
++
++#[test]
++fn completions_offer_each_operator_and_literal_with_what_it_inserts() {
++    let offered = completions();
++    let find = |label: &str| offered.iter().find(|completion| completion.label == label);
++    assert_eq!(
++        find("?:").map(|completion| completion.text.as_str()),
++        Some("? : ")
++    );
++    assert_eq!(
++        find("null").map(|completion| completion.text.as_str()),
++        Some("null")
++    );
++    assert!(find("negate").is_none(), "the prefix `-` is `-`'s");
++    assert!(
++        find("in")
++            .and_then(|completion| completion.detail.as_ref())
++            .is_some()
++    );
++}
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 9be97156..19999769 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -53,6 +53,7 @@ mod reserved;
+ mod resolve;
+ mod settings;
+ mod surrounding;
++pub mod syntax;
+ pub mod tokens;
+ pub mod tree;
+ pub mod unresolved_references;
+diff --git a/crates/processor/src/syntax.rs b/crates/processor/src/syntax.rs
+new file mode 100644
+index 00000000..a58c9d07
+--- /dev/null
++++ b/crates/processor/src/syntax.rs
+@@ -0,0 +1,375 @@
++//! The operators and literal forms an expression is written with (spec §8.2), each with how it is written, what it
++//! does for which types, and an example with its result: the catalog beside [`crate::functions`], for an editor's
++//! hover and completion on what isn't a function.
++//!
++//! ```
++//! let syntax = compmd::syntax::all();
++//! let member = syntax.iter().find(|entry| entry.id == "in").unwrap();
++//! assert_eq!(member.written, ["a in b"]);
++//! assert_eq!(member.examples[0].expression, r#""b" in ["a", "b"]"#);
++//! ```
++
++use crate::functions::Example;
++use serde::Serialize;
++use serde_json::{Map, Value as Json, json};
++
++/// An operator, or a form of literal.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct Syntax {
++    /// What names it: the operator as written (`in`, `&&`, `?:`, `.?`), `negate` for the prefix `-`, or the literal's
++    /// kind (`string`, `uint`).
++    pub id: String,
++    /// What it is.
++    pub kind: SyntaxKind,
++    /// How it is written: `a in b`; a literal's forms, `"text"` and `'text'`.
++    pub written: Vec<String>,
++    /// What it does, in one line.
++    pub description: String,
++    /// What it takes and gives, each as `int + int → int`.
++    pub types: Vec<String>,
++    /// Expressions written with it, and what each gives.
++    pub examples: Vec<Example>,
++    /// What a completion inserts for it.
++    pub inserted: String,
++    /// The spec's section that defines it.
++    pub section: String,
++}
++
++/// Whether an entry is an operator or a literal.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
++#[serde(rename_all = "lowercase")]
++pub enum SyntaxKind {
++    /// An operator: arithmetic, a comparison, membership, logic, the conditional, an optional selection or index.
++    Operator,
++    /// A form of literal value.
++    Literal,
++}
++
++/// Every operator and literal form, in the order the spec lists them.
++#[must_use]
++pub fn all() -> Vec<Syntax> {
++    arithmetic()
++        .into_iter()
++        .chain(comparisons())
++        .chain(logic_and_access())
++        .chain(literals())
++        .collect()
++}
++
++/// The entry `id` names.
++#[must_use]
++pub fn named(id: &str) -> Option<Syntax> {
++    all().into_iter().find(|entry| entry.id == id)
++}
++
++/// The spec's section of every operator and literal.
++const SECTION: &str = "8.2";
++
++fn arithmetic() -> Vec<Syntax> {
++    vec![
++        operator(
++            "+",
++            "a + b",
++            "adds numbers, joins strings and lists, and moves a timestamp by a duration",
++            &[
++                "int + int → int",
++                "double + double → double",
++                "string + string → string",
++                "list + list → list",
++                "timestamp + duration → timestamp",
++                "duration + duration → duration",
++            ],
++            ("1 + 2", json!(3)),
++        ),
++        operator(
++            "-",
++            "a - b",
++            "subtracts numbers, durations, and a timestamp from another",
++            &[
++                "int - int → int",
++                "double - double → double",
++                "timestamp - timestamp → duration",
++                "timestamp - duration → timestamp",
++            ],
++            ("5 - 2", json!(3)),
++        ),
++        Syntax {
++            id: "negate".to_owned(),
++            inserted: "-".to_owned(),
++            ..operator(
++                "negate",
++                "-a",
++                "the number or duration with its sign changed",
++                &["-int → int", "-double → double", "-duration → duration"],
++                ("-(2 + 1)", json!(-3)),
++            )
++        },
++        operator(
++            "*",
++            "a * b",
++            "multiplies numbers",
++            &["int * int → int", "double * double → double"],
++            ("2 * 3", json!(6)),
++        ),
++        operator(
++            "/",
++            "a / b",
++            "divides numbers; an int's quotient is rounded toward zero, and dividing by zero is an error",
++            &["int / int → int", "double / double → double"],
++            ("7 / 2", json!(3)),
++        ),
++        operator(
++            "%",
++            "a % b",
++            "the remainder of an int division",
++            &["int % int → int"],
++            ("7 % 3", json!(1)),
++        ),
++    ]
++}
++
++fn comparisons() -> Vec<Syntax> {
++    vec![
++        operator(
++            "==",
++            "a == b",
++            "whether two values are equal",
++            &["A == A → bool"],
++            ("1 + 1 == 2", json!(true)),
++        ),
++        operator(
++            "!=",
++            "a != b",
++            "whether two values differ",
++            &["A != A → bool"],
++            (r#""a" != "b""#, json!(true)),
++        ),
++        operator(
++            "<",
++            "a < b",
++            "whether a comes before b: numbers, strings, timestamps and durations",
++            &["A < A → bool"],
++            ("1 < 2", json!(true)),
++        ),
++        operator(
++            "<=",
++            "a <= b",
++            "whether a comes before b or is equal to it",
++            &["A <= A → bool"],
++            ("2 <= 2", json!(true)),
++        ),
++        operator(
++            ">",
++            "a > b",
++            "whether a comes after b",
++            &["A > A → bool"],
++            ("3 > 2", json!(true)),
++        ),
++        operator(
++            ">=",
++            "a >= b",
++            "whether a comes after b or is equal to it",
++            &["A >= A → bool"],
++            ("2 >= 3", json!(false)),
++        ),
++        operator(
++            "in",
++            "a in b",
++            "whether a list holds the value, or a map has the key",
++            &["A in list(A) → bool", "K in map(K, V) → bool"],
++            (r#""b" in ["a", "b"]"#, json!(true)),
++        ),
++    ]
++}
++
++fn logic_and_access() -> Vec<Syntax> {
++    vec![
++        operator(
++            "!",
++            "!a",
++            "the bool turned over",
++            &["!bool → bool"],
++            ("!true", json!(false)),
++        ),
++        operator(
++            "&&",
++            "a && b",
++            "true when both are; b isn't evaluated when a is false, and an error on one side is absorbed when the other is false",
++            &["bool && bool → bool"],
++            ("true && false", json!(false)),
++        ),
++        operator(
++            "||",
++            "a || b",
++            "true when either is; b isn't evaluated when a is true, and an error on one side is absorbed when the other is true",
++            &["bool || bool → bool"],
++            ("false || true", json!(true)),
++        ),
++        Syntax {
++            inserted: "? : ".to_owned(),
++            ..operator(
++                "?:",
++                "c ? a : b",
++                "a when the condition is true, b otherwise; only the one chosen is evaluated",
++                &["bool ? A : A → A"],
++                (r#"2 > 1 ? "more" : "less""#, json!("more")),
++            )
++        },
++        operator(
++            ".?",
++            "a.?field",
++            "the field as an optional: its value when the map or record has it, none otherwise",
++            &["map.?field → optional(V)"],
++            (r#"{"a": 1}.?b.orValue(0)"#, json!(0)),
++        ),
++        operator(
++            "[?",
++            "a[?index]",
++            "the element or the key's value as an optional: none when there is none",
++            &["list[?int] → optional(A)", "map[?K] → optional(V)"],
++            ("[1, 2][?5].hasValue()", json!(false)),
++        ),
++        operator(
++            "[]",
++            "a[index]",
++            "the element at a list's index, from 0, or a map's value for a key; an error when there is none",
++            &["list[int] → A", "map[K] → V"],
++            (r#"["a", "b"][1]"#, json!("b")),
++        ),
++    ]
++}
++
++fn literals() -> Vec<Syntax> {
++    vec![
++        literal(
++            "int",
++            &["42", "-7", "0x2A"],
++            "a whole number, decimal or hexadecimal, from -2⁶³ to 2⁶³ - 1",
++            ("0x2A", json!(42)),
++            "0",
++        ),
++        literal(
++            "uint",
++            &["42u"],
++            "a whole number that is never negative, written with `u`",
++            ("42u + 1u", json!(43)),
++            "0u",
++        ),
++        literal(
++            "double",
++            &["1.5", "1e3", ".5"],
++            "a number with a fraction or an exponent",
++            ("1e3", json!(1000.0)),
++            "0.0",
++        ),
++        literal(
++            "string",
++            &[r#""text""#, "'text'"],
++            "text, in double or single quotes, with `\\n`, `\\t`, `\\\"` and `\\u00e9` escapes",
++            (r#""a\tb""#, json!("a\tb")),
++            r#""""#,
++        ),
++        literal(
++            "triple-quoted string",
++            &[r#""""text""""#, "'''text'''"],
++            "text that may hold quotes and line breaks",
++            (r#"'''say "hi"'''"#, json!("say \"hi\"")),
++            r#""""""""#,
++        ),
++        literal(
++            "raw string",
++            &[r#"r"text""#],
++            "text whose backslashes are kept as written, for patterns",
++            (r#"r"\d+""#, json!("\\d+")),
++            r#"r"""#,
++        ),
++        literal(
++            "bool",
++            &["true", "false"],
++            "true or false",
++            ("true", json!(true)),
++            "true",
++        ),
++        literal("null", &["null"], "no value", ("null", Json::Null), "null"),
++        literal(
++            "list",
++            &["[1, 2]"],
++            "a list of values; `?x` leaves out an optional element that is none",
++            ("[1, 2, 3]", json!([1, 2, 3])),
++            "[]",
++        ),
++        literal(
++            "map",
++            &[r#"{"key": value}"#],
++            "a map of keys to values; `?key: value` leaves out an entry whose optional value is none",
++            (r#"{"a": 1}"#, json!({"a": 1})),
++            "{}",
++        ),
++    ]
++}
++
++/// An operator written `written`, which a completion inserts as `id`.
++fn operator(
++    id: &str,
++    written: &str,
++    description: &str,
++    types: &[&str],
++    example: (&str, Json),
++) -> Syntax {
++    entry(
++        SyntaxKind::Operator,
++        id,
++        &[written],
++        description,
++        types,
++        example,
++        id,
++    )
++}
++
++/// A literal written in the forms `written`, which a completion inserts as `inserted`.
++fn literal(
++    id: &str,
++    written: &[&str],
++    description: &str,
++    example: (&str, Json),
++    inserted: &str,
++) -> Syntax {
++    entry(
++        SyntaxKind::Literal,
++        id,
++        written,
++        description,
++        &[],
++        example,
++        inserted,
++    )
++}
++
++fn entry(
++    kind: SyntaxKind,
++    id: &str,
++    written: &[&str],
++    description: &str,
++    types: &[&str],
++    (expression, result): (&str, Json),
++    inserted: &str,
++) -> Syntax {
++    Syntax {
++        id: id.to_owned(),
++        kind,
++        written: written.iter().map(|form| (*form).to_owned()).collect(),
++        description: description.to_owned(),
++        types: types.iter().map(|ty| (*ty).to_owned()).collect(),
++        examples: vec![Example {
++            expression: expression.to_owned(),
++            given: Map::new(),
++            result,
++        }],
++        inserted: inserted.to_owned(),
++        section: SECTION.to_owned(),
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/syntax/tests.rs b/crates/processor/src/syntax/tests.rs
+new file mode 100644
+index 00000000..1af89529
+--- /dev/null
++++ b/crates/processor/src/syntax/tests.rs
+@@ -0,0 +1,45 @@
++use super::{SyntaxKind, all, named};
++use crate::cel::ops::{BinaryOp, UnaryOp};
++use crate::functions::examples::assert_example;
++
++#[test]
++fn every_operator_the_parser_takes_has_an_entry() {
++    let ids: Vec<String> = all().into_iter().map(|entry| entry.id).collect();
++    let unary = UnaryOp::ALL.iter().map(|op| match op {
++        UnaryOp::Negate => "negate",
++        UnaryOp::Not => op.name(),
++    });
++    let others = ["&&", "||", "?:", ".?", "[?", "[]"];
++    for id in BinaryOp::ALL
++        .iter()
++        .map(|op| op.name())
++        .chain(unary)
++        .chain(others)
++    {
++        assert!(ids.iter().any(|known| known == id), "{id} has no entry");
++    }
++}
++
++#[test]
++fn every_example_gives_its_result() {
++    for entry in all() {
++        assert!(!entry.examples.is_empty(), "{} has an example", entry.id);
++        for example in &entry.examples {
++            assert_example(example);
++        }
++    }
++}
++
++#[test]
++fn an_entry_is_found_by_its_id_and_says_what_it_is() {
++    let conditional = named("?:").expect("the conditional");
++    assert_eq!(conditional.kind, SyntaxKind::Operator);
++    assert_eq!(conditional.written, ["c ? a : b"]);
++    assert_eq!(
++        named("raw string").map(|entry| entry.kind),
++        Some(SyntaxKind::Literal)
++    );
++    assert_eq!(named("goto"), None);
++    let json = serde_json::to_value(all()).expect("JSON");
++    assert_eq!(json[0]["kind"], "operator");
++}
+diff --git a/npm-packages/devtools/src/hint.test.ts b/npm-packages/devtools/src/hint.test.ts
+index feb581c7..70b51547 100644
+--- a/npm-packages/devtools/src/hint.test.ts
++++ b/npm-packages/devtools/src/hint.test.ts
+@@ -1,4 +1,4 @@
+-import type { ExpressionFunction, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
++import type { ExpressionFunction, ExpressionSyntax, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
+ import { describe, expect, it } from "vitest";
+ import { firstSentence, lineOf, runs, type HintLine } from "./hint.ts";
+ 
+@@ -124,6 +124,21 @@ describe("lineOf", () => {
+     expect(written(lineOf(hintOf({ kind: "function", name: "nope" })))).toEqual(["**nope** is no function of the profile"]);
+   });
+ 
++  it("says how an operator or a literal is written, what it does, and its example", () => {
++    const syntax: ExpressionSyntax = {
++      id: "in",
++      kind: "operator",
++      written: ["a in b"],
++      description: "whether a list holds the value, or a map has the key",
++      types: ["A in list(A) → bool"],
++      examples: [{ expression: '"b" in ["a", "b"]', result: true }],
++      inserted: "in",
++      section: "8.2",
++    };
++    expect(written(lineOf(hintOf({ kind: "syntax", syntax })))).toEqual(["`a in b`", syntax.description, 'e.g. `"b" in ["a", "b"] → true`']);
++    expect(written(lineOf(hintOf({ kind: "syntax", syntax: { ...syntax, examples: [] } })))).toHaveLength(2);
++  });
++
+   it("says what a frontmatter key holds, and offers the type names", () => {
+     expect(written(lineOf(hintOf({ kind: "frontmatter", path: ["md", "tz"], about: "the time zone of `md.today()`" })))).toEqual(["**md.tz**", "the time zone of `md.today()`"]);
+     expect(written(lineOf(hintOf({ kind: "frontmatter", path: ["md", "nope"] })))).toEqual(["**md.nope**"]);
+diff --git a/npm-packages/devtools/src/hint.ts b/npm-packages/devtools/src/hint.ts
+index 2d61461a..78fc3a36 100644
+--- a/npm-packages/devtools/src/hint.ts
++++ b/npm-packages/devtools/src/hint.ts
+@@ -1,7 +1,7 @@
+ // The hint line above the diagnostics: what the processor's positional hint at the caret says, in a few short parts,
+ // with the values it offers as buttons.
+ 
+-import type { Completion, ComponentHint, Declaration, ExpressionFunction, ParameterHint, PositionalHint } from "@compmd/processor";
++import type { Completion, ComponentHint, Declaration, ExpressionFunction, ExpressionSyntax, ParameterHint, PositionalHint } from "@compmd/processor";
+ import { paramText } from "./components.ts";
+ 
+ /** A run of the line's text: plain, code, or the name the hint is about. */
+@@ -58,6 +58,14 @@ function functionParts(name: string, function_: ExpressionFunction): Run[][] {
+   return parts;
+ }
+ 
++/** An operator's or a literal's forms, what it does, and its example with its result. */
++function syntaxParts(syntax: ExpressionSyntax): Run[][] {
++  const parts: Run[][] = [listed(syntax.written), runs(syntax.description)];
++  const example = syntax.examples[0];
++  if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
++  return parts;
++}
++
+ /** A doc's first sentence, which the line has room for: its first paragraph on one line, up to its first full stop. */
+ export function firstSentence(doc: string): string {
+   const paragraph = (doc.trim().split(/\n\s*\n/)[0] ?? "").replace(/\s+/g, " ");
+@@ -124,6 +132,8 @@ export function lineOf(hint: PositionalHint): HintLine | undefined {
+       return subject.function
+         ? line(functionParts(subject.name, subject.function))
+         : line([[named(subject.name), { text: " is no function of the profile" }]]);
++    case "syntax":
++      return line(syntaxParts(subject.syntax));
+     case "frontmatter":
+       return line(subject.about ? [[named(subject.path.join("."))], runs(subject.about)] : [[named(subject.path.join("."))]]);
+     case "type":
+diff --git a/npm-packages/devtools/vitest.config.ts b/npm-packages/devtools/vitest.config.ts
+index d47da5a4..59d894cd 100644
+--- a/npm-packages/devtools/vitest.config.ts
++++ b/npm-packages/devtools/vitest.config.ts
+@@ -5,5 +5,10 @@ export default defineConfig({
+   plugins: [svelte()],
+   // Svelte's browser build, which `mount` needs.
+   resolve: { conditions: ["browser"] },
+-  test: { environment: "happy-dom", include: ["src/**/*.test.ts"] },
++  test: {
++    environment: "happy-dom",
++    include: ["src/**/*.test.ts"],
++    // Vite reads the sandbox's import of CompMD's grammar, a JSON module, which Node's loader would refuse here.
++    server: { deps: { inline: ["@compmd/sandbox", "@compmd/textmate"] } },
++  },
+ });
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 8a103dcd..3df866aa 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -443,6 +443,8 @@ export type HintSubject =
+   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }
+   | { kind: "path"; path: string; name: NameHint }
+   | { kind: "function"; name: string; function?: ExpressionFunction }
++  /** An operator or a literal in an expression. */
++  | { kind: "syntax"; syntax: ExpressionSyntax }
+   | { kind: "frontmatter"; path: string[]; about?: string }
+   | { kind: "type"; name: string; takes?: KindHint };
+ 
+@@ -520,6 +522,25 @@ export interface ExpressionFunction {
+   section: string;
+ }
+ 
++/** An operator, or a form of literal, an expression is written with (spec §8.2). */
++export interface ExpressionSyntax {
++  /** What names it: the operator as written (`in`, `&&`, `?:`, `.?`), `negate` for the prefix `-`, or the literal's kind (`string`, `uint`). */
++  id: string;
++  kind: "operator" | "literal";
++  /** How it is written: `a in b`; a literal's forms, `"text"` and `'text'`. */
++  written: string[];
++  /** What it does, in one line. */
++  description: string;
++  /** What it takes and gives, each as `int + int → int`. */
++  types: string[];
++  /** Expressions written with it, and what each gives. */
++  examples: FunctionExample[];
++  /** What a completion inserts for it. */
++  inserted: string;
++  /** The spec's section that defines it: `8.2`. */
++  section: string;
++}
++
+ /** One way to call a function. */
+ export interface FunctionSignature {
+   /** The type of the value it is called on, for a method: `string`, `list(string)`; absent for a function. */

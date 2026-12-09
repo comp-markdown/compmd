@@ -1,0 +1,573 @@
+diff --git a/crates/host/fixtures/respond/bundle/frames/1df336e75685de8c/my chart.js b/crates/host/fixtures/respond/bundle/frames/1df336e75685de8c/my chart.js
+new file mode 100644
+index 0000000..9521a06
+--- /dev/null
++++ b/crates/host/fixtures/respond/bundle/frames/1df336e75685de8c/my chart.js	
+@@ -0,0 +1 @@
++export const chart = 1;
+diff --git a/crates/host/fixtures/respond/cases.json b/crates/host/fixtures/respond/cases.json
+index e271c14..258732f 100644
+--- a/crates/host/fixtures/respond/cases.json
++++ b/crates/host/fixtures/respond/cases.json
+@@ -24,6 +24,9 @@
+     { "path": "/packs/@kit/mermaid@1.2.0/package.json", "status": 200, "answer": "served", "type": "application/json", "body": "{\"name\": \"@kit/mermaid\"}" },
+     { "path": "/packs/@kit/charts@2.0.0/index.js", "store": true, "status": 200, "answer": "served", "type": "text/javascript; charset=utf-8", "body": "export default 2" },
+     { "path": "/packs/@kit/charts@2.0.0/index.js", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
++    { "path": "/frames/1df336e75685de8c/my%20chart.js", "status": 200, "answer": "served", "type": "text/javascript; charset=utf-8", "body": "export const chart = 1;\n" },
++    { "path": "/frames/1df336e75685de8c/..%2Fsecret.txt", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
++    { "path": "/frames/1df336e75685de8c/my%2zchart.js", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+     { "path": "/frames/../secret.txt", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+     { "path": "/frames/1df336e75685de8c/../secret.txt", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+     { "path": "/frames/1df336e75685de8c/chunks//runtime.js", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+diff --git a/crates/host/src/bundle.rs b/crates/host/src/bundle.rs
+index dc6a1b8..6026c32 100644
+--- a/crates/host/src/bundle.rs
++++ b/crates/host/src/bundle.rs
+@@ -10,6 +10,7 @@ use compmd_pack::{FilePath, Place};
+ use crate::bundle_error::BundleError;
+ use crate::files::Files;
+ use crate::manifest::Manifest;
++use crate::store::Store;
+ 
+ /// The manifest's path in a bundle.
+ pub const MANIFEST: &str = "manifest.json";
+@@ -81,6 +82,13 @@ impl Bundle {
+         self.files.read(&format!("packs/{place}"))
+     }
+ 
++    /// The bytes of the pack file at `place`: the bundle's, then `store`'s for a release the bundle doesn't hold, as
++    /// the serving contract and the processor's packs both read them.
++    #[must_use]
++    pub fn pack_file_or(&self, store: &dyn Store, place: &Place) -> Option<Vec<u8>> {
++        self.pack_file(place).or_else(|| store.file(place))
++    }
++
+     /// The frames' `base` on `origin` (`compmd://localhost`, `https://frames.example`), as `@compmd/sandbox` takes it.
+     #[must_use]
+     pub fn frames_base(&self, origin: &str) -> String {
+diff --git a/crates/host/src/files.rs b/crates/host/src/files.rs
+index 2ae37be..cd6e3f6 100644
+--- a/crates/host/src/files.rs
++++ b/crates/host/src/files.rs
+@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
+ use std::fs;
+ use std::path::PathBuf;
+ 
+-/// A bundle's files, each by its path in the bundle, its parts joined by `/`.
++/// A bundle's files, each by its path in the bundle, its parts joined by `/`. The crate's own: it reads a path as it is
++/// given, so only the bundle, which reads checked paths, reads through it (audit I2).
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub enum Files {
++pub(crate) enum Files {
+     /// Embedded in a binary (`include_bytes!`), sorted by path.
+     Embedded(&'static [(&'static str, &'static [u8])]),
+     /// In a folder.
+@@ -18,7 +19,7 @@ pub enum Files {
+ impl Files {
+     /// The bytes of the file at `path`, when there is one; a folder is not a file.
+     #[must_use]
+-    pub fn read(&self, path: &str) -> Option<Vec<u8>> {
++    pub(crate) fn read(&self, path: &str) -> Option<Vec<u8>> {
+         match self {
+             Self::Embedded(files) => files
+                 .binary_search_by(|(name, _)| (*name).cmp(path))
+diff --git a/crates/host/src/lib.rs b/crates/host/src/lib.rs
+index f34e97f..4912e9b 100644
+--- a/crates/host/src/lib.rs
++++ b/crates/host/src/lib.rs
+@@ -48,7 +48,6 @@ mod store;
+ pub use bundle::{Bundle, MANIFEST};
+ pub use bundle_error::BundleError;
+ pub use content_type::content_type;
+-pub use files::Files;
+ pub use folder_store::FolderStore;
+ pub use frames_hash::FramesHash;
+ pub use headers::{refusal_headers, served_headers};
+@@ -57,6 +56,6 @@ pub use manifest_error::ManifestError;
+ #[cfg(feature = "processor")]
+ pub use packs::HostPacks;
+ pub use refusal::Refusal;
+-pub use respond::respond;
++pub use respond::{refused, respond};
+ pub use route::{Route, route};
+ pub use store::{NoStore, Store, StoredRelease};
+diff --git a/crates/host/src/packs.rs b/crates/host/src/packs.rs
+index deb6bb6..4205034 100644
+--- a/crates/host/src/packs.rs
++++ b/crates/host/src/packs.rs
+@@ -105,10 +105,7 @@ impl Packs for HostPacks {
+     }
+ 
+     fn pack_file(&self, place: &Place) -> Option<String> {
+-        let bytes = self
+-            .bundle
+-            .pack_file(place)
+-            .or_else(|| self.store.file(place))?;
++        let bytes = self.bundle.pack_file_or(self.store.as_ref(), place)?;
+         String::from_utf8(bytes).ok()
+     }
+ }
+diff --git a/crates/host/src/respond.rs b/crates/host/src/respond.rs
+index ffefe30..a1bdb42 100644
+--- a/crates/host/src/respond.rs
++++ b/crates/host/src/respond.rs
+@@ -23,8 +23,7 @@ pub fn respond<B>(bundle: &Bundle, store: &dyn Store, request: &Request<B>) -> R
+     let found = match route(request.method(), request.uri().path(), hash) {
+         Route::Frame(path) => bundle.frame_file(&path).map(|body| (body, path)),
+         Route::Pack(place) => bundle
+-            .pack_file(&place)
+-            .or_else(|| store.file(&place))
++            .pack_file_or(store, &place)
+             .map(|body| (body, place.path)),
+         Route::Refused(refusal) => return refused(refusal),
+     };
+@@ -39,8 +38,17 @@ fn served(path: &FilePath, body: Vec<u8>) -> Response<Vec<u8>> {
+     with_headers(Response::new(body), served_headers(path.as_str()))
+ }
+ 
+-/// A refusal, saying why in plain text, to any origin.
+-fn refused(refusal: Refusal) -> Response<Vec<u8>> {
++/// The answer refusing a request for `refusal`'s reason: its status, why in plain text, and the contract's headers, so
++/// any origin reads it. An adapter's own refusal, such as having no bundle, is answered with it too.
++///
++/// ```
++/// use compmd_host::{Refusal, refused};
++///
++/// let response = refused(Refusal { status: http::StatusCode::NOT_FOUND, why: "this app has no bundle" });
++/// assert_eq!(response.headers()["access-control-allow-origin"], "*");
++/// ```
++#[must_use]
++pub fn refused(refusal: Refusal) -> Response<Vec<u8>> {
+     let mut response = Response::new(refusal.why.as_bytes().to_vec());
+     *response.status_mut() = refusal.status;
+     with_headers(response, refusal_headers())
+diff --git a/crates/host/src/respond/tests.rs b/crates/host/src/respond/tests.rs
+index 467a572..da10595 100644
+--- a/crates/host/src/respond/tests.rs
++++ b/crates/host/src/respond/tests.rs
+@@ -111,6 +111,10 @@ fn a_path_with_a_dot_part_or_without_its_leading_slash_is_refused() {
+     for uri in [
+         "compmd://localhost",
+         "/frames/1df336e75685de8c/./strict.html",
++        // A dot part written as escapes is decoded first, and refused as a written one is.
++        "/frames/1df336e75685de8c/%2e%2e/secret.txt",
++        "/frames/1df336e75685de8c/chunks/%2E%2E/%2E%2E/secret.txt",
++        "/frames/1df336e75685de8c/%ff.js",
+     ] {
+         let request = Request::get(uri).body(()).expect("a request");
+         assert_eq!(
+diff --git a/crates/host/src/route.rs b/crates/host/src/route.rs
+index 8b9190b..1e89393 100644
+--- a/crates/host/src/route.rs
++++ b/crates/host/src/route.rs
+@@ -40,9 +40,15 @@ pub fn route(method: &Method, path: &str, hash: &str) -> Route {
+     file_of(path, hash).unwrap_or(Route::Refused(Refusal::NOT_SERVED))
+ }
+ 
+-/// The file `path` names, if it names one.
++/// The file `path` names, if it names one: each segment decoded first, so `my%20chart.js` is `my chart.js` and a
++/// decoded `..` is refused as a written one is (audit B12).
+ fn file_of(path: &str, hash: &str) -> Option<Route> {
+-    let parts: Vec<&str> = path.strip_prefix('/')?.split('/').collect();
++    let decoded = path
++        .strip_prefix('/')?
++        .split('/')
++        .map(decoded)
++        .collect::<Option<Vec<String>>>()?;
++    let parts: Vec<&str> = decoded.iter().map(String::as_str).collect();
+     match parts.as_slice() {
+         ["frames", given, file @ ..] if *given == hash => {
+             FilePath::new(file.join("/")).ok().map(Route::Frame)
+@@ -51,3 +57,27 @@ fn file_of(path: &str, hash: &str) -> Option<Route> {
+         _ => None,
+     }
+ }
++
++/// `segment` with its percent escapes decoded, as a URL's path segment is; `None` for an escape that isn't `%` and two
++/// hex digits, bytes that aren't UTF-8, or a `/` an escape would add, which would make another segment.
++fn decoded(segment: &str) -> Option<String> {
++    let bytes = segment.as_bytes();
++    let mut out = Vec::with_capacity(bytes.len());
++    let mut at = 0;
++    while let Some(&byte) = bytes.get(at) {
++        if byte == b'%' {
++            let hex = bytes.get(at + 1..at + 3)?;
++            if !hex.iter().all(u8::is_ascii_hexdigit) {
++                return None;
++            }
++            out.push(u8::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()?);
++            at += 3;
++        } else {
++            out.push(byte);
++            at += 1;
++        }
++    }
++    String::from_utf8(out)
++        .ok()
++        .filter(|text| !text.contains('/'))
++}
+diff --git a/crates/tauri/src/compmd.rs b/crates/tauri/src/compmd.rs
+index 71b5f52..44b8401 100644
+--- a/crates/tauri/src/compmd.rs
++++ b/crates/tauri/src/compmd.rs
+@@ -2,7 +2,7 @@
+ 
+ use std::sync::Arc;
+ 
+-use compmd_host::{Bundle, Store, respond};
++use compmd_host::{Bundle, Refusal, Store, refused, respond};
+ use tauri::http::{Request, Response, StatusCode};
+ 
+ /// The bundle the app serves, where, and the store of the packs it fetches, as the app's state (`app.compmd()`). The
+@@ -50,14 +50,15 @@ impl Compmd {
+     }
+ 
+     /// The answer to a webview's `request` on the scheme: the serving contract (`compmd-host`'s `respond`), or a
+-    /// `404` saying why when there is no bundle.
++    /// `404` saying why when there is no bundle, with the contract's refusal headers, so the page can read it.
+     #[must_use]
+     pub fn respond<B>(&self, request: &Request<B>) -> Response<Vec<u8>> {
+         self.bundle.as_ref().map_or_else(
+             || {
+-                let mut response = Response::new(NO_BUNDLE.as_bytes().to_vec());
+-                *response.status_mut() = StatusCode::NOT_FOUND;
+-                response
++                refused(Refusal {
++                    status: StatusCode::NOT_FOUND,
++                    why: NO_BUNDLE,
++                })
+             },
+             |bundle| respond(bundle, self.store(), request),
+         )
+diff --git a/crates/tauri/src/lib.rs b/crates/tauri/src/lib.rs
+index c76ca24..6e080a9 100644
+--- a/crates/tauri/src/lib.rs
++++ b/crates/tauri/src/lib.rs
+@@ -62,10 +62,18 @@ macro_rules! include_bundle {
+ }
+ 
+ /// The bundle of the files `build::bundle` embedded, for [`include_bundle!`]; none when there are none.
++///
++/// # Panics
++///
++/// When the embedded files aren't a bundle that can be served (its manifest missing, of another format, or naming a
++/// path that isn't one), saying why: a mistake in the app's build, as [`init`]'s others are (audit B13).
+ #[doc(hidden)]
+ #[must_use]
+ pub fn embedded(files: Option<&'static [(&'static str, &'static [u8])]>) -> Option<Bundle> {
+-    files.and_then(|files| Bundle::embedded(files).ok())
++    files.map(|files| {
++        Bundle::embedded(files)
++            .unwrap_or_else(|error| panic!("the embedded bundle can't be served: {error}"))
++    })
+ }
+ 
+ /// The plugin, serving `bundle` on the scheme its manifest names (`compmd`), with the origin given to the app's pages
+diff --git a/crates/tauri/src/tests.rs b/crates/tauri/src/tests.rs
+index b903439..a6ab1d0 100644
+--- a/crates/tauri/src/tests.rs
++++ b/crates/tauri/src/tests.rs
+@@ -86,6 +86,12 @@ fn an_app_without_a_bundle_serves_nothing_and_says_why() {
+     let refused = compmd.respond(&get(&format!("/frames/{HASH}/strict.html")));
+     assert_eq!(refused.status(), StatusCode::NOT_FOUND);
+     assert!(String::from_utf8_lossy(refused.body()).contains("@compmd/vite"));
++    // The contract's refusal headers, so the page can read why from the frame's origin.
++    assert_eq!(refused.headers()["access-control-allow-origin"], "*");
++    assert_eq!(
++        refused.headers()["content-type"],
++        "text/plain; charset=utf-8"
++    );
+ }
+ 
+ #[cfg(feature = "processor")]
+@@ -145,5 +151,10 @@ fn the_embedded_files_are_a_bundle_or_none() {
+     )];
+     assert!(embedded(Some(FILES)).is_some());
+     assert!(embedded(None).is_none());
+-    assert!(embedded(Some(&[])).is_none(), "no manifest");
++}
++
++#[test]
++#[should_panic(expected = "the embedded bundle can't be served: ")]
++fn embedded_files_that_arent_a_bundle_are_a_mistake_in_the_app_that_says_why() {
++    drop(embedded(Some(&[])));
+ }
+diff --git a/npm-packages/host-js/README.md b/npm-packages/host-js/README.md
+index 01ae016..f9eeafe 100644
+--- a/npm-packages/host-js/README.md
++++ b/npm-packages/host-js/README.md
+@@ -13,16 +13,17 @@ const answer = await respond(request, bundle);   // a Response
+ **What it answers**, and nothing else:
+ 
+ - only `GET`; any other method is `405`, with why in plain text;
+-- `/frames/<hash>/<path>`, with the bundle's hash, and `/packs/<release>/<path>` (`/packs/@kit/mermaid@1.2.0/dist/mermaid.js`) of a pack the bundle's manifest lists or `store` holds, where a path has no empty, `.` or `..` part; anything else, the manifest included, is `404`, with why; every refusal readable from any origin (`Access-Control-Allow-Origin: *`);
++- `/frames/<hash>/<path>`, with the bundle's hash, and `/packs/<release>/<path>` (`/packs/@kit/mermaid@1.2.0/dist/mermaid.js`) of a pack the bundle's manifest lists or `store` holds, each part percent-decoded first (`my%20chart.js` is `my chart.js`), where a path has no empty, `.` or `..` part, decoded or not; anything else, the manifest included, is `404`, with why; every refusal readable from any origin (`Access-Control-Allow-Origin: *`);
+ - each file with `Content-Security-Policy: sandbox allow-scripts`, `Access-Control-Allow-Origin: *` (frames are opaque origins), `Access-Control-Expose-Headers: *`, `X-Content-Type-Options: nosniff`, its type by extension, and `Cache-Control: max-age=31536000, immutable` (a frame's path names its build, a pack's its version).
+ 
+-**The WebAssembly** loads once, by itself, on the first `respond`: from its file next to the package's code, which a browser or a worker that serves the package's files fetches. In Node, import from `@compmd/host/node`, which reads it from its file as it is imported (Node's `fetch` reads no `file:` URL). A worker that bundles its modules imports `@compmd/host/compmd_host_wasm_bg.wasm` and gives it with `initSync({ module })` before the first request.
++**The WebAssembly** loads once, by itself, on the first `respond` (a load that fails is tried again by the next request): from its file next to the package's code, which a browser or a worker that serves the package's files fetches. In Node, import from `@compmd/host/node`, which reads it from its file as it is imported (Node's `fetch` reads no `file:` URL). A worker that bundles its modules imports `@compmd/host/compmd_host_wasm_bg.wasm` and gives it with `initSync({ module })` before the first request.
+ 
+-**A bundle elsewhere** (a worker's assets, a key-value store) is any `Bundle`: its frames' `hash`, `frameFile(path)` and `packFile(place)`, the files of packs it holds. **A store** of packs fetched later, such as from a registry, is a `Store`, `file(place)`, asked when the bundle hasn't the pack.
++**A bundle elsewhere** (a worker's assets, a key-value store) is any `Bundle`: its frames' `hash`, `frameFile(path)` and `packFile(place)`, the files of packs it holds. **A store** of packs fetched later, such as from a registry, is a `Store`, `file(place)`, asked when the bundle hasn't the pack. A `Place` is the processor's: `{ pack, version, path }`. `folderBundle` reads the manifest as `compmd-host` does, and refuses one of another format, or with a frames' hash or a name that isn't one, saying why.
+ 
+ It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.11.0:** request paths are percent-decoded, part by part, before they are read; a `Place` is `{ pack, version, path }`, as the processor has it (breaking: `{ release, path }` before); `folderBundle` checks the manifest as `compmd-host` does; a WebAssembly load that fails is tried again.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+ - **0.8.0:** the first version: `respond`, `compmd-host`'s decision as WebAssembly, with `init` and `initSync`, and `@compmd/host/node`'s `folderBundle`. (`0.0.0` is a placeholder with no code.)
+diff --git a/npm-packages/host-js/src/lib.rs b/npm-packages/host-js/src/lib.rs
+index 279352f..c475cad 100644
+--- a/npm-packages/host-js/src/lib.rs
++++ b/npm-packages/host-js/src/lib.rs
+@@ -6,7 +6,8 @@
+ 
+ use std::collections::BTreeMap;
+ 
+-use compmd_host::{Refusal, Route, refusal_headers, served_headers};
++use compmd_host::pack::Place;
++use compmd_host::{Manifest, Refusal, Route, refusal_headers, served_headers};
+ use serde::Serialize;
+ use wasm_bindgen::prelude::wasm_bindgen;
+ 
+@@ -19,10 +20,11 @@ enum Answer {
+         path: String,
+         headers: BTreeMap<&'static str, &'static str>,
+     },
+-    /// Serve the file at `path` of the pack release `release`, from the bundle or the store, with `headers`.
++    /// Serve the pack file at `place`, from the bundle or the store, with `headers`. In JSON the place is flat,
++    /// `"pack"`, `"version"` and `"path"`, the processor's shape of a place (audit R3).
+     Pack {
+-        release: String,
+-        path: String,
++        #[serde(flatten)]
++        place: Place,
+         headers: BTreeMap<&'static str, &'static str>,
+     },
+     /// Refuse it with `status`, saying `why`, with `headers`.
+@@ -42,8 +44,7 @@ impl From<Route> for Answer {
+             },
+             Route::Pack(place) => Self::Pack {
+                 headers: served_headers(place.path.as_str()).into_iter().collect(),
+-                release: place.release.to_string(),
+-                path: place.path.as_str().to_string(),
++                place,
+             },
+             Route::Refused(refusal) => refused(refusal),
+         }
+@@ -74,6 +75,28 @@ pub fn route(method: &str, path: &str, hash: &str) -> String {
+     json(&compmd_host::route(&method, path, hash).into())
+ }
+ 
++/// A bundle's `manifest.json`, `text`, read as `compmd-host` reads it (its format, the frames' hash and every name
++/// checked), as JSON: `{"manifest": {"hash", "packs": [{"pack", "version"}]}}`, or `{"error": why}` when it can't be
++/// used (audit B13).
++#[wasm_bindgen]
++#[must_use]
++pub fn manifest(text: &str) -> String {
++    let read = match Manifest::parse(text) {
++        Ok(manifest) => serde_json::json!({
++            "manifest": {
++                "hash": manifest.frames.hash.as_str(),
++                "packs": manifest
++                    .packs
++                    .iter()
++                    .map(|pack| serde_json::json!({ "pack": pack.release.pack.as_str(), "version": pack.release.version.to_string() }))
++                    .collect::<Vec<_>>(),
++            }
++        }),
++        Err(error) => serde_json::json!({ "error": error.to_string() }),
++    };
++    read.to_string()
++}
++
+ /// The refusal of a request for a file the bundle and the store don't have, as JSON, as [`route`] gives one.
+ #[wasm_bindgen(js_name = notServed)]
+ #[must_use]
+@@ -113,8 +136,33 @@ mod tests {
+             "x",
+         ));
+         assert_eq!(pack["kind"], json!("pack"));
+-        assert_eq!(pack["release"], json!("@kit/mermaid@1.2.0"));
+-        assert_eq!(pack["path"], json!("dist/mermaid.js"));
++        assert_eq!(
++            (&pack["pack"], &pack["version"], &pack["path"]),
++            (
++                &json!("@kit/mermaid"),
++                &json!("1.2.0"),
++                &json!("dist/mermaid.js")
++            )
++        );
++    }
++
++    #[test]
++    fn a_manifest_is_read_as_compmd_host_reads_it() {
++        let good = parsed(&manifest(
++            r#"{"format": 1, "frames": {"hash": "1df336e75685de8c"}, "packs": [{"pack": "@kit/mermaid", "version": "1.2.0"}]}"#,
++        ));
++        assert_eq!(
++            good,
++            json!({ "manifest": { "hash": "1df336e75685de8c", "packs": [{ "pack": "@kit/mermaid", "version": "1.2.0" }] } })
++        );
++        for bad in [
++            r#"{"format": 2, "frames": {"hash": "1df336e75685de8c"}}"#,
++            r#"{"format": 1, "frames": {"hash": "../../etc"}}"#,
++            r#"{"format": 1, "frames": {}}"#,
++            "not json",
++        ] {
++            assert!(parsed(&manifest(bad))["error"].is_string(), "{bad}");
++        }
+     }
+ 
+     #[test]
+diff --git a/npm-packages/host-js/src/node.ts b/npm-packages/host-js/src/node.ts
+index b9658a0..c8234e7 100644
+--- a/npm-packages/host-js/src/node.ts
++++ b/npm-packages/host-js/src/node.ts
+@@ -5,34 +5,35 @@
+ import { readFileSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+ import { join } from "node:path";
+-import { initSync } from "../pkg/compmd_host_wasm.js";
++import { initSync, manifest as readManifest } from "../pkg/compmd_host_wasm.js";
+ import type { Bundle, Place } from "./respond.ts";
+ 
+ initSync({ module: readFileSync(new URL("../pkg/compmd_host_wasm_bg.wasm", import.meta.url)) });
+ 
+ export { respond, type Bundle, type Place, type Store } from "./respond.ts";
+ 
+-/** What `folderBundle` reads of a bundle's manifest. */
++/** What `folderBundle` reads of a bundle's manifest, as compmd-host reads it (`manifest` in `src/lib.rs`). */
+ interface Manifest {
+-  frames: { hash: string };
+-  packs?: { pack: string; version: string }[];
++  hash: string;
++  packs: { pack: string; version: string }[];
+ }
+ 
+ /**
+- * The bundle in `folder`, read from its `manifest.json`: its frames' files, and the files of the packs its manifest
+- * lists. A file is read when it is asked for.
++ * The bundle in `folder`, read from its `manifest.json` as compmd-host reads it (its format, the frames' hash and every
++ * name checked): its frames' files, and the files of the packs its manifest lists. A file is read when it is asked for.
+  *
+- * @throws Error when the folder has no manifest, or one without the frames' hash.
++ * @throws Error when the folder has no manifest, or one compmd-host can't use, saying why.
+  *
+  * @example
+  * const bundle = await folderBundle("dist/compmd");
+  * createServer(async (incoming, outgoing) => { … await respond(request, bundle) … });
+  */
+ export async function folderBundle(folder: string): Promise<Bundle> {
+-  const manifest = JSON.parse(await readFile(join(folder, "manifest.json"), "utf8")) as Manifest;
+-  if (typeof manifest.frames.hash !== "string") throw new Error(`the bundle in ${folder} has a manifest without the frames' hash`);
+-  const releases = new Set((manifest.packs ?? []).map(({ pack, version }) => `${pack}@${version}`));
+-  const read = async (path: string): Promise<Uint8Array | undefined> => {
++  const read = JSON.parse(readManifest(await readFile(join(folder, "manifest.json"), "utf8"))) as { manifest: Manifest } | { error: string };
++  if ("error" in read) throw new Error(`the bundle in ${folder} can't be served: ${read.error}`);
++  const { manifest } = read;
++  const releases = new Set(manifest.packs.map(({ pack, version }) => `${pack}@${version}`));
++  const readFrom = async (path: string): Promise<Uint8Array | undefined> => {
+     try {
+       return new Uint8Array(await readFile(join(folder, ...path.split("/"))));
+     } catch {
+@@ -40,8 +41,8 @@ export async function folderBundle(folder: string): Promise<Bundle> {
+     }
+   };
+   return {
+-    hash: manifest.frames.hash,
+-    frameFile: (path) => read(`frames/${manifest.frames.hash}/${path}`),
+-    packFile: ({ release, path }: Place) => (releases.has(release) ? read(`packs/${release}/${path}`) : Promise.resolve(undefined)),
++    hash: manifest.hash,
++    frameFile: (path) => readFrom(`frames/${manifest.hash}/${path}`),
++    packFile: ({ pack, version, path }: Place) => (releases.has(`${pack}@${version}`) ? readFrom(`packs/${pack}@${version}/${path}`) : Promise.resolve(undefined)),
+   };
+ }
+diff --git a/npm-packages/host-js/src/respond.test.ts b/npm-packages/host-js/src/respond.test.ts
+index e6995ef..f5173c3 100644
+--- a/npm-packages/host-js/src/respond.test.ts
++++ b/npm-packages/host-js/src/respond.test.ts
+@@ -20,8 +20,8 @@ describe("respond", () => {
+   it("gives every case of the contract its answer, as compmd-host does", async () => {
+     const bundle = await folderBundle(join(FIXTURES, "bundle"));
+     const store: Store = {
+-      file: ({ release, path }) => {
+-        const body = cases.store[`${release}/${path}`];
++      file: ({ pack, version, path }) => {
++        const body = cases.store[`${pack}@${version}/${path}`];
+         return Promise.resolve(body === undefined ? undefined : new TextEncoder().encode(body));
+       },
+     };
+@@ -38,10 +38,12 @@ describe("respond", () => {
+ });
+ 
+ describe("folderBundle", () => {
+-  it("refuses a folder without a manifest, or with one without the frames' hash", async () => {
++  it("refuses a folder without a manifest, or with one compmd-host can't use, saying why", async () => {
+     const folder = mkdtempSync(join(tmpdir(), "compmd-host-"));
+     await expect(folderBundle(folder)).rejects.toThrow();
+-    writeFileSync(join(folder, "manifest.json"), JSON.stringify({ frames: {} }));
+-    await expect(folderBundle(folder)).rejects.toThrow("without the frames' hash");
++    for (const manifest of [{ format: 1, frames: {} }, { format: 2, frames: { hash: "1df336e75685de8c" } }, { format: 1, frames: { hash: "../../etc" } }]) {
++      writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest));
++      await expect(folderBundle(folder), JSON.stringify(manifest)).rejects.toThrow(`the bundle in ${folder} can't be served: `);
++    }
+   });
+ });
+diff --git a/npm-packages/host-js/src/respond.ts b/npm-packages/host-js/src/respond.ts
+index 2efc7c3..3e3d71e 100644
+--- a/npm-packages/host-js/src/respond.ts
++++ b/npm-packages/host-js/src/respond.ts
+@@ -5,9 +5,13 @@
+ 
+ import init, { notServed, route } from "../pkg/compmd_host_wasm.js";
+ 
+-/** A pack file's place, as the contract's paths name it: its release, `@kit/mermaid@1.2.0`, and its path in it. */
++/**
++ * A pack file's place, as the processor has it (`@compmd/processor`'s modules and images): the pack, `@kit/mermaid`,
++ * its version, `1.2.0`, and the file's path in it, `dist/mermaid.js`.
++ */
+ export interface Place {
+-  release: string;
++  pack: string;
++  version: string;
+   path: string;
+ }
+ 
+@@ -30,12 +34,21 @@ export interface Store {
+ /** What compmd-host decides for a request (`route` in `src/lib.rs`). */
+ type Answer =
+   | { kind: "frame"; path: string; headers: Record<string, string> }
+-  | { kind: "pack"; release: string; path: string; headers: Record<string, string> }
++  | ({ kind: "pack"; headers: Record<string, string> } & Place)
+   | { kind: "refused"; status: number; why: string; headers: Record<string, string> };
+ 
+ /** The module, loaded once: from its file next to this one, unless the host loaded it already (`init`, `initSync`). */
+ let loading: Promise<unknown> | undefined;
+ 
++/** Waits for the module; a load that failed (its file not reached) is tried again by the next request (audit B13). */
++function loaded(): Promise<unknown> {
++  loading ??= init().catch((error: unknown) => {
++    loading = undefined;
++    throw error;
++  });
++  return loading;
++}
++
+ /**
+  * The answer to `request`: the frames' file or pack file it names, from `bundle` or, for a pack the bundle doesn't
+  * hold, from `store`; a `405` for another method than `GET`; a `404` for anything else. Each refusal says why, in
+@@ -50,10 +63,10 @@ let loading: Promise<unknown> | undefined;
+  * export default { fetch: (request) => respond(request, bundle, store) };
+  */
+ export async function respond(request: Request, bundle: Bundle, store?: Store): Promise<Response> {
+-  await (loading ??= init());
++  await loaded();
+   const answer = JSON.parse(route(request.method, new URL(request.url).pathname, bundle.hash)) as Answer;
+   if (answer.kind === "refused") return refused(answer);
+-  const body = answer.kind === "frame" ? await bundle.frameFile(answer.path) : await packFile(bundle, store, { release: answer.release, path: answer.path });
++  const body = answer.kind === "frame" ? await bundle.frameFile(answer.path) : await packFile(bundle, store, { pack: answer.pack, version: answer.version, path: answer.path });
+   return body ? new Response(body as Uint8Array<ArrayBuffer>, { status: 200, headers: answer.headers }) : refused(JSON.parse(notServed()) as Answer & { kind: "refused" });
+ }
+ 

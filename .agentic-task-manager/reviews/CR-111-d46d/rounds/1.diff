@@ -1,0 +1,473 @@
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 552d5c2..52c97dd 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -59,7 +59,7 @@ When a frame loads, its parent posts `hello` to its window with one end of a new
+ | `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up | P, U |
+ | `recovered {component, use}` | a use that failed draws again, by the `use` its `error` named: H takes the failure off what it listed | P, U |
+ | `link {url}` | a link was clicked; H decides what opens, and shows the reader the URL first (spec §15 rule 4) | P, U |
+-| `rendered {ms}` | `@compmd/render`'s | P, U |
++| `rendered {ms}` | `@compmd/render`'s, from P; from U, its use's `mount` has run with its code loaded, its `size` sent just before: the parent shows the use's fallback in its box until then, and the drawing in its place after (spec §7.4, *A component not drawn yet*) | P, U |
+ | `rects {id, rects}`, `pointed {source}` | `@compmd/render`'s: the boxes asked for, in P's viewport; the source of what the reader clicked, only after `point {on: true}` | P |
+ | `lines {id, lines, done}`, `layout {}`, `drawn {seen}` | `@compmd/render`'s: a batch of lines' places, in P's page, and whether it was the last; what P shows moved, at most once an animation frame; P's uses have drawn | P |
+ | `size {width, height}` | a use frame's component's natural size, which the parent gives the use's box ([sizing a component in its box](sizing-components.md)): its height at the width `box` gave, and its width laid out with none | U |
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index d3a5333..7531745 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.18** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`.
++- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once.
+ - **0.10.0:** the spec's draft `1.0-draft.18`. A framed use is laid out as in the page: its frame sits over a box the page sizes, which takes the component's natural size, so a use with a `width` and a border no longer scrolls ([sizing a component in its box](https://github.com/comp-markdown/compmd/blob/main/docs/sizing-components.md)). A frame's root takes its box's type, and a document's own fonts reach the frames: a page frame gets their files from the host's page, as it gets images, and a use frame those its box's type names; the frames' policies allow fonts as `blob:`. A pack's links and images reach its files in both page modes and in every frame, from where the bundle serves the packs, and the images of a pack fetched from a registry while the document is open show from `blob:` URLs (`packImages`, which `@compmd/registry`'s `resolvePacks` gives as `images`). `refusedStyle`, in `HostEvents` and as a view's event, reports an inline style the host's page refused while trusted components were mounted there, naming the component whose box holds it, since the spec now promises that inline styles apply in a component's box. Breaking: the frames speak the sandbox protocol's version 3 (a use's `size` is its component's natural size; `box`, `type-style`, and the level's `packs`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.9.0:** the spec's draft `1.0-draft.17`. The host's own code highlighter, `highlight`, in both page modes, so a page shows its editor's colours; without it, Shiki, now made once in the host's page for the page and all its frames, which ask it for each block's tokens, only of what it sent them, one block a task ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)): in WebKit, ten frames block the page 0.4 s instead of 2.8 s. A host may allow every origin for documents it publishes itself (`origins: { configured: "any" }`, and `"any"` in `allowOrigins` and `loadData`), so no image or data asks the reader. Breaking: the frames speak the sandbox protocol's version 2 (`highlight`, `highlighted`), so a host's page and the frame documents it serves are upgraded together; the frames load no highlighter and their policies no longer allow `'wasm-unsafe-eval'`; a host's page in frame mode loads `highlight.js` from where the frames are served, which `cspFor` allows.
+ - **0.8.0:** printing (`view.print()`, a component's `print: fallback`); a host's own URL schemes (`ownSchemes`, `ownImages`); a document's remote images asked about with its data's answers (`origins`, `ImageGate`); examples' own components and inputs (`exampleSet`); compiled code kept by its source (`CompiledCache`). A code block's lines through `view.lines()`, and `view.lineHeights()` to size them. Code highlighted with one Shiki for the views of a page, a block at a time, those on screen first, with Oniguruma where the page compiles WebAssembly and outside Chromium (the frames' policies allow it, and `shikiHighlight({ webAssembly: true })` asks for it), and `settled()` waits for it. Many views in one page share one stylesheet and read the colour scheme only when a frame or component needs it. Breaking: `shikiHighlight` gives tokens, which the renderer draws; the frames speak `@compmd/render`'s frame protocol version 5, so a host's page and the frame documents it serves are upgraded together.
+diff --git a/npm-packages/sandbox/src/fallback-until-drawn.test.ts b/npm-packages/sandbox/src/fallback-until-drawn.test.ts
+new file mode 100644
+index 0000000..32b8741
+--- /dev/null
++++ b/npm-packages/sandbox/src/fallback-until-drawn.test.ts
+@@ -0,0 +1,23 @@
++// @vitest-environment happy-dom
++import { describe, expect, it } from "vitest";
++import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
++import { sizerIn } from "./sizer.ts";
++
++describe("fallbackUntilDrawn", () => {
++  it("shows the fallback before the sizer, unseen and a pixel high, until the frame has drawn, once", () => {
++    const box = document.createElement("div");
++    const { sizer } = sizerIn(box, false);
++    const fallback = document.createElement("span");
++    fallback.textContent = "two of five";
++    const drawn = fallbackUntilDrawn(box, sizer, fallback);
++    expect([...box.children]).toEqual([fallback, sizer]);
++    expect([sizer.style.visibility, sizer.style.height]).toEqual(["hidden", "1px"]);
++    drawn();
++    expect([...box.children]).toEqual([sizer]);
++    expect([sizer.style.visibility, sizer.style.height]).toEqual(["", ""]);
++    // A later call, from the frame loading again, changes nothing.
++    box.append(fallback);
++    drawn();
++    expect([...box.children]).toEqual([sizer, fallback]);
++  });
++});
+diff --git a/npm-packages/sandbox/src/fallback-until-drawn.ts b/npm-packages/sandbox/src/fallback-until-drawn.ts
+new file mode 100644
+index 0000000..0628d7a
+--- /dev/null
++++ b/npm-packages/sandbox/src/fallback-until-drawn.ts
+@@ -0,0 +1,26 @@
++// A framed use's fallback while its frame loads (spec §7.4, *A component not drawn yet*): the box shows the fallback,
++// and the frame, unseen, loads behind it; once the frame says its component has mounted, the drawing takes the
++// fallback's place in one change, so the text around an inline use moves at most once.
++
++/**
++ * Shows `fallback` in `box` before `sizer`, a framed use's sizer, which stays in the box unseen and one pixel high:
++ * WebKit may stop rendering a frame with no area, and the frame must load and measure its component. Gives what puts
++ * the drawing in the fallback's place, which does nothing after the first time.
++ *
++ * @example
++ * const drawn = fallbackUntilDrawn(box, sizer, context.fallback.element);
++ * child.on("rendered", drawn);
++ */
++export function fallbackUntilDrawn(box: Element, sizer: HTMLElement, fallback: Element): () => void {
++  sizer.style.setProperty("visibility", "hidden");
++  sizer.style.setProperty("height", "1px");
++  box.insertBefore(fallback, sizer);
++  let waiting = true;
++  return () => {
++    if (!waiting) return;
++    waiting = false;
++    fallback.remove();
++    sizer.style.removeProperty("visibility");
++    sizer.style.removeProperty("height");
++  };
++}
+diff --git a/npm-packages/sandbox/src/frame/components.test.ts b/npm-packages/sandbox/src/frame/components.test.ts
+index 7f132cb..471b9de 100644
+--- a/npm-packages/sandbox/src/frame/components.test.ts
++++ b/npm-packages/sandbox/src/frame/components.test.ts
+@@ -39,12 +39,13 @@ function context(n: number): MountContext {
+ }
+ 
+ describe("Components", () => {
+-  it("mounts a component once its code is loaded, and again with the same params when its code changes", async () => {
++  it("mounts a component once its code is loaded, its fallback shown until then, and again with the same params when its code changes", async () => {
+     const { components, log } = setup();
+     const target = document.createElement("div");
+     const loading = components.set([component("card", "one")]);
+     const handle = components.mounts.mounts.card?.(target, context(1));
+-    expect(target.textContent).toBe("");
++    // Not drawn yet: its fallback, never an empty box (spec §7.4).
++    expect(target.textContent).toBe("fallback");
+     await loading;
+     expect(target.textContent).toBe("one 1");
+     handle?.update?.({ n: 2 }, {});
+diff --git a/npm-packages/sandbox/src/frame/components.ts b/npm-packages/sandbox/src/frame/components.ts
+index b476bb5..45bd397 100644
+--- a/npm-packages/sandbox/src/frame/components.ts
++++ b/npm-packages/sandbox/src/frame/components.ts
+@@ -126,14 +126,15 @@ export class Components {
+   }
+ 
+   /**
+-   * The mount the renderer calls for a name: it runs the entry's code, now and whenever it changes. While its code
+-   * doesn't load, which was reported as `failed`, it shows its fallback, without throwing: the renderer would report
+-   * it again, as code that threw.
++   * The mount the renderer calls for a name: it runs the entry's code, now and whenever it changes. Until its code has
++   * loaded it shows its fallback (spec §7.4, *A component not drawn yet*), which the code's mount then replaces; while
++   * its code doesn't load, which was reported as `failed`, it shows its fallback too, without throwing: the renderer
++   * would report it again, as code that threw.
+    */
+   #indirect(entry: Entry): Mount {
+     return (target, context) => {
+       const instance: Instance = { target, context, latest: { params: context.params, slots: context.slots } };
+-      if (entry.failed === undefined) instance.mounted = entry.mount?.(target, context) ?? undefined;
++      if (entry.mount) instance.mounted = entry.mount(target, context) ?? undefined;
+       else target.replaceChildren(context.fallback.element);
+       entry.instances.add(instance);
+       return {
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index badfce7..72ed897 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -248,7 +248,7 @@ function start(port: MessagePort): void {
+   const mounts = new Mounts({
+     here: own,
+     inline: loaded.mounts,
+-    frame: (target, node, inputs, component) => {
++    frame: (target, node, inputs, component, fallback) => {
+       let failed: (message: string, reason: "threw" | "failed") => void = () => undefined;
+       const frame = frameUse(target, {
+         url: strictUrl,
+@@ -256,6 +256,7 @@ function start(port: MessagePort): void {
+         code: codeFor(components, "strict"),
+         node,
+         inputs,
++        fallback,
+         ...(component.example === undefined ? {} : { example: component.example }),
+         styles: stylesheets,
+         schemes,
+@@ -368,7 +369,15 @@ function start(port: MessagePort): void {
+       if (!target) return;
+       document.documentElement.classList.add(USE_FRAME);
+       region ??= regionFor(target, example);
++      const start = performance.now();
+       region.render([node], { inputs });
++      // The use's mount has run, with its code once that has loaded (a code change mounts it again before `loading`
++      // resolves): the parent puts the drawing in its fallback's place (spec §7.4), its size first, so the text around
++      // it moves once.
++      void loading.then(() => {
++        sizeNow();
++        parent.rendered(performance.now() - start);
++      });
+     },
+     styles: (urls) => {
+       stylesheets = urls;
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 371aae4..4183246 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -181,7 +181,7 @@ export class HostRuntime {
+     this.#mounts = new Mounts({
+       here: "host",
+       inline: MountSet.of(watched(options.trusted ?? {}, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
+-      frame: (target, node, inputs, component) => this.#frame(target, node, inputs, component),
++      frame: (target, node, inputs, component, fallback) => this.#frame(target, node, inputs, component, fallback),
+       report: (component, reason, message) => {
+         this.#fallback(component, reason, message);
+       },
+@@ -397,7 +397,7 @@ export class HostRuntime {
+     return compiler;
+   }
+ 
+-  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode) {
++  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element) {
+     const level = component.level === "permissive" ? "permissive" : "strict";
+     const trust = this.#trust.get(component.name);
+     const permissive = trust?.level === "permissive" ? trust : undefined;
+@@ -412,6 +412,7 @@ export class HostRuntime {
+       code: codeFor(this.#code, level),
+       node,
+       inputs,
++      fallback,
+       ...(component.example === undefined ? {} : { example: component.example }),
+       ...(permissive ? { network: permissive.network } : {}),
+       ...(permissive?.host && api
+diff --git a/npm-packages/sandbox/src/mounts.ts b/npm-packages/sandbox/src/mounts.ts
+index 8965f21..16cffb1 100644
+--- a/npm-packages/sandbox/src/mounts.ts
++++ b/npm-packages/sandbox/src/mounts.ts
+@@ -35,8 +35,8 @@ export interface MountsOptions {
+   here: Here;
+   /** The mounts of components of this level: their loaded code, or the host's trusted components. */
+   inline: MountSet;
+-  /** Frames a use of a lower level in `target`. */
+-  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode): Framed;
++  /** Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. */
++  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element): Framed;
+   /**
+    * A component shows its fallback: it can't run here (`not-here`), its frame stopped answering (`threw`), or its frame
+    * never loaded its runtime (`failed`).
+@@ -146,7 +146,7 @@ export class Mounts {
+ 
+   #framed(component: ComponentCode): Mount {
+     return rendersSlots((target, { node, inputs, fallback }) => {
+-      const frame = this.#options.frame(target, node, inputs, component);
++      const frame = this.#options.frame(target, node, inputs, component, fallback.element);
+       this.#frames.add(frame);
+       if (Object.keys(this.#tokens).length > 0) frame.theme(this.#tokens);
+       if (this.#scheme) frame.scheme(this.#scheme);
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index a7a47b7..97ed53f 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -4,6 +4,7 @@
+ 
+ import { BUSY_MS, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type TypeStyle } from "@compmd/render";
+ import { fontFilesOf, namesFonts } from "./box-fonts.ts";
++import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
+ import { framedNode } from "./framed-node.ts";
+ import { networkPolicy } from "./frame/narrow.ts";
+ import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
+@@ -24,6 +25,8 @@ export interface UseFrameOptions {
+   code: readonly ComponentCode[];
+   node: ExpandedUse;
+   inputs: Readonly<Record<string, ExpandedInput>>;
++  /** The use's fallback, which its box shows until the frame says its component has mounted (spec §7.4). */
++  fallback?: Element;
+   /** The number of the example the use is in (spec §7.8); absent for the document's. */
+   example?: number;
+   styles?: readonly string[];
+@@ -79,6 +82,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   iframe.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
+   const placed = sizerIn(target, options.node.type === "componentInline");
+   const { sizer, natural } = placed;
++  const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
+   let node = options.node;
+   let inputs = options.inputs;
+   /** The example the use is in (spec §7.8), whose components the frame finds its node's in. */
+@@ -150,6 +154,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+       natural.style.width = `${String(Math.max(1, width))}px`;
+       natural.style.height = `${String(Math.max(1, height))}px`;
+     });
++    // The component mounted in the frame: its drawing takes the fallback's place.
++    end.on("rendered", drawn);
+     // A use id is its window's: this frame's key goes in front, so ids from different frames never meet.
+     const { error, recovered, ...rest } = options.on;
+     if (error) {
+@@ -223,6 +229,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+     },
+     destroy: () => {
+       iframe.removeEventListener("load", connect);
++      drawn();
+       boxes.disconnect();
+       connected();
+       child?.close();
+diff --git a/npm-packages/sandbox/test/not-drawn-yet.test.ts b/npm-packages/sandbox/test/not-drawn-yet.test.ts
+new file mode 100644
+index 0000000..732c012
+--- /dev/null
++++ b/npm-packages/sandbox/test/not-drawn-yet.test.ts
+@@ -0,0 +1,114 @@
++// A component not drawn yet (spec §7.4): until its mount returns, its use shows its fallback, inline and as a block, in
++// both page modes, then its drawing in its place, the text around it moving once. The server holds back the
++// component's built module (`setup.ts`, `packs/held.js`), as a frame's code is on a cold load.
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedNode, ExpandedRoot } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { createSandbox, type View } from "../src/index.ts";
++import { frames, probeCode } from "./harness.ts";
++
++const views: View[] = [];
++const areas: HTMLElement[] = [];
++afterEach(() => {
++  for (const view of views.splice(0)) view.destroy();
++  for (const area of areas.splice(0)) area.remove();
++});
++
++/** The held module's place, which the host gives by its URL. */
++const HELD = { pack: "@kit/held", version: "1.0.0", path: "dist/held.js" };
++
++/** The held module, as `setup.ts` writes it: fetched here, it would come from the cache to the frame at once. */
++const HELD_MODULE = 'export default function mount(target) { target.textContent = "held"; }\n';
++
++/** `text`'s SHA-384, as an integrity hash. */
++async function integrityOf(text: string): Promise<string> {
++  const digest = await crypto.subtle.digest("SHA-384", new TextEncoder().encode(text));
++  return `sha384-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
++}
++
++/** The component whose module is held back; it draws `held`. */
++const held: HostComponent = { name: "rating", language: "js", code: "", trust: { level: "strict" }, module: HELD };
++
++/** A strict component in the page's frame that reports whether the page showed the fallbacks before it drew `held`. */
++const watcher: HostComponent = {
++  name: "watcher",
++  language: "js",
++  code: probeCode(`async () => {
++    let sawFallbacks = false;
++    for (let tries = 0; tries < 400; tries++) {
++      const text = document.body.textContent ?? "";
++      if (text.includes("two of five") && text.includes("A block's fallback")) sawFallbacks = true;
++      if (text.includes("The cheese was held at best.") && !text.includes("two of five")) return { sawFallbacks, drawn: true };
++      await new Promise((done) => setTimeout(done, 20));
++    }
++    return { sawFallbacks, drawn: false };
++  }`),
++  trust: { level: "strict" },
++};
++
++const text = (value: string): ExpandedNode => ({ type: "text", value });
++
++/** "The cheese was `rating` at best.", then a block `rating`, and a watcher bound to the input `result`. */
++const TREE: ExpandedRoot = {
++  type: "root",
++  children: [
++    { type: "paragraph", children: [text("The cheese was "), { type: "componentInline", name: "rating", params: [], fallback: [text("two of five")] }, text(" at best.")] },
++    { type: "componentLeaf", name: "rating", params: [], fallback: [text("A block's fallback")] },
++    { type: "componentLeaf", name: "watcher", params: [{ key: "result", breakpoint: null, value: "", input: "result" }], fallback: [text("")] },
++  ],
++  inputs: { result: { type: "string", value: "" } },
++};
++
++async function open(page: "frame" | "host") {
++  // A URL of its own for each page, so no frame gets it from the cache.
++  const url = `${frames}packs/held.js?for=${page}-${String(Date.now())}`;
++  const integrity = await integrityOf(HELD_MODULE);
++  const area = document.body.appendChild(document.createElement("div"));
++  areas.push(area);
++  const view = createSandbox({ base: frames, page, modules: (place) => (place.path === HELD.path ? { url, integrity } : undefined) }).open(area, { components: [held, watcher] });
++  views.push(view);
++  const values: unknown[] = [];
++  view.on("set", ({ value }) => values.push(JSON.parse(value as string)));
++  return { area, view, values };
++}
++
++/** Where the text after the inline use starts, in the host's page. */
++function afterInline(area: HTMLElement): number {
++  const paragraph = area.querySelector("p");
++  const last = paragraph?.lastChild;
++  if (!last) return Number.NaN;
++  const range = document.createRange();
++  range.selectNodeContents(last);
++  return Math.round(range.getBoundingClientRect().left);
++}
++
++describe("a component not drawn yet", () => {
++  it("shows its fallback in the host's page until its frame has mounted it, then its drawing, the text moving once (host mode)", async () => {
++    const { area, view } = await open("host");
++    view.render(TREE);
++    // Before the module comes: the fallbacks, in the uses' places.
++    await expect.poll(() => area.querySelector("p")?.textContent, { timeout: 1000 }).toBe("The cheese was two of five at best.");
++    expect(area.textContent).toContain("A block's fallback");
++    const places = new Set<number>();
++    let sampling = true;
++    const sample = () => {
++      places.add(afterInline(area));
++      if (sampling) requestAnimationFrame(sample);
++    };
++    sample();
++    // Then the drawings, the fallbacks gone.
++    await expect.poll(() => area.textContent.includes("two of five"), { timeout: 10_000 }).toBe(false);
++    expect(area.textContent).not.toContain("A block's fallback");
++    await view.settled();
++    sampling = false;
++    expect(places.size, "where the text after the inline use started, at each frame").toBeLessThanOrEqual(2);
++  });
++
++  it("shows its fallback in the page's frame until its code has loaded, then its drawing (frame mode)", async () => {
++    const { view, values } = await open("frame");
++    view.render(TREE);
++    await expect.poll(() => values.length, { timeout: 15_000 }).toBeGreaterThan(0);
++    expect(values[0]).toEqual({ sawFallbacks: true, drawn: true });
++  });
++});
+diff --git a/npm-packages/sandbox/test/setup.ts b/npm-packages/sandbox/test/setup.ts
+index da8c281..dd95572 100644
+--- a/npm-packages/sandbox/test/setup.ts
++++ b/npm-packages/sandbox/test/setup.ts
+@@ -5,7 +5,7 @@
+ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+ import { createServer, type Server } from "node:http";
+ import type { AddressInfo } from "node:net";
+-import { extname, join, normalize } from "node:path";
++import { basename, extname, join, normalize } from "node:path";
+ import type { TestProject } from "vitest/node";
+ import { buildFrames } from "../src/build/frames.ts";
+ import { CONTRACT_HEADERS } from "../src/check/contract.ts";
+@@ -37,6 +37,8 @@ declare module "vitest" {
+ const ROOT = join(import.meta.dirname, "..");
+ const OUT = join(ROOT, "test/.frames");
+ const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
++/** How long the server holds back `packs/held.js`, in milliseconds. */
++const HELD_MS = 1500;
+ /** An image of 4 by 4 pixels. */
+ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="teal"/></svg>';
+ 
+@@ -95,14 +97,18 @@ export default async function setup(project: TestProject): Promise<() => Promise
+   const frameHits: Hits = [];
+   // The frame documents and their files; the frames have an opaque origin, so everything they load is cross-origin.
+   const frames = recording(frameHits, (path, answer) => {
+-    readFile(join(OUT, path)).then(
+-      (body) => {
+-        answer(200, body, TYPES[extname(path)] ?? "text/plain");
+-      },
+-      () => {
+-        answer(404);
+-      },
+-    );
++    // A module held back, as a frame's code is on a cold load: its use shows its fallback until it comes.
++    const held = basename(path) === "held.js" ? HELD_MS : 0;
++    setTimeout(() => {
++      readFile(join(OUT, path)).then(
++        (body) => {
++          answer(200, body, TYPES[extname(path)] ?? "text/plain");
++        },
++        () => {
++          answer(404);
++        },
++      );
++    }, held);
+   });
+   // A probe's `.svg` is an image, so a page's image from another origin can be one of the probes'.
+   const probed = (path: string, answer: (status: number, body?: string, type?: string) => void) => {
+@@ -146,6 +152,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
+   await writeFile(join(SANDBOX, "packs/built.js"), 'export default function mount(target, { set }) { target.textContent = "built"; set("result", JSON.stringify("built module")); }\n');
+   // A pack's source components compiled ahead, as `@compmd/vite` writes them: a Svelte one's styles in its `css` export.
+   for (const [file, compiled] of await compiledAhead()) await writeFile(join(SANDBOX, "packs", file), compiled);
++  // A pack's built module the server holds back (`HELD_MS`), which draws `held`.
++  await writeFile(join(SANDBOX, "packs/held.js"), 'export default function mount(target) { target.textContent = "held"; }\n');
+   // A pack's built module that draws and sets nothing, as a host's check draws one.
+   await writeFile(join(SANDBOX, "packs/drawn.js"), 'export default function mount(target) { target.textContent = "drawn"; }\n');
+   // Frames whose strict policy lets them fetch anything, for the check to catch.
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 2af600a..1a8d02a 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A component not drawn yet (§7.4).** Until a host-language component's `mount` returns, or, where it runs elsewhere than the page (a sandbox's frame), until it reports that it returned, the processor shows the use's fallback in its box, as for a component on its way (§4.5); the drawing then takes its place in one change, moving the text around an inline use at most once. Before, the spec said nothing of a use whose code or frame was still loading, and a renderer could show a gap there. What a component shows while busy after `mount` stays its own. Not breaking: a document needs no change.
++
+ ### 1.0-draft.18, 2026-11-23
+ 
+ - **Gradients in `background` (§9.2, §9.4).** `background` takes a linear or radial gradient besides its tokens and a CSS color: `linear-gradient()`, `radial-gradient()` and their `repeating-` forms, to fade a box, stripe it or cut its corner. A gradient is checked part by part (its words, numbers with a unit and CSS colors), so it loads nothing and reaches no other CSS; another function in it (`url()`, `var()`, `calc()`), a quote, `;`, a brace, a conic gradient or fewer than two stops is F009. Its directions follow the text's: `to` and `at` take logical sides (`to block-end inline-end`) besides CSS's physical ones, never mixed, and an angle is logical, `0deg` toward `block-start` and `90deg` toward `inline-end`, mirrored in right-to-left text. W126 doesn't check a gradient. Not breaking: `background` refused a gradient before.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 7515d5f..f417c0d 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -618,6 +618,7 @@ type SlotInstance = { value: unknown; items: SlotItem[] }   // a template slot:
+ - **The colour scheme.** `scheme` is the colour scheme the processor shows the component in: `"dark"` when the box it renders into is dark (in HTML, its `color-scheme`, and the reader's preference where it allows both), `"light"` otherwise. When it changes (the reader's preference, the host's own theme switch, printing), the processor sets `scheme` and calls `update` with the same params and slots. A component that takes its colours at render, such as a diagram or a canvas chart, reads `scheme`, not the reader's preference, which may differ from the page's. A component styled with CSS needs neither.
+ - **A component that fails.** A component that finds it can't draw what it was given after `mount` or `update` returned (an asynchronous parse, a module loaded late) calls `fail(message)`. The processor reports W118 with `message`, and shows the fallback in `target`; until the next `update`, `target` is the processor's. Before that `update`, the processor empties `target` again, so a failure lasts until the params, the slots or the scheme change. `fail` is for input the component can't draw, not for a resource that may come back: a map whose tiles stop loading shows its own state and retries, rather than replacing a usable map with its fallback.
+ - **A component still drawing.** A component that draws after `mount` or `update` returned (a diagram drawn asynchronously, data it gets through `host`) calls `busy(work)` with a promise of that drawing, once for each. A processor that waits for its page to settle, to print it, to scroll to a link's target, or in a test, waits until every such promise has settled, fulfilled or rejected, or as long as it chooses. It shows nothing differently while a component is busy. A component that never calls `busy` has drawn when `mount` or `update` returns.
++- **A component not drawn yet.** Until `mount` returns, or, for a component that runs somewhere other than the page (a sandbox's frame, section 15), until it reports that its `mount` returned, the processor shows the use's fallback in its box, as for a component on its way (section 4.5): a use whose code or frame is still loading reads as its fallback, never as a gap. The drawing then takes the fallback's place in one change, so the text around an inline use moves at most once. What a component shows after `mount` returned, while it is busy, is its own, as above.
+ - **A component that throws** while mounting renders its fallback, with W118, and is never mounted. One that throws while updating is treated as if it called `fail`: it is still mounted, and is updated again at the next change.
+ - **What a host gives permissive and trusted components.** A processor MAY give components from packs its configuration makes permissive or trusted (section 15) more than this contract, in `host`: an API to the host's data, events to the host. What `host` holds is the processor's, and it is the same at both levels, so a component written against it works whichever of the two its pack is given; a trusted component reaches what the processor's own code reaches anyway, so `host` gives it nothing more than a way to be written once for both. The trust level comes from the processor's configuration, never from a document. A document that uses such components works only in that host, as with names from ambient packs (section 6.3). Section 15 says what such components may do with it.
+ - **Accessible text.** A component that renders non-text content (a chart, a map, a canvas) SHOULD use `fallback.text` as its text alternative, for example `<svg role="img" aria-label="…">`, since the leaf's fallback is the sentence plain renderers show in its place. Only the component knows the role of its content, so the processor doesn't label `target`.

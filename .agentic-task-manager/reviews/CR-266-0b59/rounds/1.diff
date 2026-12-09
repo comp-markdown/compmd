@@ -1,0 +1,990 @@
+diff --git a/docs/devtools.md b/docs/devtools.md
+index ac49e9af..bbc3f609 100644
+--- a/docs/devtools.md
++++ b/docs/devtools.md
+@@ -19,7 +19,7 @@
+    - **Console**: a history of what went wrong, newest last: the diagnostics as each change left them, component fallbacks with why, refused `set`s, frames stopped, packs that couldn't be fetched. The diagnostics stay under the text as they are; the console is their history, with the rest.
+    - **Sandbox**: the frame tree, down to the uses in each frame, each frame's level and network, each fallback where it happened, and how long each frame and component took to render and update; what a frame reported is marked so.
+    - **Messages**: the protocol on a timeline, a lane per frame, each message expandable as the trees are.
+-8. **Tabs, in order** (Q4; revised 2026-11-03, since nine tabs in one row were crowded, and 2026-11-06, with the inputs moved into the drawer and the text added): the editor has two, **Page** and **CompMD Inspector**. The Inspector holds the views as tabs of its own, the first open when it opens: **Parse tree**, **Expanded tree**, **Data**, **Components**, **Sandbox**, **Messages**, **Plain Text** (the document's text as written, read-only) and **Plain Markdown**. Under them, whichever shows, a drawer that hides (Esc) and resizes, as a browser's developer tools have it, with two tabs: the **Console**, and **Inputs**, the document's inputs, each with a control by its type, which the editor sets; Inputs shows when the document declares any. The page has nothing over it. The inspector alone, which has no page, shows the Inspector, without Inputs: the inputs are the host's. A layout of panes, as a browser's developer tools have, may later take their place.
++8. **Tabs, in order** (Q4; revised 2026-11-03, since nine tabs in one row were crowded, and 2026-11-06, with the inputs moved into the drawer and the text added): the editor has two, **Page** and **CompMD Inspector**, and a third, **Packs**, when its host gives a pack index ([the pack index](pack-index.md), I13; settled with the user 2026-12-01: the playground's tools only, not the editors' preview): the index's packs by category with a filter, each with its demo, which the host opens, and its import to copy. The Inspector holds the views as tabs of its own, the first open when it opens: **Parse tree**, **Expanded tree**, **Data**, **Components**, **Sandbox**, **Messages**, **Plain Text** (the document's text as written, read-only) and **Plain Markdown**. Under them, whichever shows, a drawer that hides (Esc) and resizes, as a browser's developer tools have it, with two tabs: the **Console**, and **Inputs**, the document's inputs, each with a control by its type, which the editor sets; Inputs shows when the document declares any. The page has nothing over it. The inspector alone, which has no page, shows the Inspector, without Inputs: the inputs are the host's. A layout of panes, as a browser's developer tools have, may later take their place.
+ 
+ ## The observer's threat model
+ 
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 6535854a..37fcf99e 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -5,7 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
+ **Status: in development,** as the processor is; first released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
+ 
+ **Versions:**
+-- **0.15.0:** host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. On the sandbox's 0.15.0.
++- **0.15.0:** host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. Given `packIndex`, a pack index's root and how the host opens a pack's demo, the editor has a third tab, **Packs**: the index's packs by category with a filter, each with its picture, **Open demo** and **Copy import**. On the sandbox's 0.15.0.
+ - **0.14.0:** a signature's documentation shown: the hint line gives a component's `doc`, its first sentence; the editor and the preview draw each example of the document's own definitions under its definition, its source then what it draws; the **Components** tab draws the examples of each component the document uses under it, the built-ins' among them (a host-language component there shows its fallback). On the sandbox's 0.14.0.
+ - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.
+ - **0.12.0:** the preview (`mountPreview`), the page of a document the writer edits in another editor, full window, with the CompMD Inspector behind a tab: a language server serves it and sends each change, and it scrolls to the block being edited. The editor's worker reports W104 for a document's own components, with the processor's component reader. The hint line names a code block's language and the component that draws it, or says that none does, and gives an expression function's first example with its result. On the sandbox's 0.12.0.
+@@ -29,6 +29,7 @@ const tools = mountDevtools(element, {
+   registries: { registries: { "*": "https://registry.npmjs.org/" }, fetch: "direct" },   // for packs the request lacks
+   stylesheets: ["/sandbox/docs.css"],                 // the host's stylesheets for the page
+   shareLink: (select) => `${location.pathname}?select=${select}`,   // offers to copy a link to the selected text
++  packIndex: { root: "https://index.compmd.dev/v1/", openDemo: (name) => location.assign(`?pack=${name}`) },   // the Packs tab
+ });
+ tools.open(other);                                    // another document, in a new page
+ tools.styles(urls);
+@@ -107,7 +108,7 @@ The first change opens the document with the request the server gives; each one
+ 
+ ## The tabs
+ 
+-The editor has two tabs (decision 8): **Page**, the document rendered, which stays mounted under the other, with its state; and **CompMD Inspector**, which holds the views as tabs of its own, in this order (`src/tabs.ts`), with the Console docked under them. The inspector alone, with no page, shows the Inspector.
++The editor has two tabs (decision 8): **Page**, the document rendered, which stays mounted under the other, with its state; and **CompMD Inspector**, which holds the views as tabs of its own, in this order (`src/tabs.ts`), with the Console docked under them. Given a `packIndex`, a third, **Packs**, lists [a pack index](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)'s packs by category, with a filter: each with its picture (or its first components' names), its summary, **Open demo**, which the host opens (the playground goes to the demo's `?pack=`), and **Copy import**, the frontmatter that imports its components; a built-in pack has neither (`src/PacksView.svelte`). The inspector alone, with no page, shows the Inspector.
+ 
+ - **Plain Markdown:** what a plain CommonMark and GFM renderer shows (spec §14), in a frame without scripts.
+ - **Parse tree** and **Expanded tree** (spec §12): JSON that folds, two levels open. A second worker makes these views from the current text while one of their tabs is open (`src/views.ts`).
+diff --git a/npm-packages/devtools/src/Devtools.svelte b/npm-packages/devtools/src/Devtools.svelte
+index 06bbb36b..9b21a776 100644
+--- a/npm-packages/devtools/src/Devtools.svelte
++++ b/npm-packages/devtools/src/Devtools.svelte
+@@ -15,6 +15,8 @@
+   import { Editor, type EditorState, type Replaced } from "./editor.ts";
+   import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment, type Passage } from "./fragment.ts";
+   import { lineOf } from "./hint.ts";
++  import type { PackIndex } from "./pack-index.ts";
++  import PacksView from "./PacksView.svelte";
+   import Panes from "./Panes.svelte";
+   import type { Registries, RegistryConfig } from "./protocol.ts";
+   import { onceAFrame } from "./schedule.ts";
+@@ -27,9 +29,10 @@
+     stylesheets?: readonly string[];
+     select?: string;
+     shareLink?: (select: string) => string;
++    packIndex?: PackIndex;
+   }
+ 
+-  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink }: Props = $props();
++  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink, packIndex }: Props = $props();
+ 
+   /** The document open, and how many have been: a new one opens a new page. */
+   let opened = $state.raw(untrack(() => first));
+@@ -354,6 +357,7 @@
+     {entries}
+     onselect={(range) => void select(range)}
+     page={pageFrame}
++    packs={packIndex && packList}
+     {status}
+     {text}
+     inputs={shown?.inputs}
+@@ -361,6 +365,12 @@
+   />
+ {/snippet}
+ 
++{#snippet packList()}
++  {#if packIndex}
++    <PacksView root={packIndex.root} openDemo={packIndex.openDemo} />
++  {/if}
++{/snippet}
++
+ {#snippet pageFrame()}
+   {#key generation}
+     <div class="page-frame" {@attach (container) => untrack(() => start(container))}></div>
+diff --git a/npm-packages/devtools/src/PacksView.svelte b/npm-packages/devtools/src/PacksView.svelte
+new file mode 100644
+index 00000000..7a06d783
+--- /dev/null
++++ b/npm-packages/devtools/src/PacksView.svelte
+@@ -0,0 +1,84 @@
++<!-- The packs a pack index lists (docs/pack-index.md, I13): its `packs.json`, by category in the registry companion's
++     order, with a filter; each pack its picture, name and summary, a button that opens its demo (the host decides how)
++     and one that copies the frontmatter that imports it. A built-in pack has neither: a document never imports it from
++     npm. -->
++<script lang="ts">
++  import { groupListed, importYaml, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
++
++  interface Props {
++    /** The pack index's root, ending in `/`. */
++    root: string;
++    /** Opens `name`'s demo. */
++    openDemo: (name: string) => void;
++  }
++
++  let { root, openDemo }: Props = $props();
++
++  /** The listed packs, once the index answers; or why it didn't. */
++  let packs: Listed[] | undefined = $state.raw();
++  let failure: string | undefined = $state();
++  let filter = $state("");
++  /** The pack whose import was just copied, for a moment. */
++  let copied: string | undefined = $state();
++
++  $effect(() => {
++    readLists(root, (url) => fetch(url)).then(
++      (listed) => (packs = listed),
++      (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
++    );
++  });
++
++  const groups = $derived(groupListed(packs ?? [], filter));
++
++  /** Copies the frontmatter that imports every component of `pack`, or shows it when it can't. */
++  async function copyImport(pack: Listed): Promise<void> {
++    const text = importYaml(pack.name, pack.versions[0] ?? "0.0.0", pack.components);
++    try {
++      await navigator.clipboard.writeText(text);
++      copied = pack.name;
++      setTimeout(() => (copied = copied === pack.name ? undefined : copied), 1500);
++    } catch {
++      prompt("Copy this import into the frontmatter:", text);
++    }
++  }
++</script>
++
++<div class="data packs">
++  {#if failure}
++    <p class="note error" role="alert">The pack index couldn't be read ({failure}). Its files are at {root}.</p>
++  {:else if !packs}
++    <p class="note" aria-live="polite">Reading the pack index…</p>
++  {:else}
++    <label class="pack-filter">
++      <span>Filter</span>
++      <input type="search" placeholder="chart, tabs, data…" bind:value={filter} />
++    </label>
++    {#each groups as group (group.category)}
++      <section aria-labelledby="packs-{group.category}">
++        <h2 id="packs-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
++        <ul class="pack-cards">
++          {#each group.packs as pack (pack.name)}
++            <li class="pack-card">
++              {#if pack.preview}
++                <img src="{root}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
++              {:else}
++                <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
++              {/if}
++              <strong>{pack.name}</strong>
++              {#if pack.summary}<span class="summary">{pack.summary}</span>{/if}
++              <small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
++              {#if !pack.builtIn}
++                <span class="pack-actions">
++                  <button type="button" onclick={() => openDemo(pack.name)}>Open demo</button>
++                  <button type="button" aria-label="Copy the import of {pack.name}" onclick={() => void copyImport(pack)}>{copied === pack.name ? "Copied" : "Copy import"}</button>
++                </span>
++              {/if}
++            </li>
++          {/each}
++        </ul>
++      </section>
++    {:else}
++      <p class="note">No pack matches “{filter}”.</p>
++    {/each}
++  {/if}
++</div>
+diff --git a/npm-packages/devtools/src/Panes.svelte b/npm-packages/devtools/src/Panes.svelte
+index b898908d..6c5a8b6f 100644
+--- a/npm-packages/devtools/src/Panes.svelte
++++ b/npm-packages/devtools/src/Panes.svelte
+@@ -1,5 +1,6 @@
+ <!-- The tools' tabs and what each shows, for the editor and the inspector alike. With a page (the editor's), two tabs:
+-     the page, and the CompMD Inspector; the inspector alone shows the Inspector's own. The Inspector's tabs: what a
++     the page, and the CompMD Inspector, and a third, Packs, when the host gives a pack index; the inspector alone shows
++     the Inspector's own. The Inspector's tabs: what a
+      plain Markdown renderer shows, the trees, the data, the components, the sandbox's frames and the messages; under
+      them, the Console, in a drawer that hides and resizes. The views' worker makes the document's views, from the document as it is now, while their tab is open,
+      and evaluates the Console's expressions in it; the observer's tabs read what the sandbox's observer kept. -->
+@@ -34,6 +35,8 @@
+     ondiagnostics?: (diagnostics: Diagnostic[]) => void;
+     /** The page tab's content; given, the tabs are the page and the CompMD Inspector. */
+     page?: Snippet;
++    /** The Packs tab's content, beside the page's: the packs of an index. */
++    packs?: Snippet | undefined;
+     /** Beside the tabs: how fast the last change reached the page. */
+     status?: Snippet;
+     /** The document's text as written, for Plain Text. */
+@@ -43,7 +46,7 @@
+     onset?: ((name: string, value: unknown) => void) | undefined;
+   }
+ 
+-  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, status, text, inputs, onset }: Props = $props();
++  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, packs, status, text, inputs, onset }: Props = $props();
+ 
+   /** The drawer's tab: the Console, or the document's inputs when the tools can set any. */
+   let drawerTab = $state<"console" | "inputs">("console");
+@@ -156,6 +159,9 @@
+       <div class="tabs" role="tablist" aria-label="The page and the CompMD Inspector">
+         <button type="button" role="tab" id="tab-page" aria-selected={section === "page"} aria-controls="view-page" onclick={() => (section = "page")}>Page</button>
+         <button type="button" role="tab" id="tab-inspector" aria-selected={section === "inspector"} aria-controls="view-inspector" onclick={() => (section = "inspector")}>CompMD Inspector</button>
++        {#if packs}
++          <button type="button" role="tab" id="tab-packs" aria-selected={section === "packs"} aria-controls="view-packs" onclick={() => (section = "packs")}>Packs</button>
++        {/if}
+       </div>
+       {@render status?.()}
+     </div>
+@@ -163,6 +169,11 @@
+     <div class="view page-view" id="view-page" role="tabpanel" aria-labelledby="tab-page" hidden={section !== "page"}>
+       {@render page()}
+     </div>
++    {#if packs && section === "packs"}
++      <div class="view packs-view" id="view-packs" role="tabpanel" aria-labelledby="tab-packs">
++        {@render packs()}
++      </div>
++    {/if}
+   {/if}
+   {#if section === "inspector"}
+     <!-- Esc shows or hides the Console, as in a browser's developer tools. -->
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 6bf4a54b..93f762cf 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -713,7 +713,8 @@ textarea::selection {
+   backdrop-filter: blur(4px);
+ }
+ 
+-.tree-tools button {
++.tree-tools button,
++.pack-actions button {
+   padding: 3px 10px;
+   border: 1px solid var(--rule);
+   border-radius: 999px;
+@@ -722,7 +723,8 @@ textarea::selection {
+   cursor: pointer;
+ }
+ 
+-.tree-tools button:hover {
++.tree-tools button:hover,
++.pack-actions button:hover {
+   border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+   color: var(--ink);
+ }
+@@ -999,6 +1001,85 @@ textarea::selection {
+   overflow-wrap: anywhere;
+ }
+ 
++/* The Packs tab: an index's packs, by category, each a card with its picture and what it can do. */
++
++.packs-view {
++  overflow: auto;
++}
++
++.pack-filter {
++  display: flex;
++  gap: 10px;
++  align-items: center;
++  margin-bottom: 12px;
++}
++
++.pack-filter input {
++  flex: 1;
++  max-width: 22em;
++  padding: 4px 8px;
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  background: var(--sheet);
++  color: var(--ink);
++  font: inherit;
++}
++
++.pack-cards {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
++  gap: 12px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++
++.pack-card {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  padding: 10px;
++  border: 1px solid var(--rule);
++  border-radius: var(--radius);
++  background: var(--sheet);
++}
++
++.pack-card img,
++.pack-card .no-picture {
++  width: 100%;
++  height: auto;
++  aspect-ratio: 16 / 9;
++  border: 1px solid var(--rule);
++  border-radius: calc(var(--radius) - 2px);
++  object-fit: cover;
++  object-position: top;
++}
++
++.pack-card .no-picture {
++  display: grid;
++  place-items: center;
++  background: var(--desk);
++  color: var(--ink-secondary);
++  font: 12px var(--mono);
++}
++
++.pack-card strong {
++  overflow-wrap: anywhere;
++}
++
++.pack-card .summary,
++.pack-card small {
++  color: var(--ink-secondary);
++}
++
++.pack-actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 6px;
++  margin-top: auto;
++  padding-top: 6px;
++}
++
+ /* The console: what went wrong, newest last, each line marked on its start edge by how serious it is. */
+ 
+ .console {
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index dde2093e..1bd8b395 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -12,6 +12,7 @@ import css from "./devtools.css?inline";
+ import type { DevtoolsDocument } from "./document.ts";
+ import type { EditorState } from "./editor.ts";
+ import Inspector from "./Inspector.svelte";
++import type { PackIndex } from "./pack-index.ts";
+ import Preview from "./Preview.svelte";
+ import type { Registries } from "./protocol.ts";
+ 
+@@ -19,6 +20,7 @@ export type { DevtoolsDocument, SupportingFile } from "./document.ts";
+ export type { EditorState } from "./editor.ts";
+ export type { WriterChange } from "./follow.ts";
+ export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
++export type { PackIndex } from "./pack-index.ts";
+ export type { Registries } from "./protocol.ts";
+ export type { Timings } from "./timings.ts";
+ 
+@@ -45,6 +47,11 @@ export interface EditorOptions {
+    * offer to copy a link to the selected text.
+    */
+   shareLink?: (select: string) => string;
++  /**
++   * A pack index to list in a third tab, Packs, beside the page and the CompMD Inspector: its packs by category, each
++   * with its demo to open (`openDemo`) and its import to copy. Without it, there is no such tab.
++   */
++  packIndex?: PackIndex;
+ }
+ 
+ /** The inspector: attached to a sandbox view a host app already renders, with the document it renders. */
+diff --git a/npm-packages/devtools/src/pack-index.ts b/npm-packages/devtools/src/pack-index.ts
+new file mode 100644
+index 00000000..b2681d75
+--- /dev/null
++++ b/npm-packages/devtools/src/pack-index.ts
+@@ -0,0 +1,9 @@
++// The pack index the editor's Packs tab lists (docs/pack-index.md, I13), as its host gives it.
++
++/** A pack index for the editor's Packs tab, and how its host opens a pack's demo. */
++export interface PackIndex {
++  /** The index's root, ending in `/`: `https://index.compmd.dev/v1/` for CompMD's own (`PACK_INDEX` of `@compmd/registry`). */
++  root: string;
++  /** Opens the demo of the listed pack `name`, `@scope/name`: the playground goes to its `?pack=`. */
++  openDemo: (name: string) => void;
++}
+diff --git a/npm-packages/devtools/src/packs.view.test.ts b/npm-packages/devtools/src/packs.view.test.ts
+new file mode 100644
+index 00000000..34a38521
+--- /dev/null
++++ b/npm-packages/devtools/src/packs.view.test.ts
+@@ -0,0 +1,91 @@
++// The Packs tab: a pack index's packs by category, with a filter; each its picture or component names, its demo to
++// open and its import to copy; the index unreachable said with its root.
++
++import type { Listed } from "@compmd/registry";
++import { flushSync, mount, tick, unmount } from "svelte";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import PacksView from "./PacksView.svelte";
++
++const ROOT = "https://index.example/v1/";
++
++const PACKS: Listed[] = [
++  { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], preview: "packs/@acme/chart/1.2.0/preview.png", versions: ["1.2.0"] },
++  { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab", "foldable", "steps"], versions: ["0.15.0"] },
++  { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] },
++];
++
++const targets: HTMLElement[] = [];
++const mounted: ReturnType<typeof mount>[] = [];
++afterEach(() => {
++  for (const component of mounted.splice(0)) void unmount(component);
++  for (const target of targets.splice(0)) target.remove();
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++});
++
++/** The tab, over an index whose `packs.json` is `answer`, opening demos into `opened`; once it has read the index. */
++async function packsView(answer: Response, opened: string[] = []): Promise<HTMLElement> {
++  vi.stubGlobal("fetch", (url: string) => Promise.resolve(url === `${ROOT}packs.json` ? answer : new Response("", { status: 404 })));
++  const target = document.body.appendChild(document.createElement("div"));
++  targets.push(target);
++  mounted.push(mount(PacksView, { target, props: { root: ROOT, openDemo: (name: string) => opened.push(name) } }));
++  flushSync();
++  await vi.waitFor(() => {
++    expect(target.querySelector("[aria-live]")).toBeNull();
++  });
++  return target;
++}
++
++const listed = () => JSON.stringify({ packs: PACKS });
++const headings = (target: HTMLElement) => [...target.querySelectorAll("h2")].map((heading) => heading.textContent);
++const names = (target: HTMLElement) => [...target.querySelectorAll(".pack-card strong")].map((name) => name.textContent);
++
++describe("the Packs tab", () => {
++  it("lists the index's packs by category in the companion's order, an unknown one under Other", async () => {
++    const target = await packsView(new Response(listed()));
++    expect(headings(target)).toEqual(["Layout", "Data", "Other"]);
++    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd"]);
++    expect(target.querySelector<HTMLImageElement>(".pack-card img")?.getAttribute("src")).toBe(`${ROOT}packs/@acme/chart/1.2.0/preview.png`);
++    expect(target.querySelector(".pack-card .no-picture")?.textContent).toBe("tabs · tab · foldable");
++  });
++
++  it("keeps the packs every word of the filter finds", async () => {
++    const target = await packsView(new Response(listed()));
++    const filter = target.querySelector<HTMLInputElement>("input[type=search]");
++    if (!filter) throw new Error("no filter");
++    filter.value = "legend ROWS";
++    filter.dispatchEvent(new Event("input", { bubbles: true }));
++    flushSync();
++    expect(names(target)).toEqual(["@acme/chart"]);
++    filter.value = "nothing";
++    filter.dispatchEvent(new Event("input", { bubbles: true }));
++    flushSync();
++    expect(target.querySelector(".note")?.textContent).toBe("No pack matches “nothing”.");
++  });
++
++  it("opens a pack's demo through the host, and copies its import; a built-in pack has neither", async () => {
++    const opened: string[] = [];
++    const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
++    const target = await packsView(new Response(listed()), opened);
++    const chart = [...target.querySelectorAll<HTMLElement>(".pack-card")].find((card) => card.querySelector("strong")?.textContent === "@acme/chart");
++    const button = (label: string) => [...(chart?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent === label);
++    button("Open demo")?.click();
++    expect(opened).toEqual(["@acme/chart"]);
++    button("Copy import")?.click();
++    await tick();
++    expect(copied).toHaveBeenCalledWith('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
++    await vi.waitFor(() => {
++      expect(button("Copied")).toBeDefined();
++    });
++    const basics = target.querySelector(".pack-card");
++    expect(basics?.querySelector("strong")?.textContent).toBe("@compmd/basics");
++    expect(basics?.querySelectorAll("button")).toHaveLength(0);
++  });
++
++  it("says when the index can't be read, with its root", async () => {
++    const target = await packsView(new Response("", { status: 503, statusText: "Service Unavailable" }));
++    expect(target.querySelector("[role=alert]")?.textContent).toBe(
++      `The pack index couldn't be read (${ROOT}packs.json: 503 Service Unavailable). Its files are at ${ROOT}.`,
++    );
++  });
++});
+diff --git a/npm-packages/devtools/src/panes.view.test.ts b/npm-packages/devtools/src/panes.view.test.ts
+index 7c38f6e7..9869536c 100644
+--- a/npm-packages/devtools/src/panes.view.test.ts
++++ b/npm-packages/devtools/src/panes.view.test.ts
+@@ -1,4 +1,5 @@
+-// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own; without one,
++// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own, and Packs
++// when the host gives a pack index; without one,
+ // as the inspector alone is, the Inspector's tabs only. Under the Inspector's views, the drawer: the Console, and the
+ // document's inputs when the tools can set them.
+ 
+@@ -17,19 +18,21 @@ const INSPECTOR = ["Parse tree", "Expanded tree", "Data", "Components", "Sandbox
+ 
+ interface Options {
+   withPage?: boolean;
++  withPacks?: boolean;
+   text?: string;
+   inputs?: Record<string, { type: string; value: unknown }>;
+   onset?: (name: string, value: unknown) => void;
+ }
+ 
+ /**
+- * The tools' panes, with a page when `withPage`, the document `text` when given, and `inputs` with `onset` when given.
+- * No view is asked for: the views' worker isn't there.
++ * The tools' panes, with a page when `withPage`, packs when `withPacks`, the document `text` when given, and `inputs`
++ * with `onset` when given. No view is asked for: the views' worker isn't there.
+  */
+-function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
++function panes(withPage: boolean, { withPacks, text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
+   const target = document.body.appendChild(document.createElement("div"));
+   targets.push(target);
+   const page = createRawSnippet(() => ({ render: () => '<p class="the-page">The page</p>' }));
++  const packs = createRawSnippet(() => ({ render: () => '<p class="the-packs">The packs</p>' }));
+   const props = {
+     document: undefined,
+     revision: 0,
+@@ -37,6 +40,7 @@ function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPa
+     dropped: {},
+     entries: [],
+     ...(withPage ? { page } : {}),
++    ...(withPacks ? { packs } : {}),
+     ...(text === undefined ? {} : { text }),
+     ...(inputs ? { inputs, onset: onset ?? (() => undefined) } : {}),
+   };
+@@ -76,6 +80,19 @@ describe("the tools' tabs", () => {
+     expect(selected(target)).toEqual(["Sandbox", "Console"]);
+   });
+ 
++  it("have a third, Packs, when the host gives a pack index, the page kept mounted under it", () => {
++    const target = panes(true, { withPacks: true });
++    expect(tabs(target, "The page and the CompMD Inspector")).toEqual(["Page", "CompMD Inspector", "Packs"]);
++    expect(target.querySelector(".the-packs")).toBeNull();
++    click(target, "#tab-packs");
++    expect(selected(target)).toEqual(["Packs"]);
++    expect(target.querySelector("#view-packs .the-packs")).not.toBeNull();
++    expect(target.querySelector<HTMLElement>("#view-page")?.hidden).toBe(true);
++    expect(target.querySelector(".the-page")).not.toBeNull();
++    click(target, "#tab-page");
++    expect(target.querySelector(".the-packs")).toBeNull();
++  });
++
+   it("show the document's text as written in Plain Text", () => {
+     const target = panes(false, { text: "---\ntitle: Notes\n---\n\n:: box[Hi]\n" });
+     click(target, "#tab-text");
+diff --git a/npm-packages/devtools/src/tabs.ts b/npm-packages/devtools/src/tabs.ts
+index 39912c77..eed1a812 100644
+--- a/npm-packages/devtools/src/tabs.ts
++++ b/npm-packages/devtools/src/tabs.ts
+@@ -1,12 +1,12 @@
+ // The tools' tabs (docs/devtools.md, decision 8): the editor has two, the page and the CompMD Inspector, which holds the
+-// views as tabs of its own. The inspector alone has only these, since the page is the host's own. The Console is none of
++// views as tabs of its own, and a third, Packs, when its host gives a pack index (docs/pack-index.md, I13). The inspector alone has only these, since the page is the host's own. The Console is none of
+ // them: it is a drawer under the Inspector's views, with the document's inputs beside it, as a browser's developer
+ // tools have it.
+ 
+ import type { ViewKind } from "./views.ts";
+ 
+-/** The editor's two tabs: the page, and the CompMD Inspector with the views. */
+-export type Section = "page" | "inspector";
++/** The editor's tabs: the page, the CompMD Inspector with the views, and the packs of an index when the host gives one. */
++export type Section = "page" | "inspector" | "packs";
+ 
+ /** The Inspector's tabs, in order: the first shows when it opens. */
+ export const TABS = [
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 2283ac9c..02c7b21e 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.25** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none. Nothing else changed.
++- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
+ - **0.14.0:** the release's version; nothing else changed.
+ - **0.13.0:** the release's version; nothing else changed.
+ - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
+@@ -45,6 +45,22 @@ const { expanded, diagnostics } = process(ready);
+ - **Every tarball is checked** against `dist.integrity` (SHA-512), and against the import's pinned `integrity`. One that doesn't match is added as `broken`, and the processor gives F035. `package.json` is the tarball's, never the metadata's. A release keeps the tarball's text files under `package/`; links, binary files and paths that would leave the package are dropped.
+ - **Every tarball is bounded:** fetched only from its registry's origin, downloaded and gunzipped up to the size cap, and read as a tar whose entries' sizes are whole numbers and whose files take no more than the unpacked size its registry declares. One that isn't is in `problems`, with what refused it, and the processor gives F026.
+ 
++## A pack index
++
++A pack index ([the companion, section 6](https://compmd.dev/spec/#registry); [the design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)) describes listed packs as JSON files under one root, `PACK_INDEX` for CompMD's own. Each function takes the root and a `fetch`, so a page reads it from the reader's browser:
++
++```ts
++import { groupListed, importYaml, PACK_INDEX, readDemo, readEntry, readLists } from "@compmd/registry";
++
++const packs = await readLists(PACK_INDEX, fetch);                    // packs.json
++const groups = groupListed(packs, "chart");                         // by category, filtered
++const entry = await readEntry(PACK_INDEX, "@comp-markdown/chart", packs[0].versions[0], fetch);
++const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, files }, the demo's own first
++importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
++```
++
++`isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
++
+ ## Registries
+ 
+ `new NpmRegistry({ url, fetch?, headers? })` speaks npm's protocol at any URL: npm's own, a mirror, a private registry, a proxy. Registries go by scope, as `.npmrc` has them: `{ "@kit": kit, "*": npm }`. A pack whose scope has none, with no `*`, isn't fetched. `Registry` is the interface, for a host's own: `versions(name)` and `tarball(version, maxBytes)`, which reads no more than `maxBytes`; the resolver checks and unpacks.
+diff --git a/npm-packages/registry/src/category.test.ts b/npm-packages/registry/src/category.test.ts
+index 19cd9c2b..0950b43c 100644
+--- a/npm-packages/registry/src/category.test.ts
++++ b/npm-packages/registry/src/category.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { categoryOf, isPackCategory, PACK_CATEGORIES } from "./category.ts";
++import { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS } from "./category.ts";
+ 
+ describe("a pack's category", () => {
+   it("is one of the companion's eight, in the order a list shows them", () => {
+@@ -7,6 +7,7 @@ describe("a pack's category", () => {
+     expect(isPackCategory("data")).toBe(true);
+     expect(isPackCategory("Data")).toBe(false);
+     expect(isPackCategory(3)).toBe(false);
++    expect(PACK_CATEGORIES.map((category) => PACK_CATEGORY_LABELS[category])).toEqual(["Text", "Layout", "Media", "Data", "Diagrams", "Music", "Embeds", "Other"]);
+   });
+ 
+   it("is read from the `compmd` object, `other` for a value it doesn't name, and none when not given", () => {
+diff --git a/npm-packages/registry/src/category.ts b/npm-packages/registry/src/category.ts
+index 5117d9ff..b1abe804 100644
+--- a/npm-packages/registry/src/category.ts
++++ b/npm-packages/registry/src/category.ts
+@@ -6,6 +6,18 @@ export const PACK_CATEGORIES = ["text", "layout", "media", "data", "diagrams", "
+ /** One of {@link PACK_CATEGORIES}. */
+ export type PackCategory = (typeof PACK_CATEGORIES)[number];
+ 
++/** Each category's name as a list's heading writes it. */
++export const PACK_CATEGORY_LABELS: Readonly<Record<PackCategory, string>> = {
++  text: "Text",
++  layout: "Layout",
++  media: "Media",
++  data: "Data",
++  diagrams: "Diagrams",
++  music: "Music",
++  embeds: "Embeds",
++  other: "Other",
++};
++
+ /** Whether `value` is one of {@link PACK_CATEGORIES}. */
+ export const isPackCategory = (value: unknown): value is PackCategory => (PACK_CATEGORIES as readonly unknown[]).includes(value);
+ 
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index c29fbaa9..14b4f12a 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -1,8 +1,29 @@
+ // `@compmd/registry`: packs from an npm registry, resolved, fetched and checked for the processor
+-// (docs/resolving-registry-packs.md).
++// (docs/resolving-registry-packs.md); and a pack index, read (the registry companion, section 6).
+ 
+ export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./cache.ts";
+-export { categoryOf, isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
++export { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
++export {
++  fileUrl,
++  groupListed,
++  importOf,
++  importYaml,
++  inPack,
++  isListedName,
++  isListedVersion,
++  listedCategory,
++  newestVersion,
++  PACK_INDEX,
++  readDemo,
++  readEntry,
++  readLists,
++  type DeclaredParam,
++  type Entry,
++  type EntryComponent,
++  type FetchText,
++  type Listed,
++  type ListedGroup,
++} from "./pack-index.ts";
+ export { releaseKey, type ReleaseId } from "./release-id.ts";
+ export { registryProxy, type ProxyOptions } from "./proxy.ts";
+ export { isPackName, NpmRegistry, type NpmRegistryOptions, type Registry, type VersionInfo, type Versions } from "./registry.ts";
+diff --git a/npm-packages/registry/src/pack-index.test.ts b/npm-packages/registry/src/pack-index.test.ts
+new file mode 100644
+index 00000000..1245ce91
+--- /dev/null
++++ b/npm-packages/registry/src/pack-index.test.ts
+@@ -0,0 +1,77 @@
++import { describe, expect, it } from "vitest";
++import { fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type Listed } from "./pack-index.ts";
++
++const INDEX = "https://index.example/v1/";
++
++/** An index served from `files`, by path under the root; any other path is a 404. */
++const served =
++  (files: Record<string, string>): FetchText =>
++  (url) => {
++    const text = files[url.slice(INDEX.length)];
++    return Promise.resolve(text === undefined ? new Response("", { status: 404, statusText: "Not Found" }) : new Response(text));
++  };
++
++const chart: Listed = { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], versions: ["1.2.0", "1.1.0"] };
++const tabs: Listed = { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab"], versions: ["0.15.0"] };
++const odd: Listed = { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] };
++
++describe("a pack index", () => {
++  it("lists its packs, and the newest version of one", async () => {
++    const index = served({ "packs.json": JSON.stringify({ packs: [chart, tabs] }) });
++    expect(await readLists(INDEX, index)).toEqual([chart, tabs]);
++    expect(await newestVersion(INDEX, "@acme/chart", index)).toBe("1.2.0");
++    await expect(newestVersion(INDEX, "@acme/maps", index)).rejects.toThrow("the pack index doesn't list @acme/maps");
++    await expect(readLists(INDEX, served({}))).rejects.toThrow(`${INDEX}packs.json: 404 Not Found`);
++  });
++
++  it("gives a version's entry, and its demo's files, the demo first", async () => {
++    const entry: Entry = { name: "@acme/chart", version: "1.2.0", components: [], demo: { path: "demo.comp.md", files: ["data/rows.csv", "demo.comp.md"] } };
++    const index = served({
++      "packs/@acme/chart/1.2.0.json": JSON.stringify(entry),
++      "packs/@acme/chart/1.2.0/demo.comp.md": "# Charts",
++      "packs/@acme/chart/1.2.0/data/rows.csv": "a\n1\n",
++    });
++    expect(await readEntry(INDEX, "@acme/chart", "1.2.0", index)).toEqual(entry);
++    const demo = await readDemo(INDEX, entry, index);
++    expect(demo).toEqual({ path: "demo.comp.md", files: { "demo.comp.md": "# Charts", "data/rows.csv": "a\n1\n" } });
++    expect(Object.keys(demo.files)[0]).toBe("demo.comp.md");
++  });
++
++  it("refuses a demo it can't read from the pack", async () => {
++    const entry: Entry = { name: "@acme/chart", version: "1.2.0", components: [] };
++    await expect(readDemo(INDEX, entry, served({}))).rejects.toThrow("@acme/chart 1.2.0 names no demo");
++    const outside = { ...entry, demo: { path: "demo.comp.md", files: ["../secret"] } };
++    await expect(readDemo(INDEX, outside, served({}))).rejects.toThrow("names ../secret, which isn't a path in the pack");
++  });
++
++  it("checks names, versions and paths before putting them in a URL", () => {
++    expect(isListedName("@acme/chart")).toBe(true);
++    expect(isListedName("chart")).toBe(false);
++    expect(isListedName("@acme/../x")).toBe(false);
++    expect(isListedVersion("1.2.0-beta.1")).toBe(true);
++    expect(isListedVersion("1.2.0/x")).toBe(false);
++    for (const path of ["", "/etc", "a//b", "a/./b", "a/../b"]) expect(inPack(path), path).toBe(false);
++    expect(inPack("data/rows.csv")).toBe(true);
++    expect(fileUrl(INDEX, "@acme/chart", "1.2.0", "preview.png")).toBe(`${INDEX}packs/@acme/chart/1.2.0/preview.png`);
++  });
++
++  it("writes an import of the major version, or the minor one below 1.0.0", () => {
++    expect(importOf("@acme/chart", "1.2.0")).toBe("@acme/chart@1");
++    expect(importOf("@acme/odd", "0.3.1")).toBe("@acme/odd@0.3");
++    expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
++  });
++
++  it("groups packs by category in the companion's order, kept by every word of a filter", () => {
++    expect(listedCategory(odd)).toBe("other");
++    expect(listedCategory({ name: "@acme/plain", components: [], versions: ["1.0.0"] })).toBe("other");
++    const all = [odd, chart, tabs];
++    expect(groupListed(all, "")).toEqual([
++      { category: "layout", packs: [tabs] },
++      { category: "data", packs: [chart] },
++      { category: "other", packs: [odd] },
++    ]);
++    expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
++    expect(groupListed(all, "other")).toEqual([{ category: "other", packs: [odd] }]);
++    expect(groupListed(all, "nothing")).toEqual([]);
++  });
++});
+diff --git a/website/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+similarity index 70%
+rename from website/src/pack-index.ts
+rename to npm-packages/registry/src/pack-index.ts
+index baa55d37..8f4ac05e 100644
+--- a/website/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -1,9 +1,11 @@
+-// The pack index as the site reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
+-// entry, and the files of a version's demo. The Components page and the playground's `?pack=` read it in the reader's
+-// browser, from `index.compmd.dev`.
++// A pack index, as a client reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
++// entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
++// Tools' Packs read it in the reader's browser.
++
++import { isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
+ 
+ /** CompMD's pack index, its root (the registry companion, section 6.1). */
+-export const INDEX = "https://index.compmd.dev/v1/";
++export const PACK_INDEX = "https://index.compmd.dev/v1/";
+ 
+ /** How the index's files are fetched: the page's `fetch`, or a test's. */
+ export type FetchText = (url: string) => Promise<Response>;
+@@ -114,3 +116,36 @@ export function importOf(name: string, version: string): string {
+   const [major = "0", minor = "0"] = version.split(".");
+   return major === "0" ? `${name}@0.${minor}` : `${name}@${major}`;
+ }
++
++/**
++ * The frontmatter's `md` key that imports `components` of `name` at `version`, for a writer to copy.
++ *
++ * @example
++ * importYaml("@comp-markdown/chart", "1.2.0", ["chart"]);
++ * // 'md:\n  import:\n    - from: "@comp-markdown/chart@1"\n      names: [chart]'
++ */
++export function importYaml(name: string, version: string, components: readonly string[]): string {
++  return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
++}
++
++/** The category a list shows `listed` under: its own, or `other` for another value or none (the companion). */
++export const listedCategory = (listed: Listed): PackCategory => (isPackCategory(listed.category) ? listed.category : "other");
++
++/** A category's packs, as a list shows them. */
++export interface ListedGroup {
++  category: PackCategory;
++  packs: Listed[];
++}
++
++/**
++ * The packs a filter keeps, by category in the companion's order, a category with none left out. A pack is kept
++ * when each of `filter`'s words is in its name, summary, components or category, ignoring case.
++ */
++export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
++  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
++  const kept = packs.filter((pack) => {
++    const text = [pack.name, pack.summary ?? "", listedCategory(pack), ...pack.components].join(" ").toLowerCase();
++    return words.every((word) => text.includes(word));
++  });
++  return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) })).filter((group) => group.packs.length > 0);
++}
+diff --git a/website/README.md b/website/README.md
+index 96aa5ab2..e05be3cd 100644
+--- a/website/README.md
++++ b/website/README.md
+@@ -23,7 +23,7 @@ The landing page, with the playground and the spec, assembled into one static si
+ - **The snippets** of "Use it in your app" are the files in `snippets/`, which tests run as they are written.
+ - **Visits are counted** with [GoatCounter](https://www.goatcounter.com), without cookies (`src/count.ts`). Its script loads once a page has loaded, on the landing page and the spec page, never in the playground's frame. It counts only on the published site: served from this machine, as by `pnpm dev` and `pnpm check`, it doesn't load.
+ 
+-- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (`src/pack-index.ts`, which the playground's `?pack=` reads too): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
++- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (read with `@compmd/registry`'s pack index functions, as the playground's `?pack=` and the Developer Tools' Packs tab read it): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
+ - **The playground** (`playground/`) is a page of this site's build, with a configuration of its own (`playground/compmd.config.json`): readers write its documents, so the site's own pack (`app/`) is strict there and runs in frames, where the landing page trusts it ([pack settings by page](../docs/vite-per-page-config.md)). Its `packs/minimermaid` is a package of its own, which `pnpm packs` builds first.
+ 
+ `pnpm build` runs:
+diff --git a/website/components/src/App.svelte b/website/components/src/App.svelte
+index 56b141a5..eedbb771 100644
+--- a/website/components/src/App.svelte
++++ b/website/components/src/App.svelte
+@@ -4,7 +4,7 @@
+ <script lang="ts">
+   import Footer from "../../src/Footer.svelte";
+   import Header from "../../src/Header.svelte";
+-  import { INDEX, isListedName, isListedVersion } from "../../src/pack-index.ts";
++  import { PACK_INDEX as INDEX, isListedName, isListedVersion } from "@compmd/registry";
+   import PackList from "./PackList.svelte";
+   import PackPage from "./PackPage.svelte";
+ 
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 55a0a9aa..ed20c19c 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -1,8 +1,7 @@
+ <!-- The list of packs (docs/pack-index.md, decision 17): the index's `packs.json`, grouped by category in the registry
+      companion's order, each card a pack's picture, name, summary and category, with a filter. The list draws no demo. -->
+ <script lang="ts">
+-  import { PACK_CATEGORIES } from "@compmd/registry";
+-  import { readLists, type Listed } from "../../src/pack-index.ts";
++  import { groupListed, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root. */
+@@ -23,23 +22,8 @@
+     );
+   });
+ 
+-  /** A pack's category: one of the companion's, `other` for any other or none. */
+-  const categoryOf = (pack: Listed): string => (PACK_CATEGORIES as readonly string[]).includes(pack.category ?? "") ? (pack.category ?? "other") : "other";
+-
+-  /** Whether `pack` is one the filter's words all find in its name, summary, components or category. */
+-  const matches = (pack: Listed, words: string[]): boolean => {
+-    const text = [pack.name, pack.summary ?? "", categoryOf(pack), ...pack.components].join(" ").toLowerCase();
+-    return words.every((word) => text.includes(word));
+-  };
+-
+-  /** The packs the filter keeps, by category in the companion's order, a category without one left out. */
+-  const groups = $derived.by(() => {
+-    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+-    const kept = (packs ?? []).filter((pack) => matches(pack, words));
+-    return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => categoryOf(pack) === category) })).filter((group) => group.packs.length > 0);
+-  });
+-
+-  const LABELS: Record<string, string> = { text: "Text", layout: "Layout", media: "Media", data: "Data", diagrams: "Diagrams", music: "Music", embeds: "Embeds", other: "Other" };
++  /** The packs the filter keeps, by category in the companion's order. */
++  const groups = $derived(groupListed(packs ?? [], filter));
+ </script>
+ 
+ <h1>Components</h1>
+@@ -58,7 +42,7 @@
+   </label>
+   {#each groups as group (group.category)}
+     <section aria-labelledby="category-{group.category}">
+-      <h2 id="category-{group.category}">{LABELS[group.category] ?? group.category}</h2>
++      <h2 id="category-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
+       <ul class="cards">
+         {#each group.packs as pack (pack.name)}
+           <li>
+diff --git a/website/components/src/PackPage.svelte b/website/components/src/PackPage.svelte
+index 90bf131a..7e3fa8eb 100644
+--- a/website/components/src/PackPage.svelte
++++ b/website/components/src/PackPage.svelte
+@@ -3,7 +3,7 @@
+      so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
+ <script lang="ts">
+   import { init, plainHtml } from "@compmd/processor";
+-  import { importOf, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "../../src/pack-index.ts";
++  import { importYaml, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "@compmd/registry";
+   import { drawDemo, type DrawnDemo } from "./demo.ts";
+ 
+   interface Props {
+@@ -70,7 +70,11 @@
+ 
+   /** The frontmatter that imports every component of `shown`. */
+   const importText = (shown: Entry): string =>
+-    `md:\n  import:\n    - from: "${importOf(shown.name, shown.version)}"\n      names: [${shown.components.map((component) => component.name).join(", ")}]`;
++    importYaml(
++      shown.name,
++      shown.version,
++      shown.components.map((component) => component.name),
++    );
+ </script>
+ 
+ <p class="back"><a href="./">All components</a></p>
+diff --git a/website/playground/src/App.svelte b/website/playground/src/App.svelte
+index 50954802..ba8216a2 100644
+--- a/website/playground/src/App.svelte
++++ b/website/playground/src/App.svelte
+@@ -7,7 +7,7 @@
+   import { untrack } from "svelte";
+   import { registry, sandbox } from "virtual:compmd";
+   import { EXAMPLES, exampleIndex, type Example } from "./documents.ts";
+-  import { INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
++  import { addressOf as packAddressOf, INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
+   import { keep, recall } from "./stored.ts";
+   // The site's own header and footer, so the playground is one of its pages.
+   import Footer from "../../src/Footer.svelte";
+@@ -58,6 +58,8 @@
+       stylesheets: stylesheetOf(hostStyle),
+       ...(select === undefined ? {} : { select }),
+       shareLink: (passage) => `${location.origin}${location.pathname}${addressOf(example)}&select=${passage}`,
++      // The tools' Packs tab: a pack's demo opens as the Components page's Try it does, at its `?pack=`.
++      packIndex: { root: INDEX, openDemo: (name) => location.assign(packAddressOf({ name })) },
+     });
+     // For the bench, which reads the editor's timings.
+     (window as { compmdEditor?: DevtoolsHandle }).compmdEditor = tools;
+diff --git a/website/playground/src/listed-pack.ts b/website/playground/src/listed-pack.ts
+index 5385a40a..f1a2e604 100644
+--- a/website/playground/src/listed-pack.ts
++++ b/website/playground/src/listed-pack.ts
+@@ -1,8 +1,8 @@
+ // A listed pack's demo, which `?pack=@scope/name` opens (docs/pack-index.md, I11; the Components page's Try it): read
+-// from the pack index (`src/pack-index.ts`), its entry and the files its demo reads, as the document's own. The demo
+-// imports its pack by name, so the tools fetch the pack from npm, as for any document.
++// from the pack index (`@compmd/registry`'s reader), its entry and the files its demo reads, as the document's own. The
++// demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
+ 
+-import { INDEX, isListedName, isListedVersion, newestVersion, readDemo, readEntry, type FetchText } from "../../src/pack-index.ts";
++import { isListedName, isListedVersion, newestVersion, PACK_INDEX as INDEX, readDemo, readEntry, type FetchText } from "@compmd/registry";
+ import { example, type Example } from "./documents.ts";
+ 
+ export { INDEX, type FetchText };
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index 3182b891..406e89dd 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -187,6 +187,20 @@ describe("a listed pack's demo, `?pack=`", () => {
+     await page.close();
+   });
+ 
++  it("opens from the tools' Packs tab, which lists the index's packs", async () => {
++    const page = await browser.newPage();
++    const listed = { name: NAME, category: "diagrams", summary: "Diagrams from text", components: ["mermaid"], versions: ["0.3.0"] };
++    await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [listed] }) }));
++    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/`);
++    await page.getByRole("tab", { name: "Packs" }).click();
++    const card = page.locator(".pack-card", { hasText: NAME });
++    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
++    expect(await page.locator(".packs h2").allTextContents()).toEqual(["Diagrams"]);
++    await card.getByRole("button", { name: "Open demo" }).click();
++    await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe(`?pack=${NAME}`);
++    await page.close();
++  });
++
+   it("that the index doesn't list opens a page saying so", async () => {
+     const page = await browser.newPage();
+     await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));

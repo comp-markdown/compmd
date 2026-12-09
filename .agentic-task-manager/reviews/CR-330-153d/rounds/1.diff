@@ -1,0 +1,478 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index f2ecf7b8..366e7080 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,9 +16,9 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+-| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables (their `timestamp`, `duration` and `int` fields computed with, and refused where their type doesn't take an operator) |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
+ 
+diff --git a/conformance/expand/host-objects-cel-types-W128/case.json b/conformance/expand/host-objects-cel-types-W128/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-cel-types-W128/context.json b/conformance/expand/host-objects-cel-types-W128/context.json
+new file mode 100644
+index 00000000..a00aaef7
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/context.json
+@@ -0,0 +1,15 @@
++{
++  "host": { "tasks": "tasks.json" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" },
++      { "id": "spent", "label": "Time spent", "type": "duration?" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "name": "Paint", "start": "2026-10-21T09:00:00Z", "spent": "5400s" },
++      "t2": { "name": "Sand", "start": "tomorrow", "spent": "a while" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-cel-types-W128/diagnostics.json b/conformance/expand/host-objects-cel-types-W128/diagnostics.json
+new file mode 100644
+index 00000000..307d1c3d
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/diagnostics.json
+@@ -0,0 +1,4 @@
++[
++  { "code": "W128", "line": 4, "column": 13 },
++  { "code": "W128", "line": 4, "column": 13 }
++]
+diff --git a/conformance/expand/host-objects-cel-types-W128/expanded.json b/conformance/expand/host-objects-cel-types-W128/expanded.json
+new file mode 100644
+index 00000000..f6de6ab1
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/expanded.json
+@@ -0,0 +1,6 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Paint 2026-10-21T09:00:00Z 5400s; Sand 2026-01-01T00:00:00Z 0s" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-cel-types-W128/input.comp.md b/conformance/expand/host-objects-cel-types-W128/input.comp.md
+new file mode 100644
+index 00000000..acac8c98
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/input.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  data:
++    - from: host:tasks
++      as: tasks
++---
++
++::: each {in=(md.data.tasks) as=t join=inline sep="; "}
++{{t.name}} {{t.start}} :value[]{of=(string(t.spent.orValue(duration("0s"))))}
++::: /each
+diff --git a/conformance/expand/host-objects-cel-types-W128/tasks.json b/conformance/expand/host-objects-cel-types-W128/tasks.json
+new file mode 100644
+index 00000000..cb635f46
+--- /dev/null
++++ b/conformance/expand/host-objects-cel-types-W128/tasks.json
+@@ -0,0 +1 @@
++[{ "$object": "Task", "id": "t1" }, { "$object": "Task", "id": "t2" }]
+diff --git a/conformance/pure/host-objects-cel-types/case.json b/conformance/pure/host-objects-cel-types/case.json
+new file mode 100644
+index 00000000..ffbee6f4
+--- /dev/null
++++ b/conformance/pure/host-objects-cel-types/case.json
+@@ -0,0 +1,23 @@
++{
++  "requires": ["processor"],
++  "expression": "string(task.end.value() - task.start) + ' ' + string(task.start.getHours('UTC')) + ' ' + string(task.spent.orValue(duration('0s')) > duration('1h')) + ' ' + string(task.count + 1) + ' ' + string(task.copies + 1u)",
++  "variables": { "task": "Task" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" },
++      { "id": "end", "label": "End", "type": "timestamp?" },
++      { "id": "spent", "label": "Time spent", "type": "duration?" },
++      { "id": "count", "label": "Count", "type": "int" },
++      { "id": "copies", "label": "Copies", "type": "uint" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "start": "2026-10-21T09:00:00Z", "end": "2026-10-21T10:30:00+00:00", "spent": "5400s", "count": 3, "copies": 2 },
++      "t2": { "start": "tomorrow", "end": "2026-01-01T02:00:00Z", "count": 1.5, "copies": -1 }
++    }
++  },
++  "evaluations": [
++    { "values": { "task": { "$object": "Task", "id": "t1" } }, "result": "5400s 9 true 4 3" },
++    { "values": { "task": { "$object": "Task", "id": "t2" } }, "result": "7200s 0 false 1 1" }
++  ]
++}
+diff --git a/conformance/pure/host-objects-timestamp-F024/case.json b/conformance/pure/host-objects-timestamp-F024/case.json
+new file mode 100644
+index 00000000..709c4541
+--- /dev/null
++++ b/conformance/pure/host-objects-timestamp-F024/case.json
+@@ -0,0 +1,11 @@
++{
++  "requires": ["processor"],
++  "expression": "task.start + 1",
++  "variables": { "task": "Task" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" } ] }
++  ],
++  "objects": { "Task": {} },
++  "refused": { "code": "F024", "line": 1, "column": 1 }
++}
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 0c834b06..a100ffe6 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and e
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
+-- **0.17.0:** Breaking, for Rust code: types are named for what their data is (`AGENTS.md`): `host::Needed` is `host::MissingResources`, `host::Pending` `host::PendingResources`, `host::Fetched` `host::RemoteResponse`, `expanded::Rendered` `expanded::CodeRendererUse`, `expanded::Pending` `expanded::PendingUse`, `components::Listed` `components::ListedComponent`, `components::Used` `components::NameUse`, `values::Known` `values::KnownParam`, `frontmatter::Written` `frontmatter::WrittenFrontmatter`, `hints::Defined` `hints::DefinitionSite`. The `Processor` stages keep their names.
++- **0.17.0:** a host's object field takes any value type of the expressions' profile (spec §8.6, unreleased): `int`, `uint`, `timestamp` and `duration` beside the others (`host::FieldType`'s new variants), each read from JSON as CEL's JSON mapping writes it, and its `default` too; a value that doesn't parse is W128. Breaking, for Rust code: `host::FieldType` has `Int`, `Uint`, `Timestamp` and `Duration`, so a `match` on it adds them; and types are named for what their data is (`AGENTS.md`): `host::Needed` is `host::MissingResources`, `host::Pending` `host::PendingResources`, `host::Fetched` `host::RemoteResponse`, `expanded::Rendered` `expanded::CodeRendererUse`, `expanded::Pending` `expanded::PendingUse`, `components::Listed` `components::ListedComponent`, `components::Used` `components::NameUse`, `values::Known` `values::KnownParam`, `frontmatter::Written` `frontmatter::WrittenFrontmatter`, `hints::Defined` `hints::DefinitionSite`. The `Processor` stages keep their names.
+ - **0.16.0:** the spec's draft `1.0-draft.27` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), draft 27), which `SPEC_VERSION` names; its change, W118 for a component that throws after it drew, is a renderer's, so nothing the processor does changed for it. The expression syntax's catalog, `compmd::syntax` (new): every operator and form of literal an expression is written with (`syntax::all()`, `syntax::named(id)`, `syntax::Syntax`), each with how it is written, what it does for which types, and an example with its result, beside `functions`. The hints read it: an operator or a literal at the place asked about is `hints::Subject::Syntax`, and completion at a path's first step offers the literals. Breaking, for Rust code: `hints::Subject` has `Syntax`, so a `match` on it adds the arm.
+ - **0.15.0:** the spec's draft `1.0-draft.26` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 25 and 26), which `SPEC_VERSION` names. Licensed under the Apache License 2.0, as every version from this one; earlier versions stay MIT. A host's object types (spec §8.6, new): a host declares them with `Processor::declaring` (`host::ObjectTypes`, each `host:` source's type by `with_sources`), so a document is checked with them, and gives its objects through `Data::objects`, whose fields are read as expressions read them, once per processing; a source named no type is `dyn`, and an object compared through `dyn` with anything but an object of its type is `false`. W128 (new) for values that don't fit their field. A pure expression's variable may be an object (`cel::ObjectRef`, `cel::ObjectReader`). Map and list literals take CEL's optional entries (`{?"k": v}`, `[?x]`), and `{{…}}` and `:value` show an optional's value or nothing. `@compmd/basics`, the components a sandbox ships (`foldable`, `steps`, `tabs` and `tab`), built into the processor and served when the host lists it as ambient (`compmd::BASICS`), its components ones the host implements, trusted; importing it, or any `@compmd/` pack but `@compmd/core`, when the host doesn't list it is F026. A component the host implements gets the defaults of the params its use doesn't give, as a host-language component does (`@compmd/core`'s own excepted). A pure expression's timestamp getter may name an IANA zone (`t.getHours("Europe/Istanbul")`, ASCII case ignored), read from the copy of the tzdb the processor carries, whose release `compmd::tzdb_version()` gives and a render reads as `md.tzdb` (new); a name it lacks is F024 when evaluated. Each formatting function takes a locale as its last argument (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) and is pure then, `md.parseNumber(text, locale)` reads a number as the locale writes it, and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short style, each an optional; a locale that isn't a BCP 47 tag is F024 when a literal is checked. The checker types `optional.none()` from what it is joined with, the other branch of a conditional or a list's other elements, and `optional(dyn)` on its own. Breaking, for documents: an expression whose branch gives an optional of the wrong type beside `optional.none()` is F024 when checked, where it failed only when it ran. `tree::Signature::from_json`, a signature read back from the JSON the parse tree writes, as a pack index's entry holds it.
+ - **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot (with `slots` as a mapping), Markdown kept as written, and `examples`, CompMD sources each processed as an example with the document that holds the signature, its components named as they are there, its diagnostics the document's, at their line and column in a literal block scalar; W127 (new) for a `doc` or `examples` of the wrong type, the key ignored (`tree::Signature::doc` and `examples`, `tree::Documentation`, `tree::SignatureExample`, `tree::SlotDeclaration::doc`). The built-ins document themselves: each of `@compmd/core`'s components has a `doc`, its params' and slots' docs, and an example. For a tool, two expansion options: `expand::Options::definition_examples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `component_examples`, the examples of each component the document uses that another document defines, by the name it uses, on the root (`expanded::Root::component_examples`, `expanded::ComponentExample`); an edit of a document that lists them expands it whole. `cel::Program::paths(root)`, each path an expression reads under a root, as deep as written, through comprehension variables and `filter`'s results (`cel::ReadPath`, `cel::Segment`, `cel::FieldBy`), for a host that renames, reads or types only what an expression reads. Completion items for components carry the component's `doc` (`hints::Completion::doc`), and so does signature help (`hints::SignatureHelp::Params`'s `doc`). Breaking, for Rust code: `tree::SlotDeclaration` is a struct, its `name`, its `template` (a `tree::SlotTemplate`, `each` and `binding`, for a template slot) and its `doc`, in place of the enum of `Name` and `Template`, with `SlotDeclaration::named` for a plain slot; `expand::Options` (`definition_examples`, `component_examples`), `expanded::Root` (`component_examples`), `tree::Signature` (`documentation`), `hints::Completion` (`doc`) and `hints::SignatureHelp::Params` (`doc`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `W127`.
+diff --git a/crates/processor/src/cel/object_reader.rs b/crates/processor/src/cel/object_reader.rs
+index b8df079c..9af1a114 100644
+--- a/crates/processor/src/cel/object_reader.rs
++++ b/crates/processor/src/cel/object_reader.rs
+@@ -4,6 +4,7 @@
+ 
+ use super::object_type::ObjectRef;
+ use super::object_value::Object;
++use super::time::{parse_duration, parse_timestamp};
+ use super::value::{Key, Value};
+ use crate::host::{Field, FieldType, ObjectTypes, Objects, ReadError};
+ use indexmap::IndexMap;
+@@ -196,10 +197,12 @@ impl ObjectReader {
+         {
+             return Value::Object(Rc::new(Object::new(ty, None, Rc::clone(self))));
+         }
++        // Read by its type, as a given value is: a `timestamp` default is text, an `int`'s a JSON number.
+         declared
+             .unset
+             .as_ref()
+-            .map_or(Value::Null, Value::from_json)
++            .and_then(|json| self.typed(&declared.field_type, json))
++            .unwrap_or(Value::Null)
+     }
+ 
+     /// Whether `given` fits `declared`'s type.
+@@ -232,6 +235,13 @@ impl ObjectReader {
+                     .map(|map| Value::Map(Rc::new(map))),
+                 _ => None,
+             },
++            FieldType::Int => json.as_i64().map(Value::Int),
++            FieldType::Uint => json.as_u64().map(Value::Uint),
++            FieldType::Timestamp => json
++                .as_str()
++                .and_then(parse_timestamp)
++                .map(Value::Timestamp),
++            FieldType::Duration => json.as_str().and_then(parse_duration).map(Value::Duration),
+             scalar => scalar.fits(json).then(|| Value::from_json(json)),
+         }
+     }
+diff --git a/crates/processor/src/cel/object_type.rs b/crates/processor/src/cel/object_type.rs
+index 28661abe..6990abb9 100644
+--- a/crates/processor/src/cel/object_type.rs
++++ b/crates/processor/src/cel/object_type.rs
+@@ -62,6 +62,10 @@ impl ObjectRef {
+             FieldType::String => Type::String,
+             FieldType::Number => Type::Double,
+             FieldType::Boolean => Type::Bool,
++            FieldType::Int => Type::Int,
++            FieldType::Uint => Type::Uint,
++            FieldType::Timestamp => Type::Timestamp,
++            FieldType::Duration => Type::Duration,
+             FieldType::Grammar(TypeName::Date) => Type::Date,
+             FieldType::Grammar(name) => Type::Grammar(name.name()),
+             FieldType::List(element) => Type::list(self.type_of(element)),
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index 291bfe9d..7d2ee43f 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -380,7 +380,9 @@ fn with_book(text: &str) -> Value {
+     let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
+         { "id": "Book", "label": "Book", "fields": [
+             { "id": "title", "label": "Title", "type": "string" },
+-            { "id": "due_date", "label": "Due date", "type": "date?", "doc": "When it goes back to the library." } ] }
++            { "id": "due_date", "label": "Due date", "type": "date?", "doc": "When it goes back to the library." },
++            { "id": "lent", "label": "Lent", "type": "timestamp?" },
++            { "id": "loan", "label": "Loan", "type": "duration" } ] }
+     ]))
+     .expect("declarations");
+     let sources = BTreeMap::from([("book".to_string(), "Book".to_string())]);
+@@ -432,7 +434,22 @@ fn a_host_s_object_offers_its_fields_with_their_labels_and_docs() {
+     assert_eq!(book["subject"]["name"]["type"], "Book");
+     assert_eq!(
+         book["subject"]["name"]["fields"],
+-        json!(["title: string", "due_date: optional(date)"])
++        json!([
++            "title: string",
++            "due_date: optional(date)",
++            "lent: optional(timestamp)",
++            "loan: duration"
++        ])
++    );
++    let loan = with_book(&format!(":value[x]{{of=(md.data.book.lo{CARET})}}\n"));
++    let offered = loan["completions"].as_array().and_then(|completions| {
++        completions
++            .iter()
++            .find(|completion| completion["text"] == "loan")
++    });
++    assert_eq!(
++        offered.map(|loan| &loan["detail"]),
++        Some(&json!("duration"))
+     );
+     let title = with_book(&format!(":value[x]{{of=(md.data.book.ti{CARET}tle)}}\n"));
+     assert_eq!(
+diff --git a/crates/processor/src/host/field_type.rs b/crates/processor/src/host/field_type.rs
+index 7e69ffd8..1f3a05dc 100644
+--- a/crates/processor/src/host/field_type.rs
++++ b/crates/processor/src/host/field_type.rs
+@@ -1,5 +1,6 @@
+ //! A field's type in a host's declaration of an object type (spec §8.6), read from its text.
+ 
++use crate::cel::time::{parse_duration, parse_timestamp};
+ use crate::tree::TypeName;
+ use crate::values::forms::is_identifier;
+ use serde_json::Value as Json;
+@@ -14,6 +15,14 @@ pub enum FieldType {
+     Number,
+     /// `true` or `false`.
+     Boolean,
++    /// A CEL `int`, given as a whole JSON number.
++    Int,
++    /// A CEL `uint`, given as a whole JSON number not below zero.
++    Uint,
++    /// A CEL `timestamp`, given as RFC 3339 text (`2026-10-21T10:00:00Z`); it has no zero value.
++    Timestamp,
++    /// A CEL `duration`, given as text `duration()` takes (`"5400s"`, as CEL's JSON mapping writes it); `0s` when unset.
++    Duration,
+     /// A `date`, or a grammar type (spec §9.4), a string its grammar takes.
+     Grammar(TypeName),
+     /// `list<T>`.
+@@ -57,13 +66,23 @@ impl FieldType {
+         if let Some(value) = generic(text, "map") {
+             return Ok(Self::Map(Box::new(Self::element(value)?)));
+         }
++        // The profile's value types by their CEL names (spec §8.6); `double` and `bool` are `number` and `boolean`.
++        match text {
++            "int" => return Ok(Self::Int),
++            "uint" => return Ok(Self::Uint),
++            "timestamp" => return Ok(Self::Timestamp),
++            "duration" => return Ok(Self::Duration),
++            "double" => return Ok(Self::Number),
++            "bool" => return Ok(Self::Boolean),
++            _ => {}
++        }
+         match TypeName::from_name(text) {
+             Some(TypeName::String) => Ok(Self::String),
+             Some(TypeName::Number) => Ok(Self::Number),
+             Some(TypeName::Boolean) => Ok(Self::Boolean),
+             Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
+                 Err(format!(
+-                    "`{text}` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type"
++                    "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
+                 ))
+             }
+             Some(name) => Ok(Self::Grammar(name)),
+@@ -83,18 +102,20 @@ impl FieldType {
+         Self::read(text)
+     }
+ 
+-    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `[]` or
+-    /// `{}`; `None` for a `date` or a grammar type, which have none, and for an object type, whose unset field is its
+-    /// empty object.
++    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `0`, `0s`,
++    /// `[]` or `{}`; `None` for a `timestamp`, a `date` or a grammar type, which have none, and for an object type,
++    /// whose unset field is its empty object.
+     #[must_use]
+     pub fn zero(&self) -> Option<Json> {
+         match self {
+             Self::String => Some(Json::from("")),
+             Self::Number => Some(Json::from(0.0)),
+             Self::Boolean => Some(Json::Bool(false)),
++            Self::Int | Self::Uint => Some(Json::from(0)),
++            Self::Duration => Some(Json::from("0s")),
+             Self::List(_) => Some(Json::Array(Vec::new())),
+             Self::Map(_) => Some(Json::Object(serde_json::Map::new())),
+-            Self::Grammar(_) | Self::Object(_) => None,
++            Self::Timestamp | Self::Grammar(_) | Self::Object(_) => None,
+         }
+     }
+ 
+@@ -103,7 +124,14 @@ impl FieldType {
+         match self {
+             Self::Object(id) => Some(id),
+             Self::List(inner) | Self::Map(inner) => inner.object_type(),
+-            Self::String | Self::Number | Self::Boolean | Self::Grammar(_) => None,
++            Self::String
++            | Self::Number
++            | Self::Boolean
++            | Self::Int
++            | Self::Uint
++            | Self::Timestamp
++            | Self::Duration
++            | Self::Grammar(_) => None,
+         }
+     }
+ 
+@@ -114,6 +142,10 @@ impl FieldType {
+             (Self::String, Json::String(_))
+             | (Self::Number, Json::Number(_))
+             | (Self::Boolean, Json::Bool(_)) => true,
++            (Self::Int, Json::Number(number)) => number.is_i64(),
++            (Self::Uint, Json::Number(number)) => number.is_u64(),
++            (Self::Timestamp, Json::String(text)) => parse_timestamp(text).is_some(),
++            (Self::Duration, Json::String(text)) => parse_duration(text).is_some(),
+             (Self::Grammar(name), Json::String(text)) => name.kind().accepts_text(text),
+             (Self::List(element), Json::Array(items)) => {
+                 items.iter().all(|item| element.fits(item))
+@@ -140,6 +172,10 @@ impl fmt::Display for FieldType {
+             Self::String => f.write_str("string"),
+             Self::Number => f.write_str("number"),
+             Self::Boolean => f.write_str("boolean"),
++            Self::Int => f.write_str("int"),
++            Self::Uint => f.write_str("uint"),
++            Self::Timestamp => f.write_str("timestamp"),
++            Self::Duration => f.write_str("duration"),
+             Self::Grammar(name) => f.write_str(name.name()),
+             Self::List(element) => write!(f, "list<{element}>"),
+             Self::Map(value) => write!(f, "map<{value}>"),
+@@ -228,6 +264,36 @@ mod tests {
+         assert!(!field("string").fits(&json!(7)));
+     }
+ 
++    #[test]
++    fn the_profiles_types_are_read_by_their_cel_names() {
++        assert_eq!(field("int"), FieldType::Int);
++        assert_eq!(field("uint"), FieldType::Uint);
++        assert_eq!(field("timestamp"), FieldType::Timestamp);
++        assert_eq!(field("duration"), FieldType::Duration);
++        assert_eq!(field("double"), FieldType::Number);
++        assert_eq!(field("bool"), FieldType::Boolean);
++        for text in ["int", "uint", "timestamp", "duration", "list<timestamp>"] {
++            assert_eq!(field(text).to_string(), text);
++        }
++    }
++
++    #[test]
++    fn the_profiles_types_fit_as_cels_json_mapping_writes_them() {
++        assert!(field("int").fits(&json!(-3)));
++        assert!(!field("int").fits(&json!(1.5)));
++        assert!(field("uint").fits(&json!(3)));
++        assert!(!field("uint").fits(&json!(-3)));
++        assert!(field("timestamp").fits(&json!("2026-10-21T10:00:00+02:00")));
++        assert!(!field("timestamp").fits(&json!("tomorrow")));
++        assert!(!field("timestamp").fits(&json!(0)));
++        assert!(field("duration").fits(&json!("5400s")));
++        assert!(field("duration").fits(&json!("1h30m")));
++        assert!(!field("duration").fits(&json!("a while")));
++        assert_eq!(field("int").zero(), Some(json!(0)));
++        assert_eq!(field("duration").zero(), Some(json!("0s")));
++        assert_eq!(field("timestamp").zero(), None);
++    }
++
+     #[test]
+     fn the_object_type_named_is_found_inside_lists_and_maps() {
+         assert_eq!(field("map<list<Book>>").object_type(), Some("Book"));
+diff --git a/crates/processor/src/host/object_types.rs b/crates/processor/src/host/object_types.rs
+index 9524642d..49aba478 100644
+--- a/crates/processor/src/host/object_types.rs
++++ b/crates/processor/src/host/object_types.rs
+@@ -423,7 +423,7 @@ mod tests {
+                 "`Book.author`: `Author` names no declared type",
+                 "`Book.shelves`: `Shelf` names no declared type",
+                 "`Book.ratings`: a list or a map holds values, so `number?` can't be optional: one that may be missing is empty when unset",
+-                "`Book.meta`: `object` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type",
++                "`Book.meta`: `object` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type",
+             ]
+         );
+     }
+@@ -437,13 +437,19 @@ mod tests {
+                 { "id": "due", "label": "Due", "type": "date" },
+                 { "id": "tint", "label": "Tint", "type": "color" },
+                 { "id": "lent", "label": "Lent", "type": "date", "default": "2026-10-21" },
+-                { "id": "read", "label": "Read", "type": "boolean?", "default": true }
++                { "id": "read", "label": "Read", "type": "boolean?", "default": true },
++                { "id": "opened", "label": "Opened", "type": "timestamp", "default": "yesterday" },
++                { "id": "closed", "label": "Closed", "type": "timestamp" },
++                { "id": "started", "label": "Started", "type": "timestamp", "default": "2026-10-21T10:00:00Z" },
++                { "id": "spent", "label": "Spent", "type": "duration" }
+             ]))),
+             [
+                 "`Book.pages`: its `default` isn't a `number`",
+                 "`Book.next`: a link takes no `default`: unset, it reads as its type's empty object",
+                 "`Book.due`: a `date` has no zero value, so the field must be optional or have a `default`",
+                 "`Book.tint`: a `color` has no zero value, so the field must be optional or have a `default`",
++                "`Book.opened`: its `default` isn't a `timestamp`",
++                "`Book.closed`: a `timestamp` has no zero value, so the field must be optional or have a `default`",
+             ]
+         );
+     }
+diff --git a/docs/host-object-types.md b/docs/host-object-types.md
+index 24b749d8..1ac33b3c 100644
+--- a/docs/host-object-types.md
++++ b/docs/host-object-types.md
+@@ -44,7 +44,7 @@ CEL has the answer already: a host's own objects as values of **named types**, a
+ 
+ 2. **A declaration.** A type has an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type` and optionally a `doc` and a `default`.
+    - **Identifiers are what expressions write; labels are what people read.** An identifier is a CEL identifier (`[A-Za-z_][A-Za-z0-9_]*`). Messages, hover and completion show the label beside it: `` `Due date` (`due_date`) ``. An app whose users name their types and fields ("Reading list", "Due date", "Öncelik") maps each name to a stable identifier of its own, such as one made from the field's id when it is created. The user's name becomes the label, so renaming a field changes its label and breaks no expression. CEL's backtick-quoted field names (`` book.`Due date` ``) are left out: §8.2's names are identifiers, and an identifier that never changes is what keeps an expression working across a rename.
+-   - **Types:** the §7.3 types (`string`, `number`, `boolean`, `date`, the grammar types), `list<T>`, `map<T>` (string keys), or an object type's identifier. A `?` makes a field optional, as in §7.3 (decision 4). A type's identifier is unique among the host's types and can't be a CEL type's name (`list`, `map`, `string`, …).
++   - **Types:** any value type of the expressions' profile, by its CEL name or its CompMD one (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date` and the grammar types, `list<T>`, `map<T>` (string keys), or an object type's identifier. *Changed 2026-12-05 (CMD-553):* one rule in place of a closed list, so a host's instant or length of time is a `timestamp` or a `duration` expressions compute with, each crossing as CEL's JSON mapping writes it (`"2026-10-21T10:00:00Z"`, `"5400s"`); a type CEL has none for, an amount with its currency, stays an object type of the host's, and hosts get no functions of their own. A `?` makes a field optional, as in §7.3 (decision 4). A type's identifier is unique among the host's types and can't be a CEL type's name (`list`, `map`, `string`, …).
+    - **With them, the type of each `host:` source given as objects,** by the source's name (what follows `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. This is what lets a document be checked before its data loads (decision 3). Settled with the maintainer on 2026-12-01, as CEL does it: variables' types are declared before checking.
+    - **They come with each processing, before checking,** as host data does: in Rust, `Processor::declaring(Rc<ObjectTypes>)` after parsing (the declarations with `ObjectTypes::new`, the sources' types with `with_sources`), and the objects from `Data::objects()` when loading; for a pure expression, its declarations; in WebAssembly, `Request.types` and `Request.sources`. An app whose types change while it runs (a user adds a field) gives the new set with its next request.
+    - **The language server gets the same set,** so the editor checks a document as processing does, and completion and hover match (decision 11; Q3, settled on 2026-12-01): an `objectTypes` setting, `{types, sources}`, through `initializationOptions` and `workspace/didChangeConfiguration`, for an app that runs the server and sends a new set when its types change; and an `objectTypes` entry in `compmd.config.json`, beside the editor's other options as `editor.objectTypes`, naming a JSON file of the same shape, which the app writes out, for an editor its user starts. The setting wins when both are given. Without either, the server checks as a host with no types does (decision 3).
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 79f70684..c949a17b 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A host's object fields take any type of the profile (§8.6).** A field's type is any value type of the expressions' profile, by its CEL name or its CompMD one, so `int`, `uint`, `timestamp` and `duration` join `string`, `number`, `boolean`, `date`, the grammar types, lists, maps and object types; `double` and `bool` are `number` and `boolean`. Each value crosses as CEL's JSON mapping writes it: RFC 3339 text for a `timestamp`, `"5400s"` for a `duration`, a whole number for an `int` or a `uint`. A value that doesn't fit reads as unset with W128, as before; a `timestamp` has no zero value, so its field is optional or has a `default`, and a `default` that doesn't fit is refused with the declarations; an `int` or a `uint` reads as `0` when unset, a `duration` as `duration("0s")`. Before, a host gave an instant or a length of time as text, which expressions can't compute with, or as a number, which has no getters. A type an app has that CEL has none for stays an object type of the app's. Not breaking: every declaration that was valid still is, and reads the same. Conformance: `pure/host-objects-cel-types`, `pure/host-objects-timestamp-F024`, `expand/host-objects-cel-types-W128`.
++
+ - **How tools list a component (§7.3, §10.2, §12.1).** A signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`, `event` in `timeline`), `category`, its own when it differs from its pack's, a label as a pack's is, and `keywords`, words a search finds it by. A list of components names a component with a parent on its parent's entry, an editor offers it only inside its parent, and a use of it outside a use of its parent, in the document's body, is W129 (new); it renders as it would anywhere. A value of the wrong kind is W127, and the key is ignored. The parse tree writes the three keys when a signature gives them. Before, a tool had no way to know that `tab` belongs in `tabs`, and listed every component apart. Not breaking: no document's rendering changes. Conformance: `definitions/listed-signature`, `validate/signature-parent-W129`, `validate/signature-listing-W127`.
+ 
+ - **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index e2430e28..cbc3fa70 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1161,7 +1161,7 @@ md:
+ 
+ `{{md.data.book.author.name}}` reads the book's author's name, asking the host for `author`, then for `name`.
+ 
+-- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is `string`, `number`, `boolean`, `date`, a grammar type (section 9.4), `list<T>`, `map<T>` (string keys), or an object type's identifier, its own type's included; a `?` makes it optional. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it. With its declarations, the host names the type of each `host:` source it gives as objects, by the source's name (its address after `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. A name it gives that isn't such a type is refused as its declarations are.
++- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is any value type of the profile (section 8.2), by its CEL name or its CompMD one: `string`, `number` (`double`), `boolean` (`bool`), `int`, `uint`, `timestamp`, `duration`; or `date` or a grammar type (section 9.4), strings of their grammar; `list<T>` or `map<T>` (string keys); or an object type's identifier, its own type's included. A `?` makes it optional. So an app's value that CEL has a type for needs no change here; one it has none for, an amount with its currency, is an object type of the app's. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `timestamp`, a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it. With its declarations, the host names the type of each `host:` source it gives as objects, by the source's name (its address after `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. A name it gives that isn't such a type is refused as its declarations are.
+ 
+   ```json
+   [
+@@ -1174,9 +1174,9 @@ md:
+       { "id": "books", "label": "Books", "type": "list<Book>" } ] }
+   ]
+   ```
+-- **Values.** An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026; so is a source whose value isn't of the type the host named for it.
++- **Values.** A field's value crosses from the host as JSON, as CEL's JSON mapping writes it: a number for a `number`, an `int` or a `uint` (a whole one for the last two, not below zero for a `uint`), text for a `timestamp` (RFC 3339, `"2026-10-21T10:00:00Z"`, as `timestamp()` takes it) and for a `duration` (`"5400s"`, as `duration()` takes it), and a `default` is written the same way. An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026; so is a source whose value isn't of the type the host named for it.
+ - **Checking.** An object is typed by its type (section 8.2). A source the host names a type for has that type when the document is checked, so `md.data.book.autor` and `md.data.book == "book-17"` are found then; a source it names none for is `dyn` until it is read, and what reading it finds is the same F024, where the expression is evaluated. So a document checked by a host that names no type for its source, another host than the one it was written for, finds a field the type lacks only when it is evaluated, and its comparisons of an object with anything but an object of its type are `false`, with no diagnostic (*Identity*). `x.f`, `has(x.f)` and `x.?f` on a field the type lacks are F024, where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. `==` and `!=` take two values of one object type, and nothing else. An object isn't a map: `in`, `size()` and the macros don't take one, while a field that is a `list<Book>` is a list they take. `each` binds its `as` name to each object of a list as a macro does. An object is never shown or passed whole: `{{md.data.book}}`, an object in `:value`, or an object anywhere in a component's param value is F024, `` `Book` can't be shown; show one of its fields ``. A document gives a component records as JSON, built with `map` and optional entries: `md.data.books.map(b, {"title": b.title, ?"rating": b.rating})`.
+-- **Unset fields.** No read is an error for being unset. A field of an object type reads as that type's empty object, so `book.author.country.name` reads through unset links. An optional field reads as `optional(T)`, none when unset, and `.?` on one doesn't nest. Any other field reads as its `default`, or else as its type's zero value: `""`, `0.0`, `false`, `[]`, `{}`.
++- **Unset fields.** No read is an error for being unset. A field of an object type reads as that type's empty object, so `book.author.country.name` reads through unset links. An optional field reads as `optional(T)`, none when unset, and `.?` on one doesn't nest. Any other field reads as its `default`, or else as its type's zero value: `""`, `0.0`, `false`, `0`, `duration("0s")`, `[]`, `{}`.
+ - **`has()` and `.?`.** `has(x.f)` is whether the record has a value for `f`; on the empty object every field is unset. `x.?f` is the field when set, and none otherwise.
+ - **Identity.** Two objects are equal when they have one type and one id, however deep each was read; comparing them asks the host nothing and ends on any cycle. The empty object equals nothing, itself included, so two tasks with no parent have `a.parent == b.parent` false. Through `dyn`, where the checker can't tell, an object compared with anything but an object of its type is unequal, as CEL's heterogeneous equality has it: an object of another type, a string, a map, a number. `in` on a list of objects uses the same rule.
+ - **Reads.** A field is read from the host the first time an expression reads it, and kept for the rest of that processing, so one processing sees one value of each field (section 8.5); the next processing reads again. A read the host fails is an error, never "unset": the expression is F024, where the field is written, with the host's message, `` the host couldn't read `Book.author` of `book-17`: … ``, and a second read of that field in the processing fails the same way. A field read costs one step of an evaluation's bound (section 8.2), and the first, which asks the host, also the size of what it gives. A value that doesn't fit its field's type reads as the field's `default` or zero value, or as none when it is optional, with one W128 for each type and field, counting the values that didn't fit: `` 12 values of `Book.rating` aren't numbers ``.

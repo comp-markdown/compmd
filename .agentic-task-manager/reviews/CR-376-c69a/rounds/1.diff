@@ -1,0 +1,250 @@
+diff --git a/compmd-packs/data-table/README.md b/compmd-packs/data-table/README.md
+index fbe3a4e9..fafc4016 100644
+--- a/compmd-packs/data-table/README.md
++++ b/compmd-packs/data-table/README.md
+@@ -28,7 +28,7 @@ md:
+ - **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
+ - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
+ - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
+-- **On paper** the whole table prints, without the search; it follows the page's colours and type.
++- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, without the search; it follows the page's colours and type.
+ - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
+ 
+ ## Try it
+@@ -49,4 +49,5 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.2.0:** the table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/data-table/data/quakes.json b/compmd-packs/data-table/data/quakes.json
+new file mode 100644
+index 00000000..1b55e257
+--- /dev/null
++++ b/compmd-packs/data-table/data/quakes.json
+@@ -0,0 +1,10 @@
++{
++  "type": "FeatureCollection",
++  "features": [
++    { "type": "Feature", "properties": { "mag": 6.5, "place": "32 km W of Sola, Vanuatu", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [167.25, -13.86, 187] } },
++    { "type": "Feature", "properties": { "mag": 5.1, "place": "76 km NNW of Davila, Philippines", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [120.31, 19.07, 10.07] } },
++    { "type": "Feature", "properties": { "mag": 4.9, "place": "55 km NW of Abra Pampa, Argentina", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [-66.13, -22.38, 240.69] } },
++    { "type": "Feature", "properties": { "mag": 2.6, "place": "62 km S of King Cove, Alaska", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [-162.2, 54.5, 39] } },
++    { "type": "Feature", "properties": { "mag": 1.8, "place": "8 km SE of Cowlitz Falls, Washington", "type": "quarry blast" }, "geometry": { "type": "Point", "coordinates": [-122.04, 46.41, 0.2] } }
++  ]
++}
+diff --git a/compmd-packs/data-table/demo.comp.md b/compmd-packs/data-table/demo.comp.md
+index 53dfd574..e04fc426 100644
+--- a/compmd-packs/data-table/demo.comp.md
++++ b/compmd-packs/data-table/demo.comp.md
+@@ -77,3 +77,24 @@ md:
+ | Station Eleven | 1333 |
+ ::: /data-table
+ ````
++
++# Records picked from JSON
++
++An expression makes the rows: here a field from each earthquake's `properties` and its depth from its `geometry`, in
++a GeoJSON file as the US Geological Survey publishes them.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/data-table@0"
++      names: [data-table]
++  data: [{from: ./data/quakes.json, as: quakes}]
++---
++
++::: data-table {rows=(md.data.quakes.features.map(f, {"place": f.properties.place, "magnitude": f.properties.mag, "depth (km)": f.geometry.coordinates[2], "type": f.properties.type})) columns=["place", "magnitude", "depth (km)", "type"]}
++| place | magnitude | depth (km) | type |
++| --- | --- | --- | --- |
++| 32 km W of Sola, Vanuatu | 6.5 | 187 | earthquake |
++::: /data-table
++````
+diff --git a/compmd-packs/data-table/index.comp.md b/compmd-packs/data-table/index.comp.md
+index 14189c19..3a05aaba 100644
+--- a/compmd-packs/data-table/index.comp.md
++++ b/compmd-packs/data-table/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [data-table]
+   export:
+     pack: "@comp-markdown/data-table"
+-    version: "0.1.0"
++    version: "0.2.0"
+     names: [data-table]
+ ---
+ 
+diff --git a/compmd-packs/data-table/package.json b/compmd-packs/data-table/package.json
+index 2b9d5071..b25fa002 100644
+--- a/compmd-packs/data-table/package.json
++++ b/compmd-packs/data-table/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/data-table",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: data-table, a table of data rows the reader sorts and searches, with Grid.js bundled in, in the host's strict sandbox; its fallback is the author's Markdown table.",
+   "keywords": ["compmd", "compmd-pack", "table", "data-table", "gridjs"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/data-table/src/data-table.test.ts b/compmd-packs/data-table/src/data-table.test.ts
+index b5f3d78f..fbb24f73 100644
+--- a/compmd-packs/data-table/src/data-table.test.ts
++++ b/compmd-packs/data-table/src/data-table.test.ts
+@@ -41,6 +41,10 @@ describe("gridConfig", () => {
+     expect(config.columns[1]?.attributes(1333)).toEqual({ className: "compmd-number" });
+     expect([config.search, config.sort]).toEqual([false, true]);
+   });
++
++  it("leaves the columns' widths to the browser, so the table fits the box", () => {
++    expect(gridConfig({ rows: BOOKS, search: true, sort: true }, "en").autoWidth).toBe(false);
++  });
+ });
+ 
+ describe("data-table", () => {
+diff --git a/compmd-packs/data-table/src/data-table.ts b/compmd-packs/data-table/src/data-table.ts
+index a2c03f1b..12478912 100644
+--- a/compmd-packs/data-table/src/data-table.ts
++++ b/compmd-packs/data-table/src/data-table.ts
+@@ -29,6 +29,9 @@ export function gridConfig(params: Params, lang: string) {
+     data: params.rows.map((row) => fields.map((field) => cellOf(row[field]))),
+     search: params.search,
+     sort: params.sort,
++    // Grid.js's own widths are each column's content as a minimum, which adds up wider than a narrow box: the table
++    // then scrolls, its last columns out of sight. The browser's table layout wraps the text to fit instead.
++    autoWidth: false,
+     language: { search: { placeholder: "⌕" } },
+   };
+ }
+diff --git a/compmd-packs/data-table/src/table-css.ts b/compmd-packs/data-table/src/table-css.ts
+index d9346bda..978d50ee 100644
+--- a/compmd-packs/data-table/src/table-css.ts
++++ b/compmd-packs/data-table/src/table-css.ts
+@@ -1,5 +1,6 @@
+ // The table's styles, the pack's own in place of Grid.js's theme, which is light only: borders and shading from the
+-// text's colour, so it follows the page's scheme and type; the search hidden on paper, the whole table printed.
++// text's colour, so it follows the page's scheme and type; rules between rows and between columns, none around; the
++// table as wide as its content, at most the box, its text wrapping; the search hidden on paper, the whole table printed.
+ export const TABLE_CSS = `
+ .compmd-data-table .gridjs-search { margin-block-end: 0.5em; }
+ .compmd-data-table .gridjs-search-input {
+@@ -7,10 +8,11 @@ export const TABLE_CSS = `
+   border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 0.25em;
+ }
+ .compmd-data-table .gridjs-wrapper { overflow-x: auto; }
+-.compmd-data-table table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
++.compmd-data-table table { border-collapse: collapse; width: auto; max-width: 100%; font-variant-numeric: tabular-nums; }
+ .compmd-data-table th, .compmd-data-table td {
+   padding: 0.35em 0.75em; text-align: start; border-block-end: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+ }
++.compmd-data-table th + th, .compmd-data-table td + td { border-inline-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+ .compmd-data-table th { font-weight: 600; white-space: nowrap; }
+ .compmd-data-table th.gridjs-th-sort { cursor: pointer; }
+ .compmd-data-table .gridjs-th-content { display: inline; }
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+index 5a3be55d..3cb486ed 100644
+--- a/compmd-packs/data-table/test/page.test.ts
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -28,7 +28,7 @@ afterAll(async () => {
+   await server.close();
+ });
+ 
+-/** The frames that draw a table, in the demo's order, once all three have. */
++/** The frames that draw a table, in the demo's order, once all four have. */
+ async function tables(page: Page): Promise<Frame[]> {
+   let found: Frame[] = [];
+   await expect
+@@ -40,10 +40,18 @@ async function tables(page: Page): Promise<Frame[]> {
+       },
+       { timeout: 30_000 },
+     )
+-    .toBe(3);
++    .toBe(4);
+   return found;
+ }
+ 
++/** The table's width and its box's, and how far its content scrolls: wider than the box, it hides columns. */
++const widthsOf = (frame: Frame) =>
++  frame.evaluate(() => {
++    const wrapper = document.querySelector(".compmd-data-table .gridjs-wrapper") as HTMLElement;
++    const table = document.querySelector(".compmd-data-table table") as HTMLElement;
++    return { table: table.getBoundingClientRect().width, box: wrapper.clientWidth, content: wrapper.scrollWidth };
++  });
++
+ const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
+ const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table tbody tr td:nth-child(${String(n)})`).allInnerTexts();
+ 
+@@ -51,8 +59,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   let browser: Browser;
+   let page: Page;
+   let found: Frame[] | undefined;
+-  /** The three tables' frames, looked for once, in a test: `expect.poll` runs only there. */
+-  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame];
++  /** The four tables' frames, looked for once, in a test: `expect.poll` runs only there. */
++  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame, Frame];
+   let problems: string[];
+ 
+   beforeAll(async () => {
+@@ -67,16 +75,48 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   });
+ 
+   it("draws every example's rows and columns, with nothing refused or reported", async () => {
+-    const [all, some, german] = await framesNow();
++    const [all, some, german, picked] = await framesNow();
+     expect((await headOf(all)).map((text) => text.trim())).toEqual(["title", "author", "year", "pages"]);
+     expect(await all.locator(".compmd-data-table tbody tr").count()).toBe(6);
+     expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
+     expect(await some.locator(".compmd-data-table input").count()).toBe(0);
+     expect(await german.locator(".compmd-data-table input").count()).toBe(1);
++    expect((await headOf(picked)).map((text) => text.trim())).toEqual(["place", "magnitude", "depth (km)", "type"]);
++    expect(await columnOf(picked, 4)).toEqual(["earthquake", "earthquake", "earthquake", "earthquake", "quarry blast"]);
+     expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
++  it("is as wide as its content, with rules between its columns and none around them", async () => {
++    const [, some] = await framesNow();
++    const { table, box } = await widthsOf(some);
++    expect(table).toBeLessThan(box / 2);
++    const rule = (selector: string) => some.locator(selector).first().evaluate((cell) => getComputedStyle(cell).borderInlineStartWidth);
++    expect(await rule(".compmd-data-table tbody td:nth-child(2)")).toBe("1px");
++    expect(await rule(".compmd-data-table th:nth-child(2)")).toBe("1px");
++    expect(await rule(".compmd-data-table tbody td:first-child")).toBe("0px");
++  }, 60_000);
++
++  it("fits a narrow box, every column in sight, its text wrapping", async () => {
++    const size = page.viewportSize();
++    await page.setViewportSize({ width: 600, height: 900 });
++    try {
++      const [all, , , picked] = await framesNow();
++      // The frames follow the window's width after a layout or two.
++      for (const frame of [all, picked]) {
++        await expect
++          .poll(async () => {
++            const { table, box, content } = await widthsOf(frame);
++            return { fits: content <= box && table <= box + 0.5, box: box < 600 };
++          })
++          .toEqual({ fits: true, box: true });
++      }
++      expect(await picked.locator(".compmd-data-table th").last().isVisible()).toBe(true);
++    } finally {
++      if (size !== null) await page.setViewportSize(size);
++    }
++  }, 60_000);
++
+   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
+     const [, some] = await framesNow();
+     await some.locator(".compmd-data-table th").first().click();
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 290632f1..f77b55f4 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -6,7 +6,7 @@
+   "chord": "0.1.0",
+   "chord-sheet": "0.1.0",
+   "columns": "0.3.0",
+-  "data-table": "0.1.0",
++  "data-table": "0.2.0",
+   "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",

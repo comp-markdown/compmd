@@ -1,0 +1,387 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 803aaf4f..ea1f8464 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -125,28 +125,26 @@ script = [
+ ]
+ 
+ [tasks.neovim-check]
+-description = "The Neovim drafts (editors/neovim/) in a headless Neovim against local builds: the file type, the three grammars with their queries, and compmd-lsp through lsp/compmd.lua. Needs nvim and the tree-sitter CLI; not part of ci"
++description = "The Neovim plugin (editors/neovim/) in a headless Neovim, installed as a writer installs it, against local builds: the file type, the three parsers and their queries through nvim-treesitter, and compmd-lsp through lsp/compmd.lua. Needs nvim (0.12 or later), git and the tree-sitter CLI; not part of ci"
+ clear = true
+ dependencies = ["neovim-build"]
+ command = "nvim"
+-args = ["--headless", "-l", "editors/neovim/test/check.lua", "grammars/compmd-grammars/tree-sitter", "target/neovim", "target/debug/compmd-lsp"]
++args = ["--headless", "-l", "editors/neovim/test/check.lua", "target/neovim/nvim-treesitter", "grammars/compmd-grammars", "target/neovim/site", "target/debug/compmd-lsp"]
+ 
+ [tasks.nvim-interactive]
+-description = "An interactive Neovim with the drafts (editors/neovim/) against local builds, in place of your own config: `cargo make nvim-interactive [file]`, the Author's Guide's containers example without one. Needs nvim and the tree-sitter CLI"
++description = "An interactive Neovim with the plugin (editors/neovim/) against local builds, in place of your own config: `cargo make nvim-interactive [file]`, the Author's Guide's containers example without one. Needs nvim (0.12 or later), git and the tree-sitter CLI"
+ clear = true
+ dependencies = ["neovim-build"]
+ command = "nvim"
+ args = ["-u", "editors/neovim/test/interactive.lua", "${@}"]
+ 
+ [tasks.neovim-build]
+-description = "What the Neovim drafts are tried with: compmd-lsp with its preview's page built fresh, and the three parsers in target/neovim"
++description = "What the Neovim plugin is tried with: compmd-lsp with its preview's page built fresh, and nvim-treesitter's main branch in target/neovim, which builds the parsers"
+ clear = true
+ script = [
+   "pnpm --filter @compmd/lsp-preview... build",
+   "cargo build -p compmd-lsp",
+-  "tree-sitter build -o target/neovim/compmd.so grammars/compmd-grammars/tree-sitter/compmd",
+-  "tree-sitter build -o target/neovim/compmd_inline.so grammars/compmd-grammars/tree-sitter/compmd-inline",
+-  "tree-sitter build -o target/neovim/cel.so grammars/compmd-grammars/tree-sitter/cel",
++  "test -d target/neovim/nvim-treesitter || git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter target/neovim/nvim-treesitter",
+ ]
+ 
+ [tasks.helix-check]
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 74a72d51..0963a285 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -1,48 +1,84 @@
+-# CompMD in Neovim
++# compmd.nvim
+ 
+-Neovim needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through
+-entries upstream, which these files draft. They are opened as pull requests after the first release of `compmd-lsp`
+-and `tree-sitter-compmd`, each with the maintainer's go.
++CompMD in Neovim: `.comp.md` files as the file type `compmd`, highlighted by CompMD's tree-sitter grammars with the
++languages inside them injected, and the language server, `compmd-lsp`, with `:LspCompmdPreview`, the document in the browser. It works with
++any plugin manager, or none, and with or without a distribution such as LazyVim. Published as
++[`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) until its entries are upstream
++([editor support](../../docs/editor-support.md), decision 6).
+ 
+-| File | Upstream | What it adds |
+-|---|---|---|
+-| [`filetype.lua`](filetype.lua) | Neovim, `runtime/lua/vim/filetype.lua` | `.comp.md` files are `compmd`, not Markdown |
+-| [`parsers.lua`](parsers.lua) | nvim-treesitter, `lua/nvim-treesitter/parsers.lua` | the grammars `compmd`, `compmd_inline` and `cel` from `comp-markdown/compmd-grammars`; their queries go in `runtime/queries/`, from each grammar's `queries/` |
+-| [`lsp/compmd.lua`](lsp/compmd.lua) | nvim-lspconfig, `lsp/compmd.lua` | `compmd-lsp --stdio` for `compmd` buffers, and `:LspCompmdPreview`, the preview in the browser |
+-| [`mason/package.yaml`](mason/package.yaml) | mason-registry, `packages/compmd-lsp/package.yaml` | `:MasonInstall compmd-lsp`, from `@compmd/lsp` on npm |
++## What it needs
+ 
+-Text objects (`textobjects.scm`, a component and its params) go to nvim-treesitter-textobjects the same way.
++- **Neovim 0.12** or later.
++- **[nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)'s `main` branch**, with `git` and the
++  tree-sitter CLI, which build the grammars.
++- **`compmd-lsp`** on the `PATH`: from npm (`npm i -g @compmd/lsp`), cargo (`cargo install compmd-lsp`) or the
++  release's binary.
+ 
+-## Until then
++## Install
+ 
+-A writer's config does what the entries will:
++With [lazy.nvim](https://github.com/folke/lazy.nvim):
+ 
+ ```lua
+-vim.filetype.add({ pattern = { ['.*%.comp%.md'] = 'compmd' } })
++{ 'comp-markdown/compmd.nvim', dependencies = { 'nvim-treesitter/nvim-treesitter' } }
++```
++
++With Neovim's own `vim.pack`:
++
++```lua
++vim.pack.add({ 'https://github.com/nvim-treesitter/nvim-treesitter', 'https://github.com/comp-markdown/compmd.nvim' })
++```
+ 
+--- The parsers, built from comp-markdown/compmd-grammars (`tree-sitter build`), and their queries.
+-vim.treesitter.language.add('compmd', { path = '/path/to/compmd.so' })
++Any other manager the same way: the plugin has no `setup()` to call. Then, once, install the grammars:
+ 
+--- lsp/compmd.lua from this folder on the runtime path, then:
+-vim.lsp.enable('compmd')
++```vim
++:TSInstall compmd
+ ```
+ 
++which installs `compmd` with the two it needs, `compmd_inline` and `cel`, and their queries.
++
++## What it does
++
++| File | What it does |
++|---|---|
++| [`ftdetect/compmd.lua`](ftdetect/compmd.lua) | `.comp.md` files are `compmd`, not Markdown |
++| [`plugin/compmd.lua`](plugin/compmd.lua) | adds the three grammars to nvim-treesitter (from `comp-markdown/compmd-grammars`), and enables the language server |
++| [`ftplugin/compmd.lua`](ftplugin/compmd.lua) | highlights a `compmd` buffer by its grammar, once it is installed |
++| [`lsp/compmd.lua`](lsp/compmd.lua) | `compmd-lsp --stdio` for `compmd` buffers, with `:LspCompmdPreview` |
++
++The server's settings go where any server's do:
++
++```lua
++vim.lsp.config('compmd', { settings = { compmd = { --[[ the server's settings ]] } } })
++```
++
++and `vim.lsp.enable('compmd', false)` turns it off.
++
++## Upstream
++
++The entries that will replace the plugin, drafted in [`upstream/`](upstream): `parsers.lua` for nvim-treesitter and
++`mason/package.yaml` for mason-registry; the file type for Neovim's `runtime/lua/vim/filetype.lua` is
++`ftdetect/compmd.lua`'s pattern, and `lsp/compmd.lua` is nvim-lspconfig's. They are opened as pull requests after the
++first release of `compmd-lsp` and the grammars, each with the maintainer's go. Text objects (`textobjects.scm`, a
++component and its params) go to nvim-treesitter-textobjects the same way.
++
+ ## Check
+ 
+-`cargo make neovim-check` builds `compmd-lsp` and the three parsers, and runs [`test/check.lua`](test/check.lua) in a
+-headless Neovim. It checks:
++`cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
++[`test/check.lua`](test/check.lua) in a headless Neovim with the plugin on its runtime path and the grammars from this
++checkout. It checks:
+ 
+ - the file type;
++- `:TSInstall compmd` installing the three parsers with their queries, and a buffer highlighted by its parser;
+ - each grammar's highlights, injected ones included;
+ - a container's fold;
+-- the server attaching through `lsp/compmd.lua`, its diagnostics, *Open preview*, `:LspCompmdPreview`;
++- the server attaching, enabled by the plugin; its diagnostics, *Open preview*, `:LspCompmdPreview`;
+ - `compmd.preview` serving the page, with a browser that opens nothing.
+ 
+-It needs `nvim` (0.11 or later) and the tree-sitter CLI. It isn't part of `cargo make ci`.
++It needs `nvim` 0.12, `git` and the tree-sitter CLI. It isn't part of `cargo make ci`.
+ 
+ ## Try it
+ 
+-`cargo make nvim-interactive [file]` builds the same and opens Neovim with the drafts in place of your own config
+-([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's containers example in a temporary folder.
+-Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers, `gra` lists the code actions and
+-`:LspCompmdPreview` opens the preview.
++`cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
++([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's
++containers example in a temporary folder. Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers,
++`gra` lists the code actions and `:LspCompmdPreview` opens the preview.
+diff --git a/editors/neovim/filetype.lua b/editors/neovim/filetype.lua
+deleted file mode 100644
+index e1462327..00000000
+--- a/editors/neovim/filetype.lua
++++ /dev/null
+@@ -1,7 +0,0 @@
+--- CompMD's file type, for Neovim's own detection (`runtime/lua/vim/filetype.lua`, upstream): a `.comp.md` file is
+--- `compmd`, not Markdown. Until Neovim has it, a writer's config adds it with this.
+-vim.filetype.add({
+-  pattern = {
+-    ['.*%.comp%.md'] = 'compmd',
+-  },
+-})
+diff --git a/editors/neovim/ftdetect/compmd.lua b/editors/neovim/ftdetect/compmd.lua
+new file mode 100644
+index 00000000..5876a388
+--- /dev/null
++++ b/editors/neovim/ftdetect/compmd.lua
+@@ -0,0 +1,7 @@
++-- CompMD's file type: a `.comp.md` file is `compmd`, not Markdown. Neovim's own detection
++-- (`runtime/lua/vim/filetype.lua`) gets the same pattern upstream.
++vim.filetype.add({
++  pattern = {
++    ['.*%.comp%.md'] = 'compmd',
++  },
++})
+diff --git a/editors/neovim/ftplugin/compmd.lua b/editors/neovim/ftplugin/compmd.lua
+new file mode 100644
+index 00000000..42aec9a7
+--- /dev/null
++++ b/editors/neovim/ftplugin/compmd.lua
+@@ -0,0 +1,2 @@
++-- A CompMD buffer is highlighted by its parser, once `:TSInstall compmd` has installed it.
++pcall(vim.treesitter.start)
+diff --git a/editors/neovim/plugin/compmd.lua b/editors/neovim/plugin/compmd.lua
+new file mode 100644
+index 00000000..a2a18c0d
+--- /dev/null
++++ b/editors/neovim/plugin/compmd.lua
+@@ -0,0 +1,30 @@
++-- CompMD for Neovim until its entries are upstream: the three parsers of comp-markdown/compmd-grammars registered
++-- with nvim-treesitter, which installs their queries with them (`:TSInstall compmd`), and the language server
++-- (`lsp/compmd.lua`) enabled. The file type is `ftdetect/compmd.lua`'s, the buffer's highlighting
++-- `ftplugin/compmd.lua`'s.
++
++if vim.g.loaded_compmd then
++  return
++end
++vim.g.loaded_compmd = true
++
++local grammars = { compmd = 'compmd', compmd_inline = 'compmd-inline', cel = 'cel' }
++
++vim.api.nvim_create_autocmd('User', {
++  pattern = 'TSUpdate',
++  callback = function()
++    local parsers = require('nvim-treesitter.parsers')
++    for grammar, folder in pairs(grammars) do
++      parsers[grammar] = {
++        install_info = {
++          url = 'https://github.com/comp-markdown/compmd-grammars',
++          location = 'tree-sitter/' .. folder,
++          queries = 'tree-sitter/' .. folder .. '/queries',
++        },
++        requires = grammar == 'compmd' and { 'compmd_inline', 'cel' } or nil,
++      }
++    end
++  end,
++})
++
++vim.lsp.enable('compmd')
+diff --git a/editors/neovim/test/check.lua b/editors/neovim/test/check.lua
+index 0388eb4b..33d4678b 100644
+--- a/editors/neovim/test/check.lua
++++ b/editors/neovim/test/check.lua
+@@ -1,12 +1,12 @@
+--- The Neovim drafts checked in a headless Neovim, against local builds: the file type, the three grammars with their
+--- queries, and the language server through `lsp/compmd.lua`. `cargo make neovim-check` builds what it needs and runs
+--- it:
++-- The plugin checked in a headless Neovim, as a writer installs it, against local builds: the file type, the three
++-- parsers installed through nvim-treesitter with their queries, and the language server through `lsp/compmd.lua`.
++-- `cargo make neovim-check` builds what it needs and runs it:
+ --
+---   nvim --headless -l editors/neovim/test/check.lua <grammars' tree-sitter/> <built parsers' folder> <compmd-lsp>
++--   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp>
+ --
+ -- It exits 0 when everything holds, else 1, saying what didn't.
+ 
+-local grammars, parsers, server = arg[1], arg[2], arg[3]
++local treesitter, grammars, site, server = arg[1], arg[2], arg[3], arg[4]
+ local here = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
+ local failures = {}
+ 
+@@ -18,7 +18,13 @@ local function check(holds, what)
+ end
+ 
+ -- A browser that opens nothing, so the preview's command can run here.
+-dofile(here .. '/test/setup.lua')(grammars, parsers, server, { preview = { browser = 'true' } })
++dofile(here .. '/test/setup.lua')(treesitter, grammars, site, server, { preview = { browser = 'true' } })
++check(
++  vim.iter({ 'compmd', 'compmd_inline', 'cel' }):all(function(grammar)
++    return vim.list_contains(require('nvim-treesitter').get_installed(), grammar)
++  end),
++  ':TSInstall compmd installs the three parsers with their queries'
++)
+ 
+ -- A document with a component its project doesn't have (F002), an interpolation and an expression.
+ local folder = vim.fn.tempname()
+@@ -38,6 +44,7 @@ vim.fn.writefile({
+ vim.cmd.edit(document)
+ local buffer = vim.api.nvim_get_current_buf()
+ check(vim.bo[buffer].filetype == 'compmd', 'a .comp.md file is compmd')
++check(vim.treesitter.highlighter.active[buffer] ~= nil, 'a compmd buffer is highlighted by its parser')
+ 
+ -- Headless, nothing is drawn, so nothing parses the buffer: it is parsed whole, its injections too.
+ vim.treesitter.get_parser(buffer, 'compmd'):parse(true)
+@@ -56,7 +63,7 @@ check(vim.treesitter.foldexpr(7) ~= '0', 'a container folds')
+ local attached = vim.wait(20000, function()
+   return #vim.lsp.get_clients({ bufnr = buffer, name = 'compmd' }) > 0
+ end, 50)
+-check(attached, 'compmd-lsp attaches through lsp/compmd.lua')
++check(attached, 'compmd-lsp attaches through lsp/compmd.lua, enabled by the plugin')
+ local diagnosed = vim.wait(20000, function()
+   return vim.iter(vim.diagnostic.get(buffer)):any(function(diagnostic)
+     return diagnostic.code == 'F002'
+diff --git a/editors/neovim/test/interactive.lua b/editors/neovim/test/interactive.lua
+index ecb25184..7b549b5f 100644
+--- a/editors/neovim/test/interactive.lua
++++ b/editors/neovim/test/interactive.lua
+@@ -1,4 +1,4 @@
+--- An interactive Neovim with the drafts against local builds, in place of the writer's own config.
++-- An interactive Neovim with the plugin against local builds, in place of the writer's own config.
+ -- `cargo make nvim-interactive [file]` builds what it needs and starts it:
+ --
+ --   nvim -u editors/neovim/test/interactive.lua [file]
+@@ -8,11 +8,20 @@
+ local neovim = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2)))
+ local repository = vim.fs.dirname(vim.fs.dirname(neovim))
+ dofile(neovim .. '/test/setup.lua')(
+-  repository .. '/grammars/compmd-grammars/tree-sitter',
+-  repository .. '/target/neovim',
++  repository .. '/target/neovim/nvim-treesitter',
++  repository .. '/grammars/compmd-grammars',
++  repository .. '/target/neovim/site',
+   repository .. '/target/debug/compmd-lsp',
+   {}
+ )
++vim.api.nvim_create_autocmd('FileType', {
++  pattern = 'compmd',
++  callback = function()
++    vim.wo.foldmethod = 'expr'
++    vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
++    vim.wo.foldlevel = 99
++  end,
++})
+ if vim.fn.argc() == 0 then
+   local folder = vim.fn.tempname()
+   vim.fn.mkdir(folder, 'p')
+diff --git a/editors/neovim/test/setup.lua b/editors/neovim/test/setup.lua
+index 1ceb7d07..e51b3a14 100644
+--- a/editors/neovim/test/setup.lua
++++ b/editors/neovim/test/setup.lua
+@@ -1,40 +1,38 @@
+--- What a writer's config does until the upstream entries are in, against local builds: the file type, the parsers and
+--- their queries, the server's config on the runtime path, highlighting and folds in compmd buffers. The check and the
+--- interactive session both start from it:
++-- The plugin as a writer installs it, against local builds: nvim-treesitter and this folder on the runtime path, the
++-- three parsers and their queries installed by nvim-treesitter from the local grammars rather than the repository,
++-- and the server's config pointed at the local binary. The check and the interactive session both start from it:
+ --
+---   dofile('editors/neovim/test/setup.lua')(grammars, parsers, server, settings)
++--   dofile('editors/neovim/test/setup.lua')(treesitter, grammars, site, server, settings)
+ --
+--- `grammars` is the grammars' `tree-sitter/` folder, `parsers` the built parsers' folder, `server` the compmd-lsp
+--- binary, `settings` the server's `compmd` settings.
++-- `treesitter` is an nvim-treesitter checkout (its `main` branch), `grammars` the compmd-grammars checkout, `site` the
++-- folder nvim-treesitter installs into, `server` the compmd-lsp binary, `settings` the server's `compmd` settings.
+ 
+ local here = vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, 'S').source:sub(2)))
+ 
+-return function(grammars, parsers, server, settings)
+-  -- A script run with `-l` starts with file type detection off.
+-  vim.cmd('filetype on')
+-  dofile(here .. '/filetype.lua')
++return function(treesitter, grammars, site, server, settings)
++  treesitter, grammars, site = vim.fs.abspath(treesitter), vim.fs.abspath(grammars), vim.fs.abspath(site)
++  vim.opt.runtimepath:prepend(treesitter)
+   vim.opt.runtimepath:prepend(here)
+-  for grammar, folder in pairs({ compmd = 'compmd', compmd_inline = 'compmd-inline', cel = 'cel' }) do
+-    vim.treesitter.language.add(grammar, { path = parsers .. '/' .. grammar .. '.so' })
+-    for _, query in ipairs({ 'highlights', 'injections', 'folds' }) do
+-      local path = grammars .. '/' .. folder .. '/queries/' .. query .. '.scm'
+-      if vim.uv.fs_stat(path) then
+-        vim.treesitter.query.set(grammar, query, table.concat(vim.fn.readfile(path), '\n'))
++  -- A script run with `-l` loads no plugins and starts with file type detection off.
++  vim.cmd('filetype plugin on')
++  vim.cmd.runtime('plugin/compmd.lua')
++  vim.api.nvim_create_autocmd('User', {
++    pattern = 'TSUpdate',
++    callback = function()
++      local parsers = require('nvim-treesitter.parsers')
++      for _, grammar in ipairs({ 'compmd', 'compmd_inline', 'cel' }) do
++        parsers[grammar].install_info.url = nil
++        parsers[grammar].install_info.path = grammars
+       end
+-    end
+-  end
+-  vim.api.nvim_create_autocmd('FileType', {
+-    pattern = 'compmd',
+-    callback = function(event)
+-      vim.treesitter.start(event.buf, 'compmd')
+-      vim.wo.foldmethod = 'expr'
+-      vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+-      vim.wo.foldlevel = 99
+     end,
+   })
++  -- Neovim caches the runtime path's folders: a `parser/` that the first install creates isn't seen until a restart.
++  vim.fn.mkdir(site .. '/parser', 'p')
++  vim.fn.mkdir(site .. '/queries', 'p')
++  require('nvim-treesitter').setup({ install_dir = site })
++  require('nvim-treesitter').install({ 'compmd' }, { force = true }):wait(300000)
+   vim.lsp.config('compmd', {
+     cmd = { server, '--stdio' },
+     settings = { compmd = settings },
+   })
+-  vim.lsp.enable('compmd')
+ end
+diff --git a/editors/neovim/mason/package.yaml b/editors/neovim/upstream/mason/package.yaml
+similarity index 100%
+rename from editors/neovim/mason/package.yaml
+rename to editors/neovim/upstream/mason/package.yaml
+diff --git a/editors/neovim/parsers.lua b/editors/neovim/upstream/parsers.lua
+similarity index 100%
+rename from editors/neovim/parsers.lua
+rename to editors/neovim/upstream/parsers.lua

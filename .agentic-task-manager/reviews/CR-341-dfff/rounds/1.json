@@ -1,0 +1,212 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "9caa69adc7cbe59a2ec38327ffb6e5f3f3d59205",
+    "head": "d0ea3840087c28db57e5eac06ba3173741b299d0"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/pages.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/data/sailings.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/src/jq.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/src/jq.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/json-type/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/json-type/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/json-type/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/json-type/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/templates/snippet.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/field_type.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/load/schema.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/tree/definitions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/values.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/ci.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/pack-index.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/component-cards.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/pack-index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/src/parse-tree.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-registry-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/packs.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/PackList.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/docs/design.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:12:34Z"
+}

@@ -1,0 +1,661 @@
+diff --git a/compmd-packs/data-table/README.md b/compmd-packs/data-table/README.md
+index 8b8bfb03..dfbaa911 100644
+--- a/compmd-packs/data-table/README.md
++++ b/compmd-packs/data-table/README.md
+@@ -27,9 +27,9 @@ md:
+ - **It is a container:** its body is the table as Markdown shows it, which a reader without the component sees, and GitHub too. The component draws from `rows`, and doesn't show the body: write in it what a reader without the component should have, all the rows or the first few.
+ - **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
+ - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
+-- **`perPage`** (10 unless a use says otherwise) is how many rows a page shows when there are more, with page numbers and ‹ › under the table to turn them; `perPage=0` shows every row. The reader chooses another size in a menu under the pages: the author's, 10, 25, 50 or 100 when the rows are more, and the number of rows, which shows them all. The pages and the menu are numbers only, with no words, which Grid.js has in English alone.
++- **`visibleRows`** (10 unless a use says otherwise) is how many rows the table shows when there are more, in the page's own flow, with no scroll box of its own; `visibleRows=0` shows every row. A button under the table shows as many rows more at each click, saying how many ("+ 10"), and once every row shows, folds them back ("−"); a screen reader hears it as "More rows" or "Fewer rows". Search and sort cover every row: a search shows its first matches, and the button the next ones. Numbers and signs only on the button, with no words, as the search box's ⌕.
+ - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
+-- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the pages; it follows the page's colours and type.
++- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the button; it follows the page's colours and type.
+ - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
+ 
+ ## Try it
+@@ -50,5 +50,5 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
+-- **0.2.0:** pages: ten rows a page by default (`perPage`), the reader choosing another size, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
++- **0.2.0:** a long table shows its first ten rows (`visibleRows`) and a button for ten more at a time, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/data-table/demo.comp.md b/compmd-packs/data-table/demo.comp.md
+index 127258ca..6f004167 100644
+--- a/compmd-packs/data-table/demo.comp.md
++++ b/compmd-packs/data-table/demo.comp.md
+@@ -54,9 +54,9 @@ md:
+ ::: /data-table
+ ````
+ 
+-# A page at a time
++# The first rows, and more
+ 
+-A table shows ten rows a page, with page numbers under it to turn them; `perPage` sets how many, here four, and the reader chooses another number in the menu under them: the last shows every row. On paper every row prints.
++A table of more than ten rows shows its first ten, with a button under it that shows as many more at each click; `visibleRows` sets how many, here four. The search and the sort cover every row. On paper every row prints.
+ 
+ ````compmd {render=both}
+ ---
+@@ -70,7 +70,7 @@ md:
+       schema: {title: string, author: string, year: number, pages: number}
+ ---
+ 
+-::: data-table {rows=(md.data.books) columns=["title", "author"] perPage=4}
++::: data-table {rows=(md.data.books) columns=["title", "author"] visibleRows=4}
+ | title | author |
+ | --- | --- |
+ | Klara and the Sun | Kazuo Ishiguro |
+diff --git a/compmd-packs/data-table/index.comp.md b/compmd-packs/data-table/index.comp.md
+index 57754a32..e579ec19 100644
+--- a/compmd-packs/data-table/index.comp.md
++++ b/compmd-packs/data-table/index.comp.md
+@@ -21,7 +21,7 @@ md:
+ ::: /data-table
+ ```
+ 
+-`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. The rows show ten a page, with page numbers under the table; `perPage` sets how many, `perPage=0` shows them all, and the reader chooses another number in a menu under the pages. On paper the whole table prints, without the search and the pages.
++`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. A table of more than ten rows shows its first ten, with a button under it that shows ten more at each click, "+ 10", and folds them back once every row shows; `visibleRows` sets how many, `visibleRows=0` shows them all. The search and the sort cover every row. On paper the whole table prints, without the search and the button.
+ 
+ ```compmd component=data-table signature
+ doc: |
+@@ -42,12 +42,13 @@ params:
+     type: boolean
+     default: true
+     doc: A column's header sorts the rows by it.
+-  perPage:
++  visibleRows:
+     type: number
+     default: 10
+     doc: |
+-      The rows a page shows at first, with page numbers under the table to turn them and a menu for the reader to
+-      choose another size; every row on one page when it is 0. On paper every row prints.
++      How many rows the table shows at first, with a button under it that shows as many more at each click, "+ 10",
++      and once every row shows, folds them back; every row when it is 0. The search and the sort cover every row. On
++      paper every row prints.
+ slots: [default]
+ examples:
+   - |
+diff --git a/compmd-packs/data-table/src/data-table.test.ts b/compmd-packs/data-table/src/data-table.test.ts
+index 5f1e8162..abaecc80 100644
+--- a/compmd-packs/data-table/src/data-table.test.ts
++++ b/compmd-packs/data-table/src/data-table.test.ts
+@@ -8,7 +8,7 @@ const BOOKS = [
+   { title: "Station Eleven", year: 2014, pages: 1333, note: { shelf: 2 } },
+ ];
+ 
+-const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, perPage: 10, ...params });
++const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, visibleRows: 10, ...params });
+ 
+ /** `count` numbered rows. */
+ const numbered = (count: number) => Array.from({ length: count }, (_, index) => ({ n: index + 1 }));
+@@ -33,7 +33,7 @@ describe("columnsOf and cellOf", () => {
+ 
+ describe("gridConfig", () => {
+   it("gives a column per field and writes numbers in the box's language", () => {
+-    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true, perPage: 10 }, "de");
++    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true, visibleRows: 10 }, "de");
+     expect(config.columns.map(({ id }) => id)).toEqual(["title", "pages"]);
+     expect(config.data).toEqual([
+       ["Piranesi", 272],
+@@ -46,16 +46,7 @@ describe("gridConfig", () => {
+   });
+ 
+   it("leaves the columns' widths to the browser, so the table fits the box", () => {
+-    expect(gridConfig({ rows: BOOKS, search: true, sort: true, perPage: 10 }, "en").autoWidth).toBe(false);
+-  });
+-
+-  it("pages the rows when there are more than a page holds, with page numbers and arrows only", () => {
+-    const config = (rows: number, perPage: number) => gridConfig({ rows: numbered(rows), search: true, sort: true, perPage }, "en");
+-    expect(config(11, 10).pagination).toEqual({ limit: 10, summary: false });
+-    expect(config(10, 10).pagination).toBe(false);
+-    expect(config(30, 0).pagination).toBe(false);
+-    expect(config(30, 2.7).pagination).toEqual({ limit: 2, summary: false });
+-    expect(config(11, 10).language.pagination).toEqual({ previous: "‹", next: "›" });
++    expect(gridConfig({ rows: BOOKS, search: true, sort: true, visibleRows: 10 }, "en").autoWidth).toBe(false);
+   });
+ });
+ 
+@@ -75,30 +66,27 @@ describe("data-table", () => {
+     expect(shown.target.childElementCount).toBe(0);
+   });
+ 
+-  it("shows a page of the rows, and puts every row in the table paper prints", async () => {
+-    const shown = mountForTest(mount, { params: use({ rows: numbered(12), perPage: 5 }) });
+-    await shown.settled();
+-    const grid = shown.target.querySelector(".compmd-data-table-paged");
+-    const paper = shown.target.querySelector(".compmd-data-table-paper");
+-    expect(grid?.querySelectorAll("tbody tr").length).toBe(5);
+-    expect(Array.from(paper?.querySelectorAll("tbody td") ?? [], (td) => td.textContent)).toEqual(numbered(12).map(({ n }) => String(n)));
+-    expect(paper?.querySelector("td")?.className).toBe("compmd-number");
+-    // The reader chooses another size: every row, here, on one page, which paper then prints as shown.
+-    const menu = shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page");
+-    expect(Array.from(menu?.options ?? [], (option) => option.value)).toEqual(["5", "10", "12"]);
+-    if (menu === null) throw new Error("no menu");
+-    menu.value = "12";
+-    menu.dispatchEvent(new Event("change"));
+-    await shown.settled();
+-    expect(shown.target.querySelectorAll(".compmd-data-table:first-child tbody tr").length).toBe(12);
+-    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
+-    expect(shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page")?.value).toBe("12");
+-    // All rows on one page: nothing to page, and nothing apart for paper.
+-    shown.update(use({ rows: numbered(12), perPage: 0 }));
++  it("folds a long table to its first rows, every row in it, the button under it showing as many more at each click", async () => {
++    const shown = mountForTest(mount, { params: use({ rows: numbered(12), visibleRows: 5 }) });
+     await shown.settled();
+-    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
+-    expect(shown.target.querySelector(".compmd-data-table-paper")?.childElementCount).toBe(0);
+-    expect(shown.target.querySelector(".compmd-data-table-per-page")).toBeNull();
++    const rowsShown = () => Array.from(shown.target.querySelectorAll<HTMLElement>("tbody tr")).filter((row) => !row.hidden).length;
++    const button = shown.target.querySelector<HTMLButtonElement>(".compmd-data-table-more");
++    const state = () => [rowsShown(), button?.textContent, button?.getAttribute("aria-label")];
++    expect(shown.target.querySelectorAll("tbody tr").length).toBe(12);
++    expect(state()).toEqual([5, "+ 5", "More rows"]);
++    button?.click();
++    expect(state()).toEqual([10, "+ 2", "More rows"]);
++    button?.click();
++    expect(state()).toEqual([12, "−", "Fewer rows"]);
++    button?.click();
++    expect(state()).toEqual([5, "+ 5", "More rows"]);
++    // As many rows as it shows, or 0: nothing folds, and no button.
++    for (const visibleRows of [12, 0]) {
++      shown.update(use({ rows: numbered(12), visibleRows }));
++      await shown.settled();
++      expect(rowsShown()).toBe(12);
++      expect(shown.target.querySelector(".compmd-data-table-more")).toBeNull();
++    }
+     shown.destroy();
+   });
+ 
+diff --git a/compmd-packs/data-table/src/data-table.ts b/compmd-packs/data-table/src/data-table.ts
+index 3d754177..61870cc7 100644
+--- a/compmd-packs/data-table/src/data-table.ts
++++ b/compmd-packs/data-table/src/data-table.ts
+@@ -1,12 +1,12 @@
+ // `data-table`: data rows as a table the reader sorts by a column's header and searches (docs/first-components.md,
+ // item 14), drawn by Grid.js, strict. Its body is the author's Markdown table, its fallback (spec §4.5), which it
+-// doesn't show: it draws from `rows`. Numbers are written in the box's language and sorted as numbers.
++// doesn't show: it draws from `rows`. Numbers are written in the box's language and sorted as numbers. A table of more
++// rows than `visibleRows` shows that many, with a button under it for the rest.
+ import { Grid } from "gridjs";
+ import { component, DrawingSheet, type Context } from "@compmd/pack/component";
+ import { cellOf, columnsOf, type Row } from "./columns.ts";
+-import { paperTable } from "./paper-table.ts";
+-import { pageSizes, perPageMenu } from "./per-page-menu.ts";
+-import { PAGED, PAPER, TABLE_CSS } from "./table-css.ts";
++import { TABLE_CSS } from "./table-css.ts";
++import { TableFold } from "./table-fold.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
+@@ -14,7 +14,7 @@ export interface Params {
+   columns?: string[];
+   search: boolean;
+   sort: boolean;
+-  perPage: number;
++  visibleRows: number;
+ }
+ 
+ /** A cell as `lang` writes it: a number grouped from five digits only, so a year reads as written (2021, but 12,500). */
+@@ -23,14 +23,10 @@ export function cellWriter(lang: string): (cell: unknown) => string {
+   return (cell) => (typeof cell === "number" ? number.format(cell) : String(cell));
+ }
+ 
+-/**
+- * Grid.js's settings for `params`, in `lang`: a column per field, a row per record, numbers written as `lang` does,
+- * `perPage` rows a page when there are more (every row on one when it is 0).
+- */
++/** Grid.js's settings for `params`, in `lang`: a column per field, a row per record, numbers written as `lang` does. */
+ export function gridConfig(params: Params, lang: string) {
+   const fields = columnsOf(params.rows, params.columns);
+   const write = cellWriter(lang);
+-  const perPage = Math.trunc(params.perPage);
+   return {
+     columns: fields.map((field) => ({
+       id: field,
+@@ -41,13 +37,10 @@ export function gridConfig(params: Params, lang: string) {
+     data: params.rows.map((row) => fields.map((field) => cellOf(row[field]))),
+     search: params.search,
+     sort: params.sort,
+-    // Page numbers and arrows only: Grid.js's summary and its buttons' words are English, whatever the document's
+-    // language is.
+-    pagination: perPage > 0 && params.rows.length > perPage ? { limit: perPage, summary: false } : false,
+     // Grid.js's own widths are each column's content as a minimum, which adds up wider than a narrow box: the table
+     // then scrolls, its last columns out of sight. The browser's table layout wraps the text to fit instead.
+     autoWidth: false,
+-    language: { search: { placeholder: "⌕" }, pagination: { previous: "‹", next: "›" } },
++    language: { search: { placeholder: "⌕" } },
+   };
+ }
+ 
+@@ -69,49 +62,33 @@ export default component<Params>((target, context: Context<Params>) => {
+   // A table, which reads as one: a container has no label, and its fallback's text is the whole Markdown table.
+   const box = target.ownerDocument.createElement("div");
+   box.className = "compmd-data-table";
+-  const sizes = target.ownerDocument.createElement("div");
+-  sizes.className = "compmd-data-table";
+-  const paper = target.ownerDocument.createElement("div");
+-  paper.className = `compmd-data-table ${PAPER}`;
+-  target.append(box, sizes, paper);
++  const under = target.ownerDocument.createElement("div");
++  under.className = "compmd-data-table";
++  target.append(box, under);
+   const sheet = new DrawingSheet(target);
+   sheet.replace(TABLE_CSS, box);
+   let grid: Grid | undefined;
+-  /** Draws `params` with `perPage` rows a page: the author's, or the reader's choice from the menu. */
+-  const draw = (params: Params, perPage = params.perPage) => {
++  let watching: MutationObserver | undefined;
++  const draw = (params: Params) => {
+     try {
+-      const config = gridConfig({ ...params, perPage }, context.lang);
+-      // The reader may choose other page sizes when the author's pages the rows.
+-      const author = Math.trunc(params.perPage);
+-      sizes.replaceChildren(
+-        ...(author > 0 && params.rows.length > author
+-          ? [
+-              perPageMenu(target.ownerDocument, pageSizes(author, params.rows.length), Math.trunc(perPage), (size) => {
+-                draw(params, size);
+-              }),
+-            ]
+-          : []),
+-      );
++      const config = gridConfig(params, context.lang);
+       // Drawn again from nothing, so the rows looked for are the new ones.
++      watching?.disconnect();
+       box.replaceChildren();
+       grid?.destroy();
+       grid = new Grid(config);
+       grid.render(box);
+-      // Paper has no pages to turn: it prints every row, in their place.
+-      const paged = config.pagination !== false;
+-      box.classList.toggle(PAGED, paged);
+-      paper.replaceChildren(
+-        ...(paged
+-          ? [
+-              paperTable(
+-                target.ownerDocument,
+-                config.columns.map(({ name }) => name),
+-                config.data,
+-                cellWriter(context.lang),
+-              ),
+-            ]
+-          : []),
+-      );
++      const visibleRows = Math.trunc(params.visibleRows);
++      under.replaceChildren();
++      if (visibleRows > 0 && params.rows.length > visibleRows) {
++        const fold = new TableFold(target.ownerDocument, box, visibleRows, cellWriter(context.lang));
++        under.append(fold.button);
++        // The rows change as the reader searches and sorts: the fold follows.
++        watching = new MutationObserver(() => {
++          fold.apply();
++        });
++        watching.observe(box, { childList: true, subtree: true, characterData: true });
++      }
+       context.busy(tableShown(box));
+     } catch (error) {
+       context.fail(error instanceof Error ? error.message : String(error));
+@@ -119,10 +96,9 @@ export default component<Params>((target, context: Context<Params>) => {
+   };
+   draw(context.params);
+   return {
+-    update: (params) => {
+-      draw(params);
+-    },
++    update: draw,
+     destroy: () => {
++      watching?.disconnect();
+       grid?.destroy();
+       sheet.drop();
+       target.replaceChildren();
+diff --git a/compmd-packs/data-table/src/paper-table.ts b/compmd-packs/data-table/src/paper-table.ts
+deleted file mode 100644
+index 16c79a35..00000000
+--- a/compmd-packs/data-table/src/paper-table.ts
++++ /dev/null
+@@ -1,28 +0,0 @@
+-// The table as paper prints it: every row, in a plain table, when the screen shows the rows a page at a time.
+-
+-/**
+- * A plain table in `document` with `head` as its header and `rows` as its rows, each cell written by `write`; a
+- * number's cell has the class a number has on screen.
+- *
+- * @example
+- * paperTable(document, ["title", "year"], [["Piranesi", 2020]], String);
+- */
+-export function paperTable(document: Document, head: readonly string[], rows: readonly (readonly (string | number)[])[], write: (cell: string | number) => string): HTMLTableElement {
+-  const table = document.createElement("table");
+-  const headRow = table.createTHead().insertRow();
+-  for (const field of head) {
+-    const cell = document.createElement("th");
+-    cell.textContent = field;
+-    headRow.append(cell);
+-  }
+-  const body = table.createTBody();
+-  for (const row of rows) {
+-    const shown = body.insertRow();
+-    for (const value of row) {
+-      const cell = shown.insertCell();
+-      cell.textContent = write(value);
+-      if (typeof value === "number") cell.className = "compmd-number";
+-    }
+-  }
+-  return table;
+-}
+diff --git a/compmd-packs/data-table/src/per-page-menu.test.ts b/compmd-packs/data-table/src/per-page-menu.test.ts
+deleted file mode 100644
+index c68fff24..00000000
+--- a/compmd-packs/data-table/src/per-page-menu.test.ts
++++ /dev/null
+@@ -1,28 +0,0 @@
+-// The page sizes a reader chooses from, and the menu that offers them.
+-import { describe, expect, it } from "vitest";
+-import { pageSizes, perPageMenu } from "./per-page-menu.ts";
+-
+-describe("pageSizes", () => {
+-  it("offers the author's size and the usual ones smaller than the rows, then every row", () => {
+-    expect(pageSizes(10, 325)).toEqual([10, 25, 50, 100, 325]);
+-    expect(pageSizes(5, 120)).toEqual([5, 10, 25, 50, 100, 120]);
+-    expect(pageSizes(30, 40)).toEqual([10, 25, 30, 40]);
+-    expect(pageSizes(10, 12)).toEqual([10, 12]);
+-  });
+-});
+-
+-describe("perPageMenu", () => {
+-  it("lists the sizes as numbers, the chosen one selected, and tells each choice", () => {
+-    const chosen: number[] = [];
+-    const menu = perPageMenu(document, [10, 25, 40], 10, (size) => chosen.push(size));
+-    expect(Array.from(menu.options, (option) => [option.textContent, option.selected])).toEqual([
+-      ["10", true],
+-      ["25", false],
+-      ["40", false],
+-    ]);
+-    expect(menu.getAttribute("aria-label")).toBe("Rows a page");
+-    menu.value = "40";
+-    menu.dispatchEvent(new Event("change"));
+-    expect(chosen).toEqual([40]);
+-  });
+-});
+diff --git a/compmd-packs/data-table/src/per-page-menu.ts b/compmd-packs/data-table/src/per-page-menu.ts
+deleted file mode 100644
+index 8338a493..00000000
+--- a/compmd-packs/data-table/src/per-page-menu.ts
++++ /dev/null
+@@ -1,38 +0,0 @@
+-// The reader's choice of how many rows a page shows: a menu of numbers beside the page numbers, the author's
+-// `perPage` chosen first, the last the number of rows, which shows them all. Numbers only, as the pages are: no words
+-// in a language the document may not be in.
+-
+-/** The class of the menu. */
+-export const PER_PAGE_MENU = "compmd-data-table-per-page";
+-
+-/** The sizes a menu offers besides the author's own. */
+-const SIZES = [10, 25, 50, 100];
+-
+-/**
+- * The page sizes to offer for `total` rows when the author chose `perPage`: theirs and the usual sizes smaller than
+- * `total`, in order, then `total` for every row.
+- *
+- * @example
+- * pageSizes(5, 120); // [5, 10, 25, 50, 100, 120]
+- */
+-export function pageSizes(perPage: number, total: number): number[] {
+-  return [...new Set([perPage, ...SIZES])].filter((size) => size > 0 && size < total).sort((a, b) => a - b).concat(total);
+-}
+-
+-/** A menu in `document` of `sizes`, `chosen` chosen, calling `choose` with each size the reader chooses. */
+-export function perPageMenu(document: Document, sizes: readonly number[], chosen: number, choose: (size: number) => void): HTMLSelectElement {
+-  const menu = document.createElement("select");
+-  menu.className = PER_PAGE_MENU;
+-  menu.setAttribute("aria-label", "Rows a page");
+-  for (const size of sizes) {
+-    const option = document.createElement("option");
+-    option.value = String(size);
+-    option.textContent = String(size);
+-    menu.append(option);
+-  }
+-  menu.value = String(chosen);
+-  menu.addEventListener("change", () => {
+-    choose(Number(menu.value));
+-  });
+-  return menu;
+-}
+diff --git a/compmd-packs/data-table/src/table-css.ts b/compmd-packs/data-table/src/table-css.ts
+index fc0fbaa9..bc89976f 100644
+--- a/compmd-packs/data-table/src/table-css.ts
++++ b/compmd-packs/data-table/src/table-css.ts
+@@ -1,13 +1,9 @@
+ // The table's styles, the pack's own in place of Grid.js's theme, which is light only: borders and shading from the
+ // text's colour, so it follows the page's scheme and type; rules between rows and between columns, none around; the
+-// table as wide as its content, at most the box, its text wrapping; page numbers under a paged table; the search and
+-// the pages hidden on paper, where every row prints.
++// table as wide as its content, at most the box, its text wrapping. A folded table's button under it, quiet. On paper
++// every row prints, without the search and the button.
+ 
+-/** The class of a table shown a page at a time, which paper leaves out for its every row. */
+-export const PAGED = "compmd-data-table-paged";
+-
+-/** The class of the holder of the table paper prints: hidden on screen. */
+-export const PAPER = "compmd-data-table-paper";
++const RULE = "1px solid color-mix(in srgb, currentColor 18%, transparent)";
+ 
+ export const TABLE_CSS = `
+ .compmd-data-table .gridjs-search { margin-block-end: 0.5em; }
+@@ -17,10 +13,8 @@ export const TABLE_CSS = `
+ }
+ .compmd-data-table .gridjs-wrapper { overflow-x: auto; }
+ .compmd-data-table table { border-collapse: collapse; width: auto; max-width: 100%; font-variant-numeric: tabular-nums; }
+-.compmd-data-table th, .compmd-data-table td {
+-  padding: 0.35em 0.75em; text-align: start; border-block-end: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+-}
+-.compmd-data-table th + th, .compmd-data-table td + td { border-inline-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
++.compmd-data-table th, .compmd-data-table td { padding: 0.35em 0.75em; text-align: start; border-block-end: ${RULE}; }
++.compmd-data-table th + th, .compmd-data-table td + td { border-inline-start: ${RULE}; }
+ .compmd-data-table th { font-weight: 600; white-space: nowrap; }
+ .compmd-data-table th.gridjs-th-sort { cursor: pointer; }
+ .compmd-data-table .gridjs-th-content { display: inline; }
+@@ -35,22 +29,15 @@ export const TABLE_CSS = `
+ .compmd-data-table td.compmd-number { text-align: end; }
+ .compmd-data-table tr:nth-child(even) td { background: color-mix(in srgb, currentColor 4%, transparent); }
+ .compmd-data-table .gridjs-notfound td { text-align: center; opacity: 0.7; }
+-.compmd-data-table .gridjs-pagination { margin-block-start: 0.5em; }
+-.compmd-data-table .gridjs-pages { display: flex; flex-wrap: wrap; gap: 0.25em; }
+-.compmd-data-table .gridjs-pages button {
+-  font: inherit; color: inherit; background: transparent; cursor: pointer; min-width: 2em; padding: 0.15em 0.5em;
+-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.25em;
+-}
+-.compmd-data-table .gridjs-pages button.gridjs-currentPage { font-weight: 700; background: color-mix(in srgb, currentColor 10%, transparent); }
+-.compmd-data-table .gridjs-pages button:disabled { opacity: 0.4; cursor: default; }
+-.compmd-data-table .gridjs-pages button.gridjs-spread { border-color: transparent; cursor: default; }
+-.compmd-data-table-per-page {
+-  font: inherit; color: inherit; background: transparent; margin-block-start: 0.4em; padding: 0.15em 0.3em;
++.compmd-data-table-more {
++  font: inherit; font-size: 0.9em; color: inherit; background: transparent; cursor: pointer; margin-block-start: 0.4em;
++  padding: 0.1em 0.6em; font-variant-numeric: tabular-nums;
+   border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.25em;
+ }
+-.${PAPER} { display: none; }
++.compmd-data-table-more:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
++.compmd-data-table-more[hidden] { display: none; }
+ @media print {
+-  .compmd-data-table .gridjs-search, .compmd-data-table .gridjs-pagination, .compmd-data-table-per-page, .${PAGED} { display: none; }
+-  .${PAPER} { display: block; }
++  .compmd-data-table .gridjs-search, .compmd-data-table-more { display: none; }
++  .compmd-data-table tr[hidden] { display: table-row; }
+ }
+ `;
+diff --git a/compmd-packs/data-table/src/table-fold.ts b/compmd-packs/data-table/src/table-fold.ts
+new file mode 100644
+index 00000000..5b7e95ab
+--- /dev/null
++++ b/compmd-packs/data-table/src/table-fold.ts
+@@ -0,0 +1,53 @@
++// A long table folded to its first rows, in the page's own flow, with a button under it that shows the next rows, as
++// many again at each click ("+ 10"), and once every row shows, folds the table back to its first rows ("−"). Every row
++// stays in the table, so the search and the sort cover them all; the rows past those shown are only hidden. Numbers
++// and signs only on the button, no words in a language the document may not be in; its name is for a screen reader.
++
++/**
++ * The fold of the table in a box: how many of its rows show, and the button that shows more and folds them back.
++ * `apply` runs again whenever Grid.js draws other rows (a search, a sort).
++ */
++export class TableFold {
++  readonly button: HTMLButtonElement;
++  readonly #box: Element;
++  readonly #step: number;
++  readonly #write: (count: number) => string;
++  #shown: number;
++
++  /**
++   * The fold of the table Grid.js draws in `box`, in `document`, to its first `step` rows, `step` more at each click,
++   * numbers written by `write`.
++   */
++  constructor(document: Document, box: Element, step: number, write: (count: number) => string) {
++    this.#box = box;
++    this.#step = step;
++    this.#shown = step;
++    this.#write = write;
++    this.button = document.createElement("button");
++    this.button.type = "button";
++    this.button.className = "compmd-data-table-more";
++    this.button.addEventListener("click", () => {
++      const rows = this.#rows().length;
++      this.#shown = this.#shown >= rows ? this.#step : this.#shown + this.#step;
++      this.apply();
++    });
++    this.apply();
++  }
++
++  /** The table's rows drawn now, without Grid.js's row saying none matched. */
++  #rows(): HTMLElement[] {
++    return Array.from(this.#box.querySelectorAll<HTMLElement>("tbody tr")).filter((row) => row.querySelector(".gridjs-message") === null);
++  }
++
++  /** Hides the rows past those shown, and writes the button for the rows drawn now. */
++  apply(): void {
++    const rows = this.#rows();
++    rows.forEach((row, index) => {
++      row.hidden = index >= this.#shown;
++    });
++    const rest = rows.length - this.#shown;
++    this.button.hidden = rows.length <= this.#step;
++    this.button.textContent = rest > 0 ? `+ ${this.#write(Math.min(rest, this.#step))}` : "−";
++    this.button.setAttribute("aria-label", rest > 0 ? "More rows" : "Fewer rows");
++  }
++}
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+index ab3039a1..67f5523f 100644
+--- a/compmd-packs/data-table/test/page.test.ts
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -1,9 +1,9 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each table in a strict
+ // frame of its own with the pack's built module loaded by URL, its rows from the demo's data file, in Chrome and
+-// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match, the page
+-// numbers turn the pages; numbers are in the document's language; the table fits its box, with rules between its
+-// columns; the search and the pages are left off paper, which prints every row; and the browser says nothing went
+-// wrong, the strict policy refusing nothing.
++// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match; a long table
++// shows its first rows and a button under it for the rest; numbers are in the document's language; the table fits its
++// box, with rules between its columns; the search and the button are left off paper, which prints every row; and the browser says nothing went wrong, the strict policy
++// refusing nothing.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+ import { problemsOn, reported } from "@compmd/pack/test-page";
+@@ -53,6 +53,25 @@ const widthsOf = (frame: Frame) =>
+     return { table: table.getBoundingClientRect().width, box: wrapper.clientWidth, content: wrapper.scrollWidth };
+   });
+ 
++/** How many of the table's rows the reader sees. */
++const shownRows = (frame: Frame) => frame.locator(".compmd-data-table tbody tr:visible").count();
++
++/**
++ * Waits until the host has sized `frame` to its content again: a click aimed while the frame grows or shrinks lands
++ * where its target was.
++ */
++const frameFitted = async (frame: Frame) => {
++  await expect
++    .poll(async () => {
++      const outer = await (await frame.frameElement()).boundingBox();
++      const content = await frame.evaluate(() => document.documentElement.scrollHeight);
++      return Math.abs((outer?.height ?? 0) - content) <= 1;
++    })
++    .toBe(true);
++  // Chrome aims at a frame by the page's last painted layout: two frames on, it has the new one.
++  await frame.page().evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
++};
++
+ const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
+ const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table tbody tr td:nth-child(${String(n)})`).allInnerTexts();
+ 
+@@ -118,26 +137,33 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     }
+   }, 60_000);
+ 
+-  it("shows a page of rows at a time, turned by the page numbers under the table", async () => {
+-    const [, , paged] = await framesNow();
+-    const shownRows = () => paged.locator(".compmd-data-table-paged tbody tr").count();
+-    expect(await shownRows()).toBe(4);
+-    expect(await paged.locator(".compmd-data-table-paper").isVisible()).toBe(false);
+-    await paged.locator(".gridjs-pages button", { hasText: "2" }).click();
+-    await expect.poll(shownRows).toBe(2);
+-    await paged.locator(".gridjs-pages button", { hasText: "‹" }).click();
+-    await expect.poll(shownRows).toBe(4);
++  it("shows the first four rows of six, and the rest with the button under the table, then folds them back", async () => {
++    const [, , folded] = await framesNow();
++    const button = folded.locator(".compmd-data-table-more");
++    expect(await shownRows(folded)).toBe(4);
++    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["+ 2", "More rows"]);
++    await frameFitted(folded);
++    await button.click();
++    await expect.poll(() => shownRows(folded)).toBe(6);
++    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["−", "Fewer rows"]);
++    await frameFitted(folded);
++    await button.click();
++    await expect.poll(() => shownRows(folded)).toBe(4);
+   }, 60_000);
+ 
+-  it("lets the reader choose how many rows a page shows, every row the last choice", async () => {
+-    const [, , paged] = await framesNow();
+-    const menu = paged.getByRole("combobox", { name: "Rows a page" });
+-    expect(await menu.locator("option").allTextContents()).toEqual(["4", "6"]);
+-    await menu.selectOption("6");
+-    await expect.poll(() => paged.locator(".compmd-data-table:first-child tbody tr").count()).toBe(6);
+-    expect(await paged.locator(".gridjs-pages").count()).toBe(0);
+-    await menu.selectOption("4");
+-    await expect.poll(() => paged.locator(".compmd-data-table-paged tbody tr").count()).toBe(4);
++  it("searches and sorts every row, a fold or not, the button counting what's left", async () => {
++    const [, , folded] = await framesNow();
++    const button = folded.locator(".compmd-data-table-more");
++    await folded.locator(".compmd-data-table input").fill("Ishiguro");
++    await expect.poll(() => shownRows(folded)).toBe(2);
++    expect(await button.isVisible()).toBe(false);
++    await folded.locator(".compmd-data-table input").fill("");
++    await expect.poll(() => shownRows(folded)).toBe(4);
++    await frameFitted(folded);
++    // Sorted by title, the first four are those that come first of all six, not of the four shown.
++    await folded.locator(".compmd-data-table th").first().click();
++    await expect.poll(async () => (await columnOf(folded, 1)).slice(0, 2)).toEqual(["A Gentleman in Moscow", "Klara and the Sun"]);
++    expect(await button.innerText()).toBe("+ 2");
+   }, 60_000);
+ 
+   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
+@@ -161,13 +187,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   it("prints the table without its search", async () => {
+     await page.emulateMedia({ media: "print" });
+     try {
+-      const [, , paged, german] = await framesNow();
++      const [, , folded, german] = await framesNow();
+       await expect.poll(() => german.locator(".compmd-data-table input").isVisible()).toBe(false);
+-      expect(await german.locator(".compmd-data-table table").first().isVisible()).toBe(true);
+-      // A paged table prints every row, without its page numbers.
+-      await expect.poll(() => paged.locator(".compmd-data-table-paged").isVisible()).toBe(false);
+-      expect(await paged.locator(".compmd-data-table-paper tbody tr").count()).toBe(6);
+-      expect(await paged.locator(".compmd-data-table-paper table").isVisible()).toBe(true);
++      expect(await german.locator(".compmd-data-table table").isVisible()).toBe(true);
++      // A folded table prints every row, without its button.
++      await expect.poll(() => shownRows(folded)).toBe(6);
++      expect(await folded.locator(".compmd-data-table-more").isVisible()).toBe(false);
+     } finally {
+       await page.emulateMedia({ media: "screen" });
+     }

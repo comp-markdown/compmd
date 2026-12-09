@@ -1,0 +1,77 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "range",
+    "base": "3d592c39d8e45d3a1e84118963c6d03368392bf0",
+    "head": "e75aea35ba5ddb2ccf3d39c92c74edff4deb4f3e"
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/document_preview.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/page_route.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/project_files.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/public/document.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/src/main.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/images.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/images.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T08:27:18Z"
+}

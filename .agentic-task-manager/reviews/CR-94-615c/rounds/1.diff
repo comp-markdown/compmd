@@ -1,0 +1,418 @@
+diff --git a/crates/host/src/manifest_error.rs b/crates/host/src/manifest_error.rs
+index 51f96ef..cd9c63f 100644
+--- a/crates/host/src/manifest_error.rs
++++ b/crates/host/src/manifest_error.rs
+@@ -19,4 +19,7 @@ pub enum ManifestError {
+     /// The frames' hash isn't 16 lowercase hex digits, so it could name another folder.
+     #[error("the frames' hash `{0}` isn't 16 lowercase hex digits")]
+     Hash(String),
++    /// Its `policy` isn't the processor's policy.
++    #[error("the bundle's manifest has a policy the processor can't read: {0}")]
++    Policy(String),
+ }
+diff --git a/crates/host/src/packs.rs b/crates/host/src/packs.rs
+index d14d2b4..deb6bb6 100644
+--- a/crates/host/src/packs.rs
++++ b/crates/host/src/packs.rs
+@@ -5,25 +5,36 @@
+ 
+ use std::sync::Arc;
+ 
++use compmd::Ambient;
+ use compmd::host::{Packs, Release};
++use compmd::policy::Policy;
+ use compmd_pack::{PackName, Place};
++use serde::Deserialize;
+ 
+ use crate::bundle::Bundle;
++use crate::manifest_error::ManifestError;
+ use crate::store::Store;
+ 
+-/// The bundle's packs, then the store's, as `compmd::host::Packs`. It shares the bundle and the store, which the host
+-/// keeps, so the processor, which keeps its packs while it processes, can be given it.
++/// The bundle's packs, then the store's, as `compmd::host::Packs`, with the policy and the ambient packs the bundle's
++/// configuration made, so a document processed in Rust is held to what the page's path holds it to ([hosting],
++/// decision 7). It shares the bundle and the store, which the host keeps, so the processor, which keeps its packs while
++/// it processes, can be given it.
+ ///
+ /// ```
+ /// # use std::sync::Arc;
+-/// # use compmd::{Ambient, ParseOptions, Processor};
++/// # use compmd::{ParseOptions, Processor};
+ /// # use compmd_host::{Bundle, HostPacks, NoStore};
+ /// # let bundle = Bundle::from_files([("manifest.json", br#"{"format": 1, "frames": {"hash": "1df336e75685de8c"}}"#.to_vec())])?;
+ /// let packs = HostPacks::new(Arc::new(bundle), Arc::new(NoStore));
+-/// let resolved = Processor::new("a.comp.md", "# A\n").parse(&ParseOptions::default()).resolve((), packs, &Ambient::default());
++/// let (policy, ambient) = (packs.policy()?, packs.ambient());
++/// let resolved = Processor::new("a.comp.md", "# A\n")
++///     .parse(&ParseOptions::default())
++///     .resolve_with((), packs, &ambient, &policy);
+ /// # drop(resolved);
+-/// # Ok::<(), compmd_host::BundleError>(())
++/// # Ok::<(), Box<dyn std::error::Error>>(())
+ /// ```
++///
++/// [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
+ #[derive(Clone)]
+ pub struct HostPacks {
+     bundle: Arc<Bundle>,
+@@ -36,6 +47,32 @@ impl HostPacks {
+     pub fn new(bundle: Arc<Bundle>, store: Arc<dyn Store>) -> Self {
+         Self { bundle, store }
+     }
++
++    /// The processor's policy the bundle's configuration made (its `deny`, `imports`, `refused` and the packs' trust):
++    /// the default policy when the manifest has none.
++    ///
++    /// # Errors
++    ///
++    /// [`ManifestError::Policy`] when the manifest's `policy` isn't the processor's.
++    pub fn policy(&self) -> Result<Policy, ManifestError> {
++        self.bundle.manifest().policy.as_ref().map_or_else(
++            || Ok(Policy::default()),
++            |policy| {
++                Policy::deserialize(policy)
++                    .map_err(|error| ManifestError::Policy(error.to_string()))
++            },
++        )
++    }
++
++    /// The packs every document gets without importing them, as the bundle's configuration names them; their uses
++    /// aren't reported, as on the page's path.
++    #[must_use]
++    pub fn ambient(&self) -> Ambient {
++        Ambient {
++            packs: self.bundle.manifest().ambient.clone(),
++            report: false,
++        }
++    }
+ }
+ 
+ impl Packs for HostPacks {
+@@ -131,6 +168,87 @@ mod tests {
+         assert_eq!(packs.releases(&"@kit/none".parse().expect("a name")), []);
+     }
+ 
++    /// A bundle holding `@kit/notes` (a `note` component) and `@kit/old`, whose configuration makes `@kit/notes` ambient
++    /// and denies `@kit/old`, as `@compmd/vite` writes it.
++    fn configured() -> HostPacks {
++        let manifest = br#"{"format": 1, "frames": {"hash": "1df336e75685de8c"},
++            "packs": [{"pack": "@kit/notes", "version": "1.0.0"}, {"pack": "@kit/old", "version": "1.0.0"}],
++            "policy": {"deny": [{"pack": "@kit/old", "reason": "a flaw found in 1.x"}]},
++            "ambient": ["@kit/notes"]}"#;
++        let pack = |name: &str| {
++            [
++                (
++                    format!("packs/{name}@1.0.0/package.json"),
++                    format!(r#"{{"name": "{name}", "version": "1.0.0"}}"#).into_bytes(),
++                ),
++                (
++                    format!("packs/{name}@1.0.0/index.comp.md"),
++                    b"---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n".to_vec(),
++                ),
++            ]
++        };
++        let files = [("manifest.json".to_owned(), manifest.to_vec())]
++            .into_iter()
++            .chain(pack("@kit/notes"))
++            .chain(pack("@kit/old"));
++        HostPacks::new(
++            Arc::new(Bundle::from_files(files).expect("a bundle")),
++            Arc::new(NoStore),
++        )
++    }
++
++    /// The diagnostics of `text` processed in Rust with the bundle's packs, policy and ambient packs.
++    fn diagnostics(text: &str) -> Vec<String> {
++        let packs = configured();
++        let (policy, ambient) = (packs.policy().expect("a policy"), packs.ambient());
++        compmd::Processor::new("a.comp.md", text)
++            .parse(&compmd::ParseOptions::default())
++            .resolve_with((), packs, &ambient, &policy)
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| format!("{} {}", diagnostic.code, diagnostic.message))
++            .collect()
++    }
++
++    #[test]
++    fn processing_in_rust_holds_a_document_to_the_bundles_policy() {
++        let denied = diagnostics(
++            "---\nmd:\n  import:\n    - from: \"@kit/old@1\"\n      names: \"*\"\n---\n",
++        );
++        assert_eq!(
++            denied,
++            ["F026 `@kit/old@1.0.0` is denied here: a flaw found in 1.x; the import is dropped"]
++        );
++    }
++
++    #[test]
++    fn processing_in_rust_gives_a_document_the_bundles_ambient_packs() {
++        assert_eq!(diagnostics(":: note[A note]\n"), Vec::<String>::new());
++        assert_eq!(
++            configured().ambient().packs,
++            ["@kit/notes".parse::<PackName>().expect("a name")]
++        );
++    }
++
++    #[test]
++    fn a_bundle_without_a_policy_gets_the_default_and_one_the_processor_cant_read_is_an_error() {
++        let packs = HostPacks::new(Arc::new(bundle()), Arc::new(NoStore));
++        assert_eq!(packs.policy(), Ok(Policy::default()));
++        assert_eq!(packs.ambient(), Ambient::default());
++        let manifest =
++            br#"{"format": 1, "frames": {"hash": "1df336e75685de8c"}, "policy": {"imports": "some"}}"#;
++        let unreadable = HostPacks::new(
++            Arc::new(
++                Bundle::from_files([("manifest.json".to_owned(), manifest.to_vec())])
++                    .expect("a bundle"),
++            ),
++            Arc::new(NoStore),
++        );
++        assert!(
++            matches!(unreadable.policy(), Err(ManifestError::Policy(message)) if message.contains("some"))
++        );
++    }
++
+     #[test]
+     fn a_file_is_read_from_the_bundle_or_the_store_as_text() {
+         let bundle = Arc::new(bundle());
+diff --git a/crates/tauri/README.md b/crates/tauri/README.md
+index b097260..fb4ac8d 100644
+--- a/crates/tauri/README.md
++++ b/crates/tauri/README.md
+@@ -57,13 +57,14 @@ view.render(processed.expanded);
+ 
+ `src-tauri/compmd/` is build output: list it in the app's `.gitignore`. A build that finds no bundle there warns, and the app serves none, which its page reports. Run the page's build before the app's: `vite build`, or the dev server, which writes the bundle when it starts.
+ 
+-**An app that processes documents in Rust** turns on the `processor` feature, and gives the processor the same packs the frames load:
++**An app that processes documents in Rust** turns on the `processor` feature, and gives the processor the same packs the frames load, with the policy and the ambient packs the bundle's configuration made, so a document is held to what the page's path holds it to (`deny`, `imports: "listed"`, `refused`):
+ 
+ ```rust
+ use tauri_plugin_compmd::CompmdExt;
+ 
+ let packs = app.compmd().packs().expect("a bundle"); // the bundle's packs, then the store's
+-let processor = Processor::new(path, text).parse(&ParseOptions::default()).resolve((), packs, &ambient);
++let (policy, ambient) = (packs.policy()?, packs.ambient());
++let processor = Processor::new(path, text).parse(&ParseOptions::default()).resolve_with((), packs, &ambient, &policy);
+ ```
+ 
+ **If the app sets a content security policy** (`app.security.csp` in `tauri.conf.json`; Tauri's template sets none), it adds what `cspFor` from `@compmd/vite` gives, for both forms of the origin:
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/src/commands.rs b/crates/tauri/examples/tauri-app/src-tauri/src/commands.rs
+index d79fad8..14e096a 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/src/commands.rs
++++ b/crates/tauri/examples/tauri-app/src-tauri/src/commands.rs
+@@ -2,6 +2,8 @@
+ 
+ use std::time::{SystemTime, UNIX_EPOCH};
+ 
++use compmd::Ambient;
++use compmd::policy::Policy;
+ use serde_json::Value;
+ use tauri::{AppHandle, Runtime, State};
+ use tauri_plugin_compmd::CompmdExt;
+@@ -18,22 +20,35 @@ pub fn mode(mode: State<'_, Mode>) -> &'static str {
+     mode.name()
+ }
+ 
+-/// The document, processed now, with the packs the app serves: none without a bundle.
++/// The document, processed now, with the packs the app serves, held to the bundle's policy and given its ambient
++/// packs: no packs without a bundle.
++///
++/// # Errors
++///
++/// The bundle's policy, when the processor can't read it; the page's call fails with it.
+ #[tauri::command]
+-#[must_use]
+ #[expect(
+     clippy::needless_pass_by_value,
+     reason = "Tauri gives a command its arguments by value"
+ )]
+-pub fn document<R: Runtime>(app: AppHandle<R>) -> Value {
++pub fn document<R: Runtime>(app: AppHandle<R>) -> Result<Value, String> {
+     let now = SystemTime::now()
+         .duration_since(UNIX_EPOCH)
+         .map_or(0, |since| since.as_millis());
+     let now = i128::try_from(now).unwrap_or(i128::MAX);
+-    match app.compmd().packs() {
+-        Some(packs) => crate::document::processed(now, packs),
+-        None => crate::document::processed(now, ()),
+-    }
++    let Some(packs) = app.compmd().packs() else {
++        return Ok(crate::document::processed(
++            now,
++            (),
++            &Ambient::default(),
++            &Policy::default(),
++        ));
++    };
++    let (policy, ambient) = (
++        packs.policy().map_err(|error| error.to_string())?,
++        packs.ambient(),
++    );
++    Ok(crate::document::processed(now, packs, &ambient, &policy))
+ }
+ 
+ /// The check's outcome: printed, then the app exits `0` when it passed and `1` when it didn't.
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/src/document.rs b/crates/tauri/examples/tauri-app/src-tauri/src/document.rs
+index 6deb56c..bf1f514 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/src/document.rs
++++ b/crates/tauri/examples/tauri-app/src-tauri/src/document.rs
+@@ -7,15 +7,22 @@ use std::rc::Rc;
+ use compmd::context::RenderContext;
+ use compmd::expand::Options;
+ use compmd::host::Packs;
++use compmd::policy::Policy;
+ use compmd::{Ambient, ParseOptions, Processor};
+ use serde_json::{Value, json};
+ 
+ /// The document the app shows.
+ const DOCUMENT: &str = include_str!("../document.comp.md");
+ 
+-/// The document processed at `now` (milliseconds since the epoch), in UTC, with `packs`.
++/// The document processed at `now` (milliseconds since the epoch), in UTC, with `packs`, its `ambient` packs and the
++/// host's `policy`: the bundle's, as the page's path has them.
+ #[must_use]
+-pub fn processed(now: i128, packs: impl Packs + 'static) -> Value {
++pub fn processed(
++    now: i128,
++    packs: impl Packs + 'static,
++    ambient: &Ambient,
++    policy: &Policy,
++) -> Value {
+     let context = RenderContext {
+         now,
+         tz: "UTC".into(),
+@@ -24,7 +31,7 @@ pub fn processed(now: i128, packs: impl Packs + 'static) -> Value {
+     };
+     let processor = Processor::new("document.comp.md", DOCUMENT)
+         .parse(&ParseOptions::default())
+-        .resolve((), packs, &Ambient::default())
++        .resolve_with((), packs, ambient, policy)
+         .validate(&[])
+         .load(context, (), ())
+         .expand(&Options::default());
+@@ -50,7 +57,12 @@ mod tests {
+ 
+     #[test]
+     fn the_document_processes_with_its_diagram_and_its_component() {
+-        let processed = processed(0, HostPacks::new(Arc::new(bundle()), Arc::new(NoStore)));
++        let packs = HostPacks::new(Arc::new(bundle()), Arc::new(NoStore));
++        let (policy, ambient) = (
++            packs.policy().expect("the bundle's policy"),
++            packs.ambient(),
++        );
++        let processed = processed(0, packs, &ambient, &policy);
+         assert_eq!(
+             processed["diagnostics"],
+             json!([]),
+@@ -77,7 +89,7 @@ mod tests {
+ 
+     #[test]
+     fn without_packs_the_import_is_refused() {
+-        let processed = processed(0, ());
++        let processed = processed(0, (), &Ambient::default(), &Policy::default());
+         let codes: Vec<&str> = processed["diagnostics"]
+             .as_array()
+             .expect("a list")
+diff --git a/crates/tauri/src/compmd.rs b/crates/tauri/src/compmd.rs
+index 2214ab6..71b5f52 100644
+--- a/crates/tauri/src/compmd.rs
++++ b/crates/tauri/src/compmd.rs
+@@ -63,11 +63,13 @@ impl Compmd {
+         )
+     }
+ 
+-    /// The processor's packs: the bundle's, then the store's, the same files the frames load; none without a bundle.
++    /// The processor's packs: the bundle's, then the store's, the same files the frames load, with the policy and
++    /// ambient packs the bundle's configuration made, which the processor is given too; none without a bundle.
+     ///
+     /// ```ignore
+     /// let packs = app.compmd().packs().expect("a bundle");
+-    /// let processor = Processor::new(path, text).parse(&ParseOptions::default()).resolve((), packs, &ambient);
++    /// let (policy, ambient) = (packs.policy()?, packs.ambient());
++    /// let processor = Processor::new(path, text).parse(&ParseOptions::default()).resolve_with((), packs, &ambient, &policy);
+     /// ```
+     #[cfg(feature = "processor")]
+     #[must_use]
+diff --git a/docs/tauri-plugin.md b/docs/tauri-plugin.md
+index 22ac11c..54263ad 100644
+--- a/docs/tauri-plugin.md
++++ b/docs/tauri-plugin.md
+@@ -85,13 +85,14 @@ const view = createSandbox({ ...sandbox, page: "host" }).open(container, { compo
+ view.render(processed.expanded);
+ ```
+ 
+-And, when it processes documents in Rust, the packs come from the store, which `compmd-host` gives as the processor's `Packs`:
++And, when it processes documents in Rust, the packs come from the store, which `compmd-host` gives as the processor's `Packs`, with the policy and the ambient packs of the bundle's manifest (audit S19), so `deny`, `imports: "listed"` and `refused` hold in Rust as on the page's path:
+ 
+ ```rust
+-let packs = app.compmd().packs(); // the bundle's packs, then the store's
++let packs = app.compmd().packs().expect("a bundle"); // the bundle's packs, then the store's
++let (policy, ambient) = (packs.policy()?, packs.ambient());
+ let processor = Processor::new(path, text)
+     .parse(&ParseOptions::default())
+-    .resolve((), packs, &ambient);
++    .resolve_with((), packs, &ambient, &policy);
+ ```
+ 
+ `src-tauri/compmd/` is the bundle, the build's output: the app's `.gitignore` lists it.
+diff --git a/guides/developers/19-a-tauri-app.md b/guides/developers/19-a-tauri-app.md
+index 750a093..47a2d28 100644
+--- a/guides/developers/19-a-tauri-app.md
++++ b/guides/developers/19-a-tauri-app.md
+@@ -135,25 +135,26 @@ Host mode puts the page in the app's own page, with each component in a frame of
+ 
+ ## Processing in Rust
+ 
+-An app whose documents live on the Rust side processes them there, with the `compmd` crate ([chapter 20](20-the-rust-crates.md)). The plugin's `processor` feature gives the processor the same packs the frames load, the bundle's and then the store's, so what the processor checks is what the frames run:
++An app whose documents live on the Rust side processes them there, with the `compmd` crate ([chapter 20](20-the-rust-crates.md)). The plugin's `processor` feature gives the processor the same packs the frames load, the bundle's and then the store's, so what the processor checks is what the frames run. The packs come with the policy and the ambient packs the bundle's configuration made, so a document is held to what the page's path holds it to: a denied pack is F026 in Rust too.
+ 
+ ```rust excerpt=../../../crates/tauri/examples/tauri-app/src-tauri/src/commands.rs
+-    match app.compmd().packs() {
+-        Some(packs) => crate::document::processed(now, packs),
+-        None => crate::document::processed(now, ()),
+-    }
++    let (policy, ambient) = (
++        packs.policy().map_err(|error| error.to_string())?,
++        packs.ambient(),
++    );
++    Ok(crate::document::processed(now, packs, &ambient, &policy))
+ ```
+ 
+ ```rust excerpt=../../../crates/tauri/examples/tauri-app/src-tauri/src/document.rs
+     let processor = Processor::new("document.comp.md", DOCUMENT)
+         .parse(&ParseOptions::default())
+-        .resolve((), packs, &Ambient::default())
++        .resolve_with((), packs, ambient, policy)
+         .validate(&[])
+         .load(context, (), ())
+         .expand(&Options::default());
+ ```
+ 
+-`app.compmd()` comes with `tauri_plugin_compmd::CompmdExt`, and `packs()` is `None` when the app has no bundle. The command gives the page the expanded tree, the host components and the diagnostics, as JSON: the same JSON `@compmd/processor` gives, which the sandbox reads.
++`app.compmd()` comes with `tauri_plugin_compmd::CompmdExt`, and `packs()` is `None` when the app has no bundle; `policy()` fails when the processor can't read the bundle's, and the page's call fails with it. The command gives the page the expanded tree, the host components and the diagnostics, as JSON: the same JSON `@compmd/processor` gives, which the sandbox reads.
+ 
+ ## Keeping frames from the app's commands
+ 
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index 833a85b..8959dc8 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -190,11 +190,14 @@ cargo add compmd-host --features processor
+ - **`Bundle`** reads the bundle `@compmd/vite` or `buildBundle` wrote: from a folder (`Bundle::read`), embedded in a binary, or made in memory for a test (`Bundle::from_files`). Its `Manifest` is the `manifest.json` the build wrote; a manifest of a format the crate doesn't know is refused, saying what to upgrade.
+ - **`Store`** is where a host keeps packs it gets after the build, by their place, with their integrity. `FolderStore` keeps them in a folder, such as the app's data folder; `NoStore` holds none.
+ - **`respond(&bundle, &store, &request)`** is the serving contract, over the `http` crate's types: it answers `GET /frames/<hash>/<path>` of the bundle's hash and `GET /packs/<name>@<version>/<path>` of a pack the bundle or the store holds, with the contract's headers, and refuses anything else (the manifest too) with a `404` that says why, readable from any origin, or a `405` for another method.
+-- **`HostPacks`** (the `processor` feature) is `compmd::host::Packs` over the bundle and the store, the bundle's packs first, so the processor resolves a document's imports from exactly the files the frames load. From the crate's documentation:
++- **`HostPacks`** (the `processor` feature) is `compmd::host::Packs` over the bundle and the store, the bundle's packs first, so the processor resolves a document's imports from exactly the files the frames load. Its `policy()` and `ambient()` are the policy and the ambient packs the bundle's configuration made, which the processor is given too, so a document is held to what the page's path holds it to. From the crate's documentation:
+ 
+ ```rust
+ let packs = HostPacks::new(Arc::new(bundle), Arc::new(NoStore));
+-let resolved = Processor::new("a.comp.md", "# A\n").parse(&ParseOptions::default()).resolve((), packs, &Ambient::default());
++let (policy, ambient) = (packs.policy()?, packs.ambient());
++let resolved = Processor::new("a.comp.md", "# A\n")
++    .parse(&ParseOptions::default())
++    .resolve_with((), packs, &ambient, &policy);
+ ```
+ 
+ `tauri-plugin-compmd` is the adapter for Tauri, on `compmd-host` ([a Tauri app](19-a-tauri-app.md)).

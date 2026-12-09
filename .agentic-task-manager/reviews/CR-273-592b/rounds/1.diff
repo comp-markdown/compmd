@@ -1,0 +1,393 @@
+diff --git a/website/components/src/App.svelte b/website/components/src/App.svelte
+index dab84ba2..5d551887 100644
+--- a/website/components/src/App.svelte
++++ b/website/components/src/App.svelte
+@@ -19,8 +19,8 @@
+   {#snippet status()}
+     <p>
+       <strong>The pack index.</strong> Every pack a document can import, CompMD's own and anyone's, described from the pack itself and published on npm.
+-      <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
+     </p>
++    <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
+   {/snippet}
+   <article class="spec">
+     {#if pack}
+diff --git a/website/playground/src/editor.css b/website/playground/src/editor.css
+index 90079197..6a0ac50f 100644
+--- a/website/playground/src/editor.css
++++ b/website/playground/src/editor.css
+@@ -80,12 +80,6 @@ main {
+   height: 100%;
+ }
+ 
+-/* The footer, thin under the tools. */
+-footer.site {
+-  padding-block: 8px 10px;
+-  font-size: 12px;
+-}
+-
+ /* A narrow screen: the toolbar's parts wrap. */
+ 
+ @media (max-width: 800px) {
+diff --git a/website/scripts/check.ts b/website/scripts/check.ts
+index 9f64e138..cc7fb0a5 100644
+--- a/website/scripts/check.ts
++++ b/website/scripts/check.ts
+@@ -2,7 +2,7 @@
+ // after `pnpm build`. It fails on the first problem it finds, saying what it was.
+ //
+ // - Every page, light and dark, at a desktop's and a phone's width: no page errors, no failed requests, nothing wider
+-//   than the window; and each painted styled before any script runs.
++//   than the window, its footer pinned to the window's bottom; and each painted styled before any script runs.
+ // - The PDFs: each book's has every chapter in its outline, in order, and in its text, its title page no number, and
+ //   its contents each chapter's page, the one it opens on, and a picture for each example; each spec page's, its
+ //   sections.
+@@ -84,6 +84,20 @@ async function open(browser: Browser, path: string, options: { width: number; he
+   return { page, problems };
+ }
+ 
++/**
++ * How far from the window's bottom the page's footer ends, as the page opens: 0 when it is pinned there, one line tall;
++ * a footer that wraps is as far off as its lines past the first.
++ */
++function footerGap(page: Page): Promise<number> {
++  return page.evaluate(() => {
++    const footer = document.querySelector("footer.site");
++    const line = footer?.querySelector(".copyright");
++    if (!footer || !line) return 0;
++    const wrapped = footer.querySelector(".wrap")?.getBoundingClientRect().height ?? 0;
++    return Math.abs(innerHeight - footer.getBoundingClientRect().bottom) + Math.max(0, wrapped - line.getBoundingClientRect().height);
++  });
++}
++
+ async function everyPage(browser: Browser): Promise<void> {
+   for (const path of PAGES) {
+     for (const view of VIEWS) {
+@@ -93,6 +107,8 @@ async function everyPage(browser: Browser): Promise<void> {
+         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+         check(problems.length === 0, `/${path} (${view.name}, ${scheme}): ${problems.join("; ")}`);
+         check(overflow <= 0, `/${path} (${view.name}, ${scheme}) is ${String(overflow)}px wider than the window`);
++        const footer = await footerGap(page);
++        check(footer <= 1, `/${path} (${view.name}, ${scheme})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
+         await page.close();
+       }
+     }
+@@ -386,6 +402,8 @@ async function readingPlaces(browser: Browser): Promise<void> {
+         };
+       });
+       places.push([path, place]);
++      const footer = await footerGap(page);
++      check(footer <= 1, `/${path} (${view.name})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
+       await page.close();
+     }
+     const [first, at] = places[0] ?? ["", { title: 0, inColumn: 0, left: 0, width: 0, size: "" }];
+diff --git a/website/src/BlogLayout.svelte b/website/src/BlogLayout.svelte
+index c21c47c2..bb34d0e4 100644
+--- a/website/src/BlogLayout.svelte
++++ b/website/src/BlogLayout.svelte
+@@ -20,8 +20,8 @@
+   {#snippet status()}
+     <p>
+       <strong>The CompMD blog.</strong> Every post is a CompMD document, built with <a href="{REPOSITORY}/tree/main/npm-packages/blog">@compmd/blog</a>.
+-      <a href="{ROOT}blog/feed.xml">Follow it by its feed</a>
+     </p>
++    <a href="{ROOT}blog/feed.xml">Follow it by its feed</a>
+   {/snippet}
+   <div class="spec">
+     {@html content}
+diff --git a/website/src/Footer.svelte b/website/src/Footer.svelte
+index 785c605f..ea02a836 100644
+--- a/website/src/Footer.svelte
++++ b/website/src/Footer.svelte
+@@ -1,11 +1,30 @@
+-<!-- The site's footer: the copyright and the licenses. -->
+-<script lang="ts"></script>
++<!-- The site's footer, pinned to the window's bottom: a section's status on its left, when the page has one (the spec's
++     draft or version and its PDF, a guide's PDF, the blog's feed), and the copyright and the licenses on its right. -->
++<script lang="ts">
++  import type { Snippet } from "svelte";
+ 
+-<footer class="site">
++  interface Props {
++    /** The section's status: what it is, and its links. */
++    status?: Snippet | undefined;
++    /** Whether the status is a draft's, marked as one. */
++    draft?: boolean;
++  }
++
++  let { status, draft = false }: Props = $props();
++</script>
++
++<footer class={["site", draft && "draft"]}>
+   <div class="wrap">
+-    <p>
+-      Copyright © 2026 Hakan Serce. The spec under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, the code under the
+-      <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0 license</a>.
++    {#if status}
++      <div class="status">
++        {@render status()}
++      </div>
++    {/if}
++    <p class="copyright">
++      <span class="word">Copyright</span> © 2026 Hakan Serce. <span class="licenses"
++        >The spec under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, the code under the
++        <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0 license</a>.</span
++      >
+     </p>
+   </div>
+ </footer>
+diff --git a/website/src/Guide.svelte b/website/src/Guide.svelte
+index f5c21f12..0c5c4687 100644
+--- a/website/src/Guide.svelte
++++ b/website/src/Guide.svelte
+@@ -65,8 +65,8 @@
+   {#snippet status()}
+     <p>
+       <strong>{open?.title ?? "The CompMD guides"}.</strong> Written for the <code>@compmd</code> packages at {version}, and following them as they change.
+-      {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
+     </p>
++    {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
+   {/snippet}
+   <article class="spec guide">
+     {@html html}
+diff --git a/website/src/ReadingPage.svelte b/website/src/ReadingPage.svelte
+index 3739e0cd..39378999 100644
+--- a/website/src/ReadingPage.svelte
++++ b/website/src/ReadingPage.svelte
+@@ -1,6 +1,6 @@
+ <!-- The page every section that is read renders through (the spec, the guides, the blog and the Components page): the
+-     site's header, a status bar saying what the section is, the text in one column centred in the window, the lists beside
+-     it when the page has them, and the footer. Its rules are in `spec.css`, so every section's title and text sit at the
++     site's header, the text in one column centred in the window, the lists beside it when the page has them, and the
++     pinned footer with the section's status on its left. Its rules are in `spec.css`, so every section's title and text sit at the
+      same place. -->
+ <script lang="ts">
+   import type { Snippet } from "svelte";
+@@ -12,9 +12,9 @@
+     root: string;
+     /** The section the page is in, marked in the header. */
+     current: "spec" | "guides" | "components" | "blog";
+-    /** The status bar's line: what the section is, and its links. */
++    /** The section's status, on the footer's left: what it is, and its links. */
+     status: Snippet;
+-    /** Whether the status bar is marked as a draft's. */
++    /** Whether the status is marked as a draft's. */
+     draft?: boolean;
+     /** The contents, in the column's left margin. */
+     contents?: Snippet | undefined;
+@@ -31,12 +31,6 @@
+ 
+ <Header {root} {current} />
+ 
+-<div class={["status", draft && "draft"]}>
+-  <div class="wrap">
+-    {@render status()}
+-  </div>
+-</div>
+-
+ <main class={["wrap", "reading", kind]}>
+   {@render contents?.()}
+   <div class="text">
+@@ -45,4 +39,4 @@
+   {@render onPage?.()}
+ </main>
+ 
+-<Footer />
++<Footer {status} {draft} />
+diff --git a/website/src/Spec.svelte b/website/src/Spec.svelte
+index 16b9aeab..664ea022 100644
+--- a/website/src/Spec.svelte
++++ b/website/src/Spec.svelte
+@@ -70,8 +70,8 @@
+       {:else}
+         <strong>Version {version}.</strong> Released, and never changed after.
+       {/if}
+-      <a href={specPdf(version)} download>Download as PDF</a>
+     </p>
++    <a href={specPdf(version)} download>Download as PDF</a>
+     {#if versions.length > 1}
+       <nav aria-label="Versions of the spec">
+         {#each versions as link (link.href)}
+diff --git a/website/src/base.css b/website/src/base.css
+index 28e3ae89..5a2a5751 100644
+--- a/website/src/base.css
++++ b/website/src/base.css
+@@ -20,6 +20,8 @@
+   --radius: 6px;
+   --gutter: clamp(16px, 4vw, 40px);
+   --header: 3.5rem;
++  /* The pinned footer's height, one line of it, which sticky lists and anchors keep clear of (`footer.site`). */
++  --footer: 2.5rem;
+   --compmd-accent: var(--accent);
+ }
+ 
+@@ -454,13 +456,92 @@ dialog.search input:focus-visible {
+   }
+ }
+ 
++/* The footer: thin, and on screen pinned to the window's bottom as the header is to its top, on every page. The page
++   is a column at least as tall as the window, so on a short page the footer is at its end too: the page's own body,
++   or the element it mounts in. */
+ footer.site {
+-  padding-block: 28px 40px;
++  padding-block: 8px 10px;
+   border-block-start: 1px solid var(--rule);
+   color: var(--ink-secondary);
+-  font-size: 0.9rem;
++  font-size: 12px;
++}
++
++@media screen {
++  html {
++    scroll-padding-bottom: var(--footer);
++  }
++
++  body:has(> footer.site),
++  body:has(> #app > footer.site),
++  body > #app:has(> footer.site) {
++    display: flex;
++    flex-direction: column;
++    min-block-size: 100dvh;
++  }
++
++  body > #app:has(> footer.site) {
++    flex: 1 0 auto;
++  }
++
++  footer.site {
++    position: sticky;
++    inset-block-end: 0;
++    z-index: 2;
++    margin-block-start: auto;
++    background: color-mix(in srgb, var(--desk) 88%, transparent);
++    backdrop-filter: blur(8px);
++  }
+ }
+ 
+ footer.site p {
+   margin: 0;
+ }
++
++/* One line: a section's status on the left, when the page has one, and the copyright on the right. The status's text
++   ends in an ellipsis where it doesn't fit; its links stay whole. On a narrow screen the copyright leaves its licenses
++   out, so the status keeps room. */
++footer.site .wrap {
++  display: flex;
++  align-items: baseline;
++  gap: 24px;
++  white-space: nowrap;
++}
++
++footer.site .status {
++  display: flex;
++  flex: 1 1 auto;
++  align-items: baseline;
++  gap: 14px;
++  min-inline-size: 0;
++}
++
++footer.site .status > p {
++  min-inline-size: 0;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++
++footer.site .copyright {
++  flex: none;
++  margin-inline-start: auto;
++}
++
++@media (width < 60rem) {
++  footer.site:has(.status) .licenses {
++    display: none;
++  }
++}
++
++/* On a phone, beside a status, "© 2026 Hakan Serce."; alone, the whole line, ending in an ellipsis where it doesn't fit. */
++@media (width < 30rem) {
++  footer.site:has(.status) .word {
++    display: none;
++  }
++
++  footer.site:not(:has(.status)) .copyright {
++    flex: 0 1 auto;
++    min-inline-size: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++  }
++}
+diff --git a/website/src/spec.css b/website/src/spec.css
+index 187b0669..f42fa7fd 100644
+--- a/website/src/spec.css
++++ b/website/src/spec.css
+@@ -2,40 +2,17 @@
+    contents beside it, the requirement words and the tables set to be scanned, code highlighted in the page's light and
+    dark. */
+ 
+-/* The status line: draft or released, and the other versions. */
++/* The section's status, on the footer's left: draft or released and the other versions, a PDF, a feed. */
+ 
+-.status {
+-  border-block-end: 1px solid var(--rule);
+-  background: var(--sheet);
+-  font-size: 0.92rem;
+-}
+-
+-.status.draft {
+-  background: var(--accent-wash);
+-}
+-
+-.status .wrap {
+-  display: flex;
+-  flex-wrap: wrap;
+-  align-items: baseline;
+-  justify-content: space-between;
+-  gap: 4px 24px;
+-  padding-block: 10px;
+-}
+-
+-.status p {
+-  margin: 0;
+-  color: var(--ink-secondary);
++footer.site.draft {
++  background: color-mix(in srgb, var(--accent-wash) 92%, transparent);
+ }
+ 
++/* Its text, its links and the other versions on one line (`base.css` lays it out). */
+ .status strong {
+   color: var(--ink);
+ }
+ 
+-.status p a {
+-  margin-inline-start: 0.4em;
+-}
+-
+ .status nav {
+   display: flex;
+   gap: 14px;
+@@ -52,7 +29,6 @@
+    its left margin and "On this page" in its right, beside it, with the subsections the contents then leave out; below,
+    the contents keep a column of their own, and "On this page" is gone. */
+ 
+-.status .wrap,
+ .reading.wrap {
+   max-inline-size: none;
+ }
+@@ -132,7 +108,7 @@
+ }
+ 
+ .onpage ol {
+-  max-block-size: calc(100vh - var(--header) - 80px);
++  max-block-size: calc(100vh - var(--header) - var(--footer) - 80px);
+   margin: 0;
+   padding: 0;
+   overflow-y: auto;
+@@ -243,7 +219,7 @@
+ }
+ 
+ .toc ol {
+-  max-block-size: calc(100vh - var(--header) - 48px);
++  max-block-size: calc(100vh - var(--header) - var(--footer) - 48px);
+   margin: 0;
+   padding: 0 8px 0 0;
+   overflow-y: auto;

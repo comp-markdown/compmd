@@ -1,0 +1,127 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5f5b4ee00c76b3ee5e3564ec086280cacffb692f",
+    "head": "6dbbb5ba0e3128f35987217613448cd362af0ac4"
+  },
+  "files": [
+    {
+      "path": "crates/host/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/fetched_by.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/manifest.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/manifest/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/client.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/proxy.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/proxy/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/deny.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/compmd.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/scheme.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/hosting.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/tauri-plugin.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/plugin.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T01:20:40Z"
+}

@@ -1,0 +1,44 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "19c1351d0424b653dba8c9742dc220f266ddf8af",
+    "head": "9fc9680a3587a13ddb31eb5bbb0736db169d3bce",
+    "commits": [
+      "9fc9680a3587a13ddb31eb5bbb0736db169d3bce"
+    ]
+  },
+  "files": [
+    {
+      "path": "guides/authors/04-values-and-expressions.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/examples/functions/garden.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/examples/functions/parts/garden-functions.comp.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/examples/functions/garden-functions.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/build/previews.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T19:11:45Z"
+}

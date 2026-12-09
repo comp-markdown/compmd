@@ -1,0 +1,2988 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 565bd57..06dea0a 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -6,6 +6,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser` and `trace`.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
++- Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ 
+@@ -14,4 +15,4 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
+-- **0.11.0:** the first version: documents, their diagnostics, settings, watched files and semantic tokens.
++- **0.11.0:** the first version: documents, their diagnostics, settings, watched files, semantic tokens, completion, hover, signature help and go to definition.
+diff --git a/crates/lsp/src/diagnostics.rs b/crates/lsp/src/diagnostics.rs
+index 8d9a9f3..f7b23f6 100644
+--- a/crates/lsp/src/diagnostics.rs
++++ b/crates/lsp/src/diagnostics.rs
+@@ -4,7 +4,7 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-core-documents-diagnostics-settings
+ 
+-use compmd::diagnostic::{Diagnostic, Range as CompmdRange, Severity};
++use compmd::diagnostic::{Diagnostic, Severity};
+ use lsp_types::{
+     CodeDescription, Diagnostic as LspDiagnostic, DiagnosticRelatedInformation, DiagnosticSeverity,
+     Location, NumberOrString, Position, Range, Uri,
+@@ -18,15 +18,6 @@ const CATALOG: &str = "https://compmd.dev/spec/#102-catalog";
+ /// What every diagnostic says it comes from.
+ pub(crate) const SOURCE: &str = "compmd";
+ 
+-/// The range of `range` in `text`: its end, when it has none, is its start.
+-fn range_in(text: &str, range: &CompmdRange, encoding: Encoding) -> Range {
+-    let start = encoding.position(text, range.start.line, range.start.column);
+-    let end = range
+-        .end
+-        .map_or(start, |end| encoding.position(text, end.line, end.column));
+-    Range { start, end }
+-}
+-
+ /// The top of a document, where what is about another one is shown.
+ const TOP: Range = Range {
+     start: Position {
+@@ -48,7 +39,7 @@ pub(crate) fn lsp_diagnostic(
+ ) -> LspDiagnostic {
+     let (range, message) = match &diagnostic.file {
+         None => (
+-            range_in(text, &diagnostic.range, encoding),
++            encoding.range(text, &diagnostic.range),
+             diagnostic.message.clone(),
+         ),
+         Some(file) => {
+@@ -66,7 +57,7 @@ pub(crate) fn lsp_diagnostic(
+         .map(|related| DiagnosticRelatedInformation {
+             location: Location {
+                 uri: uri.clone(),
+-                range: range_in(text, &related.range, encoding),
++                range: encoding.range(text, &related.range),
+             },
+             message: related.message.clone(),
+         })
+diff --git a/crates/lsp/src/encoding.rs b/crates/lsp/src/encoding.rs
+index b42fda5..d034c99 100644
+--- a/crates/lsp/src/encoding.rs
++++ b/crates/lsp/src/encoding.rs
+@@ -3,7 +3,7 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#architecture
+ 
+-use lsp_types::{ClientCapabilities, Position, PositionEncodingKind};
++use lsp_types::{ClientCapabilities, Position, PositionEncodingKind, Range};
+ 
+ /// How a position's `character` counts.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -92,6 +92,15 @@ impl Encoding {
+             character: u32::try_from(units).unwrap_or(u32::MAX),
+         }
+     }
++
++    /// The processor's `range` of `text` as LSP's: its end, when it has none, is its start.
++    pub(crate) fn range(self, text: &str, range: &compmd::diagnostic::Range) -> Range {
++        let start = self.position(text, range.start.line, range.start.column);
++        let end = range
++            .end
++            .map_or(start, |end| self.position(text, end.line, end.column));
++        Range { start, end }
++    }
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index dfc8a78..a143d69 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -3,35 +3,148 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-features
+ 
++mod completion;
++mod definition;
++mod hover;
++mod import_edit;
++mod markdown;
+ pub(crate) mod semantic_tokens;
++mod signature_help;
++#[cfg(test)]
++mod testing;
+ 
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+-use lsp_types::Range;
++use lsp_types::request::{
++    Completion, GotoDefinition, HoverRequest, Request as _, SemanticTokensFullRequest,
++    SemanticTokensRangeRequest, SignatureHelpRequest,
++};
++use lsp_types::{
++    Position, Range, SemanticTokensParams, SemanticTokensRangeParams, TextDocumentPositionParams,
++    Uri,
++};
+ use serde_json::Value;
+ 
+ use crate::encoding::Encoding;
++use crate::pack_components::PackComponent;
++use crate::places::Places;
+ 
+ /// A request about one document.
+ #[derive(Debug, PartialEq)]
+ pub(crate) enum DocumentRequest {
+     /// Its semantic tokens: all of them, or those in a range.
+     SemanticTokens(Option<Range>),
++    /// What may be written at a place.
++    Completion(Position),
++    /// What is at a place.
++    Hover(Position),
++    /// What is being written at a place: a function's arguments, a component's params.
++    SignatureHelp(Position),
++    /// Where what a place names is defined.
++    Definition(Position),
+ }
+ 
+-/// The answer to `request` about the document whose text is `text`, from its `processor`; `None` when the document
+-/// couldn't be processed (its project can't be read), which answers as nothing.
+-pub(crate) fn answer(
+-    request: &DocumentRequest,
+-    processor: Option<&Processor<Expanded>>,
+-    text: &str,
+-    encoding: Encoding,
+-) -> Value {
+-    match request {
++impl DocumentRequest {
++    /// The request `method` with `params` as one about a document, with the document's URI; `None` for a method that
++    /// is no request about a document, an error for parameters that aren't the method's.
++    pub(crate) fn read(
++        method: &str,
++        params: Value,
++    ) -> Option<Result<(Uri, Self), serde_json::Error>> {
++        let at = |params: Value| {
++            serde_json::from_value(params).map(
++                |TextDocumentPositionParams {
++                     text_document,
++                     position,
++                 }| { (text_document.uri, position) },
++            )
++        };
++        let read = match method {
++            SemanticTokensFullRequest::METHOD => serde_json::from_value(params).map(
++                |SemanticTokensParams { text_document, .. }| {
++                    (text_document.uri, Self::SemanticTokens(None))
++                },
++            ),
++            SemanticTokensRangeRequest::METHOD => serde_json::from_value(params).map(
++                |SemanticTokensRangeParams {
++                     text_document,
++                     range,
++                     ..
++                 }| { (text_document.uri, Self::SemanticTokens(Some(range))) },
++            ),
++            Completion::METHOD => {
++                at(params).map(|(uri, position)| (uri, Self::Completion(position)))
++            }
++            HoverRequest::METHOD => at(params).map(|(uri, position)| (uri, Self::Hover(position))),
++            SignatureHelpRequest::METHOD => {
++                at(params).map(|(uri, position)| (uri, Self::SignatureHelp(position)))
++            }
++            GotoDefinition::METHOD => {
++                at(params).map(|(uri, position)| (uri, Self::Definition(position)))
++            }
++            _ => return None,
++        };
++        Some(read)
++    }
++}
++
++/// What a request is answered from: what the document's worker knows.
++pub(crate) struct Asked<'a> {
++    /// The document's processor; `None` when it couldn't be processed (its project can't be read), which answers with
++    /// nothing.
++    pub(crate) processor: Option<&'a Processor<Expanded>>,
++    /// The document's URI.
++    pub(crate) uri: &'a Uri,
++    /// Its text.
++    pub(crate) text: &'a str,
++    /// How the client counts positions.
++    pub(crate) encoding: Encoding,
++    /// Where the files the processor names are.
++    pub(crate) places: &'a Places,
++    /// The components the project's packs export, for auto-import.
++    pub(crate) pack_components: &'a [PackComponent],
++}
++
++impl Asked<'_> {
++    /// The code point offset of `position`.
++    fn offset(&self, position: Position) -> usize {
++        self.encoding.offset(self.text, position)
++    }
++}
++
++/// The answer to `request`, from what `asked` holds.
++pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
++    let Asked {
++        processor,
++        text,
++        encoding,
++        ..
++    } = *asked;
++    let hint_at = |position: &Position| processor?.hint_at(asked.offset(*position));
++    let answer = match request {
+         DocumentRequest::SemanticTokens(range) => {
+             let tokens = processor.map(Processor::tokens).unwrap_or_default();
+             serde_json::to_value(semantic_tokens::encode(&tokens, text, encoding, *range))
+-                .unwrap_or(Value::Null)
+         }
+-    }
++        DocumentRequest::Completion(position) => {
++            let items = hint_at(position)
++                .map(|hint| completion::completions(&hint, asked))
++                .unwrap_or_default();
++            serde_json::to_value(items)
++        }
++        DocumentRequest::Hover(position) => serde_json::to_value(
++            hint_at(position).and_then(|hint| hover::hover(&hint, text, encoding)),
++        ),
++        DocumentRequest::SignatureHelp(position) => serde_json::to_value(
++            processor
++                .and_then(|processor| processor.signature_at(asked.offset(*position)))
++                .map(|help| signature_help::signature_help(&help)),
++        ),
++        DocumentRequest::Definition(position) => serde_json::to_value(
++            processor
++                .and_then(|processor| processor.definition_at(asked.offset(*position)))
++                .and_then(|defined| definition::location(&defined, asked)),
++        ),
++    };
++    answer.unwrap_or(Value::Null)
+ }
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+new file mode 100644
+index 0000000..46510e2
+--- /dev/null
++++ b/crates/lsp/src/features/completion.rs
+@@ -0,0 +1,132 @@
++//! Completion ([the language server], *Completion*): the processor's hint's completions at a place, each replacing
++//! the hint's range, of a kind by what the hint is about, a function's or a param's with its documentation.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
++
++use compmd::hints::{Completion, PositionalHint, Subject};
++use lsp_types::{
++    CompletionItem, CompletionItemKind, CompletionTextEdit, Documentation, MarkupContent,
++    MarkupKind, Range, TextEdit,
++};
++
++use super::{Asked, import_edit, markdown};
++
++/// The completions of `hint`, in the document `asked` is about; on a component's name, with the components the
++/// project's packs export that it can't name yet, each importing its pack.
++pub(crate) fn completions(hint: &PositionalHint, asked: &Asked) -> Vec<CompletionItem> {
++    let range = asked.encoding.range(asked.text, &hint.range);
++    let mut items = hinted(hint, range);
++    if matches!(hint.subject, Some(Subject::Component { .. })) {
++        items.extend(imports(hint, asked, range));
++    }
++    items
++}
++
++/// The components of the project's packs the document can't name yet, each with the edit that imports it.
++fn imports(hint: &PositionalHint, asked: &Asked, range: Range) -> Vec<CompletionItem> {
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    let named = |name: &str| {
++        hint.completions
++            .iter()
++            .any(|completion| completion.label == name)
++    };
++    asked
++        .pack_components
++        .iter()
++        .filter(|component| !named(&component.name))
++        .filter_map(|component| {
++            let edit = import_edit::adding_import(
++                asked.text,
++                processor.tree(),
++                &component.from,
++                &component.name,
++            )?;
++            Some(CompletionItem {
++                label: component.name.clone(),
++                kind: Some(CompletionItemKind::CLASS),
++                detail: Some(format!("imports it from `{}`", component.from)),
++                text_edit: Some(CompletionTextEdit::Edit(TextEdit {
++                    range,
++                    new_text: component.name.clone(),
++                })),
++                additional_text_edits: Some(vec![edit]),
++                ..CompletionItem::default()
++            })
++        })
++        .collect()
++}
++
++/// The hint's own completions, each replacing `range`.
++fn hinted(hint: &PositionalHint, range: Range) -> Vec<CompletionItem> {
++    hint.completions
++        .iter()
++        .map(|completion| {
++            let (kind, documentation) = described(hint.subject.as_ref(), completion);
++            CompletionItem {
++                label: completion.label.clone(),
++                kind: Some(kind),
++                detail: completion.detail.clone(),
++                documentation: documentation.map(|value| {
++                    Documentation::MarkupContent(MarkupContent {
++                        kind: MarkupKind::Markdown,
++                        value,
++                    })
++                }),
++                text_edit: Some(CompletionTextEdit::Edit(TextEdit {
++                    range,
++                    new_text: completion.text.clone(),
++                })),
++                ..CompletionItem::default()
++            }
++        })
++        .collect()
++}
++
++/// What `completion` is where `subject` is: its kind, and its documentation when there is more to say than its
++/// detail.
++fn described(
++    subject: Option<&Subject>,
++    completion: &Completion,
++) -> (CompletionItemKind, Option<String>) {
++    match subject {
++        Some(Subject::Component { .. }) => (CompletionItemKind::CLASS, None),
++        Some(Subject::Params { params, .. }) => {
++            let param = params.iter().find(|param| param.name == completion.label);
++            (CompletionItemKind::PROPERTY, param.map(markdown::param))
++        }
++        Some(Subject::Param { value: Some(_), .. }) => (CompletionItemKind::ENUM_MEMBER, None),
++        Some(Subject::Param { .. } | Subject::Frontmatter { .. }) => {
++            (CompletionItemKind::PROPERTY, None)
++        }
++        Some(Subject::Slot { .. }) => (CompletionItemKind::FIELD, None),
++        Some(Subject::Type { .. }) => (CompletionItemKind::TYPE_PARAMETER, None),
++        Some(Subject::Function { name, .. }) => {
++            let prefix = if name.starts_with("md.") { "md." } else { "" };
++            function(&format!("{prefix}{}", completion.label))
++        }
++        Some(Subject::Path { path, .. }) => {
++            // A step after `md.` may be an `md.` function; after a value, a method on it.
++            let prefix = if path.starts_with("md.") && path.matches('.').count() == 1 {
++                "md."
++            } else {
++                ""
++            };
++            match function(&format!("{prefix}{}", completion.label)) {
++                (_, None) => (CompletionItemKind::FIELD, None),
++                found => found,
++            }
++        }
++        None => (CompletionItemKind::TEXT, None),
++    }
++}
++
++/// The function written `name`, with its documentation, when the catalog has it.
++fn function(name: &str) -> (CompletionItemKind, Option<String>) {
++    let documentation = markdown::function_named(name).map(markdown::function);
++    (CompletionItemKind::FUNCTION, documentation)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/completion/tests.rs b/crates/lsp/src/features/completion/tests.rs
+new file mode 100644
+index 0000000..8b81ffa
+--- /dev/null
++++ b/crates/lsp/src/features/completion/tests.rs
+@@ -0,0 +1,157 @@
++use lsp_types::{CompletionItemKind, CompletionTextEdit, Documentation};
++
++use super::*;
++use crate::features::testing::{asking, caret, processed};
++use crate::pack_components::PackComponent;
++
++/// The completions at the caret `|` of `marked`, the project's packs exporting `components`.
++fn completed_with(marked: &str, components: &[PackComponent]) -> Vec<CompletionItem> {
++    let (text, at) = caret(marked);
++    let processor = processed(&text);
++    let Some(hint) = processor.hint_at(at) else {
++        return Vec::new();
++    };
++    asking(&text, &processor, components, |asked| {
++        completions(&hint, asked)
++    })
++}
++
++/// The completions at the caret `|` of `marked`.
++fn completed(marked: &str) -> Vec<CompletionItem> {
++    completed_with(marked, &[])
++}
++
++/// The completion labelled `label` at the caret of `marked`.
++fn item(marked: &str, label: &str) -> CompletionItem {
++    completed(marked)
++        .into_iter()
++        .find(|item| item.label == label)
++        .unwrap_or_else(|| panic!("`{label}` at {marked:?}"))
++}
++
++fn documentation(item: &CompletionItem) -> String {
++    match &item.documentation {
++        Some(Documentation::MarkupContent(markup)) => markup.value.clone(),
++        _ => String::new(),
++    }
++}
++
++#[test]
++fn a_component_name_replaces_what_is_written() {
++    let card = item("::: bo|\n", "box");
++    assert_eq!(card.kind, Some(CompletionItemKind::CLASS));
++    let Some(CompletionTextEdit::Edit(edit)) = card.text_edit else {
++        panic!("an edit");
++    };
++    assert_eq!(
++        (
++            edit.range.start.character,
++            edit.range.end.character,
++            edit.new_text.as_str()
++        ),
++        (4, 6, "box")
++    );
++}
++
++#[test]
++fn a_packs_component_is_offered_with_its_import_unless_the_document_names_it() {
++    let notes = [
++        PackComponent {
++            name: "note".into(),
++            from: "@site/components@1".into(),
++        },
++        PackComponent {
++            name: "box".into(),
++            from: "@site/components@1".into(),
++        },
++    ];
++    let items = completed_with("::: no|\n", &notes);
++    let note = items
++        .iter()
++        .find(|item| item.label == "note")
++        .expect("the pack's `note`");
++    assert_eq!(
++        note.detail.as_deref(),
++        Some("imports it from `@site/components@1`")
++    );
++    let edit = &note.additional_text_edits.as_ref().expect("its import")[0];
++    assert!(
++        edit.new_text
++            .contains("- from: \"@site/components@1\"\n      names: [note]"),
++        "{}",
++        edit.new_text
++    );
++    assert_eq!(
++        items.iter().filter(|item| item.label == "box").count(),
++        1,
++        "`box` is core's already"
++    );
++    let flow = completed_with("---\nmd: {lang: en}\n---\n::: no|\n", &notes);
++    assert!(
++        flow.iter().all(|item| item.label != "note"),
++        "no edit to make"
++    );
++    assert!(
++        completed_with("::: box {bor|}\n::: /box\n", &notes)
++            .iter()
++            .all(|item| item.label != "note"),
++        "not a name"
++    );
++}
++
++#[test]
++fn params_with_their_documentation_and_values() {
++    let border = item("::: box {|}\n::: /box\n", "border");
++    assert_eq!(border.kind, Some(CompletionItemKind::PROPERTY));
++    assert!(
++        documentation(&border).starts_with("`border`: "),
++        "{border:?}"
++    );
++    assert_eq!(
++        item("::: box {bor|}\n::: /box\n", "border").kind,
++        Some(CompletionItemKind::PROPERTY)
++    );
++    assert_eq!(
++        item("::: box {border=s|}\n::: /box\n", "subtle").kind,
++        Some(CompletionItemKind::ENUM_MEMBER)
++    );
++}
++
++#[test]
++fn paths_and_functions_with_the_catalogs_documentation() {
++    let doc = item("{{ md.d| }}\n", "doc");
++    assert_eq!(
++        (doc.kind, doc.documentation),
++        (Some(CompletionItemKind::FIELD), None)
++    );
++    let number = item("::: box {padding=(md.n|)}\n::: /box\n", "number");
++    assert_eq!(number.kind, Some(CompletionItemKind::FUNCTION));
++    assert!(documentation(&number).starts_with("```cel\n"), "{number:?}");
++    let called = item("::: box {padding=(md.numb|er(1))}\n::: /box\n", "number");
++    assert!(documentation(&called).contains("(spec §8.2)"));
++    let method = item(
++        "---\ntitle: Notes\n---\n\n::: box {padding=(md.doc.title.s|)}\n::: /box\n",
++        "size",
++    );
++    assert_eq!(method.kind, Some(CompletionItemKind::FUNCTION));
++}
++
++#[test]
++fn slots_frontmatter_keys_and_types() {
++    assert!(
++        completed("---\nmd:\n  la|\n---\n")
++            .iter()
++            .all(|item| item.kind == Some(CompletionItemKind::PROPERTY))
++    );
++    let types = completed("---\nmd:\n  inputs:\n    n: num|\n---\n");
++    assert!(types.iter().any(
++        |item| item.label == "number" && item.kind == Some(CompletionItemKind::TYPE_PARAMETER)
++    ));
++    let slots = completed("::: box\nA.\n\n:: #f|\nB.\n::: /box\n");
++    assert!(
++        slots
++            .iter()
++            .all(|item| item.kind == Some(CompletionItemKind::FIELD))
++    );
++    assert_eq!(completed("Just te|xt.\n"), Vec::new());
++}
+diff --git a/crates/lsp/src/features/definition.rs b/crates/lsp/src/features/definition.rs
+new file mode 100644
+index 0000000..6598fe5
+--- /dev/null
++++ b/crates/lsp/src/features/definition.rs
+@@ -0,0 +1,41 @@
++//! Go to definition ([the language server], *Go to definition*): a component's name to its definition fence, or to
++//! the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to its data
++//! import.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
++
++use std::fs;
++
++use compmd::hints::Defined;
++use lsp_types::{Location, Position, Range, Uri};
++
++use super::Asked;
++
++/// Where `defined` is, as LSP's location: in the asked document, or in the file it names; `None` for a file that isn't
++/// on the disk.
++pub(crate) fn location(defined: &Defined, asked: &Asked) -> Option<Location> {
++    let (uri, text) = match &defined.file {
++        None => (asked.uri.clone(), asked.text.to_owned()),
++        Some(file) => {
++            let path = asked.places.path_of(file)?;
++            let uri: Uri = url::Url::from_file_path(&path)
++                .ok()?
++                .as_str()
++                .parse()
++                .ok()?;
++            (uri, fs::read_to_string(&path).unwrap_or_default())
++        }
++    };
++    let top = Range {
++        start: Position::default(),
++        end: Position::default(),
++    };
++    let range = defined
++        .range
++        .as_ref()
++        .map_or(top, |range| asked.encoding.range(&text, range));
++    Some(Location { uri, range })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/definition/tests.rs b/crates/lsp/src/features/definition/tests.rs
+new file mode 100644
+index 0000000..10eb743
+--- /dev/null
++++ b/crates/lsp/src/features/definition/tests.rs
+@@ -0,0 +1,84 @@
++use std::fs;
++use std::path::Path;
++
++use compmd::diagnostic::{Location as Place, Range as CompmdRange};
++
++use super::*;
++use crate::encoding::Encoding;
++use crate::places::Places;
++
++fn uri_of(path: &Path) -> Uri {
++    url::Url::from_file_path(path)
++        .expect("a file URL")
++        .as_str()
++        .parse()
++        .expect("a URI")
++}
++
++/// `defined` asked from the document `a.comp.md` in `root`, whose text is `text`.
++fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
++    let (uri, places) = (uri_of(&root.join("a.comp.md")), Places::new(root, []));
++    let asked = Asked {
++        processor: None,
++        uri: &uri,
++        text,
++        encoding: Encoding::Utf16,
++        places: &places,
++        pack_components: &[],
++    };
++    location(defined, &asked)
++}
++
++#[test]
++fn a_definition_here_in_a_file_or_in_a_pack_that_isnt_on_the_disk() {
++    let root = std::env::temp_dir().join(format!("compmd-lsp-definition-{}", std::process::id()));
++    fs::create_dir_all(&root).expect("a folder");
++    fs::write(root.join("notes.comp.md"), "Été\n:: note\n").expect("written");
++    let on = |line, column| CompmdRange {
++        start: Place::new(line, column),
++        end: Some(Place::new(line, column + 1)),
++    };
++    let here = located(
++        &Defined {
++            file: None,
++            range: Some(on(1, 2)),
++        },
++        &root,
++        "ab\n",
++    )
++    .expect("here");
++    assert_eq!(
++        (here.uri, here.range.start),
++        (
++            uri_of(&root.join("a.comp.md")),
++            Position {
++                line: 0,
++                character: 1
++            }
++        )
++    );
++    let there = Defined {
++        file: Some("notes.comp.md".into()),
++        range: Some(on(1, 3)),
++    };
++    let there = located(&there, &root, "").expect("there");
++    assert_eq!(
++        (there.uri, there.range.start.character),
++        (uri_of(&root.join("notes.comp.md")), 2)
++    );
++    let whole = located(
++        &Defined {
++            file: Some("notes.comp.md".into()),
++            range: None,
++        },
++        &root,
++        "",
++    )
++    .expect("the file");
++    assert_eq!(whole.range.start, Position::default());
++    let core = Defined {
++        file: Some("@compmd/core@1.0.0/index.comp.md".into()),
++        range: None,
++    };
++    assert_eq!(located(&core, &root, ""), None);
++}
+diff --git a/crates/lsp/src/features/hover.rs b/crates/lsp/src/features/hover.rs
+new file mode 100644
+index 0000000..14af9d6
+--- /dev/null
++++ b/crates/lsp/src/features/hover.rs
+@@ -0,0 +1,108 @@
++//! Hovers ([the language server], *Hover*): what the processor's hint at a place says, as Markdown, with the
++//! diagnostics there.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
++
++use std::fmt::Write as _;
++
++use compmd::hints::{PositionalHint, Subject};
++use lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind};
++
++use super::markdown;
++use crate::encoding::Encoding;
++
++/// The hover of `hint`, in the document whose text is `text`; `None` when it says nothing.
++pub(crate) fn hover(hint: &PositionalHint, text: &str, encoding: Encoding) -> Option<Hover> {
++    let mut parts: Vec<String> = hint.subject.as_ref().map(about).into_iter().collect();
++    parts.extend(
++        hint.diagnostics
++            .iter()
++            .map(|diagnostic| format!("**{}** {}", diagnostic.code, diagnostic.message)),
++    );
++    if parts.is_empty() {
++        return None;
++    }
++    Some(Hover {
++        contents: HoverContents::Markup(MarkupContent {
++            kind: MarkupKind::Markdown,
++            value: parts.join("\n\n---\n\n"),
++        }),
++        range: Some(encoding.range(text, &hint.range)),
++    })
++}
++
++/// What `subject` is, as Markdown.
++fn about(subject: &Subject) -> String {
++    match subject {
++        Subject::Component {
++            name,
++            component: Some(component),
++        } => markdown::component(name, component),
++        Subject::Component {
++            name,
++            component: None,
++        } => format!("**`{name}`** stands for no component here"),
++        Subject::Params { component, params } => {
++            let lines: Vec<String> = params
++                .iter()
++                .map(|param| format!("- {}", markdown::param(param)))
++                .collect();
++            format!("The params `{component}` takes:\n{}", lines.join("\n"))
++        }
++        Subject::Param {
++            component, param, ..
++        } => format!("On `{component}`: {}", markdown::param(param)),
++        Subject::Slot {
++            component,
++            slot,
++            slots,
++        } => {
++            let names: Vec<String> = slots
++                .iter()
++                .map(|slot| format!("`{}`", markdown::slot_name(slot)))
++                .collect();
++            let declared = if names.is_empty() {
++                "none".to_owned()
++            } else {
++                names.join(", ")
++            };
++            format!("**`{slot}`**, a slot of `{component}`, which declares {declared}")
++        }
++        Subject::Path { path, name } => {
++            let mut text = format!("`{path}`");
++            if let Some(ty) = &name.ty {
++                let _ = write!(text, ": `{ty}`");
++            }
++            if let Some(about) = &name.about {
++                let _ = write!(text, "\n\n{about}");
++            }
++            if !name.fields.is_empty() {
++                let fields: Vec<String> = name
++                    .fields
++                    .iter()
++                    .map(|field| format!("`{field}`"))
++                    .collect();
++                let _ = write!(text, "\n\nFields: {}", fields.join(", "));
++            }
++            text
++        }
++        Subject::Function { name, function } => match function {
++            Some(function) => format!("**`{name}`**\n\n{}", markdown::function(function)),
++            None => format!("**`{name}`** is no function"),
++        },
++        Subject::Frontmatter { path, about } => {
++            let key = path.join(".");
++            about.as_ref().map_or_else(
++                || format!("`{key}` isn't a key CompMD reads"),
++                |about| format!("`{key}`: {about}"),
++            )
++        }
++        Subject::Type { name, takes } => match takes {
++            Some(takes) => format!("**`{name}`**: {}", takes.description),
++            None => format!("**`{name}`** is no type"),
++        },
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/hover/tests.rs b/crates/lsp/src/features/hover/tests.rs
+new file mode 100644
+index 0000000..129c10d
+--- /dev/null
++++ b/crates/lsp/src/features/hover/tests.rs
+@@ -0,0 +1,94 @@
++use lsp_types::{HoverContents, Position, Range};
++
++use super::*;
++use crate::features::testing::{caret, processed};
++
++/// The hover's text at the caret `|` of `marked`, and its range; `None` where there is none.
++fn hovered(marked: &str) -> Option<(String, Range)> {
++    let (text, at) = caret(marked);
++    let hint = processed(&text).hint_at(at)?;
++    let found = hover(&hint, &text, Encoding::Utf16)?;
++    let HoverContents::Markup(markup) = found.contents else {
++        panic!("Markdown");
++    };
++    Some((markup.value, found.range.expect("a range")))
++}
++
++/// The hover's text at the caret of `marked`.
++fn text_at(marked: &str) -> String {
++    hovered(marked).map(|(text, _)| text).unwrap_or_default()
++}
++
++#[test]
++fn a_components_name_its_params_and_its_slots() {
++    let (component, range) =
++        hovered("::: bo|x {border=subtle}\nText.\n::: /box\n").expect("a hover");
++    assert!(component.starts_with("**`box`**"), "{component}");
++    assert!(
++        component.contains("Params:\n- `"),
++        "its signature: {component}"
++    );
++    assert_eq!(
++        range,
++        Range {
++            start: Position {
++                line: 0,
++                character: 4
++            },
++            end: Position {
++                line: 0,
++                character: 7
++            }
++        }
++    );
++    assert!(text_at("::: box {bor|der=subtle}\n::: /box\n").starts_with("On `box`: `border`: "));
++    assert!(
++        text_at("::: box {border=subtle |}\n::: /box\n")
++            .starts_with("The params `box` takes:\n- `")
++    );
++    let slot = text_at("::: box\nA.\n\n:: #foo|ter\nB.\n::: /box\n");
++    assert!(
++        slot.starts_with("**`footer`**, a slot of `box`, which declares"),
++        "{slot}"
++    );
++}
++
++#[test]
++fn a_name_that_stands_for_nothing_with_its_diagnostic() {
++    let unknown = text_at(":: nop|e[A]\n");
++    assert!(
++        unknown.starts_with("**`nope`** stands for no component here"),
++        "{unknown}"
++    );
++    assert!(
++        unknown.contains("---\n\n**F002**"),
++        "the diagnostic: {unknown}"
++    );
++}
++
++#[test]
++fn paths_functions_frontmatter_keys_and_types() {
++    let path = text_at("Hello {{ md.do|c.title }}.\n");
++    assert!(path.starts_with("`md.doc`"), "{path}");
++    let function = text_at("::: box {padding=(md.numb|er(1))}\n::: /box\n");
++    assert!(
++        function.starts_with("**`md.number`**\n\n```cel\n"),
++        "{function}"
++    );
++    assert!(function.contains("(spec §8.2)"), "{function}");
++    let nothing = text_at("::: box {padding=(md.nop|e(1))}\n::: /box\n");
++    assert!(
++        nothing.starts_with("**`md.nope`** is no function"),
++        "{nothing}"
++    );
++    assert!(text_at("---\nmd:\n  la|ng: en\n---\n").starts_with("`md.lang`: "));
++    assert!(text_at("---\nmd:\n  inputs:\n    n: num|ber\n---\n").starts_with("**`number`**: "));
++    assert!(
++        text_at("---\nmd:\n  inputs:\n    n: numbr|\n---\n").starts_with("**`numbr`** is no type")
++    );
++}
++
++#[test]
++fn prose_has_no_hover() {
++    assert_eq!(hovered("Just te|xt.\n"), None);
++}
+diff --git a/crates/lsp/src/features/import_edit.rs b/crates/lsp/src/features/import_edit.rs
+new file mode 100644
+index 0000000..76b83c4
+--- /dev/null
++++ b/crates/lsp/src/features/import_edit.rs
+@@ -0,0 +1,103 @@
++//! The edit that adds an import to a document's frontmatter, in the frontmatter's own syntax (spec §2.1): a
++//! `[[md.import]]` table in TOML, an item of `md.import` in YAML, or a YAML frontmatter when the document has none.
++
++use compmd::tree::{Node, Root};
++use lsp_types::{Position, Range, TextEdit};
++
++/// The edit that imports `name` from `from` into the document whose text is `text` and tree `tree`; `None` when its
++/// frontmatter writes `md` or `md.import` on one line (`md: {…}`), which an insertion can't extend.
++pub(crate) fn adding_import(text: &str, tree: &Root, from: &str, name: &str) -> Option<TextEdit> {
++    let (line, new_text) = match tree.children.first() {
++        Some(Node::Toml(frontmatter)) => {
++            let close = frontmatter.position?.end.line - 1;
++            (
++                close,
++                format!("[[md.import]]\nfrom = \"{from}\"\nnames = [\"{name}\"]\n"),
++            )
++        }
++        Some(Node::Yaml(frontmatter)) => {
++            let position = frontmatter.position?;
++            let lines: Vec<&str> = text.split('\n').collect();
++            yaml(
++                &lines,
++                position.start.line,
++                position.end.line - 1,
++                from,
++                name,
++            )?
++        }
++        _ => (
++            0,
++            format!("---\nmd:\n  import:\n    - from: \"{from}\"\n      names: [{name}]\n---\n\n"),
++        ),
++    };
++    let at = Position {
++        line: u32::try_from(line).ok()?,
++        character: 0,
++    };
++    Some(TextEdit {
++        range: Range { start: at, end: at },
++        new_text,
++    })
++}
++
++/// How many spaces `line` starts with.
++fn indent(line: &str) -> usize {
++    line.len() - line.trim_start_matches(' ').len()
++}
++
++/// Where to insert the import in a YAML frontmatter whose lines (from 0) run past `open` to the closing `close`, and
++/// what.
++fn yaml(
++    lines: &[&str],
++    open: usize,
++    close: usize,
++    from: &str,
++    name: &str,
++) -> Option<(usize, String)> {
++    let item = |indent: &str| format!("{indent}- from: \"{from}\"\n{indent}  names: [{name}]\n");
++    let Some(md) = (open..close).find(|&line| lines[line].starts_with("md:")) else {
++        return Some((close, format!("md:\n  import:\n{}", item("    "))));
++    };
++    if !lines[md]["md:".len()..].trim().is_empty() {
++        return None;
++    }
++    let inside = |line: usize| lines[line].trim().is_empty() || indent(lines[line]) > 0;
++    let end = (md + 1..close).find(|&line| !inside(line)).unwrap_or(close);
++    let children = (md + 1..end).find(|&line| !lines[line].trim().is_empty());
++    let key_indent = children.map_or(2, |line| indent(lines[line]));
++    let pad = " ".repeat(key_indent);
++    let Some(import) = (md + 1..end).find(|&line| {
++        indent(lines[line]) == key_indent && lines[line].trim_start().starts_with("import:")
++    }) else {
++        return Some((
++            md + 1,
++            format!("{pad}import:\n{}", item(&format!("{pad}  "))),
++        ));
++    };
++    if !lines[import].trim_start()["import:".len()..]
++        .trim()
++        .is_empty()
++    {
++        return None;
++    }
++    // A list's items are deeper than its key, or at its indentation with their `-`.
++    let in_list = |line: &str| {
++        line.trim().is_empty()
++            || indent(line) > key_indent
++            || (indent(line) == key_indent && line.trim_start().starts_with('-'))
++    };
++    let items: Vec<usize> = (import + 1..end)
++        .take_while(|&line| in_list(lines[line]))
++        .filter(|&line| !lines[line].trim().is_empty())
++        .collect();
++    let item_indent = items
++        .iter()
++        .find(|&&line| lines[line].trim_start().starts_with('-'))
++        .map_or(key_indent + 2, |&line| indent(lines[line]));
++    let after = items.last().map_or(import + 1, |last| last + 1);
++    Some((after, item(&" ".repeat(item_indent))))
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/import_edit/tests.rs b/crates/lsp/src/features/import_edit/tests.rs
+new file mode 100644
+index 0000000..789c1cf
+--- /dev/null
++++ b/crates/lsp/src/features/import_edit/tests.rs
+@@ -0,0 +1,69 @@
++use super::*;
++use crate::features::testing::processed;
++
++/// `text` with the import of `note` from `@kit/notes@1` added.
++fn imported(text: &str) -> Option<String> {
++    let edit = adding_import(text, processed(text).tree(), "@kit/notes@1", "note")?;
++    let mut lines: Vec<&str> = text.split('\n').collect();
++    let line = edit.range.start.line as usize;
++    let inserted = edit
++        .new_text
++        .strip_suffix('\n')
++        .unwrap_or(&edit.new_text)
++        .to_owned();
++    lines.insert(line, &inserted);
++    Some(lines.join("\n"))
++}
++
++const ITEM: &str = "- from: \"@kit/notes@1\"\n";
++
++#[test]
++fn a_document_without_frontmatter_gets_one() {
++    assert_eq!(
++        imported("# A\n").as_deref(),
++        Some(
++            "---\nmd:\n  import:\n    - from: \"@kit/notes@1\"\n      names: [note]\n---\n\n# A\n"
++        )
++    );
++}
++
++#[test]
++fn yaml_gets_md_import_or_an_item_where_it_is() {
++    let no_md = imported("---\ntitle: A\n---\n# A\n").expect("an edit");
++    assert_eq!(
++        no_md,
++        format!("---\ntitle: A\nmd:\n  import:\n    {ITEM}      names: [note]\n---\n# A\n")
++    );
++    let no_import = imported("---\nmd:\n    version: 1\n---\n").expect("an edit");
++    assert_eq!(
++        no_import,
++        format!("---\nmd:\n    import:\n      {ITEM}        names: [note]\n    version: 1\n---\n")
++    );
++    let listed = "---\nmd:\n  import:\n  - from: ./a.comp.md\n    names: \"*\"\n\n  lang: en\ntitle: A\n---\n";
++    assert_eq!(
++        imported(listed).expect("an edit"),
++        format!(
++            "---\nmd:\n  import:\n  - from: ./a.comp.md\n    names: \"*\"\n  {ITEM}    names: [note]\n\n  lang: en\ntitle: A\n---\n"
++        )
++    );
++    assert_eq!(
++        imported("---\nmd: {lang: en}\n---\n"),
++        None,
++        "md on one line"
++    );
++    assert_eq!(
++        imported("---\nmd:\n  import: []\n---\n"),
++        None,
++        "md.import on one line"
++    );
++}
++
++#[test]
++fn toml_gets_a_table() {
++    assert_eq!(
++        imported("+++\ntitle = \"A\"\n+++\n").as_deref(),
++        Some(
++            "+++\ntitle = \"A\"\n[[md.import]]\nfrom = \"@kit/notes@1\"\nnames = [\"note\"]\n+++\n"
++        )
++    );
++}
+diff --git a/crates/lsp/src/features/markdown.rs b/crates/lsp/src/features/markdown.rs
+new file mode 100644
+index 0000000..9cc25de
+--- /dev/null
++++ b/crates/lsp/src/features/markdown.rs
+@@ -0,0 +1,128 @@
++//! What a hint is about, written as Markdown for hovers and completions' documentation: a component, a param, a
++//! function from the processor's catalog (`compmd::functions`). Writing to a `String` never fails, so `write!`'s result
++//! is let go.
++
++use std::collections::HashMap;
++use std::fmt::Write as _;
++use std::sync::OnceLock;
++
++use compmd::functions::{self, Function};
++use compmd::hints::{ComponentHint, ParameterHint};
++use compmd::tree::{Signature, SlotDeclaration};
++
++/// The function written `name` (`md.currency`, `trim`, `map`), from the catalog.
++pub(crate) fn function_named(name: &str) -> Option<&'static Function> {
++    static CATALOG: OnceLock<HashMap<String, Function>> = OnceLock::new();
++    CATALOG
++        .get_or_init(|| {
++            functions::all()
++                .into_iter()
++                .map(|function| (function.name.clone(), function))
++                .collect()
++        })
++        .get(name)
++}
++
++/// A function's signatures, its description and its first example with its result.
++pub(crate) fn function(function: &Function) -> String {
++    let signatures: Vec<&str> = function
++        .signatures
++        .iter()
++        .map(|signature| signature.written.as_str())
++        .collect();
++    let mut text = format!(
++        "```cel\n{}\n```\n\n{}",
++        signatures.join("\n"),
++        function.description
++    );
++    if let Some(example) = function.examples.first() {
++        let _ = write!(
++            text,
++            "\n\n`{}` gives `{}`",
++            example.expression, example.result
++        );
++    }
++    let _ = write!(text, "\n\n(spec §{})", function.section);
++    text
++}
++
++/// A param: what it takes, whether it must be given, its default and its doc.
++pub(crate) fn param(param: &ParameterHint) -> String {
++    let mut text = format!("`{}`: {}", param.name, param.takes.description);
++    if param.required {
++        text.push_str(", required");
++    }
++    if let Some(default) = &param.default {
++        let _ = write!(text, ", `{default}` by default");
++    }
++    if param.breakpoints {
++        text.push_str(", with breakpoints");
++    }
++    if let Some(doc) = &param.doc {
++        let _ = write!(text, ". {doc}");
++    }
++    text
++}
++
++/// A component a name stands for: what implements it, where it comes from, and its signature.
++pub(crate) fn component(name: &str, component: &ComponentHint) -> String {
++    let what = match component.kind.as_str() {
++        "compmd" => "a CompMD component".to_owned(),
++        "processor" => "built into the processor".to_owned(),
++        language => format!("a {language} component"),
++    };
++    let from = match &component.file {
++        Some(file) => format!(" from `{file}`"),
++        None => " defined in this document".to_owned(),
++    };
++    let named = component
++        .defined_as
++        .as_ref()
++        .map(|defined| format!(" (`{defined}` there)"))
++        .unwrap_or_default();
++    let mut text = format!("**`{name}`**{named}, {what}{from}");
++    match &component.signature {
++        Some(signature) => text.push_str(&signature_text(signature)),
++        None => text.push_str("\n\nNo signature: its params go unchecked."),
++    }
++    text
++}
++
++/// A signature's params and slots.
++fn signature_text(signature: &Signature) -> String {
++    let mut text = String::new();
++    if !signature.params.is_empty() {
++        text.push_str("\n\nParams:");
++        for declared in &signature.params {
++            let optional = if declared.optional || declared.default.is_some() {
++                ""
++            } else {
++                ", required"
++            };
++            let _ = write!(
++                text,
++                "\n- `{}`: {}{optional}",
++                declared.name,
++                declared.declared.written()
++            );
++            if let Some(doc) = &declared.doc {
++                let _ = write!(text, ". {doc}");
++            }
++        }
++    }
++    if let Some(slots) = &signature.slots {
++        let names: Vec<String> = slots
++            .iter()
++            .map(|slot| format!("`{}`", slot_name(slot)))
++            .collect();
++        let _ = write!(text, "\n\nSlots: {}", names.join(", "));
++    }
++    text
++}
++
++/// A slot's name.
++pub(crate) fn slot_name(slot: &SlotDeclaration) -> &str {
++    match slot {
++        SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name,
++    }
++}
+diff --git a/crates/lsp/src/features/semantic_tokens.rs b/crates/lsp/src/features/semantic_tokens.rs
+index 13ec9ea..a028f0a 100644
+--- a/crates/lsp/src/features/semantic_tokens.rs
++++ b/crates/lsp/src/features/semantic_tokens.rs
+@@ -77,11 +77,7 @@ pub(crate) fn encode(
+         character: 0,
+     };
+     for token in tokens {
+-        let start = encoding.position(text, token.range.start.line, token.range.start.column);
+-        let end = token
+-            .range
+-            .end
+-            .map_or(start, |end| encoding.position(text, end.line, end.column));
++        let Range { start, end } = encoding.range(text, &token.range);
+         if range.is_some_and(|range| start < range.start || start >= range.end) {
+             continue;
+         }
+diff --git a/crates/lsp/src/features/semantic_tokens/tests.rs b/crates/lsp/src/features/semantic_tokens/tests.rs
+index cbc95e8..86563f8 100644
+--- a/crates/lsp/src/features/semantic_tokens/tests.rs
++++ b/crates/lsp/src/features/semantic_tokens/tests.rs
+@@ -1,12 +1,10 @@
+ use std::fs;
+ use std::path::{Path, PathBuf};
+-use std::rc::Rc;
+ 
+-use compmd::context::RenderContext;
+-use compmd::{Ambient, ParseOptions, Processor};
+ use serde_json::Value;
+ 
+ use super::*;
++use crate::features::testing::processed;
+ 
+ /// `compmd-grammars`, the submodule with the shared token names and test set.
+ fn grammars() -> PathBuf {
+@@ -19,19 +17,7 @@ fn json(path: &Path) -> Value {
+ 
+ /// The tokens of `text`, processed as the server processes a document without a project.
+ fn tokens_of(text: &str) -> Vec<SyntaxToken> {
+-    let context = RenderContext {
+-        now: 0,
+-        tz: "UTC".into(),
+-        time: Rc::new(()),
+-        inputs: serde_json::Map::new(),
+-    };
+-    Processor::new("a.comp.md", text)
+-        .parse(&ParseOptions::default())
+-        .resolve((), (), &Ambient::default())
+-        .validate(&[])
+-        .load(context, (), ())
+-        .expand(&compmd::expand::Options::default())
+-        .tokens()
++    processed(text).tokens()
+ }
+ 
+ /// Each encoded token with where it is: its line, its first character, its length, its type and its modifiers.
+diff --git a/crates/lsp/src/features/signature_help.rs b/crates/lsp/src/features/signature_help.rs
+new file mode 100644
+index 0000000..1a21220
+--- /dev/null
++++ b/crates/lsp/src/features/signature_help.rs
+@@ -0,0 +1,100 @@
++//! Signature help ([the language server], *Signature help*): inside an expression's call, the function's signatures
++//! with the argument the place is at; inside a component's param list, its params, with the one the place is on.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
++
++use compmd::hints::SignatureHelp as Help;
++use lsp_types::{
++    Documentation, MarkupContent, MarkupKind, ParameterInformation, ParameterLabel, SignatureHelp,
++    SignatureInformation,
++};
++
++use super::markdown;
++
++fn markdown_of(value: String) -> Documentation {
++    Documentation::MarkupContent(MarkupContent {
++        kind: MarkupKind::Markdown,
++        value,
++    })
++}
++
++/// The index `index` as LSP counts.
++fn index(index: usize) -> u32 {
++    u32::try_from(index).unwrap_or(u32::MAX)
++}
++
++/// `help` as LSP's signature help.
++pub(crate) fn signature_help(help: &Help) -> SignatureHelp {
++    match help {
++        Help::Call { function, argument } => {
++            let signatures: Vec<SignatureInformation> = function
++                .signatures
++                .iter()
++                .map(|signature| SignatureInformation {
++                    label: signature.written.clone(),
++                    documentation: Some(markdown_of(function.description.clone())),
++                    parameters: Some(
++                        signature
++                            .params
++                            .iter()
++                            .map(|param| ParameterInformation {
++                                label: ParameterLabel::Simple(format!(
++                                    "{}: {}",
++                                    param.name, param.ty
++                                )),
++                                documentation: None,
++                            })
++                            .collect(),
++                    ),
++                    active_parameter: None,
++                })
++                .collect();
++            // The first signature that takes as many arguments.
++            let active = function
++                .signatures
++                .iter()
++                .position(|signature| signature.params.len() > *argument);
++            SignatureHelp {
++                signatures,
++                active_signature: Some(index(active.unwrap_or_default())),
++                active_parameter: Some(index(*argument)),
++            }
++        }
++        Help::Params {
++            component,
++            params,
++            active,
++        } => {
++            let mut label = format!("{component} {{");
++            let mut parameters = Vec::new();
++            for (at, param) in params.iter().enumerate() {
++                if at > 0 {
++                    label.push(' ');
++                }
++                let start = index(label.encode_utf16().count());
++                label.push_str(&param.name);
++                parameters.push(ParameterInformation {
++                    label: ParameterLabel::LabelOffsets([
++                        start,
++                        index(label.encode_utf16().count()),
++                    ]),
++                    documentation: Some(markdown_of(markdown::param(param))),
++                });
++            }
++            label.push('}');
++            SignatureHelp {
++                signatures: vec![SignatureInformation {
++                    label,
++                    documentation: None,
++                    parameters: Some(parameters),
++                    active_parameter: None,
++                }],
++                active_signature: Some(0),
++                active_parameter: active.map(index),
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/signature_help/tests.rs b/crates/lsp/src/features/signature_help/tests.rs
+new file mode 100644
+index 0000000..03d9e3d
+--- /dev/null
++++ b/crates/lsp/src/features/signature_help/tests.rs
+@@ -0,0 +1,52 @@
++use lsp_types::ParameterLabel;
++
++use super::*;
++use crate::features::testing::{caret, processed};
++
++/// The signature help at the caret `|` of `marked`.
++fn helped(marked: &str) -> SignatureHelp {
++    let (text, at) = caret(marked);
++    signature_help(&processed(&text).signature_at(at).expect("help"))
++}
++
++#[test]
++fn a_call_gives_its_functions_signatures_and_the_argument() {
++    let help = helped("::: box {padding=(md.number(1, |))}\n::: /box\n");
++    assert_eq!(help.active_parameter, Some(1));
++    let first = &help.signatures[0];
++    assert!(first.label.starts_with("md.number("), "{}", first.label);
++    let Some(ParameterLabel::Simple(param)) = first
++        .parameters
++        .as_ref()
++        .and_then(|params| params.first())
++        .map(|param| &param.label)
++    else {
++        panic!("a param");
++    };
++    assert!(
++        first.label.contains(param.as_str()),
++        "`{param}` is in `{}`",
++        first.label
++    );
++}
++
++#[test]
++fn a_param_list_gives_the_components_params_with_the_one_written() {
++    let help = helped("::: box {bor|der=subtle}\n::: /box\n");
++    let signature = &help.signatures[0];
++    assert!(
++        signature.label.starts_with("box {") && signature.label.ends_with('}'),
++        "{}",
++        signature.label
++    );
++    let params = signature.parameters.as_ref().expect("params");
++    let active = help.active_parameter.expect("the one written") as usize;
++    let ParameterLabel::LabelOffsets([start, end]) = params[active].label else {
++        panic!("offsets");
++    };
++    assert_eq!(&signature.label[start as usize..end as usize], "border");
++    assert_eq!(
++        helped("::: box {border=subtle |}\n::: /box\n").active_parameter,
++        None
++    );
++}
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+new file mode 100644
+index 0000000..d230ded
+--- /dev/null
++++ b/crates/lsp/src/features/testing.rs
+@@ -0,0 +1,54 @@
++//! What the features' tests share.
++
++use std::rc::Rc;
++
++use compmd::context::RenderContext;
++use compmd::processor::Expanded;
++use compmd::{Ambient, ParseOptions, Processor};
++use lsp_types::Uri;
++
++use super::Asked;
++use crate::encoding::Encoding;
++use crate::pack_components::PackComponent;
++use crate::places::Places;
++
++/// `text`, processed as the server processes a document without a project.
++pub(crate) fn processed(text: &str) -> Processor<Expanded> {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&compmd::expand::Options::default())
++}
++
++/// What `answer` takes about `text`, processed with no project, and with the packs' `components`, given to `answer`.
++pub(crate) fn asking<R>(
++    text: &str,
++    processor: &Processor<Expanded>,
++    components: &[PackComponent],
++    answer: impl FnOnce(&Asked) -> R,
++) -> R {
++    let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
++    let places = Places::default();
++    answer(&Asked {
++        processor: Some(processor),
++        uri: &uri,
++        text,
++        encoding: Encoding::Utf16,
++        places: &places,
++        pack_components: components,
++    })
++}
++
++/// The code point offset of the first `|` in `marked`, and the text without it.
++pub(crate) fn caret(marked: &str) -> (String, usize) {
++    let at = marked.chars().position(|c| c == '|').expect("a caret");
++    (marked.replacen('|', "", 1), at)
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index e24e38e..2009577 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -13,6 +13,9 @@ mod encoding;
+ mod error;
+ mod features;
+ mod files;
++mod pack_components;
++mod places;
++mod project;
+ mod server;
+ mod settings;
+ mod watched_files;
+diff --git a/crates/lsp/src/pack_components.rs b/crates/lsp/src/pack_components.rs
+new file mode 100644
+index 0000000..8b83b54
+--- /dev/null
++++ b/crates/lsp/src/pack_components.rs
+@@ -0,0 +1,97 @@
++//! The components a document's packs export, for auto-import ([the language server], *Completion*, IN-1): for each
++//! pack its project has (a folder pack or an installed one), a document importing it with all its names, processed,
++//! lists them, as the processor reads the pack.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
++
++use std::path::Path;
++use std::rc::Rc;
++
++use compmd::context::RenderContext;
++use compmd::{Ambient, ParseOptions, Processor};
++use compmd_host::ChainedPacks;
++use compmd_host::pack::ReleaseId;
++
++use crate::project::Project;
++
++/// A component a pack exports.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct PackComponent {
++    /// The name it is exported as.
++    pub(crate) name: String,
++    /// What an import writes to take it: the pack and its major version, `@kit/notes@1`.
++    pub(crate) from: String,
++}
++
++/// The components the packs of the project at `root` export; none when it can't be read.
++pub(crate) fn pack_components(root: &Path) -> Vec<PackComponent> {
++    let Ok(Project {
++        listed, installed, ..
++    }) = Project::read(root)
++    else {
++        return Vec::new();
++    };
++    let releases: Vec<ReleaseId> = listed
++        .packs()
++        .iter()
++        .chain(installed.packs())
++        .map(|pack| pack.release.clone())
++        .collect();
++    let packs = Rc::new(ChainedPacks::new(vec![
++        Box::new(listed),
++        Box::new(installed),
++    ]));
++    releases
++        .iter()
++        .flat_map(|release| exported(release, &packs))
++        .collect()
++}
++
++/// What an import writes to take `release`: its major version, or its minor one below 1.0.0, as the spec's imports
++/// write them.
++fn from_of(release: &ReleaseId) -> String {
++    let version = &release.version;
++    if version.major == 0 {
++        format!("{}@0.{}", release.pack, version.minor)
++    } else {
++        format!("{}@{}", release.pack, version.major)
++    }
++}
++
++/// The components `release` exports, read from `packs`.
++fn exported(release: &ReleaseId, packs: &Rc<ChainedPacks>) -> Vec<PackComponent> {
++    let text = format!("---\nmd:\n  import:\n    - from: \"{release}\"\n      names: \"*\"\n---\n");
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    let processor = Processor::new("probe.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve((), Rc::clone(packs), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&compmd::expand::Options::default());
++    let place = format!("{release}/");
++    let from = from_of(release);
++    processor
++        .components()
++        .groups
++        .into_iter()
++        .filter(|group| {
++            group
++                .file
++                .as_deref()
++                .is_some_and(|file| file.starts_with(&place))
++        })
++        .flat_map(|group| group.components)
++        .map(|component| PackComponent {
++            name: component.name,
++            from: from.clone(),
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/pack_components/tests.rs b/crates/lsp/src/pack_components/tests.rs
+new file mode 100644
+index 0000000..114ab2d
+--- /dev/null
++++ b/crates/lsp/src/pack_components/tests.rs
+@@ -0,0 +1,43 @@
++use std::fs;
++use std::path::PathBuf;
++
++use super::*;
++
++/// A project whose configuration lists the folder pack `@site/components`, at `version`, which exports `note`.
++fn project_with_notes(name: &str, version: &str) -> PathBuf {
++    let root = std::env::temp_dir().join(format!("compmd-lsp-packs-{}-{name}", std::process::id()));
++    let _ = fs::remove_dir_all(&root);
++    fs::create_dir_all(root.join("components")).expect("a folder");
++    fs::write(
++        root.join("compmd.config.json"),
++        r#"{"packs": {"./components": {}}}"#,
++    )
++    .expect("written");
++    fs::write(
++        root.join("components/package.json"),
++        format!(r#"{{"name": "@site/components", "version": "{version}"}}"#),
++    )
++    .expect("written");
++    fs::write(
++        root.join("components/index.comp.md"),
++        "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n",
++    )
++    .expect("written");
++    root
++}
++
++#[test]
++fn a_packs_components_are_found_with_what_an_import_writes() {
++    let root = project_with_notes("found", "1.2.0");
++    assert_eq!(
++        pack_components(&root),
++        [PackComponent {
++            name: "note".into(),
++            from: "@site/components@1".into()
++        }]
++    );
++    let before_one = project_with_notes("zero", "0.3.1");
++    assert_eq!(pack_components(&before_one)[0].from, "@site/components@0.3");
++    fs::write(root.join("compmd.config.json"), r#"{"fetch": "proxy"}"#).expect("written");
++    assert_eq!(pack_components(&root), [], "a project that can't be read");
++}
+diff --git a/crates/lsp/src/places.rs b/crates/lsp/src/places.rs
+new file mode 100644
+index 0000000..577658e
+--- /dev/null
++++ b/crates/lsp/src/places.rs
+@@ -0,0 +1,65 @@
++//! Where the files the processor names are on the disk: a path in the document's root, or a pack's place
++//! (`@kit/notes@1.0.0/index.comp.md`) in the folder the pack was found in.
++
++use std::collections::BTreeMap;
++use std::path::{Path, PathBuf};
++
++use compmd_project::PackFolder;
++
++/// A document's root, and the folder of each pack found for it, by its release (`@kit/notes@1.0.0`).
++#[derive(Debug, Default)]
++pub(crate) struct Places {
++    root: PathBuf,
++    packs: BTreeMap<String, PathBuf>,
++}
++
++impl Places {
++    /// The places of a document whose root is `root`, with the packs `found`.
++    pub(crate) fn new<'a>(root: &Path, found: impl IntoIterator<Item = &'a PackFolder>) -> Self {
++        let packs = found
++            .into_iter()
++            .map(|pack| (pack.release.to_string(), pack.dir.clone()))
++            .collect();
++        Self {
++            root: root.to_owned(),
++            packs,
++        }
++    }
++
++    /// The path of `file`, as diagnostics name it; `None` for a pack that wasn't found on the disk (a registry's, or
++    /// `@compmd/core`).
++    pub(crate) fn path_of(&self, file: &str) -> Option<PathBuf> {
++        if !file.starts_with('@') {
++            return Some(self.root.join(file));
++        }
++        let (scope, rest) = file.split_once('/')?;
++        let (pack, path) = rest.split_once('/')?;
++        Some(self.packs.get(&format!("{scope}/{pack}"))?.join(path))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_path_is_in_the_root_and_a_place_in_its_packs_folder() {
++        let pack = PackFolder {
++            release: "@kit/notes@1.0.0".parse().expect("a release"),
++            dir: PathBuf::from("/site/node_modules/@kit/notes"),
++            key: None,
++            integrity: None,
++        };
++        let places = Places::new(Path::new("/site"), [&pack]);
++        assert_eq!(
++            places.path_of("posts/a.comp.md"),
++            Some(PathBuf::from("/site/posts/a.comp.md"))
++        );
++        assert_eq!(
++            places.path_of("@kit/notes@1.0.0/index.comp.md"),
++            Some(PathBuf::from("/site/node_modules/@kit/notes/index.comp.md"))
++        );
++        assert_eq!(places.path_of("@compmd/core@1.0.0/index.comp.md"), None);
++        assert_eq!(places.path_of("@kit"), None);
++    }
++}
+diff --git a/crates/lsp/src/project.rs b/crates/lsp/src/project.rs
+new file mode 100644
+index 0000000..4117cf9
+--- /dev/null
++++ b/crates/lsp/src/project.rs
+@@ -0,0 +1,39 @@
++//! A document's project, read as its hosts read it (`compmd-project`; [the language server], decision 4): its folder
++//! packs, its installed packs, and what its configuration gives the processor.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++use std::path::Path;
++
++use compmd_project::{DiskFiles, PackFolders, Translated, config_of, integrities};
++
++/// A project as its documents are processed in it.
++pub(crate) struct Project {
++    /// The folder packs its configuration lists.
++    pub(crate) listed: PackFolders<DiskFiles>,
++    /// The packs installed in its `node_modules`.
++    pub(crate) installed: PackFolders<DiskFiles>,
++    /// What its configuration gives the processor: its policy, its ambient packs, its allowed origins.
++    pub(crate) translated: Translated,
++}
++
++impl Project {
++    /// The project at `root`, or why it can't be read.
++    pub(crate) fn read(root: &Path) -> Result<Self, String> {
++        let config = config_of(root, &DiskFiles).map_err(|error| error.to_string())?;
++        let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
++            .map_err(|error| error.to_string())?;
++        let listed =
++            PackFolders::listed(&config, root, DiskFiles).map_err(|error| error.to_string())?;
++        let translated = config.translated(
++            |key| listed.name_of(key).or_else(|| key.parse().ok()),
++            &BTreeMap::new(),
++        );
++        Ok(Self {
++            listed,
++            installed,
++            translated,
++        })
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 2a4b029..f27cc77 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -16,17 +16,15 @@ use lsp_types::notification::{
+     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
+     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+ };
+-use lsp_types::request::{
+-    RegisterCapability, Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest,
+-    WorkspaceConfiguration,
+-};
++use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
+ use lsp_types::{
+-    ClientCapabilities, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+-    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+-    InitializeParams, InitializeResult, LogMessageParams, MessageType, PublishDiagnosticsParams,
+-    RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensParams,
+-    SemanticTokensRangeParams, SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo,
+-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    ClientCapabilities, CompletionOptions, ConfigurationItem, ConfigurationParams,
++    DidChangeConfigurationParams, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
++    DidOpenTextDocumentParams, HoverProviderCapability, InitializeParams, InitializeResult,
++    LogMessageParams, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
++    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
++    ServerCapabilities, ServerInfo, SignatureHelpOptions, TextDocumentSyncCapability,
++    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+@@ -90,6 +88,18 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+                 ..SemanticTokensOptions::default()
+             },
+         )),
++        completion_provider: Some(CompletionOptions {
++            // A component's name after its marker, a key or a value in a param list, a path's next step.
++            trigger_characters: Some([":", " ", "{", "=", ".", "#"].map(String::from).to_vec()),
++            ..CompletionOptions::default()
++        }),
++        hover_provider: Some(HoverProviderCapability::Simple(true)),
++        definition_provider: Some(OneOf::Left(true)),
++        signature_help_provider: Some(SignatureHelpOptions {
++            // A call's arguments, a param list's params.
++            trigger_characters: Some(["(", ",", "{", " "].map(String::from).to_vec()),
++            ..SignatureHelpOptions::default()
++        }),
+         ..ServerCapabilities::default()
+     }
+ }
+@@ -187,32 +197,13 @@ impl Server {
+     /// isn't open is answered with nothing; one the server doesn't know, with an error.
+     fn requested(&self, request: Request) {
+         let Request { id, method, params } = request;
+-        let asked = match method.as_str() {
+-            SemanticTokensFullRequest::METHOD => serde_json::from_value(params).map(
+-                |SemanticTokensParams { text_document, .. }| {
+-                    (text_document.uri, DocumentRequest::SemanticTokens(None))
+-                },
+-            ),
+-            SemanticTokensRangeRequest::METHOD => serde_json::from_value(params).map(
+-                |SemanticTokensRangeParams {
+-                     text_document,
+-                     range,
+-                     ..
+-                 }| {
+-                    (
+-                        text_document.uri,
+-                        DocumentRequest::SemanticTokens(Some(range)),
+-                    )
+-                },
+-            ),
+-            _ => {
+-                let message = format!("`{method}` isn't a request this server answers");
+-                return self.respond(Response::new_err(
+-                    id,
+-                    ErrorCode::MethodNotFound as i32,
+-                    message,
+-                ));
+-            }
++        let Some(asked) = DocumentRequest::read(&method, params) else {
++            let message = format!("`{method}` isn't a request this server answers");
++            return self.respond(Response::new_err(
++                id,
++                ErrorCode::MethodNotFound as i32,
++                message,
++            ));
+         };
+         match asked {
+             Ok((uri, request)) => match self.documents.get(uri.as_str()) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 9520954..12119ff 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -298,6 +298,123 @@ fn a_documents_semantic_tokens_come_from_its_worker_all_or_in_a_range() {
+     client.stop();
+ }
+ 
++#[test]
++fn completion_hover_and_signature_help_come_from_the_documents_hints() {
++    let dir = folder("hints");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let (client, initialized) = Client::start(json!({ "capabilities": {} }));
++    assert_eq!(initialized["capabilities"]["hoverProvider"], json!(true));
++    assert!(initialized["capabilities"]["completionProvider"]["triggerCharacters"].is_array());
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "::: bo\n" } }));
++    let at = json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 6 } });
++    let completed = client
++        .ask(3, "textDocument/completion", at.clone())
++        .result
++        .expect("completions");
++    assert!(
++        completed
++            .as_array()
++            .is_some_and(|items| items.iter().any(|item| item["label"] == "box")),
++        "{completed}"
++    );
++    let hovered = client
++        .ask(4, "textDocument/hover", at)
++        .result
++        .expect("a hover");
++    assert!(
++        hovered["contents"]["value"]
++            .as_str()
++            .is_some_and(|text| text.contains("`bo`")),
++        "{hovered}"
++    );
++    let change = json!({ "text": "::: box {padding=(md.number(1, ))}\n::: /box\n" });
++    client.notify(
++        "textDocument/didChange",
++        json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [change] }),
++    );
++    let in_call =
++        json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 31 } });
++    let helped = client
++        .ask(5, "textDocument/signatureHelp", in_call)
++        .result
++        .expect("help");
++    assert_eq!(helped["activeParameter"], json!(1), "{helped}");
++    client.stop();
++}
++
++#[test]
++fn a_definition_is_found_in_the_document_or_in_the_file_it_imports() {
++    let dir = folder("definition");
++    fs::write(
++        dir.join("notes.comp.md"),
++        "---\nmd:\n  export:\n    names: \"*\"\n---\n```compmd component=note\n---\nA note.\n```\n",
++    )
++    .expect("written");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let text =
++        "---\nmd:\n  import:\n    - from: ./notes.comp.md\n      names: \"*\"\n---\n\n:: note[N]\n";
++    let (client, initialized) = Client::start(json!({ "capabilities": {} }));
++    assert_eq!(
++        initialized["capabilities"]["definitionProvider"],
++        json!(true)
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
++    let on_note =
++        json!({ "textDocument": { "uri": uri }, "position": { "line": 7, "character": 4 } });
++    let found = client
++        .ask(3, "textDocument/definition", on_note)
++        .result
++        .expect("a location");
++    assert_eq!(found["uri"], json!(uri_of(&dir.join("notes.comp.md"))));
++    assert_eq!(
++        found["range"]["start"],
++        json!({ "line": 5, "character": 0 })
++    );
++    let prose =
++        json!({ "textDocument": { "uri": uri }, "position": { "line": 6, "character": 0 } });
++    assert_eq!(
++        client.ask(4, "textDocument/definition", prose).result,
++        Some(Value::Null)
++    );
++    client.stop();
++}
++
++#[test]
++fn a_folder_packs_component_completes_with_its_import() {
++    let dir = folder("auto-import");
++    fs::create_dir_all(dir.join("components")).expect("a folder");
++    fs::write(
++        dir.join("compmd.config.json"),
++        r#"{"packs": {"./components": {}}}"#,
++    )
++    .expect("written");
++    fs::write(
++        dir.join("components/package.json"),
++        r#"{"name": "@site/components", "version": "2.1.0"}"#,
++    )
++    .expect("written");
++    fs::write(dir.join("components/index.comp.md"), "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n").expect("written");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "::: no\n" } }));
++    let at = json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 6 } });
++    let items = client
++        .ask(3, "textDocument/completion", at)
++        .result
++        .expect("completions");
++    let note = items
++        .as_array()
++        .and_then(|items| items.iter().find(|item| item["label"] == "note"))
++        .expect("`note`");
++    assert_eq!(note["detail"], "imports it from `@site/components@2`");
++    assert!(
++        note["additionalTextEdits"][0]["newText"]
++            .as_str()
++            .is_some_and(|text| text.starts_with("---\nmd:\n  import:\n"))
++    );
++    client.stop();
++}
++
+ #[test]
+ fn what_isnt_a_file_or_isnt_understood_changes_nothing() {
+     let (client, _) = Client::start(json!({ "capabilities": {} }));
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 8e46fa4..2589ccb 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -4,7 +4,6 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+-use std::collections::BTreeMap;
+ use std::panic::{AssertUnwindSafe, catch_unwind};
+ use std::path::{Path, PathBuf};
+ use std::rc::Rc;
+@@ -16,15 +15,18 @@ use compmd::processor::Expanded;
+ use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor, TextEdit};
+ use compmd_components::ComponentReader;
+ use compmd_host::ChainedPacks;
+-use compmd_project::{DiskFiles, Origins, PackFolders, config_of, integrities};
++use compmd_project::Origins;
+ use crossbeam_channel::{Receiver, Sender};
+ use lsp_server::{RequestId, Response};
+ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri};
+ 
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::encoding::Encoding;
+-use crate::features::{self, DocumentRequest};
++use crate::features::{self, Asked, DocumentRequest};
+ use crate::files::{EditorFiles, OpenTexts};
++use crate::pack_components::{PackComponent, pack_components};
++use crate::places::Places;
++use crate::project::Project;
+ 
+ /// What a worker is asked to do.
+ #[derive(Debug)]
+@@ -98,22 +100,18 @@ fn relative(path: &Path, root: &Path) -> String {
+ }
+ 
+ /// `text`, the document at `path` in `root`, processed with the project's configuration and packs, its components
+-/// analysed; or why the project can't be read.
++/// analysed, with where the packs found are; or why the project can't be read.
+ fn process(
+     path: &Path,
+     root: &Path,
+     text: &str,
+     open: &OpenTexts,
+-) -> Result<Processor<Expanded>, String> {
+-    let config = config_of(root, &DiskFiles).map_err(|error| error.to_string())?;
+-    let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
+-        .map_err(|error| error.to_string())?;
+-    let listed =
+-        PackFolders::listed(&config, root, DiskFiles).map_err(|error| error.to_string())?;
+-    let translated = config.translated(
+-        |key| listed.name_of(key).or_else(|| key.parse().ok()),
+-        &BTreeMap::new(),
+-    );
++) -> Result<(Processor<Expanded>, Places), String> {
++    let Project {
++        listed,
++        installed,
++        translated,
++    } = Project::read(root)?;
+     let ambient = Ambient {
+         packs: translated.ambient,
+         report: false,
+@@ -128,8 +126,9 @@ fn process(
+         time: Rc::new(()),
+         inputs: serde_json::Map::new(),
+     };
++    let places = Places::new(root, listed.packs().iter().chain(installed.packs()));
+     let packs = ChainedPacks::new(vec![Box::new(listed), Box::new(installed)]);
+-    Ok(Processor::new(relative(path, root), text)
++    let processor = Processor::new(relative(path, root), text)
+         .parse(&ParseOptions::default())
+         .analysing(ComponentReader)
+         .resolve_with(
+@@ -140,7 +139,8 @@ fn process(
+         )
+         .validate(allowed)
+         .load(context, (), ())
+-        .expand(&ExpandOptions::default()))
++        .expand(&ExpandOptions::default());
++    Ok((processor, places))
+ }
+ 
+ /// A document's worker, its processor and what it posts on.
+@@ -150,6 +150,11 @@ struct Worker {
+     open: OpenTexts,
+     output: Sender<Output>,
+     processor: Option<Processor<Expanded>>,
++    /// Where the files the processor names are.
++    places: Places,
++    /// The components the project's packs export, found when a completion first needs them, and again after the
++    /// project is read again.
++    pack_components: Option<Vec<PackComponent>>,
+ }
+ 
+ impl Worker {
+@@ -160,9 +165,11 @@ impl Worker {
+         } = &self.document;
+         let processed = catch_unwind(AssertUnwindSafe(|| process(path, root, text, &self.open)));
+         let diagnostics = match processed {
+-            Ok(Ok(processor)) => {
++            Ok(Ok((processor, places))) => {
+                 let diagnostics = self.lsp_diagnostics(&processor);
+                 self.processor = Some(processor);
++                self.places = places;
++                self.pack_components = None;
+                 diagnostics
+             }
+             Ok(Err(why)) => {
+@@ -265,6 +272,8 @@ pub(crate) fn run(
+         open,
+         output,
+         processor: None,
++        places: Places::default(),
++        pack_components: None,
+     };
+     worker.process_whole();
+     for job in jobs {
+@@ -272,12 +281,20 @@ pub(crate) fn run(
+             Job::Change { version, changes } => worker.change(version, changes),
+             Job::Reload => worker.process_whole(),
+             Job::Request { id, request } => {
+-                let answer = features::answer(
+-                    &request,
+-                    worker.processor.as_ref(),
+-                    &worker.document.text,
+-                    worker.encoding,
+-                );
++                if matches!(request, DocumentRequest::Completion(_))
++                    && worker.pack_components.is_none()
++                {
++                    worker.pack_components = Some(pack_components(&worker.document.root));
++                }
++                let asked = Asked {
++                    processor: worker.processor.as_ref(),
++                    uri: &worker.document.uri,
++                    text: &worker.document.text,
++                    encoding: worker.encoding,
++                    places: &worker.places,
++                    pack_components: worker.pack_components.as_deref().unwrap_or_default(),
++                };
++                let answer = features::answer(&request, &asked);
+                 let _ = worker
+                     .output
+                     .send(Output::Response(Response::new_ok(id, answer)));
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 184739e..3ee9ae2 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -41,6 +41,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `components`, from the expanded state: the components the document can name (`components::Components`), grouped by the file that defines them, each with its kind, its signature, the range of every use and, for its own, of its definition; and the names it uses that stand for none, for a tool that lists them.
+ - `rendered_blocks`, from the expanded state: each code block a code renderer renders (`rendered_blocks::RenderedBlock`), with its language, its renderer and where its text is, so an editor hands the requests inside it to the writer's language server for that language.
+ - `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, a frontmatter key or a type name; with what may be written there and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
++- `signature_at` and `definition_at`, from the expanded state, lookups as `hint_at` is: what is being written at a place (`hints::SignatureHelp`: the call of an expression with its function and argument, or a component's param list with every param it takes and the one written), and where what a place names is defined (`hints::Defined`: a component's definition fence or the file that exports it, what an import's `from` loads, a data import). A ` ```compmd ` example's param list has its hints too: `render`, the common params, `class` and `id`. `tree::DeclaredType::written` is public.
+ - `tokens`, from the expanded state: where each span of CompMD's syntax is and what it is (`tokens::SyntaxToken`, by the token names every grammar and the language server share: a component's marker and name, a slot's name, a param's breakpoint, key and value, an expression's parentheses, an interpolation's braces and path, the frontmatter's `md` key), a name that stands for no component marked `unknown`. A lookup that reads each line again, as `hint_at` does.
+ - `evaluate`, from the expanded state: a CEL expression's value in the scope the document's body sees at its top level (`md.doc`, `md.data`, `md.input` with this render's values, the `md.` functions at its time), as JSON, or its F024 placed in the expression. It is checked against the document's types and evaluated within the work budget, as an expression in the document is, and changes nothing: for a developer's console.
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 16e2e12..9050863 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -5,11 +5,17 @@
+ //! the place's line again, and looks its names up. Reading the line again gives half-typed text a hint too, such as
+ //! `border=` or a list whose `}` isn't written yet.
+ 
++mod definition;
+ mod expression;
+ mod frontmatter;
+ mod invocation;
++mod signature;
+ 
++pub use definition::Defined;
++pub(crate) use definition::at as definition_at;
+ pub use expression::NameHint;
++pub use signature::SignatureHelp;
++pub(crate) use signature::at as signature_at;
+ 
+ use crate::components;
+ use crate::diagnostic::{Diagnostic, Location, Range};
+@@ -251,25 +257,8 @@ pub(crate) fn at(
+     diagnostics: &[Diagnostic],
+     offset: usize,
+ ) -> Option<PositionalHint> {
+-    let document = resolved.document(resolved.main);
+-    let caret = document.line_starts.location(offset);
+-    let lines = document.lines();
+-    let text: Vec<char> = lines.line(caret.line).unwrap_or("").chars().collect();
+-    let place = Place {
+-        resolved,
+-        document,
+-        offset,
+-        line: caret.line,
+-        at: (caret.column - 1).min(text.len()),
+-        text,
+-    };
+-    let found = match surrounding(&document.root.children, offset) {
+-        Surrounding::Text => expression::interpolation(&place).or_else(|| invocation::hint(&place)),
+-        Surrounding::Frontmatter => frontmatter::hint(&place),
+-        Surrounding::Code(code) => invocation::code_block(&place, code),
+-        // The frontmatter's hints are YAML's: a TOML frontmatter has none.
+-        Surrounding::Toml | Surrounding::Opaque => None,
+-    };
++    let place = Place::at(resolved, offset);
++    let found = found(&place);
+     let caret = Location::new(place.line, place.at + 1);
+     let diagnostics: Vec<Diagnostic> = diagnostics
+         .iter()
+@@ -294,6 +283,17 @@ pub(crate) fn at(
+     Some(hint)
+ }
+ 
++/// What the hint at `place` is about, by what holds it.
++fn found(place: &Place) -> Option<Found> {
++    match surrounding(&place.document.root.children, place.offset) {
++        Surrounding::Text => expression::interpolation(place).or_else(|| invocation::hint(place)),
++        Surrounding::Frontmatter => frontmatter::hint(place),
++        Surrounding::Code(code) => invocation::code_block(place, code),
++        // The frontmatter's hints are YAML's: a TOML frontmatter has none.
++        Surrounding::Toml | Surrounding::Opaque => None,
++    }
++}
++
+ /// Whether `range` holds `at`. A range without an end runs to the end of its line.
+ fn covers(range: &Range, at: Location) -> bool {
+     let end = range
+@@ -316,7 +316,27 @@ struct Place<'r> {
+     at: usize,
+ }
+ 
+-impl Place<'_> {
++impl<'r> Place<'r> {
++    /// Code point `offset` of the processed document of `resolved`, on its line.
++    fn at(resolved: &'r Resolved, offset: usize) -> Self {
++        let document = resolved.document(resolved.main);
++        let caret = document.line_starts.location(offset);
++        let text: Vec<char> = document
++            .lines()
++            .line(caret.line)
++            .unwrap_or("")
++            .chars()
++            .collect();
++        Self {
++            resolved,
++            document,
++            offset,
++            line: caret.line,
++            at: (caret.column - 1).min(text.len()),
++            text,
++        }
++    }
++
+     /// The range of the line's code points `start..end`.
+     fn range(&self, start: usize, end: usize) -> Range {
+         Range {
+@@ -377,19 +397,7 @@ impl Place<'_> {
+         let universal: Vec<ParameterHint> = Universal::ALL
+             .iter()
+             .filter(|universal| params.iter().all(|param| param.name != universal.name()))
+-            .map(|universal| ParameterHint {
+-                name: universal.name().to_string(),
+-                origin: if universal.is_common() {
+-                    ParamOrigin::Common
+-                } else {
+-                    ParamOrigin::Attribute
+-                },
+-                takes: KindHint::of(&universal.kind()),
+-                required: false,
+-                default: None,
+-                doc: None,
+-                breakpoints: universal.takes_breakpoint(),
+-            })
++            .map(|universal| universal_param(*universal))
+             .collect();
+         params.extend(universal);
+         params
+@@ -412,19 +420,53 @@ impl Place<'_> {
+             doc: Some("The text alternative for screen readers.".to_string()),
+             breakpoints: false,
+         });
+-        params.push(ParameterHint {
+-            name: "render".to_string(),
+-            origin: ParamOrigin::Attribute,
+-            takes: KindHint::of(&Kind::one_of(&Render::NAMES[..])),
+-            required: false,
+-            default: Some("output".to_string()),
+-            doc: Some("What shows: the drawing (`output`), the code (`source`), or the code, then the drawing (`both`).".to_string()),
+-            breakpoints: false,
+-        });
++        params.push(render_param("output"));
+         params
+     }
+ }
+ 
++/// The params a ` ```compmd ` example takes on its info string (spec §7.8): `render`, the common params, `class` and
++/// `id`.
++fn example_params() -> Vec<ParameterHint> {
++    let styling = Universal::ALL
++        .iter()
++        .filter(|universal| universal.is_common() || matches!(universal.name(), "class" | "id"))
++        .map(|universal| universal_param(*universal));
++    std::iter::once(render_param("source"))
++        .chain(styling)
++        .collect()
++}
++
++/// The hint of a param every component takes: a common param or an attribute.
++fn universal_param(universal: Universal) -> ParameterHint {
++    ParameterHint {
++        name: universal.name().to_string(),
++        origin: if universal.is_common() {
++            ParamOrigin::Common
++        } else {
++            ParamOrigin::Attribute
++        },
++        takes: KindHint::of(&universal.kind()),
++        required: false,
++        default: None,
++        doc: None,
++        breakpoints: universal.takes_breakpoint(),
++    }
++}
++
++/// The hint of `render` on a rendered code block or an example, which shows `default` without it.
++fn render_param(default: &str) -> ParameterHint {
++    ParameterHint {
++        name: "render".to_string(),
++        origin: ParamOrigin::Attribute,
++        takes: KindHint::of(&Kind::one_of(&Render::NAMES[..])),
++        required: false,
++        default: Some(default.to_string()),
++        doc: Some("What shows: the drawing (`output`), the code (`source`), or the code, then the drawing (`both`).".to_string()),
++        breakpoints: false,
++    }
++}
++
+ /// The hint of a declared param of `component`.
+ fn declared(declaration: &Declaration, component: &Component, inputs: &[Input]) -> ParameterHint {
+     ParameterHint {
+diff --git a/crates/processor/src/hints/definition.rs b/crates/processor/src/hints/definition.rs
+new file mode 100644
+index 0000000..3a8481c
+--- /dev/null
++++ b/crates/processor/src/hints/definition.rs
+@@ -0,0 +1,74 @@
++//! Where what a place names is defined, for an editor's "go to definition": a component's name to its definition
++//! fence, or to the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to
++//! its data import.
++
++use super::{Place, Subject, found};
++use crate::diagnostic::{Location, Range};
++use crate::resolve::Resolved;
++use serde::Serialize;
++
++/// Where something is defined.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct Defined {
++    /// The file, as diagnostics name it (a path in the root, a pack's place); `None` for the processed document.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub file: Option<String>,
++    /// Where in it; `None` for the file as a whole.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub range: Option<Range>,
++}
++
++/// Where what code point `offset` of the processed document of `resolved` names is defined.
++pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
++    let place = Place::at(resolved, offset);
++    if let Some(imported) = import(&place) {
++        return Some(imported);
++    }
++    match found(&place)?.subject {
++        Subject::Component {
++            component: Some(component),
++            ..
++        } => Some(Defined {
++            file: component.file,
++            range: component.defined,
++        }),
++        Subject::Path { path, .. } => {
++            let name = path
++                .strip_prefix("md.data.")
++                .filter(|name| !name.contains('.'))?;
++            let data = place
++                .document
++                .settings
++                .data
++                .iter()
++                .find(|data| data.name == name)?;
++            Some(Defined {
++                file: None,
++                range: Some(point(data.from.at)),
++            })
++        }
++        _ => None,
++    }
++}
++
++/// What the import whose `from` is on the place's line loaded.
++fn import(place: &Place) -> Option<Defined> {
++    let (_, origin) = place
++        .document
++        .imported
++        .iter()
++        .find(|(at, _)| at.line == place.line)?;
++    let main = &place.resolved.document(place.resolved.main).origin;
++    Some(Defined {
++        file: (origin != main).then(|| origin.to_string()),
++        range: None,
++    })
++}
++
++/// The empty range at `at`.
++fn point(at: Location) -> Range {
++    Range {
++        start: at,
++        end: Some(at),
++    }
++}
+diff --git a/crates/processor/src/hints/invocation.rs b/crates/processor/src/hints/invocation.rs
+index f7656a5..e09bd09 100644
+--- a/crates/processor/src/hints/invocation.rs
++++ b/crates/processor/src/hints/invocation.rs
+@@ -2,7 +2,8 @@
+ //! values, the params a list takes, and slots. The line is read again as the parser reads it, so a line being typed
+ //! has a hint too.
+ 
+-use super::{Completion, Found, ParameterHint, Place, Subject, expression};
++use super::{Completion, Found, ParameterHint, Place, Subject, example_params, expression};
++use crate::diagnostic::Location;
+ use crate::parse::line::{Form, classify, matching_bracket};
+ use crate::parse::params::{self, List, Written, name_len};
+ use crate::resolve::Renderer;
+@@ -33,6 +34,9 @@ pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
+         return None;
+     }
+     let language = code.lang.as_deref()?;
++    if language == EXAMPLE {
++        return example(place, &place.document.lines().language_at(start));
++    }
+     let Some(Renderer::Component(name, _)) = place.document.renderers.get(language) else {
+         return None;
+     };
+@@ -66,6 +70,28 @@ pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
+     params_taking(place, &place.text, place.at, name, &list, brace + 1, params)
+ }
+ 
++/// The language of a ` ```compmd ` block, an example when it isn't a definition (spec §7.8).
++const EXAMPLE: &str = "compmd";
++
++/// The hint in the param list of a ` ```compmd ` example's opening line, whose language starts at `language`.
++fn example(place: &Place, language: &Location) -> Option<Found> {
++    let end = language.column - 1 + EXAMPLE.len();
++    let brace = end + place.text[end..].iter().position(|c| *c == '{')?;
++    if place.at <= brace {
++        return None;
++    }
++    let list = params::braced(&place.text, brace);
++    params_taking(
++        place,
++        &place.text,
++        place.at,
++        EXAMPLE,
++        &list,
++        brace + 1,
++        example_params(),
++    )
++}
++
+ /// The hint on a line that starts with `::`, whose caret is at `place.at - indent` of `line`; its indexes are the
+ /// line's past `indent`.
+ fn component_line(place: &Place, indent: usize) -> Option<Found> {
+diff --git a/crates/processor/src/hints/signature.rs b/crates/processor/src/hints/signature.rs
+new file mode 100644
+index 0000000..71ab295
+--- /dev/null
++++ b/crates/processor/src/hints/signature.rs
+@@ -0,0 +1,115 @@
++//! Signature help: the call an expression's place is in, with the argument it is at, or the param list of a
++//! component, with every param it takes and the one the place is on. Like a hint, it reads the place's line again,
++//! so a call being typed (`md.number(1, |`) has its help.
++
++use super::{ParameterHint, Place, Subject, invocation};
++use crate::functions::{self, Function};
++use crate::resolve::Resolved;
++use crate::surrounding::{Surrounding, surrounding};
++use serde::Serialize;
++
++/// What is being written at a place: a function's arguments, or a component's params.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++#[serde(tag = "kind", rename_all = "camelCase")]
++pub enum SignatureHelp {
++    /// In a call, in an expression param.
++    Call {
++        /// The function, as the catalog has it.
++        function: Function,
++        /// The argument the place is in, from 0.
++        argument: usize,
++    },
++    /// In a component's param list.
++    Params {
++        /// The component's name.
++        component: String,
++        /// Every param it takes, as [`super::Subject::Params`] lists them.
++        params: Vec<ParameterHint>,
++        /// The one the place is on, by its index in `params`.
++        #[serde(skip_serializing_if = "Option::is_none")]
++        active: Option<usize>,
++    },
++}
++
++/// The help at code point `offset` of the processed document of `resolved`.
++pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<SignatureHelp> {
++    let place = Place::at(resolved, offset);
++    if surrounding(&place.document.root.children, offset) != Surrounding::Text {
++        return None;
++    }
++    if let Some(call) = call(&place.text, place.at) {
++        return Some(call);
++    }
++    let found = invocation::hint(&place)?;
++    let (component, written) = match found.subject {
++        Subject::Param {
++            component, param, ..
++        } => (component, Some(param.name)),
++        Subject::Params { component, .. } => (component, None),
++        _ => return None,
++    };
++    let params = place.params(&component);
++    let active = written.and_then(|name| params.iter().position(|param| param.name == name));
++    Some(SignatureHelp::Params {
++        component,
++        params,
++        active,
++    })
++}
++
++/// The call that `at` of `line` is in, inside an expression param, `=(…)`: the innermost parenthesis that a name
++/// opens, skipping those that only group.
++fn call(line: &[char], at: usize) -> Option<SignatureHelp> {
++    // Each parenthesis open before `at`, with the commas in it since.
++    let mut open: Vec<(usize, usize)> = Vec::new();
++    let mut quote = None;
++    let mut i = 0;
++    while i < at.min(line.len()) {
++        let c = line[i];
++        match quote {
++            Some(_) if c == '\\' => i += 1,
++            Some(q) if c == q => quote = None,
++            Some(_) => {}
++            None => match c {
++                '"' | '\'' => quote = Some(c),
++                '(' => open.push((i, 0)),
++                ')' => {
++                    open.pop();
++                }
++                ',' => {
++                    if let Some((_, commas)) = open.last_mut() {
++                        *commas += 1;
++                    }
++                }
++                _ => {}
++            },
++        }
++        i += 1;
++    }
++    let in_expression = open.iter().any(|(paren, _)| {
++        paren
++            .checked_sub(1)
++            .is_some_and(|before| line[before] == '=')
++    });
++    if !in_expression {
++        return None;
++    }
++    open.iter().rev().find_map(|&(paren, argument)| {
++        let name_len = line[..paren]
++            .iter()
++            .rev()
++            .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
++            .count();
++        let written: String = line[paren - name_len..paren].iter().collect();
++        // `md.number` is an `md.` function; `md.doc.tags.map`, a method on a value.
++        let name = if written.starts_with("md.") && written.matches('.').count() == 1 {
++            written.as_str()
++        } else {
++            written.rsplit('.').next().unwrap_or_default()
++        };
++        let function = (!name.is_empty())
++            .then(|| functions::named(name))
++            .flatten()?;
++        Some(SignatureHelp::Call { function, argument })
++    })
++}
+diff --git a/crates/processor/src/hints/tests.rs b/crates/processor/src/hints/tests.rs
+index b65e970..580aea2 100644
+--- a/crates/processor/src/hints/tests.rs
++++ b/crates/processor/src/hints/tests.rs
+@@ -9,9 +9,11 @@ use serde_json::{Value, json};
+ use std::collections::HashMap;
+ use std::rc::Rc;
+ 
++mod definitions;
+ mod names;
+ mod params;
+ mod places;
++mod signatures;
+ 
+ /// The caret in the texts of these tests.
+ pub(super) const CARET: char = '‸';
+diff --git a/crates/processor/src/hints/tests/definitions.rs b/crates/processor/src/hints/tests/definitions.rs
+new file mode 100644
+index 0000000..ec071f7
+--- /dev/null
++++ b/crates/processor/src/hints/tests/definitions.rs
+@@ -0,0 +1,94 @@
++//! Where what a caret names is defined: a component, an import, a data import.
++
++use super::CARET;
++use crate::context::RenderContext;
++use crate::expand::Options;
++use crate::hints::Defined;
++use crate::{Ambient, ParseOptions, Processor};
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// Where what the caret of `text` names is defined, with `files` beside it: its file and the line it starts on.
++fn defined(text: &str, files: &[(&str, &str)]) -> Option<(Option<String>, Option<usize>)> {
++    let offset = text.chars().position(|c| c == CARET).expect("a caret");
++    let files: HashMap<String, String> = files
++        .iter()
++        .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
++        .collect();
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::default(),
++    };
++    let processed = Processor::new("a.comp.md", text.replacen(CARET, "", 1))
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default());
++    let Defined { file, range } = processed.definition_at(offset)?;
++    Some((file, range.map(|range| range.start.line)))
++}
++
++/// A file that exports `note`, defined on its line 6.
++const NOTES: &str =
++    "---\nmd:\n  export:\n    names: \"*\"\n---\n```compmd component=note\n---\nA note.\n```\n";
++
++#[test]
++fn a_components_name_goes_to_its_definition_here_or_in_the_file_that_exports_it() {
++    let here = "```compmd component=note\n---\nA note.\n```\n\n:: no‸te[N]\n";
++    assert_eq!(defined(here, &[]), Some((None, Some(1))));
++    let imported = "---\nmd:\n  import:\n    - from: ./notes.comp.md\n      names: \"*\"\n---\n\n:: no‸te[N]\n";
++    assert_eq!(
++        defined(imported, &[("notes.comp.md", NOTES)]),
++        Some((Some("notes.comp.md".into()), Some(6)))
++    );
++    assert_eq!(
++        defined(":: no‸pe[N]\n", &[]),
++        None,
++        "a name that stands for nothing"
++    );
++}
++
++#[test]
++fn an_imports_from_goes_to_what_it_loads() {
++    let text = "---\nmd:\n  import:\n    - from: ./no‸tes.comp.md\n      names: \"*\"\n    - from: ./chart.jsx\n      names: \"*\"\n---\n";
++    assert_eq!(
++        defined(
++            text,
++            &[
++                ("notes.comp.md", NOTES),
++                ("chart.jsx", "export default () => null;")
++            ]
++        ),
++        Some((Some("notes.comp.md".into()), None))
++    );
++    let file = text
++        .replacen(CARET, "", 1)
++        .replacen("./chart", "./ch‸art", 1);
++    assert_eq!(
++        defined(
++            &file,
++            &[
++                ("notes.comp.md", NOTES),
++                ("chart.jsx", "export default () => null;")
++            ]
++        ),
++        Some((Some("chart.jsx".into()), None))
++    );
++    let missing = "---\nmd:\n  import:\n    - from: ./no‸ne.comp.md\n      names: \"*\"\n---\n";
++    assert_eq!(defined(missing, &[]), None, "nothing loaded");
++}
++
++#[test]
++fn a_data_path_goes_to_its_data_import() {
++    let text = "---\nmd:\n  data:\n    - from: ./sales.csv\n      as: sales\n---\n\n{{ md.data.sa‸les }}\n";
++    assert_eq!(
++        defined(text, &[("sales.csv", "a\n1\n")]),
++        Some((None, Some(4)))
++    );
++    let field =
++        "---\nmd:\n  data:\n    - from: ./sales.csv\n      as: sales\n---\n\n{{ md.doc.ti‸tle }}\n";
++    assert_eq!(defined(field, &[("sales.csv", "a\n1\n")]), None, "not data");
++}
+diff --git a/crates/processor/src/hints/tests/names.rs b/crates/processor/src/hints/tests/names.rs
+index 104f300..77bc3c8 100644
+--- a/crates/processor/src/hints/tests/names.rs
++++ b/crates/processor/src/hints/tests/names.rs
+@@ -61,6 +61,41 @@ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
+     assert_eq!(none.get("subject"), None, "no list");
+ }
+ 
++#[test]
++fn an_examples_params_are_render_the_common_params_class_and_id() {
++    let render = hint(&format!("```compmd {{ren{CARET}der=both}}\n# A\n```\n"));
++    assert_eq!(
++        (
++            &render["subject"]["component"],
++            &render["subject"]["param"]["default"]
++        ),
++        (&json!("compmd"), &json!("source"))
++    );
++    let keys = texts(&render);
++    assert!(
++        keys.contains(&"render")
++            && keys.contains(&"width")
++            && keys.contains(&"class")
++            && keys.contains(&"id")
++    );
++    assert!(
++        !keys.contains(&"alt") && !keys.contains(&"lang"),
++        "{keys:?}"
++    );
++    let value = hint(&format!("```compmd {{render=b{CARET}}}\n# A\n```\n"));
++    assert_eq!(texts(&value), ["output", "source", "both"]);
++    assert_eq!(
++        hint(&format!("```comp{CARET}md {{render=both}}\n# A\n```\n")),
++        Value::Null,
++        "the language"
++    );
++    assert_eq!(
++        hint(&format!("```compmd{CARET}\n# A\n```\n")),
++        Value::Null,
++        "no list"
++    );
++}
++
+ #[test]
+ fn a_built_in_is_cores_and_an_unknown_name_has_its_diagnostic() {
+     let json = hint(&format!("::: bo{CARET}x\n::: /box\n"));
+diff --git a/crates/processor/src/hints/tests/signatures.rs b/crates/processor/src/hints/tests/signatures.rs
+new file mode 100644
+index 0000000..25c5eb3
+--- /dev/null
++++ b/crates/processor/src/hints/tests/signatures.rs
+@@ -0,0 +1,91 @@
++//! Signature help: the call an expression's caret is in, or a component's param list.
++
++use super::CARET;
++use crate::context::RenderContext;
++use crate::expand::Options;
++use crate::hints::SignatureHelp;
++use crate::{Ambient, ParseOptions, Processor};
++use std::rc::Rc;
++
++/// The help at the caret of `text`.
++fn help(text: &str) -> Option<SignatureHelp> {
++    let offset = text.chars().position(|c| c == CARET).expect("a caret");
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::default(),
++    };
++    Processor::new("a.comp.md", text.replacen(CARET, "", 1))
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default())
++        .signature_at(offset)
++}
++
++/// The function and argument of the call at the caret of `text`.
++fn call(text: &str) -> Option<(String, usize)> {
++    match help(text)? {
++        SignatureHelp::Call { function, argument } => Some((function.name, argument)),
++        SignatureHelp::Params { .. } => None,
++    }
++}
++
++#[test]
++fn a_call_with_the_argument_the_caret_is_in() {
++    assert_eq!(
++        call("::: box {padding=(md.number(‸))}\n::: /box\n"),
++        Some(("md.number".into(), 0))
++    );
++    assert_eq!(
++        call("::: box {padding=(md.number(1, \"a,(b\", ‸))}\n::: /box\n"),
++        Some(("md.number".into(), 2))
++    );
++    assert_eq!(
++        call("::: box {padding=(md.doc.tags.map(t, (t + ‸)))}\n::: /box\n"),
++        Some(("map".into(), 1)),
++        "past a group"
++    );
++    assert_eq!(
++        call(":x[a]{n=(size(\"a\\\"b\", ‸))}\n"),
++        Some(("size".into(), 1)),
++        "an escaped quote"
++    );
++    assert_eq!(
++        call("::: box {padding=(nope(‸))}\n::: /box\n"),
++        None,
++        "no such function"
++    );
++    assert_eq!(
++        call("::: box {padding=(‸1)}\n::: /box\n"),
++        None,
++        "in the expression, not a call"
++    );
++    assert_eq!(call("See size(‸a) in prose.\n"), None, "prose");
++}
++
++#[test]
++fn a_param_list_with_every_param_and_the_one_the_caret_is_on() {
++    let Some(SignatureHelp::Params {
++        component,
++        params,
++        active,
++    }) = help("::: box {border=subtle bor‸der=x}\n::: /box\n")
++    else {
++        panic!("a param list");
++    };
++    assert_eq!(component, "box");
++    assert_eq!(
++        active.map(|active| params[active].name.as_str()),
++        Some("border")
++    );
++    let Some(SignatureHelp::Params { active, .. }) = help("::: box {border=subtle ‸}\n::: /box\n")
++    else {
++        panic!("a param list");
++    };
++    assert_eq!(active, None, "between params");
++    assert_eq!(help("::: bo‸x\n::: /box\n"), None, "a name");
++    assert_eq!(help("```js\nf(‸)\n```\n"), None, "code");
++}
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 2d604b0..b78df15 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -125,6 +125,59 @@ impl Processor<Expanded> {
+         crate::hints::at(&self.state.validated.resolved, &self.diagnostics, offset)
+     }
+ 
++    /// What is being written at code point `offset`, for an editor's signature help: the call of an expression the
++    /// offset is in, with the function and the argument it is at, or the param list of a component, with every param
++    /// it takes and the one the offset is on. A lookup, as [`Self::hint_at`] is.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::hints::SignatureHelp;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "::: box {padding=(md.number(1, ))}\n::: /box\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// // After `md.number(1, `.
++    /// let Some(SignatureHelp::Call { function, argument }) = processor.signature_at(31) else { panic!("a call") };
++    /// assert_eq!((function.name.as_str(), argument), ("md.number", 1));
++    /// ```
++    #[must_use]
++    pub fn signature_at(&self, offset: usize) -> Option<crate::hints::SignatureHelp> {
++        crate::hints::signature_at(&self.state.validated.resolved, offset)
++    }
++
++    /// Where what code point `offset` names is defined, for an editor's "go to definition": a component's name, its
++    /// definition fence or the file or pack document that exports it; an import's `from`, what it loads; a path
++    /// `md.data.<name>`, its data import. A lookup, as [`Self::hint_at`] is.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "```compmd component=note\n---\nA note.\n```\n\n:: note[N]\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// // On `note` in `:: note[N]`.
++    /// let defined = processor.definition_at(48).unwrap();
++    /// assert_eq!((defined.file, defined.range.map(|range| range.start.line)), (None, Some(1)));
++    /// ```
++    #[must_use]
++    pub fn definition_at(&self, offset: usize) -> Option<crate::hints::Defined> {
++        crate::hints::definition_at(&self.state.validated.resolved, offset)
++    }
++
+     /// The document's syntax tokens ([`crate::tokens`]): where each span of CompMD's syntax is and what it is, in the
+     /// order they start, a name standing for no component marked `unknown`. A lookup, as [`Self::hint_at`] is: each
+     /// line is read again, so a line being typed has its tokens too.
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 1de394c..a530ea9 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -23,7 +23,7 @@ pub(crate) use origin::Origin;
+ pub(crate) use uses::{code_blocks, invocations};
+ 
+ use crate::analysis::ComponentProps;
+-use crate::diagnostic::Diagnostic;
++use crate::diagnostic::{Diagnostic, Location};
+ use crate::host::{Files, NeededPack, Packs, Release};
+ use crate::line_index::LineIndex;
+ use crate::lines::Lines;
+@@ -128,6 +128,8 @@ pub(crate) struct Document {
+     /// The release each pack it imports took, by the pack's name, the ambient packs' among them: what a data `from`
+     /// of `@scope/pack/file` in it reads (spec §8.6).
+     pub(crate) packs: BTreeMap<PackName, ReleaseId>,
++    /// What each of its imports loaded, by where the import's `from` is: a document, or a component file.
++    pub(crate) imported: Vec<(Location, Origin)>,
+     pub(crate) settings: Settings,
+ }
+ 
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index a051ad9..6227d8e 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -166,6 +166,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             renderers: BTreeMap::new(),
+             provided,
+             packs: self.ambient_releases(),
++            imported: Vec::new(),
+         });
+         self.loaded.insert(origin.clone(), id);
+         self.loading.push(origin);
+@@ -280,6 +281,8 @@ impl<'h, 'p> Loader<'h, 'p> {
+         };
+         match loaded {
+             Ok(target) => {
++                let origin = self.document(target).origin.clone();
++                self.documents[id.0].imported.push((from.at, origin));
+                 self.bind(id, import, target, names);
+                 self.import_fonts(id, import, Some(target), fonts);
+             }
+@@ -364,6 +367,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             drop_names(import.names.as_ref(), names);
+             return;
+         }
++        self.documents[id.0].imported.push((at, origin.clone()));
+         let entries = match &import.names {
+             None => Vec::new(),
+             Some(settings::Names::All(at)) => vec![(stem.to_string(), *at)],
+diff --git a/crates/processor/src/tree/definitions.rs b/crates/processor/src/tree/definitions.rs
+index c534a30..78b9eb4 100644
+--- a/crates/processor/src/tree/definitions.rs
++++ b/crates/processor/src/tree/definitions.rs
+@@ -251,7 +251,8 @@ impl DeclaredType {
+     }
+ 
+     /// The type as messages write it: `a number`, `one of a, b`, `an input of a date`.
+-    pub(crate) fn written(&self) -> String {
++    #[must_use]
++    pub fn written(&self) -> String {
+         match self {
+             Self::Name(name) => format!("a {}", name.name()),
+             Self::Other(name) => format!("a {name}"),

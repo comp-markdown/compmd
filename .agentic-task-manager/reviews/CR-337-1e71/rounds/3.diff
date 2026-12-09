@@ -1,0 +1,148 @@
+diff --git a/compmd-packs/mermaid/demo.comp.md b/compmd-packs/mermaid/demo.comp.md
+index 451f818b..53a028fd 100644
+--- a/compmd-packs/mermaid/demo.comp.md
++++ b/compmd-packs/mermaid/demo.comp.md
+@@ -104,7 +104,7 @@ graph LR
+ 
+ # A size
+ 
+-Fitted in a box 6rem tall, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
++Fitted in a box 3rem tall, smaller than it, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
+ 
+ ````compmd {render=both}
+ ---
+@@ -114,7 +114,7 @@ md:
+       names: [mermaid]
+ ---
+ 
+-```mermaid {height=6rem alt="Draft, then review, then published, in a short box"}
++```mermaid {height=3rem alt="Draft, then review, then published, in a short box"}
+ graph LR
+   Draft --> Review --> Published
+ ```
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index c25e550c..6b61b871 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -120,6 +120,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
+   }, 60_000);
+ 
++  it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
++    const { page } = await lightPage();
++    const label = "Draft, then review, then published, in a short box";
++    const frame = await frameWith(page, drawing(label));
++    const rem = await frame.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
++    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
++      const scroller = svg.parentElement as HTMLElement;
++      const drawn = (svg.querySelector("g") as SVGGElement).getBoundingClientRect();
++      return { minWidth: (svg as SVGSVGElement).style.minWidth, drawnHeight: drawn.height, boxHeight: scroller.clientHeight, scrolls: scroller.scrollWidth > scroller.clientWidth };
++    });
++    expect(sizes.minWidth).toBe("");
++    expect(Math.abs(sizes.boxHeight - 3 * rem)).toBeLessThanOrEqual(1);
++    expect(sizes.drawnHeight).toBeLessThanOrEqual(sizes.boxHeight + 1);
++    expect(sizes.scrolls).toBe(false);
++  }, 60_000);
++
+   // That each frame is its content's height is `@compmd/sandbox`'s test, and create-pack's for the test page.
+   it("shows the code of a diagram Mermaid can't read, and reports what Mermaid found as W118", async () => {
+     const { page } = await lightPage();
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index ce097a37..c6c58fa9 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -5,7 +5,7 @@ export { createRegion, type Region, type RegionContext, type RegionOptions, type
+ export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
+ export { nodesMountOf, rendersSlots, type NodesContext, type NodesMount, type MountedNodes } from "./nodes.ts";
+ export { BOX_PARAMS, styleRootOf, Stylesheet, type StyleRoot } from "./styles.ts";
+-export { isRtl } from "./fit.ts";
++export { fitOf, isRtl } from "./fit.ts";
+ export { sameType, typeStyleOf } from "./type-style.ts";
+ export { DEFAULT_LANG, languageOf } from "./box-language.ts";
+ export { schemeOf } from "./scheme.ts";
+diff --git a/npm-packages/sandbox/src/framed-node.test.ts b/npm-packages/sandbox/src/framed-node.test.ts
+new file mode 100644
+index 00000000..c449cae5
+--- /dev/null
++++ b/npm-packages/sandbox/src/framed-node.test.ts
+@@ -0,0 +1,33 @@
++// @vitest-environment happy-dom
++import type { ExpandedParam, ExpandedUse } from "@compmd/render";
++import { describe, expect, it } from "vitest";
++import { framedNode } from "./framed-node.ts";
++
++const param = (key: string, value: unknown): ExpandedParam => ({ key, breakpoint: null, value });
++
++const leaf = (params: ExpandedParam[]): ExpandedUse => ({ type: "componentLeaf", name: "mermaid", params, fallback: [] });
++
++/** The params the frame gets of a use with `params`, in a box that runs left to right. */
++const framed = (params: ExpandedParam[]) => {
++  const box = document.createElement("div");
++  return (framedNode(leaf(params), box) as { params: ExpandedParam[] }).params.map(({ key, value }) => [key, value]);
++};
++
++describe("framedNode", () => {
++  it("gives the frame its own params and how its content sits in the box, not the box's size", () => {
++    expect(framed([param("code", "graph LR"), param("object-fit", "cover"), param("max-width", "30rem")])).toEqual([
++      ["code", "graph LR"],
++      ["object-fit", "cover"],
++      ["dir", "ltr"],
++    ]);
++  });
++
++  it("tells the frame that the author sized the box, with a width of all of it", () => {
++    expect(framed([param("code", "graph LR"), param("height", "6rem")])).toEqual([
++      ["code", "graph LR"],
++      ["width", "100%"],
++      ["dir", "ltr"],
++    ]);
++    expect(framed([param("width", "auto")])).toEqual([["dir", "ltr"]]);
++  });
++});
+diff --git a/npm-packages/sandbox/src/framed-node.ts b/npm-packages/sandbox/src/framed-node.ts
+index f4e95319..618fd64d 100644
+--- a/npm-packages/sandbox/src/framed-node.ts
++++ b/npm-packages/sandbox/src/framed-node.ts
+@@ -1,7 +1,7 @@
+ // What a use frame is sent of its use (docs/sizing-components.md, decision 2): the page's box has the box's params, so
+ // the frame gets none of them, but for those that say how its content sits in the box or scrolls in it, and the box's
+ // direction and language as the page has them, for the frame's text and its component's `fit`.
+-import { BOX_PARAMS, isRtl, type ExpandedParam, type ExpandedUse } from "@compmd/render";
++import { BOX_PARAMS, fitOf, isRtl, type ExpandedParam, type ExpandedUse } from "@compmd/render";
+ 
+ /** The box params a frame needs: they say what happens inside the box, which is the frame's. */
+ const INSIDE: ReadonlySet<string> = new Set(["object-fit", "object-position", "scroll"]);
+@@ -12,12 +12,16 @@ const param = (key: string, value: string): ExpandedParam => ({ key, breakpoint:
+ function framedParams(params: readonly ExpandedParam[], box: Element): ExpandedParam[] {
+   const lang = box.closest("[lang]")?.getAttribute("lang");
+   const own = params.filter(({ key }) => !BOX_PARAMS.has(key) || INSIDE.has(key));
+-  return [...own, param("dir", isRtl(box) ? "rtl" : "ltr"), ...(lang ? [param("lang", lang)] : [])];
++  // A box the author sized (`fit.sized`, spec §7.4) is sized on the page; in the frame, which is the box's width, a
++  // `width` of all of it sizes nothing, but tells the component its drawing fits the box rather than keeping its own size.
++  const sized = fitOf(params, false).sized ? [param("width", "100%")] : [];
++  return [...own, ...sized, param("dir", isRtl(box) ? "rtl" : "ltr"), ...(lang ? [param("lang", lang)] : [])];
+ }
+ 
+ /**
+  * `node`, a use framed in `box`, as its frame renders it: its own params, `object-fit`, `object-position` and
+- * `scroll`, and `box`'s direction and language; a code block's renderer's params likewise.
++ * `scroll`, `width: 100%` when the author sized the box, and `box`'s direction and language; a code block's renderer's
++ * params likewise.
+  *
+  * @example
+  * child.part({ node: framedNode(node, box), inputs });
+diff --git a/website/build/facts.test.ts b/website/build/facts.test.ts
+index 5a35546e..66ade7e7 100644
+--- a/website/build/facts.test.ts
++++ b/website/build/facts.test.ts
+@@ -41,7 +41,9 @@ describe("gzippedKb", () => {
+ });
+ 
+ describe("factsOf", () => {
+-  it("counts the repository's own cases and weighs its processor", () => {
++  // A fifth of a second alone; it walks the repository and gzips the processor, which takes far longer while CI runs
++  // every package's tests at once.
++  it("counts the repository's own cases and weighs its processor", { timeout: 30_000 }, () => {
+     const facts = factsOf(join(import.meta.dirname, "../.."));
+     expect(facts.cases).toBeGreaterThan(200);
+     expect(facts.wasmKb).toBeGreaterThan(100);

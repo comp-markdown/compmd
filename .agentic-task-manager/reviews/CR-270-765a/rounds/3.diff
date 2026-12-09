@@ -1,0 +1,28 @@
+diff --git a/CLA.md b/CLA.md
+index a3a9d984..0d7c5c25 100644
+--- a/CLA.md
++++ b/CLA.md
+@@ -32,8 +32,6 @@ You are not expected to provide support for Your Contributions, except as You ch
+ 
+ ## 6. How to agree
+ 
+-On Your first pull request, a bot asks You to agree; You agree by posting the comment it gives:
++On Your first pull request, the CLA Assistant bot comments with a link to this agreement. You agree by following the link, signing in with GitHub, and choosing to sign it there; the pull request's `license/cla` check then passes.
+ 
+-> I have read the CLA Document and I hereby sign the CLA
+-
+-Your agreement covers that pull request and every later Contribution You make to CompMD's projects.
++Your agreement covers that pull request and every later Contribution You make to CompMD's projects. If this agreement changes, the bot asks You to sign the new version on Your next pull request.
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index c31897ea..551f3693 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -4,7 +4,7 @@ Thank you for wanting to help. Issues and pull requests are welcome: a bug, a do
+ 
+ ## The licence, and the contributor agreement
+ 
+-CompMD's code and conformance set are under the [Apache License 2.0](LICENSE-CODE), and the spec's text under [CC BY 4.0](LICENSE). Before a pull request is merged, its author agrees to the [contributor licence agreement](CLA.md), once: a bot asks on the first pull request, and you agree by posting the comment it gives. You keep the copyright in what you contribute; the agreement lets the project use it, and offer it under other terms later.
++CompMD's code and conformance set are under the [Apache License 2.0](LICENSE-CODE), and the spec's text under [CC BY 4.0](LICENSE). Before a pull request is merged, its author agrees to the [contributor licence agreement](CLA.md), once: on your first pull request the CLA Assistant bot comments with a link, and you sign there with your GitHub account. You keep the copyright in what you contribute; the agreement lets the project use it, and offer it under other terms later.
+ 
+ A pull request that includes someone else's code says so, with that code's licence.
+ 

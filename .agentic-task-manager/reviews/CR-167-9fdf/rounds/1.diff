@@ -1,0 +1,1674 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 6244f1b..077449e 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -10,6 +10,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
++- The preview: the command `compmd.preview` (`workspace/executeCommand`, the document's URI its argument) and the code action *Open preview* open the document's page in the browser, the system's or `preview.browser`. The server serves it on `127.0.0.1` under a random token, the frames on a port of their own, and sends it each change; its page is `@compmd/devtools`'s preview, built into `preview/` (`pnpm --dir npm-packages/devtools/preview build`) and embedded by `build.rs`. A build without it says so when the preview is asked for.
+ 
+ ## Status
+ 
+diff --git a/crates/lsp/src/browser.rs b/crates/lsp/src/browser.rs
+new file mode 100644
+index 0000000..62c912e
+--- /dev/null
++++ b/crates/lsp/src/browser.rs
+@@ -0,0 +1,75 @@
++//! Opening a page in the browser ([the language server], decisions 12 and 13): the system's, with its own command and
++//! no dependency (`open` on macOS, `xdg-open` elsewhere on Unix, `start` on Windows), or the one the setting
++//! `compmd.preview.browser` names.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::io;
++use std::process::Command;
++
++/// The program and arguments that open `url` in `browser` (a program's name or path), or, when it is `None`, in the
++/// browser of the system `os` (as `std::env::consts::OS` names it).
++fn browser_command_on(url: &str, browser: Option<&str>, os: &str) -> Command {
++    let (program, before): (&str, &[&str]) = match (browser, os) {
++        (Some(browser), _) => (browser, &[]),
++        (None, "macos") => ("open", &[]),
++        // `start`'s first quoted argument is the window's title, so an empty one comes before the address.
++        (None, "windows") => ("cmd", &["/c", "start", ""]),
++        (None, _) => ("xdg-open", &[]),
++    };
++    let mut command = Command::new(program);
++    command.args(before).arg(url);
++    command
++}
++
++/// Opens `url` in `browser`, or the system's browser; the browser goes on on its own.
++///
++/// # Errors
++///
++/// When the command can't be started.
++pub(crate) fn open_in_browser(url: &str, browser: Option<&str>) -> io::Result<()> {
++    browser_command_on(url, browser, std::env::consts::OS)
++        .spawn()
++        .map(drop)
++}
++
++#[cfg(test)]
++mod tests {
++    use std::ffi::OsStr;
++
++    use super::*;
++
++    /// The program and the arguments of `command`.
++    fn parts(command: &Command) -> Vec<&OsStr> {
++        [command.get_program()]
++            .into_iter()
++            .chain(command.get_args())
++            .collect()
++    }
++
++    #[test]
++    fn the_setting_names_the_browser_or_the_systems_opens_the_page() {
++        let url = "http://127.0.0.1:4000/token/";
++        assert_eq!(
++            parts(&browser_command_on(url, Some("firefox"), "linux")),
++            ["firefox", url]
++        );
++        assert_eq!(
++            parts(&browser_command_on(url, None, "macos")),
++            ["open", url]
++        );
++        assert_eq!(
++            parts(&browser_command_on(url, None, "windows")),
++            ["cmd", "/c", "start", "", url]
++        );
++        assert_eq!(
++            parts(&browser_command_on(url, None, "linux")),
++            ["xdg-open", url]
++        );
++        assert_eq!(
++            parts(&browser_command_on(url, None, "freebsd")),
++            ["xdg-open", url]
++        );
++        assert!(open_in_browser(url, Some("/no/such/browser")).is_err());
++    }
++}
+diff --git a/crates/lsp/src/document_preview.rs b/crates/lsp/src/document_preview.rs
+new file mode 100644
+index 0000000..970dee1
+--- /dev/null
++++ b/crates/lsp/src/document_preview.rs
+@@ -0,0 +1,159 @@
++//! A document's preview, as its worker keeps it ([the language server], decision 13): the server, once the writer opens
++//! it, and what it is given: the document's request after each processing, and each change with the line being
++//! edited. It stops when the document closes.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::path::Path;
++use std::time::Duration;
++
++use compmd_host::registry::{Client, Options, Proxy};
++use compmd_project::{DiskFiles, PackFolders, config_of, integrities};
++use lsp_types::TextDocumentContentChangeEvent;
++
++use crate::preview::{PageRequest, Preview, PreviewFiles, ProjectStore};
++
++/// How long one request to a registry may take, through the page's `registry/`.
++const TIMEOUT: Duration = Duration::from_secs(30);
++
++/// Where a preview's page and bundle come from: what the binary embeds ([`PreviewFiles::embedded`]), or a test's.
++pub(crate) type PreviewSource = fn() -> Option<Result<PreviewFiles, String>>;
++
++/// A document's preview, and what it was last given.
++pub(crate) struct DocumentPreview {
++    source: PreviewSource,
++    preview: Option<Preview>,
++    request: Option<PageRequest>,
++    /// The line being edited, from 1.
++    line: usize,
++}
++
++/// The line being edited after `changes`, from 1: where the last one's text ends; the first line after a whole new
++/// text.
++pub(crate) fn line_of(changes: &[TextDocumentContentChangeEvent]) -> Option<usize> {
++    let last = changes.last()?;
++    let Some(range) = last.range else {
++        return Some(1);
++    };
++    let start = usize::try_from(range.start.line).unwrap_or(usize::MAX);
++    Some(
++        start
++            .saturating_add(last.text.matches('\n').count())
++            .saturating_add(1),
++    )
++}
++
++/// The packs found in the project at `root`, for the frames: its folder packs and its installed ones.
++fn project_store(root: &Path) -> ProjectStore {
++    let config = config_of(root, &DiskFiles).unwrap_or_default();
++    let listed = PackFolders::listed(&config, root, DiskFiles).map(|found| found.packs().to_vec());
++    let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
++        .map(|found| found.packs().to_vec());
++    ProjectStore::new(listed.into_iter().chain(installed).flatten().collect())
++}
++
++impl DocumentPreview {
++    /// A preview not open yet, its page and bundle from `source` when it opens.
++    pub(crate) fn new(source: PreviewSource) -> Self {
++        Self {
++            source,
++            preview: None,
++            request: None,
++            line: 1,
++        }
++    }
++
++    /// The document was processed: its preview, if open, gets the request it makes, and keeps it for when it opens.
++    pub(crate) fn processed(&mut self, request: PageRequest) {
++        if let Some(preview) = &self.preview {
++            preview.set_request(&request.json());
++        }
++        self.request = Some(request);
++    }
++
++    /// What the processor read grew, after an edit: the open preview gets the request again, a `reload` if it changed.
++    pub(crate) fn read_more(&self) {
++        if let (Some(preview), Some(request)) = (&self.preview, &self.request) {
++            preview.set_request(&request.json());
++        }
++    }
++
++    /// The document's text is now `text`, the line `line` (from 1) being edited, or the one before when unknown.
++    pub(crate) fn changed(&mut self, text: &str, line: Option<usize>) {
++        self.line = line.unwrap_or(self.line).max(1);
++        if let Some(preview) = &self.preview {
++            preview.change(text, self.line);
++        }
++    }
++
++    /// The preview's address, opening it first when it isn't: for the document at `root` whose text is `text`, the
++    /// page's `registry/` passing on to `registries`.
++    ///
++    /// # Errors
++    ///
++    /// Why it can't be opened: a build without the preview, or a port or a token it can't have.
++    pub(crate) fn open(
++        &mut self,
++        root: &Path,
++        text: &str,
++        registries: Option<&Options>,
++    ) -> Result<String, String> {
++        if let Some(preview) = &self.preview {
++            return Ok(preview.url());
++        }
++        let files = (self.source)().ok_or_else(|| {
++            "this build of compmd-lsp has no preview: its page wasn't built".to_owned()
++        })??;
++        let proxy = registries.map(|options| Proxy::new(options.clone(), Client::new(TIMEOUT)));
++        let preview = Preview::start(files, Box::new(project_store(root)), proxy)
++            .map_err(|error| format!("the preview can't be started: {error}"))?;
++        if let Some(request) = &self.request {
++            preview.set_request(&request.json());
++        }
++        preview.change(text, self.line.max(1));
++        let url = preview.url();
++        self.preview = Some(preview);
++        Ok(url)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::{Position, Range};
++
++    use super::*;
++
++    fn edit(line: u32, text: &str) -> TextDocumentContentChangeEvent {
++        let at = Position { line, character: 0 };
++        TextDocumentContentChangeEvent {
++            range: Some(Range { start: at, end: at }),
++            range_length: None,
++            text: text.into(),
++        }
++    }
++
++    #[test]
++    fn the_line_being_edited_is_where_the_last_changes_text_ends() {
++        assert_eq!(line_of(&[]), None);
++        assert_eq!(line_of(&[edit(4, "x")]), Some(5));
++        assert_eq!(line_of(&[edit(0, "a"), edit(2, "two\nlines\n")]), Some(5));
++        let whole = TextDocumentContentChangeEvent {
++            range: None,
++            range_length: None,
++            text: "# A\n".into(),
++        };
++        assert_eq!(line_of(&[whole]), Some(1));
++    }
++
++    #[test]
++    fn a_build_without_the_preview_says_so() {
++        let mut preview = DocumentPreview::new(|| None);
++        let opened = preview.open(Path::new("/site"), "# A\n", None);
++        assert!(opened.is_err_and(|why| why.contains("has no preview")));
++        let broken = || Some(Err("the bundle can't be used".to_owned()));
++        assert_eq!(
++            DocumentPreview::new(broken).open(Path::new("/site"), "# A\n", None),
++            Err("the bundle can't be used".to_owned())
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index 2cc72f1..65a835b 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -7,6 +7,7 @@ mod diagnostic_fixes;
+ mod frontmatter;
+ mod frontmatter_keys;
+ mod frontmatter_syntax;
++pub(crate) mod open_preview;
+ mod organize_frontmatter;
+ mod organize_imports;
+ mod pack_imports;
+@@ -29,6 +30,7 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
+         CodeActionKind::new(organize_frontmatter::KIND),
+         CodeActionKind::new(frontmatter_keys::KIND),
+         CodeActionKind::REFACTOR_REWRITE,
++        CodeActionKind::new(open_preview::KIND),
+     ]
+ }
+ 
+@@ -46,6 +48,7 @@ pub(crate) fn code_actions(
+     actions.extend(frontmatter_keys::offered(range, asked));
+     actions.extend(frontmatter_syntax::convert(range, asked));
+     actions.extend(signatures::signature_action(range, asked));
++    actions.push(open_preview::open_preview(asked));
+     actions
+         .into_iter()
+         .filter(|action| only.is_none_or(|only| asked_for(action, only)))
+diff --git a/crates/lsp/src/features/code_actions/open_preview.rs b/crates/lsp/src/features/code_actions/open_preview.rs
+new file mode 100644
+index 0000000..b7254b2
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/open_preview.rs
+@@ -0,0 +1,30 @@
++//! *Open preview* ([the language server], decision 13): on any line, the command that opens the document's preview in
++//! the browser, `compmd.preview`, with the document's URI.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use lsp_types::{CodeAction, CodeActionKind, Command};
++use serde_json::Value;
++
++use super::Asked;
++
++/// The command that opens a document's preview, its URI its one argument.
++pub(crate) const COMMAND: &str = "compmd.preview";
++
++/// The action's kind: a source action of CompMD's own.
++pub(super) const KIND: &str = "source.compmd.preview";
++
++/// *Open preview*, for the document `asked` is about.
++pub(super) fn open_preview(asked: &Asked) -> CodeAction {
++    let title = "Open preview".to_owned();
++    CodeAction {
++        title: title.clone(),
++        kind: Some(CodeActionKind::new(KIND)),
++        command: Some(Command {
++            title,
++            command: COMMAND.to_owned(),
++            arguments: Some(vec![Value::String(asked.uri.as_str().to_owned())]),
++        }),
++        ..CodeAction::default()
++    }
++}
+diff --git a/crates/lsp/src/features/code_actions/tests.rs b/crates/lsp/src/features/code_actions/tests.rs
+index e8e1611..603ae7f 100644
+--- a/crates/lsp/src/features/code_actions/tests.rs
++++ b/crates/lsp/src/features/code_actions/tests.rs
+@@ -150,8 +150,29 @@ fn a_pack_that_exports_no_such_name_offers_nothing() {
+ fn only_the_kinds_asked_for_are_offered() {
+     let text = "# A\n\n::: gird\nText.\n:::\n";
+     let everything = actions(text, caret_at(2, 5), &[], None);
+-    assert_eq!(everything.len(), 1);
+-    assert_eq!(actions_of("source", text, caret_at(2, 5)), []);
++    let titles: Vec<&str> = everything
++        .iter()
++        .map(|action| action.title.as_str())
++        .collect();
++    assert_eq!(titles, ["Change to `grid`", "Open preview"]);
++    let sources = actions_of("source", text, caret_at(2, 5));
++    let titles: Vec<&str> = sources.iter().map(|action| action.title.as_str()).collect();
++    assert_eq!(titles, ["Open preview"]);
++}
++
++#[test]
++fn open_preview_is_offered_on_any_line_with_the_documents_uri() {
++    let text = "# A\n\nText.\n";
++    let [preview] = actions_of("source.compmd.preview", text, caret_at(0, 0))
++        .try_into()
++        .expect("one");
++    let command = preview.command.expect("a command");
++    assert_eq!(command.command, "compmd.preview");
++    assert_eq!(
++        command.arguments,
++        Some(vec![serde_json::json!("file:///site/a.comp.md")])
++    );
++    assert_eq!(preview.edit, None);
+ }
+ 
+ #[test]
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 3bc6501..110c6e1 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -9,7 +9,9 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+ mod add_registry;
++mod browser;
+ mod diagnostics;
++mod document_preview;
+ mod encoding;
+ mod error;
+ mod features;
+@@ -19,11 +21,8 @@ mod json_object;
+ mod own_packs;
+ mod pack_components;
+ mod places;
+-#[expect(
+-    dead_code,
+-    reason = "the preview is opened by its command, CMD-30, which comes next"
+-)]
+ mod preview;
++mod processor_reads;
+ mod project;
+ mod registry_packs;
+ mod server;
+diff --git a/crates/lsp/src/preview.rs b/crates/lsp/src/preview.rs
+index 318ca70..c409e44 100644
+--- a/crates/lsp/src/preview.rs
++++ b/crates/lsp/src/preview.rs
+@@ -9,7 +9,11 @@
+ 
+ mod events;
+ mod files;
++mod page_request;
+ mod page_route;
++mod project_store;
++#[cfg(test)]
++pub(crate) mod testing;
+ mod token;
+ 
+ use std::io::{self, Cursor};
+@@ -22,6 +26,8 @@ use serde_json::Value;
+ use tiny_http::{Header, Request, Response, Server};
+ 
+ pub(crate) use files::PreviewFiles;
++pub(crate) use page_request::PageRequest;
++pub(crate) use project_store::ProjectStore;
+ 
+ use events::Events;
+ use page_route::{PageRoute, page_route, with_origin};
+diff --git a/crates/lsp/src/preview/files.rs b/crates/lsp/src/preview/files.rs
+index b4ee88a..ca23c3d 100644
+--- a/crates/lsp/src/preview/files.rs
++++ b/crates/lsp/src/preview/files.rs
+@@ -34,7 +34,8 @@ impl PreviewFiles {
+         )
+     }
+ 
+-    /// The page's `files`, by path, and `bundle`.
++    /// The page's `files`, by path, and `bundle`: a test's preview.
++    #[cfg(test)]
+     pub(crate) fn new<P: Into<String>>(
+         files: impl IntoIterator<Item = (P, Vec<u8>)>,
+         bundle: Bundle,
+diff --git a/crates/lsp/src/preview/page_request.rs b/crates/lsp/src/preview/page_request.rs
+new file mode 100644
+index 0000000..a0da0a6
+--- /dev/null
++++ b/crates/lsp/src/preview/page_request.rs
+@@ -0,0 +1,70 @@
++//! The document's request as the preview's page is given it (`request.json`; docs/editor-support.md, decision 8):
++//! everything a processor needs but the text, which the events bring: its path, the files and the packs' files the
++//! server's processor read, its policy, its ambient packs and the origins its data may come from.
++
++use std::cell::RefCell;
++use std::rc::Rc;
++
++use compmd::pack::PackName;
++use compmd::policy::Policy;
++use serde_json::{Value, json};
++
++use crate::processor_reads::Reads;
++
++/// What the page's request is made of, as a document was last processed.
++pub(crate) struct PageRequest {
++    /// The document's path in its root.
++    pub(crate) path: String,
++    /// What its processor read, which grows as it reads more.
++    pub(crate) reads: Rc<RefCell<Reads>>,
++    pub(crate) policy: Policy,
++    pub(crate) ambient: Vec<PackName>,
++    /// The origins its data may come from: a list, or `"any"`.
++    pub(crate) allowed_origins: Value,
++}
++
++impl PageRequest {
++    /// The request, as JSON a processor's request reads.
++    pub(crate) fn json(&self) -> Value {
++        let reads = self.reads.borrow();
++        json!({
++            "path": self.path,
++            "files": reads.files(),
++            "packs": reads.packs(),
++            "policy": self.policy,
++            "ambient": self.ambient,
++            "allowedOrigins": self.allowed_origins,
++        })
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::host::Files;
++
++    use super::*;
++    use crate::processor_reads::Recorded;
++
++    #[test]
++    fn the_request_has_what_was_read_with_the_policy() {
++        let reads = Rc::new(RefCell::new(Reads::default()));
++        let files = Recorded::new(
++            std::collections::HashMap::from([("a.comp.md".to_owned(), "# A".to_owned())]),
++            &reads,
++        );
++        let request = PageRequest {
++            path: "a.comp.md".into(),
++            reads: Rc::clone(&reads),
++            policy: Policy::default(),
++            ambient: vec!["@kit/notes".parse().expect("a name")],
++            allowed_origins: json!("any"),
++        };
++        assert_eq!(request.json()["files"], json!({}));
++        files.file("a.comp.md");
++        let json = request.json();
++        assert_eq!(json["files"], json!({ "a.comp.md": "# A" }), "read since");
++        assert_eq!(json["ambient"], json!(["@kit/notes"]));
++        assert_eq!(json["allowedOrigins"], "any");
++        assert_eq!(json["policy"]["imports"], "any");
++    }
++}
+diff --git a/crates/lsp/src/preview/project_store.rs b/crates/lsp/src/preview/project_store.rs
+new file mode 100644
+index 0000000..e29fc9f
+--- /dev/null
++++ b/crates/lsp/src/preview/project_store.rs
+@@ -0,0 +1,88 @@
++//! The project's packs as the preview's frames load them (docs/editor-support.md, decision 8): its folder and installed
++//! packs, read from where they were found, as bytes, so images and fonts load too.
++
++use std::fs;
++
++use compmd_host::pack::{PackName, Place};
++use compmd_host::{Store, StoredRelease};
++use compmd_project::PackFolder;
++
++/// The packs found in a project.
++pub(crate) struct ProjectStore {
++    packs: Vec<PackFolder>,
++}
++
++impl ProjectStore {
++    /// The store of `packs`, those found in the project.
++    pub(crate) fn new(packs: Vec<PackFolder>) -> Self {
++        Self { packs }
++    }
++}
++
++impl Store for ProjectStore {
++    /// The releases of `pack` found with the integrity their lock file gives; a folder pack has none.
++    fn releases(&self, pack: &PackName) -> Vec<StoredRelease> {
++        self.packs
++            .iter()
++            .filter(|found| found.release.pack == *pack)
++            .filter_map(|found| {
++                Some(StoredRelease {
++                    release: found.release.clone(),
++                    integrity: found.integrity.clone()?,
++                })
++            })
++            .collect()
++    }
++
++    /// The file at `place`, in the folder its release was found in.
++    fn file(&self, place: &Place) -> Option<Vec<u8>> {
++        let found = self
++            .packs
++            .iter()
++            .find(|found| found.release == place.release)?;
++        let path = place
++            .path
++            .parts()
++            .fold(found.dir.clone(), |path, part| path.join(part));
++        fs::read(path).ok()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_found_packs_files_are_read_from_its_folder() {
++        let dir =
++            std::env::temp_dir().join(format!("compmd-lsp-project-store-{}", std::process::id()));
++        fs::create_dir_all(dir.join("dist")).expect("a folder");
++        fs::write(dir.join("dist/notes.js"), b"export {}").expect("written");
++        let found = |integrity: Option<&str>, version: &str| PackFolder {
++            release: format!("@kit/notes@{version}").parse().expect("a release"),
++            dir: dir.clone(),
++            key: None,
++            integrity: integrity.map(|integrity| integrity.parse().expect("an integrity")),
++        };
++        let store = ProjectStore::new(vec![
++            found(Some("sha512-abc"), "1.0.0"),
++            found(None, "2.0.0"),
++        ]);
++        let notes: PackName = "@kit/notes".parse().expect("a name");
++        let releases: Vec<String> = store
++            .releases(&notes)
++            .iter()
++            .map(|stored| stored.release.to_string())
++            .collect();
++        assert_eq!(releases, ["@kit/notes@1.0.0"], "only with an integrity");
++        let place = |text: &str| text.parse::<Place>().expect("a place");
++        assert_eq!(
++            store
++                .file(&place("@kit/notes@2.0.0/dist/notes.js"))
++                .as_deref(),
++            Some(&b"export {}"[..])
++        );
++        assert_eq!(store.file(&place("@kit/notes@2.0.0/dist/none.js")), None);
++        assert_eq!(store.file(&place("@kit/other@1.0.0/dist/notes.js")), None);
++    }
++}
+diff --git a/crates/lsp/src/preview/testing.rs b/crates/lsp/src/preview/testing.rs
+new file mode 100644
+index 0000000..5ea69bb
+--- /dev/null
++++ b/crates/lsp/src/preview/testing.rs
+@@ -0,0 +1,101 @@
++//! A browser's requests to a preview, for the tests: plain HTTP over `127.0.0.1`, with the `Host` a test chooses.
++
++use std::io::{BufRead, BufReader, Read, Write};
++use std::net::TcpStream;
++use std::time::Duration;
++
++use serde_json::Value;
++
++/// The page's port and the path under its token, from a preview's address `url`.
++pub(crate) fn page_of(url: &str) -> (u16, String) {
++    let rest = url.strip_prefix("http://127.0.0.1:").expect("on 127.0.0.1");
++    let (port, path) = rest.split_once('/').expect("a path");
++    (port.parse().expect("a port"), format!("/{path}"))
++}
++
++/// A connection to `port`, its answers waited for no longer than a load takes.
++fn connected(port: u16) -> TcpStream {
++    let stream = TcpStream::connect(("127.0.0.1", port)).expect("connected");
++    stream
++        .set_read_timeout(Some(Duration::from_secs(30)))
++        .expect("a timeout");
++    stream
++}
++
++/// What a request of `method` and `path` on `port`, with `host` as its `Host` (none when `None`), was answered: its
++/// status, its head and its body.
++pub(crate) fn ask(
++    port: u16,
++    method: &str,
++    path: &str,
++    host: Option<&str>,
++) -> (u16, String, String) {
++    let mut stream = connected(port);
++    let host = host
++        .map(|host| format!("Host: {host}\r\n"))
++        .unwrap_or_default();
++    write!(
++        stream,
++        "{method} {path} HTTP/1.1\r\n{host}Connection: close\r\n\r\n"
++    )
++    .expect("asked");
++    let mut bytes = Vec::new();
++    stream.read_to_end(&mut bytes).expect("an answer");
++    // A tarball isn't text: what isn't is replaced, as the tests only read text bodies.
++    let answer = String::from_utf8_lossy(&bytes);
++    let (head, body) = answer.split_once("\r\n\r\n").expect("a head and a body");
++    let status = head
++        .split(' ')
++        .nth(1)
++        .and_then(|status| status.parse().ok())
++        .expect("a status");
++    (status, head.to_owned(), body.to_owned())
++}
++
++/// A `GET` of `path` on `port`, as the browser that opened it asks.
++pub(crate) fn get(port: u16, path: &str) -> (u16, String, String) {
++    ask(port, "GET", path, Some(&format!("127.0.0.1:{port}")))
++}
++
++/// The events stream of the page at `token` on `port`, its head read.
++pub(crate) fn listen(port: u16, token: &str) -> BufReader<TcpStream> {
++    let mut stream = connected(port);
++    write!(
++        stream,
++        "GET {token}events HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
++    )
++    .expect("asked");
++    let mut reader = BufReader::new(stream);
++    let mut line = String::new();
++    reader.read_line(&mut line).expect("a status");
++    assert_eq!(line, "HTTP/1.1 200 OK\r\n");
++    while line != "\r\n" {
++        line.clear();
++        reader.read_line(&mut line).expect("a header");
++    }
++    reader
++}
++
++/// The next event on `events`: its name and its data.
++pub(crate) fn next_event(events: &mut BufReader<TcpStream>) -> (String, Value) {
++    let mut lines = Vec::new();
++    loop {
++        let mut line = String::new();
++        events.read_line(&mut line).expect("an event's line");
++        if line == "\n" {
++            break;
++        }
++        lines.push(line.trim_end().to_owned());
++    }
++    let field = |name: &str| {
++        lines
++            .iter()
++            .find_map(|line| line.strip_prefix(name))
++            .unwrap_or_default()
++            .to_owned()
++    };
++    (
++        field("event: "),
++        serde_json::from_str(&field("data: ")).expect("JSON"),
++    )
++}
+diff --git a/crates/lsp/src/preview/tests.rs b/crates/lsp/src/preview/tests.rs
+index ed203f5..bd71746 100644
+--- a/crates/lsp/src/preview/tests.rs
++++ b/crates/lsp/src/preview/tests.rs
+@@ -1,14 +1,13 @@
+ //! The preview's server over HTTP on `127.0.0.1`, as a browser asks it: the page under its token, the frames by the
+ //! serving contract, the `Host` check, the events, `request.json` and `registry/`.
+ 
+-use std::io::{BufRead, BufReader, Read, Write};
+-use std::net::TcpStream;
+ use std::time::Duration;
+ 
+ use compmd_host::registry::{Client, LocalRegistry, Options, ServedPack};
+ use compmd_host::{Bundle, MANIFEST, NoStore};
+ use serde_json::json;
+ 
++use super::testing::{ask, get, listen, next_event};
+ use super::*;
+ 
+ const HASH: &str = "1df336e75685de8c";
+@@ -34,45 +33,9 @@ fn preview(proxy: Option<Proxy>) -> Preview {
+     Preview::start(PreviewFiles::new(page, bundle), Box::new(NoStore), proxy).expect("started")
+ }
+ 
+-/// The page's port and the path under its token, from the preview's address.
++/// The page's port and the path under its token.
+ fn page_of(preview: &Preview) -> (u16, String) {
+-    let url = preview.url();
+-    let rest = url.strip_prefix("http://127.0.0.1:").expect("on 127.0.0.1");
+-    let (port, path) = rest.split_once('/').expect("a path");
+-    (port.parse().expect("a port"), format!("/{path}"))
+-}
+-
+-/// What a request of `method` and `path` on `port`, with `host` as its `Host` (none when `None`), was answered: its
+-/// status, its head and its body.
+-fn ask(port: u16, method: &str, path: &str, host: Option<&str>) -> (u16, String, String) {
+-    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected");
+-    stream
+-        .set_read_timeout(Some(Duration::from_secs(30)))
+-        .expect("a timeout");
+-    let host = host
+-        .map(|host| format!("Host: {host}\r\n"))
+-        .unwrap_or_default();
+-    write!(
+-        stream,
+-        "{method} {path} HTTP/1.1\r\n{host}Connection: close\r\n\r\n"
+-    )
+-    .expect("asked");
+-    let mut bytes = Vec::new();
+-    stream.read_to_end(&mut bytes).expect("an answer");
+-    // A tarball isn't text: what isn't is replaced, as the tests only read text bodies.
+-    let answer = String::from_utf8_lossy(&bytes);
+-    let (head, body) = answer.split_once("\r\n\r\n").expect("a head and a body");
+-    let status = head
+-        .split(' ')
+-        .nth(1)
+-        .and_then(|status| status.parse().ok())
+-        .expect("a status");
+-    (status, head.to_owned(), body.to_owned())
+-}
+-
+-/// A `GET` of `path` on `port`, as the browser that opened it asks.
+-fn get(port: u16, path: &str) -> (u16, String, String) {
+-    ask(port, "GET", path, Some(&format!("127.0.0.1:{port}")))
++    testing::page_of(&preview.url())
+ }
+ 
+ /// The frames' port, from the origin the page is given.
+@@ -175,52 +138,6 @@ fn the_request_is_served_once_given() {
+     );
+ }
+ 
+-/// The page's events stream, its head read.
+-fn listen(port: u16, token: &str) -> BufReader<TcpStream> {
+-    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connected");
+-    stream
+-        .set_read_timeout(Some(Duration::from_secs(30)))
+-        .expect("a timeout");
+-    write!(
+-        stream,
+-        "GET {token}events HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
+-    )
+-    .expect("asked");
+-    let mut reader = BufReader::new(stream);
+-    let mut line = String::new();
+-    reader.read_line(&mut line).expect("a status");
+-    assert_eq!(line, "HTTP/1.1 200 OK\r\n");
+-    while line != "\r\n" {
+-        line.clear();
+-        reader.read_line(&mut line).expect("a header");
+-    }
+-    reader
+-}
+-
+-/// The next event on `events`: its name and its data.
+-fn next_event(events: &mut BufReader<TcpStream>) -> (String, Value) {
+-    let mut lines = Vec::new();
+-    loop {
+-        let mut line = String::new();
+-        events.read_line(&mut line).expect("an event's line");
+-        if line == "\n" {
+-            break;
+-        }
+-        lines.push(line.trim_end().to_owned());
+-    }
+-    let field = |name: &str| {
+-        lines
+-            .iter()
+-            .find_map(|line| line.strip_prefix(name))
+-            .unwrap_or_default()
+-            .to_owned()
+-    };
+-    (
+-        field("event: "),
+-        serde_json::from_str(&field("data: ")).expect("JSON"),
+-    )
+-}
+-
+ #[test]
+ fn each_change_and_a_new_request_are_events_and_a_new_page_gets_the_last_change() {
+     let preview = preview(None);
+diff --git a/crates/lsp/src/processor_reads.rs b/crates/lsp/src/processor_reads.rs
+new file mode 100644
+index 0000000..9e73881
+--- /dev/null
++++ b/crates/lsp/src/processor_reads.rs
+@@ -0,0 +1,165 @@
++//! What a document's processor read ([editor support], decision 8): each file of its root folder and each pack's
++//! release and file, recorded as the processor reads them, so the preview's page is given what the server's processor
++//! had and processes the document the same.
++//!
++//! [editor support]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md
++
++use std::cell::RefCell;
++use std::collections::BTreeMap;
++use std::rc::Rc;
++
++use compmd::host::{Files, KnownPack, Packs, Release};
++use compmd::pack::{PackName, Place};
++use serde_json::{Value, json};
++
++/// A release read, and the files read of it.
++#[derive(Debug, Default)]
++struct ReadRelease {
++    integrity: Option<String>,
++    files: BTreeMap<String, String>,
++}
++
++/// What was read.
++#[derive(Debug, Default)]
++pub(crate) struct Reads {
++    files: BTreeMap<String, String>,
++    /// By pack, then version.
++    packs: BTreeMap<String, BTreeMap<String, ReadRelease>>,
++}
++
++impl Reads {
++    /// The files read, by path.
++    pub(crate) fn files(&self) -> &BTreeMap<String, String> {
++        &self.files
++    }
++
++    /// The packs read, as a processor's request gives them: each pack's releases with the files read of them.
++    pub(crate) fn packs(&self) -> Value {
++        let packs = self.packs.iter().map(|(pack, releases)| {
++            let releases: Vec<Value> = releases
++                .iter()
++                .filter(|(_, release)| !release.files.is_empty())
++                .map(|(version, release)| {
++                    json!({ "version": version, "integrity": release.integrity, "files": release.files })
++                })
++                .collect();
++            (pack.clone(), Value::from(releases))
++        });
++        Value::Object(
++            packs
++                .filter(|(_, releases)| {
++                    releases
++                        .as_array()
++                        .is_some_and(|releases| !releases.is_empty())
++                })
++                .collect(),
++        )
++    }
++}
++
++/// `T`, a processor's files or packs, recording what is read of it in `reads`.
++pub(crate) struct Recorded<T> {
++    inner: T,
++    reads: Rc<RefCell<Reads>>,
++}
++
++impl<T> Recorded<T> {
++    /// `inner`, recorded into `reads`.
++    pub(crate) fn new(inner: T, reads: &Rc<RefCell<Reads>>) -> Self {
++        Self {
++            inner,
++            reads: Rc::clone(reads),
++        }
++    }
++}
++
++impl<T: Files> Files for Recorded<T> {
++    fn file(&self, path: &str) -> Option<String> {
++        let text = self.inner.file(path)?;
++        self.reads
++            .borrow_mut()
++            .files
++            .insert(path.to_owned(), text.clone());
++        Some(text)
++    }
++}
++
++impl<T: Packs> Packs for Recorded<T> {
++    fn releases(&self, pack: &PackName) -> Vec<Release> {
++        let releases = self.inner.releases(pack);
++        let mut reads = self.reads.borrow_mut();
++        let read = reads.packs.entry(pack.as_str().to_owned()).or_default();
++        for release in &releases {
++            read.entry(release.version.to_string())
++                .or_default()
++                .integrity = release.integrity.as_ref().map(ToString::to_string);
++        }
++        releases
++    }
++
++    fn pack_file(&self, place: &Place) -> Option<String> {
++        let text = self.inner.pack_file(place)?;
++        let mut reads = self.reads.borrow_mut();
++        let release = &place.release;
++        reads
++            .packs
++            .entry(release.pack.as_str().to_owned())
++            .or_default()
++            .entry(release.version.to_string())
++            .or_default()
++            .files
++            .insert(place.path.as_str().to_owned(), text.clone());
++        Some(text)
++    }
++
++    fn pending(&self, pack: &PackName) -> bool {
++        self.inner.pending(pack)
++    }
++
++    fn known(&self) -> Vec<KnownPack> {
++        self.inner.known()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::collections::HashMap;
++
++    use compmd::host::LoadedRelease;
++
++    use super::*;
++
++    #[test]
++    fn the_files_and_the_pack_files_read_are_recorded() {
++        let reads = Rc::new(RefCell::new(Reads::default()));
++        let files = Recorded::new(
++            HashMap::from([("tide.csv".to_owned(), "level\n2\n".to_owned())]),
++            &reads,
++        );
++        assert_eq!(files.file("tide.csv").as_deref(), Some("level\n2\n"));
++        assert_eq!(files.file("none.csv"), None);
++        let release: LoadedRelease = serde_json::from_value(json!({
++            "version": "1.0.0", "integrity": "sha512-abc",
++            "files": { "package.json": "{}", "index.comp.md": "# Notes", "unread.md": "x" }
++        }))
++        .expect("a release");
++        let packs = Recorded::new(
++            HashMap::from([("@kit/notes".to_owned(), vec![release])]),
++            &reads,
++        );
++        let notes: PackName = "@kit/notes".parse().expect("a name");
++        assert_eq!(packs.releases(&notes).len(), 1);
++        assert_eq!(packs.releases(&"@kit/none".parse().expect("a name")), []);
++        let place = "@kit/notes@1.0.0/index.comp.md".parse().expect("a place");
++        assert_eq!(packs.pack_file(&place).as_deref(), Some("# Notes"));
++        assert!(!packs.pending(&notes));
++        assert_eq!(packs.known().len(), 1);
++        let reads = reads.borrow();
++        assert_eq!(reads.files().keys().collect::<Vec<_>>(), ["tide.csv"]);
++        assert_eq!(
++            reads.packs(),
++            json!({ "@kit/notes": [{ "version": "1.0.0", "integrity": "sha512-abc", "files": { "index.comp.md": "# Notes" } }] }),
++            "a pack whose releases were only listed isn't given"
++        );
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 4a632dc..ca454eb 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -5,6 +5,7 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+ use std::collections::{HashMap, HashSet};
++use std::io;
+ use std::path::PathBuf;
+ use std::thread;
+ 
+@@ -17,28 +18,33 @@ use lsp_types::notification::{
+     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+ };
+ use lsp_types::request::{
+-    ApplyWorkspaceEdit, RegisterCapability, ShowMessageRequest, WorkspaceConfiguration,
++    ApplyWorkspaceEdit, ExecuteCommand, RegisterCapability, Request as _, ShowMessageRequest,
++    WorkspaceConfiguration,
+ };
+ use lsp_types::{
+     ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
+     CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+-    FoldingRangeProviderCapability, HoverProviderCapability, InitializeParams, InitializeResult,
+-    LogMessageParams, MessageActionItem, MessageType, OneOf, PublishDiagnosticsParams,
+-    RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
+-    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, ShowMessageRequestParams,
+-    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
+-    TextDocumentSyncOptions, Uri, WorkspaceEdit,
++    ExecuteCommandOptions, ExecuteCommandParams, FoldingRangeProviderCapability,
++    HoverProviderCapability, InitializeParams, InitializeResult, LogMessageParams,
++    MessageActionItem, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
++    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
++    ServerCapabilities, ServerInfo, ShowMessageRequestParams, SignatureHelpOptions,
++    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri, WorkspaceEdit,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+ 
+ use crate::add_registry::AddRegistry;
++use crate::browser::open_in_browser;
++use crate::document_preview::PreviewSource;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
++use crate::features::code_actions::open_preview;
+ use crate::features::{DocumentRequest, code_actions, semantic_tokens};
+ use crate::files::OpenTexts;
+ use crate::own_packs::NPM;
++use crate::preview::PreviewFiles;
+ use crate::registry_packs::{RegistryPacks, user_cache};
+ use crate::settings::{Settings, Trace};
+ use crate::watched_files;
+@@ -72,8 +78,15 @@ struct Server {
+     questioned: HashSet<PathBuf>,
+     /// The edit each question still unanswered offers, by its request's id.
+     questions: HashMap<RequestId, WorkspaceEdit>,
++    /// What opens a page in the browser: the system's, or the one the settings name.
++    open_page: Opener,
++    /// Where a document's preview gets its page and bundle.
++    previews: PreviewSource,
+ }
+ 
++/// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
++pub(crate) type Opener = Box<dyn Fn(&str, Option<&str>) -> io::Result<()>>;
++
+ /// The answer to the question that adds a registry.
+ const ADD: &str = "Add";
+ 
+@@ -119,6 +132,10 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+             code_action_kinds: Some(code_actions::kinds()),
+             ..CodeActionOptions::default()
+         })),
++        execute_command_provider: Some(ExecuteCommandOptions {
++            commands: vec![open_preview::COMMAND.to_owned()],
++            ..ExecuteCommandOptions::default()
++        }),
+         // `compmd/blocks`, a request of CompMD's own (content languages in editors, decision 3).
+         experimental: Some(serde_json::json!({ "compmdBlocks": true })),
+         signature_help_provider: Some(SignatureHelpOptions {
+@@ -264,6 +281,49 @@ impl Server {
+             Output::Log(message) => self.log(message),
+             Output::Response(response) => self.respond(response),
+             Output::Question { root, add } => self.ask_to_add(root, &add),
++            Output::Preview { id, url } => self.open_preview(id, &url),
++        }
++    }
++
++    /// The document's preview is at `url`: the browser opens it, and the request `id` is answered with it, or with why
++    /// the browser couldn't be started.
++    fn open_preview(&self, id: RequestId, url: &str) {
++        let browser = self.settings.preview.browser.as_deref();
++        let response = match (self.open_page)(url, browser) {
++            Ok(()) => Response::new_ok(id, url),
++            Err(error) => Response::new_err(
++                id,
++                ErrorCode::RequestFailed as i32,
++                format!("the browser can't be opened at {url}: {error}"),
++            ),
++        };
++        self.respond(response);
++    }
++
++    /// `workspace/executeCommand`: `compmd.preview` goes to its document's worker, which opens its preview.
++    fn command(&self, id: RequestId, params: Value) {
++        let invalid = |message: String| {
++            Response::new_err(id.clone(), ErrorCode::InvalidParams as i32, message)
++        };
++        let params: ExecuteCommandParams = match serde_json::from_value(params) {
++            Ok(params) => params,
++            Err(error) => return self.respond(invalid(error.to_string())),
++        };
++        if params.command != open_preview::COMMAND {
++            return self.respond(invalid(format!(
++                "`{}` isn't a command this server runs",
++                params.command
++            )));
++        }
++        let uri = params.arguments.first().and_then(Value::as_str);
++        match uri.and_then(|uri| self.documents.get(uri)) {
++            Some(open) => {
++                let _ = open.jobs.send(Job::Preview { id });
++            }
++            None => self.respond(invalid(format!(
++                "`{}` takes the URI of a document open in the editor",
++                open_preview::COMMAND
++            ))),
+         }
+     }
+ 
+@@ -271,6 +331,9 @@ impl Server {
+     /// isn't open is answered with nothing; one the server doesn't know, with an error.
+     fn requested(&self, request: Request) {
+         let Request { id, method, params } = request;
++        if method == ExecuteCommand::METHOD {
++            return self.command(id, params);
++        }
+         let Some(asked) = DocumentRequest::read(&method, params) else {
+             let message = format!("`{method}` isn't a request this server answers");
+             return self.respond(Response::new_err(
+@@ -363,13 +426,13 @@ impl Server {
+         };
+         let (jobs, received) = unbounded();
+         let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
+-        let (sender, registry) = (jobs.clone(), self.registry.clone());
++        let (sender, registry, previews) = (jobs.clone(), self.registry.clone(), self.previews);
+         thread::spawn(move || {
+             let queue = Queue {
+                 jobs: &received,
+                 sender,
+             };
+-            worker::run(document, encoding, open, queue, output, registry);
++            worker::run(document, encoding, open, queue, output, registry, previews);
+         });
+         self.documents
+             .insert(text_document.uri.as_str().to_owned(), Open { jobs });
+@@ -389,12 +452,24 @@ impl Server {
+ ///
+ /// [`ServerError`] when the connection fails, or `initialize`'s parameters aren't LSP's.
+ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+-    serve_with(connection, user_cache(), NPM)
++    serve_with(
++        connection,
++        user_cache(),
++        NPM,
++        Box::new(open_in_browser),
++        PreviewFiles::embedded,
++    )
+ }
+ 
+ /// [`serve`], registry packs kept in `cache`, CompMD's own packs from `own` when a configuration names no registry for
+-/// them.
+-fn serve_with(connection: &Connection, cache: PathBuf, own: &str) -> Result<(), ServerError> {
++/// them, pages opened with `open_page`, and previews' pages from `previews`.
++fn serve_with(
++    connection: &Connection,
++    cache: PathBuf,
++    own: &str,
++    open_page: Opener,
++    previews: PreviewSource,
++) -> Result<(), ServerError> {
+     let (id, params) = connection.initialize_start()?;
+     let initialize: InitializeParams = serde_json::from_value(params)?;
+     let encoding = Encoding::negotiate(&initialize.capabilities);
+@@ -443,6 +518,8 @@ fn serve_with(connection: &Connection, cache: PathBuf, own: &str) -> Result<(),
+             == Some(true),
+         questioned: HashSet::new(),
+         questions: HashMap::new(),
++        open_page,
++        previews,
+     };
+     server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 50fd7f6..c9bbc0f 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -1,6 +1,7 @@
+ //! The server driven by a client in memory, as an editor drives it.
+ 
+ use std::fs;
++use std::sync::{Arc, Mutex};
+ use std::thread::JoinHandle;
+ use std::time::Duration;
+ 
+@@ -9,10 +10,38 @@ use serde_json::{Value, json};
+ 
+ use super::*;
+ 
+-/// A client: its side of the connection, and the server's thread.
++/// A preview's page and bundle for the tests: the page, and the bundle's manifest and one frame.
++#[expect(
++    clippy::unnecessary_wraps,
++    reason = "a preview's source, which gives none in a build without the page"
++)]
++fn previews() -> Option<Result<PreviewFiles, String>> {
++    let hash = "1df336e75685de8c";
++    let manifest = format!(r#"{{"format": 1, "frames": {{"hash": "{hash}"}}}}"#);
++    let bundle = compmd_host::Bundle::from_files([
++        ("manifest.json".to_owned(), manifest.into_bytes()),
++        (
++            format!("frames/{hash}/strict.html"),
++            b"<!doctype html>".to_vec(),
++        ),
++    ])
++    .map_err(|error| error.to_string());
++    let page = [(
++        "index.html",
++        b"<!doctype html><html><head></head></html>".to_vec(),
++    )];
++    Some(bundle.map(|bundle| PreviewFiles::new(page, bundle)))
++}
++
++/// The pages the server opened in a browser, each with the browser named, which a test's server records in place of
++/// starting one.
++type Opened = Arc<Mutex<Vec<(String, Option<String>)>>>;
++
++/// A client: its side of the connection, the server's thread, and the pages it opened.
+ struct Client {
+     connection: Connection,
+     server: JoinHandle<Result<(), ServerError>>,
++    opened: Opened,
+ }
+ 
+ impl Client {
+@@ -33,8 +62,23 @@ impl Client {
+     /// server's answer.
+     fn start_own(params: Value, cache: PathBuf, own: String) -> (Self, Value) {
+         let (server_side, connection) = Connection::memory();
+-        let server = thread::spawn(move || serve_with(&server_side, cache, &own));
+-        let client = Self { connection, server };
++        let opened = Opened::default();
++        let recorded = Arc::clone(&opened);
++        let server = thread::spawn(move || {
++            let open: Opener = Box::new(move |url, browser| {
++                recorded
++                    .lock()
++                    .expect("recorded")
++                    .push((url.to_owned(), browser.map(str::to_owned)));
++                Ok(())
++            });
++            serve_with(&server_side, cache, &own, open, previews)
++        });
++        let client = Self {
++            connection,
++            server,
++            opened,
++        };
+         client.send(Message::Request(Request::new(
+             1.into(),
+             "initialize".into(),
+@@ -172,6 +216,7 @@ fn uri_of(path: &std::path::Path) -> String {
+ }
+ 
+ mod own_packs;
++mod preview;
+ mod registry;
+ mod suggested;
+ 
+diff --git a/crates/lsp/src/server/tests/preview.rs b/crates/lsp/src/server/tests/preview.rs
+new file mode 100644
+index 0000000..37b1e53
+--- /dev/null
++++ b/crates/lsp/src/server/tests/preview.rs
+@@ -0,0 +1,90 @@
++//! The preview, as an editor opens it (decision 13): `compmd.preview` on a document opens its page in the browser the
++//! settings name, and the page gets what the server's processor read, and each change with the line being edited.
++
++use crate::preview::testing::{get, listen, next_event, page_of};
++
++use super::*;
++
++/// A document that reads `tide.csv`.
++const DOCUMENT: &str =
++    "---\nmd:\n  data:\n    - from: ./tide.csv\n      as: tide\n---\n\n# Harbour notes\n";
++
++/// Asks for the preview of the document `uri`, as request `id`.
++fn preview(client: &Client, id: i32, uri: &str) -> Response {
++    client.ask(
++        id,
++        "workspace/executeCommand",
++        json!({ "command": "compmd.preview", "arguments": [uri] }),
++    )
++}
++
++#[test]
++fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
++    let dir = folder("preview");
++    fs::write(dir.join("tide.csv"), "level\n2\n").expect("written");
++    let uri = uri_of(&dir.join("notes.comp.md"));
++    let settings = json!({ "capabilities": {}, "initializationOptions": { "preview": { "browser": "firefox" } } });
++    let (client, initialized) = Client::start(settings);
++    assert_eq!(
++        initialized["capabilities"]["executeCommandProvider"]["commands"],
++        json!(["compmd.preview"])
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
++    let url = preview(&client, 3, &uri)
++        .result
++        .expect("the page's address");
++    let url = url.as_str().expect("an address").to_owned();
++    assert_eq!(
++        *client.opened.lock().expect("recorded"),
++        [(url.clone(), Some("firefox".to_owned()))]
++    );
++    let again = preview(&client, 4, &uri).result.expect("the address");
++    assert_eq!(again, url.as_str(), "the same preview, opened again");
++    let (port, token) = page_of(&url);
++    let (status, _, body) = get(port, &format!("{token}request.json"));
++    assert_eq!(status, 200);
++    let request: Value = serde_json::from_str(&body).expect("JSON");
++    assert_eq!(request["path"], "notes.comp.md");
++    assert_eq!(request["files"]["tide.csv"], "level\n2\n");
++    let mut events = listen(port, &token);
++    let (event, change) = next_event(&mut events);
++    assert_eq!(
++        (event.as_str(), &change["text"]),
++        ("change", &json!(DOCUMENT))
++    );
++    let end = json!({ "line": 8, "character": 0 });
++    client.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "range": { "start": end, "end": end }, "text": "\nThe tide is in.\n" }] }));
++    let (_, change) = next_event(&mut events);
++    assert_eq!(change["line"], 11);
++    assert!(
++        change["text"]
++            .as_str()
++            .is_some_and(|text| text.ends_with("The tide is in.\n"))
++    );
++    client.stop();
++}
++
++#[test]
++fn a_command_this_server_doesnt_run_or_a_document_not_open_is_an_error() {
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    let unknown = client.ask(
++        3,
++        "workspace/executeCommand",
++        json!({ "command": "other", "arguments": [] }),
++    );
++    assert!(
++        unknown
++            .error
++            .is_some_and(|error| error.message.contains("isn't a command"))
++    );
++    let closed = preview(&client, 4, "file:///nowhere/a.comp.md");
++    assert!(
++        closed
++            .error
++            .is_some_and(|error| error.message.contains("open in the editor"))
++    );
++    let malformed = client.ask(5, "workspace/executeCommand", json!({ "arguments": 1 }));
++    assert!(malformed.error.is_some());
++    assert_eq!(*client.opened.lock().expect("recorded"), []);
++    client.stop();
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index b3c3e59..bb9e8d7 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -4,6 +4,7 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
++use std::cell::RefCell;
+ use std::panic::{AssertUnwindSafe, catch_unwind};
+ use std::path::{Path, PathBuf};
+ use std::rc::Rc;
+@@ -21,9 +22,11 @@ use compmd_project::Origins;
+ use crossbeam_channel::{Receiver, Sender};
+ use lsp_server::{RequestId, Response};
+ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri};
++use serde_json::json;
+ 
+ use crate::add_registry::AddRegistry;
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
++use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
+ use crate::encoding::Encoding;
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+@@ -31,6 +34,8 @@ use crate::files::{EditorFiles, OpenTexts};
+ use crate::own_packs::Unregistered;
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
++use crate::preview::PageRequest;
++use crate::processor_reads::{Reads, Recorded};
+ use crate::project::Project;
+ use crate::registry_packs::RegistryPacks;
+ use crate::suggested_packs::{SuggestedPacks, scopes_of};
+@@ -61,6 +66,8 @@ pub(crate) enum Job {
+         resolved: Resolved,
+         unsearched: Vec<String>,
+     },
++    /// The writer asks for the document's preview (`compmd.preview`), as its request `id`: it opens if it isn't.
++    Preview { id: RequestId },
+     /// The document closed.
+     Close,
+ }
+@@ -81,6 +88,8 @@ pub(crate) enum Output {
+     /// The document imports one of CompMD's own packs its site can't load: the writer is asked whether to add its
+     /// registry to the configuration of the project at `root` (Q4).
+     Question { root: PathBuf, add: AddRegistry },
++    /// The document's preview is served at `url`: the server opens the browser at it, and answers the request `id`.
++    Preview { id: RequestId, url: String },
+ }
+ 
+ /// A document as its worker knows it.
+@@ -131,6 +140,8 @@ struct Processed {
+     site_fetches_own: bool,
+     /// The scopes its project's configuration suggests packs from.
+     suggest: Vec<String>,
++    /// What the preview's page is given to process it the same.
++    page: PageRequest,
+ }
+ 
+ /// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
+@@ -152,14 +163,22 @@ fn process(
+         suggest,
+     } = Project::read(root, own)?;
+     translated.policy.refused.extend(fetched.refused().clone());
++    let reads = Rc::new(RefCell::new(Reads::default()));
++    let (allowed, allowed_origins) = match translated.allowed_origins {
++        Origins::Any => (AllowedOrigins::Every, json!("any")),
++        Origins::Listed(origins) => (AllowedOrigins::Listed(origins.clone()), json!(origins)),
++    };
++    let page = PageRequest {
++        path: relative(path, root),
++        reads: Rc::clone(&reads),
++        policy: translated.policy.clone(),
++        ambient: translated.ambient.clone(),
++        allowed_origins,
++    };
+     let ambient = Ambient {
+         packs: translated.ambient,
+         report: false,
+     };
+-    let allowed = match translated.allowed_origins {
+-        Origins::Any => AllowedOrigins::Every,
+-        Origins::Listed(origins) => AllowedOrigins::Listed(origins),
+-    };
+     let context = RenderContext {
+         now: now(),
+         tz: "UTC".into(),
+@@ -176,8 +195,8 @@ fn process(
+         .parse(&ParseOptions::default())
+         .analysing(ComponentReader)
+         .resolve_with(
+-            EditorFiles::new(root.to_owned(), open.clone()),
+-            packs,
++            Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
++            Recorded::new(packs, &reads),
+             &ambient,
+             &translated.policy,
+         )
+@@ -190,6 +209,7 @@ fn process(
+         registries,
+         site_fetches_own,
+         suggest,
++        page,
+     })
+ }
+ 
+@@ -216,6 +236,8 @@ struct Worker {
+     unregistered: Option<Unregistered>,
+     /// Whether the writer was asked to add their registry, which a worker does once.
+     questioned: bool,
++    /// The document's preview, once the writer opens it.
++    preview: DocumentPreview,
+     /// The fetch thread.
+     registry: RegistryPacks,
+     /// The worker's own queue, which the fetch thread answers on.
+@@ -254,8 +276,10 @@ impl Worker {
+                 registries,
+                 site_fetches_own,
+                 suggest,
++                page,
+             })) => {
+                 self.places = places;
++                self.preview.processed(page);
+                 self.suggest(registries, &suggest);
+                 self.unregistered = (!site_fetches_own).then(|| Unregistered {
+                     add: AddRegistry::of(&self.document.root, self.registry.own(), self.encoding),
+@@ -367,6 +391,7 @@ impl Worker {
+     /// whole text, processed again.
+     fn change(&mut self, version: i32, changes: Vec<TextDocumentContentChangeEvent>) {
+         self.document.version = version;
++        let line = line_of(&changes);
+         let mut whole = self.processor.is_none();
+         for change in changes {
+             let Some(range) = change.range else {
+@@ -402,6 +427,7 @@ impl Worker {
+         }
+         self.open
+             .set(self.document.path.clone(), self.document.text.clone());
++        self.preview.changed(&self.document.text, line);
+         if whole {
+             return self.process_whole();
+         }
+@@ -414,6 +440,22 @@ impl Worker {
+         let diagnostics = self.diagnostics_of(&processor);
+         self.processor = Some(processor);
+         self.post(diagnostics);
++        self.preview.read_more();
++    }
++
++    /// The writer asks for the preview, as the request `id`: opened if it isn't, and its address posted for the
++    /// server to open; or why it can't be.
++    fn open_preview(&mut self, id: RequestId) {
++        let Document { root, text, .. } = &self.document;
++        let output = match self.preview.open(root, text, self.registries.as_ref()) {
++            Ok(url) => Output::Preview { id, url },
++            Err(why) => Output::Response(Response::new_err(
++                id,
++                lsp_server::ErrorCode::RequestFailed as i32,
++                why,
++            )),
++        };
++        let _ = self.output.send(output);
+     }
+ 
+     /// What the fetch thread got of `packs`: held, its problems logged, and the document processed again with it.
+@@ -435,7 +477,7 @@ pub(crate) struct Queue<'q> {
+ }
+ 
+ /// Runs the worker of `document` until it closes: processes it, then each job its `queue` brings, posting on `output`
+-/// and asking `registry` for the packs nothing holds.
++/// and asking `registry` for the packs nothing holds; its preview, when opened, from `previews`.
+ pub(crate) fn run(
+     document: Document,
+     encoding: Encoding,
+@@ -443,6 +485,7 @@ pub(crate) fn run(
+     queue: Queue<'_>,
+     output: Sender<Output>,
+     registry: RegistryPacks,
++    previews: PreviewSource,
+ ) {
+     open.set(document.path.clone(), document.text.clone());
+     let mut worker = Worker {
+@@ -458,6 +501,7 @@ pub(crate) fn run(
+         registries: None,
+         unregistered: None,
+         questioned: false,
++        preview: DocumentPreview::new(previews),
+         registry,
+         jobs: queue.sender,
+     };
+@@ -475,6 +519,7 @@ pub(crate) fn run(
+                 resolved,
+                 unsearched,
+             } => worker.suggested(resolved, unsearched),
++            Job::Preview { id } => worker.open_preview(id),
+             Job::Request { id, request } => {
+                 if matches!(
+                     request,
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index 4e9dc50..d74756a 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -53,6 +53,7 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+             queue,
+             output,
+             registry,
++            || None,
+         );
+     });
+     (jobs, posted)
+@@ -76,7 +77,10 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+                     .collect();
+                 return (version, codes);
+             }
+-            Output::Log(_) | Output::Response(_) | Output::Question { .. } => {}
++            Output::Log(_)
++            | Output::Response(_)
++            | Output::Question { .. }
++            | Output::Preview { .. } => {}
+         }
+     }
+ }
+diff --git a/crates/processor/src/policy.rs b/crates/processor/src/policy.rs
+index 86c9b5a..29815cd 100644
+--- a/crates/processor/src/policy.rs
++++ b/crates/processor/src/policy.rs
+@@ -48,7 +48,7 @@ pub enum Trust {
+ }
+ 
+ /// Which packs a document may import (spec §6.4).
+-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "lowercase")]
+ pub enum Imports {
+     /// Any pack in the registry, in the strict sandbox unless listed: the default.
+@@ -59,7 +59,7 @@ pub enum Imports {
+ }
+ 
+ /// A pack the host denies, as its own policy: all its versions, or those in `version`.
+-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Deny {
+     /// The pack.
+     pub pack: PackName,
+@@ -71,7 +71,7 @@ pub struct Deny {
+ }
+ 
+ /// A runtime or library the host provides component code (spec §7.6): its npm name and the version it has.
+-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Library {
+     /// The npm name, `svelte` or `d3`.
+     pub name: String,
+@@ -79,8 +79,9 @@ pub struct Library {
+     pub version: Version,
+ }
+ 
+-/// The host's configuration of packs. The default allows any pack, in the strict sandbox.
+-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
++/// The host's configuration of packs. The default allows any pack, in the strict sandbox. It is written as it is read,
++/// so a host hands it on to another processor (a language server's preview, to the page's).
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Policy {
+     /// The packs the configuration lists, each with its trust level; any other is strict.
+     #[serde(default)]
+@@ -229,6 +230,21 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_policy_is_written_as_it_is_read() {
++        let written = json!({
++            "packs": { "@acme/maps": { "level": "permissive", "network": ["https://tiles.example.com"], "host": false } },
++            "imports": "listed",
++            "deny": [{ "pack": "@bad/pack", "version": "<2", "reason": "a flaw found in 1.x" }],
++            "refused": { "@huge/pack": "larger than this host serves" },
++            "runtimes": [{ "name": "react", "version": "19.3.0" }],
++            "libraries": null
++        });
++        let read = policy(written);
++        let again = serde_json::to_value(&read).expect("JSON");
++        assert_eq!(policy(again), read);
++    }
++
+     #[test]
+     fn a_pack_is_refused_when_left_out_or_unlisted() {
+         let any = policy(json!({ "refused": { "@huge/pack": "larger than 5 MB" } }));
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index 480d99f..706d8da 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -10,11 +10,12 @@ import { sandbox } from "virtual:compmd";
+ /** The URL of the server's route `path`, beside the page. */
+ const route = (path: string): string => new URL(path, new URL(".", location.href)).href;
+ 
+-/** The document's request but its text, as the server gives it now. */
++/** The document's request but its text, as the server gives it now, rendered at the reader's time. */
+ async function request(): Promise<Request> {
+   const response = await fetch(route("request.json"));
+   if (!response.ok) throw new Error(`request.json: ${String(response.status)} ${response.statusText}`);
+-  return (await response.json()) as Request;
++  const given = (await response.json()) as Omit<Request, "now">;
++  return { ...given, now: new Date().toISOString() };
+ }
+ 
+ mountPreview(document.body, {

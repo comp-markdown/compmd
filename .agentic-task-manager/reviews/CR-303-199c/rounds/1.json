@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "493cd9fbb01c5259b8fba11f389ed2af2dd1a59f",
+    "head": "23903e4af7dad816ea04c7652869c8f3472c5cbf"
+  },
+  "files": [
+    {
+      "path": "editors/zed/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/extension.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/interactive.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T06:06:53Z"
+}

@@ -1,0 +1,61 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "9fc9680a3587a13ddb31eb5bbb0736db169d3bce",
+    "head": "cfedfe1b775a07459deebc31b5133d64c27f7924"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/box-controls.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/adopt-rules.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/sandbox/src/basics/rules.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/foldable.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/steps.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/tabs.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame-placement.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/sizer.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/use.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T19:18:06Z"
+}

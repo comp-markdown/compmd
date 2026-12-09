@@ -1,0 +1,55 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "1d5f18bacbe9a3faa1500a0c71c075c7cbfdb401",
+    "head": "11cb7d79d3bacf6ab49af073415decedd1fb0ebb",
+    "commits": [
+      "11cb7d79d3bacf6ab49af073415decedd1fb0ebb"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/data-table/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/paper-table.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/table-css.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T09:13:25Z"
+}

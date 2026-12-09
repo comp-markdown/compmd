@@ -1,0 +1,192 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d8107462be39c2c725aa21e9dfb155f176637175",
+    "head": "1a139ecf6ca3aa7c347ca0ba0b2fb51fd169919c"
+  },
+  "files": [
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/acme/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/acme/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/kit/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023-either-order/kit/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/acme/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/acme/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/kit/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-F023/kit/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/acme/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/acme/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/kit/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-listed/kit/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/acme/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/acme/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/kit/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/ambient-two-packs-unused/kit/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/names.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/10-your-apps-own-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/22-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T19:18:14Z"
+}

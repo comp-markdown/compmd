@@ -1,0 +1,1321 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 7b9919b..0539eff 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -418,7 +418,9 @@ dependencies = [
+ name = "compmd-host-wasm"
+ version = "0.0.1"
+ dependencies = [
++ "compmd",
+  "compmd-host",
++ "compmd-project",
+  "http",
+  "serde",
+  "serde_json",
+diff --git a/Makefile.toml b/Makefile.toml
+index 008d2f1..fe079b6 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -67,7 +67,7 @@ command = "cargo"
+ # exports, `Intl` and the host's component reader run only as WebAssembly, where `@compmd/processor`'s tests cover
+ # them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls is tested
+ # natively.
+-args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/(lib|reader)\\.rs|wasm/components/src/lib\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
++args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/(lib|reader)\\.rs|wasm/components/src/lib\\.rs|host-js/src/js_project\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
+ 
+ [tasks.packages]
+ description = "Build, lint (eslint, the type check, svelte-check; after the build, since packages check against each other's built output) and test the TypeScript packages: the renderer, the processor as WebAssembly, the sandbox (its browser tests in Chrome and WebKit), the registry (against a local registry, and in Chrome and WebKit), the Vite plugin (its example app in Chrome and WebKit), `@compmd/pack`, create-pack (a written pack, on `@compmd/pack`, in Chrome and WebKit), the Developer Tools, and the playground (its document of a pack from npm, against a local registry, in Chrome); the renderer's tests check it against the processor's `conformance/params.json`"
+diff --git a/crates/project/src/pack_folders.rs b/crates/project/src/pack_folders.rs
+index b2fe1a2..123331a 100644
+--- a/crates/project/src/pack_folders.rs
++++ b/crates/project/src/pack_folders.rs
+@@ -89,21 +89,27 @@ impl<F: ProjectFiles> PackFolders<F> {
+     /// [`ProjectError::NoFolder`] when a listed folder isn't one, and a [`ProjectError`] when it isn't a pack
+     /// ([`PackFolder::read`]).
+     pub fn listed(config: &Config, folder: &Path, files: F) -> Result<Self, ProjectError> {
++        let keys: Vec<&str> = config.packs.iter().map(|(key, _)| key.as_str()).collect();
++        Self::folders(&keys, folder, files)
++    }
++
++    /// The folder packs among the configuration's pack `keys` (`./components`; pack names are left out), relative to
++    /// `folder`, the configuration's.
++    ///
++    /// # Errors
++    ///
++    /// As [`PackFolders::listed`].
++    pub fn folders(keys: &[&str], folder: &Path, files: F) -> Result<Self, ProjectError> {
+         let mut packs = Vec::new();
+-        for key in config
+-            .packs
+-            .iter()
+-            .map(|(key, _)| key)
+-            .filter(|key| is_folder(key))
+-        {
++        for key in keys.iter().copied().filter(|key| is_folder(key)) {
+             let dir = joined(folder, key);
+             if !files.is_dir(&dir) {
+                 return Err(ProjectError::NoFolder {
+-                    folder: key.clone(),
++                    folder: key.to_owned(),
+                 });
+             }
+             let mut pack = PackFolder::read(&dir, None, &files)?;
+-            pack.key = Some(key.clone());
++            pack.key = Some(key.to_owned());
+             packs.push(pack);
+         }
+         Ok(Self { files, packs })
+diff --git a/docs/language-server.md b/docs/language-server.md
+index c21adf7..034f667 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -192,7 +192,7 @@ crates/
+ 
+ **Q3. `@compmd/vite` on `compmd-project`.** *Settled in the review: now.* The Vite plugin reads projects through the Rust crate, as WebAssembly, as `@compmd/registry` will its rules (H1), so a project is read by one implementation:
+ - `compmd-project` reads files through a trait of its own (a file's text, a folder's entries), which the native build implements with `std::fs` and the WebAssembly build with functions `@compmd/vite` passes in (Node's `fs`). The crate brings no file system of its own, as the processor brings none.
+-- `@compmd/vite` keeps its API (`loadApp`, `readConfig`, `policyOf`, `buildBundle`); their bodies call the crate. Its own TypeScript for the configuration, finding packs and the lock files goes.
++- `@compmd/vite` keeps its API (`loadApp`, `readConfig`, `policyOf`, `buildBundle`); their bodies call the crate. Its own TypeScript for the configuration, finding packs and the lock files goes. *Settled with the user (CMD-414):* the crate's WebAssembly is in `@compmd/host`'s module (`compmd-host-wasm`), which the plugin already depends on and no reader's page loads. Reading a found pack's files for the bundle stays `@compmd/vite/pack-folder`'s, which `@compmd/pack` shares. `@compmd/vite/config` then needs that module everywhere: in Node, `@compmd/host/project` loads it the first time it is used; a page or a worker loads it first (`await init()` from `@compmd/host`), a breaking change for that use, said in the release notes.
+ - Its fixtures become the crate's, run natively and through the plugin.
+ - It is the task after `compmd-project` (see [tasks](#tasks)).
+ 
+diff --git a/guides/developers/18-other-hosts.md b/guides/developers/18-other-hosts.md
+index fbcf5e3..0a0040b 100644
+--- a/guides/developers/18-other-hosts.md
++++ b/guides/developers/18-other-hosts.md
+@@ -36,7 +36,7 @@ The same `compmd.config.json` a Vite app writes, here with one pack listed, only
+ }
+ ```
+ 
+-`@compmd/vite/config` reads it without Vite or Node, so it works on a server, in a worker or in a page:
++`@compmd/vite/config` reads it without Vite or Node, so it works on a server, in a worker or in a page. It reads with `compmd-project`, in `@compmd/host`'s WebAssembly module: in Node the module loads the first time a function is used; in a page or a worker, load it first, with `await init()` from `@compmd/host`.
+ 
+ - **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](21-the-configurations-reference.md) has every key and every problem.
+ - **`policyOf(config, nameOf, refused?)`** gives what the processor takes: `policy` (the packs with their trust, `imports`, `deny`, and `refused` when you give it) and `ambient`, the names of the ambient packs. `nameOf` turns a key into a pack name: a pack name is its own, and a folder pack (`./components`) is its `package.json`'s `name`. `refused` holds the packs you leave out, each with why; the plugin puts there the packs larger than `maxPackSize`.
+diff --git a/npm-packages/host-js/Cargo.toml b/npm-packages/host-js/Cargo.toml
+index 7ef8153..52eaafa 100644
+--- a/npm-packages/host-js/Cargo.toml
++++ b/npm-packages/host-js/Cargo.toml
+@@ -12,7 +12,11 @@ publish = false
+ crate-type = ["cdylib"]
+ 
+ [dependencies]
++# The processor's policy types, which a project's configuration is written in.
++compmd.workspace = true
+ compmd-host.workspace = true
++# Reading a project, for `@compmd/vite`.
++compmd-project.workspace = true
+ http.workspace = true
+ serde = { workspace = true, features = ["derive"] }
+ serde_json.workspace = true
+diff --git a/npm-packages/host-js/README.md b/npm-packages/host-js/README.md
+index f9eeafe..15fddcb 100644
+--- a/npm-packages/host-js/README.md
++++ b/npm-packages/host-js/README.md
+@@ -20,9 +20,12 @@ const answer = await respond(request, bundle);   // a Response
+ 
+ **A bundle elsewhere** (a worker's assets, a key-value store) is any `Bundle`: its frames' `hash`, `frameFile(path)` and `packFile(place)`, the files of packs it holds. **A store** of packs fetched later, such as from a registry, is a `Store`, `file(place)`, asked when the bundle hasn't the pack. A `Place` is the processor's: `{ pack, version, path }`. `folderBundle` reads the manifest as `compmd-host` does, and refuses one of another format, or with a frames' hash or a name that isn't one, saying why.
+ 
++**A project** is read as `compmd-project` reads it, with `@compmd/host/project`, for a build such as `@compmd/vite`'s: `configOf(folder, files)` and `readConfig(value, source)`, the configuration checked; `installedPacks(root, files)` and `folderPacks(keys, folder, files)`, the packs found; `integrities` and `lockFileOf`, the lock file's; `rootOf`, a document's root folder. `files` is the host's file system, `{ text(path), isDir(path) }`. In Node the module loads the first time one is used; in a page or a worker, `init()` first.
++
+ It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **Unreleased:** `@compmd/host/project`, reading a project with `compmd-project`, in the same module.
+ - **0.11.0:** request paths are percent-decoded, part by part, before they are read; a `Place` is `{ pack, version, path }`, as the processor has it (breaking: `{ release, path }` before); `folderBundle` checks the manifest as `compmd-host` does; a WebAssembly load that fails is tried again.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+diff --git a/npm-packages/host-js/package.json b/npm-packages/host-js/package.json
+index 9b70e09..4ae8635 100644
+--- a/npm-packages/host-js/package.json
++++ b/npm-packages/host-js/package.json
+@@ -35,6 +35,10 @@
+       "types": "./dist/node.d.ts",
+       "default": "./dist/node.js"
+     },
++    "./project": {
++      "types": "./dist/project.d.ts",
++      "default": "./dist/project.js"
++    },
+     "./compmd_host_wasm_bg.wasm": "./pkg/compmd_host_wasm_bg.wasm"
+   },
+   "scripts": {
+diff --git a/npm-packages/host-js/src/js_project.rs b/npm-packages/host-js/src/js_project.rs
+new file mode 100644
+index 0000000..9347d97
+--- /dev/null
++++ b/npm-packages/host-js/src/js_project.rs
+@@ -0,0 +1,99 @@
++//! `project`'s functions as WebAssembly exports, over the host's file system: a JavaScript object with `text(path)`
++//! and `isDir(path)`, which `@compmd/vite` makes from Node's `fs`. They run only as WebAssembly; `project` is tested
++//! natively.
++
++use std::path::Path;
++
++use compmd_project::ProjectFiles;
++use wasm_bindgen::prelude::*;
++
++use crate::project;
++
++#[wasm_bindgen]
++extern "C" {
++    /// A host's file system: `text(path)`, a file's text or `undefined`; `isDir(path)`, whether it is a folder.
++    #[wasm_bindgen(
++        typescript_type = "{ text(path: string): string | undefined; isDir(path: string): boolean }"
++    )]
++    pub type HostFiles;
++
++    #[wasm_bindgen(method, structural)]
++    fn text(this: &HostFiles, path: &str) -> Option<String>;
++
++    #[wasm_bindgen(method, structural, js_name = isDir)]
++    fn is_dir(this: &HostFiles, path: &str) -> bool;
++}
++
++impl ProjectFiles for HostFiles {
++    fn text(&self, path: &Path) -> Option<String> {
++        Self::text(self, &path.to_string_lossy())
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        Self::is_dir(self, &path.to_string_lossy())
++    }
++}
++
++/// The configuration `text` holds, read as coming from `source`: `{config}`, or `{problems, message}`.
++#[wasm_bindgen(js_name = readConfig)]
++#[must_use]
++pub fn read_config(text: &str, source: &str) -> String {
++    project::read_config(text, source)
++}
++
++/// The configuration of `folder`: `{config}`, `{problems, message}`, or `{error}`.
++#[wasm_bindgen(js_name = configOf)]
++#[must_use]
++pub fn config_of(folder: &str, files: &HostFiles) -> String {
++    project::config_of(folder, files)
++}
++
++/// Whether `folder` holds a configuration: `compmd.config.json`, or `package.json`'s `compmd` object.
++#[wasm_bindgen(js_name = holdsConfig)]
++#[must_use]
++pub fn holds_config(folder: &str, files: &HostFiles) -> bool {
++    compmd_project::holds_config(Path::new(folder), files)
++}
++
++/// The installed packs of the project at `root`: `{packs}` or `{error}`.
++#[wasm_bindgen(js_name = installedPacks)]
++#[must_use]
++pub fn installed_packs(root: &str, files: &HostFiles) -> String {
++    project::installed_packs(root, files)
++}
++
++/// The folder packs among a configuration's pack `keys`, relative to its `folder`: `{packs}` or `{error}`.
++#[wasm_bindgen(js_name = folderPacks)]
++#[must_use]
++#[allow(
++    clippy::needless_pass_by_value,
++    reason = "wasm-bindgen takes a JavaScript array as an owned Vec"
++)]
++pub fn folder_packs(keys: Vec<String>, folder: &str, files: &HostFiles) -> String {
++    project::folder_packs(&keys, folder, files)
++}
++
++/// The integrity of each release the lock file nearest above `root` holds, by `name@version`.
++#[wasm_bindgen]
++#[must_use]
++pub fn integrities(root: &str, files: &HostFiles) -> String {
++    project::integrities(root, files)
++}
++
++/// The lock file nearest above `root`, if any.
++#[wasm_bindgen(js_name = lockFileOf)]
++#[must_use]
++pub fn lock_file_of(root: &str, files: &HostFiles) -> Option<String> {
++    project::lock_file_of(root, files)
++}
++
++/// The root folder of the document at `document`, among the editor's `workspace_folders`.
++#[wasm_bindgen(js_name = rootOf)]
++#[must_use]
++#[allow(
++    clippy::needless_pass_by_value,
++    reason = "wasm-bindgen takes a JavaScript array as an owned Vec"
++)]
++pub fn root_of(document: &str, workspace_folders: Vec<String>, files: &HostFiles) -> String {
++    project::root_of(document, &workspace_folders, files)
++}
+diff --git a/npm-packages/host-js/src/lib.rs b/npm-packages/host-js/src/lib.rs
+index c475cad..795eb6c 100644
+--- a/npm-packages/host-js/src/lib.rs
++++ b/npm-packages/host-js/src/lib.rs
+@@ -3,6 +3,12 @@
+ //! or store, over the Fetch API; Rust decides, so `compmd-host` and `@compmd/host` answer alike.
+ //!
+ //! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
++//!
++//! It also reads a project (`compmd-project`) for `@compmd/vite` and other builds: the configuration, the packs found
++//! and the lock file's integrity (`project`, exported in `js_project`).
++
++mod js_project;
++mod project;
+ 
+ use std::collections::BTreeMap;
+ 
+diff --git a/npm-packages/host-js/src/project.rs b/npm-packages/host-js/src/project.rs
+new file mode 100644
+index 0000000..1ad834e
+--- /dev/null
++++ b/npm-packages/host-js/src/project.rs
+@@ -0,0 +1,176 @@
++//! Reading a project (`compmd-project`) for `@compmd/host`, as JSON: the configuration, the packs found, the lock
++//! file's integrity ([the language server], Q3). Each function takes the files as `ProjectFiles`, which the
++//! WebAssembly exports give from the host's own file system (`js_project`).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::path::{Path, PathBuf};
++
++use compmd_project::{
++    Config, ConfigError, Fetch, Origins, PackFolder, PackFolders, ProjectError, ProjectFiles,
++};
++use serde_json::{Value, json};
++
++/// `config` as `@compmd/vite`'s `ReadConfig` is written, its packs as `[key, pack]` pairs in order.
++fn config_json(config: &Config) -> Value {
++    let packs: Vec<Value> = config
++        .packs
++        .iter()
++        .map(|(key, pack)| {
++            let mut read = json!({ "trust": pack.trust, "ambient": pack.ambient });
++            if let Some(version) = &pack.version {
++                read["version"] = json!(version.to_string());
++            }
++            json!([key, read])
++        })
++        .collect();
++    let deny: Vec<Value> = config
++        .deny
++        .iter()
++        .map(|deny| {
++            let mut entry = json!({ "pack": deny.pack.as_str(), "reason": deny.reason });
++            if let Some(version) = &deny.version {
++                entry["version"] = json!(version.to_string());
++            }
++            entry
++        })
++        .collect();
++    let libraries: Vec<Value> = config
++        .libraries
++        .iter()
++        .map(|library| json!({ "name": library.name, "imports": library.imports }))
++        .collect();
++    let mut read = json!({
++        "packs": packs,
++        "imports": match config.imports {
++            compmd::policy::Imports::Any => "any",
++            compmd::policy::Imports::Listed => "listed",
++        },
++        "deny": deny,
++        "libraries": libraries,
++        "registries": config.registries,
++        "fetch": match config.fetch {
++            Fetch::Host => "host",
++            Fetch::Direct => "direct",
++        },
++        "origins": match &config.origins {
++            Origins::Any => json!("any"),
++            Origins::Listed(origins) => json!(origins),
++        },
++        "editor": { "suggest": config.editor.suggest },
++    });
++    if let Some(bytes) = config.max_pack_size {
++        read["maxPackSize"] = json!(bytes);
++    }
++    read
++}
++
++/// What reading a configuration gave: `{config}`, or `{problems, source, message}` for one that is wrong.
++fn config_result(result: Result<Config, ConfigError>) -> Value {
++    match result {
++        Ok(config) => json!({ "config": config_json(&config) }),
++        Err(error) => {
++            json!({ "problems": error.problems, "source": error.source, "message": error.to_string() })
++        }
++    }
++}
++
++/// The configuration `text` holds (its JSON), read as coming from `source`: `{config}`, or `{problems, message}`;
++/// `text` is always JSON, since the host gives what it parsed.
++#[must_use]
++pub(crate) fn read_config(text: &str, source: &str) -> String {
++    let value: Value = serde_json::from_str(text).unwrap_or(Value::Null);
++    config_result(compmd_project::read_config(&value, source)).to_string()
++}
++
++/// `{error}`, or for a wrong configuration `{problems, message}`, for what stops reading a project.
++fn project_error(error: ProjectError) -> Value {
++    match error {
++        ProjectError::Config(config) => config_result(Err(config)),
++        other => json!({ "error": other.to_string() }),
++    }
++}
++
++/// The configuration of `folder`: `{config}`, `{problems, message}`, or `{error}` (a file that isn't JSON, or a
++/// configuration in two places).
++#[must_use]
++pub(crate) fn config_of(folder: &str, files: &impl ProjectFiles) -> String {
++    match compmd_project::config_of(Path::new(folder), files) {
++        Ok(config) => json!({ "config": config_json(&config) }),
++        Err(error) => project_error(error),
++    }
++    .to_string()
++}
++
++/// A pack found, as JSON: `{name, version, dir, key?, integrity?}`.
++fn pack_json(pack: &PackFolder) -> Value {
++    let mut found = json!({
++        "name": pack.release.pack.as_str(),
++        "version": pack.release.version.to_string(),
++        "dir": pack.dir.to_string_lossy(),
++    });
++    if let Some(key) = &pack.key {
++        found["key"] = json!(key);
++    }
++    if let Some(integrity) = &pack.integrity {
++        found["integrity"] = json!(integrity.to_string());
++    }
++    found
++}
++
++/// Packs found, `{packs}`, or `{error}`.
++fn packs_result<F: ProjectFiles>(found: Result<PackFolders<F>, ProjectError>) -> String {
++    match found {
++        Ok(found) => json!({ "packs": found.packs().iter().map(pack_json).collect::<Vec<_>>() }),
++        Err(error) => project_error(error),
++    }
++    .to_string()
++}
++
++/// The installed packs of the project at `root`, with their integrity from its lock file: `{packs}` or `{error}`.
++#[must_use]
++pub(crate) fn installed_packs(root: &str, files: &impl ProjectFiles) -> String {
++    let integrities = compmd_project::integrities(Path::new(root), files);
++    packs_result(PackFolders::installed(Path::new(root), files, &integrities))
++}
++
++/// The folder packs among the pack `keys` of a configuration in `folder`: `{packs}` or `{error}`.
++#[must_use]
++pub(crate) fn folder_packs(keys: &[String], folder: &str, files: &impl ProjectFiles) -> String {
++    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
++    packs_result(PackFolders::folders(&keys, Path::new(folder), files))
++}
++
++/// Each release the lock file nearest above `root` holds, by `name@version`, with its integrity, as JSON.
++#[must_use]
++pub(crate) fn integrities(root: &str, files: &impl ProjectFiles) -> String {
++    let found = compmd_project::integrities(Path::new(root), files);
++    let by_release: serde_json::Map<String, Value> = found
++        .iter()
++        .map(|(release, integrity)| (release.to_string(), json!(integrity.to_string())))
++        .collect();
++    Value::Object(by_release).to_string()
++}
++
++/// The lock file nearest above `root`, if any.
++#[must_use]
++pub(crate) fn lock_file_of(root: &str, files: &impl ProjectFiles) -> Option<String> {
++    compmd_project::lock_file_of(Path::new(root), files)
++        .map(|(path, _)| path.to_string_lossy().into_owned())
++}
++
++/// The root folder of the document at `document`, among the editor's `workspace_folders`.
++#[must_use]
++pub(crate) fn root_of(
++    document: &str,
++    workspace_folders: &[String],
++    files: &impl ProjectFiles,
++) -> String {
++    let workspaces: Vec<PathBuf> = workspace_folders.iter().map(PathBuf::from).collect();
++    compmd_project::root_of(Path::new(document), &workspaces, files)
++        .to_string_lossy()
++        .into_owned()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/npm-packages/host-js/src/project.ts b/npm-packages/host-js/src/project.ts
+new file mode 100644
+index 0000000..12cfd49
+--- /dev/null
++++ b/npm-packages/host-js/src/project.ts
+@@ -0,0 +1,119 @@
++// Reading a project as `compmd-project` reads it (docs/language-server.md, Q3), for `@compmd/vite` and other builds:
++// the configuration, the packs found, the lock file's integrity. In Node the module loads when first used; in a page
++// or a worker, load it first, with `init()` from `@compmd/host`.
++
++import {
++  configOf as configOfJson,
++  folderPacks as folderPacksJson,
++  holdsConfig as holdsConfigOf,
++  initSync,
++  installedPacks as installedPacksJson,
++  integrities as integritiesJson,
++  lockFileOf as lockFileOfPath,
++  readConfig as readConfigJson,
++  rootOf as rootOfPath,
++} from "../pkg/compmd_host_wasm.js";
++
++/** Node's `process`, as far as it gives its built-in modules; absent in a page or a worker. */
++type NodeProcess = { getBuiltinModule?: (id: "node:fs") => typeof import("node:fs") };
++
++let loaded = false;
++
++/**
++ * Loads the module in Node, from its file, the first time a function is used (`getBuiltinModule` reaches Node's `fs`
++ * without importing it, so this file stays a page's too). Elsewhere it is the host's to load, with `init()`.
++ */
++function ready(): void {
++  if (loaded) return;
++  loaded = true;
++  const fs = (globalThis as { process?: NodeProcess }).process?.getBuiltinModule?.("node:fs");
++  if (fs) initSync({ module: fs.readFileSync(new URL("../pkg/compmd_host_wasm_bg.wasm", import.meta.url)) });
++}
++
++/** A host's file system, as the reader asks it: a file's text, or `undefined`; whether a path is a folder. */
++export interface ProjectFiles {
++  text(path: string): string | undefined;
++  isDir(path: string): boolean;
++}
++
++/** A pack's trust, as the processor takes it. */
++export type ProjectTrust = { level: "strict" } | { level: "permissive"; network: string[]; host: boolean } | { level: "trusted" };
++
++/** A configuration, read and checked, every default filled in; its packs in the order written. */
++export interface ProjectConfig {
++  packs: [string, { trust: ProjectTrust; ambient: boolean; version?: string }][];
++  imports: "any" | "listed";
++  deny: { pack: string; version?: string; reason: string }[];
++  maxPackSize?: number;
++  libraries: { name: string; imports: string[] }[];
++  registries: Record<string, string>;
++  fetch: "host" | "direct";
++  origins: string[] | "any";
++  editor: { suggest: string[] };
++}
++
++/** What reading a configuration gave: it, or every problem it has, or why the project couldn't be read. */
++export type ConfigRead = { config: ProjectConfig } | { problems: string[]; source: string; message: string } | { error: string };
++
++/** A pack found in a project. */
++export interface FoundPack {
++  name: string;
++  version: string;
++  /** Where its files are. */
++  dir: string;
++  /** The configuration's key, for a folder pack. */
++  key?: string;
++  /** Its integrity from the lock file, for an installed pack. */
++  integrity?: string;
++}
++
++/** Packs found, or why a project's packs couldn't be read. */
++export type PacksFound = { packs: FoundPack[] } | { error: string };
++
++/** `value`, a parsed configuration, read and checked as coming from `source`. */
++export function readConfig(value: unknown, source: string): ConfigRead {
++  ready();
++  return JSON.parse(readConfigJson(JSON.stringify(value === undefined ? null : value), source)) as ConfigRead;
++}
++
++/** The configuration of `folder`: `compmd.config.json`, or `package.json`'s `compmd` object, or the default. */
++export function configOf(folder: string, files: ProjectFiles): ConfigRead {
++  ready();
++  return JSON.parse(configOfJson(folder, files)) as ConfigRead;
++}
++
++/** Whether `folder` holds a configuration. */
++export function holdsConfig(folder: string, files: ProjectFiles): boolean {
++  ready();
++  return holdsConfigOf(folder, files);
++}
++
++/** The installed packs of the project at `root`: its scoped dependencies in `node_modules` that are packs. */
++export function installedPacks(root: string, files: ProjectFiles): PacksFound {
++  ready();
++  return JSON.parse(installedPacksJson(root, files)) as PacksFound;
++}
++
++/** The folder packs among a configuration's pack `keys` (`./components`), relative to its `folder`. */
++export function folderPacks(keys: string[], folder: string, files: ProjectFiles): PacksFound {
++  ready();
++  return JSON.parse(folderPacksJson(keys, folder, files)) as PacksFound;
++}
++
++/** The integrity of each release the lock file nearest above `root` holds, by `name@version`. */
++export function integrities(root: string, files: ProjectFiles): Map<string, string> {
++  ready();
++  return new Map(Object.entries(JSON.parse(integritiesJson(root, files)) as Record<string, string>));
++}
++
++/** The lock file nearest above `root`, `pnpm-lock.yaml` or `package-lock.json`. */
++export function lockFileOf(root: string, files: ProjectFiles): string | undefined {
++  ready();
++  return lockFileOfPath(root, files);
++}
++
++/** The root folder of the document at `document`: the nearest with a configuration, else the deepest of `workspaceFolders` that holds it, else its own. */
++export function rootOf(document: string, workspaceFolders: string[], files: ProjectFiles): string {
++  ready();
++  return rootOfPath(document, workspaceFolders, files);
++}
+diff --git a/npm-packages/host-js/src/project/tests.rs b/npm-packages/host-js/src/project/tests.rs
+new file mode 100644
+index 0000000..719c2e8
+--- /dev/null
++++ b/npm-packages/host-js/src/project/tests.rs
+@@ -0,0 +1,160 @@
++use std::collections::BTreeMap;
++use std::path::Path;
++
++use serde_json::{Value, json};
++
++use super::*;
++
++/// A project in memory: its files by path; every folder above a file is a folder.
++struct Memory(BTreeMap<String, String>);
++
++impl Memory {
++    fn of(files: &[(&str, &str)]) -> Self {
++        Self(
++            files
++                .iter()
++                .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
++                .collect(),
++        )
++    }
++}
++
++impl ProjectFiles for Memory {
++    fn text(&self, path: &Path) -> Option<String> {
++        self.0.get(path.to_str()?).cloned()
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        self.0
++            .keys()
++            .any(|file| Path::new(file) != path && Path::new(file).starts_with(path))
++    }
++}
++
++fn parsed(text: &str) -> Value {
++    serde_json::from_str(text).expect("JSON")
++}
++
++/// A site with an installed pack, a folder pack of its own and its lock file.
++fn site() -> Memory {
++    Memory::of(&[
++        (
++            "/site/compmd.config.json",
++            r#"{"packs": {"./components": {"trust": "trusted", "ambient": true}, "@kit/mermaid": {"version": "^1"}}, "deny": [{"pack": "@kit/old", "version": "<2", "reason": "old"}], "maxPackSize": "5 MB", "libraries": ["d3"], "registries": {"*": "https://registry.npmjs.org"}, "fetch": "direct", "origins": "any", "editor": {"suggest": ["@acme"]}}"#,
++        ),
++        (
++            "/site/package.json",
++            r#"{"dependencies": {"@kit/mermaid": "^1"}}"#,
++        ),
++        (
++            "/site/node_modules/@kit/mermaid/package.json",
++            r#"{"name": "@kit/mermaid", "version": "1.2.0", "compmd": "./a.comp.md"}"#,
++        ),
++        (
++            "/site/package-lock.json",
++            r#"{"packages": {"node_modules/@kit/mermaid": {"version": "1.2.0", "integrity": "sha512-mermaid"}}}"#,
++        ),
++        (
++            "/site/components/package.json",
++            r#"{"name": "@site/components", "version": "1.0.0"}"#,
++        ),
++        ("/site/components/index.comp.md", "# Components"),
++    ])
++}
++
++#[test]
++fn a_configuration_is_written_as_the_plugin_reads_it() {
++    assert_eq!(
++        parsed(&config_of("/site", &site())),
++        json!({ "config": {
++            "packs": [
++                ["./components", { "trust": { "level": "trusted" }, "ambient": true }],
++                ["@kit/mermaid", { "trust": { "level": "strict" }, "ambient": false, "version": "^1" }],
++            ],
++            "imports": "any",
++            "deny": [{ "pack": "@kit/old", "version": "<2", "reason": "old" }],
++            "maxPackSize": 5_000_000.0,
++            "libraries": [{ "name": "d3", "imports": ["d3"] }],
++            "registries": { "*": "https://registry.npmjs.org/" },
++            "fetch": "direct",
++            "origins": "any",
++            "editor": { "suggest": ["@acme"] },
++        } })
++    );
++    let defaults = parsed(&read_config("{}", "compmd.config.json"));
++    assert_eq!(
++        (
++            &defaults["config"]["imports"],
++            &defaults["config"]["fetch"],
++            &defaults["config"]["origins"]
++        ),
++        (&json!("any"), &json!("host"), &json!([]))
++    );
++    assert_eq!(
++        parsed(&read_config(r#"{"imports": "listed"}"#, "x"))["config"]["imports"],
++        json!("listed")
++    );
++}
++
++#[test]
++fn a_wrong_configuration_says_every_problem_and_a_project_that_cant_be_read_why() {
++    assert_eq!(
++        parsed(&read_config(
++            r#"{"fetch": "proxy"}"#,
++            "package.json (`compmd`)"
++        )),
++        json!({ "problems": ["fetch: `host` or `direct`"], "source": "package.json (`compmd`)", "message": "package.json (`compmd`):\n- fetch: `host` or `direct`" })
++    );
++    assert_eq!(
++        parsed(&read_config("not json", "x"))["problems"],
++        json!(["the configuration is an object"])
++    );
++    let broken = Memory::of(&[
++        ("/b/compmd.config.json", "{"),
++        ("/w/compmd.config.json", r#"{"fetch": 1}"#),
++    ]);
++    assert!(
++        parsed(&config_of("/b", &broken))["error"]
++            .as_str()
++            .is_some_and(|error| error.contains("isn't JSON"))
++    );
++    assert_eq!(
++        parsed(&config_of("/w", &broken))["problems"],
++        json!(["fetch: `host` or `direct`"])
++    );
++}
++
++#[test]
++fn the_packs_found_have_their_folder_key_and_integrity() {
++    assert_eq!(
++        parsed(&installed_packs("/site", &site())),
++        json!({ "packs": [{ "name": "@kit/mermaid", "version": "1.2.0", "dir": "/site/node_modules/@kit/mermaid", "integrity": "sha512-mermaid" }] })
++    );
++    let keys = ["./components".to_owned(), "@kit/mermaid".to_owned()];
++    assert_eq!(
++        parsed(&folder_packs(&keys, "/site", &site())),
++        json!({ "packs": [{ "name": "@site/components", "version": "1.0.0", "dir": "/site/components", "key": "./components" }] })
++    );
++    assert_eq!(
++        parsed(&folder_packs(&["./none".to_owned()], "/site", &site())),
++        json!({ "error": "./none is listed in the configuration, but it isn't a folder of the app" })
++    );
++}
++
++#[test]
++fn the_lock_file_and_the_root_are_found_as_the_crate_finds_them() {
++    assert_eq!(
++        parsed(&integrities("/site/posts", &site())),
++        json!({ "@kit/mermaid@1.2.0": "sha512-mermaid" })
++    );
++    assert_eq!(
++        lock_file_of("/site", &site()).as_deref(),
++        Some("/site/package-lock.json")
++    );
++    assert_eq!(lock_file_of("/elsewhere", &site()), None);
++    assert_eq!(root_of("/site/posts/a.comp.md", &[], &site()), "/site");
++    assert_eq!(
++        root_of("/notes/a.comp.md", &["/notes".to_owned()], &site()),
++        "/notes"
++    );
++}
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index 747e2a7..352a16f 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
+ It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+ 
+ **Versions:**
+-- **Unreleased:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was. The configuration takes `editor.suggest`, the scopes an editor suggests packs from. W104 comes from the processor's component reader, which the app no longer needs TypeScript or Svelte's compiler for: `typescript` isn't a peer dependency any more.
++- **Unreleased:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was. The configuration takes `editor.suggest`, the scopes an editor suggests packs from. W104 comes from the processor's component reader, which the app no longer needs TypeScript or Svelte's compiler for: `typescript` isn't a peer dependency any more. The configuration, the packs found and the lock file are read by `compmd-project`, in `@compmd/host`'s module, so the plugin and the Rust hosts read a project alike; an installed package that isn't scoped is no longer listed with its integrity, since no pack is unscoped. Breaking, for a page or a worker that uses `@compmd/vite/config`: it loads `@compmd/host`'s module first (`await init()` from `@compmd/host`); in Node nothing changes.
+ - **0.11.0:** a pack's files are confined to the pack, read by one module (`@compmd/vite/pack-folder`): a path with `\`, `:` or NUL, or one that leaves the pack, is refused; `files` is read as npm reads it, globs and folders, and deny ranges as the processor reads them. Dev rebuilds are queued one after another (`serialized`), their errors logged, and adding or removing a file reloads. On the sandbox's 0.11.0, whose frames speak its protocol's version 4. Breaking, for an app's packs: a folder pack without `files` publishes only what its documents name; a definition path that interpolates after literal text needs `files`, or the build stops; an installed package whose `name` isn't its dependency's name is a `PackError`; an app's page and the frames are upgraded together.
+ - **0.10.0:** `loadApp(root, given, { analysis: false })` leaves out the analysis of the listed packs' components (W104), which loads TypeScript, for a caller that only processes documents with the app's `request`; on the sandbox's 0.10.0, whose frames speak its protocol's version 3 and lay a use out as in the page, with a document's own fonts and a pack's images, and which shows a registry pack's images from `packImages` (`resolvePacks`'s `images`; `packFiles` and `files` from 0.11.0, as the example below gives it).
+ - **0.9.0:** `origins` in `compmd.config.json`, the origins a host allows its documents' images and data from, or `"any"` for a host's own documents, given to the processor and to `virtual:compmd`'s sandbox; on the sandbox's 0.9.0, whose frames ask the page to highlight their code, so a page in frame mode loads `highlight.js` too, which `cspFor` allows.
+diff --git a/npm-packages/vite/src/app.test.ts b/npm-packages/vite/src/app.test.ts
+index b849750..ba4579f 100644
+--- a/npm-packages/vite/src/app.test.ts
++++ b/npm-packages/vite/src/app.test.ts
+@@ -112,35 +112,35 @@ afterEach(async () => {
+ 
+ describe("configOf", () => {
+   it("reads compmd.config.json, or package.json's compmd key, or none", async () => {
+-    expect((await configOf(root)).packs.size).toBe(3);
++    expect(configOf(root).packs.size).toBe(3);
+     await rm(join(root, "compmd.config.json"));
+-    expect((await configOf(root)).packs.size).toBe(0);
++    expect(configOf(root).packs.size).toBe(0);
+     await write({ "package.json": { name: "app", compmd: { imports: "listed" } } });
+-    expect((await configOf(root)).imports).toBe("listed");
++    expect(configOf(root).imports).toBe("listed");
+   });
+ 
+   it("takes a pack's `compmd`, its document's path, for no configuration", async () => {
+     await rm(join(root, "compmd.config.json"));
+     await write({ "package.json": { name: "@kit/badge", compmd: "./index.comp.md" } });
+-    expect((await configOf(root)).packs.size).toBe(0);
++    expect(configOf(root).packs.size).toBe(0);
+     await write({ "compmd.config.json": { imports: "listed" } });
+-    expect((await configOf(root)).imports).toBe("listed");
++    expect(configOf(root).imports).toBe("listed");
+   });
+ 
+   it("takes the configuration the plugin's options give over the files, and checks it the same way", async () => {
+-    expect((await configOf(root, { imports: "listed" })).imports).toBe("listed");
++    expect(configOf(root, { imports: "listed" }).imports).toBe("listed");
+     expect((await loadApp(root, { packs: { "./components": { trust: "trusted" } } })).trusted.map(({ name }) => name)).toEqual(["stars", "rating-summary"]);
+-    await expect(configOf(root, { imports: "some" })).rejects.toThrow(/the plugin's `config`/);
++    expect(() => configOf(root, { imports: "some" })).toThrow(/the plugin's `config`/);
+   });
+ 
+   it("refuses both, JSON that isn't, and a wrong configuration", async () => {
+     await write({ "package.json": { name: "app", compmd: {} } });
+-    await expect(configOf(root)).rejects.toThrow("the configuration is in both compmd.config.json and package.json's `compmd` key: keep one");
++    expect(() => configOf(root)).toThrow("the configuration is in both compmd.config.json and package.json's `compmd` key: keep one");
+     await write({ "compmd.config.json": "{ packs: " });
+     await rm(join(root, "package.json"));
+-    await expect(configOf(root)).rejects.toThrow(/compmd\.config\.json isn't JSON/);
++    expect(() => configOf(root)).toThrow(/compmd\.config\.json isn't JSON/);
+     await write({ "compmd.config.json": { imports: "some" } });
+-    await expect(configOf(root)).rejects.toThrow(ConfigError);
++    expect(() => configOf(root)).toThrow(ConfigError);
+   });
+ });
+ 
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 051db80..7dc5f52 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -3,15 +3,15 @@
+ // plugin turns it into Vite's hooks.
+ 
+ import { createHash } from "node:crypto";
+-import { existsSync, readFileSync } from "node:fs";
+-import { readFile } from "node:fs/promises";
++import { readFileSync } from "node:fs";
+ import { join, relative, sep } from "node:path";
++import { configOf as projectConfigOf } from "@compmd/host/project";
+ import { initSync, process as processDocument, type ComponentReader, type Diagnostic, type PackRelease } from "@compmd/processor";
+ import { initSync as initComponents, readProps } from "@compmd/processor/components";
+ import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
+ import semver from "semver";
+-import { isFolder, policyOf, readConfig, type ReadConfig, type Translated } from "./config.ts";
+-import { messageOf } from "./message-of.ts";
++import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type ReadConfig, type Translated } from "./config.ts";
++import { nodeFiles } from "./node-files.ts";
+ import { mdOf } from "./pack-folder.ts";
+ import { findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
+ 
+@@ -63,25 +63,12 @@ const BINDINGS: Record<ComponentFile["language"], TrustedComponent["binding"]> =
+  *
+  * @throws AppError when both files have one, or a file isn't JSON; ConfigError when the configuration is wrong.
+  */
+-export async function configOf(root: string, given?: unknown): Promise<ReadConfig> {
++export function configOf(root: string, given?: unknown): ReadConfig {
+   if (given !== undefined) return readConfig(given, "the plugin's `config`");
+-  const file = join(root, "compmd.config.json");
+-  const manifestFile = join(root, "package.json");
+-  const parse = async (path: string): Promise<unknown> => {
+-    try {
+-      return JSON.parse(await readFile(path, "utf8"));
+-    } catch (error) {
+-      throw new AppError(`${path} isn't JSON: ${messageOf(error)}`);
+-    }
+-  };
+-  const manifest = existsSync(manifestFile) ? ((await parse(manifestFile)) as { compmd?: unknown }) : {};
+-  // A pack's `package.json` names its document in `compmd` (spec §6.4): a string there isn't a configuration.
+-  const configured = typeof manifest.compmd === "string" ? undefined : manifest.compmd;
+-  if (existsSync(file)) {
+-    if (configured !== undefined) throw new AppError("the configuration is in both compmd.config.json and package.json's `compmd` key: keep one");
+-    return readConfig(await parse(file), "compmd.config.json");
+-  }
+-  return readConfig(configured ?? {}, "package.json (`compmd`)");
++  const read = projectConfigOf(root, nodeFiles);
++  if ("problems" in read) throw new ConfigError(read.source, read.problems);
++  if ("error" in read) throw new AppError(read.error);
++  return readConfigOf(read.config);
+ }
+ 
+ /** A trusted pack's components, by the names its document exports, each with its file and binding. */
+@@ -173,7 +160,7 @@ export interface LoadOptions {
+  * @throws AppError, ConfigError or PackError, saying what to fix.
+  */
+ export async function loadApp(root: string, given?: unknown, { analysis = true, folder = root }: LoadOptions = {}): Promise<App> {
+-  const config = await configOf(folder, given);
++  const config = configOf(folder, given);
+   const folders = [...config.packs.keys()].filter(isFolder);
+   const packs = await findPacks(root, folders, folder);
+   const byKey = (key: string) => packs.find((pack) => (isFolder(key) ? pack.folder === key : pack.name === key && pack.folder === undefined));
+@@ -188,7 +175,7 @@ export async function loadApp(root: string, given?: unknown, { analysis = true,
+   }
+   if (problems.length > 0) throw new AppError(problems.join("\n"));
+   const lockFile = lockFileOf(root);
+-  const locked = await integrities(root);
++  const locked = integrities(root);
+   const refused: Record<string, string> = {};
+   const unlocked: string[] = [];
+   for (const pack of packs) {
+diff --git a/npm-packages/vite/src/config.ts b/npm-packages/vite/src/config.ts
+index ad7fb24..8892983 100644
+--- a/npm-packages/vite/src/config.ts
++++ b/npm-packages/vite/src/config.ts
+@@ -1,10 +1,11 @@
+ // The configuration (docs/vite.md, decisions 1 and 2): `compmd.config.json`, or the `compmd` key of `package.json`,
+-// written for people and translated here into what the processor takes. No Node: a host that isn't a Vite app, such as
+-// the playground, reads the same configuration with these functions.
++// written for people, read and checked by `compmd-project` (docs/language-server.md, Q3) through `@compmd/host`'s
++// module, and translated here into what the processor takes. No Node: a host that isn't a Vite app reads the same
++// configuration with these functions; in Node the module loads when first used, and a page or a worker loads it first
++// (`init()` from `@compmd/host`).
+ 
++import { readConfig as readProjectConfig, type ProjectConfig } from "@compmd/host/project";
+ import type { Policy } from "@compmd/processor";
+-import { isPackName } from "@compmd/registry";
+-import semver from "semver";
+ 
+ export { cspFor, type Csp } from "./csp.ts";
+ 
+@@ -106,154 +107,14 @@ export class ConfigError extends Error {
+ /** Whether a pack key is a folder path, `./components`, rather than a pack name. */
+ export const isFolder = (key: string): boolean => key.startsWith("./") || key.startsWith("../");
+ 
+-const PACKAGE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+-const SIZE = /^(\d+(?:\.\d+)?)\s*(B|KB|MB|GB)$/i;
+-const UNITS: Record<string, number> = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9 };
+-const SCOPE = /^@[a-z0-9~-][a-z0-9._~-]*$/;
+-const TOP_KEYS = new Set(["$schema", "packs", "imports", "deny", "maxPackSize", "libraries", "registries", "fetch", "origins", "editor"]);
+-const EDITOR_KEYS = new Set(["suggest"]);
+-const PACK_KEYS = new Set(["trust", "network", "host", "ambient", "version"]);
+-
+-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+-const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
+-
+-/** `origin` as `https://host[:port]`, or why it isn't one a pack may be given or documents may reach. */
+-function originOf(origin: string): { origin: string } | { problem: string } {
+-  let url: URL;
+-  try {
+-    url = new URL(origin);
+-  } catch {
+-    return { problem: `\`${origin}\` isn't a URL` };
+-  }
+-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+-  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return { problem: `\`${origin}\` must be \`https:\` (\`http:\` only for localhost)` };
+-  if (url.hostname.includes("*") || origin.includes("*")) return { problem: `\`${origin}\` has a wildcard: name each origin` };
+-  if (url.pathname !== "/" || url.search || url.hash || url.username) return { problem: `\`${origin}\` must be an origin alone, without a path` };
+-  return { origin: url.origin };
+-}
+-
+-/** `url` as a registry's URL, ending in `/`, or why it can't be one. */
+-function registryUrlOf(url: string): { url: string } | { problem: string } {
+-  let parsed: URL;
+-  try {
+-    parsed = new URL(url);
+-  } catch {
+-    return { problem: `\`${url}\` isn't a URL: a registry is named in full, such as \`https://registry.npmjs.org/\`` };
+-  }
+-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local)) return { problem: `\`${url}\` must be \`https:\` (\`http:\` only for localhost)` };
+-  if (parsed.username || parsed.password || parsed.search || parsed.hash) return { problem: `\`${url}\` must have no credentials, query or fragment: a registry's token belongs to the host's proxy` };
+-  return { url: parsed.href.endsWith("/") ? parsed.href : `${parsed.href}/` };
+-}
+-
+-/** The registries read, adding what's wrong with them to `problems`. */
+-function readRegistries(registries: unknown, problems: string[]): Record<string, string> {
+-  if (!isRecord(registries)) {
+-    problems.push("registries: an object, by scope (`@kit`), with `*` for every other scope");
+-    return {};
+-  }
+-  const read: Record<string, string> = {};
+-  for (const [scope, url] of Object.entries(registries)) {
+-    const at = `registries["${scope}"]`;
+-    if (scope !== "*" && !SCOPE.test(scope)) problems.push(`${at}: a scope, such as \`@kit\`, or \`*\` for every other scope`);
+-    const checked = typeof url === "string" ? registryUrlOf(url) : { problem: "a registry's URL" };
+-    if ("problem" in checked) problems.push(`${at}: ${checked.problem}`);
+-    else read[scope] = checked.url;
+-  }
+-  return read;
+-}
+-
+-/** The origins documents may reach without a question, read, adding what's wrong with them to `problems`. */
+-function readOrigins(origins: unknown, problems: string[]): string[] | "any" {
+-  if (origins === "any") return "any";
+-  if (!isStrings(origins)) {
+-    problems.push('origins: a list of origins, such as `["https://cdn.example.com"]`, or `"any"` for every origin');
+-    return [];
+-  }
+-  return origins.flatMap((written) => {
+-    const read = originOf(written);
+-    if ("problem" in read) {
+-      problems.push(`origins: ${read.problem}`);
+-      return [];
+-    }
+-    return [read.origin];
+-  });
+-}
+-
+-/** What an editor offers, read, adding what's wrong with it to `problems`. */
+-function readEditor(editor: unknown, problems: string[]): { suggest: string[] } {
+-  if (!isRecord(editor)) {
+-    problems.push('editor: an object, such as `{ "suggest": ["@acme"] }`');
+-    return { suggest: [] };
+-  }
+-  for (const key of Object.keys(editor)) if (!EDITOR_KEYS.has(key)) problems.push(`editor.${key}: not a key of \`editor\`; it takes ${[...EDITOR_KEYS].join(", ")}`);
+-  if (editor.suggest === undefined) return { suggest: [] };
+-  if (!isStrings(editor.suggest)) {
+-    problems.push('editor.suggest: a list of scopes, such as `["@acme"]`');
+-    return { suggest: [] };
+-  }
+-  for (const scope of editor.suggest) if (!SCOPE.test(scope)) problems.push(`editor.suggest: \`${scope}\` isn't a scope, such as \`@acme\``);
+-  return { suggest: editor.suggest };
+-}
+-
+-/** `size` in bytes, or `undefined` when it isn't a size. */
+-function bytesOf(size: unknown): number | undefined {
+-  if (typeof size === "number") return Number.isFinite(size) && size > 0 ? size : undefined;
+-  if (typeof size !== "string") return undefined;
+-  const match = SIZE.exec(size.trim());
+-  return match ? Number(match[1]) * (UNITS[(match[2] ?? "B").toUpperCase()] ?? 1) : undefined;
+-}
+-
+-/** The pack `key`'s options read, adding what's wrong with them to `problems`. */
+-function readPack(key: string, options: unknown, problems: string[]): ReadPack {
+-  const at = `packs["${key}"]`;
+-  if (!isFolder(key) && !isPackName(key)) problems.push(`${at}: a pack is a scoped name (\`@scope/pack\`) or a folder path (\`./components\`)`);
+-  if (!isRecord(options)) {
+-    problems.push(`${at}: its options are an object, \`{}\` for none`);
+-    return { trust: { level: "strict" }, ambient: false };
+-  }
+-  for (const name of Object.keys(options)) if (!PACK_KEYS.has(name)) problems.push(`${at}.${name}: not an option; a pack takes ${[...PACK_KEYS].join(", ")}`);
+-  const { trust = "strict", network, host, ambient = false, version } = options;
+-  if (trust !== "strict" && trust !== "permissive" && trust !== "trusted") problems.push(`${at}.trust: \`strict\`, \`permissive\` or \`trusted\``);
+-  if (trust === "trusted" && !isFolder(key)) problems.push(`${at}.trust: only a folder in the app may be trusted, never a registry pack; a registry pack that needs more is \`permissive\``);
+-  if (network !== undefined && trust !== "permissive") problems.push(`${at}.network: only a permissive pack reaches the network`);
+-  if (host !== undefined && trust !== "permissive") problems.push(`${at}.host: only a permissive pack is given \`host\``);
+-  if (host !== undefined && typeof host !== "boolean") problems.push(`${at}.host: true or false`);
+-  if (typeof ambient !== "boolean") problems.push(`${at}.ambient: true or false`);
+-  if (version !== undefined && (typeof version !== "string" || semver.validRange(version) === null)) problems.push(`${at}.version: a semver range, such as \`^1.2.0\``);
+-  const origins: string[] = [];
+-  if (network !== undefined && !isStrings(network)) problems.push(`${at}.network: a list of origins`);
+-  for (const written of isStrings(network) ? network : []) {
+-    const read = originOf(written);
+-    if ("problem" in read) problems.push(`${at}.network: ${read.problem}`);
+-    else origins.push(read.origin);
+-  }
+-  const read: ReadPack = {
+-    trust: trust === "permissive" ? { level: "permissive", network: origins, host: host === true } : trust === "trusted" ? { level: "trusted" } : { level: "strict" },
+-    ambient: ambient === true,
+-  };
+-  if (typeof version === "string") read.version = version;
+-  return read;
+-}
+-
+-/** The libraries read, adding what's wrong with them to `problems`. */
+-function readLibraries(libraries: unknown, problems: string[]): Library[] {
+-  if (!Array.isArray(libraries)) {
+-    problems.push("libraries: a list of npm package names, or `{name, imports}`");
+-    return [];
+-  }
+-  return libraries.flatMap((library: unknown, i) => {
+-    const read = typeof library === "string" ? { name: library, imports: [library] } : isRecord(library) && typeof library.name === "string" && isStrings(library.imports) ? { name: library.name, imports: library.imports } : undefined;
+-    if (!read || !PACKAGE.test(read.name) || read.imports.length === 0) {
+-      problems.push(`libraries[${String(i)}]: an npm package name, such as \`"d3"\`, or \`{ "name": "d3", "imports": ["d3"] }\``);
+-      return [];
+-    }
+-    return [read];
+-  });
++/** The configuration `compmd-project` read, as {@link ReadConfig} writes it. */
++export function readConfigOf(config: ProjectConfig): ReadConfig {
++  const { packs, maxPackSize, ...rest } = config;
++  return { ...rest, packs: new Map(packs), ...(maxPackSize === undefined ? {} : { maxPackSize }) };
+ }
+ 
+ /**
+- * Reads and checks a configuration.
++ * Reads and checks a configuration, as `compmd-project` does.
+  *
+  * @param value The parsed JSON: `compmd.config.json`'s content, or `package.json`'s `compmd` key.
+  * @param where Where it came from, for the error's message.
+@@ -262,46 +123,10 @@ function readLibraries(libraries: unknown, problems: string[]): Library[] {
+  * const config = readConfig({ packs: { "./components": { trust: "trusted", ambient: true } } });
+  */
+ export function readConfig(value: unknown, where = "compmd.config.json"): ReadConfig {
+-  const problems: string[] = [];
+-  if (!isRecord(value)) throw new ConfigError(where, ["the configuration is an object"]);
+-  for (const key of Object.keys(value)) if (!TOP_KEYS.has(key)) problems.push(`${key}: not a key of the configuration; it takes ${[...TOP_KEYS].join(", ")}`);
+-  const packs = new Map<string, ReadPack>();
+-  if (value.packs !== undefined && !isRecord(value.packs)) problems.push("packs: an object, by pack name or folder path");
+-  for (const [key, options] of Object.entries(isRecord(value.packs) ? value.packs : {})) packs.set(key, readPack(key, options, problems));
+-  const imports = value.imports ?? "any";
+-  if (imports !== "any" && imports !== "listed") problems.push("imports: `any` or `listed`");
+-  const deny = Array.isArray(value.deny) ? value.deny : [];
+-  if (value.deny !== undefined && !Array.isArray(value.deny)) problems.push("deny: a list of `{pack, version?, reason}`");
+-  const denied = deny.flatMap((entry: unknown, i) => {
+-    const at = `deny[${String(i)}]`;
+-    if (!isRecord(entry) || typeof entry.pack !== "string" || typeof entry.reason !== "string" || entry.reason.trim() === "") {
+-      problems.push(`${at}: \`{pack, reason}\`, and \`version\` for some versions only`);
+-      return [];
+-    }
+-    if (!isPackName(entry.pack)) problems.push(`${at}.pack: a scoped name, \`@scope/pack\``);
+-    if (entry.version !== undefined && (typeof entry.version !== "string" || semver.validRange(entry.version) === null)) problems.push(`${at}.version: a semver range, such as \`<2\``);
+-    return [{ pack: entry.pack, reason: entry.reason, ...(typeof entry.version === "string" ? { version: entry.version } : {}) }];
+-  });
+-  const maxPackSize = value.maxPackSize === undefined ? undefined : bytesOf(value.maxPackSize);
+-  if (value.maxPackSize !== undefined && maxPackSize === undefined) problems.push('maxPackSize: bytes, or a size such as `"5 MB"`');
+-  const libraries = value.libraries === undefined ? [] : readLibraries(value.libraries, problems);
+-  const registries = value.registries === undefined ? {} : readRegistries(value.registries, problems);
+-  const fetch = value.fetch ?? "host";
+-  if (fetch !== "host" && fetch !== "direct") problems.push("fetch: `host` or `direct`");
+-  const origins = value.origins === undefined ? [] : readOrigins(value.origins, problems);
+-  const editor = value.editor === undefined ? { suggest: [] } : readEditor(value.editor, problems);
+-  if (problems.length > 0) throw new ConfigError(where, problems);
+-  return {
+-    packs,
+-    imports: imports === "listed" ? "listed" : "any",
+-    deny: denied,
+-    ...(maxPackSize === undefined ? {} : { maxPackSize }),
+-    libraries,
+-    registries,
+-    fetch: fetch === "direct" ? "direct" : "host",
+-    origins,
+-    editor,
+-  };
++  const read = readProjectConfig(value, where);
++  if ("problems" in read) throw new ConfigError(where, read.problems);
++  if ("error" in read) throw new ConfigError(where, [read.error]);
++  return readConfigOf(read.config);
+ }
+ 
+ /**
+diff --git a/npm-packages/vite/src/configs.ts b/npm-packages/vite/src/configs.ts
+index f0cbcd4..3788e09 100644
+--- a/npm-packages/vite/src/configs.ts
++++ b/npm-packages/vite/src/configs.ts
+@@ -1,22 +1,13 @@
+ // Which configuration a page gets (docs/vite-per-page-config.md, decisions 1 and 9): every folder under Vite's root
+ // that holds one, and the nearest of them above a module. Node only.
+ 
+-import { existsSync, readdirSync, readFileSync } from "node:fs";
++import { readdirSync } from "node:fs";
+ import { dirname, join, relative, resolve, sep } from "node:path";
++import { holdsConfig as holdsProjectConfig } from "@compmd/host/project";
++import { nodeFiles } from "./node-files.ts";
+ 
+ /** Whether `dir` holds a configuration: `compmd.config.json`, or an object under `package.json`'s `compmd` key. */
+-export function holdsConfig(dir: string): boolean {
+-  if (existsSync(join(dir, "compmd.config.json"))) return true;
+-  const manifest = join(dir, "package.json");
+-  if (!existsSync(manifest)) return false;
+-  try {
+-    const { compmd } = JSON.parse(readFileSync(manifest, "utf8")) as { compmd?: unknown };
+-    // A pack's `package.json` names its document in `compmd` (spec §6.4): a string there isn't a configuration.
+-    return typeof compmd === "object" && compmd !== null;
+-  } catch {
+-    return false;
+-  }
+-}
++export const holdsConfig = (dir: string): boolean => holdsProjectConfig(dir, nodeFiles);
+ 
+ /** A folder's path under the root, `/`-separated: `""` for the root, `playground` for a folder in it. */
+ export type ConfigFolder = string;
+diff --git a/npm-packages/vite/src/node-files.ts b/npm-packages/vite/src/node-files.ts
+new file mode 100644
+index 0000000..c5f0540
+--- /dev/null
++++ b/npm-packages/vite/src/node-files.ts
+@@ -0,0 +1,17 @@
++// Node's file system as `compmd-project` reads it (`@compmd/host/project`, which loads its module itself in Node).
++// Node only.
++
++import { readFileSync, statSync } from "node:fs";
++import type { ProjectFiles } from "@compmd/host/project";
++
++/** The disk's files: a file's text, or `undefined` for none or a folder; whether a path is a folder. */
++export const nodeFiles: ProjectFiles = {
++  text(path) {
++    try {
++      return readFileSync(path, "utf8");
++    } catch {
++      return undefined;
++    }
++  },
++  isDir: (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false,
++};
+diff --git a/npm-packages/vite/src/packs.test.ts b/npm-packages/vite/src/packs.test.ts
+index 2f76b7d..2575224 100644
+--- a/npm-packages/vite/src/packs.test.ts
++++ b/npm-packages/vite/src/packs.test.ts
+@@ -148,7 +148,7 @@ describe("integrities", () => {
+         "",
+       ].join("\n"),
+     });
+-    const found = await integrities(root);
++    const found = integrities(root);
+     expect(found.get("@acme/charts@2.1.0")).toBe("sha512-charts");
+     expect(found.get("@kit/mermaid@1.0.0")).toBe("sha512-mermaid");
+     expect(found.get("@acme/react-kit@1.0.0")).toBe("sha512-react-kit");
+@@ -179,9 +179,10 @@ describe("integrities", () => {
+         "",
+       ].join("\n"),
+     });
+-    const found = await integrities(root);
++    const found = integrities(root);
+     expect(found.get("@acme/charts@2.1.0")).toBe("sha512-charts");
+-    expect(found.get("pnpm@12.14.0")).toBe("sha512-pnpm");
++    // The environment's packages are never packs, which are scoped, so they aren't kept.
++    expect(found.has("pnpm@12.14.0")).toBe(false);
+   });
+ 
+   it("reads npm's lock file", async () => {
+@@ -196,7 +197,7 @@ describe("integrities", () => {
+         },
+       },
+     });
+-    const found = await integrities(root);
++    const found = integrities(root);
+     expect(found.get("@acme/charts@2.1.0")).toBe("sha512-charts");
+     expect(found.get("@kit/mermaid@0.9.0")).toBe("sha512-old");
+     expect(found.size).toBe(2);
+diff --git a/npm-packages/vite/src/packs.ts b/npm-packages/vite/src/packs.ts
+index f7001fe..f1cf276 100644
+--- a/npm-packages/vite/src/packs.ts
++++ b/npm-packages/vite/src/packs.ts
+@@ -2,11 +2,11 @@
+ // installed dependency that is a pack, and the folder packs the configuration lists; each pack's documents and the files
+ // they import, its integrity from the app's lock file, and its size.
+ 
+-import { existsSync } from "node:fs";
+-import { readFile, realpath, stat } from "node:fs/promises";
+-import { dirname, join, posix, resolve } from "node:path";
++import { readFile, realpath } from "node:fs/promises";
++import { join, posix } from "node:path";
++import { folderPacks, installedPacks, integrities as integritiesOf, lockFileOf as lockFileOfProject, type FoundPack, type PacksFound } from "@compmd/host/project";
+ import type { PackRelease } from "@compmd/processor";
+-import { parseAllDocuments } from "yaml";
++import { nodeFiles } from "./node-files.ts";
+ import { documentOf, identityOf, joinedInPack, manifestAt, PackError, reachOf } from "./pack-folder.ts";
+ 
+ export { PackError };
+@@ -81,77 +81,35 @@ export async function readPack(dir: string, dependency?: string): Promise<Pack>
+   return { name, version, dir, document, files, assets, unlisted: reach.unlisted, components, size };
+ }
+ 
+-/** Whether the package at `dir` is a pack: its manifest names a document, or it has `index.comp.md`. */
+-async function isPack(dir: string): Promise<boolean> {
+-  const manifest = await manifestAt(dir);
+-  return manifest !== undefined && (typeof manifest.compmd === "string" || existsSync(join(dir, "index.comp.md")));
+-}
+-
+-/** The app's direct dependencies, by name. */
+-async function dependenciesOf(root: string): Promise<string[]> {
+-  const manifest = (await manifestAt(root)) ?? {};
+-  const names = (field: unknown) => (typeof field === "object" && field !== null ? Object.keys(field) : []);
+-  return [...new Set([...names(manifest.dependencies), ...names(manifest.devDependencies)])].sort();
++/** The packs `found` gives. @throws PackError with why they couldn't be found. */
++function packsOf(found: PacksFound): FoundPack[] {
++  if ("error" in found) throw new PackError(found.error);
++  return found.packs;
+ }
+ 
+ /**
+- * Finds the app's packs: every scoped dependency in `node_modules` that is a pack (docs/vite.md, decision 3), and the
+- * folder packs `folders` names, relative to `base`: the folder of the configuration that lists them, `root` by default.
++ * Finds the app's packs, as `compmd-project` finds them: every scoped dependency in `node_modules` that is a pack
++ * (docs/vite.md, decision 3), and the folder packs `folders` names, relative to `base`: the folder of the
++ * configuration that lists them, `root` by default. Each is then read here, for the bundle.
+  *
+- * @throws PackError when a folder isn't a pack.
++ * @throws PackError when a folder isn't a pack, or an installed pack isn't one by its name.
+  */
+ export async function findPacks(root: string, folders: readonly string[], base = root): Promise<Pack[]> {
+   const packs: Pack[] = [];
+-  for (const name of await dependenciesOf(root)) {
+-    const dir = join(root, "node_modules", ...name.split("/"));
+-    if (name.startsWith("@") && existsSync(dir) && (await isPack(dir))) packs.push(await readPack(await realpath(dir), name));
+-  }
+-  for (const folder of folders) {
+-    const dir = resolve(base, folder);
+-    if (!existsSync(dir) || !(await stat(dir)).isDirectory()) throw new PackError(`${folder} is listed in the configuration, but it isn't a folder of the app`);
+-    packs.push({ ...(await readPack(dir)), folder });
+-  }
++  for (const { name, dir } of packsOf(installedPacks(root, nodeFiles))) packs.push(await readPack(await realpath(dir), name));
++  for (const { dir, key } of packsOf(folderPacks([...folders], base, nodeFiles))) packs.push({ ...(await readPack(dir)), ...(key === undefined ? {} : { folder: key }) });
+   return packs;
+ }
+ 
+ /** The lock file nearest above `root`, `pnpm-lock.yaml` or `package-lock.json`: a workspace keeps one for all its packages. */
+-export function lockFileOf(root: string): string | undefined {
+-  for (let dir = resolve(root); ; dir = dirname(dir)) {
+-    for (const name of ["pnpm-lock.yaml", "package-lock.json"]) if (existsSync(join(dir, name))) return join(dir, name);
+-    if (dirname(dir) === dir) return undefined;
+-  }
+-}
++export const lockFileOf = (root: string): string | undefined => lockFileOfProject(root, nodeFiles);
+ 
+ /**
+  * The integrity the registry published for each package the app's lock file holds, by `name@version`: from
+- * `pnpm-lock.yaml` or `package-lock.json`, the nearest above `root` (docs/vite.md, V1). Empty without a lock file.
++ * `pnpm-lock.yaml` or `package-lock.json`, the nearest above `root` (docs/vite.md, V1), as `compmd-project` reads them.
++ * Empty without a lock file.
+  */
+-export async function integrities(root: string): Promise<Map<string, string>> {
+-  const file = lockFileOf(root);
+-  const found = new Map<string, string>();
+-  if (!file) return found;
+-  const text = await readFile(file, "utf8");
+-  if (file.endsWith(".yaml")) {
+-    // pnpm may write documents of their own before the project's lock: its settings, or, for a project that pins its
+-    // toolchain with `devEngines`, an environment lock with packages of its own (pnpm, Node). Each document's packages
+-    // count; the environment's are never packs.
+-    type Lock = { packages?: Record<string, { resolution?: { integrity?: string } }> } | null;
+-    const packages = parseAllDocuments(text).flatMap((document) => Object.entries((document.toJS() as Lock)?.packages ?? {}));
+-    for (const [key, entry] of packages) {
+-      // `@kit/mermaid@1.0.0`, or `/@kit/mermaid@1.0.0` in older lock files; a peer suffix `(react@19.0.0)` follows.
+-      const id = key.replace(/^\//, "").replace(/\(.*$/, "");
+-      const integrity = entry.resolution?.integrity;
+-      if (integrity) found.set(id, integrity);
+-    }
+-  } else {
+-    const lock = JSON.parse(text) as { packages?: Record<string, { version?: string; integrity?: string; name?: string }> };
+-    for (const [path, entry] of Object.entries(lock.packages ?? {})) {
+-      const name = entry.name ?? path.split("node_modules/").at(-1);
+-      if (name && entry.version && entry.integrity) found.set(`${name}@${entry.version}`, entry.integrity);
+-    }
+-  }
+-  return found;
+-}
++export const integrities = (root: string): Map<string, string> => integritiesOf(root, nodeFiles);
+ 
+ /** The names of an import or an export entry: `[name, as]`. */
+ export function namesOf(entries: unknown): [string, string][] {
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index cc97f16..36f0b80 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -427,10 +427,10 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+           }, next);
+       });
+     },
+-    async configurePreviewServer(server) {
++    configurePreviewServer(server) {
+       // A preview builds nothing: the proxy is the configurations'.
+       const configs = [];
+-      for (const at of configFolders(config.root, skipped())) configs.push({ folder: at, config: await configOf(join(config.root, at), at === "" ? options.config : undefined) });
++      for (const at of configFolders(config.root, skipped())) configs.push({ folder: at, config: configOf(join(config.root, at), at === "" ? options.config : undefined) });
+       const previewed = proxyOf(proxiedOf(configs), `${prefix}registry/`);
+       server.middlewares.use(proxying(`${prefix}registry/`, () => previewed));
+       server.middlewares.use((request, response, next) => {

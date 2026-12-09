@@ -1,0 +1,22 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "6b72580bfabeeee6fcbe3e93971947d381084e89",
+    "head": "67a77e329feef3d2ea5b09f8b9c0330e2da50ee3"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/calendar/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/sketch.css",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T00:31:30Z"
+}

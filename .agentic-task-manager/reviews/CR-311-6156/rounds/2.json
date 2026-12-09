@@ -1,0 +1,37 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "5b1ed02983726ebd4aedb07072887b3564c94236",
+    "head": "20208409c94266e83508b9b8ad0dbd27416615cf"
+  },
+  "files": [
+    {
+      "path": "editors/vscode/src/drawing/decorations.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/decorations.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/src/drawing/renderer.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/in-vscode.cjs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/workspace.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T10:35:12Z"
+}

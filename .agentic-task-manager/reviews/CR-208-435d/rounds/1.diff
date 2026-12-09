@@ -1,0 +1,1235 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index 243eccfa..80cabc75 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -18,8 +18,11 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, and `display=contents`: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120 |
+ | `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, and a bounded evaluation |
+ 
+-The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding.
++The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
++
++**A pure expression's case** is `pure/<case>/case.json` alone (§13.2): `expression`, `variables` (each name with its type, `{"value": "number"}`), and either `refused` (`{code, line, column}` in the expression) or `evaluations` (`[{values, result}]`, or `error` in place of `result` for one that fails).
+ 
+ **The tree schema.** [`compmd-tree.schema.json`](compmd-tree.schema.json) (JSON Schema 2020-12) defines the parse tree (`#/$defs/parseRoot`) and the expanded tree (`#/$defs/expandedRoot`) of §12.4. Every `parse.json` and `expanded.json` here fits it, and a runner SHOULD check that it does.
+ 
+diff --git a/conformance/pure/bounded-evaluation/case.json b/conformance/pure/bounded-evaluation/case.json
+new file mode 100644
+index 00000000..7221df3b
+--- /dev/null
++++ b/conformance/pure/bounded-evaluation/case.json
+@@ -0,0 +1,9 @@
++{
++  "requires": ["processor"],
++  "expression": "size(digits.map(a, digits.map(b, digits.map(c, digits.map(d, digits.map(e, a))))))",
++  "variables": { "digits": "array" },
++  "evaluations": [
++    { "values": { "digits": [0, 1, 2] }, "result": 3 },
++    { "values": { "digits": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, "error": { "code": "F024", "line": 1, "column": 1 } }
++  ]
++}
+diff --git a/conformance/pure/distance-read/case.json b/conformance/pure/distance-read/case.json
+new file mode 100644
+index 00000000..ef7bf329
+--- /dev/null
++++ b/conformance/pure/distance-read/case.json
+@@ -0,0 +1,10 @@
++{
++  "requires": ["processor"],
++  "expression": "text.trim().lowerAscii().captures(r'^([0-9.]+)\\s*(mi|km)$').optFlatMap(g, md.parseNumber(g[0]).optMap(n, g[1] == 'km' ? n / 1.609344 : n))",
++  "variables": { "text": "string" },
++  "evaluations": [
++    { "values": { "text": "7.5 mi" }, "result": 7.5 },
++    { "values": { "text": "16.09344 KM" }, "result": 10 },
++    { "values": { "text": "1.2.3 km" }, "result": null }
++  ]
++}
+diff --git a/conformance/pure/duration-read/case.json b/conformance/pure/duration-read/case.json
+new file mode 100644
+index 00000000..5c2cb7d4
+--- /dev/null
++++ b/conformance/pure/duration-read/case.json
+@@ -0,0 +1,11 @@
++{
++  "requires": ["processor"],
++  "expression": "text.trim().lowerAscii().captures(r'^(\\d+)\\s*h\\s*(\\d+)\\s*m$').optMap(g, double(g[0]) * 60.0 + double(g[1])).or(text.trim().captures(r'^(\\d+):(\\d{2})$').optMap(g, double(g[0]) * 60.0 + double(g[1]))).or(text.trim().lowerAscii().captures(r'^(\\d+)\\s*min$').optMap(g, double(g[0])))",
++  "variables": { "text": "string" },
++  "evaluations": [
++    { "values": { "text": "1h 30m" }, "result": 90 },
++    { "values": { "text": "1:05" }, "result": 65 },
++    { "values": { "text": " 45 MIN " }, "result": 45 },
++    { "values": { "text": "soon" }, "result": null }
++  ]
++}
+diff --git a/conformance/pure/duration-show/case.json b/conformance/pure/duration-show/case.json
+new file mode 100644
+index 00000000..357b74aa
+--- /dev/null
++++ b/conformance/pure/duration-show/case.json
+@@ -0,0 +1,9 @@
++{
++  "requires": ["processor"],
++  "expression": "int(value) >= 60 ? '%dh %dm'.format([int(value) / 60, int(value) % 60]) : '%d min'.format([int(value)])",
++  "variables": { "value": "number" },
++  "evaluations": [
++    { "values": { "value": 90 }, "result": "1h 30m" },
++    { "values": { "value": 45 }, "result": "45 min" }
++  ]
++}
+diff --git a/conformance/pure/refused-getter/case.json b/conformance/pure/refused-getter/case.json
+new file mode 100644
+index 00000000..40d5eaed
+--- /dev/null
++++ b/conformance/pure/refused-getter/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "timestamp(text).getHours() < 12",
++  "variables": { "text": "string" },
++  "refused": { "code": "F024", "line": 1, "column": 17 }
++}
+diff --git a/conformance/pure/refused-locale/case.json b/conformance/pure/refused-locale/case.json
+new file mode 100644
+index 00000000..30044709
+--- /dev/null
++++ b/conformance/pure/refused-locale/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "'about ' + md.number(value, 1)",
++  "variables": { "value": "number" },
++  "refused": { "code": "F024", "line": 1, "column": 15 }
++}
+diff --git a/conformance/pure/refused-md/case.json b/conformance/pure/refused-md/case.json
+new file mode 100644
+index 00000000..7a5ef9bf
+--- /dev/null
++++ b/conformance/pure/refused-md/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "value + md.doc.offset",
++  "variables": { "value": "number" },
++  "refused": { "code": "F024", "line": 1, "column": 9 }
++}
+diff --git a/conformance/pure/refused-render/case.json b/conformance/pure/refused-render/case.json
+new file mode 100644
+index 00000000..cee04b51
+--- /dev/null
++++ b/conformance/pure/refused-render/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "md.daysBetween(md.today(), due) < 7",
++  "variables": { "due": "date" },
++  "refused": { "code": "F024", "line": 1, "column": 19 }
++}
+diff --git a/conformance/pure/time-zone/case.json b/conformance/pure/time-zone/case.json
+new file mode 100644
+index 00000000..419fb7af
+--- /dev/null
++++ b/conformance/pure/time-zone/case.json
+@@ -0,0 +1,9 @@
++{
++  "requires": ["processor"],
++  "expression": "timestamp(text).getHours(zone)",
++  "variables": { "text": "string", "zone": "string" },
++  "evaluations": [
++    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "+02:00" }, "result": 1 },
++    { "values": { "text": "2026-10-21T23:30:00Z", "zone": "Europe/Berlin" }, "error": { "code": "F024", "line": 1, "column": 17 } }
++  ]
++}
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 389c9e17..6cfdd91c 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and e
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
++- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations (`expand::WORK`, `Options::work`), then stops with F034, examples counted with their document; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; the checker knows a date (`cel::Type::Date`); `host_components` lists the components the host implements (a signature fence alone in an ambient pack, §7.1) with their pack's trust and no language or code, and every host component names its `pack`. Expressions outside a document: `compmd::cel` and `compmd::md` are public, to parse, check, evaluate and select an expression as a document's are (`Program::parse`, `check` with `md::Signatures`, `evaluate` with `md::Md`, `Error::diagnostic`, `Program::selections`). Each stage is a `tracing` span (the crate installs no subscriber). Bounded work on hostile input: CEL charges a string's or list's cost before building it, and the name suggestion is bounded. A path with `\`, `:` or NUL is F026, and a data `from: @scope/pack/file` reads only a pack the document imports, in the release it took. Diagnostics of a document with CR line endings, and a CSV's records, have their right lines; a number param `inf`, `nan` or `1e999` is F009; examples share the document's parse cache. Breaking, for documents: one past the work limit or nested deeper than 100 stops (F034, F038); a URL whose scheme an interpolation finishes renders its text without the link; a pack file read through a pack the document doesn't import, and a release that isn't the pack it was imported as, are F026. Breaking, for hosts: a document whose path isn't a `/`-separated path in its root (`./a.comp.md`, `C:\…`, empty) has F026 for every relative path it writes. Breaking, for Rust code: `HostComponent::language` is `Option<Language>`, `None` for a component the host implements; `HostComponent` (`pack`) and `expand::Options` (`work`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `F038`.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: ten common params for a box's type (`font-size`, `font-weight`, `font-family`, `color`, `text-align` and the others), with W126 for a `color` and a `background` that contrast below 4.5:1; fonts of a document's own, `md.fonts`, and `fonts` in a pack's exports and imports, which the expanded root lists in `fonts`; gradients in `background`, checked part by part, with logical directions and angles; `grid-auto-rows` on `box` and `grid`; `object-fit` and `object-position`, how a host-language component's drawing sits in its box, and an image box, a `box` around one image, which they crop (W125 on any other box); a signature fence's param list as its box's defaults, F036 now for a component whose definition fence and signature fence both style its box; `stretch-link` (W124), `shadow`, `rotate` and `border`'s logical sides; in a definition's body, `md.fallback`, `md.slots.<name>`, interpolation in an image's alt, and a destination from the caller resolved against the caller; an inline invocation of a `compmd` component as one box; a definition's links and images written relative to the processed document, a pack's file by its place with `pack: true`; the expanded root's `lang` and `dir`; W119 only for a box whose blocks are all placed. After an edit between a component's definition and its signature fence, the fence's params move with it, so an edited processor gives what a new one does. Breaking, for documents: a signature that declares a common param (the type params, `object-fit`, `object-position`, `stretch-link`, `shadow`, `rotate` and `border`'s sides among them), `lang` or `dir` is F013, the param dropped; a box around one image with `object-fit` or `object-position` now fits its image, and any other box with them that isn't a component's has W125; an inline definition fenced with params now applies them. Breaking, for Rust code: `expanded::Root` (`lang`, `dir`, `fonts`), `tree::Link` and `tree::Image` (`pack`, and the image's `alt_parts`) have new public fields, so code that builds them with struct literals adds them.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, which `SPEC_VERSION` names: `AllowedOrigins`, a host's listed origins or every origin, for documents it publishes itself (§8.6, §15), which `validate` takes as a list too. The host components are only those the document uses (invokes or draws a code block with, in any branch, through its `compmd` definitions), no longer every one an ambient pack gives.
+@@ -72,6 +72,7 @@ let splice = processor.splice(); // nodes `from..to` became `splice.nodes`
+ - `compmd::plain::html` gives what a plain CommonMark and GFM renderer shows of a document (spec §14): markdown-rs with CompMD's syntax off.
+ - Each stage is a `tracing` span, `compmd` with its `stage` (`parse`, `resolve`, `validate`, `load`, `expand`), and ends with an event of the diagnostics it found. The crate installs no subscriber: a host that wants them installs its own.
+ - **An expression outside a document**, such as a computed field worked out for each row of a table: `compmd::cel` parses it once (`Program::parse`), checks it against the types of what it reads for its result type (`check`, with `compmd::md::Signatures`; a date is `Type::Date`), and evaluates it for each set of values (`evaluate`, with `compmd::md::Md`), with the same values, errors and budget as in a body. `Error::diagnostic` gives a body's F024 for an error, and `Program::selections("md.doc")` each field read by dot with where its name is, for renaming. The Developer's Guide's chapter on the Rust crates shows it.
++- **A pure expression** (spec §8.2), a host's own such as a value type's `read`, `show` and `check`: `cel::Pure::compile(source, &scope)` checks it against its variables' types and refuses, as F024 at its column, `md`, the `md.` functions that read the render or the locale, and a timestamp's getter without a time zone; `result_type()` is its type and `evaluate(&values)` its value, within the same budget, with time zones as offsets only ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/pure-expressions.md)).
+ - Expressions follow the CEL profile with the `md.` functions: each is type-checked against the variables' declared types before it runs, and runs within a work budget. Formatting uses [ICU4X](https://github.com/unicode-org/icu4x) with all its compiled locale data, and time zone offsets come from the host's `Time`.
+ - Parsing alone is the first two calls:
+ 
+diff --git a/crates/processor/docs/pure-expressions.md b/crates/processor/docs/pure-expressions.md
+index 282efa3e..3f2c9d30 100644
+--- a/crates/processor/docs/pure-expressions.md
++++ b/crates/processor/docs/pure-expressions.md
+@@ -1,18 +1,18 @@
+ # Pure expressions
+ 
+-**Status: proposed (CMD-471).** How the processor offers a host the pure expressions of spec §8.2: an expression of the host's own, such as a value type's `read`, `show` and `check` (`docs/typed-values-in-cel.md`, decision 7), compiled once and evaluated for each value, with nothing of a render.
++**Status: built (CMD-471; approved in CR-207, IANA zones settled as proposed: offsets only).** How the processor offers a host the pure expressions of spec §8.2: an expression of the host's own, such as a value type's `read`, `show` and `check` (`docs/typed-values-in-cel.md`, decision 7), compiled once and evaluated for each value, with nothing of a render.
+ 
+ ## Decisions
+ 
+ 1. **One type, `compmd::cel::Pure`**, in `src/cel/pure.rs`: `Pure::compile(source, &scope)` parses the expression, checks it against the variables' types and refuses what isn't pure; `pure.result_type()` is the type it gives; `pure.evaluate(&values)` evaluates it within [`BUDGET`](../src/cel/eval.rs) steps, as a document's expression is. A `Pure` is immutable and evaluated as often as the host likes; its patterns are compiled with it (spec §8.2).
+ 2. **What isn't pure is refused when compiled, at its column, as F024** (an `Error::Type`):
+    - **`md`**, in any read (`md.doc`, `md.lang`, `md.tz`): "a pure expression reads only its own variables, not `md`". A scope that names a variable `md` is refused too.
+-   - **An `md.` function that reads the render or the locale**: `md.now`, `md.today`, `md.dateOf`, `md.startOf`, `md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`. The others are pure: `md.addDays`, `md.daysBetween`, `md.parseNumber` and the list functions. Each `md.` function is in one of two lists in `pure.rs`, and a test fails for one in neither, so a new function is a decision.
++   - **An `md.` function that reads the render or the locale**: `md.now`, `md.today`, `md.dateOf`, `md.startOf`, `md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`. The others are pure: `md.addDays`, `md.daysBetween`, `md.parseNumber` and the list functions. Each `md.` function is in one of two lists in `pure/functions.rs`, and a test fails for one in neither, so a new function is a decision; the checker takes only those of the pure list, so one in neither is refused.
+    - **A timestamp's getter without a time zone** (`t.getHours()`), which reads `md.tz`: "name its time zone, an offset such as `"+00:00"`". The checker knows the receiver's type, so the check is the checker's: it takes a `Profile`, `Document` or `Pure`, and in `Pure` the getters' overloads without a time zone are refused for a `timestamp`. A `duration`'s getters take no zone and are pure.
+ 3. **What the checker can't tell fails when evaluated.** A getter without a zone on a `dyn` receiver that turns out to be a timestamp, and a time zone given by its IANA name, are F024 when evaluated: a pure evaluation has no `md.tz` and no host time zone data, so it knows only offsets. (Open: whether a pure expression may name an IANA zone, read from the host's data as a render does. Proposed: no, so a pure expression's result never depends on a host's data.)
+ 4. **Variables have the types of spec §7.3.** In Rust, the host gives a `Scope` of CEL `Type`s, `Type::declared` of a type name included; the WebAssembly binding takes type names (`{"text": "string", "value": "number"}`) and converts each value from JSON as a param of that type is (a `number` is a `double`).
+-5. **The WebAssembly binding**, `PureExpression` in `@compmd/processor`: `new PureExpression(source, variables)` throws a diagnostic (F024, with its column) when it isn't pure; `.resultType` is its type as a string (`optional(double)`); `.evaluate(values)` gives `{value}` (as JSON: an optional none is `null`) or `{diagnostic}`.
+-6. **Conformance has a third kind of case**, `conformance/pure/<name>/case.json`: `{"requires": ["processor"], "expression": "…", "variables": {"value": "number"}, "evaluations": [{"values": {"value": 65}, "result": "1:05"}]}`, or `"refused": {"code": "F024", "column": 12}` for one that isn't pure. The runner (`tests/conformance.rs`) runs it, and `conformance/README.md` and spec §13.2 describe it.
++5. **The WebAssembly binding**, `PureExpression` in `@compmd/processor`: `new PureExpression(source, variables)` throws a `PureExpressionError`, whose `diagnostic` is the F024 with its line and column, when it isn't pure; `.resultType` is its type as a string (`optional(double)`); `.evaluate(values)` gives `{value}` (as JSON: an optional none is `null`) or `{error}`, the `Evaluated` an open document's `evaluate` gives.
++6. **Conformance has a third kind of case**, `conformance/pure/<name>/case.json`: `{"requires": ["processor"], "expression": "…", "variables": {"value": "number"}, "evaluations": [{"values": {"value": 65}, "result": "1:05"}]}`, an evaluation's `error` (`{code, line, column}`) in place of its `result`, or `"refused": {"code": "F024", "line": 1, "column": 12}` for one that isn't pure. The runner (`tests/conformance.rs`) runs it, and `conformance/README.md` and spec §13.2 describe it.
+ 
+ ## The design
+ 
+@@ -45,7 +45,7 @@ impl Pure {
+ ```
+ 
+ - **Compiling** is `Program::parse`, then `check` with `Profile::Pure` and `PureSignatures`, the `FunctionTypes` of the pure `md.` functions, which answers the others with the refusal above. `md` is refused by the checker's lookup of a name in `Profile::Pure`.
+-- **Evaluating** uses `PureRender`, the `Functions` of a pure evaluation: it calls the pure `md.` functions (their implementations read nothing of `Md`), and its `offset` knows only offsets (`time::parse_offset`); without a zone, it is the error of decision 3.
++- **Evaluating** uses `PureRender`, the `Functions` of a pure evaluation: it calls the pure `md.` functions through an `Md` of no render (their implementations read nothing of it), and its `offset` knows only offsets (`time::parse_offset`); without a zone, it is the error of decision 3.
+ - **The checker's `Profile`** is a field of `Checker`, set by `check`'s callers; `Program::check` stays as it is, with `Profile::Document`.
+ 
+ ## Tests
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 59a6b107..59c7d3eb 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -17,6 +17,7 @@ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
+ mod patterns;
++mod pure;
+ mod selections;
+ mod strings;
+ #[cfg(test)]
+@@ -28,6 +29,7 @@ mod variables;
+ 
+ pub use eval::BUDGET;
+ pub use parser::MAX_DEPTH;
++pub use pure::Pure;
+ pub use selections::{Indexing, Selection};
+ pub use types::Type;
+ pub use value::{Key, Value};
+@@ -281,7 +283,7 @@ impl Program {
+     /// The first type error; an unknown name, field or function comes with the nearest known one, and a `double`
+     /// where an `int` is needed with the way out.
+     pub fn check(&self, scope: &Scope, functions: &dyn FunctionTypes) -> Result<Type, Error> {
+-        check::check(&self.expr, scope, functions)
++        check::check(&self.expr, scope, functions, check::Profile::Document)
+     }
+ 
+     /// Evaluates the program within [`BUDGET`] steps.
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 5e554a4c..08cebbc1 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -11,15 +11,25 @@ use super::types::Type;
+ use super::{Error, FunctionTypes, Scope};
+ use crate::nearest::nearest;
+ 
+-/// Checks `expr` against the types of the variables in `scope`, and gives its type.
++/// What an expression is checked as: one of a document, or a pure expression (spec §8.2), which reads no `md` and
++/// names a timestamp's time zone.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Profile {
++    Document,
++    Pure,
++}
++
++/// Checks `expr` as `profile` against the types of the variables in `scope`, and gives its type.
+ pub(crate) fn check(
+     expr: &Expr,
+     scope: &Scope,
+     functions: &dyn FunctionTypes,
++    profile: Profile,
+ ) -> Result<Type, Error> {
+     Checker {
+         scope,
+         functions,
++        profile,
+         locals: Vec::new(),
+         guarded: Vec::new(),
+     }
+@@ -57,6 +67,7 @@ fn proven(condition: &Expr) -> Vec<Vec<&str>> {
+ struct Checker<'a> {
+     scope: &'a Scope,
+     functions: &'a dyn FunctionTypes,
++    profile: Profile,
+     /// Comprehension variables, innermost last.
+     locals: Vec<(&'a str, Type)>,
+     /// Fields a `has()` proves present where they are checked, so a field a record may lack can be read there.
+@@ -68,6 +79,12 @@ impl<'a> Checker<'a> {
+         match expr {
+             Expr::Literal(literal, _) => Ok(literal_type(literal)),
+             Expr::Ident(name, at) => self.lookup(name).ok_or_else(|| {
++                if self.profile == Profile::Pure && name == "md" {
++                    return Error::type_error(
++                        *at,
++                        "a pure expression reads only its own variables, not md",
++                    );
++                }
+                 let names = self
+                     .locals
+                     .iter()
+@@ -350,6 +367,18 @@ impl<'a> Checker<'a> {
+         }
+         let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
+             .map_err(|message| Error::type_error(at, message))?;
++        // A timestamp's method without arguments is a getter in md.tz.
++        if self.profile == Profile::Pure
++            && receiver.as_ref().map(Type::cel) == Some(&Type::Timestamp)
++            && args.is_empty()
++        {
++            return Err(Error::type_error(
++                at,
++                format!(
++                    "a pure expression has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")"
++                ),
++            ));
++        }
+         patterns::check(name, args)?;
+         Ok(result)
+     }
+diff --git a/crates/processor/src/cel/pure.rs b/crates/processor/src/cel/pure.rs
+new file mode 100644
+index 00000000..6302bf3d
+--- /dev/null
++++ b/crates/processor/src/cel/pure.rs
+@@ -0,0 +1,68 @@
++//! Pure expressions (spec §8.2): a host's own expressions, such as a value type's `read`, `show` and `check`,
++//! compiled once against their variables' types and evaluated for each value, with nothing of a render.
++
++mod functions;
++#[cfg(test)]
++mod tests;
++
++use super::check::{self, Profile};
++use super::{BUDGET, Error, Program, Scope, Type, Value, Values, eval};
++use functions::{PureRender, PureSignatures};
++
++/// A pure expression (spec §8.2), compiled: checked against its variables' types, so what isn't pure is found
++/// before it is evaluated. Compile it once, and evaluate it as often as needed.
++///
++/// ```
++/// use compmd::cel::{Pure, Scope, Type, Value, Values};
++///
++/// let scope = Scope::default().with("value", Type::Double);
++/// let show = Pure::compile(r#""%d:%02d".format([int(value) / 60, int(value) % 60])"#, &scope).expect("pure");
++/// assert_eq!(show.result_type(), &Type::String);
++/// let shown = show.evaluate(&Values::default().with("value", Value::Double(65.0))).expect("shown");
++/// assert_eq!(shown.to_json(), "1:05");
++///
++/// let error = Pure::compile("md.today()", &Scope::default()).expect_err("not pure");
++/// assert_eq!(error.message(), "a pure expression can't call md.today(), which reads the render or its locale");
++/// ```
++#[derive(Clone, Debug)]
++pub struct Pure {
++    program: Program,
++    result: Type,
++}
++
++impl Pure {
++    /// Compiles `source`, an expression without its parentheses, against the variables of `scope`.
++    ///
++    /// # Errors
++    ///
++    /// A parse or type error, or what isn't pure: `md`, an `md.` function that reads the render or the locale, a
++    /// timestamp's getter without a time zone. Each at its column; a scope with a variable `md` at the first.
++    pub fn compile(source: &str, scope: &Scope) -> Result<Self, Error> {
++        if scope.get("md").is_some() {
++            return Err(Error::type_error(
++                0,
++                "a pure expression has no variable md, which is a render's",
++            ));
++        }
++        let program = Program::parse(source)?;
++        let result = check::check(&program.expr, scope, &PureSignatures, Profile::Pure)?;
++        Ok(Self { program, result })
++    }
++
++    /// The type it gives.
++    #[must_use]
++    pub fn result_type(&self) -> &Type {
++        &self.result
++    }
++
++    /// Evaluates it with `values`, one for each variable of the scope it was compiled against, within [`BUDGET`]
++    /// steps.
++    ///
++    /// # Errors
++    ///
++    /// An evaluation error, at its column: division by zero, an index out of range, a time zone that isn't an offset,
++    /// the budget spent ([`Error::reported_at`] is the first column).
++    pub fn evaluate(&self, values: &Values) -> Result<Value, Error> {
++        eval::evaluate(&self.program.expr, values, &PureRender::new(), BUDGET)
++    }
++}
+diff --git a/crates/processor/src/cel/pure/functions.rs b/crates/processor/src/cel/pure/functions.rs
+new file mode 100644
+index 00000000..c74d1809
+--- /dev/null
++++ b/crates/processor/src/cel/pure/functions.rs
+@@ -0,0 +1,84 @@
++//! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale.
++
++use crate::cel::time;
++use crate::cel::{FunctionTypes, Functions, Type, Value, library};
++use crate::md::{Md, MdFunction};
++
++/// The `md.` functions that read nothing of a render: they give the same result for the same arguments anywhere.
++pub(super) const PURE: [MdFunction; 12] = [
++    MdFunction::ParseNumber,
++    MdFunction::AddDays,
++    MdFunction::DaysBetween,
++    MdFunction::Sort,
++    MdFunction::SortBy,
++    MdFunction::Reverse,
++    MdFunction::Slice,
++    MdFunction::Sum,
++    MdFunction::Min,
++    MdFunction::Max,
++    MdFunction::Unique,
++    MdFunction::GroupBy,
++];
++
++/// The `md.` functions that read the render (its time, its time zone) or its locale, which a pure expression has
++/// none of: with [`PURE`], every one, so a new function is a decision.
++#[cfg(test)]
++pub(super) const RENDER: [MdFunction; 9] = [
++    MdFunction::Now,
++    MdFunction::Today,
++    MdFunction::DateOf,
++    MdFunction::StartOf,
++    MdFunction::Currency,
++    MdFunction::Number,
++    MdFunction::Date,
++    MdFunction::Plural,
++    MdFunction::List,
++];
++
++/// The types of the pure `md.` functions, for the checker; any other is refused.
++pub(super) struct PureSignatures;
++
++impl FunctionTypes for PureSignatures {
++    fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
++        if MdFunction::from_name(name).is_some_and(|function| !PURE.contains(&function)) {
++            return Err(format!(
++                "a pure expression can't call md.{name}(), which reads the render or its locale"
++            ));
++        }
++        library::type_of::<MdFunction>(name, None, args)
++    }
++}
++
++/// What a pure evaluation calls: the pure `md.` functions, which read nothing of the render they are given, and time
++/// zones written as offsets.
++pub(super) struct PureRender(Md<'static>);
++
++impl PureRender {
++    pub(super) fn new() -> Self {
++        Self(Md::new(0, "und", "UTC", &()))
++    }
++}
++
++impl Functions for PureRender {
++    fn names(&self) -> &[&'static str] {
++        self.0.names()
++    }
++
++    fn call(&self, name: &str, args: &[Value]) -> Result<Value, String> {
++        self.0.call(name, args)
++    }
++
++    fn result_size(&self, name: &str, args: &[Value]) -> Option<usize> {
++        self.0.result_size(name, args)
++    }
++
++    /// Only an offset: a pure expression has no `md.tz`, and reads no host's time zone data.
++    fn offset(&self, zone: Option<&str>, _: i64) -> Result<i32, String> {
++        let zone = zone.ok_or(
++            "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
++        )?;
++        time::parse_offset(zone).ok_or_else(|| {
++            format!("a pure expression names a time zone by its offset, such as \"+02:00\", not '{zone}'")
++        })
++    }
++}
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+new file mode 100644
+index 00000000..4ca539af
+--- /dev/null
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -0,0 +1,195 @@
++//! A pure expression reads only its own variables: the design's value types compile and give their results, and
++//! what reads a render is refused when compiled, or fails when evaluated where the checker can't tell.
++
++use super::Pure;
++use super::functions::{PURE, RENDER};
++use crate::cel::{Error, Scope, Type, Value, Values};
++use crate::md::MdFunction;
++use serde_json::{Value as Json, json};
++
++/// A duration's `read`, from `docs/typed-values-in-cel.md`: its minutes.
++const DURATION_READ: &str = r#"text.trim().lowerAscii().captures("^(\\d+)\\s*h\\s*(\\d+)\\s*m$").optMap(g, double(g[0]) * 60.0 + double(g[1]))
++  .or(text.trim().captures("^(\\d+):(\\d{2})$").optMap(g, double(g[0]) * 60.0 + double(g[1])))
++  .or(text.trim().lowerAscii().captures("^(\\d+)\\s*min$").optMap(g, double(g[0])))"#;
++
++/// A duration's `show`.
++const DURATION_SHOW: &str = r#"int(value) >= 60 ? "%dh %dm".format([int(value) / 60, int(value) % 60]) : "%d min".format([int(value)])"#;
++
++/// A distance's `read`: its miles.
++const DISTANCE_READ: &str = r#"text.trim().lowerAscii().captures("^([0-9.]+)\\s*(mi|km)$")
++  .optFlatMap(g, md.parseNumber(g[0]).optMap(n, g[1] == "km" ? n / 1.609344 : n))"#;
++
++fn text() -> Scope {
++    Scope::default().with("text", Type::String)
++}
++
++fn value() -> Scope {
++    Scope::default().with("value", Type::Double)
++}
++
++fn compiled(source: &str, scope: &Scope) -> Pure {
++    Pure::compile(source, scope).unwrap_or_else(|error| panic!("{source}: {error}"))
++}
++
++/// What `pure` gives for `values`, as JSON with `int` and `double` apart; an optional none is `null`.
++fn evaluated(pure: &Pure, values: &Values) -> Json {
++    pure.evaluate(values)
++        .unwrap_or_else(|error| panic!("{error}"))
++        .typed_json()
++}
++
++fn of_text(pure: &Pure, text: &str) -> Json {
++    evaluated(pure, &Values::default().with("text", Value::string(text)))
++}
++
++fn of_value(pure: &Pure, value: f64) -> Json {
++    evaluated(pure, &Values::default().with("value", Value::Double(value)))
++}
++
++fn refused(source: &str, scope: &Scope) -> Error {
++    Pure::compile(source, scope).expect_err(source)
++}
++
++#[test]
++fn a_duration_is_read_and_shown() {
++    let read = compiled(DURATION_READ, &text());
++    assert_eq!(read.result_type(), &Type::optional(Type::Double));
++    for (typed, minutes) in [
++        ("1h 30m", json!(90.0)),
++        ("1:30", json!(90.0)),
++        (" 90 MIN ", json!(90.0)),
++        ("soon", Json::Null),
++    ] {
++        assert_eq!(of_text(&read, typed), minutes, "{typed}");
++    }
++    let show = compiled(DURATION_SHOW, &value());
++    assert_eq!(show.result_type(), &Type::String);
++    assert_eq!(of_value(&show, 65.0), "1h 5m");
++    assert_eq!(of_value(&show, 45.0), "45 min");
++    let check = compiled("value >= 0.0", &value());
++    assert_eq!(of_value(&check, -1.0), false);
++}
++
++#[test]
++fn a_distance_is_read_and_shown() {
++    let read = compiled(DISTANCE_READ, &text());
++    assert_eq!(of_text(&read, "7.5 mi"), json!(7.5));
++    assert_eq!(of_text(&read, "12 km"), json!(12.0 / 1.609_344));
++    assert_eq!(of_text(&read, "1.2.3 km"), Json::Null);
++    let show = compiled(r#""%.1f mi".format([value])"#, &value());
++    assert_eq!(of_value(&show, 7.46), "7.5 mi");
++}
++
++#[test]
++fn md_is_refused_wherever_it_is_read() {
++    for (source, at) in [
++        ("md.doc.title", 0),
++        ("size(md.lang)", 5),
++        ("text + md.tz", 7),
++    ] {
++        let error = refused(source, &text());
++        assert_eq!(
++            (error.at(), error.message()),
++            (at, "a pure expression reads only its own variables, not md"),
++            "{source}"
++        );
++    }
++    let local = compiled("[1.0].map(md, md + 1.0)", &Scope::default());
++    assert_eq!(local.result_type(), &Type::list(Type::Double));
++    let error = Pure::compile("1", &Scope::default().with("md", Type::Dyn)).expect_err("md");
++    assert_eq!(
++        (error.at(), error.message()),
++        (
++            0,
++            "a pure expression has no variable md, which is a render's"
++        )
++    );
++}
++
++#[test]
++fn an_md_function_that_reads_the_render_or_the_locale_is_refused() {
++    for (source, name) in [
++        ("md.today()", "today"),
++        ("md.number(value, 0)", "number"),
++        ("md.startOf(\"2026-10-21\", \"month\")", "startOf"),
++    ] {
++        let error = refused(source, &value());
++        assert_eq!(
++            error.message(),
++            format!(
++                "a pure expression can't call md.{name}(), which reads the render or its locale"
++            ),
++            "{source}"
++        );
++    }
++    let sum = compiled("md.sum([value, 2.0])", &value());
++    assert_eq!(of_value(&sum, 1.0), json!(3.0));
++    let unknown = refused("md.sumOf([value])", &value());
++    assert_eq!(
++        unknown.message(),
++        "unknown function 'md.sumOf'; did you mean 'md.sum'?"
++    );
++}
++
++#[test]
++fn every_md_function_is_pure_or_reads_the_render() {
++    let mut listed: Vec<MdFunction> = PURE.iter().chain(&RENDER).copied().collect();
++    listed.sort_by_key(|function| MdFunction::ALL.iter().position(|f| f == function));
++    assert_eq!(listed, MdFunction::ALL);
++}
++
++#[test]
++fn a_timestamp_s_getter_names_its_time_zone() {
++    let scope = Scope::default()
++        .with("t", Type::Timestamp)
++        .with("d", Type::Duration);
++    let error = refused("t.getHours() + 1", &scope);
++    assert_eq!(
++        (error.at(), error.message()),
++        (
++            2,
++            "a pure expression has no md.tz: name the time zone, an offset such as getHours(\"+00:00\")"
++        )
++    );
++    let values = Values::default()
++        .with("t", Value::Timestamp(23 * 3_600 * 1_000_000_000))
++        .with("d", Value::Duration(5_400 * 1_000_000_000));
++    let hours = compiled(r#"t.getHours("+02:00") + d.getHours()"#, &scope);
++    assert_eq!(evaluated(&hours, &values), json!(2));
++}
++
++#[test]
++fn what_the_checker_can_t_tell_fails_when_evaluated() {
++    let scope = Scope::default().with("t", Type::Dyn);
++    let values = Values::default().with("t", Value::Timestamp(0));
++    for (source, message) in [
++        (
++            "t.getHours()",
++            "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
++        ),
++        (
++            r#"t.getHours("Europe/Berlin")"#,
++            "a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'",
++        ),
++    ] {
++        let error = compiled(source, &scope)
++            .evaluate(&values)
++            .expect_err(source);
++        assert_eq!(error.message(), message, "{source}");
++    }
++}
++
++#[test]
++fn an_evaluation_is_bounded() {
++    let scope = Scope::default().with("digits", Type::list(Type::Double));
++    let digits = Value::list((0..10).map(|n| Value::Double(f64::from(n))).collect());
++    let runaway = compiled(
++        "size(digits.map(a, digits.map(b, digits.map(c, digits.map(d, digits.map(e, a))))))",
++        &scope,
++    );
++    let error = runaway
++        .evaluate(&Values::default().with("digits", digits))
++        .expect_err("too much work");
++    assert!(matches!(error, Error::Budget { .. }), "{error}");
++    assert_eq!(error.reported_at(), 0);
++}
+diff --git a/crates/processor/tests/common.rs b/crates/processor/tests/common.rs
+index 73eff21c..abc58c39 100644
+--- a/crates/processor/tests/common.rs
++++ b/crates/processor/tests/common.rs
+@@ -53,7 +53,8 @@ pub(crate) fn conformance() -> PathBuf {
+     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
+ }
+ 
+-/// Every folder under `dir` that holds a `case.json`, in order.
++/// Every folder under `dir` that holds a document's case, a `case.json` and its `input.comp.md`, in order: a pure
++/// expression's case has no document.
+ pub(crate) fn cases(dir: &Path, out: &mut Vec<PathBuf>) {
+     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+         .expect("a readable folder")
+@@ -61,7 +62,7 @@ pub(crate) fn cases(dir: &Path, out: &mut Vec<PathBuf>) {
+         .map(|e| e.path())
+         .collect();
+     entries.sort();
+-    if dir.join("case.json").is_file() {
++    if dir.join("case.json").is_file() && dir.join("input.comp.md").is_file() {
+         out.push(dir.to_path_buf());
+     }
+     for entry in entries.into_iter().filter(|path| path.is_dir()) {
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index 8c790f3e..fad6cb0a 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -1,10 +1,13 @@
+ //! The conformance set (spec §13.2): every parse-only case's tree and diagnostics, every tree checked against the
+-//! tree schema (spec §12.4), and every processor case through stages 1 to 4b: its diagnostics and its expanded tree.
++//! tree schema (spec §12.4), every processor case through stages 1 to 4b: its diagnostics and its expanded tree; and
++//! every pure expression's case, compiled and evaluated.
+ 
+ mod common;
+ 
+ use common::{Setup, cases, conformance, read_json, without_positions};
++use compmd::cel::{Pure, Scope, Type, Values};
+ use compmd::diagnostic::Diagnostic;
++use compmd::tree::{DeclaredType, TypeName};
+ use compmd::{ParseOptions, Processor};
+ use serde_json::{Value, json};
+ use std::collections::BTreeMap;
+@@ -79,6 +82,7 @@ fn first_difference(path: &str, expected: &Value, actual: &Value) -> Option<Stri
+             .zip(a)
+             .enumerate()
+             .find_map(|(i, (ev, av))| first_difference(&format!("{path}/{i}"), ev, av)),
++        (Value::Number(e), Value::Number(a)) if e.as_f64() == a.as_f64() => None,
+         _ if expected == actual => None,
+         _ => Some(format!("{path}: expected {expected}, got {actual}")),
+     }
+@@ -264,6 +268,93 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
+     ran
+ }
+ 
++/// The variables of a pure expression's case, each a type of spec §7.3 by its name.
++fn scope_of(variables: &Value) -> Scope {
++    let variables = variables.as_object().cloned().unwrap_or_default();
++    variables
++        .iter()
++        .fold(Scope::default(), |scope, (name, type_name)| {
++            let declared = type_name
++                .as_str()
++                .and_then(TypeName::from_name)
++                .unwrap_or_else(|| panic!("{name}: {type_name} isn't a type"));
++            scope.with(name, Type::declared(&DeclaredType::Name(declared)))
++        })
++}
++
++/// The values of one evaluation, from JSON.
++fn values_of(values: &Value) -> Values {
++    let values = values.as_object().cloned().unwrap_or_default();
++    values
++        .iter()
++        .fold(Values::default(), |values, (name, value)| {
++            values.with(name, compmd::cel::Value::from_json(value))
++        })
++}
++
++/// Runs a pure expression's case: refused when compiled as `refused` says, or compiled and each evaluation giving
++/// its `result` or its `error`. The reasons it fails, if any.
++fn run_pure(case: &Value) -> Vec<String> {
++    let source = case["expression"].as_str().expect("an expression");
++    let reported = |error: compmd::cel::Error| conformance_form(&error.diagnostic(source));
++    let compiled = Pure::compile(source, &scope_of(&case["variables"]));
++    let pure = match (compiled, case.get("refused")) {
++        (Err(error), Some(refused)) => {
++            let found = reported(error);
++            return first_difference("refused", refused, &found)
++                .into_iter()
++                .collect();
++        }
++        (Err(error), None) => return vec![format!("refused: {}", reported(error))],
++        (Ok(_), Some(refused)) => return vec![format!("compiled, not refused as {refused}")],
++        (Ok(pure), None) => pure,
++    };
++    let evaluations = case["evaluations"].as_array().cloned().unwrap_or_default();
++    evaluations
++        .iter()
++        .enumerate()
++        .filter_map(|(i, evaluation)| {
++            let found = match pure.evaluate(&values_of(&evaluation["values"])) {
++                Ok(value) => json!({ "values": evaluation["values"], "result": value.to_json() }),
++                Err(error) => json!({ "values": evaluation["values"], "error": reported(error) }),
++            };
++            first_difference(&format!("evaluations/{i}"), evaluation, &found)
++        })
++        .collect()
++}
++
++/// Every pure expression's case (spec §13.2), under `pure/`.
++#[test]
++fn pure_cases_pass() {
++    let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
++        .expect("the pure cases")
++        .flatten()
++        .map(|entry| entry.path())
++        .collect();
++    folders.sort();
++    let failures: Vec<String> = folders
++        .iter()
++        .flat_map(|folder| {
++            let case = read_json(&folder.join("case.json")).expect("case.json");
++            let name = folder.file_name().unwrap_or_default().display().to_string();
++            run_pure(&case)
++                .into_iter()
++                .map(move |failure| format!("pure/{name}: {failure}"))
++        })
++        .collect();
++    assert!(
++        folders.len() >= 6,
++        "only {} pure cases found",
++        folders.len()
++    );
++    assert!(
++        failures.is_empty(),
++        "{} failures:\n{}",
++        failures.len(),
++        failures.join("\n")
++    );
++}
++
+ #[test]
+ fn the_schema_and_the_comparison_catch_a_wrong_tree() {
+     let wrong = json!({ "type": "root", "children": [
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 8b2422fa..5e37e86f 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/processor @compmd/render
+ It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root; a pack's `compmd` field may be an object, naming its document by `document`. Component analysis (W104): `process` and `OpenDocument` take a `componentReader` (`ProcessOptions`), and `@compmd/processor/components` gives one, `readProps`, in a module of its own, which reads a JSX, TSX or Svelte 5 component's props from its source. An open document's `pathReferences` and `renameKey`: every read of a metadata path, and the edits that rename its key. `functions()`, the functions an expression can call, each with its signatures, description and examples (`ExpressionFunction`). `Request.plainMarkdown` opens a `.md` file, CompMD only when its frontmatter has an `md` key. A hint for a fenced code block's language (`kind: "language"`), with the code renderer it selects. Breaking, for documents: as the crate's (a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name). Breaking, for TypeScript: a `function` hint has `function`, an `ExpressionFunction`, in place of `hint`, and `FunctionHint` is gone; `HintSubject` has the `language` kind.
++- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root; a pack's `compmd` field may be an object, naming its document by `document`. Component analysis (W104): `process` and `OpenDocument` take a `componentReader` (`ProcessOptions`), and `@compmd/processor/components` gives one, `readProps`, in a module of its own, which reads a JSX, TSX or Svelte 5 component's props from its source. An open document's `pathReferences` and `renameKey`: every read of a metadata path, and the edits that rename its key. `functions()`, the functions an expression can call, each with its signatures, description and examples (`ExpressionFunction`). `Request.plainMarkdown` opens a `.md` file, CompMD only when its frontmatter has an `md` key. A hint for a fenced code block's language (`kind: "language"`), with the code renderer it selects. `PureExpression`, a host's own expression (a value type's `read`, `show` and `check`), compiled once against its variables' types and evaluated for each value, with nothing of a render (spec §8.2). Breaking, for documents: as the crate's (a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name). Breaking, for TypeScript: a `function` hint has `function`, an `ExpressionFunction`, in place of `hint`, and `FunctionHint` is gone; `HintSubject` has the `language` kind.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations, then stops with F034; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; `hostComponents` lists the components the host implements (a signature fence alone in an ambient pack, §7.1), with their pack's trust and no `language` or code, and every host component names its `pack`. `Request.path` is a `/`-separated path in the document's root; an unplaced document has F026 for each relative path it writes. An open document moves only its nodes' origins, so data with an `origin` key no longer breaks the edits after it. Bounded work on hostile input, as the crate's; a data `from: @scope/pack/file` reads only a pack the document imports; diagnostics of a document with CR line endings have their right lines. Breaking, for documents: as the crate's (one past the work limit or nested deeper than 100 stops; a URL whose scheme an interpolation finishes renders its text; F026 for a pack file read through a pack the document doesn't import, and for a release that isn't the pack it was imported as). Breaking, for TypeScript: `HostComponent.language` may be absent, for a component the host implements.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: ten common params for a box's type (`font-size`, `font-weight`, `font-family`, `color`, `text-align` and the others), with W126 for a `color` and a `background` that contrast below 4.5:1; fonts of a document's own, `md.fonts`, and `fonts` in a pack's exports and imports, which the expanded root lists in `fonts`, and an open document's splices too; gradients in `background`, with logical directions and angles; `grid-auto-rows`; `object-fit` and `object-position` for a component's drawing, and an image box, a `box` around one image, which they crop (W125 on any other box); a signature fence's param list as its box's defaults (the parse tree's `componentSignature` has `params`); `stretch-link` (W124), `shadow`, `rotate` and `border`'s logical sides; in a definition's body, `md.fallback`, `md.slots.<name>`, interpolation in an image's alt (`altParts`), and a destination from the caller resolved against the caller; an inline invocation of a `compmd` component as one box; a pack's links and images by their place with `pack: true`, which a renderer maps; the expanded root's `lang` and `dir`; W119 only for a box whose blocks are all placed. After an edit between a component's definition and its signature fence, the fence's params move with it, so an open document gives what a new one does. Breaking, for documents: a signature that declares a common param (the type params, `object-fit`, `object-position`, `stretch-link`, `shadow`, `rotate` and `border`'s sides among them), `lang` or `dir` is F013, the param dropped; a box around one image with `object-fit` or `object-position` now fits its image, and any other box with them that isn't a component's has W125; an inline definition fenced with params now applies them.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, which `SPEC_VERSION` names: a host may allow every origin for documents it publishes itself, `allowedOrigins: "any"` (§8.6, §15). `hostComponents` lists only the components a document uses (invokes or draws a code block with, in any branch, through its `compmd` definitions), no longer every one an ambient pack gives, so a host builds and loads no more than the document needs.
+@@ -94,6 +94,30 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
+ 
+ Time zone offsets come from the page's `Intl`, so the module carries no zone data. Formatting has all of ICU4X's locales.
+ 
++## Pure expressions
++
++A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. A time zone is an offset: a pure expression reads no host's zone data.
++
++```ts
++import { init, PureExpression, PureExpressionError } from "@compmd/processor";
++
++await init();
++const show = new PureExpression('"%d:%02d".format([int(value) / 60, int(value) % 60])', { value: "number" });
++show.resultType;              // "string"
++show.evaluate({ value: 65 }); // { value: "1:05" }
++
++try {
++  new PureExpression("md.number(value, 1)", { value: "number" });
++} catch (error) {
++  if (error instanceof PureExpressionError) report(error.diagnostic); // F024 at line 1, column 4
++}
++```
++
++- **`new PureExpression(source, variables)`** throws a `PureExpressionError` with the F024 (`diagnostic`) when the expression isn't pure or isn't an expression; an `Error` when a variable's type isn't one.
++- **`resultType`** is the type it gives, as the checker writes it: `string`, `optional(double)`.
++- **`evaluate(values)`** gives `{value}`, as JSON (an optional none is `null`), or `{error}`, its F024 at its line and column in the expression; each evaluation is bounded, as a document's is.
++- `free()` releases the module's memory for it.
++
+ ## Component analysis
+ 
+ **`@compmd/processor/components`** is the component reader, a module of its own (about 160 KB gzipped), so a page that only renders never loads it. It reads what a JSX, TSX or Svelte 5 component takes from its source: a React component's default export's first parameter, a Svelte component's `$props()`, each prop with its type where TypeScript states one. Give its `readProps` to `process` or an open document, and each host-language component with a signature fence is checked against it (spec §7.1, component analysis): W104 for a declared param or slot with no prop, a prop whose type doesn't take the declared one, and a prop the signature doesn't declare. A component whose props it can't read is left unchecked.
+@@ -111,7 +135,7 @@ A host may give its own reader instead: any `(language, code) => Props | undefin
+ 
+ ## How it is built
+ 
+-- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the class `Document` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through, and `src/reader.rs` calls a host's component reader.
++- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the classes `Document` and `PureExpression` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`), the pure expression (`src/pure.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through, and `src/reader.rs` calls a host's component reader.
+ - The crate `compmd-components-wasm` in `components/` is the component reader's binding (`compmd-components`), written to `pkg/components/`; `src/components.ts` types it.
+ - The text kept with an open document has each line's start in bytes, UTF-16 units and code points, so a position is found in its line. An edit that removes a leading byte order mark, or writes text before it, changes where the processor starts counting, so it is sent as an edit of the whole text.
+ - It is built size-optimized: the workspace's `wasm` profile, with `opt-level = "z"`, LTO and one codegen unit.
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 0ec06b4a..7ddcd0cf 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -16,6 +16,7 @@ import { readerJson } from "./reader-json.ts";
+ 
+ export { default as init, initSync } from "../pkg/compmd_wasm.js";
+ export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
++export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
+ export type * from "./parse-tree.ts";
+ export type { ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
+ 
+diff --git a/npm-packages/wasm/src/lib.rs b/npm-packages/wasm/src/lib.rs
+index b82ff6c9..2300100d 100644
+--- a/npm-packages/wasm/src/lib.rs
++++ b/npm-packages/wasm/src/lib.rs
+@@ -4,6 +4,7 @@
+ //! types.
+ 
+ mod document;
++mod pure;
+ mod reader;
+ mod request;
+ mod text;
+@@ -282,6 +283,49 @@ impl Handle {
+     }
+ }
+ 
++/// A pure expression (spec §8.2), compiled once against its variables' types and evaluated for each value.
++#[wasm_bindgen(js_name = PureExpression)]
++pub struct PureHandle(pure::Expression);
++
++#[wasm_bindgen(js_class = PureExpression)]
++impl PureHandle {
++    /// Compiles `source` against `variables`, JSON text from each variable's name to a type of spec §7.3; whether it
++    /// is pure is `diagnostic`'s.
++    ///
++    /// # Errors
++    ///
++    /// `variables` that aren't JSON of that shape, or name a type that isn't one.
++    #[wasm_bindgen(constructor)]
++    pub fn compile(source: &str, variables: &str) -> Result<PureHandle, JsError> {
++        Ok(Self(pure::Expression::compile(source, variables)?))
++    }
++
++    /// The F024 that says why it isn't pure, as JSON text; `undefined` when it compiled.
++    ///
++    /// # Errors
++    ///
++    /// None in practice: a diagnostic always serializes.
++    pub fn diagnostic(&self) -> Result<Option<String>, JsError> {
++        Ok(self.0.diagnostic()?)
++    }
++
++    /// The type it gives (`optional(double)`); `undefined` when it didn't compile.
++    #[wasm_bindgen(js_name = resultType)]
++    #[must_use]
++    pub fn result_type(&self) -> Option<String> {
++        self.0.result_type()
++    }
++
++    /// What it gives for `values`, JSON text from each variable's name to its value: `{value}` or `{error}`.
++    ///
++    /// # Errors
++    ///
++    /// `values` that aren't JSON of that shape.
++    pub fn evaluate(&self, values: &str) -> Result<String, JsError> {
++        Ok(self.0.evaluate(values)?)
++    }
++}
++
+ /// A call after one that panicked, which left no document.
+ fn closed() -> JsError {
+     JsError::new("the document was lost to an earlier error")
+diff --git a/npm-packages/wasm/src/pure-expression.test.ts b/npm-packages/wasm/src/pure-expression.test.ts
+new file mode 100644
+index 00000000..cb089211
+--- /dev/null
++++ b/npm-packages/wasm/src/pure-expression.test.ts
+@@ -0,0 +1,47 @@
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { beforeAll, describe, expect, it } from "vitest";
++import { initSync, PureExpression, PureExpressionError } from "./index.ts";
++
++beforeAll(() => {
++  initSync({ module: readFileSync(join(import.meta.dirname, "../pkg/compmd_wasm_bg.wasm")) });
++});
++
++describe("PureExpression", () => {
++  it("is compiled once and evaluated for each value", () => {
++    const read = new PureExpression('text.trim().lowerAscii().captures("^([0-9.]+)\\\\s*(mi|km)$").optFlatMap(g, md.parseNumber(g[0]).optMap(n, g[1] == "km" ? n / 1.609344 : n))', { text: "string" });
++    expect(read.resultType).toBe("optional(double)");
++    expect(read.evaluate({ text: "7.5 mi" })).toEqual({ value: 7.5 });
++    expect(read.evaluate({ text: "soon" })).toEqual({ value: null });
++    read.free();
++    const show = new PureExpression('"%d:%02d".format([int(value) / 60, int(value) % 60])', { value: "number" });
++    expect(show.evaluate({ value: 65 })).toEqual({ value: "1:05" });
++    show.free();
++  });
++
++  it("throws the F024 of what isn't pure, at its column", () => {
++    const refused = (): PureExpression => new PureExpression("value + md.doc.offset", { value: "number" });
++    expect(refused).toThrow(PureExpressionError);
++    try {
++      refused();
++    } catch (error) {
++      const { code, message, range } = (error as PureExpressionError).diagnostic;
++      expect({ code, message, column: range.start.column }).toEqual({
++        code: "F024",
++        message: "a pure expression reads only its own variables, not md",
++        column: 9,
++      });
++    }
++  });
++
++  it("gives an evaluation's error as its F024", () => {
++    const hours = new PureExpression('timestamp(text).getHours("Europe/Berlin")', { text: "string" });
++    const evaluated = hours.evaluate({ text: "2026-10-21T10:00:00Z" });
++    expect("error" in evaluated && evaluated.error.message).toBe("a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'");
++    hours.free();
++  });
++
++  it("refuses a variable's type that isn't one", () => {
++    expect(() => new PureExpression("value", { value: "decimal" as "number" })).toThrow("`decimal` isn't a type of spec §7.3");
++  });
++});
+diff --git a/npm-packages/wasm/src/pure-expression.ts b/npm-packages/wasm/src/pure-expression.ts
+new file mode 100644
+index 00000000..4fe7527a
+--- /dev/null
++++ b/npm-packages/wasm/src/pure-expression.ts
+@@ -0,0 +1,80 @@
++// A pure expression (spec §8.2), for a host's own value types: compiled once against its variables' types, then
++// evaluated for each value, with nothing of a render.
++
++import { PureExpression as Kept } from "../pkg/compmd_wasm.js";
++import type { Diagnostic, Evaluated } from "./index.ts";
++
++/** A type of spec §7.3, which a pure expression's variable has, typed as a param of it is (a `number` is a `double`). */
++export type TypeName =
++  | "string"
++  | "number"
++  | "boolean"
++  | "date"
++  | "array"
++  | "object"
++  | "length"
++  | "space"
++  | "color"
++  | "tracks"
++  | "areas"
++  | "surface"
++  | "border"
++  | "radius"
++  | "shadow"
++  | "angle"
++  | "name";
++
++/** An expression that isn't pure, or isn't an expression: its F024, at its line and column in the expression. */
++export class PureExpressionError extends Error {
++  readonly diagnostic: Diagnostic;
++
++  constructor(diagnostic: Diagnostic) {
++    super(diagnostic.message);
++    this.name = "PureExpressionError";
++    this.diagnostic = diagnostic;
++  }
++}
++
++/**
++ * A pure expression (spec §8.2): one of a host's own, such as a value type's `read`, `show` and `check`, which reads
++ * only the variables the host gives it. It is checked against their types once, here, so `md`, the `md.` functions
++ * that read the render or the locale (`md.today()`, `md.number`) and a timestamp's getter without a time zone are
++ * found before any value is. The module must be loaded first, with `init` or `initSync`; {@link PureExpression.free}
++ * releases it.
++ *
++ * @example
++ * const show = new PureExpression('"%d:%02d".format([int(value) / 60, int(value) % 60])', { value: "number" });
++ * show.resultType;              // "string"
++ * show.evaluate({ value: 65 }); // { value: "1:05" }
++ *
++ * @throws PureExpressionError when it isn't pure, or isn't an expression; Error when a variable's type isn't one.
++ */
++export class PureExpression {
++  readonly #kept: Kept;
++  /** The type it gives, as the checker writes it: `string`, `optional(double)`. */
++  readonly resultType: string;
++
++  constructor(source: string, variables: Record<string, TypeName>) {
++    this.#kept = new Kept(source, JSON.stringify(variables));
++    const diagnostic = this.#kept.diagnostic();
++    if (diagnostic !== undefined) {
++      this.#kept.free();
++      throw new PureExpressionError(JSON.parse(diagnostic) as Diagnostic);
++    }
++    this.resultType = this.#kept.resultType() ?? "dyn";
++  }
++
++  /**
++   * What it gives for `values`, one for each variable, as JSON gives them: `{value}`, as JSON gives it, an optional
++   * none as `null`; or `{error}`, its F024 at its line and column in the expression (a division by zero, a time zone
++   * that isn't an offset, too much work).
++   */
++  evaluate(values: Record<string, unknown>): Evaluated {
++    return JSON.parse(this.#kept.evaluate(JSON.stringify(values))) as Evaluated;
++  }
++
++  /** Releases the module's memory for the expression. */
++  free(): void {
++    this.#kept.free();
++  }
++}
+diff --git a/npm-packages/wasm/src/pure.rs b/npm-packages/wasm/src/pure.rs
+new file mode 100644
+index 00000000..e6881a54
+--- /dev/null
++++ b/npm-packages/wasm/src/pure.rs
+@@ -0,0 +1,129 @@
++//! A pure expression (spec §8.2) for a host's own value types: compiled once against its variables, each named with
++//! a type of spec §7.3, and evaluated with their values as JSON.
++
++use compmd::cel::{Pure, Scope, Type, Value, Values};
++use compmd::diagnostic::Diagnostic;
++use compmd::tree::{DeclaredType, TypeName};
++use serde_json::Value as Json;
++use std::collections::BTreeMap;
++
++/// Why the variables of a pure expression can't be read: a mistake of the host's, not of the expression.
++#[derive(Debug, thiserror::Error)]
++pub(crate) enum Error {
++    /// The text isn't JSON of that shape.
++    #[error(transparent)]
++    Json(#[from] serde_json::Error),
++    /// A variable's type isn't a type name of spec §7.3.
++    #[error("`{0}` isn't a type of spec §7.3")]
++    Type(String),
++}
++
++/// An expression compiled as a pure expression, or the F024 that says why it isn't one.
++pub(crate) struct Expression {
++    source: String,
++    compiled: Result<Pure, Diagnostic>,
++}
++
++impl Expression {
++    /// Compiles `source` against `variables`, JSON text from each variable's name to its type name
++    /// (`{"value": "number"}`).
++    pub(crate) fn compile(source: &str, variables: &str) -> Result<Self, Error> {
++        let names: BTreeMap<String, String> = serde_json::from_str(variables)?;
++        let mut scope = Scope::default();
++        for (name, type_name) in names {
++            let declared = TypeName::from_name(&type_name).ok_or(Error::Type(type_name))?;
++            scope = scope.with(name, Type::declared(&DeclaredType::Name(declared)));
++        }
++        Ok(Self {
++            source: source.to_string(),
++            compiled: Pure::compile(source, &scope).map_err(|error| error.diagnostic(source)),
++        })
++    }
++
++    /// The F024 that says why it isn't pure, as JSON text; `None` when it compiled.
++    pub(crate) fn diagnostic(&self) -> Result<Option<String>, Error> {
++        Ok(match &self.compiled {
++            Ok(_) => None,
++            Err(diagnostic) => Some(serde_json::to_string(diagnostic)?),
++        })
++    }
++
++    /// The type it gives, as the checker writes it (`optional(double)`); `None` when it didn't compile.
++    pub(crate) fn result_type(&self) -> Option<String> {
++        self.compiled
++            .as_ref()
++            .ok()
++            .map(|pure| pure.result_type().to_string())
++    }
++
++    /// What it gives for `values`, JSON text from each variable's name to its value: `{value}`, an optional none as
++    /// `null`; or `{error}`, its F024 at its line and column in the expression.
++    pub(crate) fn evaluate(&self, values: &str) -> Result<String, Error> {
++        let given: BTreeMap<String, Json> = serde_json::from_str(values)?;
++        let values = given
++            .iter()
++            .fold(Values::default(), |values, (name, value)| {
++                values.with(name, Value::from_json(value))
++            });
++        let evaluated = match &self.compiled {
++            Ok(pure) => match pure.evaluate(&values) {
++                Ok(value) => serde_json::json!({ "value": value.to_json() }),
++                Err(error) => serde_json::json!({ "error": error.diagnostic(&self.source) }),
++            },
++            Err(diagnostic) => serde_json::json!({ "error": diagnostic }),
++        };
++        Ok(serde_json::to_string(&evaluated)?)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn evaluated(expression: &Expression, values: &str) -> Json {
++        serde_json::from_str(&expression.evaluate(values).expect("values")).expect("JSON")
++    }
++
++    #[test]
++    fn a_pure_expression_is_compiled_then_evaluated() {
++        let show = Expression::compile(r#""%.1f mi".format([value])"#, r#"{"value": "number"}"#)
++            .expect("variables");
++        assert_eq!(show.diagnostic().expect("JSON"), None);
++        assert_eq!(show.result_type().as_deref(), Some("string"));
++        assert_eq!(
++            evaluated(&show, r#"{"value": 7.46}"#),
++            json!({ "value": "7.5 mi" })
++        );
++        let error = evaluated(&show, "{}");
++        assert_eq!(error["error"]["code"], "F024");
++    }
++
++    #[test]
++    fn what_isn_t_pure_has_its_diagnostic() {
++        let refused = Expression::compile("md.today()", "{}").expect("variables");
++        let diagnostic: Json =
++            serde_json::from_str(&refused.diagnostic().expect("JSON").expect("a diagnostic"))
++                .expect("JSON");
++        assert_eq!(
++            (&diagnostic["code"], &diagnostic["range"]["start"]["column"]),
++            (&json!("F024"), &json!(4))
++        );
++        assert_eq!(refused.result_type(), None);
++        assert_eq!(evaluated(&refused, "{}")["error"], diagnostic);
++    }
++
++    #[test]
++    fn variables_and_values_are_the_host_s_to_get_right() {
++        assert!(matches!(
++            Expression::compile("1", r#"{"value": "decimal"}"#),
++            Err(Error::Type(name)) if name == "decimal"
++        ));
++        assert!(matches!(
++            Expression::compile("1", "[]"),
++            Err(Error::Json(_))
++        ));
++        let one = Expression::compile("1", "{}").expect("variables");
++        assert!(matches!(one.evaluate("[]"), Err(Error::Json(_))));
++    }
++}
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 06243e1c..c2840f8a 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,7 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
+-- **A bounded evaluation and pure expressions (§8.2).** A processor MUST bound the work of each evaluation and stop one past its bound with F024, at the expression's first column; conformance assumes 100,000 steps (one a node evaluated, one a character or element built, one a pair compared), and a processor MAY bound lower. A host's own expressions, evaluated outside any document (reading, showing or checking a value typed into a table), are **pure**: they read only the host's variables, with no `md`, none of `md.now()`, `md.today()`, `md.dateOf`, `md.startOf` and the locale's functions, and a timestamp's getter with a time zone given as an offset; anything else is F024 when the host compiles one. Before, the spec set no bound on an evaluation, though processors kept one, and said nothing of expressions outside a document. Breaking only for a document whose expression takes more than a processor's bound, which is F024 at its first column rather than where the bound ran out. Conformance: `expand/bounded-evaluation`.
++- **A bounded evaluation and pure expressions (§8.2).** A processor MUST bound the work of each evaluation and stop one past its bound with F024, at the expression's first column; conformance assumes 100,000 steps (one a node evaluated, one a character or element built, one a pair compared), and a processor MAY bound lower. A host's own expressions, evaluated outside any document (reading, showing or checking a value typed into a table), are **pure**: they read only the host's variables, with no `md`, none of `md.now()`, `md.today()`, `md.dateOf`, `md.startOf` and the locale's functions, and a timestamp's getter with a time zone given as an offset; anything else is F024 when the host compiles one. Before, the spec set no bound on an evaluation, though processors kept one, and said nothing of expressions outside a document. Breaking only for a document whose expression takes more than a processor's bound, which is F024 at its first column rather than where the bound ran out. The conformance set has a third kind of case for them (§13.2), with no document: `pure/<case>/case.json` holds the expression, its variables' types, and either the F024 it is refused with or its evaluations, each with its values and its result or error. Conformance: `expand/bounded-evaluation`, and `pure/`.
+ - **Reading and showing numbers, locale-free: `md.parseNumber` and `format` (§8.2).** `md.parseNumber(text)` is an `optional(double)`: the number `text` writes, trimmed, when it is `-?digits(.digits)?` with an exponent or not, and none otherwise, in every language. The profile takes the strings extension's `format` with the verbs `%s`, `%d`, `%f`, `%.Nf` and `%%`, each but `%%` with a width, padded with spaces or, after a `0`, zeros: `"%d:%02d".format([1, 5])` is `"1:05"`. Before, `format` was left out, and text became a number only through `double(text)`, an error on what isn't one. Not breaking: `md.parseNumber` and `format` were F024 before. Conformance: `expand/reading-and-showing-numbers`.
+ - **Patterns: `matches` and `captures` (§8.2).** The profile takes CEL's `text.matches(pattern)` and adds `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups when the whole text matches it. A pattern is in RE2's syntax, which runs in time linear in the text, with `\d`, `\s`, `\w` and `\b` ASCII and without `\C`; it MUST be a string literal, checked and compiled with the expression, and one that isn't RE2's is F024. Before, §8.2 left `matches` out because regular expression dialects differ and some can be made slow; naming RE2 settles both. Not breaking: `matches` and `captures` were F024 before. Conformance: `expand/patterns`.
+ - **Optional values (§8.2).** The profile takes CEL's optional types: `optional.of` and `optional.none`, `x.?field`, `list[?i]` and `map[?key]`, the methods `hasValue`, `value`, `orValue` and `or`, and the macros `optMap` and `optFlatMap`; the checker types them `optional(T)`. A field, an element or a key that isn't there is then none rather than F024 (`md.doc.?subtitle.orValue("")`), and a select or an index on an optional reads its value and stays optional. Before, a reading that might find nothing had to be guarded with `has()` or a size, and an expression couldn't say "no value". Not breaking: `.?`, `[?` and the `optional` namespace were syntax errors or unknown names before. Conformance: `expand/optional-values`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index eedd3ad8..584c1a15 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1709,6 +1709,7 @@ conformance/<area>/<case>/
+ 
+ - Trees are compared without their `position` and `closePosition` fields, unless `case.json` sets `"positions": true`, and without `origin`, unless the case requires `origins`. Diagnostics are always compared by code and position; messages are not compared, and order doesn't matter. A diagnostic in another document of the case (an import, a pack) names it in `file`, relative to the case folder, or as `@scope/pack@version/path` for a pack (section 10.4).
+ - `context.json` maps remote URLs to local files, so remote-data cases run without a network.
++- A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
+ - A case for interactive inputs MAY list several contexts in order, each with its expected expanded tree; each must equal a fresh render with that context (section 8.5).
+ - Every example in this spec is also a case.
+ - Every MUST in this spec belongs to exactly one class or feature, and every diagnostic code and every section has at least one case. A case for a host language may expect W118, found when rendering: a processor that claims the language runs the component to report it. A test runner reports what is not covered.

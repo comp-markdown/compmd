@@ -1,0 +1,324 @@
+diff --git a/grammars/compmd-grammars/textmate/grammar.js b/grammars/compmd-grammars/textmate/grammar.js
+new file mode 100644
+index 0000000..c279308
+--- /dev/null
++++ b/grammars/compmd-grammars/textmate/grammar.js
+@@ -0,0 +1,318 @@
++// CompMD's TextMate grammar, built from the syntax every grammar shares (`../syntax/`): the pieces' regular expressions
++// (`patterns.js`) and each token's scope (`tokens.json`). It extends VS Code's Markdown grammar (`text.html.markdown`),
++// which takes everything CompMD doesn't add; CompMD's own syntax comes in as injections, so it is found wherever
++// Markdown's text is, in a list, a quote or a heading, but never in code. A TextMate grammar reads a line at a time:
++// where it can't tell (a param that continues on the next line, a closer's nesting), it colours less, never wrongly,
++// and the language server's semantic tokens fill in (editor-support.md, decision 4).
++
++import fs from "node:fs";
++import { createRequire } from "node:module";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const syntax = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "syntax");
++const { tokens } = JSON.parse(fs.readFileSync(path.join(syntax, "tokens.json"), "utf8"));
++const pieces = createRequire(import.meta.url)(path.join(syntax, "patterns.js"));
++
++/** The grammar's own scope, after Markdown's, so themes and extensions that read Markdown read it too. */
++export const SCOPE = "text.html.markdown.compmd";
++
++/** A token's TextMate scope (`tokens.json`). */
++function scope(token) {
++  const found = tokens[token]?.scope;
++  if (found === undefined) throw new Error(`no token ${token} in syntax/tokens.json`);
++  return found;
++}
++
++/** Captures naming each group by its token: `{ 1: "component-marker", 3: "component-name" }`. */
++function captures(groups) {
++  return Object.fromEntries(Object.entries(groups).map(([group, token]) => [group, { name: scope(token) }]));
++}
++
++/**
++ * A line's start, inside a list or a quote too (Markdown's grammar continues them with `\G`), and at most 3 spaces of
++ * indentation (spec §3.2): 4 make an indented code block.
++ */
++const lineStart = "(?:^|\\G) {0,3}";
++
++/** A fence's opener: its indentation (group 1), its backticks or tildes (group 2), then the info string. */
++const fence = "(?:^|\\G)([ \\t]*)(`{3,}|~{3,})[ \\t]*";
++
++/** A fence's closer, as the opener wrote it (its groups 1 and 2). */
++const fenceEnd = "(?:^|\\G)(\\1)(\\2)[ \\t]*$";
++
++/** Any fence's closer, where the opener's can't be named (inside a rule nested in the fence). */
++const anyFenceAhead = "(?=(?:^|\\G)[ \\t]*(?:`{3,}|~{3,})[ \\t]*$)";
++
++/** What isn't Markdown's text: code, a raw block, an embedded language, a comment. */
++const notText = "-markup.fenced_code -markup.raw -markup.inline.raw -meta.embedded -comment";
++
++/** A component line's rules (spec §3): containers, closers, continuations, slots and leaves. */
++const componentLines = {
++  patterns: [
++    {
++      match: `${lineStart}${pieces.lines.containerCloser}`,
++      name: "meta.component.closer.compmd",
++      captures: captures({ 1: "component-marker", 3: "component-marker", 4: "component-name" }),
++    },
++    {
++      begin: `${lineStart}${pieces.lines.continuation}`,
++      end: "$",
++      name: "meta.params.continuation.compmd",
++      beginCaptures: captures({ 1: "component-marker", 3: "component-marker" }),
++      patterns: [{ include: "#param" }],
++    },
++    {
++      begin: `${lineStart}${pieces.lines.containerOpener}`,
++      end: "$",
++      name: "meta.component.container.compmd",
++      beginCaptures: captures({ 1: "component-marker", 3: "component-name" }),
++      patterns: [{ include: "#fallback" }, { include: "#params" }],
++    },
++    {
++      match: `${lineStart}${pieces.lines.slot}`,
++      name: "meta.component.slot.compmd",
++      captures: captures({ 1: "component-marker", 3: "component-marker", 4: "slot-name" }),
++    },
++    {
++      begin: `${lineStart}${pieces.lines.leaf}`,
++      end: "$",
++      name: "meta.component.leaf.compmd",
++      beginCaptures: captures({ 1: "component-marker", 3: "component-name" }),
++      patterns: [{ include: "#fallback" }, { include: "#params" }],
++    },
++  ],
++};
++
++/** `:name[fallback]{params}`, an inline component (spec §3, §3.2 rule 4: not after a letter or a digit). */
++const inlineComponent = {
++  begin: `(?<![\\p{L}\\p{N}])${pieces.inlineComponentStart.replace("(\\[)", "(?=\\[)")}`,
++  // After its fallback, unless params follow (`{`, not an interpolation's `{{`); after its params; or at the line's
++  // end, so a broken one damages only its line.
++  end: "(?<=\\])(?!\\{(?!\\{))|(?<=\\})|$",
++  name: "meta.component.inline.compmd",
++  beginCaptures: captures({ 1: "component-marker", 2: "component-name" }),
++  patterns: [{ include: "#fallback" }, { include: "#params" }],
++};
++
++/** A fallback, `[…]`: Markdown's text with brackets in it balanced and code spans kept whole (spec §3.2, rule 9). */
++const fallback = {
++  begin: "\\[",
++  end: "\\]|$",
++  beginCaptures: { 0: { name: scope("fallback-bracket") } },
++  endCaptures: { 0: { name: scope("fallback-bracket") } },
++  name: "meta.fallback.compmd",
++  patterns: [{ include: "#code-span" }, { include: "#brackets" }],
++};
++
++/** Brackets inside a fallback, balanced. */
++const brackets = { begin: "\\[", end: "\\]|$", patterns: [{ include: "#code-span" }, { include: "#brackets" }] };
++
++/** A code span, as Markdown's: its backticks, and the same number again. */
++const codeSpan = {
++  begin: "(`+)",
++  end: "\\1|$",
++  name: "markup.inline.raw.string.markdown",
++};
++
++/** A param list, `{…}`, not an interpolation's `{{`; it ends at the line's end where its `}` is missing. */
++const params = {
++  begin: "\\{(?!\\{)",
++  end: "\\}|$",
++  beginCaptures: { 0: { name: scope("param-brace") } },
++  endCaptures: { 0: { name: scope("param-brace") } },
++  name: "meta.params.compmd",
++  patterns: [{ include: "#param" }],
++};
++
++/** A name, as a param's key or class or id takes it. */
++const name = `(${pieces.name})`;
++
++/** One param of any form (spec §5.1): a breakpoint, a class, an id, a key with its value, or a flag. */
++const param = {
++  patterns: [
++    { match: `${name}(:)(?=[A-Za-z.#])`, captures: captures({ 1: "breakpoint", 2: "param-operator" }) },
++    { match: `(\\.)${name}`, captures: captures({ 1: "param-class", 2: "param-class" }) },
++    { match: `(#)${name}`, captures: captures({ 1: "param-id", 2: "param-id" }) },
++    { match: `${name}(=)`, captures: captures({ 1: "param-key", 2: "param-operator" }) },
++    { include: "#string" },
++    { include: "#expression" },
++    { include: "#json" },
++    { match: `(?<==)${pieces.bareValue}`, name: scope("param-bare") },
++    { match: pieces.name, name: scope("param-key") },
++  ],
++};
++
++/** A quoted param value, its escapes and interpolations; it ends at the line's end where its quote is missing. */
++const string = {
++  begin: '"',
++  end: '"|$',
++  name: scope("param-string"),
++  patterns: [{ match: pieces.stringEscape, name: scope("string-escape") }, { include: "#interpolation" }],
++};
++
++/** An expression param, `(…)`: CEL, with its parentheses balanced and its strings kept whole (spec §8.2). */
++const expression = {
++  begin: "\\(",
++  end: "\\)|$",
++  beginCaptures: { 0: { name: scope("expression-paren") } },
++  endCaptures: { 0: { name: scope("expression-paren") } },
++  name: "meta.expression.compmd",
++  contentName: "source.cel",
++  patterns: [{ include: "#cel" }],
++};
++
++/** CEL, as far as a line shows it: strings, numbers, constants, operators, calls and nested parentheses. */
++const cel = {
++  patterns: [
++    { match: pieces.celString, name: "string.quoted.cel" },
++    { match: "\\b(?:0x[0-9A-Fa-f]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)u?\\b", name: "constant.numeric.cel" },
++    { match: "\\b(?:true|false|null)\\b", name: "constant.language.cel" },
++    { match: "\\bin\\b|==|!=|<=|>=|&&|\\|\\||[-+*/%!<>?:]", name: "keyword.operator.cel" },
++    { match: `(${pieces.identifier})(?=\\()`, name: "entity.name.function.cel" },
++    { begin: "\\(", end: "\\)|$", patterns: [{ include: "#cel" }] },
++  ],
++};
++
++/** A JSON param value, after its `=`: an array or an object, by the JSON grammar (spec §3.1). */
++const json = {
++  begin: "(?<==)(?=[\\[{])",
++  end: "(?<=[\\]}])|$",
++  contentName: "meta.embedded.json",
++  patterns: [{ include: "source.json" }],
++};
++
++/** `{{ path }}`, an interpolation (spec §8.1). */
++const interpolation = {
++  match: pieces.interpolation,
++  name: "meta.interpolation.compmd",
++  captures: captures({ 1: "interpolation-brace", 3: "interpolation-path", 5: "interpolation-brace" }),
++};
++
++/** `[[Target]]` and `[[Target|label]]`, a wiki link (spec §2.3). */
++const wikiLink = {
++  match: pieces.wikiLink,
++  name: "meta.link.wiki.compmd",
++  captures: {
++    1: { name: "punctuation.definition.link.compmd" },
++    2: { name: scope("wiki-link-target") },
++    3: { name: "punctuation.separator.link.compmd" },
++    4: { name: scope("wiki-link-label") },
++    5: { name: "punctuation.definition.link.compmd" },
++  },
++};
++
++/** Math by Pandoc's rule (spec §2.3): `$` not before white space, `$` not after it nor before a digit; braces balanced. */
++const math = {
++  match: "\\$(?![ \\t])(?:[^$\\\\{}]|\\\\.|\\{(?:[^{}]|\\{[^{}]*\\})*\\})+?(?<![ \\t])\\$(?![0-9])",
++  name: scope("math"),
++};
++
++/** A fence's info string after `compmd`: `component=name`, a param list and flags (spec §7.1, §7.8). */
++const info = {
++  patterns: [
++    { match: `(component)(=)${name}`, captures: captures({ 1: "param-key", 2: "param-operator", 3: "component-name" }) },
++    { include: "#params" },
++    { include: "#param" },
++  ],
++};
++
++/** A component definition, ```` ```compmd component=name ````: its signature (YAML), `---`, then its body, CompMD (spec §7.1, §7.2). */
++const definition = {
++  begin: `${fence}(compmd)(?=[ \\t])(.*\\bcomponent=.*)$`,
++  end: fenceEnd,
++  name: "meta.definition.compmd",
++  beginCaptures: { 2: { name: "punctuation.definition.fence.compmd" }, 3: { name: "fenced_code.block.language.compmd" }, 4: { patterns: [{ include: "#info" }] } },
++  endCaptures: { 2: { name: "punctuation.definition.fence.compmd" } },
++  patterns: [
++    {
++      begin: `(?:^|\\G)[ \\t]*(---)[ \\t]*$`,
++      end: anyFenceAhead,
++      beginCaptures: captures({ 1: "definition-separator" }),
++      name: "meta.definition.body.compmd",
++      patterns: [{ include: "$self" }],
++    },
++    {
++      begin: "(?:^|\\G)(?![ \\t]*(?:---|`{3,}|~{3,})[ \\t]*$)",
++      end: "(?=(?:^|\\G)[ \\t]*(?:---|`{3,}|~{3,})[ \\t]*$)",
++      contentName: "meta.embedded.block.yaml",
++      patterns: [{ include: "source.yaml" }],
++    },
++  ],
++};
++
++/** A ```` ```compmd ```` example: CompMD again, with its info string's params (spec §7.8). */
++const example = {
++  begin: `${fence}(compmd)\\b(.*)$`,
++  end: fenceEnd,
++  name: "meta.example.compmd",
++  beginCaptures: { 2: { name: "punctuation.definition.fence.compmd" }, 3: { name: "fenced_code.block.language.compmd" }, 4: { patterns: [{ include: "#info" }] } },
++  endCaptures: { 2: { name: "punctuation.definition.fence.compmd" } },
++  patterns: [{ include: "$self" }],
++};
++
++/** TOML frontmatter, between `+++` lines, which Markdown's grammar doesn't read (spec §2.1). */
++const tomlFrontmatter = {
++  begin: "\\A(\\+{3})[ \\t]*$",
++  end: "^(\\+{3})[ \\t]*$",
++  beginCaptures: { 1: { name: "punctuation.definition.begin.frontmatter" } },
++  endCaptures: { 1: { name: "punctuation.definition.end.frontmatter" } },
++  contentName: "meta.embedded.block.frontmatter.toml",
++  patterns: [
++    {
++      match: pieces.frontmatterKey.toml,
++      captures: captures({ 1: "frontmatter-key", 2: "frontmatter-key" }),
++    },
++    { include: "source.toml" },
++  ],
++};
++
++/** The YAML frontmatter's `md` key (spec §2.1), in the frontmatter Markdown's grammar reads. */
++const yamlFrontmatterKey = { match: pieces.frontmatterKey.yaml, captures: captures({ 1: "frontmatter-key", 2: "param-operator" }) };
++
++/** CompMD's TextMate grammar, as `compmd.tmLanguage.json` holds it. */
++export function compmdGrammar() {
++  return {
++    $schema: "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
++    name: "CompMD",
++    scopeName: SCOPE,
++    fileTypes: ["comp.md"],
++    comment: "Generated by `node generate.js` from compmd-grammars' syntax/: edit syntax/ or textmate/grammar.js, then generate again.",
++    patterns: [{ include: "#toml-frontmatter" }, { include: "text.html.markdown" }],
++    injections: {
++      [`L:${SCOPE} ${notText} -string -meta.params.compmd -meta.expression.compmd`]: {
++        patterns: [
++          { include: "#definition" },
++          { include: "#example" },
++          { include: "#component-lines" },
++          { include: "#inline-component" },
++          { include: "#wiki-link" },
++          { include: "#math" },
++        ],
++      },
++      [`L:${SCOPE} ${notText} -meta.expression.compmd`]: { patterns: [{ include: "#interpolation" }] },
++      [`L:${SCOPE} meta.embedded.block.frontmatter`]: { patterns: [{ include: "#yaml-frontmatter-key" }] },
++    },
++    repository: {
++      "toml-frontmatter": tomlFrontmatter,
++      "yaml-frontmatter-key": yamlFrontmatterKey,
++      definition,
++      example,
++      info,
++      "component-lines": componentLines,
++      "inline-component": inlineComponent,
++      fallback,
++      brackets,
++      "code-span": codeSpan,
++      params,
++      param,
++      string,
++      expression,
++      cel,
++      json,
++      interpolation,
++      "wiki-link": wikiLink,
++      math,
++    },
++  };
++}

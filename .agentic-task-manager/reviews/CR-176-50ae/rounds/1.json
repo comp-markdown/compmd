@@ -1,0 +1,75 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "42a043987d242a3e3f8fa94b7ae7101971841cb7",
+    "head": "e835f21175bd7e237d59d73a22b5cf9031f2926d"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/filetype.lua",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/ftdetect/compmd.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/ftplugin/compmd.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/plugin/compmd.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/interactive.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/setup.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/upstream/mason/package.yaml",
+      "status": {
+        "renamed": {
+          "from": "editors/neovim/mason/package.yaml"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/upstream/parsers.lua",
+      "status": {
+        "renamed": {
+          "from": "editors/neovim/parsers.lua"
+        }
+      },
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T01:21:11Z"
+}

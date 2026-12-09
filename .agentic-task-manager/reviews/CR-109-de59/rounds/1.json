@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "83937890d2f9b9ce8a6e8ab18abeff98d323bbfd",
+    "head": "ee416dfec60364a6096fe042fe97268ae9128bb4"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/deny.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/ci.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T15:25:13Z"
+}

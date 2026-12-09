@@ -1,0 +1,590 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index c515e714..559a0114 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -557,6 +557,7 @@ dependencies = [
+  "http",
+  "lsp-server",
+  "lsp-types",
++ "percent-encoding",
+  "proptest",
+  "serde",
+  "serde_json",
+diff --git a/Cargo.toml b/Cargo.toml
+index bf44732e..c05f37b0 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -74,6 +74,8 @@ oxc_span = "0.110.0"
+ proc-macro2 = "1.0.107"
+ quote = "1.0.47"
+ syn = { version = "2.0.119", default-features = false, features = ["parsing", "printing", "proc-macro", "derive", "clone-impls"] }
++# The language server's preview: a project file's path in a URL, decoded (`url`'s own).
++percent-encoding = "2.3.2"
+ # Property tests for algebraic code (docs/code/rust.md).
+ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+ semver = "1.0.28"
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 931a84eb..a9978e46 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -29,6 +29,7 @@ getrandom.workspace = true
+ http.workspace = true
+ lsp-server.workspace = true
+ lsp-types.workspace = true
++percent-encoding.workspace = true
+ serde = { workspace = true, features = ["derive"] }
+ serde_json.workspace = true
+ thiserror.workspace = true
+diff --git a/crates/lsp/src/document_preview.rs b/crates/lsp/src/document_preview.rs
+index 970dee15..ff0dc903 100644
+--- a/crates/lsp/src/document_preview.rs
++++ b/crates/lsp/src/document_preview.rs
+@@ -11,7 +11,7 @@ use compmd_host::registry::{Client, Options, Proxy};
+ use compmd_project::{DiskFiles, PackFolders, config_of, integrities};
+ use lsp_types::TextDocumentContentChangeEvent;
+ 
+-use crate::preview::{PageRequest, Preview, PreviewFiles, ProjectStore};
++use crate::preview::{PageRequest, Preview, PreviewFiles, ProjectFiles, ProjectStore};
+ 
+ /// How long one request to a registry may take, through the page's `registry/`.
+ const TIMEOUT: Duration = Duration::from_secs(30);
+@@ -105,8 +105,13 @@ impl DocumentPreview {
+             "this build of compmd-lsp has no preview: its page wasn't built".to_owned()
+         })??;
+         let proxy = registries.map(|options| Proxy::new(options.clone(), Client::new(TIMEOUT)));
+-        let preview = Preview::start(files, Box::new(project_store(root)), proxy)
+-            .map_err(|error| format!("the preview can't be started: {error}"))?;
++        let preview = Preview::start(
++            files,
++            Box::new(project_store(root)),
++            proxy,
++            ProjectFiles::new(root),
++        )
++        .map_err(|error| format!("the preview can't be started: {error}"))?;
+         if let Some(request) = &self.request {
+             preview.set_request(&request.json());
+         }
+diff --git a/crates/lsp/src/preview.rs b/crates/lsp/src/preview.rs
+index c409e44d..04c39deb 100644
+--- a/crates/lsp/src/preview.rs
++++ b/crates/lsp/src/preview.rs
+@@ -1,6 +1,7 @@
+ //! The preview's server ([editor support], decision 8; [the language server], decision 13): a document's page in the
+ //! browser, a host of its own. It listens on `127.0.0.1` alone, on two ports chosen when it starts: the page's, under a
+-//! random token, with the routes the page reads beside it (`events`, `request.json`, `registry/`); and the frames', so
++//! random token, with the routes the page reads beside it (`events`, `request.json`, `registry/`, and the project's
++//! files under `files/`); and the frames', so
+ //! they have an origin of their own, served by `compmd-host`'s routes and headers. A request whose `Host` isn't the
+ //! port's own is refused, so a page elsewhere can't reach it by naming `127.0.0.1` otherwise.
+ //!
+@@ -11,6 +12,7 @@ mod events;
+ mod files;
+ mod page_request;
+ mod page_route;
++mod project_files;
+ mod project_store;
+ #[cfg(test)]
+ pub(crate) mod testing;
+@@ -27,12 +29,16 @@ use tiny_http::{Header, Request, Response, Server};
+ 
+ pub(crate) use files::PreviewFiles;
+ pub(crate) use page_request::PageRequest;
++pub(crate) use project_files::ProjectFiles;
+ pub(crate) use project_store::ProjectStore;
+ 
+ use events::Events;
+ use page_route::{PageRoute, page_route, with_origin};
+ use token::token;
+ 
++/// The host's stylesheet, the page's look, which the frames link from their own origin, as a host's are.
++const HOST_STYLESHEET: &str = "/document.css";
++
+ /// What the page's requests and the frames' are answered from.
+ struct Served {
+     token: String,
+@@ -41,6 +47,8 @@ struct Served {
+     store: Box<dyn Store>,
+     /// The proxy of the registries the document's configuration names; `None` when it names none.
+     proxy: Option<Proxy>,
++    /// The project's files, which the page loads by URL under `files/`: its images, fonts and the rest.
++    project: ProjectFiles,
+     events: Events,
+     /// The document's request but its text, as JSON; `None` until it is given.
+     request: Mutex<Option<String>>,
+@@ -135,6 +143,10 @@ impl Served {
+                 });
+                 return;
+             }
++            PageRoute::Project(path) => match self.project.file(path) {
++                Some(bytes) => typed(bytes, content_type(path)),
++                None => plain(404, "no such file in the project"),
++            },
+             PageRoute::Unknown => plain(404, "not the preview's"),
+         };
+         drop(request.respond(response));
+@@ -174,11 +186,24 @@ impl Served {
+         sent(proxy.answer(path, &base))
+     }
+ 
+-    /// Answers `request` on the frames' port, by the serving contract.
++    /// Answers `request` on the frames' port, by the serving contract, and the host's stylesheet the frames link.
+     fn frames(&self, request: Request) {
+         if !is_own_host(&request, self.frames_port) {
+             return drop(request.respond(plain(403, "this isn't the preview's host")));
+         }
++        if request.url() == HOST_STYLESHEET {
++            let response = match self.files.page_file(&HOST_STYLESHEET[1..]) {
++                // The frames have an opaque origin: the stylesheet is theirs to load from any.
++                Some(bytes) => match header("Access-Control-Allow-Origin", "*") {
++                    Some(any) => {
++                        typed(bytes.to_vec(), content_type(HOST_STYLESHEET)).with_header(any)
++                    }
++                    None => typed(bytes.to_vec(), content_type(HOST_STYLESHEET)),
++                },
++                None => plain(404, "this build of the preview has no stylesheet"),
++            };
++            return drop(request.respond(response));
++        }
+         let asked = http::Request::builder()
+             .method(request.method().as_str())
+             .uri(request.url())
+@@ -192,8 +217,8 @@ impl Served {
+ }
+ 
+ impl Preview {
+-    /// Starts the preview of `files`, the frames loading the packs the bundle doesn't hold from `store`, and the page's
+-    /// `registry/` passing on to `proxy`'s registries.
++    /// Starts the preview of `files`, the frames loading the packs the bundle doesn't hold from `store`, the page's
++    /// `registry/` passing on to `proxy`'s registries, and its `files/` serving `project`'s.
+     ///
+     /// # Errors
+     ///
+@@ -202,6 +227,7 @@ impl Preview {
+         files: PreviewFiles,
+         store: Box<dyn Store>,
+         proxy: Option<Proxy>,
++        project: ProjectFiles,
+     ) -> io::Result<Self> {
+         let (page, page_port) = listening()?;
+         let (frames, frames_port) = listening()?;
+@@ -210,6 +236,7 @@ impl Preview {
+             files,
+             store,
+             proxy,
++            project,
+             events: Events::default(),
+             request: Mutex::new(None),
+             page_port,
+diff --git a/crates/lsp/src/preview/page_route.rs b/crates/lsp/src/preview/page_route.rs
+index 4e5dda3f..b9e6e6ba 100644
+--- a/crates/lsp/src/preview/page_route.rs
++++ b/crates/lsp/src/preview/page_route.rs
+@@ -1,6 +1,6 @@
+ //! What a request on the preview page's port asks for (docs/editor-support.md, decision 8): everything is under the
+-//! token, `/<token>/`: the page and its files, and the routes it reads beside it, `events`, `request.json` and
+-//! `registry/`.
++//! token, `/<token>/`: the page and its files, and the routes it reads beside it, `events`, `request.json`,
++//! `registry/` and `files/`.
+ 
+ /// A request on the page's port.
+ #[derive(Debug, PartialEq, Eq)]
+@@ -13,6 +13,8 @@ pub(crate) enum PageRoute<'a> {
+     Request,
+     /// A path of the registries' proxy, under `registry/`.
+     Registry(&'a str),
++    /// A project file's path, as the URL has it, under `files/`.
++    Project(&'a str),
+     /// Anything else, a path without the token among it.
+     Unknown,
+ }
+@@ -31,6 +33,7 @@ pub(crate) fn page_route<'a>(url: &'a str, token: &str) -> PageRoute<'a> {
+         "" => PageRoute::File("index.html"),
+         "events" => PageRoute::Events,
+         "request.json" => PageRoute::Request,
++        _ if rest.starts_with("files/") => PageRoute::Project(&rest["files/".len()..]),
+         _ => match rest.strip_prefix("registry/") {
+             Some(registry) => PageRoute::Registry(registry),
+             None if rest.split('/').any(|part| part.is_empty() || part == "..") => {
+@@ -79,6 +82,10 @@ mod tests {
+             page_route("/0123abcd/registry/@kit%2fnotes", token),
+             PageRoute::Registry("@kit%2fnotes")
+         );
++        assert_eq!(
++            page_route("/0123abcd/files/posts/frost.png?v=2", token),
++            PageRoute::Project("posts/frost.png")
++        );
+         for elsewhere in [
+             "/",
+             "/0123abcd",
+diff --git a/crates/lsp/src/preview/project_files.rs b/crates/lsp/src/preview/project_files.rs
+new file mode 100644
+index 00000000..4e14179c
+--- /dev/null
++++ b/crates/lsp/src/preview/project_files.rs
+@@ -0,0 +1,93 @@
++//! The project's files as the preview's page loads them by URL (docs/editor-support.md, decision 8): what a site serves
++//! beside its documents, images, fonts and the rest, from the project's folder, under `files/`. A path never leads out
++//! of the folder, by `..` or by a link.
++
++use std::fs;
++use std::path::{Path, PathBuf};
++
++use percent_encoding::percent_decode_str;
++
++/// The files under a project's root.
++pub(crate) struct ProjectFiles {
++    root: PathBuf,
++}
++
++/// The path `url_path` names under a folder, its parts decoded; `None` when a part is empty, `.`, `..`, or holds a
++/// separator, which a file's path in a URL never needs.
++fn relative_path(url_path: &str) -> Option<PathBuf> {
++    url_path
++        .split('/')
++        .map(|part| {
++            let part = percent_decode_str(part).decode_utf8().ok()?;
++            let plain =
++                !part.is_empty() && part != "." && part != ".." && !part.contains(['/', '\\']);
++            plain.then(|| part.into_owned())
++        })
++        .collect()
++}
++
++impl ProjectFiles {
++    /// The files under `root`.
++    pub(crate) fn new(root: &Path) -> Self {
++        Self {
++            root: root.to_owned(),
++        }
++    }
++
++    /// The file at `url_path` (its URL's path under `files/`), when it is a file inside the root.
++    pub(crate) fn file(&self, url_path: &str) -> Option<Vec<u8>> {
++        let root = fs::canonicalize(&self.root).ok()?;
++        let path = fs::canonicalize(root.join(relative_path(url_path)?)).ok()?;
++        if !path.starts_with(&root) || !path.is_file() {
++            return None;
++        }
++        fs::read(path).ok()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_path_in_a_url_is_a_path_under_the_folder_or_none() {
++        assert_eq!(
++            relative_path("posts/the%20frost.png"),
++            Some(PathBuf::from("posts").join("the frost.png"))
++        );
++        for outside in [
++            "../x.png",
++            "a/../../x.png",
++            "a//b",
++            "./a",
++            "a%2F..%2Fb",
++            "a%5Cb",
++            "",
++            "%FF",
++        ] {
++            assert_eq!(relative_path(outside), None, "{outside}");
++        }
++    }
++
++    #[test]
++    fn a_file_is_read_only_inside_the_root() {
++        let dir =
++            std::env::temp_dir().join(format!("compmd-lsp-project-files-{}", std::process::id()));
++        let root = dir.join("site");
++        fs::create_dir_all(root.join("images")).expect("a folder");
++        fs::write(root.join("images/frost.png"), b"png").expect("written");
++        fs::write(dir.join("secret.txt"), b"no").expect("written");
++        let files = ProjectFiles::new(&root);
++        assert_eq!(files.file("images/frost.png").as_deref(), Some(&b"png"[..]));
++        assert_eq!(files.file("images"), None, "a folder");
++        assert_eq!(files.file("images/none.png"), None);
++        assert_eq!(files.file("../secret.txt"), None);
++        #[cfg(unix)]
++        {
++            std::os::unix::fs::symlink(dir.join("secret.txt"), root.join("link.txt"))
++                .expect("a link");
++            assert_eq!(files.file("link.txt"), None, "a link leading out");
++        }
++        fs::remove_dir_all(dir).expect("removed");
++    }
++}
+diff --git a/crates/lsp/src/preview/tests.rs b/crates/lsp/src/preview/tests.rs
+index bd717463..e80b0a21 100644
+--- a/crates/lsp/src/preview/tests.rs
++++ b/crates/lsp/src/preview/tests.rs
+@@ -1,6 +1,8 @@
+ //! The preview's server over HTTP on `127.0.0.1`, as a browser asks it: the page under its token, the frames by the
+-//! serving contract, the `Host` check, the events, `request.json` and `registry/`.
++//! serving contract, the `Host` check, the events, `request.json`, `registry/` and `files/`.
+ 
++use std::fs;
++use std::path::Path;
+ use std::time::Duration;
+ 
+ use compmd_host::registry::{Client, LocalRegistry, Options, ServedPack};
+@@ -12,8 +14,14 @@ use super::*;
+ 
+ const HASH: &str = "1df336e75685de8c";
+ 
+-/// A preview with a page (`index.html`, `assets/index.js`) and a bundle of one frame, its registries `proxy`'s.
++/// A preview with a page (`index.html`, `assets/index.js`) and a bundle of one frame, its registries `proxy`'s, of a
++/// project with no folder.
+ fn preview(proxy: Option<Proxy>) -> Preview {
++    preview_of(proxy, Path::new("/no/project"))
++}
++
++/// A preview as [`preview`]'s, of the project in `project`.
++fn preview_of(proxy: Option<Proxy>, project: &Path) -> Preview {
+     let manifest = format!(r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}}}"#);
+     let bundle = Bundle::from_files([
+         (MANIFEST.to_owned(), manifest.into_bytes()),
+@@ -29,8 +37,15 @@ fn preview(proxy: Option<Proxy>) -> Preview {
+             b"<!doctype html><html><head><title>Preview</title></head></html>".to_vec(),
+         ),
+         ("assets/index.js", b"export {};".to_vec()),
++        ("document.css", b"body { margin: 0; }".to_vec()),
+     ];
+-    Preview::start(PreviewFiles::new(page, bundle), Box::new(NoStore), proxy).expect("started")
++    Preview::start(
++        PreviewFiles::new(page, bundle),
++        Box::new(NoStore),
++        proxy,
++        ProjectFiles::new(project),
++    )
++    .expect("started")
+ }
+ 
+ /// The page's port and the path under its token.
+@@ -115,6 +130,11 @@ fn the_frames_are_served_by_the_contract_on_their_port() {
+         "{head}"
+     );
+     assert_eq!(get(frames, "/frames/other/strict.html").0, 404);
++    let (status, head, stylesheet) = get(frames, "/document.css");
++    assert_eq!((status, stylesheet.as_str()), (200, "body { margin: 0; }"));
++    let head = head.to_ascii_lowercase();
++    assert!(head.contains("text/css"), "{head}");
++    assert!(head.contains("access-control-allow-origin: *"), "{head}");
+     assert_eq!(
+         get(frames, "/packs/@kit/notes@1.0.0/index.comp.md").0,
+         404,
+@@ -163,6 +183,23 @@ fn each_change_and_a_new_request_are_events_and_a_new_page_gets_the_last_change(
+     assert_eq!(next_event(&mut late).1["text"], "# Harbour notes\n");
+ }
+ 
++#[test]
++fn the_projects_files_are_served_under_files() {
++    let project =
++        std::env::temp_dir().join(format!("compmd-lsp-preview-files-{}", std::process::id()));
++    fs::create_dir_all(project.join("images")).expect("a folder");
++    fs::write(project.join("images/the frost.png"), b"png").expect("written");
++    let preview = preview_of(None, &project);
++    let (port, token) = page_of(&preview);
++    let (status, head, body) = get(port, &format!("{token}files/images/the%20frost.png"));
++    assert_eq!((status, body.as_str()), (200, "png"));
++    assert!(head.contains("image/png"), "{head}");
++    for missing in ["files/images/none.png", "files/../secret", "files/images"] {
++        assert_eq!(get(port, &format!("{token}{missing}")).0, 404, "{missing}");
++    }
++    fs::remove_dir_all(project).expect("removed");
++}
++
+ #[test]
+ fn the_registries_are_passed_on_under_registry() {
+     let without = preview(None);
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index 19f26384..1c360a9e 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -122,7 +122,8 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      changes, and the processor and `compmd-host` are already its crates, so it serves the page, the bundle, the pack
+      store and the frames by `compmd-host`'s routes and headers, as every host does. The page is on one port of
+      `127.0.0.1` and the frames on another, so the frames have an origin of their own, as the sandbox needs.
+-   - **The page is the document's page, full window**, with the host's stylesheet, and the Developer Tools behind a
++   - **The page is the document's page, full window**, with the host's stylesheet (the playground's reference look,
++     `document.css`, which the frames' port serves), and the Developer Tools behind a
+      tab (or a key): their inspector (`@compmd/devtools`'s inspector, on the view the page renders), with its tabs on
+      what the processor and the sandbox make of the document. The text is the writer's editor's, so the page has no
+      text of its own; the playground, which has, stays a page of the site (`website/playground/`). It processes the
+@@ -136,7 +137,10 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      from the server's routes beside it, as frames fetch `packs/`: `request.json`, the document's request but its text
+      (its path, the files and the packs' files the server's processor read, its policy), and `registry/`, the proxy of
+      the registries its configuration names (`compmd-host`'s `registry::Proxy`), for a pack the request doesn't hold yet.
+-     The frames' port serves the project's packs to the frames, by the serving contract.
++     The frames' port serves the project's packs to the frames, by the serving contract. *Settled with the user
++     (2026-11-26):* the page's `files/` serves the project's files, as a site serves what is beside its documents
++     (images, fonts, data files, components' files, pack folders), never a file outside the project's folder; the
++     page's base is the document's folder under it, so the document's relative addresses load as they would on a site.
+    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
+      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
+      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
+diff --git a/npm-packages/devtools/preview/public/document.css b/npm-packages/devtools/preview/public/document.css
+new file mode 100644
+index 00000000..8a611168
+--- /dev/null
++++ b/npm-packages/devtools/preview/public/document.css
+@@ -0,0 +1,67 @@
++/* The preview's look, the host's stylesheet the page's frame links: the playground's reference look
++   (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
++   around it, and the chart tokens charts read. Boxes and components are the renderer's. */
++
++:root {
++  color-scheme: light dark;
++  --viz-surface: #fbfcfd;
++  --viz-primary: #1b2430;
++  --viz-secondary: #5b6776;
++  --viz-muted: #898781;
++  --viz-grid: #d3dae2;
++  --viz-axis: #c3c2b7;
++  --viz-border: rgba(11, 11, 11, 0.1);
++  --viz-series-1: #2a78d6;
++  --viz-series-2: #eb6834;
++  --viz-series-3: #1baf7a;
++  --viz-series-4: #eda100;
++  --viz-series-5: #e87ba4;
++  --viz-series-6: #008300;
++  --viz-series-7: #6250d6;
++  --viz-series-8: #e34948;
++}
++
++@media (prefers-color-scheme: dark) {
++  :root {
++    --viz-surface: #161b22;
++    --viz-primary: #e4e9ef;
++    --viz-secondary: #97a3b1;
++    --viz-muted: #898781;
++    --viz-grid: #29313c;
++    --viz-axis: #383835;
++    --viz-border: rgba(255, 255, 255, 0.1);
++    --viz-series-1: #3987e5;
++    --viz-series-2: #d95926;
++    --viz-series-3: #199e70;
++    --viz-series-4: #c98500;
++    --viz-series-5: #d55181;
++    --viz-series-6: #008300;
++    --viz-series-7: #9085e9;
++    --viz-series-8: #e66767;
++  }
++}
++
++body {
++  margin: 0;
++  background: var(--viz-surface);
++  color: var(--viz-primary);
++  font: 16px/1.55 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Seravek, "Helvetica Neue", system-ui, sans-serif;
++  -webkit-font-smoothing: antialiased;
++}
++
++a {
++  color: #3557c4;
++  text-underline-offset: 2px;
++}
++
++@media (prefers-color-scheme: dark) {
++  a {
++    color: #8da6ee;
++  }
++}
++
++#page {
++  padding: 28px 32px;
++  max-width: 72rem;
++  margin: 0 auto;
++}
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index 706d8daf..e3fd41c2 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -1,7 +1,8 @@
+ // The language server's preview page (docs/editor-support.md, decision 8): `@compmd/devtools`'s preview, full window,
+ // on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
+ // writer's editor; `request.json`, the document's request but its text, with the files and packs it reads;
+-// `registry/`, the proxy of the registries its configuration names.
++// `registry/`, the proxy of the registries its configuration names; `files/`, the project's files, which the
++// document's relative addresses (its images, its fonts) are read against, as on a site.
+ 
+ import { mountPreview } from "@compmd/devtools";
+ import type { Request } from "@compmd/processor";
+@@ -18,8 +19,28 @@ async function request(): Promise<Request> {
+   return { ...given, now: new Date().toISOString() };
+ }
+ 
++/**
++ * The page's base, the document's folder under `files/`: its relative addresses load from the project, as beside it on
++ * a site. The page's own routes are read against its address, not its base, so they stay where they are.
++ */
++function baseAtFolderOf(path: string): void {
++  const folders = path.split("/").slice(0, -1);
++  const base = document.createElement("base");
++  base.href = route(`files/${folders.map((folder) => `${encodeURIComponent(folder)}/`).join("")}`);
++  document.head.prepend(base);
++}
++
++// The document is processed before its preview opens; if its request can't be had, the page still opens, and says why.
++const opened = await request().catch(() => undefined);
++if (opened) baseAtFolderOf(opened.path);
++
++/** The frames' origin, which the server gives the page first in its head, as `createSandbox` reads it. */
++const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.origin ?? location.origin;
++
+ mountPreview(document.body, {
+   sandbox,
++  // The host's stylesheet, from the frames' origin, as a frame loads one.
++  stylesheets: [`${frames}/document.css`],
+   events: route("events"),
+   request,
+   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
+diff --git a/npm-packages/render/src/images.test.ts b/npm-packages/render/src/images.test.ts
+index d5ffbf2f..0435c560 100644
+--- a/npm-packages/render/src/images.test.ts
++++ b/npm-packages/render/src/images.test.ts
+@@ -62,6 +62,11 @@ describe("imageSources", () => {
+     expect(imageSources(nodes)).toEqual([]);
+     expect(imageSources(nodes, ["app"])).toEqual(["app:file/3", "app:file/4", "app:file/5"]);
+   });
++
++  it("lists an example's images, which its block renders (spec §7.8)", () => {
++    const example: ExpandedNode = { type: "code", lang: "compmd", meta: null, value: "", render: "both", document: tree(paragraph(image("harbour.svg", "The quay"))) };
++    expect(imageSources([example])).toEqual(["harbour.svg"]);
++  });
+ });
+ 
+ describe("images from a source", () => {
+diff --git a/npm-packages/render/src/images.ts b/npm-packages/render/src/images.ts
+index 27497270..43ee0097 100644
+--- a/npm-packages/render/src/images.ts
++++ b/npm-packages/render/src/images.ts
+@@ -1,7 +1,7 @@
+ // A document's images, for a page that can't load them itself: a page in a frame without the network gets each image's
+ // file from its host, which fetches only the images of the trees it sent.
+ import { htmlImageSources, safeUrl } from "./html.ts";
+-import { textOf, walk, type ExpandedNode } from "./tree.ts";
++import { textOf, walk, type ExpandedCode, type ExpandedNode } from "./tree.ts";
+ 
+ /**
+  * Where a page's images come from: the URL to show for an image's `src`, as the document has it, or `undefined` when
+@@ -17,7 +17,7 @@ export interface Refused {
+ 
+ /**
+  * The `src` of every image `nodes` can show, as the renderer asks an {@link ImageSource} for it: Markdown images, link
+- * reference definitions (which images may name), and images in raw HTML; with `schemes`, the host's own schemes, as
++ * reference definitions (which images may name), and images in raw HTML, an example's included; with `schemes`, the host's own schemes, as
+  * the renderer has them (`ownSchemes`); and a pack's image (`pack`) by the URL `packFile` gives it, as the renderer has
+  * it (spec §12.3), none without it.
+  *
+@@ -30,6 +30,9 @@ export function imageSources(nodes: readonly ExpandedNode[], schemes: readonly s
+   const sources: string[] = [];
+   walk(nodes, (node) => {
+     if (node.type === "html") sources.push(...htmlImageSources(textOf(node.value), schemes));
++    // An example's block renders its own document (spec §7.8), images and all.
++    const example = node.type === "code" ? (node as ExpandedCode).document : undefined;
++    if (example) sources.push(...imageSources(example.children, schemes, packFile));
+     if (node.type !== "image" && node.type !== "definition") return;
+     const url = node.pack === true ? packFile?.(textOf(node.url)) : textOf(node.url);
+     if (url === undefined) return;

@@ -1,0 +1,195 @@
+diff --git a/docs/hosting.md b/docs/hosting.md
+index 775c565..37c7348 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -81,9 +81,9 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+ 
+ 9. **The page's configuration is the bundle's, plus the origin from the adapter.** What the bundle knows is fixed at build time and reaches the page in its own bundle (`virtual:compmd`: the request's packs and policy, the sandbox's paths and modules, all relative to the origin). The origin is the one thing only the running host knows (a scheme's form differs by platform, a site's user-content domain by deployment), so the adapter gives it: `globalThis.__COMPMD__ = { origin }`, set by a Tauri initialization script, an Electron preload, or a `<meta name="compmd-origin">` a server writes. `createSandbox` reads it; the page passes nothing.
+ 
+-10. **The page's content security policy comes from the bundle too.** `cspFor(origin)` gives the sources a host's page adds: `frame-src` the origin, `script-src` and `connect-src` `<origin>/frames/` (a host-mode page loads Shiki and Temml from there), `script-src` `'wasm-unsafe-eval'` (a host-mode page highlights code with Oniguruma, as WebAssembly, outside Chromium; added 2026-11-19), `connect-src` `<origin>/registry/` with `fetch: "host"`, and `frame-ancestors 'none'`. `'wasm-unsafe-eval'` lets the host's page compile WebAssembly, and nothing else (no `eval`); the page runs only its own code and the frames' highlighter, never a pack's. A host may leave it out: its code blocks are then highlighted with Shiki's JavaScript engine, which in WebKit blocks the page for about a second on a first TypeScript block. Never `<origin>/packs/` and never the whole origin: a pack's code runs in frames only. A host whose policy is compiled from a file (`tauri.conf.json`) pastes it; a server sets it from the function.
++10. **The page's content security policy comes from the bundle too.** `cspFor(origin)` gives the sources a host's page adds: `frame-src` the origin, `script-src` and `connect-src` `<origin>/frames/` (a host-mode page loads Shiki and Temml from there), `script-src` `'wasm-unsafe-eval'` (a host-mode page highlights code with Oniguruma, as WebAssembly, outside Chromium; added 2026-11-19), `connect-src` `<origin>/registry/` with `fetch: "host"`, and `frame-ancestors 'none'`. `'wasm-unsafe-eval'` lets the host's page compile WebAssembly, and nothing else (no `eval`); the page runs only its own code and the frames' highlighter, never a pack's. A host may leave it out: its code blocks are then highlighted with Shiki's JavaScript engine, which in WebKit blocks the page for about a second on a first TypeScript block. Never `<origin>/packs/` and never the whole origin: a pack's code runs in frames only. A host whose policy is compiled from a file (`tauri.conf.json`) pastes it; a server sets it from the function. The page's `frame-src` is a requirement, not advice (2026-11-24, [the sandbox](running-components-in-the-sandbox.md), decision 10): it is what keeps a frame that navigates itself from carrying data to another origin.
+ 
+-11. **Every host runs one check, in its real browser.** `@compmd/sandbox/check` is a page and a document that exercise the host: a strict frame loads from the origin; in it the origin is opaque, there is no host API (the adapter names what to look for: `__TAURI_INTERNALS__`, Electron's `ipcRenderer`), and `fetch` is refused; WebKit's `ipc` message handler is absent, or, where WebKit gives it to every frame and the host refuses a frame's messages (Tauri, by its invoke key), the adapter's check posts a call through it that must run nothing ([the Tauri plugin](tauri-plugin.md#appendix-webkits-ipc-handler-in-a-frame)); a code block is highlighted; a bundled pack's module and a stored one load by URL and draw; files arrive with exactly the contract's headers; a path outside the contract is `404`. It reports passed or failed with what failed, for the adapter to turn into an exit code (the Tauri example's `--check`) or a test. An adapter's CI runs it in the webview or browser that matters (WebKit first, which has the hard cases).
++11. **Every host runs one check, in its real browser.** `@compmd/sandbox/check` is a page and a document that exercise the host: a strict frame loads from the origin; in it the origin is opaque, a navigation of its own to another origin is refused by the page's `frame-src` (added 2026-11-24), there is no host API (the adapter names what to look for: `__TAURI_INTERNALS__`, Electron's `ipcRenderer`), and `fetch` is refused; WebKit's `ipc` message handler is absent, or, where WebKit gives it to every frame and the host refuses a frame's messages (Tauri, by its invoke key), the adapter's check posts a call through it that must run nothing ([the Tauri plugin](tauri-plugin.md#appendix-webkits-ipc-handler-in-a-frame)); a code block is highlighted; a bundled pack's module and a stored one load by URL and draw; files arrive with exactly the contract's headers; a path outside the contract is `404`. It reports passed or failed with what failed, for the adapter to turn into an exit code (the Tauri example's `--check`) or a test. An adapter's CI runs it in the webview or browser that matters (WebKit first, which has the hard cases).
+ 
+ 12. **The spec stays as it is, but for one clarification.** It already says what a sandbox guarantees and not how it is built (§15), and lets a processor load a built module by its place, checked, and cache it by that place (§6.4). It gains, in §6.4: a pack an application installs, or a host serves from its own store, is a registry pack all the same: it keeps its integrity and its trust is the configuration's; caching by place holds however the processor got the pack.
+ 
+@@ -122,6 +122,7 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+ - *What it costs:* a frame document opened on its own, as a top-level page, has the app's origin, since `sandbox` applies only inside the frame's `iframe`, and the frame document's own `Content-Security-Policy: sandbox allow-scripts` header (decision 8) is what still makes it opaque then. A static host that can't set headers loses that too.
+ - *Options:* (a) allowed, with the header where the host can set it (`_headers` and the like, which the bundle's build writes, decision 3), and the check (decision 11) reporting a host that doesn't send it; (b) refused: a host must have a second origin.
+ - *Proposed:* (a), since it is what `@compmd/vite` hosts do today, safely inside frames; the check says when the header is missing, and the hosting guide recommends a second origin wherever there can be one.
++- *Since 2026-11-24* ([the sandbox](running-components-in-the-sandbox.md), decision 10): the header is a MUST where the host can set it, and the frame runtime starts only with an opaque origin. A frame document opened on its own, without the header, then runs no code, so what H2 costs is a frame document that shows nothing, not code in the app's origin.
+ 
+ **H3. A live pack's code across views.** A host's live pack (one its users edit, unpublished) changes, so it has no place to be cached by.
+ - *Options:* (a) as code, its source compiled once per content and kept by its source's hash (decision 6), so an unchanged live pack isn't compiled again in another view; (b) a pseudo-version per content (`0.0.0-live.<hash>`), served at a place like a published one, which caches the same but makes up versions a registry never published, which spec §6.4's integrity rules don't expect.
+diff --git a/docs/running-components-in-the-sandbox.md b/docs/running-components-in-the-sandbox.md
+index 8912b15..e3bbb19 100644
+--- a/docs/running-components-in-the-sandbox.md
++++ b/docs/running-components-in-the-sandbox.md
+@@ -1,6 +1,6 @@
+ # Running components in the sandbox
+ 
+-**Status: accepted (2026-10-30).** How `@compmd/sandbox` runs component code in a browser at the three trust levels of spec §15. Part of [components from apps and packs](components-from-apps-and-packs.md), which decided *that* the sandbox is a package (decision 4) and *what* each level may reach (Q1); this design decides *how*. The messages between its windows are their own design: [the sandbox's frame protocol](sandbox-protocol.md).
++**Status: accepted (2026-10-30; the boundary's gaps closed 2026-11-24, decision 10).** How `@compmd/sandbox` runs component code in a browser at the three trust levels of spec §15. Part of [components from apps and packs](components-from-apps-and-packs.md), which decided *that* the sandbox is a package (decision 4) and *what* each level may reach (Q1); this design decides *how*. The messages between its windows are their own design: [the sandbox's frame protocol](sandbox-protocol.md).
+ 
+ ## Proposed decisions
+ 
+@@ -13,6 +13,15 @@
+ 7. **A built module loads by its URL** with `<script type="module" integrity>`, so the browser checks the file's hash the host gives, and runs nothing that doesn't match; or, when the host's page holds the module's file already checked, as a registry pack's ([packs from a registry](packs-from-a-registry.md), R2), as a `blob:` module made from it. **Source** is compiled once per document, by default in a compile frame that runs no components.
+ 8. **A view says when its page has settled** (decided 2026-11-03): every use drawn, a component that draws late saying so with `busy` (spec §7.4), the code blocks highlighted (added 2026-11-19), every frame at any depth settled and sized, the page's images, stylesheets and fonts loaded, then an animation frame with nothing moving. Each window settles bottom-up and tells its parent, which counts what it sent, so a report for an older render is dropped ([the protocol's *Settled*](sandbox-protocol.md#settled)); a frame that hangs, never loads, or never says so holds it up for 10 s at most. Tests, printing and scrolling to a link's target wait for it (`view.settled()`, `data-compmd-settled`).
+ 9. **Every threat in the threat model is a browser test,** in Chrome and WebKit. Where a browser can't keep a rule (WebRTC, below), the design says so, and the test records what the browser does.
++10. **The boundary's gaps closed** (decided 2026-11-24, from [the codebase audit](codebase-audit.md) S1–S3, S16–S18, B7, B8; T11 to T14 below):
++    - **A frame is its parent's for one load (S1, B8).** A parent says `hello` only after a load it started, by giving the frame its `src`. Any other `load` is the frame navigating itself: the parent removes the frame and shows its use's fallback (W118), and it says nothing to whatever loaded. The rule is the same for page, use and compile frames, kept in one helper that makes frames. A frame of another sandbox version is reported as `version`, not as unloaded.
++    - **The host's page limits where a frame can go (S1).** A self-navigation can still carry data out in its URL before the parent sees the `load`, and only the host's own policy stops that. So the host's page MUST have `frame-src` naming the origin that serves the frame documents ([hosting](hosting.md)), and `runCheck` probes for it: a frame that navigates itself must not reach another origin.
++    - **A permissive frame runs its own pack's code (S2).** `ComponentCode` carries its pack. A permissive frame gets its own pack's permissive code and strict code only. Another pack's permissive component in its slot is `not-here` and shows its fallback, as Q2 says, so the network and `host` one pack is given reach no other code (spec §15).
++    - **Requests are matched by id (S3, B8).** Compile and image requests each carry a number of their own, and an answer settles only the request with its number. A request superseded by a newer one for the same thing is rejected, and only a matched answer is cached. Each waits at most 30 s of the parent's awake time, counted as pings are. Then it is rejected and the use shows its fallback. `host` calls are already matched by id and have no timeout, since the host may be waiting on the reader.
++    - **A page frame sets only bound inputs (S16).** In frame mode the parent takes `set` only for an input that is an own key of the document's inputs and that some use in the trees it sent binds, as host mode checks a use frame's `set` against its use.
++    - **`link` is checked in the parent (S17).** The parent checks a frame's `link` with `safeUrl`, against the host's schemes, before passing it on. Its URL and its timing come from the frame's code, so neither is a reader's click until the host has shown the URL to the reader (spec §15 rule 4).
++    - **A frame starts only sandboxed (S18).** The frame runtime refuses to start unless its origin is opaque (`self.origin === "null"`), whatever headers served it. Where the host can set headers, it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. The runtime's check is what holds where it can't, such as GitHub Pages.
++    - **Trust and print by entry (B7).** The host runtime keeps a component's trust and `print` by its entry (`entryOf`: its name, with its example's number for an example's), as it keeps its code, so a document's `chart` and an example's `chart` each keep their own.
+ 
+ ## Today
+ 
+@@ -129,6 +138,10 @@ What changes between them: who the host's page is (a top-level page, or a frame
+ | T8 | A module changed on the server or a cache after the host checked its pack | the file's hash (decision 7) |
+ | T9 | A component runs forever and freezes the page | each parent pings its frames; a frame that doesn't answer in time is removed and its use shows its fallback (W118, spec §15 rule 5) |
+ | T10 | A component draws a fake prompt over the host's interface | frames are placed as the document's content, inside the page's box, never over it |
++| T11 | Strict code navigates its own frame, carrying data in the URL, and has the page that loads given the frame's port, code and inputs | the parent says `hello` only after a load it started, and removes a frame that loaded anything else; the host's `frame-src` keeps the navigation to the frames' origin (decision 10) |
++| T12 | One permissive pack's code runs in another's frame, with that pack's network or `host` | a permissive frame gets only its own pack's permissive code (decision 10) |
++| T13 | An answer meant for one request settles another: one component's compiled code given to another of the same name | requests and answers matched by number (decision 10) |
++| T14 | A site embeds a frame document without `sandbox` and runs code in the origin that serves it | the frame runtime starts only with an opaque origin; the `sandbox` header (decision 10) |
+ 
+ **The observer**, for developer tools ([the Developer Tools](devtools.md), decisions 5 and 6), has threats of its own, O1 to O8, kept in that design with what stops each: a message shown as markup (O1), a flood of reports (O2), observing that changes what the sandbox does (O3), a document or pack that turns it on (O4), what it keeps leaving the page (O5), a frame that reports a false tree (O6), reports as a channel to the host's page (O7), and code that behaves differently while observed (O8). Its [accepted risk](devtools.md#the-accepted-risk): what a frame reports can be false, so the tools mark it as that frame's report, and no decision of the sandbox reads one.
+ 
+@@ -246,7 +259,7 @@ A browser enforces every policy a document has, so the second can only narrow th
+ 
+ **Options considered:** one `frame.html` narrowed for every level (rejected: strict code could make one and narrow it to a network it chooses); a page per frame written by its parent (`srcdoc`; rejected: a `srcdoc` frame inherits its parent's policy, so a permissive frame's strict child would have its network); a policy per request from the host's server (rejected: the frame's URL would say its origins, and the frame's maker chooses the URL).
+ 
+-The host SHOULD also serve both with the header `Content-Security-Policy: sandbox allow-scripts`, so they are sandboxed even when opened outside a frame.
++The host MUST also serve both with the header `Content-Security-Policy: sandbox allow-scripts` where it can set headers, so they are sandboxed even when opened outside a frame; the frame runtime starts only with an opaque origin either way (decision 10).
+ 
+ ## Q4. Loading code
+ 
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 52c97dd..44f5980 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -1,6 +1,6 @@
+ # The sandbox's frame protocol
+ 
+-**Status: accepted (2026-10-30; revised the same day from a star, where every frame believed the host's page, to a tree).** The messages between the windows of [the sandbox](running-components-in-the-sandbox.md): who sends what to whom, and what each end checks. It builds on `@compmd/render`'s frame protocol ([render README, "In a frame"](../npm-packages/render/README.md#in-a-frame)) and replaces the playground's own messages (`editor/src/protocol.ts`).
++**Status: accepted (2026-10-30; revised the same day from a star, where every frame believed the host's page, to a tree; decisions 5 to 7 added 2026-11-24, from [the codebase audit](codebase-audit.md)).** The messages between the windows of [the sandbox](running-components-in-the-sandbox.md): who sends what to whom, and what each end checks. It builds on `@compmd/render`'s frame protocol ([render README, "In a frame"](../npm-packages/render/README.md#in-a-frame)) and replaces the playground's own messages (`editor/src/protocol.ts`).
+ 
+ ## Proposed decisions
+ 
+@@ -8,7 +8,10 @@
+ 2. **A frame believes its parent only,** by its window (`event.source === window.parent`), never by its origin: the host's page may have an opaque origin itself. Parents are never less trusted than their children ([sandbox, decision 1](running-components-in-the-sandbox.md#proposed-decisions)), and the frame documents' policies make sure of it, so a message from a parent is one the frame may act on.
+ 3. **The protocol is a layer of its own, with no DOM.** The message types, with their version, and each end's rules as plain state machines over `@compmd/render`'s `Port`: a frame takes `code` only after `level`; a parent gives `host` only to children it was told to; `set` is checked against the use's node. It is tested in Node, apart from the browser, and its messages are published as a JSON Schema (`npm-packages/sandbox/protocol.schema.json`), so a frame runtime or host runtime written elsewhere, a host's own or a sandbox outside a browser, can check itself against it.
+ 4. **Two runtimes implement it,** the frame runtime (one end in each frame) and the host runtime (the other end, in the host's page and in every frame that has children). The browser's part, making frames, adding the policy, the ping timer, is theirs, not the protocol's.
+-5. **`@compmd/render`'s protocol stays as it is,** for a page's tree: `render`, `splices`, `theme`, `ready`, `set`, `error`, `rendered`, from its version 3, where the page came from: `reveal`, `rects`, `point`, `pointed`; and from its version 4, where each line is and when the page has drawn: `lines`, `layout` and `drawn`. The sandbox's messages travel on the same port, with their own version, as the playground's do today.
++5. **A frame's port is for one load** (2026-11-24, [sandbox, decision 10](running-components-in-the-sandbox.md#proposed-decisions)). A parent posts `hello` only after a load it started. A `load` it didn't start is the frame navigating itself: the parent removes the frame, its use shows its fallback, and the page that loaded gets nothing. This holds for P, U and C alike. A frame whose `ready` names another version is removed too, and reported with the reason `version`.
++6. **Requests carry ids** (2026-11-24). `compile` and `image` each carry an `id`, the parent's or the frame's own count, and their answers repeat it. An answer settles only the request with its `id`, and one with no request waiting is dropped. A newer request for the same thing rejects the older. A request not answered within 30 s of the asker's awake time is rejected, and its use shows its fallback. `highlight` already works this way, with its `timeout`.
++7. **What a frame sends is checked before it is passed on** (2026-11-24): `set` only for an own key of the inputs that a use the parent sent the frame binds, the page frame included; `link` only when `safeUrl` takes it, against the host's schemes, and never as a reader's click on its own; `code` for a permissive frame only its own pack's permissive code and strict code.
++8. **`@compmd/render`'s protocol stays as it is,** for a page's tree: `render`, `splices`, `theme`, `ready`, `set`, `error`, `rendered`, from its version 3, where the page came from: `reveal`, `rects`, `point`, `pointed`; and from its version 4, where each line is and when the page has drawn: `lines`, `layout` and `drawn`. The sandbox's messages travel on the same port, with their own version, as the playground's do today.
+ 
+ ## The windows
+ 
+@@ -23,7 +26,7 @@ In our [example](running-components-in-the-sandbox.md#the-examples), in frame mo
+ 
+ ## The port
+ 
+-When a frame loads, its parent posts `hello` to its window with one end of a new `MessageChannel`. The frame takes the first window message whose `source` is its parent, and listens on that port only; it ignores every other window message. The parent knows the frame by the window it made (`iframe.contentWindow`).
++When a frame loads, for a load its parent started (decision 5), its parent posts `hello` to its window with one end of a new `MessageChannel`. The frame takes the first window message whose `source` is its parent, and listens on that port only; it ignores every other window message. The parent knows the frame by the window it made (`iframe.contentWindow`).
+ 
+ ## Messages
+ 
+@@ -33,19 +36,21 @@ When a frame loads, its parent posts `hello` to its window with one end of a new
+ |---|---|---|
+ | `hello {version}` (a window message, with the port) | this is your port | every frame |
+ | `level {level, policy?, schemes?, packs?, timeout?}` | your level; for `permissive.html`, the second policy, with the pack's origins, which the frame adds before anything else; the host's own URL schemes; where the host serves the packs' files, ending in `/`, which a link or an image from a pack's definition is under by its place (spec §12.3); and how long to wait for `highlighted`, in ms (5,000 without it) | every frame, first |
+-| `code {components}` | each component's code: compiled text with its binding (`react`, `svelte`, `plain`) and CSS, a built module's file as a `Blob` with the plain binding and its `place` (`pack@version/path`), or a module's `{url, integrity}`, with a `binding` (`react`, `svelte`) for a pack's source component compiled ahead, whose module exports a Svelte component's CSS as `css`; text and `Blob`s with the library packs they import, in `libraries`, by name, each with its place, its file as a `Blob` and its own `libraries` ([sharing library packs](sharing-library-packs.md)); for a permissive frame, its strict children's code too, which it passes on | P, U |
++| `code {components}` | each component's code: compiled text with its binding (`react`, `svelte`, `plain`) and CSS, a built module's file as a `Blob` with the plain binding and its `place` (`pack@version/path`), or a module's `{url, integrity}`, with a `binding` (`react`, `svelte`) for a pack's source component compiled ahead, whose module exports a Svelte component's CSS as `css`; text and `Blob`s with the library packs they import, in `libraries`, by name, each with its place, its file as a `Blob` and its own `libraries` ([sharing library packs](sharing-library-packs.md)). Each component has its `level`, its `pack`, its `example` number when it is an example's, and `print: "fallback"` when its uses print their fallback. A permissive frame gets its own pack's permissive code and the strict code, which it passes on to its strict children; another pack's permissive component comes without code, and its uses are `not-here` | P, U |
+ | `render`, `splices` | `@compmd/render`'s | P |
+ | `scheme {scheme}` | the colour scheme of the page around the frame, `light` or `dark`, which the frame sets on its document and passes to its own frames; again when it changes | P, U |
+ | `part {node, inputs}` | the use to render, with its slots as expanded nodes, and the document's inputs; a code block a code renderer renders is its own node, with its `alt` and code, which are its fallback (spec §7.7) | U |
+ | `theme {tokens}` | `@compmd/render`'s | P, U |
++| `type-style {style, fonts?}` | the use's box's type in the page (spec §7.4), which the frame's root takes, with the files of the document's own fonts its family names (spec §9.4) | U |
+ | `reveal {offset}`, `rects {id, offset}`, `point {on}` | `@compmd/render`'s: scroll to and mark what the text at `offset` drew, give its boxes, report the source of clicks or stop | P |
+ | `lines {id, from, count}` | `@compmd/render`'s: give up to `count` lines' places in the page, from line `from` | P |
+ | `styles {urls}` | the host's stylesheets | P, U |
+ | `host {port}` | a port for `host`, as calls and events | U frames of permissive packs given `host`, from H only |
+-| `ping {n}` | answer, or be stopped | every frame |
+-| `compile {name, language, runtime, code}` | compile this | C |
++| `ping {n}` | answer, or be stopped | P, U; C isn't pinged, since each `compile` times out instead (decision 6) |
++| `compile {id, name, language, runtime, code}` | compile this; `id` is H's own count (decision 6) | C |
+ | `observe {on}` | record what passes in you and report it, asking your own frames too; or stop ([observing](#observing)) | P, U |
+-| `fetched {url, image?}` | the answer to `image`: the image's file as a `Blob`, or none when H can't or won't give it | P, from H |
++| `fetched {id, url, image?, refused?}` | the answer to `image` with the same `id`: the image's file as a `Blob`, or none when H can't or won't give it, or `refused` with its origin when the reader hasn't allowed that origin (spec §15) | P, from H |
++| `images-allowed {origin}` | the reader allowed `origin`: the frame's images refused for it ask again | P, from H |
+ | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
+ | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
+ 
+@@ -55,19 +60,20 @@ When a frame loads, its parent posts `hello` to its window with one end of a new
+ |---|---|---|
+ | `ready {sandbox}` | the frame listens, with the sandbox protocol's version; a page frame's renderer then sends `@compmd/render`'s own `ready` too | every frame |
+ | `loaded` | the code last sent is loaded, or shows fallbacks | P, U |
+-| `set {input, value}` | a component set an input, in `@compmd/render`'s shape; the parent checks that one of the frame's uses binds a param to that input, and passes it up | P, U |
+-| `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up | P, U |
++| `set {input, value}` | a component set an input, in `@compmd/render`'s shape; the parent checks that the input is an own key of the document's inputs and that one of the uses it sent the frame binds a param to it, P's page included (decision 7), and passes it up | P, U |
++| `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, or another permissive pack's, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up. A parent reports `version` itself, for a frame whose `ready` names another version | P, U |
+ | `recovered {component, use}` | a use that failed draws again, by the `use` its `error` named: H takes the failure off what it listed | P, U |
+-| `link {url}` | a link was clicked; H decides what opens, and shows the reader the URL first (spec §15 rule 4) | P, U |
++| `link {url}` | the frame says a link was clicked. Its URL and its timing come from the frame's code, so the parent passes it on only when `safeUrl` takes it, against the host's schemes, and H shows the reader the URL before anything opens (spec §15 rule 4) | P, U |
+ | `rendered {ms}` | `@compmd/render`'s, from P; from U, its use's `mount` has run with its code loaded, its `size` sent just before: the parent shows the use's fallback in its box until then, and the drawing in its place after (spec §7.4, *A component not drawn yet*) | P, U |
+ | `rects {id, rects}`, `pointed {source}` | `@compmd/render`'s: the boxes asked for, in P's viewport; the source of what the reader clicked, only after `point {on: true}` | P |
+ | `lines {id, lines, done}`, `layout {}`, `drawn {seen}` | `@compmd/render`'s: a batch of lines' places, in P's page, and whether it was the last; what P shows moved, at most once an animation frame; P's uses have drawn | P |
+ | `size {width, height}` | a use frame's component's natural size, which the parent gives the use's box ([sizing a component in its box](sizing-components.md)): its height at the width `box` gave, and its width laid out with none | U |
+ | `settled {seen}` | the frame has settled after the first `seen` messages that change what it shows (`code`, `render`, `splices`, `part`, `scheme`, `theme`, `styles`): its uses drawn, their `busy` promises settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then a frame with nothing moving ([settled](#settled)) | P, U |
+-| `pong {n}` | the answer to `ping` | every frame |
+-| `compiled {name, code, css?}`, `failed {name, message}` | a compile's result | C |
++| `pong {n}` | the answer to `ping`: a whole number above the last answered and at most the last sent | P, U |
++| `compiled {id, name, code, css?}`, `failed {id, name, message}` | the result of the `compile` with the same `id`; only it is cached | C |
+ | `observed {events}` | what the frame recorded since its last report, its own frames' reports in it; only after `observe {on}` | P, U |
+-| `image {url}` | the page needs an image by its `src`, which it can't fetch: H fetches it, only if it is an image of the trees and splices H sent P, and answers with `fetched` | P |
++| `image {id, url}` | the page needs an image by its `src`, which it can't fetch, `id` the frame's own count: H fetches it, only if it is an image of the trees and splices H sent P, and answers with `fetched` | P |
++| `allow-origin {origin}` | the reader asks, by the button beside a refused image, to see the images of `origin`: H asks them with its own question, only about an origin of images it sent P (spec §15) | P |
+ | `highlight {id, code, language}` | a code block's tokens, by its text and fence language, `id` the frame's own count: the frame loads no highlighter. The parent answers with `highlighted` only for a block of the trees, splices or part it sent the frame; a permissive U asks H for its strict children's, as its own. H highlights one block a task, for all its frames together. Without an answer within `timeout`, the block keeps its text | P, U |
+ 
+ A parent passes its children's `set`, `link` and `error` up, each with what it knows of where they came from, so H gets them all.
+@@ -113,6 +119,9 @@ For a host that waits until its page stops moving ([sandbox README, *When the pa
+ | to get `host` | only H gives `host`, and only to a `permissive.html` frame of a pack given `host` |
+ | to have H fetch a URL for it, through `image` | H fetches only the images of the trees and splices it sent P, so a URL code made up, with data in it, is never fetched |
+ | to send H a `pointed` or `rects` of its own | H takes from them only a source and boxes that are numbers; a made-up click can move an editor's caret, nothing more |
++| to navigate its own frame, with data in the URL | the host's page's `frame-src` keeps it to the frames' origin; its parent says nothing to what loads and removes the frame (decision 5) |
++| to send a `link` with a `javascript:` URL, or one no reader clicked | the parent passes on only what `safeUrl` takes, and H shows the reader the URL before anything opens |
++| to answer a request it wasn't asked, or answer one with another's result | an answer settles only the request with its `id` (decision 6) |
+ | to send H `lines` of its own, or `layout` again and again | H takes only whole line numbers and rects that are numbers, and asks for lines at most once an animation frame however often `layout` comes; made-up places move a gutter's numbers, nothing more |
+ 
+ ## The sequences, drawn
+@@ -200,15 +209,16 @@ sequenceDiagram
+ 
+ ## Checks, by end
+ 
+-- **A frame:** its port comes in a window message from its parent; it adds the `level` policy before it loads any code; it runs code and renders parts only from its port; it answers `ping`.
+-- **A parent:** it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code; it checks each `set` against the use's node; it pings its children; it takes `observed` only after it asked, and checks each event.
+-- **H:** it gives `host` only to permissive frames of packs the configuration gives `host`; it never acts on `link` without the reader; it asks P for clicks (`point`) only once its host listens for `pointed`, and passes on only a well-formed source and boxes; it fetches for `image` only the images of the trees and splices it sent P, without credentials or a `Referer`, and answers only with a file that is an image; it highlights for `highlight` only a block of the trees, splices and parts it sent the frame (a permissive U checks its own children's the same way).
++- **A frame:** it starts only with an opaque origin (`self.origin === "null"`), so a frame document embedded without `sandbox` runs nothing; its port comes in a window message from its parent; it adds the `level` policy before it loads any code; it runs code and renders parts only from its port; it answers `ping`.
++- **A parent:** it says `hello` only after a load it started, and removes a frame that loaded anything else (decision 5); it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code, a permissive frame only its own pack's permissive code; it checks each `set` against the uses it sent, as an own key; it matches each answer to its request by `id`, and rejects a request after 30 s; it passes on a `link` only when `safeUrl` takes it; it pings its children; it takes `observed` only after it asked, and checks each event.
++- **H:** it gives `host` only to permissive frames of packs the configuration gives `host`; it never acts on `link` without showing the reader its URL first; it asks P for clicks (`point`) only once its host listens for `pointed`, and passes on only a well-formed source and boxes; it fetches for `image` only the images of the trees and splices it sent P, without credentials or a `Referer`, and answers only with a file that is an image; it highlights for `highlight` only a block of the trees, splices and parts it sent the frame (a permissive U checks its own children's the same way).
+ 
+ ## Versions
+ 
+-The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent reports it.
++The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
+ 
+ - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
++- **Version 4** (2026-11-24, decisions 5 to 7) gives `compile`, `compiled`, `failed`, `image` and `fetched` an `id`, and `code`'s components their `pack`.
+ - **Version 3** made a use frame's `size` its component's natural size, and added `box {width}`, with which the parent says the width of the box's inside when the frame loads and when the box changes size ([sizing a component in its box](sizing-components.md)). The parent says it because a browser pauses a frame's own observers while it is off screen, and may not give it its new size then; a message always arrives.
+ 
+ ## From the playground's messages
+@@ -224,4 +234,4 @@ The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s.
+ 
+ ## Open
+ 
+-- **`@compmd/render`'s protocol** could take the sandbox's messages into its own, or stay as it is with the sandbox's beside it on the same port (recommended, decision 5): a host that builds its own sandbox can still use `connectFrame` and `serveFrame` alone.
++- **`@compmd/render`'s protocol** could take the sandbox's messages into its own, or stay as it is with the sandbox's beside it on the same port (recommended, decision 8): a host that builds its own sandbox can still use `connectFrame` and `serveFrame` alone.

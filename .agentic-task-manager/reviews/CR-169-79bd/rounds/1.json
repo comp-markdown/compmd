@@ -1,0 +1,67 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "8e83f8d8d1dff87e8ceb9903f298d4113f92188e",
+    "head": "da363dad2aabfa8254e3b470df87e27f21d9096a"
+  },
+  "files": [
+    {
+      "path": "editors/helix/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/languages.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd-inline/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd-inline/injections.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd-inline/textobjects.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd/injections.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd/textobjects.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/test/check.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/test/interactive.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/test/setup.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T08:45:53Z"
+}

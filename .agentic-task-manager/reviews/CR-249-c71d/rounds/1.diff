@@ -1,0 +1,992 @@
+diff --git a/conformance/expand/built-in-basics-tabs/case.json b/conformance/expand/built-in-basics-tabs/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/built-in-basics-tabs/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/built-in-basics-tabs/context.json b/conformance/expand/built-in-basics-tabs/context.json
+new file mode 100644
+index 00000000..71274290
+--- /dev/null
++++ b/conformance/expand/built-in-basics-tabs/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@compmd/basics": null}}
+diff --git a/conformance/expand/built-in-basics-tabs/expanded.json b/conformance/expand/built-in-basics-tabs/expanded.json
+new file mode 100644
+index 00000000..d0638172
+--- /dev/null
++++ b/conformance/expand/built-in-basics-tabs/expanded.json
+@@ -0,0 +1,66 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "componentContainer",
++      "name": "tabs",
++      "params": [
++        {
++          "key": "selected",
++          "breakpoint": null,
++          "value": "pnpm",
++          "input": "pm"
++        }
++      ],
++      "children": [
++        {
++          "type": "componentContainer",
++          "name": "tab",
++          "params": [
++            {
++              "key": "label",
++              "breakpoint": null,
++              "value": "npm"
++            }
++          ],
++          "children": [
++            {
++              "type": "code",
++              "lang": "sh",
++              "meta": null,
++              "value": "npm i @acme/kit"
++            }
++          ],
++          "slots": []
++        },
++        {
++          "type": "componentContainer",
++          "name": "tab",
++          "params": [
++            {
++              "key": "label",
++              "breakpoint": null,
++              "value": "pnpm"
++            }
++          ],
++          "children": [
++            {
++              "type": "code",
++              "lang": "sh",
++              "meta": null,
++              "value": "pnpm add @acme/kit"
++            }
++          ],
++          "slots": []
++        }
++      ],
++      "slots": []
++    }
++  ],
++  "inputs": {
++    "pm": {
++      "type": "string",
++      "value": "pnpm"
++    }
++  }
++}
+diff --git a/conformance/expand/built-in-basics-tabs/input.comp.md b/conformance/expand/built-in-basics-tabs/input.comp.md
+new file mode 100644
+index 00000000..5ad55793
+--- /dev/null
++++ b/conformance/expand/built-in-basics-tabs/input.comp.md
+@@ -0,0 +1,18 @@
++---
++md:
++  inputs:
++    pm: string = pnpm
++---
++
++::: tabs {selected=pm}
++::: tab {label=npm}
++```sh
++npm i @acme/kit
++```
++::: /tab
++::: tab {label=pnpm}
++```sh
++pnpm add @acme/kit
++```
++::: /tab
++::: /tabs
+diff --git a/crates/processor/src/resolve/basics.comp.md b/crates/processor/src/resolve/basics.comp.md
+index 9b14c269..781a7505 100644
+--- a/crates/processor/src/resolve/basics.comp.md
++++ b/crates/processor/src/resolve/basics.comp.md
+@@ -16,3 +16,19 @@ params:
+   open: boolean = false
+ slots: [default]
+ ```
++
++```compmd component=tabs signature
++doc: Tabs, one shown at a time, the reader choosing which by its label. Each `tab` in it is one; a code group is tabs that each hold a code block.
++params:
++  selected:
++    type: input<string>?
++    doc: The selected tab's label; the first tab when none is. Two tabs bound to one input switch together.
++slots: [default]
++```
++
++```compmd component=tab signature
++doc: One tab of `tabs`, labelled `label`; on its own, its content.
++params:
++  label: string
++slots: [default]
++```
+diff --git a/crates/processor/src/resolve/built_in.rs b/crates/processor/src/resolve/built_in.rs
+index 3e0d4d25..ef22185a 100644
+--- a/crates/processor/src/resolve/built_in.rs
++++ b/crates/processor/src/resolve/built_in.rs
+@@ -1,6 +1,6 @@
+ //! The `@compmd/` packs the processor builds in besides `@compmd/core` (spec §6.4): served, never fetched, when the
+ //! host lists one as ambient, and trusted, since their components' code ships with the processor's host. Only
+-//! `@compmd/basics` today: the components a sandbox ships (`foldable`, and later `tabs` and `steps`).
++//! `@compmd/basics` today: the components a sandbox ships (`foldable`, `tabs` and `tab`, and later `steps`).
+ 
+ use crate::host::Release;
+ use compmd_pack::{PackName, Place};
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 01991fc4..0fa942da 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -76,7 +76,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ 
+ | # | Component | Written as | Wraps | Runs | Why |
+ |---|---|---|---|---|---|
+-| 1 | `tabs` (and code groups) | its own code | — | built in (decision 6) | 10 of 11 frameworks ship tabs. A slot's items carry their params (spec §7.4), so each tab's label is its item's; a code group is tabs whose items are code blocks. Its fallback is every tab in order, under its label. |
++| 1 | `tabs` (and code groups) | its own code | — | built in (decision 6) | 10 of 11 frameworks ship tabs. A slot's items carry their params (spec §7.4), so each tab's label is its item's. *Settled with the user (CMD-310, 2026-12-01):* a tab is a `tab` use (`label`), and an item that isn't one is labelled by its place; a code group is tabs that each hold a code block; `selected: input<string>?` binds the selected tab's label, so groups bound to one input switch together. Its fallback is its slot, as any container's: in a processor without the pack each tab shows without its label, which needs no spec change; on paper every tab prints under its label. |
+ | 2 | `details` (a collapsible) | its own code | — | built in | 9 of 11 frameworks. Raw HTML's `<details>` exists, but HTML is opaque (spec §2.3): no components or Markdown structure inside it. Its fallback is its content, under its summary. |
+ | 3 | `steps` | its own code | — | built in | 7 of 11 frameworks, and how-tos in posts. Numbers its items and draws the line between them; its fallback is the items in order. |
+ | 4 | `card`, `link-card`, `gallery` | `compmd` definitions on `box`, in a `grid` | — | no code | 8 of 11 frameworks ship cards. A gallery is a grid of cards, each an image, a title and a description, so it needs no code and its images are the document's. |
+diff --git a/guides/developers/25-the-configurations-reference.md b/guides/developers/25-the-configurations-reference.md
+index 2f6c65cd..915e4d6c 100644
+--- a/guides/developers/25-the-configurations-reference.md
++++ b/guides/developers/25-the-configurations-reference.md
+@@ -84,7 +84,7 @@ Checked when the app builds: a pack at a version outside it stops the build. It
+ 
+ ### `basics`
+ 
+-`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it. Default: `true`.
++`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it. Default: `true`.
+ 
+ ```json
+ { "basics": false }
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index cd00f9ac..b583ef01 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -177,7 +177,30 @@ const sandbox = createSandbox({
+ | The document's images | fetched by the host's page and shown from `blob:` URLs; alt text until then, and for one it can't have | loaded as any image of the host's page |
+ | For | hosts of others' documents with strict packs | an app with components of its own, or permissive packs |
+ 
+-**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable` for now, and `tabs` and `steps` to come. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
++**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable`, `tabs` and `tab`, and `steps` to come. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
++
++**Tabs.** `tabs` shows one of its items at a time, the reader choosing which by its label; each `tab` in it is one, labelled by its `label`, and an item that isn't a `tab` is labelled by its place (`1`, `2`, …). A code group is tabs that each hold a code block:
++
++````markdown
++::: tabs {selected=pm}
++::: tab {label=npm}
++```sh
++npm install @harbour/kit
++```
++::: /tab
++::: tab {label=pnpm}
++```sh
++pnpm add @harbour/kit
++```
++::: /tab
++::: /tabs
++````
++
++- **`selected`** (`input<string>?`) binds the selected tab's label to a string input (`pm: string = npm` under `md.inputs`): the tab it names shows, and the reader's choice sets it, so every group bound to it switches together. Unbound, each group keeps the reader's choice itself, the first tab at first.
++- **The keyboard** is the ARIA tabs pattern's: one tab of the list is in the tab order, the arrow keys move between the tabs (turned round in a right-to-left box) and show each as they go, and Home and End go to the first and last.
++- **On paper** every tab prints, in order, under its label, and the tab list doesn't.
++- **Its look** is in one constructed stylesheet the first use adopts, in the document or shadow root it is in, kept for its life: the tab list's rule and the selected tab's mark take the theme's `--compmd-border-subtle-color` and `--compmd-accent`.
++- **Its fallback** is its slot, as any container's (spec §4.5): in a processor without the pack each tab shows its content, without its label; a plain Markdown renderer shows each `::: tab {label=…}` line, the label in it.
+ 
+ **Each component's level** comes from the processor (`HostComponent.trust`, set by the host's configuration, spec §6.4), and so does its pack (`HostComponent.pack`): a permissive pack's frame gets that pack's permissive code and strict code only, so the network and `host` one pack is given reach no other code, and another permissive pack's use in its slot shows its fallback (`not-here`). So does a built module's place (`module`), which `modules` turns into a URL and the file's hash: the frame loads it with `<script integrity>`, so a file that doesn't match never runs. A host whose page holds the file, already checked, as a resolver of registry packs does, gives it instead: `modules: (module) => ({ code: blob })`. The frames load it as a `blob:` module, sharing the `Blob`'s bytes, and with no network; the module must be one file ([packs from a registry](https://github.com/comp-markdown/compmd/blob/main/docs/packs-from-a-registry.md), R2). The library packs a pack's components import (`HostComponent.libraries`) are asked of `modules` the same way, and must be given as code: each frame loads each library once, as a `blob:` module, and writes the components' imports of it as its URL, so the packs in a frame share one copy ([sharing library packs](https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md)). A built module given by its URL can't import them. Source (JSX, TSX, Svelte, TypeScript) is compiled in a hidden compile frame that runs no components, and the output kept by SHA-256 over the language, the runtime, the compiler's version and the source, in `compiled` (the page's Cache Storage by default): the same source in another document or view isn't compiled again, nor is a compile frame started for it, and an upgraded compiler misses what the old one kept. Kept output is still code from a sandbox: it runs where its source would. A host compiles ahead instead: for a pack's source component the processor gives its `place` too, and `modules` is asked for it first, so a module `@compmd/vite` compiled at build (`<path>.js`, a Svelte component's styles in its `css` export) loads by its URL, checked, and mounts through the component's binding. One that imports library packs is always compiled from its code.
+ 
+diff --git a/npm-packages/sandbox/src/basics/foldable.ts b/npm-packages/sandbox/src/basics/foldable.ts
+index d152df35..19488f56 100644
+--- a/npm-packages/sandbox/src/basics/foldable.ts
++++ b/npm-packages/sandbox/src/basics/foldable.ts
+@@ -1,11 +1,8 @@
+ // `foldable` (`@compmd/basics`): a section the reader folds and unfolds, its content under its summary. A first
+ // version, for the pack's plumbing (CMD-309); its print, keyboard and look are CMD-311's.
+ 
+-import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
+-
+-/** The default slot's elements: a container's items, in order. */
+-const contentOf = (slots: Slots): Element[] =>
+-  (slots.default ?? []).flatMap((item) => ("element" in item ? [item.element] : item.items.map(({ element }: SlotItem) => element)));
++import type { Mount, Params, Slots } from "@compmd/render";
++import { slotElements } from "./slot-items.ts";
+ 
+ export const foldable: Mount = (target, { params, slots }) => {
+   const document = target.ownerDocument;
+@@ -18,7 +15,7 @@ export const foldable: Mount = (target, { params, slots }) => {
+     summary.textContent = typeof next.summary === "string" ? next.summary : "";
+     if (next.open !== given) details.open = next.open === true;
+     given = next.open;
+-    content.replaceChildren(...contentOf(nextSlots));
++    content.replaceChildren(...slotElements(nextSlots));
+   };
+   show(params, slots);
+   return { update: show };
+diff --git a/npm-packages/sandbox/src/basics/index.ts b/npm-packages/sandbox/src/basics/index.ts
+index 3178c501..9803690a 100644
+--- a/npm-packages/sandbox/src/basics/index.ts
++++ b/npm-packages/sandbox/src/basics/index.ts
+@@ -4,12 +4,14 @@
+ 
+ import type { Mount } from "@compmd/render";
+ import { foldable } from "./foldable.ts";
++import { tab } from "./tab.ts";
++import { tabs } from "./tabs.ts";
+ 
+ /** The pack's name, as the processor gives its components' `pack`. */
+ export const BASICS = "@compmd/basics";
+ 
+ /** The pack's components by name. */
+-export const basics: Readonly<Record<string, Mount>> = { foldable };
++export const basics: Readonly<Record<string, Mount>> = { foldable, tab, tabs };
+ 
+ /** The mount of `name`, of the pack `pack`, when it is one of the basics. */
+ export const basicOf = (pack: string | undefined, name: string): Mount | undefined =>
+diff --git a/npm-packages/sandbox/src/basics/rules.ts b/npm-packages/sandbox/src/basics/rules.ts
+new file mode 100644
+index 00000000..1657caa2
+--- /dev/null
++++ b/npm-packages/sandbox/src/basics/rules.ts
+@@ -0,0 +1,27 @@
++import { styleRootOf, type StyleRoot } from "@compmd/render";
++
++/** The rules each root has adopted, so each is adopted once however many uses mount there. */
++const adopted = new WeakMap<StyleRoot, Set<string>>();
++
++/**
++ * Gives the document or shadow root `node` is styled in the basics' `rules`, once: a constructed stylesheet, which a
++ * sandbox's CSP allows, or a `<style>` element where constructed stylesheets aren't supported. Kept for the root's
++ * life, so a use more or less never restyles the page.
++ */
++export function adoptRules(node: Node, rules: string): void {
++  const root = styleRootOf(node);
++  const known = adopted.get(root) ?? new Set<string>();
++  adopted.set(root, known);
++  if (known.has(rules)) return;
++  known.add(rules);
++  const document = "host" in root ? root.ownerDocument : root;
++  const Sheet = document.defaultView?.CSSStyleSheet;
++  if (Sheet && typeof Sheet.prototype.replaceSync === "function" && "adoptedStyleSheets" in root) {
++    const sheet = new Sheet();
++    sheet.replaceSync(rules);
++    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
++    return;
++  }
++  const parent = "host" in root ? root : root.head;
++  parent.appendChild(document.createElement("style")).textContent = rules;
++}
+diff --git a/npm-packages/sandbox/src/basics/slot-items.ts b/npm-packages/sandbox/src/basics/slot-items.ts
+new file mode 100644
+index 00000000..116ee4df
+--- /dev/null
++++ b/npm-packages/sandbox/src/basics/slot-items.ts
+@@ -0,0 +1,8 @@
++import type { SlotItem, Slots } from "@compmd/render";
++
++/** The items of the slot `name`, in order: a slot's items, or each instance's of a template slot. */
++export const slotItems = (slots: Slots, name = "default"): SlotItem[] =>
++  (slots[name] ?? []).flatMap((entry) => ("element" in entry ? [entry] : entry.items));
++
++/** The elements of the slot `name`'s items, in order. */
++export const slotElements = (slots: Slots, name = "default"): Element[] => slotItems(slots, name).map(({ element }) => element);
+diff --git a/npm-packages/sandbox/src/basics/tab.ts b/npm-packages/sandbox/src/basics/tab.ts
+new file mode 100644
+index 00000000..6a32fc47
+--- /dev/null
++++ b/npm-packages/sandbox/src/basics/tab.ts
+@@ -0,0 +1,13 @@
++// `tab` (`@compmd/basics`): one tab of `tabs`, which reads its `label` from its item. Its box holds its content, in
++// `tabs` and on its own alike.
++
++import type { Mount, Params, Slots } from "@compmd/render";
++import { slotElements } from "./slot-items.ts";
++
++export const tab: Mount = (target, { slots }) => {
++  const show = (_params: Params, nextSlots: Slots) => {
++    target.replaceChildren(...slotElements(nextSlots));
++  };
++  show({}, slots);
++  return { update: show };
++};
+diff --git a/npm-packages/sandbox/src/basics/tabs.ts b/npm-packages/sandbox/src/basics/tabs.ts
+new file mode 100644
+index 00000000..0e33357f
+--- /dev/null
++++ b/npm-packages/sandbox/src/basics/tabs.ts
+@@ -0,0 +1,130 @@
++// `tabs` (`@compmd/basics`): one tab shown at a time, the reader choosing which by its label, as the ARIA tabs
++// pattern has it: a tab list of buttons, arrow keys between them (selecting as they go), Home and End. Each item of its
++// slot is a tab, labelled by its `label` param (a `tab`'s) or by its place. `selected`, when the document binds it,
++// holds the selected tab's label, so two tabs bound to one input switch together. On paper every tab shows, in order,
++// under its label.
++
++import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
++import { adoptRules } from "./rules.ts";
++import { slotItems } from "./slot-items.ts";
++
++const RULES = `
++.compmd-tabs-list { display: flex; flex-wrap: wrap; gap: 0.25em; margin-block-end: 0.75em; border-block-end: 1px solid var(--compmd-border-subtle-color, color-mix(in srgb, currentColor 25%, transparent)); }
++.compmd-tabs-tab { font: inherit; color: inherit; background: none; border: 0; border-block-end: 2px solid transparent; margin-block-end: -1px; padding: 0.375em 0.75em; cursor: pointer; }
++.compmd-tabs-tab[aria-selected="true"] { border-block-end-color: var(--compmd-accent, #0969da); }
++.compmd-tabs-tab:focus-visible { outline: 2px solid var(--compmd-accent, #0969da); outline-offset: -2px; }
++.compmd-tabs-panel[hidden], .compmd-tabs-label { display: none; }
++@media print {
++  .compmd-tabs-list { display: none; }
++  .compmd-tabs-panel[hidden] { display: block; }
++  .compmd-tabs-label { display: block; font-weight: 600; margin-block-end: 0.5em; }
++  .compmd-tabs-panel + .compmd-tabs-panel { margin-block-start: 1em; }
++}`;
++
++/** A tab: its label and its item's element. */
++interface Tab {
++  label: string;
++  element: Element;
++}
++
++/** An item's label: its `label` param, or its place, from 1. */
++const labelOf = (item: SlotItem, index: number): string => {
++  const label = item.component?.params.label;
++  return typeof label === "string" && label !== "" ? label : String(index + 1);
++};
++
++/** The tab a key moves to from `index`, of `count`, in a list `rtl` or not; `undefined` for any other key. */
++const moved = (key: string, index: number, count: number, rtl: boolean): number | undefined => {
++  const forward = rtl ? "ArrowLeft" : "ArrowRight";
++  const back = rtl ? "ArrowRight" : "ArrowLeft";
++  if (key === forward) return (index + 1) % count;
++  if (key === back) return (index - 1 + count) % count;
++  if (key === "Home") return 0;
++  if (key === "End") return count - 1;
++  return undefined;
++};
++
++/** How many uses have mounted, for ids no other use's tabs have. */
++let mounted = 0;
++
++export const tabs: Mount = (target, { params, slots, set }) => {
++  adoptRules(target, RULES);
++  const document = target.ownerDocument;
++  const id = `compmd-tabs-${String(mounted++)}`;
++  const list = document.createElement("div");
++  list.className = "compmd-tabs-list";
++  list.setAttribute("role", "tablist");
++  let entries: Tab[] = [];
++  let buttons: HTMLButtonElement[] = [];
++  let panels: HTMLElement[] = [];
++  let chosen = 0;
++  let bound = false;
++
++  const select = (index: number, focus: boolean) => {
++    chosen = index;
++    buttons.forEach((button, i) => {
++      button.setAttribute("aria-selected", String(i === index));
++      button.tabIndex = i === index ? 0 : -1;
++    });
++    panels.forEach((panel, i) => (panel.hidden = i !== index));
++    if (focus) buttons[index]?.focus();
++  };
++
++  /** The reader chose the tab at `index`: shown at once, and the bound input set to its label. */
++  const choose = (index: number, focus: boolean) => {
++    select(index, focus);
++    const label = entries[index]?.label;
++    if (bound && label !== undefined) set("selected", label);
++  };
++
++  const tabOf = ({ label }: Tab, index: number) => {
++    const button = document.createElement("button");
++    button.type = "button";
++    button.className = "compmd-tabs-tab";
++    button.id = `${id}-tab-${String(index)}`;
++    button.setAttribute("role", "tab");
++    button.setAttribute("aria-controls", `${id}-panel-${String(index)}`);
++    button.textContent = label;
++    button.addEventListener("click", () => {
++      choose(index, false);
++    });
++    return button;
++  };
++
++  const panelOf = ({ label, element }: Tab, index: number) => {
++    const panel = document.createElement("div");
++    panel.className = "compmd-tabs-panel";
++    panel.id = `${id}-panel-${String(index)}`;
++    panel.setAttribute("role", "tabpanel");
++    panel.setAttribute("aria-labelledby", `${id}-tab-${String(index)}`);
++    panel.tabIndex = 0;
++    const printed = panel.appendChild(document.createElement("div"));
++    printed.className = "compmd-tabs-label";
++    printed.textContent = label;
++    panel.appendChild(element);
++    return panel;
++  };
++
++  list.addEventListener("keydown", (event) => {
++    const rtl = document.defaultView?.getComputedStyle(list).direction === "rtl";
++    const next = moved(event.key, chosen, entries.length, rtl);
++    if (next === undefined || entries.length === 0) return;
++    event.preventDefault();
++    choose(next, true);
++  });
++
++  const show = (next: Params, nextSlots: Slots) => {
++    const focused = buttons.some((button) => button.matches(":focus"));
++    entries = slotItems(nextSlots).map((item, index) => ({ label: labelOf(item, index), element: item.element }));
++    buttons = entries.map(tabOf);
++    panels = entries.map(panelOf);
++    list.replaceChildren(...buttons);
++    target.replaceChildren(list, ...panels);
++    bound = typeof next.selected === "string";
++    const given = bound ? entries.findIndex(({ label }) => label === next.selected) : -1;
++    select(given >= 0 ? given : Math.min(chosen, Math.max(entries.length - 1, 0)), focused);
++  };
++
++  show(params, slots);
++  return { update: show };
++};
+diff --git a/npm-packages/sandbox/test/basics.test.ts b/npm-packages/sandbox/test/basics.test.ts
+new file mode 100644
+index 00000000..6d2032ef
+--- /dev/null
++++ b/npm-packages/sandbox/test/basics.test.ts
+@@ -0,0 +1,181 @@
++// The basics, the components the sandbox ships (`@compmd/basics`): each in the host's page (host mode) and in the
++// page's frame (frame mode), as the processor gives them, components the host implements, trusted.
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedComponent, ExpandedNode, ExpandedRoot } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { probeCode } from "./harness.ts";
++import { closeViews, open, RESULT, use } from "./open-view.ts";
++
++afterEach(closeViews);
++
++/** The basic `name` as the processor gives it. */
++const basic = (name: string): HostComponent => ({ name, code: "", trust: { level: "trusted" }, pack: "@compmd/basics" });
++
++/** A paragraph of `text`. */
++const paragraph = (text: string): ExpandedNode => ({ type: "paragraph", children: [{ type: "text", value: text }] });
++
++/** A use of the container `name` with `params`, holding `children`. */
++const container = (name: string, params: Record<string, unknown>, children: ExpandedNode[], input?: string): ExpandedComponent => ({
++  type: "componentContainer",
++  name,
++  params: Object.entries(params).map(([key, value]) => ({ key, breakpoint: null, value, ...(key === "selected" && input ? { input } : {}) })),
++  children,
++  slots: [],
++});
++
++describe("foldable", () => {
++  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
++  const where: HostComponent = {
++    name: "label",
++    language: "js",
++    code: probeCode(`async (target) => {
++      const fold = target.closest("details");
++      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
++    }`),
++    trust: { level: "strict" },
++  };
++  const fold = (children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [container("foldable", { summary: "Tide tables", open: true }, children)], inputs: RESULT });
++
++  it("runs in the host's page, with no frame of its own (host mode)", async () => {
++    const { area, view, until, events } = open("host", [basic("foldable")]);
++    view.render(fold([paragraph("High water at 06:12.")]));
++    await until(() => events.rendered.length > 0);
++    const details = area.querySelector("details");
++    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
++    expect(details?.open).toBe(true);
++    expect(details?.textContent).toContain("High water at 06:12.");
++    expect(area.querySelector("iframe")).toBeNull();
++    expect(events.error).toEqual([]);
++  });
++
++  it("runs in the page's frame, as in the host's page (frame mode)", async () => {
++    const { view, until, values, events } = open("frame", [basic("foldable"), where]);
++    view.render(fold([use("inside")]));
++    await until(() => values().length > 0);
++    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
++    expect(events.error).toEqual([]);
++  });
++});
++
++describe("tabs", () => {
++  const TABS = [basic("tabs"), basic("tab")];
++  /** A tab labelled `label`, holding a paragraph of `text`. */
++  const tab = (label: string, text: string) => container("tab", { label }, [paragraph(text)]);
++  /** One use of `tabs` holding `children`, with `params`. */
++  const group = (children: ExpandedNode[], params: Record<string, unknown> = {}, inputs: ExpandedRoot["inputs"] = {}): ExpandedRoot => ({
++    type: "root",
++    children: [container("tabs", params, children, "pm")],
++    inputs,
++  });
++  const INSTALL = [tab("npm", "npm i @acme/kit"), tab("pnpm", "pnpm add @acme/kit"), tab("yarn", "yarn add @acme/kit")];
++
++  /** The tabs of `area` and their panels, as the reader finds them. */
++  const parts = (area: HTMLElement) => {
++    const tabs = [...area.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
++    const panels = [...area.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
++    const selected = () => tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
++    const shown = () => panels.filter((panel) => !panel.hidden).map((panel) => panel.textContent);
++    return { tabs, panels, selected, shown };
++  };
++
++  /** Presses `key` on the tab list of `area`. */
++  const press = (area: HTMLElement, key: string) => area.querySelector('[role="tablist"]')?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
++
++  it("shows the first tab, each labelled by its `tab`, as the ARIA tabs pattern has them", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    view.render(group(INSTALL));
++    await until(() => events.rendered.length > 0);
++    const { tabs, panels, selected, shown } = parts(area);
++    expect(tabs.map((tab) => tab.textContent)).toEqual(["npm", "pnpm", "yarn"]);
++    expect(selected()).toBe(0);
++    expect(shown()).toEqual([expect.stringContaining("npm i @acme/kit")]);
++    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
++    expect(tabs[1]?.getAttribute("aria-controls")).toBe(panels[1]?.id);
++    expect(panels[1]?.getAttribute("aria-labelledby")).toBe(tabs[1]?.id);
++    expect(events.error).toEqual([]);
++  });
++
++  it("shows the tab the reader clicks, and moves between tabs with the arrow keys, Home and End", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    view.render(group(INSTALL));
++    await until(() => events.rendered.length > 0);
++    const { tabs, selected, shown } = parts(area);
++    tabs[1]?.click();
++    expect(selected()).toBe(1);
++    expect(shown()).toEqual([expect.stringContaining("pnpm add")]);
++    press(area, "ArrowRight");
++    expect(selected()).toBe(2);
++    expect(document.activeElement).toBe(tabs[2]);
++    press(area, "ArrowRight");
++    expect(selected()).toBe(0);
++    press(area, "ArrowLeft");
++    expect(selected()).toBe(2);
++    press(area, "Home");
++    expect(selected()).toBe(0);
++    press(area, "End");
++    expect(selected()).toBe(2);
++    expect(events.set).toEqual([]);
++  });
++
++  it("turns the arrow keys round in a right-to-left box", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    area.dir = "rtl";
++    view.render(group(INSTALL));
++    await until(() => events.rendered.length > 0);
++    press(area, "ArrowLeft");
++    expect(parts(area).selected()).toBe(1);
++  });
++
++  it("labels an item that isn't a `tab` by its place", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    view.render(group([paragraph("First"), tab("Second", "Second")]));
++    await until(() => events.rendered.length > 0);
++    expect(parts(area).tabs.map((tab) => tab.textContent)).toEqual(["1", "Second"]);
++  });
++
++  it("shows the tab its bound input names, and sets the input to the label the reader picks", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    const inputs = { pm: { type: "string" as const, value: "pnpm" } };
++    view.render(group(INSTALL, { selected: "pnpm" }, inputs));
++    await until(() => events.rendered.length > 0);
++    expect(parts(area).selected()).toBe(1);
++    parts(area).tabs[2]?.click();
++    await until(() => events.set.length > 0);
++    expect(events.set).toEqual([{ input: "pm", value: "yarn" }]);
++    expect(parts(area).selected()).toBe(2);
++  });
++
++  it("prints every tab, in order, under its label", async () => {
++    const { area, view, until, events } = open("host", TABS);
++    view.render(group(INSTALL));
++    await until(() => events.rendered.length > 0);
++    expect(parts(area).panels.map((panel) => panel.querySelector(".compmd-tabs-label")?.textContent)).toEqual(["npm", "pnpm", "yarn"]);
++    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join("\n");
++    expect(rules).toMatch(/@media print \{[^]*\.compmd-tabs-list \{ display: none; \}[^]*\.compmd-tabs-panel\[hidden\] \{ display: block; \}/);
++  });
++
++  it("runs in the page's frame, its tabs and panels there (frame mode)", async () => {
++    /**
++     * A strict component in the second tab: the tabs' labels and whether its own panel shows, once `tabs` has placed
++     * it in one (slots are rendered before the component that holds them mounts).
++     */
++    const where: HostComponent = {
++      name: "label",
++      language: "js",
++      code: probeCode(`async (target) => {
++        for (let frame = 0; frame < 60 && !target.closest('[role="tabpanel"]'); frame++) await new Promise(requestAnimationFrame);
++        return {
++          labels: [...target.ownerDocument.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
++          hidden: target.closest('[role="tabpanel"]')?.hidden ?? null,
++        };
++      }`),
++      trust: { level: "strict" },
++    };
++    const { view, until, values, events } = open("frame", [...TABS, where]);
++    view.render({ ...group([tab("npm", "npm i @acme/kit"), container("tab", { label: "probe" }, [use("inside")])]), inputs: RESULT });
++    await until(() => values().length > 0);
++    expect(values()[0]).toEqual({ labels: ["npm", "probe"], hidden: true });
++    expect(events.error).toEqual([]);
++  });
++});
+diff --git a/npm-packages/sandbox/test/open-view.ts b/npm-packages/sandbox/test/open-view.ts
+new file mode 100644
+index 00000000..2e9e79ea
+--- /dev/null
++++ b/npm-packages/sandbox/test/open-view.ts
+@@ -0,0 +1,71 @@
++// A `View` opened as a host opens one, for the tests of views: its component `label` shows its `label` param and sets
++// the input bound to its `result` param to it, when it mounts and on each update.
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedComponent } from "@compmd/render";
++import { createSandbox, type SandboxOptions, type View, type ViewEvents } from "../src/index.ts";
++import { frames } from "./harness.ts";
++
++/** The views opened so far, and their areas: a test that opens a view itself adds it, one that destroys it removes it. */
++export const views: View[] = [];
++export const areas: HTMLElement[] = [];
++
++/** Destroys the views opened so far and removes their areas: each test file calls it after each test. */
++export function closeViews(): void {
++  for (const view of views.splice(0)) view.destroy();
++  for (const area of areas.splice(0)) area.remove();
++}
++
++/**
++ * `label`'s code, with `prefix` before what it shows. It sets its input after an update, not in it: a renderer refuses
++ * `set` while it updates a component.
++ */
++export const labelCode = (prefix = "") => `export default function mount(target, { params, set }) {
++  const show = (next) => { target.textContent = ${JSON.stringify(prefix)} + next.label; queueMicrotask(() => set("result", JSON.stringify(${JSON.stringify(prefix)} + next.label))); };
++  show(params);
++  return { update: (next) => show(next) };
++}`;
++
++export const label = (prefix = ""): HostComponent => ({ name: "label", language: "js", code: labelCode(prefix), trust: { level: "strict" } });
++
++/** A use of `label` showing `text`, its result bound to the input `result`. */
++export const use = (text: string): ExpandedComponent => ({
++  type: "componentLeaf",
++  name: "label",
++  params: [
++    { key: "label", breakpoint: null, value: text },
++    { key: "result", breakpoint: null, value: "", input: "result" },
++  ],
++  fallback: [{ type: "text", value: "label's fallback" }],
++});
++
++export const RESULT = { result: { type: "string" as const, value: "" } };
++
++/** A view of `components` in `mode`, with what it reports, and a way to wait for an event. */
++export function open(mode: "frame" | "host", components: HostComponent[] = [label()], options: Partial<SandboxOptions> = {}) {
++  const area = document.body.appendChild(document.createElement("div"));
++  area.style.height = "300px";
++  areas.push(area);
++  const view = createSandbox({ base: frames, page: mode, ...options }).open(area, { components });
++  views.push(view);
++  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
++  const waiting: (() => void)[] = [];
++  for (const type of ["set", "exampleSet", "link", "error", "recovered", "rendered", "loaded", "layout", "settled"] as const) {
++    view.on(type, (event) => {
++      (events[type] as unknown[]).push(event);
++      for (const check of waiting) check();
++    });
++  }
++  /** Resolves once `done` holds of the events so far. */
++  const until = (done: () => boolean) =>
++    new Promise<void>((resolve) => {
++      const check = () => {
++        if (done()) resolve();
++      };
++      waiting.push(check);
++      check();
++    });
++  /** The values set so far, parsed. */
++  const values = () => events.set.map(({ value }) => JSON.parse(value as string) as unknown);
++  return { area, view, events, until, values };
++}
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index 49d36053..8a41cc53 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -1,45 +1,15 @@
+ // A `View`, as a host uses it (docs/running-components-in-the-sandbox.md, Q1, Q7): each method and event, in the
+-// page modes where it differs, each a test. Its component is `label`, which shows its `label` param and sets the
+-// input bound to its `result` param to it, when it mounts and on each update.
++// page modes where it differs, each a test. Its component is `label` (open-view.ts).
+ 
+ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedComponent, ExpandedRoot, Mount, Splice } from "@compmd/render";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+ import type { HostClient } from "../src/host-api.ts";
+-import { createSandbox, type SandboxOptions, type View, type ViewEvents } from "../src/index.ts";
++import { createSandbox, type SandboxOptions, type ViewEvents } from "../src/index.ts";
+ import { frames, missing, pause, probeCode, refused } from "./harness.ts";
++import { areas, closeViews, label, labelCode, open, RESULT, use, views } from "./open-view.ts";
+ 
+-const views: View[] = [];
+-const areas: HTMLElement[] = [];
+-afterEach(() => {
+-  for (const view of views.splice(0)) view.destroy();
+-  for (const area of areas.splice(0)) area.remove();
+-});
+-
+-/**
+- * `label`'s code, with `prefix` before what it shows. It sets its input after an update, not in it: a renderer refuses
+- * `set` while it updates a component.
+- */
+-const labelCode = (prefix = "") => `export default function mount(target, { params, set }) {
+-  const show = (next) => { target.textContent = ${JSON.stringify(prefix)} + next.label; queueMicrotask(() => set("result", JSON.stringify(${JSON.stringify(prefix)} + next.label))); };
+-  show(params);
+-  return { update: (next) => show(next) };
+-}`;
+-
+-const label = (prefix = ""): HostComponent => ({ name: "label", language: "js", code: labelCode(prefix), trust: { level: "strict" } });
+-
+-/** A use of `label` showing `text`, its result bound to the input `result`. */
+-const use = (text: string): ExpandedComponent => ({
+-  type: "componentLeaf",
+-  name: "label",
+-  params: [
+-    { key: "label", breakpoint: null, value: text },
+-    { key: "result", breakpoint: null, value: "", input: "result" },
+-  ],
+-  fallback: [{ type: "text", value: "label's fallback" }],
+-});
+-
+-const RESULT = { result: { type: "string" as const, value: "" } };
++afterEach(closeViews);
+ 
+ /** A document of one use of `label` showing `text`. */
+ const page = (text: string): ExpandedRoot => ({ type: "root", children: [use(text)], inputs: RESULT });
+@@ -47,35 +17,6 @@ const page = (text: string): ExpandedRoot => ({ type: "root", children: [use(tex
+ /** A splice that makes the first block a use showing `text`. */
+ const spliceTo = (text: string): Splice => ({ from: 0, to: 1, nodes: [use(text)], lines: 0, offset: 0, inputs: RESULT });
+ 
+-/** A view of `components` in `mode`, with what it reports, and a way to wait for an event. */
+-function open(mode: "frame" | "host", components: HostComponent[] = [label()], options: Partial<SandboxOptions> = {}) {
+-  const area = document.body.appendChild(document.createElement("div"));
+-  area.style.height = "300px";
+-  areas.push(area);
+-  const view = createSandbox({ base: frames, page: mode, ...options }).open(area, { components });
+-  views.push(view);
+-  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+-  const waiting: (() => void)[] = [];
+-  for (const type of ["set", "exampleSet", "link", "error", "recovered", "rendered", "loaded", "layout", "settled"] as const) {
+-    view.on(type, (event) => {
+-      (events[type] as unknown[]).push(event);
+-      for (const check of waiting) check();
+-    });
+-  }
+-  /** Resolves once `done` holds of the events so far. */
+-  const until = (done: () => boolean) =>
+-    new Promise<void>((resolve) => {
+-      const check = () => {
+-        if (done()) resolve();
+-      };
+-      waiting.push(check);
+-      check();
+-    });
+-  /** The values set so far, parsed. */
+-  const values = () => events.set.map(({ value }) => JSON.parse(value as string) as unknown);
+-  return { area, view, events, until, values };
+-}
+-
+ const MODES = ["frame", "host"] as const;
+ 
+ describe("render and splice", () => {
+@@ -281,58 +222,6 @@ ${typed.code}`,
+   });
+ });
+ 
+-describe("the basics, the components the sandbox ships (`@compmd/basics`)", () => {
+-  /** `foldable` as the processor gives it: a component the host implements, of the built-in pack, trusted. */
+-  const foldable: HostComponent = { name: "foldable", code: "", trust: { level: "trusted" }, pack: "@compmd/basics" };
+-  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
+-  const where: HostComponent = {
+-    name: "label",
+-    language: "js",
+-    code: probeCode(`async (target) => {
+-      const fold = target.closest("details");
+-      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
+-    }`),
+-    trust: { level: "strict" },
+-  };
+-  /** A fold summarised `summary`, holding `children`. */
+-  const fold = (summary: string, children: ExpandedRoot["children"]): ExpandedRoot => ({
+-    type: "root",
+-    children: [
+-      {
+-        type: "componentContainer",
+-        name: "foldable",
+-        params: [
+-          { key: "summary", breakpoint: null, value: summary },
+-          { key: "open", breakpoint: null, value: true },
+-        ],
+-        children,
+-        slots: [],
+-      },
+-    ],
+-    inputs: RESULT,
+-  });
+-
+-  it("runs a basic in the host's page, with no frame of its own (host mode)", async () => {
+-    const { area, view, until, events } = open("host", [foldable]);
+-    view.render(fold("Tide tables", [{ type: "paragraph", children: [{ type: "text", value: "High water at 06:12." }] }]));
+-    await until(() => events.rendered.length > 0);
+-    const details = area.querySelector("details");
+-    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
+-    expect(details?.open).toBe(true);
+-    expect(details?.textContent).toContain("High water at 06:12.");
+-    expect(area.querySelector("iframe")).toBeNull();
+-    expect(events.error).toEqual([]);
+-  });
+-
+-  it("runs a basic in the page's frame, as in the host's page (frame mode)", async () => {
+-    const { view, until, values, events } = open("frame", [foldable, where]);
+-    view.render(fold("Tide tables", [use("inside")]));
+-    await until(() => values().length > 0);
+-    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
+-    expect(events.error).toEqual([]);
+-  });
+-});
+-
+ describe("a component's box's language", () => {
+   /** `label`, but setting its `context.lang` and the language its frame's text is in, on each update. */
+   const languaged: HostComponent = {
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index feafac0a..bbfaca6d 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -91,7 +91,7 @@ view.render(document.expanded);
+ | `packs.*.host` | whether a permissive pack's components get `host` (spec §7.4) |
+ | `packs.*.ambient` | every document gets the pack's names without importing it |
+ | `packs.*.version` | a semver range the installed version must satisfy |
+-| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it; `false` leaves them out, so their uses show their fallbacks |
++| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it; `false` leaves them out, so their uses show their fallbacks |
+ | `imports` | `any` (the default): a document may import any installed pack; `listed`: only those listed |
+ | `deny` | packs denied, all versions or a range, with the reason readers see (F026) |
+ | `maxPackSize` | a pack whose files are larger is left out: bytes, or a size such as `"5 MB"`; for a pack from a registry, its unpacked size, before it is downloaded (10 MB there when not given) |
+diff --git a/website/playground/examples/basics/basics.comp.md b/website/playground/examples/basics/basics.comp.md
+new file mode 100644
+index 00000000..6eafd73c
+--- /dev/null
++++ b/website/playground/examples/basics/basics.comp.md
+@@ -0,0 +1,72 @@
++---
++title: Harbour Kit, getting started
++md:
++  inputs:
++    pm: string = npm
++---
++
++# Harbour Kit, getting started
++
++Harbour Kit draws tide tables and harbour charts for your site. These components come with every document, without an import: `@compmd/basics`.
++
++## Install it
++
++Pick your package manager once: every group of tabs on this page bound to it follows.
++
++::: tabs {selected=pm}
++::: tab {label=npm}
++```sh
++npm install @harbour/kit
++```
++::: /tab
++::: tab {label=pnpm}
++```sh
++pnpm add @harbour/kit
++```
++::: /tab
++::: tab {label=yarn}
++```sh
++yarn add @harbour/kit
++```
++::: /tab
++::: /tabs
++
++## Run its first chart
++
++::: tabs {selected=pm}
++::: tab {label=npm}
++```sh
++npx harbour chart --port Lisbon
++```
++::: /tab
++::: tab {label=pnpm}
++```sh
++pnpm dlx harbour chart --port Lisbon
++```
++::: /tab
++::: tab {label=yarn}
++```sh
++yarn dlx harbour chart --port Lisbon
++```
++::: /tab
++::: /tabs
++
++## What it draws
++
++A group of tabs needn't be bound: this one remembers what the reader picked by itself. Use the arrow keys between its tabs; on paper, all three print, one under the other.
++
++::: tabs
++::: tab {label="Tide table"}
++| Time  | Height |
++|-------|--------|
++| 06:12 | 3.4 m  |
++| 12:30 | 0.9 m  |
++| 18:41 | 3.2 m  |
++::: /tab
++::: tab {label="Harbour chart"}
++A chart of the harbour's soundings, its moorings and the channel in, at the scale you give it.
++::: /tab
++::: tab {label=Forecast}
++Wind and swell for the next three days, from the port's own station.
++::: /tab
++::: /tabs
+diff --git a/website/playground/src/documents.test.ts b/website/playground/src/documents.test.ts
+index 3f09286c..e7306132 100644
+--- a/website/playground/src/documents.test.ts
++++ b/website/playground/src/documents.test.ts
+@@ -48,12 +48,12 @@ const diagnosticsOf = (example: Example, text = textOf(example)) =>
+ describe("EXAMPLES", () => {
+   it("go from the syntax to the diagnostics, each with an id of its own", () => {
+     expect(EXAMPLES.map((example) => example.id)).toEqual([
+-      ...["tour", "book-club", "definitions", "changelog", "dashboard", "inputs", "kyoto", "complete", "diagrams", "npm", "remote", "diagnostics", "notes"],
++      ...["tour", "book-club", "definitions", "changelog", "dashboard", "inputs", "kyoto", "basics", "complete", "diagrams", "npm", "remote", "diagnostics", "notes"],
+       ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
+       ...["markdown", "placing", "showing", "signatures", "slots", "template-slots", "values"].map((name) => `guides/authors/${name}`),
+       ...["check-docs", "devtools", "live-editor", "orders", "other-hosts", "packs-from-npm", "quick-start", "styled-page", "two-modes"].map((name) => `guides/developers/${name}`),
+     ]);
+-    expect(exampleIndex("guides/developers/quick-start")).toBe(37);
++    expect(exampleIndex("guides/developers/quick-start")).toBe(38);
+     expect(exampleIndex("kyoto")).toBe(6);
+     expect(exampleIndex("nothing")).toBe(0);
+     expect(exampleIndex(null)).toBe(0);
+diff --git a/website/playground/src/documents.ts b/website/playground/src/documents.ts
+index f74cc2f5..0e3bc5a5 100644
+--- a/website/playground/src/documents.ts
++++ b/website/playground/src/documents.ts
+@@ -171,6 +171,7 @@ export const EXAMPLES: Example[] = [
+   example("dashboard", "Data: a sales dashboard", { path: "dashboard.comp.md", files: own("dashboard"), now: NOW }, [CHARTS_PACK]),
+   example("inputs", "Inputs: plan a stay", { path: "planner.comp.md", files: own("inputs"), now: NOW }),
+   example("kyoto", "Layout: Kyoto in four days", { path: "kyoto.comp.md", files: own("kyoto"), now: NOW }),
++  example("basics", "The basics: tabs that switch together", { path: "basics.comp.md", files: own("basics"), now: NOW }),
+   example("complete", "Components in JSX and from packs: the spec's complete example", completeExample()),
+   example("diagrams", "Packs: diagrams from a built module", { path: "diagrams.comp.md", files: own("diagrams"), now: NOW }, [DIAGRAMS_PACK]),
+   // Its pack isn't the playground's: it comes from npm, which the playground's configuration names.

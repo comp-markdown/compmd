@@ -1,0 +1,434 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 977aa0f8..f1f38813 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -475,7 +475,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "cel",
+  "compmd-macros",
+@@ -504,7 +504,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-components"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "compmd",
+  "oxc_allocator",
+@@ -526,7 +526,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -558,7 +558,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-lsp"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "anyhow",
+  "clap",
+@@ -585,7 +585,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -601,7 +601,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "proptest",
+  "semver",
+@@ -612,7 +612,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-project"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "compmd",
+  "compmd-pack",
+diff --git a/Cargo.toml b/Cargo.toml
+index de272698..b711a4b7 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -32,12 +32,12 @@ rust-version = "1.99"
+ # Every dependency's version, once (docs/code/rust.md); a crate adds the features it needs.
+ [workspace.dependencies]
+ # The workspace's own crates, at the version they are released at together (docs/releases.md).
+-compmd = { path = "crates/processor", version = "0.16.0" }
+-compmd-components = { path = "crates/components", version = "0.16.0" }
+-compmd-host = { path = "crates/host", version = "0.16.0" }
+-compmd-macros = { path = "crates/macros", version = "0.16.0" }
+-compmd-pack = { path = "crates/pack-types", version = "0.16.0" }
+-compmd-project = { path = "crates/project", version = "0.16.0" }
++compmd = { path = "crates/processor", version = "0.16.1" }
++compmd-components = { path = "crates/components", version = "0.16.1" }
++compmd-host = { path = "crates/host", version = "0.16.1" }
++compmd-macros = { path = "crates/macros", version = "0.16.1" }
++compmd-pack = { path = "crates/pack-types", version = "0.16.1" }
++compmd-project = { path = "crates/project", version = "0.16.1" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.3.0" }
+ # The language server's errors, at its top level (docs/code/rust.md: binaries may use it).
+diff --git a/crates/components/Cargo.toml b/crates/components/Cargo.toml
+index 238d61c0..86b34469 100644
+--- a/crates/components/Cargo.toml
++++ b/crates/components/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-components"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The component reader for CompMD: what a JSX, TSX or Svelte component takes, read from its source with oxc, for component analysis (W104). In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/host/Cargo.toml b/crates/host/Cargo.toml
+index 9f5201dd..ae869104 100644
+--- a/crates/host/Cargo.toml
++++ b/crates/host/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-host"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "What every host of CompMD documents shares: the bundle and its manifest, the pack store, and the serving contract, for any platform's adapter. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index afa1f9cc..5a3ba598 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-lsp"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The CompMD language server: diagnostics and more for CompMD documents in every editor, on the processor. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 27487512..d11aa301 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -160,6 +160,7 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
++- **0.16.1:** a heading that says nothing yet (`#` alone, as one is typed) is named by its markers in the document's symbols, and is no workspace symbol: its symbol had an empty name, which LSP doesn't allow, and VS Code dropped the outline for it (*name must not be falsy*).
+ - **0.16.0:** on the processor's 0.16.0, the spec's draft `1.0-draft.27`. Templates: completions with snippets at the start of a line, from the signatures the document can name: a container with its required params as tab stops, a leaf, an inline component, a slot of the container the line is in, a `row` of two boxes, a component definition and a signature fence; a component's optional params come from the param completion inside its braces. Refactorings: rename a component, its definition and every use (`textDocument/rename`); inline a use of a definition; a leaf as a container and back; extract a selection into a new component, and a definition into a file of its own (`compmd.writeNewFile`), a VS Code client then renaming the new name at once (`compmd.renameAt`). Formatting (`textDocument/formatting`): component lines in their canonical form, from the tree, a blank line where W108 would warn and after a closer that text follows, tables aligned, Markdown's own whitespace as written, and never a change to what a document means. Hover and completion on an expression's operators and literals, from the processor's catalog. `compmd/blocks` gives a block's pack's TextMate grammar, a path on this machine (`textmate`), for an editor that colours the block with it, and the semantic tokens' legend has the types a grammar's scopes map to (`keyword`, `comment`, `number`, `function`, `regexp`, `class`, `enumMember`).
+ - **0.15.0:** on the processor's 0.15.0, the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before). A host's object types (spec §8.6): the `objectTypes` setting, or the file `compmd.config.json`'s `editor.objectTypes` names, checks a document as the app's processing does, with completion and hover on an object's fields. Every document gets `@compmd/basics` (`foldable`, `steps`, `tabs` and `tab`) without importing it, unless the configuration says `"basics": false`, with completion, hover and the preview drawing them; a pure expression names IANA time zones, the formatting functions take a locale, `md.parseDate` is new, and `optional.none()` is typed from its other branch. The preview offers **Host style**, the page's look chosen from the Developer Tools' host styles, which the server serves to its frames under `host-styles/` in place of its one stylesheet, the choice kept between runs; and it shows the sandbox's dialog asking the reader about a data origin. Known packs from the pack index ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md), decision 7): completion, auto-import and their quick fixes offer the components the index lists, each listed pack's newest version's, with their signatures and docs, read once for the server and kept in the user's cache (`packs.index`, CompMD's index by default, `""` for none; off with `packs.network: false` but for what was kept). `@comp-markdown` is no longer a suggested scope by default: the index lists CompMD's packs.
+ - **0.14.0:** a component's documentation, from its signature (spec §7.3): a hover on a component shows its `doc`, its params and slots with theirs, and its examples as ` ```compmd ` blocks; a hover on a slot shows its `doc`; completion items for components and slots, and signature help, carry their docs. The built-ins are documented, so a hover on `box` shows what one on a pack's `card` does. The preview draws each example of the document's own definitions under its definition. W127 for a `doc` or `examples` of the wrong type. A `preview.browser` that names no program, no file at its path and no name on `PATH`, is the preview request's error on every platform, where an emulated process start could take it for one that started.
+diff --git a/crates/macros/Cargo.toml b/crates/macros/Cargo.toml
+index beb370f4..58659218 100644
+--- a/crates/macros/Cargo.toml
++++ b/crates/macros/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-macros"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The compmd crate's own macros: its expression functions, each written once with its documentation, examples and overloads. For the compmd crate's use only."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/pack-types/Cargo.toml b/crates/pack-types/Cargo.toml
+index 2f5cf501..9283dce3 100644
+--- a/crates/pack-types/Cargo.toml
++++ b/crates/pack-types/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-pack"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The names CompMD packs and their files are known by: a pack's name, a release, a file's path and place, an integrity. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/processor/Cargo.toml b/crates/processor/Cargo.toml
+index 0f7c1f07..9549de95 100644
+--- a/crates/processor/Cargo.toml
++++ b/crates/processor/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The CompMD processor: parses, validates and expands CompMD (Component Markdown) documents. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/project/Cargo.toml b/crates/project/Cargo.toml
+index 51f89583..b39995e4 100644
+--- a/crates/project/Cargo.toml
++++ b/crates/project/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "compmd-project"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "Reading a CompMD project: a document's root, its compmd.config.json, its folder and installed packs, and their integrity from the lock file. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+diff --git a/crates/tauri/Cargo.lock b/crates/tauri/Cargo.lock
+index 22c24314..90a5a12b 100644
+--- a/crates/tauri/Cargo.lock
++++ b/crates/tauri/Cargo.lock
+@@ -356,7 +356,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "compmd-macros",
+  "compmd-markdown",
+@@ -381,7 +381,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-host"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "base64 0.22.1",
+  "compmd",
+@@ -400,7 +400,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-macros"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+@@ -416,7 +416,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "compmd-pack"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "semver",
+  "serde",
+@@ -3757,7 +3757,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "tauri-plugin-compmd"
+-version = "0.16.0"
++version = "0.16.1"
+ dependencies = [
+  "compmd-host",
+  "serde_json",
+diff --git a/crates/tauri/Cargo.toml b/crates/tauri/Cargo.toml
+index a0c46b81..898f6e77 100644
+--- a/crates/tauri/Cargo.toml
++++ b/crates/tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "tauri-plugin-compmd"
+-version = "0.16.0"
++version = "0.16.1"
+ description = "The Tauri adapter of CompMD's hosting: embeds the bundle @compmd/vite writes, serves it on a scheme of the app's own, and gives the page its origin. In development."
+ readme = "README.md"
+ homepage = "https://compmd.dev/"
+@@ -25,13 +25,13 @@ build = []
+ processor = ["compmd-host/processor"]
+ 
+ [dependencies]
+-compmd-host = { path = "../host", version = "0.16.0", features = ["client"] }
++compmd-host = { path = "../host", version = "0.16.1", features = ["client"] }
+ serde_json = "1.0.145"
+ tauri = "2.12"
+ thiserror = "2.0.18"
+ 
+ [dev-dependencies]
+-compmd-host = { path = "../host", version = "0.16.0", features = ["local-registry"] }
++compmd-host = { path = "../host", version = "0.16.1", features = ["local-registry"] }
+ tauri = { version = "2.12", features = ["test"] }
+ 
+ [lints.rust]
+diff --git a/editors/vscode/package.json b/editors/vscode/package.json
+index 9b95aa65..e441882b 100644
+--- a/editors/vscode/package.json
++++ b/editors/vscode/package.json
+@@ -2,8 +2,8 @@
+   "name": "compmd",
+   "displayName": "CompMD",
+   "description": "CompMD, Markdown with components: highlighting, the language server, a pack's own grammars for its blocks, and the preview in the browser.",
+-  "version": "0.1.0",
+-  "compmdLsp": "0.16.0",
++  "version": "0.1.1",
++  "compmdLsp": "0.16.1",
+   "publisher": "comp-markdown",
+   "icon": "icon.png",
+   "license": "Apache-2.0",
+diff --git a/npm-packages/blog/package.json b/npm-packages/blog/package.json
+index d096f6ab..94fb1c56 100644
+--- a/npm-packages/blog/package.json
++++ b/npm-packages/blog/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/blog",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "A blog in CompMD: a folder of CompMD documents made a static blog, with a page per post, tags, an Atom feed and comments. cblo new, cblo dev, cblo build",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/create-blog/package.json b/npm-packages/create-blog/package.json
+index 7c697f89..53e90cdb 100644
+--- a/npm-packages/create-blog/package.json
++++ b/npm-packages/create-blog/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/create-blog",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Writes a blog in CompMD: its configuration and a first post, built with @compmd/blog. npm create @compmd/blog <folder>",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/create-pack/package.json b/npm-packages/create-pack/package.json
+index c65d739b..583a9534 100644
+--- a/npm-packages/create-pack/package.json
++++ b/npm-packages/create-pack/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/create-pack",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Writes a CompMD pack: a component as one built module, its signature, a test page in the sandbox, and the steps to publish it. npm create @compmd/pack <folder>",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/devtools/package.json b/npm-packages/devtools/package.json
+index a8dca9c1..82bdcd39 100644
+--- a/npm-packages/devtools/package.json
++++ b/npm-packages/devtools/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/devtools",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "The CompMD Developer Tools as a part any page embeds: a document's text and its page side by side, the views of what the processor makes of it, and what its sandbox does: its frames, a console and the messages between them.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/host-js/package.json b/npm-packages/host-js/package.json
+index b807c746..cd7cb77f 100644
+--- a/npm-packages/host-js/package.json
++++ b/npm-packages/host-js/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/host",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "The serving contract of a CompMD host over the Fetch API: a bundle's frames and the packs it or a store holds, with the headers that sandbox them, and a refusal saying why for anything else. For workers, Node and dev servers.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/lsp/README.md b/npm-packages/lsp/README.md
+index 197770c4..1a856d4f 100644
+--- a/npm-packages/lsp/README.md
++++ b/npm-packages/lsp/README.md
+@@ -14,6 +14,7 @@ npm installs the binary for your platform beside it, from one of its optional de
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **0.16.1:** `compmd-lsp` 0.16.1: a heading that says nothing yet no longer breaks VS Code's outline ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+ - **0.16.0:** `compmd-lsp` 0.16.0: templates, refactorings and a formatter; hover and completion on an expression's operators and literals; a rendered block's grammar in `compmd/blocks`, for an editor that colours it; the spec's draft `1.0-draft.27` ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+ - **0.15.0:** `compmd-lsp` 0.15.0: under the Apache License 2.0 from this version (MIT before); a host's object types from the `objectTypes` setting or `editor.objectTypes`; `@compmd/basics` in every document unless the configuration turns it off, the spec's draft `1.0-draft.26` in expressions, and the preview's **Host style** and its dialog asking about a data origin ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+ - **0.14.0:** `compmd-lsp` 0.14.0: a component's documentation, from its signature, in hover, completion and signature help, the built-ins' included, and the preview drawing a definition's examples under it ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+diff --git a/npm-packages/lsp/package.json b/npm-packages/lsp/package.json
+index 8c602311..12de5498 100644
+--- a/npm-packages/lsp/package.json
++++ b/npm-packages/lsp/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/lsp",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "The CompMD language server, for editors: compmd-lsp, its binary for this platform installed beside it. npm i -g @compmd/lsp",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/pack/package.json b/npm-packages/pack/package.json
+index 885e31d9..b7033ea2 100644
+--- a/npm-packages/pack/package.json
++++ b/npm-packages/pack/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/pack",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Everything a CompMD pack would otherwise copy: compmd-pack builds, checks, tests and serves a pack's test page, with helpers for components that draw asynchronously and a kit to test them.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/registry/package.json b/npm-packages/registry/package.json
+index 7ca5bbab..b7abcce1 100644
+--- a/npm-packages/registry/package.json
++++ b/npm-packages/registry/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/registry",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Packs for CompMD documents from an npm registry: resolved as the processor asks, the host's policy applied before anything is downloaded, each tarball checked against its integrity, and cached.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/render/package.json b/npm-packages/render/package.json
+index a9ae4f7f..4153c220 100644
+--- a/npm-packages/render/package.json
++++ b/npm-packages/render/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/render",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Renders a CompMD expanded tree as a live page: Markdown, layout, inputs and host-language components through the host contract.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/sandbox/package.json b/npm-packages/sandbox/package.json
+index 5da84d72..0a27389e 100644
+--- a/npm-packages/sandbox/package.json
++++ b/npm-packages/sandbox/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/sandbox",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "Runs CompMD components in a browser at the trust levels of the spec: strict and permissive frames, trusted code inline, so no host writes a sandbox policy itself.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/vite/package.json b/npm-packages/vite/package.json
+index 3bdf04b2..6be245ed 100644
+--- a/npm-packages/vite/package.json
++++ b/npm-packages/vite/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/vite",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "A Vite plugin for CompMD: reads compmd.config.json, gives the processor the app's packs, serves the sandbox and the packs' files, and bundles the app's own trusted components.",
+   "keywords": [
+     "compmd",
+diff --git a/npm-packages/wasm/package.json b/npm-packages/wasm/package.json
+index 6e708002..bee1fb01 100644
+--- a/npm-packages/wasm/package.json
++++ b/npm-packages/wasm/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@compmd/processor",
+-  "version": "0.16.0",
++  "version": "0.16.1",
+   "description": "The CompMD processor as WebAssembly: parses, validates and expands a CompMD document in the browser.",
+   "keywords": ["compmd", "markdown", "components", "commonmark", "webassembly"],
+   "homepage": "https://compmd.dev/",

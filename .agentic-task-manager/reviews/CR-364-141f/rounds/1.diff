@@ -1,0 +1,173 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 17dc8d64..c5db5b79 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -252,9 +252,15 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
+ clear = true
+ script = [
+   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
+-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts",
++  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts",
+ ]
+ 
++[tasks.editor-versions]
++description = "Fail when the VS Code extension's compmdLsp isn't crates/lsp's version (docs/releases.md, decision 11), so a release of the implementation can't leave the extension on an older language server"
++clear = true
++command = "node"
++args = ["tools/editor-versions/vscode-server.ts"]
++
+ [tasks.pack-versions]
+ description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there; or when a pack is neither in the pack index's listing.json nor named in compmd-packs/unreleased.json, or in both"
+ clear = true
+@@ -318,4 +324,4 @@ args = ["tools/spec-revision/spec-revision.ts", "check"]
+ [tasks.ci]
+ description = "Every check CI runs; coverage runs the tests, the conformance set's among them, so `test` isn't run again"
+ clear = true
+-dependencies = ["fmt", "clippy", "coverage", "doctest", "docs", "wasm", "deny", "packages", "scripts", "pack-versions"]
++dependencies = ["fmt", "clippy", "coverage", "doctest", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]
+diff --git a/RELEASING.md b/RELEASING.md
+index 74bd2e7d..f6de501b 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -2,13 +2,14 @@
+ 
+ How to release, step by step. What is released and why it is done this way is decided in [docs/releases.md](docs/releases.md).
+ 
+-Four things are released, each on its own:
++Five things are released, each on its own:
+ 
+ | What | Where | How |
+ |---|---|---|
+ | The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog`, `@compmd/lsp` and its six `@compmd/lsp-<os>-<cpu>` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
+ | The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
+ | The language server's binaries, `compmd-lsp-<version>-<target>`, with `SHA256SUMS` | the GitHub release `v<version>` | the same tag; the workflow's last job, `github-release` |
++| The VS Code extension, `comp-markdown.compmd`, with the language server it ships | the VS Code Marketplace and Open VSX | a tag `vscode-v<version>` after each implementation release; `.github/workflows/release-vscode.yml` publishes ([below](#the-vs-code-extension)) |
+ | The packs, `@comp-markdown/<pack>` (Mermaid, wireframe, …) | npm | each its version in `compmd-packs/versions.json`; `cargo make release-packs` tags `<pack>-v<version>` and runs `.github/workflows/release-packs.yml`, which stages them |
+ | The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`, pushed with its commit on `main`; that push's Pages run deploys it |
+ 
+@@ -29,7 +30,7 @@ A release publishes only packages that npm and this repository's workflow alread
+ - No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them.
+ - Each package's README says what changed, until the implementation has a changelog of its own.
+ - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
+-- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
++- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`); and in `editors/vscode/package.json`, `compmdLsp` the new version and the extension's own version its next (`cargo make editor-versions`, in `ci`, fails otherwise), for [its release](#the-vs-code-extension) after this one.
+ - If the fork changed since its last release: its version in `crates/markdown-rs/Cargo.toml` (on its `compmd` branch), and the same version in the `compmd-markdown` dependency of `crates/processor/Cargo.toml` and `crates/markdown-rs/mdast_util_to_markdown/Cargo.toml`.
+ - On Linux, once the version is committed: `cargo make linux` and `cargo make linux site` pass, so neither the release's checks nor its site deploy fail on the runner alone ([CI](docs/ci.md), decision 12).
+ - Push: the fork first, then this repository.
+@@ -110,6 +111,14 @@ Run them from this repository's root, where its tags are. Git won't remove a wor
+ 
+ **A placeholder first**, for a crate whose first version needs the release's packages, as `tauri-plugin-compmd` needs the sandbox's frames of the same version: a `0.0.0` with no code, published by hand from outside the repository (a `Cargo.toml` that says so, an empty `lib.rs`, a README pointing to the real versions, and the code's `LICENSE`, Apache 2.0; `cargo publish --allow-dirty` outside git). That creates the crate, so its trusted publisher can be set up, and the release workflow publishes its first real version. `tauri-plugin-compmd` 0.0.0 was published so on 2026-11-09, before 0.6.0. Yank the placeholder once the real version is out: `cargo yank --version 0.0.0 tauri-plugin-compmd`.
+ 
++## The VS Code extension
++
++The extension ships the language server (its `package.json`'s `compmdLsp` names the release), so it is released after each implementation release, or its readers keep the old server: 0.1.1 shipped 0.16.1 through 0.17.0, whose frames graphviz and jq need. Its steps are in [the extension's README](editors/vscode/README.md#publishing):
++
++1. Once the implementation's GitHub release has the language server's binaries, push the tag `vscode-v<version>`, the extension's version that the release's version commit set.
++2. `release-vscode.yml` builds the six packages with those binaries; approve its environments `vscode-marketplace` and `open-vsx`.
++3. Check the Marketplace and Open VSX list the version.
++
+ ## A new pack
+ 
+ Every pack in `compmd-packs/` is in the pack index: `cargo make ci` fails for one that the index's `listing.json` doesn't list. While a new pack is being built, before its first release, its folder's name is in `compmd-packs/unreleased.json`; the commit that moves the index submodule to its listing takes the name out, and `ci` fails while a listed pack is still named there.
+diff --git a/docs/releases.md b/docs/releases.md
+index 018c9382..e2974203 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -29,7 +29,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - **On crates.io, `compmd-lsp`** (`cargo install compmd-lsp`), with the crates it depends on: `compmd-project` and `compmd-components`, published from the same release in the `crates` job, after `compmd` and `compmd-host` and before `compmd-lsp`. Each is created by a placeholder `0.0.0`, as `tauri-plugin-compmd` was, with its trusted publisher.
+    - The build's version check covers the new crates and packages too, and RELEASING.md lists them in its table, its version list, its order and its checks.
+ 10. **The editors' grammars are released from their own repository**, `comp-markdown/compmd-grammars` (decided 2026-11-28, CMD-478; [editor support](editor-support.md), decision 10): `tree-sitter-compmd` on npm and crates.io, with CompMD's three tree-sitter grammars (`compmd`, `compmd-inline` and `cel`) and their queries, and `@compmd/lezer` and `@compmd/textmate` (from 0.3.0, decided 2026-12-03, CMD-31) on npm. **One tag `v<version>` there releases them all, at one version** of their own, apart from the implementation's: they share `syntax/` and their tests, so a change to the syntax usually changes both. Its `release.yml` does what this repository's does: CI's checks, the packages packed by a job with no `id-token` and staged by one that runs nothing of the repository's, for the author to approve, then the crate published from the environment `crates-io` once the author approves it. CEL's grammar has no package of its own: it ships inside `tree-sitter-compmd`. **`tree-sitter-compmd`'s npm package holds its Node binding prebuilt** for macOS, Linux and Windows on x64 and arm64 (prebuildify, N-API), built on a runner per platform, and the three grammars' `.wasm` builds for `web-tree-sitter`: npm 11 no longer runs a package's install script unless the user allows it, so a binding compiled on install would fail on import. The placeholders are created by `cargo make release-placeholders tree-sitter-compmd @compmd/lezer @compmd/textmate`, their trusted publishers naming the grammars' repository (RELEASING.md). The grammars' README has the steps.
+-11. **The VS Code extension, `comp-markdown.compmd`, is released on its own** (decided 2026-12-04, CMD-543): a version of its own, a tag `vscode-v<version>` in this repository, and `release-vscode.yml`, which packages it once per platform with the `compmd-lsp` release its manifest's `compmdLsp` names, and publishes the six packages to the VS Code Marketplace and to Open VSX, each by its trusted publishing, with no stored token (Open VSX's since its namespace's ownership was granted, CMD-545); each waits for the author's approval in a GitHub environment, `vscode-marketplace` and `open-vsx`. Its build has no `id-token` and no secret; the publishing jobs check nothing out and install their one tool without its scripts. Its first version, 0.1.0, was uploaded by hand. The extension's README has the steps.
++11. **The VS Code extension, `comp-markdown.compmd`, is released on its own** (decided 2026-12-04, CMD-543): a version of its own, a tag `vscode-v<version>` in this repository, and `release-vscode.yml`, which packages it once per platform with the `compmd-lsp` release its manifest's `compmdLsp` names, and publishes the six packages to the VS Code Marketplace and to Open VSX, each by its trusted publishing, with no stored token (Open VSX's since its namespace's ownership was granted, CMD-545); each waits for the author's approval in a GitHub environment, `vscode-marketplace` and `open-vsx`. Its build has no `id-token` and no secret; the publishing jobs check nothing out and install their one tool without its scripts. Its first version, 0.1.0, was uploaded by hand. The extension's README has the steps. `compmdLsp` is always the implementation's version, and the extension is released after each implementation release (changed 2026-12-07, CMD-612): 0.1.1 shipped 0.16.1 through 0.17.0, so graphviz and jq, which need 0.17.0's frames, didn't draw in its preview; `cargo make editor-versions`, in `ci`, fails when the pin isn't `crates/lsp`'s version.
+ 
+ ## A release, step by step
+ 
+diff --git a/tools/editor-versions/vscode-server.test.ts b/tools/editor-versions/vscode-server.test.ts
+new file mode 100644
+index 00000000..7e00136f
+--- /dev/null
++++ b/tools/editor-versions/vscode-server.test.ts
+@@ -0,0 +1,21 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { serverPinError } from "./vscode-server.ts";
++
++describe("the VS Code extension's language server", () => {
++  it("passes when it is the language server's version", () => {
++    assert.equal(serverPinError("0.17.0", "0.17.0"), undefined);
++  });
++
++  it("fails on an older one, naming both and what to do", () => {
++    assert.equal(
++      serverPinError("0.16.1", "0.17.0"),
++      "editors/vscode/package.json pins compmd-lsp 0.16.1, but crates/lsp/Cargo.toml is 0.17.0: set compmdLsp to 0.17.0 and the extension's version to its next, and release the extension once 0.17.0 is out (RELEASING.md, *The VS Code extension*)",
++    );
++  });
++
++  it("fails when either version is missing", () => {
++    assert.equal(serverPinError(undefined, "0.17.0"), "editors/vscode/package.json has no compmdLsp");
++    assert.equal(serverPinError("0.17.0", undefined), "crates/lsp/Cargo.toml has no version");
++  });
++});
+diff --git a/tools/editor-versions/vscode-server.ts b/tools/editor-versions/vscode-server.ts
+new file mode 100644
+index 00000000..a694c216
+--- /dev/null
++++ b/tools/editor-versions/vscode-server.ts
+@@ -0,0 +1,39 @@
++// The VS Code extension ships its language server (docs/releases.md, decision 11): `compmdLsp` in its `package.json`
++// names the `compmd-lsp` release it is packaged with. It is the language server's own version, so a release of the
++// implementation can't leave the extension on an older server: the commit that moves `crates/lsp`'s version moves the
++// pin too, and the extension's release follows the implementation's (RELEASING.md).
++
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++
++/** The extension's manifest and the language server's, relative to the repository. */
++export const EXTENSION_MANIFEST = "editors/vscode/package.json";
++export const SERVER_MANIFEST = "crates/lsp/Cargo.toml";
++
++/** The package's own `version = "…"`, the first at a line's start in `Cargo.toml`. */
++const CARGO_VERSION = /^version\s*=\s*"([^"]+)"/m;
++
++/**
++ * What is wrong with the extension's pinned server `pinned` against the language server's version `current`: nothing,
++ * or the message that says what to do.
++ *
++ * @example
++ * serverPinError("0.16.1", "0.17.0"); // "editors/vscode/package.json pins compmd-lsp 0.16.1, but crates/lsp/Cargo.toml is 0.17.0: …"
++ */
++export function serverPinError(pinned: string | undefined, current: string | undefined): string | undefined {
++  if (pinned === undefined) return `${EXTENSION_MANIFEST} has no compmdLsp`;
++  if (current === undefined) return `${SERVER_MANIFEST} has no version`;
++  if (pinned === current) return undefined;
++  return `${EXTENSION_MANIFEST} pins compmd-lsp ${pinned}, but ${SERVER_MANIFEST} is ${current}: set compmdLsp to ${current} and the extension's version to its next, and release the extension once ${current} is out (RELEASING.md, *The VS Code extension*)`;
++}
++
++/** `cargo make editor-versions`, which `ci` runs: fails when the extension's pinned server isn't the current one. */
++export function check(root: string): number {
++  const manifest = JSON.parse(readFileSync(join(root, EXTENSION_MANIFEST), "utf8")) as { compmdLsp?: string };
++  const current = CARGO_VERSION.exec(readFileSync(join(root, SERVER_MANIFEST), "utf8"))?.[1];
++  const problem = serverPinError(manifest.compmdLsp, current);
++  if (problem !== undefined) console.error(problem);
++  return problem === undefined ? 0 : 1;
++}
++
++if (import.meta.main) process.exitCode = check(join(import.meta.dirname, "../.."));
+diff --git a/tools/packs/tsconfig.json b/tools/packs/tsconfig.json
+index e988575f..08367aec 100644
+--- a/tools/packs/tsconfig.json
++++ b/tools/packs/tsconfig.json
+@@ -1,10 +1,10 @@
+ {
+-  // The type check of the repository's own tools, here, in `../spec-revision/` and `../pack-index/` (audit B27): `cargo make scripts`
++  // The type check of the repository's own tools, here, in `../spec-revision/`, `../pack-index/` and `../editor-versions/` (audit B27): `cargo make scripts`
+   // runs it. Node runs them as they are, its types stripped, so only erasable syntax is allowed (the base's).
+   "extends": "../../tsconfig.base.json",
+   "compilerOptions": {
+     "lib": ["es2024"],
+     "types": ["node"]
+   },
+-  "include": ["*.ts", "../spec-revision/*.ts", "../pack-index/*.ts"]
++  "include": ["*.ts", "../spec-revision/*.ts", "../pack-index/*.ts", "../editor-versions/*.ts"]
+ }

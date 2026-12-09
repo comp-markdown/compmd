@@ -1,0 +1,93 @@
+diff --git a/editors/vscode/src/drawing/decorations.test.ts b/editors/vscode/src/drawing/decorations.test.ts
+index 9fddb21c..0397ac68 100644
+--- a/editors/vscode/src/drawing/decorations.test.ts
++++ b/editors/vscode/src/drawing/decorations.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { decorationsOf, primitivesDrawn } from "./decorations.ts";
++import { decorationsOf, primitivesDrawn, shownText } from "./decorations.ts";
+ import type { Mark } from "./plan.ts";
+ 
+ const at = (line: number, character: number) => ({ line, character });
+@@ -44,6 +44,14 @@ describe("decorationsOf", () => {
+   });
+ });
+ 
++describe("shownText", () => {
++  it("keeps a table's padding: every space a no-break space, which HTML doesn't collapse", () => {
++    expect(shownText("│ ")).toBe("│ ");
++    expect(shownText("     ")).toBe(" ".repeat(5));
++    expect(shownText("H1")).toBe("H1");
++  });
++});
++
+ describe("primitivesDrawn", () => {
+   it("is insert, prefix and style, with hide and replace only when hiding by CSS is on", () => {
+     expect(primitivesDrawn(true)).toEqual(["insert", "prefix", "style", "hide", "replace"]);
+diff --git a/editors/vscode/src/drawing/decorations.ts b/editors/vscode/src/drawing/decorations.ts
+index acc49961..13fda2ad 100644
+--- a/editors/vscode/src/drawing/decorations.ts
++++ b/editors/vscode/src/drawing/decorations.ts
+@@ -51,5 +51,11 @@ export function decorationsOf(marks: readonly Mark[], cursorLine: number): Decor
+   return marks.filter((mark) => !revealed(mark, cursorLine)).flatMap(decorationsOfMark);
+ }
+ 
++/**
++ * `text` as a decoration draws it: its spaces as no-break spaces, which keep their width. VS Code draws a `before`
++ * attachment's text as HTML, where a run of spaces collapses to one, so a table's padding would be lost.
++ */
++export const shownText = (text: string): string => text.replaceAll(" ", " ");
++
+ /** The primitives VS Code draws: `insert`, `prefix` and `style`, and `hide` and `replace` by CSS when `hiding` is on (decision 8). */
+ export const primitivesDrawn = (hiding: boolean): string[] => ["insert", "prefix", "style", ...(hiding ? ["hide", "replace"] : [])];
+diff --git a/editors/vscode/src/drawing/renderer.ts b/editors/vscode/src/drawing/renderer.ts
+index 04565761..a62e0b9a 100644
+--- a/editors/vscode/src/drawing/renderer.ts
++++ b/editors/vscode/src/drawing/renderer.ts
+@@ -10,7 +10,7 @@
+ import * as vscode from "vscode";
+ import type { LanguageClient } from "vscode-languageclient/node";
+ import { colorOf, isHeading } from "./colors.ts";
+-import { decorationsOf, type Decoration } from "./decorations.ts";
++import { decorationsOf, shownText, type Decoration } from "./decorations.ts";
+ import type { Plan, Span, Spot } from "./plan.ts";
+ 
+ /** How many lines around an editor's are asked for, so a scroll of a few lines needs no new plan. */
+@@ -134,7 +134,7 @@ export class Renderer implements vscode.Disposable {
+       range: new vscode.Range(at, at),
+       renderOptions: {
+         before: {
+-          contentText: decoration.text,
++          contentText: shownText(decoration.text),
+           color: color === undefined ? undefined : new vscode.ThemeColor(color),
+           fontWeight: isHeading(decoration.style) ? "bold" : undefined,
+         },
+diff --git a/editors/vscode/test/in-vscode.cjs b/editors/vscode/test/in-vscode.cjs
+index 4f0587c1..8e13132b 100644
+--- a/editors/vscode/test/in-vscode.cjs
++++ b/editors/vscode/test/in-vscode.cjs
+@@ -96,5 +96,8 @@ async function check(folder) {
+   assert.ok(on("styled", heading).some((decoration) => decoration.style === "compmd.heading.1"), "the heading in its style");
+   assert.ok(on("text", bullet).some((decoration) => decoration.style === "compmd.bullet.1"), "the bullet drawn as its glyph");
+   assert.ok(on("text", inside).some((decoration) => decoration.at.character === 0 && decoration.style === "compmd.container.border"), "the container's gutter before its line");
++  // `Name` padded to `Low water`'s width: the spaces the extension draws as no-break spaces, which keep their width.
++  const header = at("| Name").line;
++  assert.ok(on("text", header).some((decoration) => /^ {3,}$/.test(decoration.text)), `the table's header cell padded: ${JSON.stringify(on("text", header))}`);
+   return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command, the drawing";
+ }
+diff --git a/editors/vscode/test/workspace.ts b/editors/vscode/test/workspace.ts
+index 56fa98e1..76504076 100644
+--- a/editors/vscode/test/workspace.ts
++++ b/editors/vscode/test/workspace.ts
+@@ -23,9 +23,9 @@ export function codeOf(given: string | undefined): string {
+   return code;
+ }
+ 
+-/** A sample document: a heading, a list, a container, and a Mermaid block of the Mermaid pack. */
++/** A sample document: a heading, a list, a container, a table not aligned, and a Mermaid block of the Mermaid pack. */
+ const DOCUMENT =
+-  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
++  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n| Name | Tide |\n|---|---|\n| Low water | 06:10 |\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
+ 
+ /** A temporary folder holding a workspace (`work`) with the Mermaid pack, `notes.comp.md`, and `server` as compmd-lsp. */
+ export function workspace(server: string): { root: string; work: string } {

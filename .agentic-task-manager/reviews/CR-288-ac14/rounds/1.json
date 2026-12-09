@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "006af7d329fbd7eb150a982f18f01053bab54354",
+    "head": "c9aad6d7a0bee8fd162d37401f6f03dabdbe3b48"
+  },
+  "files": [
+    {
+      "path": "docs/blog-tool.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/cli.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/serve.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/shared-build.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/shared-build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/docs/blog.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-02T23:34:59Z"
+}

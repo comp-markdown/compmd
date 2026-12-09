@@ -1,0 +1,1030 @@
+diff --git a/docs/vite.md b/docs/vite.md
+index 7974f16..d32e865 100644
+--- a/docs/vite.md
++++ b/docs/vite.md
+@@ -1,6 +1,6 @@
+ # The configuration and `@compmd/vite`
+ 
+-**Status: accepted (2026-10-30).** Builds H3 of [components from apps and packs](components-from-apps-and-packs.md#h3-configuration-filled-at-build-time-recommended-for-web-apps): a web app adds packs with `npm install` and a line of configuration, and a Vite plugin does the rest. The sandbox it feeds is [the sandbox](running-components-in-the-sandbox.md).
++**Status: accepted (2026-10-30).** A page with a configuration of its own, in its folder, is [pack settings by page](vite-per-page-config.md). Builds H3 of [components from apps and packs](components-from-apps-and-packs.md#h3-configuration-filled-at-build-time-recommended-for-web-apps): a web app adds packs with `npm install` and a line of configuration, and a Vite plugin does the rest. The sandbox it feeds is [the sandbox](running-components-in-the-sandbox.md).
+ 
+ ## Proposed decisions
+ 
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index 7d5275b..03cd1c7 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
+ It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+ 
+ **Versions:**
++- **Unreleased:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was.
+ - **0.11.0:** a pack's files are confined to the pack, read by one module (`@compmd/vite/pack-folder`): a path with `\`, `:` or NUL, or one that leaves the pack, is refused; `files` is read as npm reads it, globs and folders, and deny ranges as the processor reads them. Dev rebuilds are queued one after another (`serialized`), their errors logged, and adding or removing a file reloads. On the sandbox's 0.11.0, whose frames speak its protocol's version 4. Breaking, for an app's packs: a folder pack without `files` publishes only what its documents name; a definition path that interpolates after literal text needs `files`, or the build stops; an installed package whose `name` isn't its dependency's name is a `PackError`; an app's page and the frames are upgraded together.
+ - **0.10.0:** `loadApp(root, given, { analysis: false })` leaves out the analysis of the listed packs' components (W104), which loads TypeScript, for a caller that only processes documents with the app's `request`; on the sandbox's 0.10.0, whose frames speak its protocol's version 3 and lay a use out as in the page, with a document's own fonts and a pack's images, and which shows a registry pack's images from `packImages` (`resolvePacks`'s `images`; `packFiles` and `files` from 0.11.0, as the example below gives it).
+ - **0.9.0:** `origins` in `compmd.config.json`, the origins a host allows its documents' images and data from, or `"any"` for a host's own documents, given to the processor and to `virtual:compmd`'s sandbox; on the sandbox's 0.9.0, whose frames ask the page to highlight their code, so a page in frame mode loads `highlight.js` too, which `cspFor` allows.
+@@ -96,6 +97,11 @@ view.render(document.expanded);
+ | `fetch` | who reaches them: `host` (the default), through the app's proxy at `compmd/registry/`; `direct`, the reader's browser |
+ | `origins` | the origins documents' remote data and images come from without asking the reader, each `https://host[:port]`; or `"any"`, every origin, for documents the app publishes itself, such as a static site's or a blog's (spec §15). None by default: the reader is asked about each |
+ 
++**A page with a configuration of its own.** A Vite project may hold pages whose documents different people write, such as a site's own pages and a playground where anyone writes. A folder with its own `compmd.config.json` (or `package.json`'s `compmd` object) gives the pages there their own pack settings: a module that imports `virtual:compmd` gets the nearest configuration above it, up to Vite's root ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)).
++- **Nothing passes between configurations.** A pack a nested configuration doesn't list is strict there, whatever the root gives it, and its `deny`, `origins` and registries are its own. Its folder paths are relative to its own folder.
++- **One configuration to a page.** A page whose modules import two configurations' `virtual:compmd` stops the build, naming the modules; the dev server shows the same in the page.
++- **One bundle for all.** Each pack's files are served once, compiled for the frames when a configuration doesn't trust the pack; one build of the frames for each distinct `libraries`; one registry proxy, so two configurations can't send one scope to different registries. With `out`, the manifest holds the root's configuration.
++
+ `@compmd/vite/config` reads and translates the same configuration without Vite or Node, for a host that isn't a Vite app: `readConfig(json)` checks it and lists every problem, and `policyOf(config, nameOf)` gives the processor's `policy`, `ambient` and `allowedOrigins`.
+ 
+ `@compmd/vite/pack-folder` reads a pack's folder, in Node, as the plugin and `@compmd/pack` both do: its manifest (`identityOf`, `documentOf`), what its documents name in the pack (`referencesOf`, `reachOf`), each path confined to the pack (`joinedInPack`: no `..` out of it, no `\`, `:` or NUL), and what it publishes (`publishedFiles`, `files` read as npm reads it).
+@@ -172,7 +178,7 @@ const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resol
+ 
+ ## The example
+ 
+-[`example/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/vite/example) is an app with its own `stars` as a trusted folder pack, a strict pack with a built module installed as a dependency, and a pack its configuration denies. `pnpm --dir example dev` runs it; the tests build it and drive it in Chrome and WebKit. It renders in host mode, and with `?page=frame` in one strict frame.
++[`example/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/vite/example) is an app with its own `stars` as a trusted folder pack, a strict pack with a built module installed as a dependency, and a pack its configuration denies. Its second page, `readers/`, has a configuration of its own, which lists the app's components without trust, so they run in frames there. `pnpm --dir example dev` runs it; the tests build it and drive it in Chrome and WebKit. It renders in host mode, and with `?page=frame` in one strict frame.
+ 
+ On the dev server it opens the [Developer Tools' inspector](https://github.com/comp-markdown/compmd/blob/main/npm-packages/devtools/README.md#the-inspector) under its page, on its view: a build leaves it out, since it is imported only in the dev server's mode. Its config lists `@compmd/devtools` in `optimizeDeps.exclude`, so Vite builds the inspector's workers. The tests check the inspector on the dev server, in Chrome and WebKit, in both page modes.
+ 
+diff --git a/npm-packages/vite/example/compmd.config.json b/npm-packages/vite/example/compmd.config.json
+index 475f411..c422c0d 100644
+--- a/npm-packages/vite/example/compmd.config.json
++++ b/npm-packages/vite/example/compmd.config.json
+@@ -4,5 +4,6 @@
+     "./components": { "trust": "trusted", "ambient": true },
+     "@example/charts": {}
+   },
+-  "deny": [{ "pack": "@example/old", "reason": "it draws with a library this app no longer serves" }]
++  "deny": [{ "pack": "@example/old", "reason": "it draws with a library this app no longer serves" }],
++  "origins": "any"
+ }
+diff --git a/npm-packages/vite/example/readers/compmd.config.json b/npm-packages/vite/example/readers/compmd.config.json
+new file mode 100644
+index 0000000..512587c
+--- /dev/null
++++ b/npm-packages/vite/example/readers/compmd.config.json
+@@ -0,0 +1,7 @@
++{
++  "$schema": "../../compmd.config.schema.json",
++  "packs": {
++    "../components": { "ambient": true }
++  },
++  "deny": [{ "pack": "@example/old", "reason": "it draws with a library this app no longer serves" }]
++}
+diff --git a/npm-packages/vite/example/readers/compmd.ts b/npm-packages/vite/example/readers/compmd.ts
+new file mode 100644
+index 0000000..041b3e7
+--- /dev/null
++++ b/npm-packages/vite/example/readers/compmd.ts
+@@ -0,0 +1,2 @@
++// What this folder's configuration gives the page (docs/vite-per-page-config.md): the app's components, not trusted.
++export { registry, request, sandbox } from "virtual:compmd";
+diff --git a/npm-packages/vite/example/readers/index.html b/npm-packages/vite/example/readers/index.html
+new file mode 100644
+index 0000000..f4ca252
+--- /dev/null
++++ b/npm-packages/vite/example/readers/index.html
+@@ -0,0 +1,12 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <title>@compmd/vite example: readers' posts</title>
++  </head>
++  <body>
++    <main id="page"></main>
++    <script type="module" src="./main.ts"></script>
++  </body>
++</html>
+diff --git a/npm-packages/vite/example/readers/main.ts b/npm-packages/vite/example/readers/main.ts
+new file mode 100644
+index 0000000..ca52eb4
+--- /dev/null
++++ b/npm-packages/vite/example/readers/main.ts
+@@ -0,0 +1,12 @@
++// A page of readers' documents, with a configuration of its own (`compmd.config.json` beside it): the app's `stars`
++// is strict here, so it runs in a frame, never in this page.
++import { init, OpenDocument } from "@compmd/processor";
++import { createSandbox } from "@compmd/sandbox";
++import { request, sandbox } from "./compmd.ts";
++
++const post = "---\nmd:\n  inputs:\n    rating: number = 4\n---\n\nA reader's post, rated :value[4]{of=(string(md.input.rating))} of 5.\n\n:: stars[4 of 5] {value=rating}\n";
++
++await init();
++const document_ = new OpenDocument({ ...request, path: "post.comp.md", files: { "post.comp.md": post }, now: new Date().toISOString() });
++const view = createSandbox({ ...sandbox, page: "host" }).open(document.getElementById("page")!, { components: document_.components });
++view.render(document_.expanded);
+diff --git a/npm-packages/vite/example/tsconfig.json b/npm-packages/vite/example/tsconfig.json
+index fbbc950..54389d9 100644
+--- a/npm-packages/vite/example/tsconfig.json
++++ b/npm-packages/vite/example/tsconfig.json
+@@ -12,5 +12,5 @@
+     "noEmit": true,
+     "skipLibCheck": true
+   },
+-  "include": ["src", "components", "vite.config.ts"]
++  "include": ["src", "components", "readers", "vite.config.ts"]
+ }
+diff --git a/npm-packages/vite/example/vite.config.ts b/npm-packages/vite/example/vite.config.ts
+index 26f414a..506412b 100644
+--- a/npm-packages/vite/example/vite.config.ts
++++ b/npm-packages/vite/example/vite.config.ts
+@@ -3,7 +3,8 @@ import { defineConfig } from "vite";
+ 
+ export default defineConfig({
+   plugins: [compmd()],
+-  build: { target: "es2024" },
++  // Two pages: the app's own, and readers' posts, with a configuration of its own (`readers/compmd.config.json`).
++  build: { target: "es2024", rolldownOptions: { input: { main: "index.html", readers: "readers/index.html" } } },
+   // The inspector's workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
+   optimizeDeps: { exclude: ["@compmd/devtools"] },
+ });
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 04adf98..94c0a8e 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -144,6 +144,12 @@ export interface LoadOptions {
+    * the app takes, so a caller that only processes documents with the app's `request` leaves it out.
+    */
+   analysis?: boolean;
++  /**
++   * The folder whose configuration to read, for a page under `root` with one of its own
++   * (docs/vite-per-page-config.md): `root` by default. Its folder packs are relative to it; installed packs are the
++   * app's, at `root`.
++   */
++  folder?: string;
+ }
+ 
+ /**
+@@ -153,10 +159,10 @@ export interface LoadOptions {
+  * const { request } = await loadApp(root, undefined, { analysis: false });
+  * @throws AppError, ConfigError or PackError, saying what to fix.
+  */
+-export async function loadApp(root: string, given?: unknown, { analysis = true }: LoadOptions = {}): Promise<App> {
+-  const config = await configOf(root, given);
++export async function loadApp(root: string, given?: unknown, { analysis = true, folder = root }: LoadOptions = {}): Promise<App> {
++  const config = await configOf(folder, given);
+   const folders = [...config.packs.keys()].filter(isFolder);
+-  const packs = await findPacks(root, folders);
++  const packs = await findPacks(root, folders, folder);
+   const byKey = (key: string) => packs.find((pack) => (isFolder(key) ? pack.folder === key : pack.name === key && pack.folder === undefined));
+   const problems: string[] = [];
+   for (const [key, options] of config.packs) {
+diff --git a/npm-packages/vite/src/bundle.test.ts b/npm-packages/vite/src/bundle.test.ts
+index d3f5c7f..0edbf11 100644
+--- a/npm-packages/vite/src/bundle.test.ts
++++ b/npm-packages/vite/src/bundle.test.ts
+@@ -133,7 +133,7 @@ describe("buildBundle", () => {
+ 
+   it("gives the frames each built module by the place the processor names, a compiled one by its source's", async () => {
+     const app = await loadApp(root);
+-    const served = servedModules(app, built.manifest);
++    const served = servedModules(app, built.manifest.packs);
+     const integrity = (path: string) => built.manifest.packs[0]?.modules[path] ?? "";
+     expect(served).toEqual({
+       "@acme/charts@2.1.0/dist/line.js": { path: "packs/@acme/charts@2.1.0/dist/line.js", integrity: sha384(LINE_MODULE) },
+diff --git a/npm-packages/vite/src/bundle.ts b/npm-packages/vite/src/bundle.ts
+index f796300..68c774b 100644
+--- a/npm-packages/vite/src/bundle.ts
++++ b/npm-packages/vite/src/bundle.ts
+@@ -60,9 +60,24 @@ export const sourceOf = (source: string): string => source.replace(/\/*$/, "/");
+  * Builds the frames into `out/frames/<hash>/`, with the libraries the configuration offers, and removes what an
+  * earlier bundle left in `out`.
+  */
+-export async function writeFrames(app: App, { root, out, source }: { root: string; out: string; source?: string }): Promise<BundledFrames> {
++export async function writeFrames(app: App, options: { root: string; out: string; source?: string }): Promise<BundledFrames> {
++  await clearBundle(options.out);
++  return addFrames(app, options);
++}
++
++/** Removes what an earlier bundle left in `out`: only what the bundle owns there. */
++export async function clearBundle(out: string): Promise<void> {
+   await Promise.all(OWNED.map((name) => rm(join(out, name), { recursive: true, force: true })));
++}
++
++/**
++ * Builds the frames into `out/frames/<hash>/` beside those already there, with the libraries `app`'s configuration
++ * offers: a bundle of pages with configurations of their own has one build for each distinct `libraries`
++ * (docs/vite-per-page-config.md, decision 6).
++ */
++export async function addFrames(app: App, { root, out, source }: { root: string; out: string; source?: string }): Promise<BundledFrames> {
+   const staging = join(out, ".staging");
++  await rm(staging, { recursive: true, force: true });
+   await mkdir(staging, { recursive: true });
+   // The libraries first: the frame documents' files go over them, with the runtimes' import map.
+   const offers = app.config.libraries.length > 0;
+@@ -73,7 +88,9 @@ export async function writeFrames(app: App, { root, out, source }: { root: strin
+   const definition = await buildFrames({ out: staging, imports, libraries, ...named });
+   const hash = await hashOf(staging);
+   await mkdir(join(out, "frames"), { recursive: true });
+-  await rename(staging, join(out, "frames", hash));
++  // Two configurations with the same libraries build the same frames: the first is kept.
++  if (existsSync(join(out, "frames", hash))) await rm(staging, { recursive: true, force: true });
++  else await rename(staging, join(out, "frames", hash));
+   return { hash, definition };
+ }
+ 
+@@ -133,7 +150,20 @@ async function copyPack(pack: Pack, to: string, bundle: string): Promise<void> {
+  */
+ export function manifestOf(app: App, frames: BundledFrames, source?: string): Manifest {
+   const request = requestWith(app, frames.definition);
+-  const packs = app.packs
++  return {
++    format: 1,
++    frames: { hash: frames.hash },
++    ...(source === undefined ? {} : { source: sourceOf(source) }),
++    packs: bundledPacksOf(app),
++    libraries: frames.definition.libraries.map(({ name, version }) => ({ name, version })),
++    policy: request.policy,
++    ambient: request.ambient,
++  };
++}
++
++/** The packs `app` offers, a denied pack too, each with its trust and its built modules (`.js`). */
++function bundledPacksOf(app: App): BundledPack[] {
++  return app.packs
+     .filter((pack) => !(pack.name in (app.request.policy.refused ?? {})))
+     .map((pack): BundledPack => {
+       const prefix = `${pack.name}@${pack.version}/`;
+@@ -146,15 +176,6 @@ export function manifestOf(app: App, frames: BundledFrames, source?: string): Ma
+         modules: Object.fromEntries(modules.map(([place, { integrity }]) => [place.slice(prefix.length), integrity])),
+       };
+     });
+-  return {
+-    format: 1,
+-    frames: { hash: frames.hash },
+-    ...(source === undefined ? {} : { source: sourceOf(source) }),
+-    packs,
+-    libraries: frames.definition.libraries.map(({ name, version }) => ({ name, version })),
+-    policy: request.policy,
+-    ambient: request.ambient,
+-  };
+ }
+ 
+ /** The languages a pack's source components are written in, which the bundle compiles. */
+@@ -200,26 +221,51 @@ async function compileSources(pack: Pack, to: string): Promise<Record<string, st
+  * @throws AppError when a pack's component doesn't compile.
+  */
+ export async function writePacks(app: App, out: string, frames: BundledFrames, source?: string): Promise<Manifest> {
+-  await rm(join(out, "packs"), { recursive: true, force: true });
+-  const manifest = manifestOf(app, frames, source);
+-  for (const bundled of manifest.packs.filter(({ pack, version }) => !isDenied(app, pack, version))) {
+-    const pack = app.packs.find(({ name, version }) => name === bundled.pack && version === bundled.version);
+-    if (pack === undefined) continue;
+-    const to = join(out, "packs", `${pack.name}@${pack.version}`);
+-    await copyPack(pack, to, resolve(out));
+-    if (bundled.trust !== "trusted") bundled.modules = { ...bundled.modules, ...(await compileSources(pack, to)) };
+-  }
++  const manifest = { ...manifestOf(app, frames, source), packs: (await writePacksOf([app], out)).get(app) ?? [] };
+   await writeFile(join(out, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+   return manifest;
+ }
+ 
+ /**
+- * The built modules the frames load, by the place the processor names (`<pack>@<version>/<path>`), from the manifest:
+- * a `.js` module by its own place, a compiled source component by its source's (the processor's `place`).
++ * Writes the packs of the apps of every configuration a Vite project has into `out/packs/<pack>@<version>/`, each
++ * once (docs/vite-per-page-config.md, decision 6): all but those every configuration denies, with their source
++ * components compiled beside them when a configuration doesn't trust the pack, since its pages run them in frames.
++ *
++ * @returns Each app's packs as its manifest lists them, with the modules its frames load.
++ * @throws AppError when a pack's component doesn't compile.
++ */
++export async function writePacksOf(apps: readonly App[], out: string): Promise<Map<App, BundledPack[]>> {
++  await rm(join(out, "packs"), { recursive: true, force: true });
++  const bundledOf = new Map(apps.map((app) => [app, bundledPacksOf(app)]));
++  /** Each pack's compiled source components, by its place, once compiled for a configuration that doesn't trust it. */
++  const compiled = new Map<string, Record<string, string>>();
++  const written = new Set<string>();
++  for (const app of apps) {
++    for (const bundled of (bundledOf.get(app) ?? []).filter(({ pack, version }) => !isDenied(app, pack, version))) {
++      const pack = app.packs.find(({ name, version }) => name === bundled.pack && version === bundled.version);
++      if (pack === undefined) continue;
++      const place = `${pack.name}@${pack.version}`;
++      const to = join(out, "packs", place);
++      if (!written.has(place)) {
++        await copyPack(pack, to, resolve(out));
++        written.add(place);
++      }
++      if (bundled.trust === "trusted") continue;
++      if (!compiled.has(place)) compiled.set(place, await compileSources(pack, to));
++      bundled.modules = { ...bundled.modules, ...compiled.get(place) };
++    }
++  }
++  return bundledOf;
++}
++
++/**
++ * The built modules the frames load, by the place the processor names (`<pack>@<version>/<path>`), from the packs an
++ * app's manifest lists: a `.js` module by its own place, a compiled source component by its source's (the processor's
++ * `place`).
+  */
+-export function servedModules(app: App, manifest: Manifest): Record<string, ServedModule> {
++export function servedModules(app: App, packs: readonly BundledPack[]): Record<string, ServedModule> {
+   const served: Record<string, ServedModule> = {};
+-  for (const { pack, version, modules } of manifest.packs) {
++  for (const { pack, version, modules } of packs) {
+     const components = app.packs.find((found) => found.name === pack && found.version === version)?.components ?? [];
+     const sources = components.filter(({ language }) => SOURCES.has(language)).map(({ path }) => path);
+     for (const [path, integrity] of Object.entries(modules)) {
+diff --git a/npm-packages/vite/src/configs.test.ts b/npm-packages/vite/src/configs.test.ts
+new file mode 100644
+index 0000000..c6eaeff
+--- /dev/null
++++ b/npm-packages/vite/src/configs.test.ts
+@@ -0,0 +1,65 @@
++import { mkdirSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { configFolderOf, configFolders, holdsConfig } from "./configs.ts";
++
++const ROOT = join(import.meta.dirname, "../test/.out/configs");
++
++/** Writes `files` under the root, by their `/`-separated paths. */
++function write(files: Record<string, string>): void {
++  for (const [path, text] of Object.entries(files)) {
++    const file = join(ROOT, ...path.split("/"));
++    mkdirSync(join(file, ".."), { recursive: true });
++    writeFileSync(file, text);
++  }
++}
++
++beforeAll(() => {
++  rmSync(ROOT, { recursive: true, force: true });
++  write({
++    "compmd.config.json": "{}",
++    "playground/compmd.config.json": "{}",
++    "playground/src/App.svelte": "",
++    "playground/packs/mini/package.json": JSON.stringify({ name: "@a/mini", compmd: "mini.comp.md" }),
++    "community/package.json": JSON.stringify({ name: "community", compmd: { packs: {} } }),
++    "community/deep/main.ts": "",
++    "broken/package.json": "{",
++    "node_modules/@a/pack/compmd.config.json": "{}",
++    ".cache/compmd.config.json": "{}",
++    "dist/compmd.config.json": "{}",
++  });
++});
++
++afterAll(() => {
++  rmSync(ROOT, { recursive: true, force: true });
++});
++
++describe("configFolders", () => {
++  it("finds every folder with a configuration, the root first, but not in node_modules, hidden or skipped folders", () => {
++    expect(configFolders(ROOT, [join(ROOT, "dist")])).toEqual(["", "community", "playground"]);
++  });
++
++  it("takes a package.json's `compmd` object, but not a pack's document name or broken JSON", () => {
++    expect(holdsConfig(join(ROOT, "community"))).toBe(true);
++    expect(holdsConfig(join(ROOT, "playground/packs/mini"))).toBe(false);
++    expect(holdsConfig(join(ROOT, "broken"))).toBe(false);
++    expect(holdsConfig(join(ROOT, "playground/src"))).toBe(false);
++  });
++});
++
++describe("configFolderOf", () => {
++  const folders = ["", "community", "playground"];
++
++  it("is the nearest folder with a configuration above the module", () => {
++    expect(configFolderOf(join(ROOT, "playground/src/App.svelte"), ROOT, folders)).toBe("playground");
++    expect(configFolderOf(join(ROOT, "playground/main.ts?import"), ROOT, folders)).toBe("playground");
++    expect(configFolderOf(join(ROOT, "community/deep/main.ts"), ROOT, folders)).toBe("community");
++    expect(configFolderOf(join(ROOT, "src/main.ts"), ROOT, folders)).toBe("");
++    expect(configFolderOf(join(ROOT, "main.ts"), ROOT, folders)).toBe("");
++  });
++
++  it("is the root's for a module outside the root, or no module", () => {
++    expect(configFolderOf(join(ROOT, "../elsewhere/main.ts"), ROOT, folders)).toBe("");
++    expect(configFolderOf(undefined, ROOT, folders)).toBe("");
++  });
++});
+diff --git a/npm-packages/vite/src/configs.ts b/npm-packages/vite/src/configs.ts
+new file mode 100644
+index 0000000..f0cbcd4
+--- /dev/null
++++ b/npm-packages/vite/src/configs.ts
+@@ -0,0 +1,57 @@
++// Which configuration a page gets (docs/vite-per-page-config.md, decisions 1 and 9): every folder under Vite's root
++// that holds one, and the nearest of them above a module. Node only.
++
++import { existsSync, readdirSync, readFileSync } from "node:fs";
++import { dirname, join, relative, resolve, sep } from "node:path";
++
++/** Whether `dir` holds a configuration: `compmd.config.json`, or an object under `package.json`'s `compmd` key. */
++export function holdsConfig(dir: string): boolean {
++  if (existsSync(join(dir, "compmd.config.json"))) return true;
++  const manifest = join(dir, "package.json");
++  if (!existsSync(manifest)) return false;
++  try {
++    const { compmd } = JSON.parse(readFileSync(manifest, "utf8")) as { compmd?: unknown };
++    // A pack's `package.json` names its document in `compmd` (spec §6.4): a string there isn't a configuration.
++    return typeof compmd === "object" && compmd !== null;
++  } catch {
++    return false;
++  }
++}
++
++/** A folder's path under the root, `/`-separated: `""` for the root, `playground` for a folder in it. */
++export type ConfigFolder = string;
++
++/**
++ * The folders under `root` that hold a configuration, the root first (it always counts, with or without one), then
++ * the others in path order. `skipped` are absolute folders not to look in, such as an `out` bundle or the build's
++ * output; `node_modules` and hidden folders are never looked in.
++ */
++export function configFolders(root: string, skipped: readonly string[] = []): ConfigFolder[] {
++  const found: ConfigFolder[] = [""];
++  const skip = new Set(skipped.map((dir) => resolve(dir)));
++  const walk = (dir: string): void => {
++    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
++      if (!entry.isDirectory() || entry.name === "node_modules" || entry.name.startsWith(".")) continue;
++      const path = join(dir, entry.name);
++      if (skip.has(path)) continue;
++      if (holdsConfig(path)) found.push(relative(root, path).split(sep).join("/"));
++      walk(path);
++    }
++  };
++  walk(resolve(root));
++  return found;
++}
++
++/**
++ * The configuration folder of the module `file`: the nearest of `folders` at or above its own folder, up to the
++ * root (`""`). A module outside the root, or none (a request without an importer), gets the root's.
++ */
++export function configFolderOf(file: string | undefined, root: string, folders: readonly ConfigFolder[]): ConfigFolder {
++  if (file === undefined) return "";
++  const path = relative(resolve(root), dirname(file.replace(/[?#].*$/, ""))).split(sep).join("/");
++  if (path.startsWith("..")) return "";
++  for (let folder = path; folder !== ""; folder = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "") {
++    if (folders.includes(folder)) return folder;
++  }
++  return "";
++}
+diff --git a/npm-packages/vite/src/packs.ts b/npm-packages/vite/src/packs.ts
+index ad09fa3..f7001fe 100644
+--- a/npm-packages/vite/src/packs.ts
++++ b/npm-packages/vite/src/packs.ts
+@@ -96,18 +96,18 @@ async function dependenciesOf(root: string): Promise<string[]> {
+ 
+ /**
+  * Finds the app's packs: every scoped dependency in `node_modules` that is a pack (docs/vite.md, decision 3), and the
+- * folder packs `folders` names, relative to `root`.
++ * folder packs `folders` names, relative to `base`: the folder of the configuration that lists them, `root` by default.
+  *
+  * @throws PackError when a folder isn't a pack.
+  */
+-export async function findPacks(root: string, folders: readonly string[]): Promise<Pack[]> {
++export async function findPacks(root: string, folders: readonly string[], base = root): Promise<Pack[]> {
+   const packs: Pack[] = [];
+   for (const name of await dependenciesOf(root)) {
+     const dir = join(root, "node_modules", ...name.split("/"));
+     if (name.startsWith("@") && existsSync(dir) && (await isPack(dir))) packs.push(await readPack(await realpath(dir), name));
+   }
+   for (const folder of folders) {
+-    const dir = resolve(root, folder);
++    const dir = resolve(base, folder);
+     if (!existsSync(dir) || !(await stat(dir)).isDirectory()) throw new PackError(`${folder} is listed in the configuration, but it isn't a folder of the app`);
+     packs.push({ ...(await readPack(dir)), folder });
+   }
+diff --git a/npm-packages/vite/src/plugin.test.ts b/npm-packages/vite/src/plugin.test.ts
+index bcc04fe..2ad042b 100644
+--- a/npm-packages/vite/src/plugin.test.ts
++++ b/npm-packages/vite/src/plugin.test.ts
+@@ -1,6 +1,50 @@
+ import { join, resolve } from "node:path";
+ import { describe, expect, it } from "vitest";
+-import { outsideTheApp } from "./plugin.ts";
++import { AppError } from "./app.ts";
++import { folderOfVirtualId, outsideTheApp, proxiedOf, twoConfigurations, virtualIdOf } from "./plugin.ts";
++
++describe("a configuration's virtual module", () => {
++  it("keeps the root's id, and gives another folder's its own", () => {
++    expect(virtualIdOf("")).toBe("\0virtual:compmd");
++    expect(virtualIdOf("website/playground")).toBe("\0virtual:compmd?config=website%2Fplayground");
++    expect(folderOfVirtualId(virtualIdOf("website/playground"))).toBe("website/playground");
++    expect(folderOfVirtualId("\0virtual:compmd")).toBe("");
++    expect(folderOfVirtualId("\0virtual:compmd?other=1")).toBe("");
++    expect(folderOfVirtualId("\0virtual:compmdx")).toBeUndefined();
++    expect(folderOfVirtualId("/src/main.ts")).toBeUndefined();
++  });
++
++  it("is one to a page", () => {
++    const one = new Map([[virtualIdOf(""), ["src/main.ts"]]]);
++    expect(twoConfigurations("index.html", one)).toBeUndefined();
++    const two = new Map([...one, [virtualIdOf("playground"), ["src/helper.ts"]]]);
++    expect(twoConfigurations("index.html", two)).toBe(
++      "index.html reaches two configurations, which one page never may (docs/vite-per-page-config.md):\n- the root's configuration, imported by src/main.ts\n- playground/'s configuration, imported by src/helper.ts",
++    );
++  });
++});
++
++describe("proxiedOf", () => {
++  const config = (registries: Record<string, string>, fetch: "host" | "direct" = "host") => ({ registries, fetch });
++
++  it("passes on to the registries of every configuration that fetches through the host", () => {
++    const proxied = proxiedOf([
++      { folder: "", config: config({ "@kit": "https://npm.kit.example/" }) },
++      { folder: "playground", config: config({ "*": "https://registry.npmjs.org/" }) },
++      { folder: "readers", config: config({ "@direct": "https://direct.example/" }, "direct") },
++    ]);
++    expect(proxied).toEqual({ registries: { "@kit": "https://npm.kit.example/", "*": "https://registry.npmjs.org/" }, fetch: "host" });
++  });
++
++  it("stops when two configurations send one scope to different registries", () => {
++    const configs = [
++      { folder: "", config: config({ "*": "https://registry.npmjs.org/" }) },
++      { folder: "playground", config: config({ "*": "https://npm.other.example/" }, "direct") },
++    ];
++    expect(() => proxiedOf(configs)).toThrow(AppError);
++    expect(() => proxiedOf(configs)).toThrow("the root's configuration and playground/'s configuration send * to different registries");
++  });
++});
+ 
+ describe("outsideTheApp", () => {
+   const root = resolve("/apps/notes");
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index 0147834..a57d376 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -1,20 +1,22 @@
+ // The Vite plugin (docs/vite.md): reads the configuration and the packs at build start, writes the bundle
+ // (docs/hosting.md, decision 3) and gives the app `virtual:compmd`. Without `out`, the dev server serves the bundle under
+ // `compmd/` and the build writes it into the output; with `out`, it is written there, for an adapter to embed or serve.
+-// With registries the host fetches from, the dev and preview servers are its proxy.
++// With registries the host fetches from, the dev and preview servers are its proxy. A page with a configuration of its
++// own, in its folder, gets that one (docs/vite-per-page-config.md).
+ 
+ import { existsSync } from "node:fs";
+ import type { IncomingMessage, ServerResponse } from "node:http";
+-import { readdir, readFile } from "node:fs/promises";
+-import { join, relative, resolve, sep } from "node:path";
++import { readdir, readFile, writeFile } from "node:fs/promises";
++import { basename, dirname, join, relative, resolve, sep } from "node:path";
+ import { respond, type Bundle } from "@compmd/host";
+ import { folderBundle } from "@compmd/host/node";
+ import { NpmRegistry, registryProxy } from "@compmd/registry";
+ import { toNodeListener } from "@compmd/registry/node";
+-import type { Connect, Plugin, ResolvedConfig, UserConfig } from "vite";
+-import { configOf, loadApp, requestWith, type App, type ServedModule } from "./app.ts";
+-import { servedModules, writeFrames, writePacks, type BundledFrames } from "./bundle.ts";
++import type { Connect, ModuleGraph, ModuleNode, Plugin, ResolvedConfig, Rollup, UserConfig } from "vite";
++import { AppError, configOf, loadApp, requestWith, type App, type ServedModule } from "./app.ts";
++import { addFrames, clearBundle, MANIFEST, manifestOf, servedModules, writePacksOf, type BundledFrames } from "./bundle.ts";
+ import type { ReadConfig } from "./config.ts";
++import { configFolderOf, configFolders, type ConfigFolder } from "./configs.ts";
+ import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
+ import { messageOf } from "./message-of.ts";
+ import { serialized } from "./serial.ts";
+@@ -41,6 +43,33 @@ export interface CompmdOptions {
+ const VIRTUAL = "virtual:compmd";
+ const RESOLVED = `\0${VIRTUAL}`;
+ 
++/**
++ * The id of the virtual module of the configuration in `folder`: the root's keeps `\0virtual:compmd`, so a project
++ * with one configuration is as it was (docs/vite-per-page-config.md, decision 8).
++ */
++export const virtualIdOf = (folder: ConfigFolder): string => (folder === "" ? RESOLVED : `${RESOLVED}?config=${encodeURIComponent(folder)}`);
++
++/** The configuration folder of a virtual module's id, or `undefined` for another id. */
++export function folderOfVirtualId(id: string): ConfigFolder | undefined {
++  if (id === RESOLVED) return "";
++  if (!id.startsWith(`${RESOLVED}?`)) return undefined;
++  return new URLSearchParams(id.slice(RESOLVED.length + 1)).get("config") ?? "";
++}
++
++/** A configuration's name in a message: "the root's configuration", or "playground/'s". */
++const configName = (folder: ConfigFolder): string => (folder === "" ? "the root's configuration" : `${folder}/'s configuration`);
++
++/**
++ * Why one page reaching the virtual modules of two configurations stops the build (docs/vite-per-page-config.md,
++ * decision 5), or `undefined` when it reaches one at most. `reached` holds each virtual module's id with the modules that
++ * import it.
++ */
++export function twoConfigurations(page: string, reached: ReadonlyMap<string, readonly string[]>): string | undefined {
++  if (reached.size < 2) return undefined;
++  const lines = [...reached].map(([id, importers]) => `- ${configName(folderOfVirtualId(id) ?? "")}, imported by ${importers.join(", ")}`);
++  return `${page} reaches two configurations, which one page never may (docs/vite-per-page-config.md):\n${lines.join("\n")}`;
++}
++
+ /**
+  * The code of `virtual:compmd`'s `registry`, after `origin`: what `resolvePacks` takes from the configuration. With
+  * `fetch: "host"`, every scope's registry is the host's proxy, at `registry/` on the origin; without registries,
+@@ -92,12 +121,34 @@ type Listener = (request: IncomingMessage, response: ServerResponse) => void;
+  * The app's proxy for its registries (docs/packs-from-a-registry.md, R1, F1), served at `path`: `undefined` unless the
+  * configuration names registries and the host fetches from them.
+  */
+-export function proxyOf({ registries, fetch }: ReadConfig, path: string): Listener | undefined {
++export function proxyOf({ registries, fetch }: Pick<ReadConfig, "registries" | "fetch">, path: string): Listener | undefined {
+   if (fetch !== "host" || Object.keys(registries).length === 0) return undefined;
+   const upstream = Object.fromEntries(Object.entries(registries).map(([scope, url]) => [scope, new NpmRegistry({ url })]));
+   return toNodeListener(registryProxy({ registries: upstream, base: path }));
+ }
+ 
++/**
++ * What the one proxy of a project's configurations passes on to (docs/vite-per-page-config.md, decision 7): the
++ * registries of those that fetch through the host, by scope.
++ *
++ * @throws AppError when two configurations send one scope to different registries.
++ */
++export function proxiedOf(configs: readonly { folder: string; config: Pick<ReadConfig, "registries" | "fetch"> }[]): Pick<ReadConfig, "registries" | "fetch"> {
++  const named = new Map<string, { url: string; folder: string }>();
++  for (const { folder, config } of configs) {
++    for (const [scope, url] of Object.entries(config.registries)) {
++      const earlier = named.get(scope);
++      if (earlier && earlier.url !== url) {
++        const where = (at: string) => (at === "" ? "the root's configuration" : `${at}/'s configuration`);
++        throw new AppError(`${where(earlier.folder)} and ${where(folder)} send ${scope} to different registries (${earlier.url}, ${url}): name the same one`);
++      }
++      named.set(scope, { url, folder });
++    }
++  }
++  const proxied = configs.filter(({ config }) => config.fetch === "host").flatMap(({ config }) => Object.entries(config.registries));
++  return { registries: Object.fromEntries(proxied), fetch: "host" };
++}
++
+ /** A middleware that hands what is under `path` to the proxy `proxy()` gives, when there is one. */
+ function proxying(path: string, proxy: () => Listener | undefined): Connect.NextHandleFunction {
+   return (request, response, next) => {
+@@ -141,6 +192,44 @@ export function outsideTheApp(user: UserConfig, out: string | undefined): UserCo
+   };
+ }
+ 
++/** A configuration's app, the frames its pages load, and the built modules they run. */
++interface Configured {
++  app: App;
++  frames: BundledFrames;
++  modules: Record<string, ServedModule>;
++}
++
++/** The modules of `chunk` and of every chunk it imports, at once or when it runs: what its page reaches. */
++function reachedModules(chunk: Rollup.OutputChunk, output: Rollup.OutputBundle): Set<string> {
++  const modules = new Set<string>();
++  const seen = new Set<string>();
++  const walk = (at: Rollup.OutputChunk): void => {
++    if (seen.has(at.fileName)) return;
++    seen.add(at.fileName);
++    for (const id of at.moduleIds) modules.add(id);
++    for (const file of [...at.imports, ...at.dynamicImports]) {
++      const next = output[file];
++      if (next?.type === "chunk") walk(next);
++    }
++  };
++  walk(chunk);
++  return modules;
++}
++
++/** The modules a dev server's module reached through, up to those nothing imports: a page's own scripts. */
++function pagesOf(module: ModuleNode | undefined): Set<string> {
++  const pages = new Set<string>();
++  const seen = new Set<ModuleNode>();
++  const walk = (node: ModuleNode): void => {
++    if (seen.has(node)) return;
++    seen.add(node);
++    if (node.importers.size === 0 && node.id !== null) pages.add(node.id);
++    for (const importer of node.importers) walk(importer);
++  };
++  if (module) walk(module);
++  return pages;
++}
++
+ /**
+  * The CompMD plugin.
+  *
+@@ -154,40 +243,71 @@ export function outsideTheApp(user: UserConfig, out: string | undefined): UserCo
+ export function compmd(options: CompmdOptions = {}): Plugin {
+   const folder = (options.folder ?? "compmd/").replace(/^\/+/, "").replace(/\/*$/, "/");
+   let config: ResolvedConfig;
+-  let app: App | undefined;
++  /** The folders with a configuration, the root's first (docs/vite-per-page-config.md). */
++  let folders: ConfigFolder[] = [];
++  /** Each configuration's app, with its frames and the built modules they load, by its folder. */
++  let configured = new Map<ConfigFolder, Configured>();
+   /** Where the bundle is written: `out`, or Vite's cache, whence the servers serve it and the build copies it. */
+   let bundle = "";
+   /** The URL path of `folder`, `/compmd/`, which the servers serve. */
+   let prefix = "";
+   let proxy: Listener | undefined;
+-  let built: Promise<BundledFrames> | undefined;
+-  let frames: BundledFrames | undefined;
+-  /** The built modules the frames load, from the bundle's manifest. */
+-  let modules: Record<string, ServedModule> = {};
++  /** The frames built so far, by the libraries they offer: built once each, as the bundle is first written. */
++  const framesBy = new Map<string, BundledFrames>();
+   /** The bundle as the dev server serves it, read when it is first asked for after it was written. */
+   let served: Promise<Bundle> | undefined;
+   const source = options.source === undefined ? {} : { source: options.source };
+ 
++  /** What the folders under the root that hold no page's configuration are: the bundle and the build's output. */
++  const skipped = (): string[] => [resolve(config.root, config.build.outDir), config.cacheDir, ...(options.out === undefined ? [] : [resolve(config.root, options.out)])];
++
+   /** The loads so far, each after the one before, so two never write the bundle at once (audit B20). */
+   let loads: Promise<unknown> = Promise.resolve();
+-  /** Reads the app again and writes its packs, after the loads before it. */
+-  const load = (): Promise<App> => {
++  /** Reads the configurations and their apps again and writes their packs, after the loads before it. */
++  const load = (): Promise<Map<ConfigFolder, Configured>> => {
+     const next = loads.then(loadOnce, loadOnce);
+     loads = next.catch(() => undefined);
+     return next;
+   };
+-  /** Reads the app again and writes its packs, after its frames, which are built once. */
+-  const loadOnce = async (): Promise<App> => {
+-    const loaded = await loadApp(config.root, options.config);
+-    proxy = proxyOf(loaded.config, `${prefix}registry/`);
+-    built ??= writeFrames(loaded, { root: config.root, out: bundle, ...source });
+-    frames = await built;
+-    modules = servedModules(loaded, await writePacks(loaded, bundle, frames, options.source));
+-    // Its packs may have changed: the dev server reads the bundle again.
++  /** Reads each configuration's app and writes their packs once for all, after their frames, built once each. */
++  const loadOnce = async (): Promise<Map<ConfigFolder, Configured>> => {
++    folders = configFolders(config.root, skipped());
++    const apps: App[] = [];
++    for (const at of folders) apps.push(await loadApp(config.root, at === "" ? options.config : undefined, { folder: join(config.root, at) }));
++    proxy = proxyOf(proxiedOf(apps.map((app, i) => ({ folder: folders[i] ?? "", config: app.config }))), `${prefix}registry/`);
++    if (framesBy.size === 0) await clearBundle(bundle);
++    const frames: BundledFrames[] = [];
++    for (const app of apps) {
++      const key = JSON.stringify(app.config.libraries);
++      const built = framesBy.get(key) ?? (await addFrames(app, { root: config.root, out: bundle, ...source }));
++      framesBy.set(key, built);
++      frames.push(built);
++    }
++    const packs = await writePacksOf(apps, bundle);
++    const [root, rootFrames] = [apps[0], frames[0]];
++    // The manifest a host reads, with `out`: the root's configuration's policy, and every pack the bundle holds.
++    if (root && rootFrames) await writeFile(join(bundle, MANIFEST), `${JSON.stringify({ ...manifestOf(root, rootFrames, options.source), packs: packs.get(root) ?? [] }, null, 2)}\n`);
++    configured = new Map(apps.map((app, i) => [folders[i] ?? "", { app, frames: frames[i] as BundledFrames, modules: servedModules(app, packs.get(app) ?? []) }]));
++    // Their packs may have changed: the dev server reads the bundle again.
+     served = undefined;
+-    app = loaded;
+-    return loaded;
++    return configured;
+   };
++  /** The dev server's module graph, in development. */
++  let graph: ModuleGraph | undefined;
++  /** Why the virtual module `id` and another one loaded before it share a page, or `undefined` when they don't. */
++  const sharedPage = (modules: ModuleGraph, id: string): string | undefined => {
++    const own = pagesOf(modules.getModuleById(id));
++    const importersOf = (at: string): string[] =>
++      [...(modules.getModuleById(at)?.importers ?? [])].flatMap((importer) => (importer.id === null ? [] : [relative(config.root, importer.id)]));
++    for (const other of modules.idToModuleMap.keys()) {
++      if (other === id || folderOfVirtualId(other) === undefined) continue;
++      const page = [...pagesOf(modules.getModuleById(other))].find((candidate) => own.has(candidate));
++      if (page !== undefined) return twoConfigurations(relative(config.root, page), new Map([other, id].map((at) => [at, importersOf(at)])));
++    }
++    return undefined;
++  };
++  /** Whether `file` is in one of the configurations' packs. */
++  const inPack = (file: string): boolean => [...configured.values()].some(({ app }) => app.packs.some((pack) => file.startsWith(pack.dir + sep)));
+ 
+   return {
+     name: "compmd",
+@@ -200,28 +320,34 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+     async buildStart() {
+       try {
+         const loaded = await load();
+-        for (const warning of loaded.warnings) this.warn(warning);
++        for (const [at, { app }] of loaded) for (const warning of app.warnings) this.warn(at === "" ? warning : `${at}/: ${warning}`);
+       } catch (error) {
+         this.error(messageOf(error));
+       }
+     },
+-    resolveId(id) {
+-      return id === VIRTUAL ? RESOLVED : undefined;
++    resolveId(id, importer) {
++      if (id !== VIRTUAL) return undefined;
++      // Before the first load, as a request without an importer may come: the folders as they are now.
++      return virtualIdOf(configFolderOf(importer, config.root, folders.length > 0 ? folders : configFolders(config.root, skipped())));
+     },
+     async load(id) {
+-      if (id !== RESOLVED) return undefined;
+-      const loaded = app ?? (await load());
+-      return moduleCode(loaded, options.out === undefined ? folder : undefined, frames ?? (await (built as Promise<BundledFrames>)), modules);
++      const at = folderOfVirtualId(id);
++      if (at === undefined) return undefined;
++      // In development, a page reaching this configuration and another one loaded before (decision 5): the error
++      // shows in the page. By the time a virtual module is loaded, the modules that import it are in the graph.
++      const why = graph && sharedPage(graph, id);
++      if (why) throw new AppError(why);
++      const entry = configured.get(at) ?? (await load()).get(at);
++      if (entry === undefined) throw new AppError(`${at}/ has no configuration any more`);
++      return moduleCode(entry.app, options.out === undefined ? folder : undefined, entry.frames, entry.modules);
+     },
+     configureServer(server) {
+-      const watched = [join(config.root, "compmd.config.json"), join(config.root, "package.json")];
+-      server.watcher.add(watched);
++      server.watcher.add([join(config.root, "compmd.config.json"), join(config.root, "package.json")]);
+       // Saves in a burst are one reload, never two at once, and a failed one is logged (audit B20).
+       const reload = serialized(
+         async () => {
+           await load();
+-          const module = server.moduleGraph.getModuleById(RESOLVED);
+-          if (module) server.moduleGraph.invalidateModule(module);
++          for (const [id, module] of server.moduleGraph.idToModuleMap) if (folderOfVirtualId(id) !== undefined) server.moduleGraph.invalidateModule(module);
+           server.ws.send({ type: "full-reload" });
+         },
+         {
+@@ -230,11 +356,17 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+           },
+         },
+       );
++      /** Whether `file` is a configuration, or a configuration folder's `package.json`, under the root (decision 11). */
++      const isConfig = (file: string): boolean => {
++        const at = relative(config.root, dirname(file)).split(sep).join("/");
++        if (at.startsWith("..") || at.split("/").includes("node_modules") || skipped().some((dir) => file.startsWith(dir + sep))) return false;
++        return basename(file) === "compmd.config.json" || (basename(file) === "package.json" && (at === "" || folders.includes(at)));
++      };
+       // A file added to a pack, or taken out of it, changes it as an edit does.
+       const onFile = (file: string): void => {
+-        const inPack = app?.packs.some((pack) => file.startsWith(pack.dir + sep));
+-        if (watched.includes(file) || inPack) reload();
++        if (isConfig(file) || inPack(file)) reload();
+       };
++      graph = server.moduleGraph;
+       for (const event of ["change", "add", "unlink"] as const) server.watcher.on(event, onFile);
+       server.middlewares.use(proxying(`${prefix}registry/`, () => proxy));
+       // With `out`, the adapter serves the bundle.
+@@ -259,8 +391,10 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+       });
+     },
+     async configurePreviewServer(server) {
+-      // A preview builds nothing: the proxy is the configuration's.
+-      const previewed = proxyOf(await configOf(config.root, options.config), `${prefix}registry/`);
++      // A preview builds nothing: the proxy is the configurations'.
++      const configs = [];
++      for (const at of configFolders(config.root, skipped())) configs.push({ folder: at, config: await configOf(join(config.root, at), at === "" ? options.config : undefined) });
++      const previewed = proxyOf(proxiedOf(configs), `${prefix}registry/`);
+       server.middlewares.use(proxying(`${prefix}registry/`, () => previewed));
+       server.middlewares.use((request, response, next) => {
+         const path = new URL(request.url ?? "/", "http://localhost").pathname;
+@@ -268,9 +402,20 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+         next();
+       });
+     },
+-    async generateBundle() {
+-      // A server build, such as a prerender's, has no page for frames; with `out`, the bundle is there already.
+-      if (!app || options.out !== undefined || this.environment.config.consumer === "server") return;
++    async generateBundle(_options, output) {
++      // A server build, such as a prerender's, has no page for frames.
++      if (configured.size === 0 || this.environment.config.consumer === "server") return;
++      for (const chunk of Object.values(output)) {
++        if (chunk.type !== "chunk" || !chunk.isEntry) continue;
++        const reached = new Map<string, string[]>();
++        for (const id of reachedModules(chunk, output)) {
++          if (folderOfVirtualId(id) !== undefined) reached.set(id, [...(this.getModuleInfo(id)?.importers ?? [])].map((importer) => relative(config.root, importer)));
++        }
++        const why = twoConfigurations(relative(config.root, chunk.facadeModuleId ?? chunk.fileName), reached);
++        if (why) this.error(why);
++      }
++      // With `out`, the bundle is there already.
++      if (options.out !== undefined) return;
+       for (const served of SERVED) {
+         for (const path of await filesUnder(join(bundle, served))) this.emitFile({ type: "asset", fileName: `${folder}${served}${path}`, source: await readFile(join(bundle, served, path)) });
+       }
+diff --git a/npm-packages/vite/test/example.test.ts b/npm-packages/vite/test/example.test.ts
+index 29bc67e..401f753 100644
+--- a/npm-packages/vite/test/example.test.ts
++++ b/npm-packages/vite/test/example.test.ts
+@@ -22,7 +22,8 @@ const URL_ = `http://localhost:${String(PORT)}/`;
+ let server: PreviewServer;
+ 
+ beforeAll(async () => {
+-  const config = { root: EXAMPLE, configFile: false as const, logLevel: "warn" as const, plugins: [compmd()], build: { outDir: OUT, emptyOutDir: true, target: "es2024" } };
++  const input = { main: join(EXAMPLE, "index.html"), readers: join(EXAMPLE, "readers/index.html") };
++  const config = { root: EXAMPLE, configFile: false as const, logLevel: "warn" as const, plugins: [compmd()], build: { outDir: OUT, emptyOutDir: true, target: "es2024", rolldownOptions: { input } } };
+   await build(config);
+   server = await preview({ ...config, preview: { port: PORT, strictPort: true } });
+ }, 120_000);
+@@ -54,7 +55,7 @@ describe("the example's build", () => {
+   it("has the built module, with the hash the app gives", () => {
+     const module = readFileSync(join(OUT, "compmd/packs/@example/charts@1.0.0/dist/bar.js"));
+     const hash = `sha384-${createHash("sha384").update(module).digest("base64")}`;
+-    const bundle = readFileSync(join(OUT, "assets", readFileSync(join(OUT, "index.html"), "utf8").match(/assets\/(index-[^"]+\.js)/)?.[1] ?? ""), "utf8");
++    const bundle = readFileSync(join(OUT, "assets", readFileSync(join(OUT, "index.html"), "utf8").match(/assets\/(main-[^"]+\.js)/)?.[1] ?? ""), "utf8");
+     expect(bundle).toContain(hash);
+     // The frames' runtimes, in the request's policy too, so the processor checks against them (spec §7.6).
+     const definition = JSON.parse(readFileSync(join(framesDir(), "library-definition.json"), "utf8")) as { runtimes: { name: string; version: string }[] };
+@@ -79,6 +80,33 @@ describe("the example's build", () => {
+   });
+ });
+ 
++describe("the readers' page, with a configuration of its own (docs/vite-per-page-config.md)", () => {
++  it("shares the frames, and holds the app's components compiled for them, since that page doesn't trust them", () => {
++    framesDir();
++    expect(existsSync(join(OUT, "compmd/packs/@example/app@1.0.0/Stars.tsx.js"))).toBe(true);
++    expect(existsSync(join(OUT, "readers/index.html"))).toBe(true);
++  });
++
++  it("gives each page its own request: the root's trusts its components and every origin, the readers' neither", async () => {
++    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: PORT + 5, strictPort: true } });
++    try {
++      type Given = { request: { allowedOrigins: string[] | "any"; policy: { packs: Record<string, { level: string }> } }; sandbox: { trusted: Record<string, unknown> } };
++      const root = (await dev.ssrLoadModule("virtual:compmd")) as Given;
++      const readers = (await dev.ssrLoadModule("/readers/compmd.ts")) as Given;
++      expect(root.request.allowedOrigins).toBe("any");
++      expect(root.request.policy.packs["@example/app"]?.level).toBe("trusted");
++      expect(Object.keys(root.sandbox.trusted)).toEqual(["stars"]);
++      expect(readers.request.allowedOrigins).toEqual([]);
++      expect(readers.request.policy.packs["@example/app"]?.level).toBe("strict");
++      expect(root.request.policy.packs["@example/charts"]).toBeDefined();
++      expect(readers.request.policy.packs["@example/charts"], "nothing passes from the root's configuration").toBeUndefined();
++      expect(readers.sandbox.trusted, "no trusted code reaches the readers' page").toEqual({});
++    } finally {
++      await dev.close();
++    }
++  }, 60_000);
++});
++
+ describe("the example with `out`, as a desktop app builds it", () => {
+   it("writes the bundle there with its manifest, and leaves the origin to the adapter", async () => {
+     const out = join(import.meta.dirname, ".out/example-bundle");
+@@ -173,6 +201,30 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
+   }, 30_000);
+ });
+ 
++describe.each(BROWSERS)("the readers' page in %s", (_name, type, options) => {
++  let browser: Browser;
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("runs the app's stars in a frame, never in the page", async () => {
++    const page = await browser.newPage();
++    const errors: string[] = [];
++    page.on("pageerror", (error) => errors.push(error.message));
++    await page.goto(`${URL_}readers/`);
++    const framed = page.frameLocator("iframe >> nth=0").getByRole("radiogroup", { name: "4 of 5" });
++    await expect.poll(() => framed.count(), { timeout: 15_000 }).toBe(1);
++    expect(await page.getByRole("radiogroup").count(), "nothing of the app's own code mounts in this page").toBe(0);
++    expect(errors).toEqual([]);
++    await page.close();
++  }, 30_000);
++});
++
+ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name, type, options) => {
+   let browser: Browser;
+   let dev: Awaited<ReturnType<typeof createServer>>;
+diff --git a/npm-packages/vite/test/pages.test.ts b/npm-packages/vite/test/pages.test.ts
+new file mode 100644
+index 0000000..641d39c
+--- /dev/null
++++ b/npm-packages/vite/test/pages.test.ts
+@@ -0,0 +1,54 @@
++// One page reaching two configurations (docs/vite-per-page-config.md, decision 5): a page whose own script imports the
++// root's `virtual:compmd`, and a helper in `posts/`, which has a configuration of its own, imports that one. The build
++// stops, naming the modules, and the dev server shows the same in the page.
++import { mkdirSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { chromium } from "playwright";
++import { build, createServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { compmd } from "../src/plugin.ts";
++
++const ROOT = join(import.meta.dirname, ".out/two-configurations");
++const PORT = 4210;
++
++const FILES: Record<string, string> = {
++  "index.html": '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Two</title></head><body><script type="module" src="./main.ts"></script></body></html>',
++  "main.ts": 'import { request } from "virtual:compmd";\nimport { posts } from "./posts/helper.ts";\ndocument.body.dataset.loaded = String(Boolean(request && posts));\n',
++  "posts/compmd.config.json": "{}",
++  "posts/helper.ts": 'import { request } from "virtual:compmd";\nexport const posts = request;\n',
++};
++
++beforeAll(() => {
++  rmSync(ROOT, { recursive: true, force: true });
++  for (const [path, text] of Object.entries(FILES)) {
++    mkdirSync(join(ROOT, path, ".."), { recursive: true });
++    writeFileSync(join(ROOT, path), text);
++  }
++});
++
++afterAll(() => {
++  rmSync(ROOT, { recursive: true, force: true });
++});
++
++describe("a page that reaches two configurations", () => {
++  it("stops the build, naming the configurations and the modules that import them", async () => {
++    const building = build({ root: ROOT, configFile: false, logLevel: "silent", plugins: [compmd()], build: { outDir: join(ROOT, "dist"), emptyOutDir: true, target: "es2024" } });
++    await expect(building).rejects.toThrow(/index\.html reaches two configurations[\s\S]*the root's configuration, imported by main\.ts[\s\S]*posts\/'s configuration, imported by posts\/helper\.ts/);
++  }, 120_000);
++
++  it("shows the same in the page on the dev server", async () => {
++    const dev = await createServer({ root: ROOT, configFile: false, logLevel: "silent", plugins: [compmd()], server: { port: PORT, strictPort: true } });
++    await dev.listen();
++    const browser = await chromium.launch({ headless: true, channel: "chrome" });
++    try {
++      const page = await browser.newPage();
++      await page.goto(`http://localhost:${String(PORT)}/`);
++      const overlay = page.locator("vite-error-overlay");
++      await expect.poll(() => overlay.count(), { timeout: 15_000 }).toBe(1);
++      expect(await overlay.evaluate((element) => element.shadowRoot?.textContent ?? "")).toContain("reaches two configurations");
++    } finally {
++      await browser.close();
++      await dev.close();
++    }
++  }, 60_000);
++});

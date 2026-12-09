@@ -1,0 +1,311 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 6cfdd91c..195b7a75 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -1,13 +1,13 @@
+ # compmd
+ 
+-The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and expands documents written in CompMD (Component Markdown), as the [specification](https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md) describes. It implements the spec's version **1.0-draft.21** (`compmd::SPEC_VERSION`); the spec is versioned on its own, apart from this crate.
++The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and expands documents written in CompMD (Component Markdown), as the [specification](https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md) describes. It implements the spec's version **1.0-draft.22** (`compmd::SPEC_VERSION`); the spec is versioned on its own, apart from this crate.
+ 
+ **Website:** [compmd.dev](https://compmd.dev/), with the spec and a playground to try CompMD in.
+ 
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
++- **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: the CEL profile takes optional values (`optional.of`, `x.?field`, `orValue`, `optMap`, …), `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and bounds each evaluation, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations (`expand::WORK`, `Options::work`), then stops with F034, examples counted with their document; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; the checker knows a date (`cel::Type::Date`); `host_components` lists the components the host implements (a signature fence alone in an ambient pack, §7.1) with their pack's trust and no language or code, and every host component names its `pack`. Expressions outside a document: `compmd::cel` and `compmd::md` are public, to parse, check, evaluate and select an expression as a document's are (`Program::parse`, `check` with `md::Signatures`, `evaluate` with `md::Md`, `Error::diagnostic`, `Program::selections`). Each stage is a `tracing` span (the crate installs no subscriber). Bounded work on hostile input: CEL charges a string's or list's cost before building it, and the name suggestion is bounded. A path with `\`, `:` or NUL is F026, and a data `from: @scope/pack/file` reads only a pack the document imports, in the release it took. Diagnostics of a document with CR line endings, and a CSV's records, have their right lines; a number param `inf`, `nan` or `1e999` is F009; examples share the document's parse cache. Breaking, for documents: one past the work limit or nested deeper than 100 stops (F034, F038); a URL whose scheme an interpolation finishes renders its text without the link; a pack file read through a pack the document doesn't import, and a release that isn't the pack it was imported as, are F026. Breaking, for hosts: a document whose path isn't a `/`-separated path in its root (`./a.comp.md`, `C:\…`, empty) has F026 for every relative path it writes. Breaking, for Rust code: `HostComponent::language` is `Option<Language>`, `None` for a component the host implements; `HostComponent` (`pack`) and `expand::Options` (`work`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `F038`.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: ten common params for a box's type (`font-size`, `font-weight`, `font-family`, `color`, `text-align` and the others), with W126 for a `color` and a `background` that contrast below 4.5:1; fonts of a document's own, `md.fonts`, and `fonts` in a pack's exports and imports, which the expanded root lists in `fonts`; gradients in `background`, checked part by part, with logical directions and angles; `grid-auto-rows` on `box` and `grid`; `object-fit` and `object-position`, how a host-language component's drawing sits in its box, and an image box, a `box` around one image, which they crop (W125 on any other box); a signature fence's param list as its box's defaults, F036 now for a component whose definition fence and signature fence both style its box; `stretch-link` (W124), `shadow`, `rotate` and `border`'s logical sides; in a definition's body, `md.fallback`, `md.slots.<name>`, interpolation in an image's alt, and a destination from the caller resolved against the caller; an inline invocation of a `compmd` component as one box; a definition's links and images written relative to the processed document, a pack's file by its place with `pack: true`; the expanded root's `lang` and `dir`; W119 only for a box whose blocks are all placed. After an edit between a component's definition and its signature fence, the fence's params move with it, so an edited processor gives what a new one does. Breaking, for documents: a signature that declares a common param (the type params, `object-fit`, `object-position`, `stretch-link`, `shadow`, `rotate` and `border`'s sides among them), `lang` or `dir` is F013, the param dropped; a box around one image with `object-fit` or `object-position` now fits its image, and any other box with them that isn't a component's has W125; an inline definition fenced with params now applies them. Breaking, for Rust code: `expanded::Root` (`lang`, `dir`, `fonts`), `tree::Link` and `tree::Image` (`pack`, and the image's `alt_parts`) have new public fields, so code that builds them with struct literals adds them.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, which `SPEC_VERSION` names: `AllowedOrigins`, a host's listed origins or every origin, for documents it publishes itself (§8.6, §15), which `validate` takes as a list too. The host components are only those the document uses (invokes or draws a code block with, in any branch, through its `compmd` definitions), no longer every one an ambient pack gives.
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index e7a0ac17..35958fdc 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -73,7 +73,7 @@ pub use resolve::{Ambient, Language};
+ /// ```
+ /// assert!(compmd::SPEC_VERSION.starts_with("1.0"));
+ /// ```
+-pub const SPEC_VERSION: &str = "1.0-draft.21";
++pub const SPEC_VERSION: &str = "1.0-draft.22";
+ 
+ #[cfg(test)]
+ mod tests {
+diff --git a/crates/tauri/Cargo.lock b/crates/tauri/Cargo.lock
+index 6aa2163d..2664d284 100644
+--- a/crates/tauri/Cargo.lock
++++ b/crates/tauri/Cargo.lock
+@@ -366,6 +366,8 @@ dependencies = [
+  "icu",
+  "icu_experimental",
+  "indexmap 2.14.2",
++ "regex",
++ "regex-syntax",
+  "semver",
+  "serde",
+  "serde_json",
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+index 9de38c8c..7f388068 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
++++ b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+@@ -366,6 +366,8 @@ dependencies = [
+  "icu",
+  "icu_experimental",
+  "indexmap 2.14.2",
++ "regex",
++ "regex-syntax",
+  "semver",
+  "serde",
+  "serde_json",
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 17a923c6..b7a09689 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -13,7 +13,7 @@ Packs for [CompMD](https://compmd.dev/) documents from an npm registry. A docume
+ npm install @compmd/registry @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+ - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index f0af3cd6..9aed3f28 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -15,10 +15,10 @@ It renders trees; it doesn't process documents. A processor (stages 1 to 4b, spe
+ npm install @compmd/render @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21`: a heading's `anchor` is its `id`, so a `#heading` link reaches it, with no `id` for an empty anchor; an example's headings take its own prefix (`compmd-example-N-…`), and so do its `#` links to them, so they reach the example's own heading. Each top-level block carries `data-line`, the line it starts on, and `page.scrollToLine(line)` scrolls, as little as it takes, to the block that holds a line, without marking it, for a page that follows an editor; a frame takes it as the frame protocol's `scrollToLine` (`FrameConnection.scrollToLine`). `imageSources` lists an example's images too.
++- **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`: a heading's `anchor` is its `id`, so a `#heading` link reaches it, with no `id` for an empty anchor; an example's headings take its own prefix (`compmd-example-N-…`), and so do its `#` links to them, so they reach the example's own heading. Each top-level block carries `data-line`, the line it starts on, and `page.scrollToLine(line)` scrolls, as little as it takes, to the block that holds a line, without marking it, for a page that follows an editor; a frame takes it as the frame protocol's `scrollToLine` (`FrameConnection.scrollToLine`). `imageSources` lists an example's images too. A grid's `grid-template-areas` reaches the page again: 0.11.0 dropped it, so the blocks a grid places by `grid-area` were drawn in one cell, over each other.
+ - **0.11.0:** `safeUrl(url, schemes)`, the rule a page follows a link or shows an image by (relative, a fragment, `https:`, `http:` or `mailto:`, or one of the host's own schemes), for a host that gets a URL from elsewhere, as the sandbox gets a frame's `link`. The spec's draft `1.0-draft.20`. Names a document gives (a component's, a code fence's language, an input's) are looked up as own keys only, so `constructor` or `__proto__` finds nothing every object inherits; raw HTML is tokenized in linear time; a link or image reference becomes a link once its definition is typed; a CSS value with quotes, a comment, `url(` or unbalanced parentheses is refused. A highlighter that never answers is given up after 10 s, a later fallback renders with the latest pass, and an example's footnotes have ids of its own (`compmd-example-N-…`).
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)): the type params (`font-size`, `font-weight`, `font-family`, `color` and the others), with their tokens as custom properties (`--compmd-text-*`, `--compmd-font-*`, `--compmd-leading-*`, `--compmd-tracking-*`); a document's own fonts as `@font-face` rules with `font-display: swap`, their fallback showing until they load, which a print waits for (`fonts`, for a page that can't load them itself, and `fontSources`); gradients in `background`, a logical direction turned to its physical side and mirrored in right-to-left text; `grid-auto-rows`; `shadow`, `rotate`, `border`'s logical sides and `stretch-link`; an image box, which fits its image by `object-fit` and `object-position`; an inline invocation's box; a document's `lang` and `dir` on the element it renders into, and an example's on its box; a pack's links and images by the URL `packFile` gives their place, which `imageSources` takes too. A host-language component's box is a grid of one column, and the host contract gives the component `fit` (`object-fit` and `object-position`, the box's direction counted in) and `type`, its box's type as it shows, each with an `update` when it changes, which the React and Svelte bindings pass in `compmd`; `restyle()` reads the boxes' type again. Every code block is in a frame, a bar naming its language and its lines, with Copy; a `render=both` block's code is folded under Show code until the reader asks for it, and printed (`CodeFrame`, `followCodeFrames` and `CODE_FRAME_RULES`, for a page of HTML written ahead). Breaking, for a host's own CSS and a harness of its own: a host-language component's box is `display: grid` (`inline-grid` inline), a code block's `pre` is inside `div.compmd-code` after its bar, and `.compmd-both` has no `gap`; a `MountContext` built by hand needs `fit` and `type`.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, whose changes are the processor's and the sandbox's; `codeBlocks`, a tree's code blocks as a highlighter is asked for them, and `nextTask`, for a host that answers its frames' highlighting.
+diff --git a/npm-packages/render/src/styles.test.ts b/npm-packages/render/src/styles.test.ts
+index 15f4eff0..e9aba04d 100644
+--- a/npm-packages/render/src/styles.test.ts
++++ b/npm-packages/render/src/styles.test.ts
+@@ -60,6 +60,16 @@ describe("blockCss", () => {
+     expect(blockCss([p("background", "linear-gradient(to bottom, rgb(0 0 0), blue)")], "block").base).toEqual({ background: "linear-gradient(to bottom, rgb(0 0 0), blue)" });
+   });
+ 
++  it("writes a grid's areas with quotes of its own, and no areas that aren't names in rows of one length", () => {
++    const css = blockCss([p("grid-template-areas", "'map' 'plots' 'notes'"), p("grid-template-areas", `'map notes'  "plots notes"`, "md")], "block", true);
++    expect(css.base).toEqual({ "grid-template-areas": '"map" "plots" "notes"' });
++    expect(css.at).toEqual({ md: { "grid-template-areas": '"map notes" "plots notes"' } });
++    expect(blockCss([p("grid-template-areas", "'head head' '. main'")], "block", true).base).toEqual({ "grid-template-areas": '"head head" ". main"' });
++    for (const value of ["'a\"; color: red; \"'", "'a' b", "'a b' 'c'", "'a", "''", "'a;b'", "'a' 'url(x)'", ""]) {
++      expect(blockCss([p("grid-template-areas", value)], "block", true).base, value).toEqual({});
++    }
++  });
++
+   it("writes a gradient for left-to-right text, and its backgrounds again for right-to-left text when one follows the direction", () => {
+     const css = blockCss([p("background", "linear-gradient(to block-end inline-end, red, blue)"), p("background", "subtle", "md")], "block");
+     expect(css.base).toEqual({ background: "linear-gradient(to bottom right, red, blue)" });
+diff --git a/npm-packages/render/src/styles.ts b/npm-packages/render/src/styles.ts
+index 796d65d7..dd42fff8 100644
+--- a/npm-packages/render/src/styles.ts
++++ b/npm-packages/render/src/styles.ts
+@@ -134,6 +134,33 @@ function balanced(value: string): boolean {
+  */
+ const safe = (value: string): boolean => !/[;{}<>\\"'`]|\/\*|url\s*\(/i.test(value) && balanced(value);
+ 
++const AREA_CELL = /^(?:\.|[A-Za-z_][A-Za-z0-9_-]*)$/;
++
++/**
++ * `grid-template-areas`, whose rows are quoted, written again with quotes of the renderer's own: each row's cells
++ * must be area names or `.`, as many in each row, as the processor checks (spec §9.2); otherwise nothing.
++ *
++ * @example
++ * areasCss("'map notes' 'plots notes'"); // '"map notes" "plots notes"'
++ */
++function areasCss(written: string): string | undefined {
++  const rows: string[][] = [];
++  let rest = written.trim();
++  while (rest !== "") {
++    const quote = rest[0];
++    if (quote !== "'" && quote !== '"') return undefined;
++    const end = rest.indexOf(quote, 1);
++    if (end < 0) return undefined;
++    const cells = rest.slice(1, end).trim().split(/\s+/).filter(Boolean);
++    if (!cells.every((cell) => AREA_CELL.test(cell))) return undefined;
++    rows.push(cells);
++    rest = rest.slice(end + 1).trimStart();
++  }
++  const width = rows[0]?.length ?? 0;
++  if (width === 0 || rows.some((row) => row.length !== width)) return undefined;
++  return rows.map((row) => `"${row.join(" ")}"`).join(" ");
++}
++
+ /** The declarations one param gives. */
+ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Declarations {
+   const written = text(value);
+@@ -183,6 +210,10 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
+       return { order: ORDER[written] ?? written };
+     case "aspect-ratio":
+       return { "aspect-ratio": written === "none" ? "auto" : written };
++    case "grid-template-areas": {
++      const areas = areasCss(written);
++      return areas === undefined ? {} : { "grid-template-areas": areas };
++    }
+     // What a component draws in its box, which the component gets as `fit` (spec §7.4): nothing for the box itself.
+     case "object-fit":
+     case "object-position":
+@@ -220,7 +251,8 @@ export function blockCss(params: readonly ExpandedParam[], parent: ParentLayout,
+       css[key] = text(value);
+       continue;
+     }
+-    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([, v]) => safe(v));
++    // Areas are quoted rows, which `areasCss` rebuilt from names alone, so they are the one value with quotes.
++    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([property, v]) => property === "grid-template-areas" || safe(v));
+     Object.assign(breakpoint === null ? css.base : (css.at[breakpoint] ??= {}), Object.fromEntries(declarations));
+   }
+   const insets: Record<string, string> = {};
+diff --git a/npm-packages/render/test/browser/grid-areas.test.ts b/npm-packages/render/test/browser/grid-areas.test.ts
+new file mode 100644
+index 00000000..7b506b87
+--- /dev/null
++++ b/npm-packages/render/test/browser/grid-areas.test.ts
+@@ -0,0 +1,57 @@
++// A grid's named areas (spec §9.2): each block goes in the area its `grid-area` names, at each width, rather than all
++// in one cell over each other.
++import { afterEach, describe, expect, it } from "vitest";
++import { createPage } from "../../src/page.ts";
++import type { ExpandedNode } from "../../src/tree.ts";
++
++let root: HTMLElement;
++afterEach(() => {
++  root.remove();
++});
++
++const param = (key: string, value: unknown, breakpoint: string | null = null) => ({ key, breakpoint, value });
++
++/** A box in the area `area`, holding its name. */
++const placed = (area: string): ExpandedNode => ({
++  type: "componentContainer",
++  name: "box",
++  params: [param("grid-area", area)],
++  children: [{ type: "paragraph", children: [{ type: "text", value: area }] }],
++});
++
++/** Where the map, the plots and the notes of the Author's Guide's newsletter are, on a page `width` pixels wide. */
++function boxes(width: number): { map: DOMRect; plots: DOMRect; notes: DOMRect } {
++  root = document.body.appendChild(document.createElement("main"));
++  root.style.cssText = `width: ${String(width)}px; font: 16px/1.5 sans-serif`;
++  const grid: ExpandedNode = {
++    type: "componentContainer",
++    name: "box",
++    params: [
++      param("display", "grid"),
++      param("grid-template-areas", "'map' 'plots' 'notes'"),
++      param("grid-template-columns", "2fr 1fr", "md"),
++      param("grid-template-areas", "'map notes' 'plots notes'", "md"),
++    ],
++    children: [placed("map"), placed("plots"), placed("notes")],
++  };
++  createPage(root, {}).render({ type: "root", children: [grid] });
++  const rect = (area: string) => [...root.querySelectorAll("p")].find((p) => p.textContent === area)?.getBoundingClientRect() ?? new DOMRect();
++  return { map: rect("map"), plots: rect("plots"), notes: rect("notes") };
++}
++
++describe("grid-template-areas", () => {
++  it("puts the blocks one under another in a narrow page", () => {
++    const { map, plots, notes } = boxes(480);
++    expect(plots.top).toBeGreaterThanOrEqual(map.bottom);
++    expect(notes.top).toBeGreaterThanOrEqual(plots.bottom);
++    expect(new Set([map.left, plots.left, notes.left]).size).toBe(1);
++  });
++
++  it("puts the notes beside the map and the plots from md up", () => {
++    const { map, plots, notes } = boxes(900);
++    expect(plots.top).toBeGreaterThanOrEqual(map.bottom);
++    expect(plots.left).toBe(map.left);
++    expect(notes.left).toBeGreaterThanOrEqual(map.right);
++    expect(notes.top).toBe(map.top);
++  });
++});
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index b5db52b9..e745519e 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -13,10 +13,10 @@ Runs a [CompMD](https://compmd.dev/) document's components in a browser at the t
+ npm install @compmd/sandbox @compmd/render @compmd/processor
+ ```
+ 
+-It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder. `runCheck` checks a host's `registry/` proxy, given a pack its registries have (`registry`), and its report lists what it skipped (`skipped`).
++- **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`. `view.scrollToLine(line)` scrolls, as little as it takes, to the block that holds `line`, in both page modes, without marking it as `view.reveal` does, so a page that follows an editor as the writer types scrolls without a flash at every key. `buildLibraries` finds a library in the nearest `node_modules` above the root that has it, as Node does in a workspace, and says when none has it (`npm install …`); `packageFolderOf(name, root)`, in `@compmd/sandbox/build`, gives that folder. `runCheck` checks a host's `registry/` proxy, given a pack its registries have (`registry`), and its report lists what it skipped (`skipped`).
+ - **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once. A frame that navigates itself gets nothing more: a use frame is given its own document again, and fails after three such loads in 10 s; the page and compile frames fail at once; `runCheck` checks the page's `frame-src`. A permissive pack's frame runs only its own pack's code (`HostComponent.pack`). A document's component and an example's of one name each compile to their own code, and a compile that never answers fails after 30 s. Every message from a frame is checked against one table before the parent acts on it; a frame's `link` goes through `safeUrl` with the host's schemes; a page frame sets only inputs a use it was sent binds. The frame runtime starts only in a sandboxed frame (an opaque origin), and where a host can set headers it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. `trusted` mounts the components the host implements (spec §7.1); of a strict or permissive pack, their uses show their fallbacks with `not-here`. A frame that navigated itself fails as `navigated`. The spec's drafts `1.0-draft.19` and `1.0-draft.20`. Breaking: the frames speak the sandbox protocol's version 4 (`compile`, `compiled` and `failed` carry an `id`, and code's components their `pack`), so a host's page and the frame documents it serves are upgraded together; a frame document embedded without `sandbox`, or opened on its own, runs nothing; an `ImageGate` outside a page throws without `base`.
+ - **0.10.0:** the spec's draft `1.0-draft.18`. A framed use is laid out as in the page: its frame sits over a box the page sizes, which takes the component's natural size, so a use with a `width` and a border no longer scrolls ([sizing a component in its box](https://github.com/comp-markdown/compmd/blob/main/docs/sizing-components.md)). A frame's root takes its box's type, and a document's own fonts reach the frames: a page frame gets their files from the host's page, as it gets images, and a use frame those its box's type names; the frames' policies allow fonts as `blob:`. A pack's links and images reach its files in both page modes and in every frame, from where the bundle serves the packs, and the images of a pack fetched from a registry while the document is open show from `blob:` URLs (`packImages`, which `@compmd/registry`'s `resolvePacks` gives as `images`). `refusedStyle`, in `HostEvents` and as a view's event, reports an inline style the host's page refused while trusted components were mounted there, naming the component whose box holds it, since the spec now promises that inline styles apply in a component's box. Breaking: the frames speak the sandbox protocol's version 3 (a use's `size` is its component's natural size; `box`, `type-style`, and the level's `packs`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.9.0:** the spec's draft `1.0-draft.17`. The host's own code highlighter, `highlight`, in both page modes, so a page shows its editor's colours; without it, Shiki, now made once in the host's page for the page and all its frames, which ask it for each block's tokens, only of what it sent them, one block a task ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)): in WebKit, ten frames block the page 0.4 s instead of 2.8 s. A host may allow every origin for documents it publishes itself (`origins: { configured: "any" }`, and `"any"` in `allowOrigins` and `loadData`), so no image or data asks the reader. Breaking: the frames speak the sandbox protocol's version 2 (`highlight`, `highlighted`), so a host's page and the frame documents it serves are upgraded together; the frames load no highlighter and their policies no longer allow `'wasm-unsafe-eval'`; a host's page in frame mode loads `highlight.js` from where the frames are served, which `cspFor` allows.
+diff --git a/npm-packages/sandbox/test/setup.ts b/npm-packages/sandbox/test/setup.ts
+index 11ac903f..67719afd 100644
+--- a/npm-packages/sandbox/test/setup.ts
++++ b/npm-packages/sandbox/test/setup.ts
+@@ -66,15 +66,25 @@ function recording(hits: Hits, respond: (path: string, answer: (status: number,
+   });
+ }
+ 
++/** `path` with its escapes decoded; `undefined` when one is broken. */
++function decodedPath(path: string): string | undefined {
++  try {
++    return decodeURIComponent(path);
++  } catch {
++    return undefined;
++  }
++}
++
+ /**
+  * A `registry/` proxy's answer to `path` on `host`, which has `@kit/drawn` at 1.0.0: `good/`'s passes its metadata on
+  * with its tarball's URL its own and the tarball through; `unrewritten/`'s leaves the registry's URL. `undefined` for
+- * any other host or path.
++ * any other host or path, and for a path that isn't escaped as a URL's is.
+  */
+ function proxyAnswer(host: string, path: string): { body: string; type: string } | undefined {
+   if (host !== "good" && host !== "unrewritten") return undefined;
+   if (path === "registry/-/tarball/@kit/drawn/1.0.0") return { body: "a tarball", type: "application/octet-stream" };
+-  if (path !== "registry/@kit%2fdrawn") return undefined;
++  // Decoded, as a proxy reads it: a browser may send the name's `/` as `%2f`, `%2F` or itself.
++  if (decodedPath(path) !== "registry/@kit/drawn") return undefined;
+   const tarball = host === "good" ? `/${host}/registry/-/tarball/@kit/drawn/1.0.0` : "https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz";
+   return { body: JSON.stringify({ name: "@kit/drawn", versions: { "1.0.0": { version: "1.0.0", dist: { tarball } } } }), type: "application/vnd.npm.install-v1+json" };
+ }
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 5e37e86f..67ed3a73 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -13,10 +13,10 @@ The [CompMD](https://compmd.dev/) [processor](https://github.com/comp-markdown/c
+ npm install @compmd/processor @compmd/render
+ ```
+ 
+-It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
++It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's draft `1.0-draft.21` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: a name two ambient packs give is F023 where it is used, naming both packs, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root; a pack's `compmd` field may be an object, naming its document by `document`. Component analysis (W104): `process` and `OpenDocument` take a `componentReader` (`ProcessOptions`), and `@compmd/processor/components` gives one, `readProps`, in a module of its own, which reads a JSX, TSX or Svelte 5 component's props from its source. An open document's `pathReferences` and `renameKey`: every read of a metadata path, and the edits that rename its key. `functions()`, the functions an expression can call, each with its signatures, description and examples (`ExpressionFunction`). `Request.plainMarkdown` opens a `.md` file, CompMD only when its frontmatter has an `md` key. A hint for a fenced code block's language (`kind: "language"`), with the code renderer it selects. `PureExpression`, a host's own expression (a value type's `read`, `show` and `check`), compiled once against its variables' types and evaluated for each value, with nothing of a render (spec §8.2). Breaking, for documents: as the crate's (a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name). Breaking, for TypeScript: a `function` hint has `function`, an `ExpressionFunction`, in place of `hint`, and `FunctionHint` is gone; `HintSubject` has the `language` kind.
++- **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: expressions take optional values, `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and each evaluation is bounded, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root; a pack's `compmd` field may be an object, naming its document by `document`. Component analysis (W104): `process` and `OpenDocument` take a `componentReader` (`ProcessOptions`), and `@compmd/processor/components` gives one, `readProps`, in a module of its own, which reads a JSX, TSX or Svelte 5 component's props from its source. An open document's `pathReferences` and `renameKey`: every read of a metadata path, and the edits that rename its key. `functions()`, the functions an expression can call, each with its signatures, description and examples (`ExpressionFunction`). `Request.plainMarkdown` opens a `.md` file, CompMD only when its frontmatter has an `md` key. A hint for a fenced code block's language (`kind: "language"`), with the code renderer it selects. `PureExpression`, a host's own expression (a value type's `read`, `show` and `check`), compiled once against its variables' types and evaluated for each value, with nothing of a render (spec §8.2). Breaking, for documents: as the crate's (a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column). Breaking, for TypeScript: a `function` hint has `function`, an `ExpressionFunction`, in place of `hint`, and `FunctionHint` is gone; `HintSubject` has the `language` kind.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations, then stops with F034; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; `hostComponents` lists the components the host implements (a signature fence alone in an ambient pack, §7.1), with their pack's trust and no `language` or code, and every host component names its `pack`. `Request.path` is a `/`-separated path in the document's root; an unplaced document has F026 for each relative path it writes. An open document moves only its nodes' origins, so data with an `origin` key no longer breaks the edits after it. Bounded work on hostile input, as the crate's; a data `from: @scope/pack/file` reads only a pack the document imports; diagnostics of a document with CR line endings have their right lines. Breaking, for documents: as the crate's (one past the work limit or nested deeper than 100 stops; a URL whose scheme an interpolation finishes renders its text; F026 for a pack file read through a pack the document doesn't import, and for a release that isn't the pack it was imported as). Breaking, for TypeScript: `HostComponent.language` may be absent, for a component the host implements.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: ten common params for a box's type (`font-size`, `font-weight`, `font-family`, `color`, `text-align` and the others), with W126 for a `color` and a `background` that contrast below 4.5:1; fonts of a document's own, `md.fonts`, and `fonts` in a pack's exports and imports, which the expanded root lists in `fonts`, and an open document's splices too; gradients in `background`, with logical directions and angles; `grid-auto-rows`; `object-fit` and `object-position` for a component's drawing, and an image box, a `box` around one image, which they crop (W125 on any other box); a signature fence's param list as its box's defaults (the parse tree's `componentSignature` has `params`); `stretch-link` (W124), `shadow`, `rotate` and `border`'s logical sides; in a definition's body, `md.fallback`, `md.slots.<name>`, interpolation in an image's alt (`altParts`), and a destination from the caller resolved against the caller; an inline invocation of a `compmd` component as one box; a pack's links and images by their place with `pack: true`, which a renderer maps; the expanded root's `lang` and `dir`; W119 only for a box whose blocks are all placed. After an edit between a component's definition and its signature fence, the fence's params move with it, so an open document gives what a new one does. Breaking, for documents: a signature that declares a common param (the type params, `object-fit`, `object-position`, `stretch-link`, `shadow`, `rotate` and `border`'s sides among them), `lang` or `dir` is F013, the param dropped; a box around one image with `object-fit` or `object-position` now fits its image, and any other box with them that isn't a component's has W125; an inline definition fenced with params now applies them.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, which `SPEC_VERSION` names: a host may allow every origin for documents it publishes itself, `allowedOrigins: "any"` (§8.6, §15). `hostComponents` lists only the components a document uses (invokes or draws a code block with, in any branch, through its `compmd` definitions), no longer every one an ambient pack gives, so a host builds and loads no more than the document needs.
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 7ddcd0cf..0e465b95 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -25,7 +25,7 @@ export type { ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/rend
+  * draft, `1.0-draft.N`, until the spec's version 1 is released. The spec is versioned on its own, apart from this
+  * package.
+  */
+-export const SPEC_VERSION = "1.0-draft.21";
++export const SPEC_VERSION = "1.0-draft.22";
+ 
+ /** A document to process, with everything it needs. Only `path` and `now` are required. */
+ export interface Request {

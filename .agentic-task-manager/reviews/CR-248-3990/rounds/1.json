@@ -1,0 +1,212 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "49a085c8ff005ace399ed2bd05b2cac1d6ef6953",
+    "head": "1da67d2fc8dbf73c9d1050b6977404163a771361"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer-render/expanded.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer/expanded.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-not-given-F026/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-not-given-F026/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-not-given-F026/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/policy.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/basics.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/built_in.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/common.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/config/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/pack_folders/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/project/src/translated.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/project/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/foldable.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/index.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/mounts.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/view.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/compmd.config.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T02:58:19Z"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "09695dae7768bf4b3ab0ca3276bef2e062690fb0",
+    "head": "302681468d6e1d808d0b6f63af80f07992fa89eb"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T10:34:20Z"
+}

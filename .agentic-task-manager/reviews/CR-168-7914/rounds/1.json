@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b181c7436ef9c4cc2c2b43d8fe380cb3767e77fe",
+    "head": "6d0acf18c3a20dece3008570f91a124aff71d36e"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/filetype.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/lsp/compmd.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/mason/package.yaml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/parsers.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T07:24:46Z"
+}

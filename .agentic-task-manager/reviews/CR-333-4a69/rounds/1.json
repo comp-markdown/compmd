@@ -1,0 +1,87 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "fc80fc09cd700e1ae6cc2cc224144d34cf064a5f",
+    "head": "fcfbe2b11ae7af0b1a2fed6839b542c5d23df56e"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/qr-code/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/qr-code/src/qr-code.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/src/qr-code.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T10:22:33Z"
+}

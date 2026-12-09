@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ee416dfec60364a6096fe042fe97268ae9128bb4",
+    "head": "d97b422810bd0d26bf450b624175ffa64aba73f2"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/test/registry-app/main.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/vite.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/file-types.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/image-types.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/resolve.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/resolve.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/test/fixtures/packs/icons-1.0.0/fonts/pin-sans.woff2",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/test/fixtures/packs/icons-1.0.0/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/test/fixtures/packs/icons-1.0.0/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/test/fixtures/tarballs/kit-icons-1.0.0.tgz",
+      "status": "modified",
+      "binary": true
+    },
+    {
+      "path": "npm-packages/registry/test/local-registry.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/font-files.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/host/runtime.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/images.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/images.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/pages.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/fonts.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/images.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T15:56:16Z"
+}

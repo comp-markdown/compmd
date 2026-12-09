@@ -1,0 +1,918 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index fb98addc..f6db6ebd 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -183,7 +183,7 @@ command = "emacs"
+ args = ["-nw", "-Q", "-l", "editors/emacs/test/interactive.el", "${@}"]
+ 
+ [tasks.vscode-check]
+-description = "The VS Code extension (editors/vscode/) in a real VS Code, with a profile and extensions folder of its own, against local builds: the language, the server's semantic tokens, a Mermaid block by the Mermaid pack's grammar, the preview's command. Opens a VS Code window for a few seconds. `cargo make vscode-check [VS Code's executable]`, macOS's place without one; not part of ci"
++description = "The VS Code extension (editors/vscode/) in a real VS Code, with a profile and extensions folder of its own, against local builds: the language, the server's semantic tokens, a Mermaid block by the Mermaid pack's grammar, the preview's command, the drawing's decorations. Opens a VS Code window for a few seconds. `cargo make vscode-check [VS Code's executable]`, macOS's place without one; not part of ci"
+ clear = true
+ dependencies = ["vscode-build"]
+ command = "node"
+diff --git a/editors/vscode/README.md b/editors/vscode/README.md
+index 214993b0..61f3f0cc 100644
+--- a/editors/vscode/README.md
++++ b/editors/vscode/README.md
+@@ -12,6 +12,48 @@ components ([editor support](../../docs/editor-support.md), decision 6):
+   coloured by the grammar the pack ships (`compmd.languages`, [content languages](../../docs/content-languages.md)),
+   merged into the server's semantic tokens.
+ - **The preview in the browser**: the button in the editor's title bar, or *CompMD: Open Preview in the Browser*.
++- **The document drawn in place** ([a document drawn in the editor](../../docs/editor-rendering.md)), below.
++- **Markdown files too**, below.
++
++## The drawing
++
++The language server plans how a document is drawn, and the extension draws the plan with VS Code's decorations: a
++heading's `#`s as its level's marker and the line in its colour, list bullets and checkboxes as glyphs, quotes and
++alerts with their bars, tables with their borders and their cells padded, code blocks' fences set back, a container's
++lines with a `│` gutter, a component's name in its colour and its params set back, the frontmatter set back. The line
++the cursor is on shows its text as written (`compmd.render.reveal`: `line`, `element` or `off`).
++
++VS Code has no way to draw a line of its own, so nothing is drawn on one: a code block's language goes on its fence
++instead. Hiding text (a heading's `#`s, a bullet replaced by its glyph) is done with CSS in a decoration, which VS Code
++doesn't document and may change in a release; `compmd.render.vscodeHiding` (on) turns it off, and the drawing then
++only colours and adds text.
++
++Each style is a theme colour, `compmd.heading1` to `compmd.heading6`, `compmd.component`, `compmd.param` and the
++rest (the *Contributions* list in the extensions view), which a theme or your `workbench.colorCustomizations`
++changes. `compmd.render.enabled` turns the drawing off, and the server's `render` settings turn each element on or
++off ([its README](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
++
++## Markdown files
++
++The server serves `.md` files as well as `.comp.md` ones, beside VS Code's own Markdown support, whose highlighting
++and preview stay ([a document drawn in the editor](../../docs/editor-rendering.md), decision 13). It reads a `.md`
++file as the spec does: with an `md` key in its frontmatter it is CompMD, and gets everything a `.comp.md` file does.
++Without one it is CommonMark and GFM, where `:::`, `{…}` and `{{…}}` stay text, and it gets Markdown's features: the
++drawing, tables aligned as they are typed and their code actions, links and headings, the preview in the browser, and
++*Read as CompMD*, which adds `md.version: 1` to its frontmatter.
++
++What VS Code's own Markdown support does too, so you may turn one of the two off:
++
++| Ours | VS Code's own | To keep one |
++|---|---|---|
++| completion of link paths and headings | the same | `compmd.links.enabled: false`, or `markdown.suggest.paths.enabled: false` |
++| go to definition and references for links and headings, rename of headings and files | the same | `compmd.links.enabled: false`, or VS Code's stay beside ours |
++| broken-link warnings | `markdown.validate.enabled` (off by default) | leave VS Code's off, or `compmd.links.enabled: false` |
++| folding and the outline | the same | both stay; they agree |
++| the preview in the browser | its preview beside the text | both stay |
++
++`compmd.markdown.enabled: false` turns `.md` files off altogether, and `compmd.render.markdownFiles: false` only their
++drawing, for another extension's.
+ 
+ ## The language server
+ 
+@@ -24,7 +66,8 @@ your platform (each platform's package has its own), else `compmd-lsp` on your `
+ `cargo make vscode-check`, in `comp-markdown/compmd`: builds `compmd-lsp` and the extension, then runs
+ [`test/check.ts`](test/check.ts) in your VS Code (macOS's place, or `cargo make vscode-check <VS Code's executable>`),
+ with a profile and extensions folder of its own, on a temporary workspace: the language, the server's semantic tokens,
+-a Mermaid block coloured by its pack's grammar, and the preview's command. It opens a VS Code window for a few seconds,
++a Mermaid block coloured by its pack's grammar, the preview's command, and the drawing (a heading's `#`s hidden and
++its marker drawn, a bullet's glyph, a container's gutter). It opens a VS Code window for a few seconds,
+ and isn't part of `cargo make ci`.
+ 
+ ## Try it
+@@ -37,7 +80,7 @@ temporary workspace with the Mermaid pack and a sample document, `notes.comp.md`
+ 
+ ```sh
+ pnpm --dir editors/vscode build    # dist/extension.cjs, dist/onig.wasm and syntaxes/compmd.tmLanguage.json
+-pnpm --dir editors/vscode test     # the server's command, the token types, the block grammars and the tokens' merge
++pnpm --dir editors/vscode test     # the server's command, the token types, the block grammars, the tokens' merge, the drawing's decorations and colours
+ pnpm --dir editors/vscode lint     # the type check
+ ```
+ 
+@@ -46,8 +89,7 @@ pnpm --dir editors/vscode lint     # the type check
+ One package per platform, with that platform's `compmd-lsp` in it, which the Marketplace and Open VSX take per
+ platform (editor-support.md, decision 9): `node scripts/package.ts <target> <compmd-lsp binary>`, after the build,
+ writes the `.vsix`. The extension is developed here; `comp-markdown/vscode-compmd` is this folder's history split out,
+-pushed with the maintainer's go, as `zed-compmd` is. Publishing to the Marketplace and Open VSX is the maintainer's
+-step.
++pushed with the maintainer's go. Publishing to the Marketplace and Open VSX is the maintainer's step.
+ 
+ ## License
+ 
+diff --git a/editors/vscode/package.json b/editors/vscode/package.json
+index 069c4bbb..98fa84cc 100644
+--- a/editors/vscode/package.json
++++ b/editors/vscode/package.json
+@@ -18,7 +18,7 @@
+   },
+   "categories": ["Programming Languages", "Linters", "Formatters"],
+   "keywords": ["compmd", "markdown", "components"],
+-  "activationEvents": ["onLanguage:compmd"],
++  "activationEvents": ["onLanguage:compmd", "onLanguage:markdown"],
+   "main": "./dist/extension.cjs",
+   "contributes": {
+     "languages": [
+@@ -55,14 +55,14 @@
+       "editor/title": [
+         {
+           "command": "compmd.openPreview",
+-          "when": "editorLangId == compmd",
++          "when": "editorLangId == compmd || editorLangId == markdown",
+           "group": "navigation"
+         }
+       ],
+       "commandPalette": [
+         {
+           "command": "compmd.openPreview",
+-          "when": "editorLangId == compmd"
++          "when": "editorLangId == compmd || editorLangId == markdown"
+         }
+       ]
+     },
+@@ -73,9 +73,67 @@
+           "type": "string",
+           "default": "",
+           "markdownDescription": "The `compmd-lsp` to run. Empty: the one this extension ships, else `compmd-lsp` on the `PATH`."
++        },
++        "compmd.render.enabled": {
++          "type": "boolean",
++          "default": true,
++          "markdownDescription": "Draw documents in place: headings, lists, tables, quotes, code blocks, containers and components."
++        },
++        "compmd.render.vscodeHiding": {
++          "type": "boolean",
++          "default": true,
++          "markdownDescription": "Hide and replace markup when drawing (a heading's `#`s, a bullet), by CSS in VS Code's decorations. It is undocumented in VS Code and may break in a release; off, the drawing only styles and adds text."
++        },
++        "compmd.markdown.enabled": {
++          "type": "boolean",
++          "default": true,
++          "markdownDescription": "Serve `.md` files too: the drawing, tables, links and headings, and the preview. A `.md` file with an `md` key in its frontmatter is CompMD."
++        },
++        "compmd.render.markdownFiles": {
++          "type": "boolean",
++          "default": true,
++          "markdownDescription": "Draw `.md` files in place (with `compmd.markdown.enabled`)."
++        },
++        "compmd.links.enabled": {
++          "type": "boolean",
++          "default": true,
++          "markdownDescription": "Links and headings across the project: completion, go to definition, references, rename and broken-link warnings. VS Code's own Markdown features do these too: turn one of the two off."
+         }
+       }
+-    }
++    },
++    "colors": [
++      { "id": "compmd.text", "description": "A drawn row's own text.", "defaults": { "dark": "editor.foreground", "light": "editor.foreground", "highContrast": "editor.foreground" } },
++      { "id": "compmd.heading1", "description": "A level 1 heading.", "defaults": { "dark": "editorWarning.foreground", "light": "editorWarning.foreground", "highContrast": "editorWarning.foreground" } },
++      { "id": "compmd.heading2", "description": "A level 2 heading.", "defaults": { "dark": "editorInfo.foreground", "light": "editorInfo.foreground", "highContrast": "editorInfo.foreground" } },
++      { "id": "compmd.heading3", "description": "A level 3 heading.", "defaults": { "dark": "terminal.ansiGreen", "light": "terminal.ansiGreen", "highContrast": "terminal.ansiGreen" } },
++      { "id": "compmd.heading4", "description": "A level 4 heading.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
++      { "id": "compmd.heading5", "description": "A level 5 heading.", "defaults": { "dark": "terminal.ansiCyan", "light": "terminal.ansiCyan", "highContrast": "terminal.ansiCyan" } },
++      { "id": "compmd.heading6", "description": "A level 6 heading.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.heading.marker", "description": "A heading's level marker, H1 to H6, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.code.language", "description": "A code block's language.", "defaults": { "dark": "textLink.foreground", "light": "textLink.foreground", "highContrast": "textLink.foreground" } },
++      { "id": "compmd.code.fence", "description": "A code block's fences, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.code.inline", "description": "Inline code.", "defaults": { "dark": "textPreformat.foreground", "light": "textPreformat.foreground", "highContrast": "textPreformat.foreground" } },
++      { "id": "compmd.rule", "description": "A thematic break.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
++      { "id": "compmd.bullet1", "description": "A list bullet at depth 1.", "defaults": { "dark": "textLink.foreground", "light": "textLink.foreground", "highContrast": "textLink.foreground" } },
++      { "id": "compmd.bullet2", "description": "A list bullet at depth 2.", "defaults": { "dark": "terminal.ansiCyan", "light": "terminal.ansiCyan", "highContrast": "terminal.ansiCyan" } },
++      { "id": "compmd.bullet3", "description": "A list bullet at depth 3.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
++      { "id": "compmd.bullet4", "description": "A list bullet at depth 4.", "defaults": { "dark": "terminal.ansiGreen", "light": "terminal.ansiGreen", "highContrast": "terminal.ansiGreen" } },
++      { "id": "compmd.checkbox.checked", "description": "A checked task's checkbox.", "defaults": { "dark": "testing.iconPassed", "light": "testing.iconPassed", "highContrast": "testing.iconPassed" } },
++      { "id": "compmd.checkbox.unchecked", "description": "An unchecked task's checkbox.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.quote", "description": "A block quote's bar.", "defaults": { "dark": "textBlockQuote.border", "light": "textBlockQuote.border", "highContrast": "textBlockQuote.border" } },
++      { "id": "compmd.callout.note", "description": "A note alert's title and bar.", "defaults": { "dark": "editorInfo.foreground", "light": "editorInfo.foreground", "highContrast": "editorInfo.foreground" } },
++      { "id": "compmd.callout.tip", "description": "A tip alert's title and bar.", "defaults": { "dark": "testing.iconPassed", "light": "testing.iconPassed", "highContrast": "testing.iconPassed" } },
++      { "id": "compmd.callout.important", "description": "An important alert's title and bar.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
++      { "id": "compmd.callout.warning", "description": "A warning alert's title and bar.", "defaults": { "dark": "editorWarning.foreground", "light": "editorWarning.foreground", "highContrast": "editorWarning.foreground" } },
++      { "id": "compmd.callout.caution", "description": "A caution alert's title and bar.", "defaults": { "dark": "editorError.foreground", "light": "editorError.foreground", "highContrast": "editorError.foreground" } },
++      { "id": "compmd.table.border", "description": "A table's pipes, delimiter row and borders.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
++      { "id": "compmd.container.border", "description": "A container's gutter and markers.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
++      { "id": "compmd.component", "description": "A component's name.", "defaults": { "dark": "symbolIcon.classForeground", "light": "symbolIcon.classForeground", "highContrast": "symbolIcon.classForeground" } },
++      { "id": "compmd.slot", "description": "A slot's name.", "defaults": { "dark": "symbolIcon.propertyForeground", "light": "symbolIcon.propertyForeground", "highContrast": "symbolIcon.propertyForeground" } },
++      { "id": "compmd.param", "description": "A component's params, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.frontmatter.md", "description": "The frontmatter's md key, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
++      { "id": "compmd.frontmatter", "description": "The frontmatter, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } }
++    ]
+   },
+   "scripts": {
+     "build": "node scripts/build.ts",
+diff --git a/editors/vscode/src/drawing/capability.test.ts b/editors/vscode/src/drawing/capability.test.ts
+new file mode 100644
+index 00000000..85518243
+--- /dev/null
++++ b/editors/vscode/src/drawing/capability.test.ts
+@@ -0,0 +1,24 @@
++import { describe, expect, it } from "vitest";
++import type { ClientCapabilities } from "vscode-languageclient/node";
++import { drawingCapability, drawingFeature } from "./capability.ts";
++
++describe("drawingFeature", () => {
++  it("declares the primitives and refreshes in the capabilities' experimental, keeping what is there", () => {
++    const capabilities: ClientCapabilities = { experimental: { other: true } };
++    drawingFeature(() => true).fillClientCapabilities(capabilities);
++    expect(capabilities.experimental).toEqual({ other: true, compmd: { drawing: drawingCapability(true) } });
++  });
++
++  it("reads hiding as the client starts, so a restart declares the setting's new value", () => {
++    let hiding = true;
++    const feature = drawingFeature(() => hiding);
++    const declared = () => {
++      const capabilities: ClientCapabilities = {};
++      feature.fillClientCapabilities(capabilities);
++      return (capabilities.experimental as { compmd: { drawing: { primitives: string[] } } }).compmd.drawing.primitives;
++    };
++    expect(declared()).toContain("hide");
++    hiding = false;
++    expect(declared()).not.toContain("hide");
++  });
++});
+diff --git a/editors/vscode/src/drawing/capability.ts b/editors/vscode/src/drawing/capability.ts
+new file mode 100644
+index 00000000..194b8a64
+--- /dev/null
++++ b/editors/vscode/src/drawing/capability.ts
+@@ -0,0 +1,26 @@
++// What the extension declares of the drawing in `initialize` ([a document drawn in the editor], decision 3): the
++// primitives VS Code draws, and that it takes the server's refreshes. Declared as a feature of the language client,
++// which fills in the client's capabilities before it starts.
++//
++// [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++import type { ClientCapabilities, StaticFeature } from "vscode-languageclient/node";
++import { primitivesDrawn } from "./decorations.ts";
++
++/** The client's `experimental.compmd.drawing`: the primitives, hiding by CSS only when `hiding` is on (decision 8). */
++export function drawingCapability(hiding: boolean): { primitives: string[]; refreshSupport: true } {
++  return { primitives: primitivesDrawn(hiding), refreshSupport: true };
++}
++
++/** A feature that declares the drawing, with hiding when `hiding()` says so as the client starts (or restarts). */
++export function drawingFeature(hiding: () => boolean): StaticFeature {
++  return {
++    fillClientCapabilities(capabilities: ClientCapabilities): void {
++      const experimental = (capabilities.experimental ?? {}) as Record<string, unknown>;
++      capabilities.experimental = { ...experimental, compmd: { drawing: drawingCapability(hiding()) } };
++    },
++    initialize(): void {},
++    getState: () => ({ kind: "static" }),
++    clear(): void {},
++  };
++}
+diff --git a/editors/vscode/src/drawing/colors.test.ts b/editors/vscode/src/drawing/colors.test.ts
+new file mode 100644
+index 00000000..d6c6e116
+--- /dev/null
++++ b/editors/vscode/src/drawing/colors.test.ts
+@@ -0,0 +1,53 @@
++import { readFileSync } from "node:fs";
++import { describe, expect, it } from "vitest";
++import { COLORS, colorOf, isHeading } from "./colors.ts";
++
++/** Every style the server's plan names (`crates/lsp/src/features/drawing/style.rs`), quotes at a few depths. */
++const SERVER_STYLES = [
++  "compmd.text",
++  ...[1, 2, 3, 4, 5, 6].map((level) => `compmd.heading.${level}`),
++  "compmd.heading.marker",
++  "compmd.code.language",
++  "compmd.code.fence",
++  "compmd.code.inline",
++  "compmd.rule",
++  ...[1, 2, 3, 4].map((depth) => `compmd.bullet.${depth}`),
++  "compmd.checkbox.checked",
++  "compmd.checkbox.unchecked",
++  "compmd.quote.1",
++  "compmd.quote.7",
++  ...["note", "tip", "important", "warning", "caution"].map((alert) => `compmd.callout.${alert}`),
++  "compmd.table.border",
++  "compmd.container.border",
++  "compmd.component",
++  "compmd.slot",
++  "compmd.param",
++  "compmd.frontmatter.md",
++  "compmd.frontmatter",
++];
++
++describe("colorOf", () => {
++  it("gives every style of the server's plan a colour", () => {
++    expect(SERVER_STYLES.filter((style) => colorOf(style) === undefined)).toEqual([]);
++  });
++
++  it("names a level's colour as the design does, and every quote's one colour", () => {
++    expect(colorOf("compmd.heading.2")).toBe("compmd.heading2");
++    expect(colorOf("compmd.bullet.3")).toBe("compmd.bullet3");
++    expect(colorOf("compmd.quote.5")).toBe("compmd.quote");
++    expect(colorOf("compmd.callout.tip")).toBe("compmd.callout.tip");
++    expect(colorOf("compmd.unknown")).toBeUndefined();
++  });
++
++  it("draws headings bold", () => {
++    expect(isHeading("compmd.heading.1")).toBe(true);
++    expect(isHeading("compmd.heading.marker")).toBe(false);
++  });
++});
++
++describe("the colours the extension contributes", () => {
++  it("are the ones the styles name", () => {
++    const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { contributes: { colors: { id: string }[] } };
++    expect(new Set(manifest.contributes.colors.map((color) => color.id))).toEqual(COLORS);
++  });
++});
+diff --git a/editors/vscode/src/drawing/colors.ts b/editors/vscode/src/drawing/colors.ts
+new file mode 100644
+index 00000000..44df3f14
+--- /dev/null
++++ b/editors/vscode/src/drawing/colors.ts
+@@ -0,0 +1,51 @@
++// Each style of the drawing as a theme colour the extension contributes ([a document drawn in the editor], decision
++// 6): `compmd.heading.2` is the colour `compmd.heading2`, which a theme or the writer's `workbench.colorCustomizations`
++// restyles. A quote of any depth is `compmd.quote`.
++//
++// [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++/** The theme colour of `style`, or none for a style this extension doesn't know. */
++export function colorOf(style: string): string | undefined {
++  if (/^compmd\.quote\.\d+$/.test(style)) return "compmd.quote";
++  const leveled = /^compmd\.(heading|bullet)\.(\d)$/.exec(style);
++  const color = leveled ? `compmd.${leveled[1]}${leveled[2]}` : style;
++  return COLORS.has(color) ? color : undefined;
++}
++
++/** Whether `style` is a heading's, drawn bold. */
++export const isHeading = (style: string): boolean => /^compmd\.heading\.\d$/.test(style);
++
++/** The theme colours the extension contributes (`package.json`'s `contributes.colors`). */
++export const COLORS: ReadonlySet<string> = new Set([
++  "compmd.text",
++  "compmd.heading1",
++  "compmd.heading2",
++  "compmd.heading3",
++  "compmd.heading4",
++  "compmd.heading5",
++  "compmd.heading6",
++  "compmd.heading.marker",
++  "compmd.code.language",
++  "compmd.code.fence",
++  "compmd.code.inline",
++  "compmd.rule",
++  "compmd.bullet1",
++  "compmd.bullet2",
++  "compmd.bullet3",
++  "compmd.bullet4",
++  "compmd.checkbox.checked",
++  "compmd.checkbox.unchecked",
++  "compmd.quote",
++  "compmd.callout.note",
++  "compmd.callout.tip",
++  "compmd.callout.important",
++  "compmd.callout.warning",
++  "compmd.callout.caution",
++  "compmd.table.border",
++  "compmd.container.border",
++  "compmd.component",
++  "compmd.slot",
++  "compmd.param",
++  "compmd.frontmatter.md",
++  "compmd.frontmatter",
++]);
+diff --git a/editors/vscode/src/drawing/decorations.test.ts b/editors/vscode/src/drawing/decorations.test.ts
+new file mode 100644
+index 00000000..9fddb21c
+--- /dev/null
++++ b/editors/vscode/src/drawing/decorations.test.ts
+@@ -0,0 +1,52 @@
++import { describe, expect, it } from "vitest";
++import { decorationsOf, primitivesDrawn } from "./decorations.ts";
++import type { Mark } from "./plan.ts";
++
++const at = (line: number, character: number) => ({ line, character });
++const span = (line: number, from: number, to: number) => ({ start: at(line, from), end: at(line, to) });
++
++describe("decorationsOf", () => {
++  it("hides, draws text before a place and styles, a replace as its range hidden and its text before it", () => {
++    const marks: Mark[] = [
++      { kind: "hide", range: span(0, 0, 3) },
++      { kind: "replace", range: span(1, 0, 2), text: "◎ ", style: "compmd.heading.2" },
++      { kind: "insert", position: at(2, 4), text: "  ", style: "compmd.table.border" },
++      { kind: "style", range: span(3, 0, 5), style: "compmd.param", wholeLine: false },
++    ];
++    expect(decorationsOf(marks, -1)).toEqual([
++      { kind: "hidden", range: span(0, 0, 3) },
++      { kind: "hidden", range: span(1, 0, 2) },
++      { kind: "text", at: at(1, 0), text: "◎ ", style: "compmd.heading.2" },
++      { kind: "text", at: at(2, 4), text: "  ", style: "compmd.table.border" },
++      { kind: "styled", range: span(3, 0, 5), style: "compmd.param", wholeLine: false },
++    ]);
++  });
++
++  it("draws a prefix at the start of each of its lines", () => {
++    const prefix: Mark = { kind: "prefix", lines: { first: 4, last: 6 }, text: "│ ", style: "compmd.container.border" };
++    expect(decorationsOf([prefix], -1).map((decoration) => decoration.kind === "text" && decoration.at)).toEqual([at(4, 0), at(5, 0), at(6, 0)]);
++  });
++
++  it("leaves out a mark while the cursor is on one of its reveal lines", () => {
++    const heading: Mark = { kind: "replace", range: span(2, 0, 2), text: "◎ ", style: "compmd.heading.2", reveal: { first: 2, last: 2 } };
++    const table: Mark = { kind: "insert", position: at(5, 1), text: " ", style: "compmd.table.border", reveal: { first: 4, last: 6 } };
++    expect(decorationsOf([heading, table], 2)).toHaveLength(1);
++    expect(decorationsOf([heading, table], 5)).toHaveLength(2);
++    expect(decorationsOf([heading, table], 3)).toHaveLength(3);
++  });
++
++  it("draws nothing for a line or a block, which VS Code never declares", () => {
++    const marks: Mark[] = [
++      { kind: "line", line: 1, above: true, segments: [{ text: "rust", style: "compmd.code.language" }] },
++      { kind: "block", lines: { first: 2, last: 3 }, rows: [] },
++    ];
++    expect(decorationsOf(marks, -1)).toEqual([]);
++  });
++});
++
++describe("primitivesDrawn", () => {
++  it("is insert, prefix and style, with hide and replace only when hiding by CSS is on", () => {
++    expect(primitivesDrawn(true)).toEqual(["insert", "prefix", "style", "hide", "replace"]);
++    expect(primitivesDrawn(false)).toEqual(["insert", "prefix", "style"]);
++  });
++});
+diff --git a/editors/vscode/src/drawing/decorations.ts b/editors/vscode/src/drawing/decorations.ts
+new file mode 100644
+index 00000000..acc49961
+--- /dev/null
++++ b/editors/vscode/src/drawing/decorations.ts
+@@ -0,0 +1,55 @@
++// A plan's marks as VS Code's decorations ([a document drawn in the editor], decisions 2, 5 and 8), apart from VS Code's
++// API so they are tested as data: text hidden by CSS (`hide`), text drawn before a place (`insert`, a `prefix` on
++// each of its lines, a `replace`'s text, its range hidden), and a range in a style. A mark on the cursor's line's
++// reveal lines gives way. `line` and `block` are never declared, so never planned.
++//
++// [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++import type { Mark, Span, Spot } from "./plan.ts";
++
++/** One decoration: a range hidden, a text drawn at a place, or a range in a style. */
++export type Decoration =
++  | { readonly kind: "hidden"; readonly range: Span }
++  | { readonly kind: "text"; readonly at: Spot; readonly text: string; readonly style: string }
++  | { readonly kind: "styled"; readonly range: Span; readonly style: string; readonly wholeLine: boolean };
++
++/** Whether `mark` gives way while the cursor is on `line`. */
++const revealed = (mark: Mark, line: number): boolean => mark.reveal !== undefined && mark.reveal.first <= line && line <= mark.reveal.last;
++
++/** The decorations of one mark. */
++function decorationsOfMark(mark: Mark): Decoration[] {
++  switch (mark.kind) {
++    case "hide":
++      return [{ kind: "hidden", range: mark.range }];
++    case "replace":
++      return [
++        { kind: "hidden", range: mark.range },
++        { kind: "text", at: mark.range.start, text: mark.text, style: mark.style },
++      ];
++    case "insert":
++      return [{ kind: "text", at: mark.position, text: mark.text, style: mark.style }];
++    case "prefix": {
++      const lines = Array.from({ length: mark.lines.last - mark.lines.first + 1 }, (_, index) => mark.lines.first + index);
++      return lines.map((line) => ({ kind: "text", at: { line, character: 0 }, text: mark.text, style: mark.style }));
++    }
++    case "style":
++      return [{ kind: "styled", range: mark.range, style: mark.style, wholeLine: mark.wholeLine }];
++    case "line":
++    case "block":
++      return [];
++  }
++}
++
++/**
++ * The decorations that draw `marks` while the cursor is on `cursorLine`: each mark's but those that give way on it.
++ *
++ * @example
++ * decorationsOf([{ kind: "insert", position: { line: 2, character: 0 }, text: "│ ", style: "compmd.container.border" }], 0);
++ * // [{ kind: "text", at: { line: 2, character: 0 }, text: "│ ", style: "compmd.container.border" }]
++ */
++export function decorationsOf(marks: readonly Mark[], cursorLine: number): Decoration[] {
++  return marks.filter((mark) => !revealed(mark, cursorLine)).flatMap(decorationsOfMark);
++}
++
++/** The primitives VS Code draws: `insert`, `prefix` and `style`, and `hide` and `replace` by CSS when `hiding` is on (decision 8). */
++export const primitivesDrawn = (hiding: boolean): string[] => ["insert", "prefix", "style", ...(hiding ? ["hide", "replace"] : [])];
+diff --git a/editors/vscode/src/drawing/plan.ts b/editors/vscode/src/drawing/plan.ts
+new file mode 100644
+index 00000000..a6b5a51d
+--- /dev/null
++++ b/editors/vscode/src/drawing/plan.ts
+@@ -0,0 +1,47 @@
++// The drawing plan as the server sends it (`compmd/drawing`; [a document drawn in the editor], decisions 2 and 4):
++// marks, each one primitive at a place, with its style and the lines it gives way on.
++//
++// [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++/** A place in the document, in the encoding agreed at `initialize` (UTF-16, VS Code's). */
++export interface Spot {
++  readonly line: number;
++  readonly character: number;
++}
++
++/** A range of the document. */
++export interface Span {
++  readonly start: Spot;
++  readonly end: Spot;
++}
++
++/** Lines, the first and the last, both included. */
++export interface Lines {
++  readonly first: number;
++  readonly last: number;
++}
++
++/** A text in a style. */
++export interface Segment {
++  readonly text: string;
++  readonly style: string;
++}
++
++/** What a mark draws: one of the seven primitives, by its `kind`. */
++export type Drawn =
++  | { readonly kind: "hide"; readonly range: Span }
++  | { readonly kind: "replace"; readonly range: Span; readonly text: string; readonly style: string }
++  | { readonly kind: "insert"; readonly position: Spot; readonly text: string; readonly style: string }
++  | { readonly kind: "prefix"; readonly lines: Lines; readonly text: string; readonly style: string }
++  | { readonly kind: "style"; readonly range: Span; readonly style: string; readonly wholeLine: boolean }
++  | { readonly kind: "line"; readonly line: number; readonly above: boolean; readonly segments: readonly Segment[]; readonly fill?: Segment }
++  | { readonly kind: "block"; readonly lines: Lines; readonly rows: readonly (readonly Segment[])[] };
++
++/** A mark: what it draws, and the lines it gives way on (decision 5), absent when it never does. */
++export type Mark = Drawn & { readonly reveal?: Lines };
++
++/** The plan of a document's version. */
++export interface Plan {
++  readonly version: number;
++  readonly marks: readonly Mark[];
++}
+diff --git a/editors/vscode/src/drawing/renderer.ts b/editors/vscode/src/drawing/renderer.ts
+new file mode 100644
+index 00000000..04565761
+--- /dev/null
++++ b/editors/vscode/src/drawing/renderer.ts
+@@ -0,0 +1,161 @@
++// The drawing in VS Code ([a document drawn in the editor], decisions 2 to 8): the server's plan for the lines an editor
++// shows (`compmd/drawing`), drawn by decorations. Text is hidden by CSS in a decoration's `textDecoration` (decision
++// 8), drawn before a place by a `before` attachment, and styled by a theme colour per style. A mark gives way while
++// the cursor is on one of its reveal lines. A plan is asked for when a document is shown, after an edit, on a
++// scroll, and when the server asks (`compmd/drawing/refresh`); it is drawn again when the cursor moves to another
++// line.
++//
++// [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++import * as vscode from "vscode";
++import type { LanguageClient } from "vscode-languageclient/node";
++import { colorOf, isHeading } from "./colors.ts";
++import { decorationsOf, type Decoration } from "./decorations.ts";
++import type { Plan, Span, Spot } from "./plan.ts";
++
++/** How many lines around an editor's are asked for, so a scroll of a few lines needs no new plan. */
++const MARGIN = 100;
++
++/** How long after an edit or a scroll the plan is asked for, so typing asks once. */
++const DEBOUNCE_MS = 150;
++
++/** The languages the server draws: CompMD, and Markdown, which it reads as the spec does. */
++const DRAWN_LANGUAGES = new Set(["compmd", "markdown"]);
++
++const position = ({ line, character }: Spot): vscode.Position => new vscode.Position(line, character);
++const range = ({ start, end }: Span): vscode.Range => new vscode.Range(position(start), position(end));
++
++export class Renderer implements vscode.Disposable {
++  /** The last plan of each document, by its URI. */
++  private readonly plans = new Map<string, Plan>();
++  /** What each editor shows now, by its document's URI: the check reads it. */
++  private readonly shown = new Map<string, Decoration[]>();
++  /** The line each editor's cursor was on when it was drawn. */
++  private readonly cursorLines = new WeakMap<vscode.TextEditor, number>();
++  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
++  private readonly hidden = vscode.window.createTextEditorDecorationType({ textDecoration: "none; display: none;" });
++  private readonly texts = vscode.window.createTextEditorDecorationType({ before: {} });
++  /** A decoration type per style, and per whether it runs to the line's end. */
++  private readonly styles = new Map<string, vscode.TextEditorDecorationType>();
++  private readonly subscriptions: vscode.Disposable[];
++  private readonly client: LanguageClient;
++
++  constructor(client: LanguageClient) {
++    this.client = client;
++    this.subscriptions = [
++      vscode.workspace.onDidChangeTextDocument((event) => this.requestLater(event.document)),
++      vscode.window.onDidChangeTextEditorVisibleRanges((event) => this.requestLater(event.textEditor.document)),
++      vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach((editor) => this.request(editor.document))),
++      vscode.window.onDidChangeTextEditorSelection((event) => this.drawIfMoved(event.textEditor)),
++    ];
++  }
++
++  /** Asks for the plans of every document an editor shows: when the client starts, and on the server's refresh. */
++  refresh(): void {
++    new Set(vscode.window.visibleTextEditors.map((editor) => editor.document)).forEach((document) => this.request(document));
++  }
++
++  /** What the editors of `document` show of its plan, for a check. */
++  shownIn(document: vscode.TextDocument): readonly Decoration[] {
++    return this.shown.get(document.uri.toString()) ?? [];
++  }
++
++  dispose(): void {
++    this.subscriptions.forEach((subscription) => subscription.dispose());
++    this.timers.forEach((timer) => clearTimeout(timer));
++    [this.hidden, this.texts, ...this.styles.values()].forEach((type) => type.dispose());
++  }
++
++  private requestLater(document: vscode.TextDocument): void {
++    const key = document.uri.toString();
++    clearTimeout(this.timers.get(key));
++    this.timers.set(key, setTimeout(() => this.request(document), DEBOUNCE_MS));
++  }
++
++  /** Asks for the plan of the lines `document`'s editors show, and draws it unless the document changed since. */
++  private request(document: vscode.TextDocument): void {
++    const editors = this.editorsOf(document);
++    if (editors.length === 0 || !DRAWN_LANGUAGES.has(document.languageId)) return;
++    const visible = editors.flatMap((editor) => editor.visibleRanges);
++    const first = Math.max(0, Math.min(...visible.map((shown) => shown.start.line)) - MARGIN);
++    const last = Math.min(document.lineCount, Math.max(...visible.map((shown) => shown.end.line)) + MARGIN);
++    const version = document.version;
++    const params = {
++      textDocument: { uri: this.client.code2ProtocolConverter.asUri(document.uri), version },
++      range: { start: { line: first, character: 0 }, end: { line: last, character: 0 } },
++    };
++    this.client.sendRequest<Plan | null>("compmd/drawing", params).then(
++      (plan) => {
++        if (plan === null || plan.version < document.version) return;
++        this.plans.set(document.uri.toString(), plan);
++        this.editorsOf(document).forEach((editor) => this.draw(editor));
++      },
++      () => undefined,
++    );
++  }
++
++  private editorsOf(document: vscode.TextDocument): vscode.TextEditor[] {
++    return vscode.window.visibleTextEditors.filter((editor) => editor.document === document);
++  }
++
++  private drawIfMoved(editor: vscode.TextEditor): void {
++    if (this.cursorLines.get(editor) !== editor.selection.active.line) this.draw(editor);
++  }
++
++  /** Draws `editor`'s document's last plan, as its cursor is now. */
++  private draw(editor: vscode.TextEditor): void {
++    const plan = this.plans.get(editor.document.uri.toString());
++    if (plan === undefined) return;
++    const cursorLine = editor.selection.active.line;
++    this.cursorLines.set(editor, cursorLine);
++    const decorations = decorationsOf(plan.marks, cursorLine);
++    this.shown.set(editor.document.uri.toString(), decorations);
++    const hidden: vscode.Range[] = [];
++    const texts: vscode.DecorationOptions[] = [];
++    const styled = new Map<string, vscode.Range[]>();
++    for (const decoration of decorations) {
++      if (decoration.kind === "hidden") hidden.push(range(decoration.range));
++      else if (decoration.kind === "text") texts.push(this.textOptions(decoration));
++      else {
++        const key = this.styleType(decoration.style, decoration.wholeLine);
++        styled.set(key, [...(styled.get(key) ?? []), range(decoration.range)]);
++      }
++    }
++    editor.setDecorations(this.hidden, hidden);
++    editor.setDecorations(this.texts, texts);
++    // Every style's type, those with nothing to draw now emptied.
++    this.styles.forEach((type, key) => editor.setDecorations(type, styled.get(key) ?? []));
++  }
++
++  private textOptions(decoration: Extract<Decoration, { kind: "text" }>): vscode.DecorationOptions {
++    const color = colorOf(decoration.style);
++    const at = position(decoration.at);
++    return {
++      range: new vscode.Range(at, at),
++      renderOptions: {
++        before: {
++          contentText: decoration.text,
++          color: color === undefined ? undefined : new vscode.ThemeColor(color),
++          fontWeight: isHeading(decoration.style) ? "bold" : undefined,
++        },
++      },
++    };
++  }
++
++  /** The key of `style`'s decoration type, made when it is first drawn. */
++  private styleType(style: string, wholeLine: boolean): string {
++    const key = `${style}${wholeLine ? " whole" : ""}`;
++    if (!this.styles.has(key)) {
++      const color = colorOf(style);
++      this.styles.set(
++        key,
++        vscode.window.createTextEditorDecorationType({
++          color: color === undefined ? undefined : new vscode.ThemeColor(color),
++          fontWeight: isHeading(style) ? "bold" : undefined,
++          isWholeLine: wholeLine,
++        }),
++      );
++    }
++    return key;
++  }
++}
+diff --git a/editors/vscode/src/extension.ts b/editors/vscode/src/extension.ts
+index e7e2e8f5..efb3f8df 100644
+--- a/editors/vscode/src/extension.ts
++++ b/editors/vscode/src/extension.ts
+@@ -1,12 +1,16 @@
+ // CompMD in VS Code (editor-support.md, decision 6): the language `compmd` with its TextMate grammar (the package's
+-// `contributes`), the language server's client, the preview in the browser from the editor's title bar, and each
+-// rendered block highlighted by its pack's own grammar, merged into the server's semantic tokens.
++// `contributes`), the language server's client for CompMD and Markdown files, the preview in the browser from the
++// editor's title bar, each rendered block highlighted by its pack's own grammar, merged into the server's semantic
++// tokens, and the document drawn in place by the server's plan (editor-rendering.md).
+ 
+ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import * as vscode from "vscode";
+ import { LanguageClient, type LanguageClientOptions, type ServerOptions } from "vscode-languageclient/node";
+ import { BlockGrammars, type Block } from "./block-grammars.ts";
++import { drawingFeature } from "./drawing/capability.ts";
++import type { Decoration } from "./drawing/decorations.ts";
++import { Renderer } from "./drawing/renderer.ts";
+ import { decode, encode, withBlocks, type Token } from "./semantic-tokens.ts";
+ import { serverCommand } from "./server-command.ts";
+ 
+@@ -23,13 +27,17 @@ async function blocksOf(document: vscode.TextDocument): Promise<Block[]> {
+ 
+ /**
+  * What the extension gives other extensions, and its check: a document's rendered blocks, as the server gives them,
+- * and their tokens from their packs' grammars.
++ * their tokens from their packs' grammars, and what its editors show of the drawing.
+  */
+ export interface CompmdApi {
+   blocks(document: vscode.TextDocument): Promise<Block[]>;
+   blockTokens(document: vscode.TextDocument): Promise<Token[]>;
++  drawn(document: vscode.TextDocument): readonly Decoration[];
+ }
+ 
++/** The renderer's own setting (editor-rendering.md, decision 8): hide and replace text by CSS. */
++const hidingOn = (): boolean => vscode.workspace.getConfiguration("compmd").get("render.vscodeHiding", true);
++
+ export async function activate(context: vscode.ExtensionContext): Promise<CompmdApi> {
+   const grammars = new BlockGrammars(new Uint8Array(readFileSync(join(context.extensionPath, "dist", "onig.wasm"))).buffer);
+   const command = serverCommand(vscode.workspace.getConfiguration("compmd").get("server.path", ""), context.extensionPath, process.platform);
+@@ -42,7 +50,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Compmd
+     return [blocks, (await Promise.all(blocks.map((block) => grammars.tokens(block, lines, legend)))).flat()];
+   };
+   const options: LanguageClientOptions = {
+-    documentSelector: [{ language: "compmd" }],
++    // Markdown files too: the server reads each as the spec does (editor-rendering.md, decision 13).
++    documentSelector: [{ language: "compmd" }, { language: "markdown" }],
+     synchronize: { configurationSection: "compmd" },
+     middleware: {
+       // The server's tokens, with each rendered block's from its pack's grammar in their place.
+@@ -56,10 +65,24 @@ export async function activate(context: vscode.ExtensionContext): Promise<Compmd
+     },
+   };
+   client = new LanguageClient("compmd", "CompMD", server, options);
++  client.registerFeature(drawingFeature(hidingOn));
++  const renderer = new Renderer(client);
++  client.onRequest("compmd/drawing/refresh", () => {
++    renderer.refresh();
++    return null;
++  });
+   context.subscriptions.push(
++    renderer,
++    // The primitives are declared as the client starts: a change to hiding starts it again.
++    vscode.workspace.onDidChangeConfiguration(async (event) => {
++      if (event.affectsConfiguration("compmd.render.vscodeHiding")) {
++        await client?.restart();
++        renderer.refresh();
++      }
++    }),
+     vscode.commands.registerCommand("compmd.openPreview", async () => {
+       const document = vscode.window.activeTextEditor?.document;
+-      if (document?.languageId !== "compmd" || client === undefined) return;
++      if ((document?.languageId !== "compmd" && document?.languageId !== "markdown") || client === undefined) return;
+       await client.sendRequest("workspace/executeCommand", { command: PREVIEW, arguments: [document.uri.toString()] });
+     }),
+     // An extraction's new name, renamed at once: the server gives the document and the name's place.
+@@ -71,7 +94,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Compmd
+     }),
+   );
+   await client.start();
+-  return { blocks: blocksOf, blockTokens: async (document) => (await blockTokensOf(document))[1] };
++  renderer.refresh();
++  return {
++    blocks: blocksOf,
++    blockTokens: async (document) => (await blockTokensOf(document))[1],
++    drawn: (document) => renderer.shownIn(document),
++  };
+ }
+ 
+ export async function deactivate(): Promise<void> {
+diff --git a/editors/vscode/src/server-command.test.ts b/editors/vscode/src/server-command.test.ts
+index 96c27f26..624468e0 100644
+--- a/editors/vscode/src/server-command.test.ts
++++ b/editors/vscode/src/server-command.test.ts
+@@ -3,11 +3,21 @@ import { describe, expect, it } from "vitest";
+ import { serverCommand } from "./server-command.ts";
+ 
+ describe("serverCommand", () => {
++  const leave = () => undefined;
++
+   it("takes the setting, then the shipped binary, then the PATH's", () => {
+     const shipped = join("/ext", "server", "compmd-lsp");
+-    expect(serverCommand(" /opt/compmd-lsp ", "/ext", "darwin", () => true)).toBe("/opt/compmd-lsp");
+-    expect(serverCommand("", "/ext", "darwin", (path) => path === shipped)).toBe(shipped);
+-    expect(serverCommand("", "/ext", "win32", (path) => path === join("/ext", "server", "compmd-lsp.exe"))).toBe(join("/ext", "server", "compmd-lsp.exe"));
+-    expect(serverCommand("", "/ext", "linux", () => false)).toBe("compmd-lsp");
++    expect(serverCommand(" /opt/compmd-lsp ", "/ext", "darwin", () => true, leave)).toBe("/opt/compmd-lsp");
++    expect(serverCommand("", "/ext", "darwin", (path) => path === shipped, leave)).toBe(shipped);
++    expect(serverCommand("", "/ext", "win32", (path) => path === join("/ext", "server", "compmd-lsp.exe"), leave)).toBe(join("/ext", "server", "compmd-lsp.exe"));
++    expect(serverCommand("", "/ext", "linux", () => false, leave)).toBe("compmd-lsp");
++  });
++
++  it("makes a shipped binary executable, a .vsix keeping no executable bit, except on Windows", () => {
++    const made: string[] = [];
++    serverCommand("", "/ext", "linux", () => true, (path) => made.push(path));
++    serverCommand("", "/ext", "win32", () => true, (path) => made.push(path));
++    serverCommand("/opt/compmd-lsp", "/ext", "darwin", () => true, (path) => made.push(path));
++    expect(made).toEqual([join("/ext", "server", "compmd-lsp")]);
+   });
+ });
+diff --git a/editors/vscode/src/server-command.ts b/editors/vscode/src/server-command.ts
+index 8f45188f..0bb95289 100644
+--- a/editors/vscode/src/server-command.ts
++++ b/editors/vscode/src/server-command.ts
+@@ -1,15 +1,26 @@
+ // Which `compmd-lsp` the extension runs: the writer's setting, else the binary the extension ships for its platform
+ // (`server/`, put there when it is packaged for one), else `compmd-lsp` on the `PATH`.
+ 
+-import { existsSync } from "node:fs";
++import { chmodSync, existsSync } from "node:fs";
+ import { join } from "node:path";
+ 
+ /** The server's binary's name on `platform` (Node's `process.platform`). */
+ export const binaryName = (platform: string): string => (platform === "win32" ? "compmd-lsp.exe" : "compmd-lsp");
+ 
+-/** The command to run: `setting` when it names one, the shipped binary in `extensionPath` when there is one, else the `PATH`'s. */
+-export function serverCommand(setting: string, extensionPath: string, platform: string, exists: (path: string) => boolean = existsSync): string {
++/**
++ * The command to run: `setting` when it names one, the shipped binary in `extensionPath` when there is one, else the
++ * `PATH`'s. A shipped binary is made executable first: a `.vsix` keeps no file's executable bit.
++ */
++export function serverCommand(
++  setting: string,
++  extensionPath: string,
++  platform: string,
++  exists: (path: string) => boolean = existsSync,
++  makeExecutable: (path: string) => void = (path) => chmodSync(path, 0o755),
++): string {
+   if (setting.trim() !== "") return setting.trim();
+   const shipped = join(extensionPath, "server", binaryName(platform));
+-  return exists(shipped) ? shipped : "compmd-lsp";
++  if (!exists(shipped)) return "compmd-lsp";
++  if (platform !== "win32") makeExecutable(shipped);
++  return shipped;
+ }
+diff --git a/editors/vscode/test/in-vscode.cjs b/editors/vscode/test/in-vscode.cjs
+index 418912e8..4f0587c1 100644
+--- a/editors/vscode/test/in-vscode.cjs
++++ b/editors/vscode/test/in-vscode.cjs
+@@ -1,6 +1,6 @@
+ // Runs inside VS Code (its `--extensionTestsPath`), on the workspace `check.ts` sets up: a document of the language
+ // `compmd`, its grammar's scopes, the server's semantic tokens with a Mermaid block's tokens from the Mermaid pack's own
+-// grammar, and the preview's command. CommonJS, as VS Code requires a test runner.
++// grammar, the preview's command, and the drawing's decorations. CommonJS, as VS Code requires a test runner.
+ 
+ const assert = require("node:assert/strict");
+ const path = require("node:path");
+@@ -81,5 +81,20 @@ async function check(folder) {
+   const typeAt = ({ line, character }) => legend.tokenTypes[tokens.find((token) => token.line === line && token.character === character)?.type];
+   assert.equal(typeAt(card), "type", "the server's token for a component's name");
+   assert.equal(typeAt(graph), "keyword", "the Mermaid pack's grammar's token for `graph`");
+-  return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command";
++
++  // The drawing: the cursor on the first line, so nothing below gives way.
++  const heading = at("# Harbour").line;
++  const bullet = at("- tides").line;
++  const inside = at("The flow:").line;
++  const drawn = await eventually(
++    () => extension.exports.drawn(document),
++    (decorations) => decorations.some((decoration) => decoration.kind === "text" && decoration.at.line === inside),
++    "the drawing",
++  );
++  const on = (kind, line) => drawn.filter((decoration) => decoration.kind === kind && (decoration.at ?? decoration.range.start).line === line);
++  assert.ok(on("hidden", heading).length > 0 && on("text", heading).length > 0, `the heading's #s hidden and its glyph drawn: ${JSON.stringify(drawn)}`);
++  assert.ok(on("styled", heading).some((decoration) => decoration.style === "compmd.heading.1"), "the heading in its style");
++  assert.ok(on("text", bullet).some((decoration) => decoration.style === "compmd.bullet.1"), "the bullet drawn as its glyph");
++  assert.ok(on("text", inside).some((decoration) => decoration.at.character === 0 && decoration.style === "compmd.container.border"), "the container's gutter before its line");
++  return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command, the drawing";
+ }
+diff --git a/editors/vscode/test/workspace.ts b/editors/vscode/test/workspace.ts
+index 521b26ee..56fa98e1 100644
+--- a/editors/vscode/test/workspace.ts
++++ b/editors/vscode/test/workspace.ts
+@@ -23,8 +23,9 @@ export function codeOf(given: string | undefined): string {
+   return code;
+ }
+ 
+-/** A sample document: a container, and a Mermaid block of the Mermaid pack. */
+-const DOCUMENT = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
++/** A sample document: a heading, a list, a container, and a Mermaid block of the Mermaid pack. */
++const DOCUMENT =
++  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
+ 
+ /** A temporary folder holding a workspace (`work`) with the Mermaid pack, `notes.comp.md`, and `server` as compmd-lsp. */
+ export function workspace(server: string): { root: string; work: string } {

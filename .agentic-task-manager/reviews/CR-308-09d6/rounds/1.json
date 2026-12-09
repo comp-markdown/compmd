@@ -1,0 +1,77 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "2dcfa3c4b5562a18ceb56544edf29a1a526d6847",
+    "head": "4f9fcc66e85473069bff0e17c5a3cc7266d5a482"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/eslint.config.js",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/tree-sitter-wireframe/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/tree-sitter-wireframe/queries/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/tree-sitter-wireframe/tree-sitter.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/grammars/wireframe.tmLanguage.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/test/grammars.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T08:15:36Z"
+}

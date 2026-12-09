@@ -1,0 +1,463 @@
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index cd459879..c32677ff 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -3,7 +3,7 @@ export { createPage, type Page, type PageOptions } from "./page.ts";
+ export { applySplices } from "./apply-splices.ts";
+ export { createRegion, type Region, type RegionContext, type RegionOptions, type SurfaceOptions } from "./region.ts";
+ export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
+-export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
++export { nodesMountOf, rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
+ export { BOX_PARAMS, styleRootOf, Stylesheet, type StyleRoot } from "./styles.ts";
+ export { isRtl } from "./fit.ts";
+ export { sameType, typeStyleOf } from "./type-style.ts";
+diff --git a/npm-packages/render/src/nodes.ts b/npm-packages/render/src/nodes.ts
+index 22784e41..da74fc3b 100644
+--- a/npm-packages/render/src/nodes.ts
++++ b/npm-packages/render/src/nodes.ts
+@@ -39,7 +39,10 @@ export function rendersSlots(mount: NodesMount): Mount {
+   return Object.assign(marked, { [NODES]: mount });
+ }
+ 
+-/** The mount `rendersSlots` made `mount` from, if it did. */
++/**
++ * The mount `rendersSlots` made `mount` from, if it did: for a wrapper of mounts, which wraps that one and marks the
++ * wrapper again.
++ */
+ export function nodesMountOf(mount: Mount | undefined): NodesMount | undefined {
+   return (mount as { [NODES]?: NodesMount } | undefined)?.[NODES];
+ }
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 3ab0243e..e6271505 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -145,6 +145,17 @@ view.destroy();
+ 
+ **`host`** (spec §7.4) is the same for a trusted component in the host's page and a permissive one in its frame, so one component works at either level: `host.call(name, ...args)` calls the host's function of that name and resolves with what it returned (the arguments and the result must be copyable, since a frame's cross a port), and `host.on(event, listener)` hears what `view.emit(event, data)` sends, until the function it returns is called. A name the host doesn't give fails the call. Strict components never get `host`, nor hear its events. `HostClient` is its type, for a component written in TypeScript.
+ 
++**Which component calls.** A host that applies its own rules per pack, or names the component when it asks the reader about an action (spec §15), gives `host` as a function of the caller instead of one object: the runtime calls it with each `Caller` it serves and uses the API it returns for that caller alone. A permissive frame's caller is made each time the frame loads, a trusted use's when it mounts. A `Caller` is what the runtime knows, never what the component says of itself: the component's name, its pack and the pack's version where the processor gives them, its level, and `element`, the use's box in the host's page, to highlight or scroll to the use that acts. The host's events still reach every caller.
++
++```ts
++const sandbox = createSandbox({
++  base: "/compmd/",
++  host: (caller) => ({
++    send: (to: string, file: string) => askReader(`${caller.pack ?? caller.component} sends ${file} to ${to}`, caller.element),
++  }),
++});
++```
++
+ **Failures and recoveries, by use.** An `error` names the use that shows its fallback in `use`, an opaque id, when it has one: each window gives each mounted use its own, and a frame's parent puts the frame's key in front, so ids from different frames never meet. When a use that failed (W118, by `fail` or a throw in `update`) draws again after its next update, `recovered` comes with the same `use`, so a host that lists failures removes the one it listed, and keeps another use's of the same component. A frame's code could send `recovered` itself; it only clears a listing.
+ 
+ **Inline styles in a component's box.** The host contract promises a component that inline styles (a `style` attribute, a `<style>` element) apply in its box (spec §7.4). Every frame keeps it by its own policy. In host mode, your trusted components mount in your page, so a page whose policy refuses inline styles breaks it for them: while one is mounted, each inline style your page refuses comes as `refusedStyle`, with `component` when it was in that component's box, and without one when it was elsewhere in the page, as a library that measures in a temporary element in the page's body writes it. Keep such a component in a frame, by giving its pack a sandbox level, rather than loosening your page.
+@@ -272,5 +283,5 @@ use.destroy();
+ 
+ ## Tests
+ 
+-- **Unit tests** next to the code, in Node: the protocol's ends, its schema, the policies, the images the host's page gives a page frame, the highlighter (every language's grammar loads and draws with the JavaScript engine), compiling, the components a frame loads, a component's imports of library packs, `host` across a port and in the host's page, alike, the observer, the reports a parent takes and the bound on what it keeps.
++- **Unit tests** next to the code, in Node: the protocol's ends, its schema, the policies, the images the host's page gives a page frame, the highlighter (every language's grammar loads and draws with the JavaScript engine), compiling, the components a frame loads, a component's imports of library packs, `host` across a port and in the host's page, alike, a trusted use's own `host`, the observer, the reports a parent takes and the bound on what it keeps.
+ - **[`test/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/sandbox/test)**, in Chrome and WebKit, with the frame documents served from a server of their own and probes that record every request: what a strict frame can't reach (T1 to T5), a permissive frame's origins and what it can't nest (T1, T6), a frame that ignores all but its parent (T7), built modules and their hashes (T8), built modules the host's page holds, a pack's source compiled ahead (JSX, and Svelte with its styles), the bundle under the adapter's origin, the hosting check on a host that keeps the contract and on hosts that each break one rule, library packs (one instance per version in a frame), a frame that hangs (T9, Chrome), one document's frames apart from another's (T4), both page modes, a host's page that is itself in a sandboxed frame, a document's images in both modes, where the page came from in both modes (boxes, `reveal`, clicks only once asked), code blocks highlighted in both modes, light and dark, a code renderer's fallback among them, and the observer: the whole tree in both modes, a forged report (O6), an unasked one (O4, O7), a flood (O2), and the same messages with and without it (O3).
+diff --git a/npm-packages/sandbox/src/host-api.ts b/npm-packages/sandbox/src/host-api.ts
+index 5d561902..ef4d8df0 100644
+--- a/npm-packages/sandbox/src/host-api.ts
++++ b/npm-packages/sandbox/src/host-api.ts
+@@ -15,6 +15,37 @@ export interface HostClient {
+ /** The host's side: its functions by name, and its events, which it sends with `emit`. */
+ export type HostApi = Readonly<Record<string, (...args: unknown[]) => unknown>>;
+ 
++/**
++ * The component a `host` is for, as the runtime knows it, never as the component says: a host may apply its own rules
++ * per pack, and name the component and show its use when it asks the reader about an action (spec §15).
++ */
++export interface Caller {
++  /** The component's name, as the document uses it. */
++  component: string;
++  /** Its pack, and the pack's version where the runtime has it; absent for a component the document defines itself. */
++  pack?: string;
++  version?: string;
++  /** Its trust level: a permissive frame's, or the host's own page. */
++  level: "permissive" | "trusted";
++  /** The use's box, in the host's page: to highlight the use that acts, or scroll to it. */
++  element: Element;
++}
++
++/**
++ * What a host gives the sandbox as `host`: one API for every caller, or a function that gives the API for each one,
++ * which the runtime calls with the component it serves (a permissive frame's, each time the frame loads, and a trusted
++ * use's, when it mounts).
++ *
++ * @example
++ * const host: HostSource = (caller) => ({
++ *   send: (to, file) => confirmSend(`${caller.pack ?? caller.component} sends ${file} to ${to}`, caller.element),
++ * });
++ */
++export type HostSource = HostApi | ((caller: Caller) => HostApi);
++
++/** The API `source` gives `caller`. */
++export const apiFor = (source: HostSource, caller: Caller): HostApi => (typeof source === "function" ? source(caller) : source);
++
+ type Call = { id: number; name: string; args: unknown[] };
+ type Answer = { id: number; result: unknown } | { id: number; error: string };
+ type Event = { event: string; data: unknown };
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index ee7fbe5a..8fe3e8da 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -11,7 +11,8 @@ import { frameUrl } from "../frame-url.ts";
+ import { packFileOf } from "../found.ts";
+ import { oneBlockATask, type FrameHighlight } from "../frames-highlight.ts";
+ import { framesHighlight } from "../from-frames.ts";
+-import { localHost, serveHost, type HostApi, type HostClient } from "../host-api.ts";
++import { apiFor, localHost, serveHost, type Caller, type HostApi, type HostClient, type HostSource } from "../host-api.ts";
++import { withUseHost, type UseHost } from "./use-host.ts";
+ import { ImageGate, type ImageGateOptions } from "../image-gate.ts";
+ import { messageOf } from "../message-of.ts";
+ import { MountSet } from "../mount-set.ts";
+@@ -42,8 +43,12 @@ export interface HostRuntimeOptions {
+   base: string;
+   /** The host's own components, which run in its page: those the processor marks trusted. */
+   trusted?: Readonly<Record<string, Mount>>;
+-  /** What trusted components, and permissive components of packs given `host`, can call (spec §7.4). */
+-  host?: HostApi;
++  /**
++   * What trusted components, and permissive components of packs given `host`, can call (spec §7.4): one API for all,
++   * or a function that gives the API for each caller, the component the runtime serves and its use's box (`Caller`),
++   * called when a permissive frame loads and when a trusted use mounts.
++   */
++  host?: HostSource;
+   /** Where each built module is served, or its file; without it, a built module's uses show their fallbacks. */
+   modules?: ModuleSource;
+   /** The host's stylesheets, which every frame loads; served from the frames' origin. */
+@@ -135,6 +140,12 @@ const withIdentity = (code: ComponentCode | undefined, component: HostComponent)
+     ...(component.example === undefined ? {} : { example: component.example }),
+   };
+ 
++/** A component's pack, and the version its module or source file names. */
++const identityOf = ({ pack, module, place }: HostComponent): Pick<Caller, "pack" | "version"> => {
++  const version = module?.version ?? place?.version;
++  return { ...(pack === undefined ? {} : { pack }), ...(version === undefined ? {} : { version }) };
++};
++
+ /** A level as a frame has it; a trusted component never runs in one. */
+ const levelOf = (trust: Trust): Level | "trusted" => trust.level;
+ 
+@@ -156,10 +167,15 @@ export class HostRuntime {
+   #styles: readonly string[];
+   /** Where compiled code is kept; `null` when nothing is. */
+   readonly #compiled: CompiledCache | null;
+-  /** `host` for the trusted components in the host's page, when the host gives one. */
++  /** `host` for the trusted components in the host's page, when the host gives one API for all. */
+   readonly #local: ReturnType<typeof localHost> | undefined;
+-  /** What sends an event to each permissive frame given `host`, while it is on the page. */
++  /**
++   * What sends an event to each permissive frame given `host`, and to each trusted use's own `host`, while it is on
++   * the page.
++   */
+   readonly #frameEvents = new Set<(event: string, data: unknown) => void>();
++  /** Each component's pack and version, by entry, which its caller names. */
++  #identity = new Map<string, Pick<Caller, "pack" | "version">>();
+   /** The host's own URL schemes, checked. */
+   readonly schemes: readonly string[];
+   /** The components whose uses print their fallback, as `set` last gave them. */
+@@ -181,10 +197,12 @@ export class HostRuntime {
+     this.framesHighlight = oneBlockATask(this.highlight);
+     this.#styles = options.stylesheets ?? [];
+     this.#compiled = options.compiled === undefined ? cacheStorage() : options.compiled;
+-    this.#local = options.host ? localHost(options.host) : undefined;
++    const source = options.host;
++    this.#local = source && typeof source !== "function" ? localHost(source) : undefined;
++    const trusted = typeof source === "function" ? this.#withCallers(options.trusted ?? {}, source) : (options.trusted ?? {});
+     this.#mounts = new Mounts({
+       here: "host",
+-      inline: MountSet.of(watched(options.trusted ?? {}, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
++      inline: MountSet.of(watched(trusted, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
+       frame: (target, node, inputs, component, fallback) => this.#frame(target, node, inputs, component, fallback),
+       report: (component, reason, message) => {
+         this.#fallback(component, reason, message);
+@@ -227,6 +245,7 @@ export class HostRuntime {
+     // Trust by entry, as the code is: a document's `chart` and an example's are two components, each of its own trust
+     // (B7). Print stays by name, as the renderer asks it; one printed as its fallback in error is only on paper.
+     this.#trust = new Map(components.map((component) => [entryOf(component), component.trust]));
++    this.#identity = new Map(components.map((component) => [entryOf(component), identityOf(component)]));
+     this.#printing = new Set(components.filter((component) => component.print === "fallback").map((component) => component.name));
+     const code = await Promise.all(components.map(async (component) => withIdentity(await this.#codeOf(component), component)));
+     // A component whose code didn't compile or has no URL is left out: its uses show their fallbacks, as missing.
+@@ -309,6 +328,26 @@ export class HostRuntime {
+     this.#compiler = undefined;
+   }
+ 
++  /** The caller of the component `name` at `entry`, at `level`, whose use's box is `element`: as the runtime knows it. */
++  #callerOf(entry: string, name: string, level: Caller["level"], element: Element): Caller {
++    return { component: name, ...this.#identity.get(entry), level, element };
++  }
++
++  /** The trusted components, each use with a `host` of its own, from what `source` gives its caller. */
++  #withCallers(trusted: Readonly<Record<string, Mount>>, source: (caller: Caller) => HostApi): Record<string, Mount> {
++    const useHost = (name: string, box: Element): UseHost => {
++      const { client, emit } = localHost(source(this.#callerOf(name, name, "trusted", box)));
++      this.#frameEvents.add(emit);
++      return {
++        client,
++        release: () => {
++          this.#frameEvents.delete(emit);
++        },
++      };
++    };
++    return Object.fromEntries(Object.entries(trusted).map(([name, mount]) => [name, withUseHost(mount, (box) => useHost(name, box))]));
++  }
++
+   /** A component shows its fallback in the host's page, or none of its uses can: its code failed. */
+   #fallback(component: string, reason: ErrorReason, message: string, use?: string): void {
+     this.#options.observer?.fallback(component, reason, message);
+@@ -425,7 +464,7 @@ export class HostRuntime {
+     const level = component.level === "permissive" ? "permissive" : "strict";
+     const trust = this.#trust.get(entryOf(component));
+     const permissive = trust?.level === "permissive" ? trust : undefined;
+-    const api = this.#options.host;
++    const source = this.#options.host;
+     /** The port this frame's `host` is served on, and what sends it the host's events: one at a time, its last load's. */
+     let served: { port: MessagePort; send: (event: string, data: unknown) => void } | undefined;
+     const unserve = () => {
+@@ -445,11 +484,13 @@ export class HostRuntime {
+       fallback,
+       ...(component.example === undefined ? {} : { example: component.example }),
+       ...(permissive ? { network: permissive.network } : {}),
+-      ...(permissive?.host && api
++      ...(permissive?.host && source
+         ? {
+             host: () => {
+               unserve();
+               const { port1, port2 } = new MessageChannel();
++              // The caller is the runtime's: the component this frame is for, never what its code says it is.
++              const api = apiFor(source, this.#callerOf(entryOf(component), component.name, "permissive", target));
+               served = { port: port1, send: serveHost(port1, api) };
+               this.#frameEvents.add(served.send);
+               return port2;
+diff --git a/npm-packages/sandbox/src/host/use-host.test.ts b/npm-packages/sandbox/src/host/use-host.test.ts
+new file mode 100644
+index 00000000..a4c46556
+--- /dev/null
++++ b/npm-packages/sandbox/src/host/use-host.test.ts
+@@ -0,0 +1,71 @@
++// Each use of a trusted mount gets a `host` of its own, which goes when the use does, or when it fails to mount; a mount
++// that renders its slots stays one.
++
++import { nodesMountOf, rendersSlots, type Mount, type MountContext, type NodesContext } from "@compmd/render";
++import { describe, expect, it } from "vitest";
++import type { HostClient } from "../host-api.ts";
++import { withUseHost, type UseHost } from "./use-host.ts";
++
++/** A host for each box, which records the boxes it was made for and those let go. */
++function hosts() {
++  const made: Element[] = [];
++  const released: Element[] = [];
++  const hostFor = (box: Element): UseHost => {
++    made.push(box);
++    const client: HostClient = { call: () => Promise.resolve(box.id), on: () => () => undefined };
++    return {
++      client,
++      release: () => {
++        released.push(box);
++      },
++    };
++  };
++  return { made, released, hostFor };
++}
++
++const context = { params: {} } as unknown as MountContext;
++
++/** A use's box, as far as these tests read one: its id. */
++const box = (id: string): Element => ({ id }) as Element;
++
++describe("a trusted use's own host", () => {
++  it("is the one made for its box, and goes when the use is destroyed", async () => {
++    const { made, released, hostFor } = hosts();
++    let given: HostClient | undefined;
++    const mount: Mount = (_target, { host }) => {
++      given = host as HostClient;
++      return { update: () => undefined };
++    };
++    const mounted = withUseHost(mount, hostFor)(box("a"), context);
++    expect(await given?.call("which")).toBe("a");
++    expect(mounted && "update" in mounted).toBe(true);
++    expect(released).toEqual([]);
++    mounted?.destroy?.();
++    expect(released).toEqual(made);
++  });
++
++  it("goes when the mount throws", () => {
++    const { released, hostFor } = hosts();
++    const failing: Mount = () => {
++      throw new Error("no");
++    };
++    expect(() => withUseHost(failing, hostFor)(box("b"), context)).toThrow("no");
++    expect(released.map((each) => each.id)).toEqual(["b"]);
++  });
++
++  it("keeps a mount that renders its slots one, with its node and its own host", async () => {
++    const { hostFor } = hosts();
++    let got: NodesContext | undefined;
++    const wrapped = withUseHost(
++      rendersSlots((_target, nodes) => {
++        got = nodes;
++      }),
++      hostFor,
++    );
++    const nodes = nodesMountOf(wrapped);
++    expect(nodes).toBeTypeOf("function");
++    nodes?.(box("c"), { ...context, node: { type: "componentLeaf", name: "panel", params: [] }, inputs: {} });
++    expect(got?.node.name).toBe("panel");
++    expect(await (got?.host as HostClient).call("which")).toBe("c");
++  });
++});
+diff --git a/npm-packages/sandbox/src/host/use-host.ts b/npm-packages/sandbox/src/host/use-host.ts
+new file mode 100644
+index 00000000..67bd45b1
+--- /dev/null
++++ b/npm-packages/sandbox/src/host/use-host.ts
+@@ -0,0 +1,57 @@
++// A trusted component's `host` for each use (CMD-497): when the host gives a function, each use gets the API that
++// function gives its caller, as each permissive frame does, so the host knows which use calls it.
++
++import { nodesMountOf, rendersSlots, type Mount } from "@compmd/render";
++import type { HostClient } from "../host-api.ts";
++
++/** A use's own `host`, and what lets it go when the use goes. */
++export interface UseHost {
++  client: HostClient;
++  release(): void;
++}
++
++/** What a mount gives back, of either kind: one that takes its params, or one that renders its slots. */
++interface Handle {
++  update?: (...args: never[]) => void;
++  destroy?: () => void;
++}
++
++/** `mounted`, its `destroy` letting the use's `host` go first. */
++function releasing<T extends Handle>(mounted: T | undefined, release: () => void): T {
++  return {
++    ...(mounted?.update ? { update: mounted.update.bind(mounted) } : {}),
++    destroy: () => {
++      release();
++      mounted?.destroy?.();
++    },
++  } as T;
++}
++
++/** Runs `run` with the use's own `host`, which goes when `run` throws or the use is destroyed. */
++// A mount that returns nothing, as a plain component may, is run here too.
++// eslint-disable-next-line @typescript-eslint/no-invalid-void-type
++function hosted<T extends Handle>(host: UseHost, run: (client: HostClient) => T | undefined | void): T {
++  let mounted: T | undefined;
++  try {
++    mounted = run(host.client) ?? undefined;
++  } catch (error) {
++    host.release();
++    throw error;
++  }
++  return releasing(mounted, () => {
++    host.release();
++  });
++}
++
++/**
++ * `mount` with a `host` of its own for each use, which `hostFor` makes from the use's box. A mount that renders its
++ * slots (`rendersSlots`) stays one.
++ *
++ * @example
++ * const stars = withUseHost(react(Stars), (box) => localHostFor({ component: "stars", level: "trusted", element: box }));
++ */
++export function withUseHost(mount: Mount, hostFor: (box: Element) => UseHost): Mount {
++  const nodes = nodesMountOf(mount);
++  if (nodes) return rendersSlots((target, context) => hosted(hostFor(target), (host) => nodes(target, { ...context, host })));
++  return (target, context) => hosted(hostFor(target), (host) => mount(target, { ...context, host }));
++}
+diff --git a/npm-packages/sandbox/src/index.ts b/npm-packages/sandbox/src/index.ts
+index 359df069..943ecf87 100644
+--- a/npm-packages/sandbox/src/index.ts
++++ b/npm-packages/sandbox/src/index.ts
+@@ -7,7 +7,7 @@ export { HostRuntime, type HostEvents, type HostRuntimeOptions, type ModuleSourc
+ export type { RefusedStyle } from "./refused-styles.ts";
+ export type { BundleModuleSource } from "./found.ts";
+ export { frameUse, type UseFrame, type UseFrameOptions } from "./use.ts";
+-export { hostClient, localHost, serveHost, type HostApi, type HostClient } from "./host-api.ts";
++export { hostClient, localHost, serveHost, type Caller, type HostApi, type HostClient, type HostSource } from "./host-api.ts";
+ export { networkPolicy } from "./frame/narrow.ts";
+ export { shikiHighlight, type ShikiOptions } from "./highlight/highlight.ts";
+ export {
+diff --git a/npm-packages/sandbox/test/host.test.ts b/npm-packages/sandbox/test/host.test.ts
+index 419fa084..112eb064 100644
+--- a/npm-packages/sandbox/test/host.test.ts
++++ b/npm-packages/sandbox/test/host.test.ts
+@@ -6,7 +6,7 @@ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedCode, ExpandedComponent, Mount } from "@compmd/render";
+ import { afterEach, describe, expect, it } from "vitest";
+ import type { Compiled, CompiledCache } from "../src/compiled-cache.ts";
+-import type { HostClient } from "../src/host-api.ts";
++import type { Caller, HostApi, HostClient } from "../src/host-api.ts";
+ import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
+ import { LOAD_MS } from "../src/protocol/parent-end.ts";
+ import { allowed, frames, leaf, missing, probeCode, refused } from "./harness.ts";
+@@ -134,6 +134,62 @@ export default function Chart({ compmd }) {
+     expect(sets.filter(([input]) => input === "map" || input === "chart")).toHaveLength(2);
+   });
+ 
++  it("gives each caller its own `host` when the host gives a function: the component, pack, version and use the runtime knows, whatever the frame claims", async () => {
++    const callers: Caller[] = [];
++    const host = (caller: Caller): HostApi => {
++      callers.push(caller);
++      return { whoami: (claimed) => ({ claimed, component: caller.component, pack: caller.pack ?? null, version: caller.version ?? null, level: caller.level }) };
++    };
++    const stars: Mount = (target, { host: client, set }) => {
++      void (client as HostClient).call("whoami", "@kit/a").then((answer) => {
++        set("result", JSON.stringify(answer));
++      });
++    };
++    const { runtime, area, next } = setup({ trusted: { stars }, host });
++    // Each permissive component claims to be `@kit/a`'s: the host hears its own pack from the runtime.
++    const body = `async (target, { host }) => await host.call("whoami", "@kit/a")`;
++    await runtime.set([
++      { name: "stars", language: "js", code: "", trust: { level: "trusted" }, pack: "@kit/stars", module: { pack: "@kit/stars", version: "1.2.0", path: "stars.js" } },
++      { ...plain("summary", { level: "permissive", network: [], host: true }, body), pack: "@kit/a" },
++      { ...plain("totals", { level: "permissive", network: [], host: true }, body), pack: "@kit/b" },
++    ]);
++    const names = ["stars", "summary", "totals"];
++    const inputs = Object.fromEntries(names.map((name) => [name, { type: "string", value: "" }]));
++    const results = Promise.all(names.map((name) => next(name)));
++    const boxes = names.map((name) => {
++      const box = area.appendChild(document.createElement("div"));
++      runtime.mountUse(box, use(name), inputs);
++      return box;
++    });
++    expect(await results).toEqual([
++      { claimed: "@kit/a", component: "stars", pack: "@kit/stars", version: "1.2.0", level: "trusted" },
++      { claimed: "@kit/a", component: "summary", pack: "@kit/a", version: null, level: "permissive" },
++      { claimed: "@kit/a", component: "totals", pack: "@kit/b", version: null, level: "permissive" },
++    ]);
++    // Each caller's element is its use's box, in the host's page, for the host to highlight.
++    for (const [i, name] of names.entries()) {
++      const caller = callers.find((each) => each.component === name);
++      expect(caller && boxes[i]?.contains(caller.element), name).toBe(true);
++    }
++  });
++
++  it("sends the host's events to each trusted use's own `host`, when the host gives a function", async () => {
++    const heard: unknown[] = [];
++    const stars: Mount = (target, { host: client, set }) => {
++      (client as HostClient).on("changed", (data) => {
++        heard.push(data);
++        set("result", JSON.stringify(data));
++      });
++    };
++    const { runtime, area, next } = setup({ trusted: { stars }, host: (caller: Caller): HostApi => ({ name: () => caller.component }) });
++    await runtime.set([{ name: "stars", language: "js", code: "", trust: { level: "trusted" } }]);
++    runtime.mountUse(area.appendChild(document.createElement("div")), use("stars"), { stars: { type: "string", value: "" } });
++    const result = next("stars");
++    runtime.emit("changed", 5);
++    expect(await result).toBe(5);
++    expect(heard).toEqual([5]);
++  });
++
+   it("shows the fallback of a permissive or trusted use inside a strict container, and says why (Q2)", async () => {
+     const { runtime, area, next } = setup({ trusted: { stars: () => undefined } });
+     await runtime.set([

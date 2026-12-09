@@ -1,0 +1,294 @@
+diff --git a/docs/blog-tool.md b/docs/blog-tool.md
+index 40324f0e..514162c5 100644
+--- a/docs/blog-tool.md
++++ b/docs/blog-tool.md
+@@ -46,7 +46,9 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
+      starts at once; `--slug` names the file otherwise. No heading follows: a post's page shows its title as its
+      heading, so a post starts with its first paragraph (changed 2026-11-23, from a first heading of the title).
+    - `cblo dev`: a server that renders a post as it is saved, drafts included; `--no-drafts` shows the blog as `build`
+-     will. It builds the blog again for each page asked for, and an open page follows a save (changed 2026-11-23):
++     will. It builds the blog again for each page asked for, and serves the files that page asks for from that build
++     (`SharedBuild`, changed 2026-12-02: a build for each file ran dozens side by side for a post with framed examples,
++     and ran the server out of memory); an open page follows a save (changed 2026-11-23):
+      - **The page is told by server-sent events.** `cblo dev` watches the blog's folder (the posts and their files,
+        `blog.config.json`, `theme.css`, `layout.html`, `compmd.config.json`) and sends an event on a stream of its own;
+        the pages it serves carry a few lines of script that reload on one, and the browser reconnects by itself. What
+diff --git a/npm-packages/blog/src/cli.test.ts b/npm-packages/blog/src/cli.test.ts
+index 98b2d604..01467fbd 100644
+--- a/npm-packages/blog/src/cli.test.ts
++++ b/npm-packages/blog/src/cli.test.ts
+@@ -4,7 +4,7 @@ import { join } from "node:path";
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import { run } from "./cli.ts";
+ import { RELOAD_PATH } from "./reload-events.ts";
+-import { fileFor, serve } from "./serve.ts";
++import { fileFor, isPagePath, serve } from "./serve.ts";
+ import { writeBlog } from "./test-blog.ts";
+ 
+ let dir: string;
+@@ -74,7 +74,7 @@ describe("cblo dev's arguments", () => {
+ });
+ 
+ describe("cblo dev", () => {
+-  it("serves the blog at its path, drafts included unless --no-drafts, built again for each request", async () => {
++  it("serves the blog at its path, drafts included unless --no-drafts, built again for each page", async () => {
+     const server = await serve(dir, 0, { drafts: true });
+     try {
+       const address = server.address();
+@@ -151,4 +151,12 @@ describe("cblo dev", () => {
+     expect(fileFor(site, "/blog/", "/blog/a%20b/")).toBe("a b/index.html");
+     expect(fileFor(site, "/blog/", "/other/")).toBeUndefined();
+   });
++
++  it("tells a page, built again when asked for, from a file a page asks for, served from that build", () => {
++    expect(isPagePath("/blog/")).toBe(true);
++    expect(isPagePath("/blog/first-packs/")).toBe(true);
++    expect(isPagePath("/blog/first-packs/index.html")).toBe(true);
++    expect(isPagePath("/blog/compmd/frames/2db85e6abe61a5bd/strict.html")).toBe(false);
++    expect(isPagePath("/blog/first/photo.svg")).toBe(false);
++  });
+ });
+diff --git a/npm-packages/blog/src/index.ts b/npm-packages/blog/src/index.ts
+index cc80372c..02d9dcc4 100644
+--- a/npm-packages/blog/src/index.ts
++++ b/npm-packages/blog/src/index.ts
+@@ -3,9 +3,10 @@
+ export { blogSources, changeOf, type BlogChange, type BlogSources } from "./blog-change.ts";
+ export { buildSite, type BuildOptions, type Site } from "./build.ts";
+ export { ClientCache } from "./client-cache.ts";
++export { SharedBuild } from "./shared-build.ts";
+ export { BlogError, configOf, readConfig, type BlogConfig, type Comments } from "./config.ts";
+ export { CONTENT_MARKER } from "./layout.ts";
+ export { newPost } from "./new.ts";
+ export { readPosts, type Post } from "./posts.ts";
+-export { fileFor, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
++export { fileFor, isPagePath, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
+ export { contentTypeOf, isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
+diff --git a/npm-packages/blog/src/serve.ts b/npm-packages/blog/src/serve.ts
+index 064be8a9..39afc99c 100644
+--- a/npm-packages/blog/src/serve.ts
++++ b/npm-packages/blog/src/serve.ts
+@@ -1,5 +1,6 @@
+ // `cblo build` and `cblo dev` (docs/blog-tool.md, decision 3): a built blog written into a folder, or served, built
+-// again for each page asked for, its open pages reloaded when it is saved.
++// again for each page asked for and the files it asks for served from that build, its open pages reloaded when it is
++// saved.
+ 
+ import { mkdir, rm, writeFile } from "node:fs/promises";
+ import { Server, type RequestListener, type ServerResponse } from "node:http";
+@@ -14,6 +15,7 @@ import { escape } from "./html.ts";
+ import { messageOf } from "./message-of.ts";
+ import { POSTS } from "./posts.ts";
+ import { RELOAD_PATH, ReloadEvents, withReload } from "./reload-events.ts";
++import { SharedBuild } from "./shared-build.ts";
+ import { isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
+ 
+ /**
+@@ -58,6 +60,17 @@ export function fileFor(site: Site, base: string, pathname: string): string | un
+   return site.files.has(file) ? file : undefined;
+ }
+ 
++/**
++ * Whether a request's path asks for one of the blog's pages, a folder's `index.html`, rather than a file a page asks for
++ * (its frames' documents and scripts, its packs, its data): a dev server builds the blog again for a page, so it shows
++ * the working tree as it is then, and serves the files the page asks for from that build (`SharedBuild`).
++ *
++ * @example
++ * isPagePath("/blog/first-packs/"); // true
++ * isPagePath("/blog/compmd/frames/2db85e6abe61a5bd/strict.html"); // false
++ */
++export const isPagePath = (pathname: string): boolean => pathname.endsWith("/") || pathname.endsWith("/index.html");
++
+ /**
+  * Sends `file` of `site` as the response, with its content type and `nosniff`, and the sandbox's frames and packs with
+  * the headers every host serves them with (docs/hosting.md, decision 8).
+@@ -83,15 +96,17 @@ class DevServer extends Server {
+ }
+ 
+ /**
+- * Serves the blog in `dir` on `port`, at its address's path (`/blog/`), on this machine only: each request builds it
+- * again, and an error in it shows on the page. Its pages reload when the blog's files are saved, and the page's script
+- * is built again when what it is made from changes.
++ * Serves the blog in `dir` on `port`, at its address's path (`/blog/`), on this machine only: each page asked for builds
++ * it again, and the files the page asks for come from that build (`isPagePath`); an error in it shows on the page. Its
++ * pages reload when the blog's files are saved, and the page's script is built again when what it is made from changes.
+  */
+ export async function serve(dir: string, port: number, options: BuildOptions): Promise<Server> {
+   const base = new URL((await readConfig(dir)).url).pathname;
+   const clients = new ClientCache();
+   const events = new ReloadEvents();
++  const built = new SharedBuild(() => buildSite(dir, { ...options, clients }));
+   const watched = watchBlog(await blogSources(dir), (change) => {
++    built.drop();
+     if (change === "client") clients.forget();
+     events.reload();
+   });
+@@ -112,7 +127,9 @@ export async function serve(dir: string, port: number, options: BuildOptions): P
+         events.open(response);
+         return;
+       }
+-      buildSite(dir, { ...options, clients })
++      if (isPagePath(pathname)) built.drop();
++      built
++        .get()
+         .then((site) => {
+           const file = fileFor(site, base, pathname);
+           // The site's root, and the blog's path without its `/` (`/blog`), lead to the blog.
+diff --git a/npm-packages/blog/src/shared-build.test.ts b/npm-packages/blog/src/shared-build.test.ts
+new file mode 100644
+index 00000000..0c7dc771
+--- /dev/null
++++ b/npm-packages/blog/src/shared-build.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from "vitest";
++import { SharedBuild } from "./shared-build.ts";
++
++/** A build that counts how often it ran, each run giving its number. */
++function counting() {
++  let runs = 0;
++  return {
++    build: () => Promise.resolve(++runs),
++    runs: () => runs,
++  };
++}
++
++describe("SharedBuild", () => {
++  it("builds once for fifty requests at once, as a post's page and its frames' files ask", async () => {
++    const { build, runs } = counting();
++    const shared = new SharedBuild(build);
++    const builds = await Promise.all(Array.from({ length: 50 }, () => shared.get()));
++    expect(new Set(builds)).toEqual(new Set([1]));
++    expect(runs()).toBe(1);
++  });
++
++  it("builds again once dropped, as when a file it builds from changes", async () => {
++    const { build } = counting();
++    const shared = new SharedBuild(build);
++    expect(await shared.get()).toBe(1);
++    expect(await shared.get()).toBe(1);
++    shared.drop();
++    expect(await shared.get()).toBe(2);
++  });
++
++  it("tries again after a build that failed", async () => {
++    let fail = true;
++    const shared = new SharedBuild(() => (fail ? Promise.reject(new Error("F026 in a post")) : Promise.resolve("built")));
++    await expect(shared.get()).rejects.toThrow("F026 in a post");
++    fail = false;
++    expect(await shared.get()).toBe("built");
++  });
++});
+diff --git a/npm-packages/blog/src/shared-build.ts b/npm-packages/blog/src/shared-build.ts
+new file mode 100644
+index 00000000..077858cb
+--- /dev/null
++++ b/npm-packages/blog/src/shared-build.ts
+@@ -0,0 +1,38 @@
++// A build a dev server shares among the requests that need it: the blog's, which a page of it and every file that page
++// asks for come from (`cblo dev`, and a site's dev server that serves its blog). Building it again for each request ran
++// dozens of whole builds side by side for one post with framed examples (each frame asks for its own files), so its
++// charts waited seconds and the server ran out of memory.
++
++/**
++ * What `build` makes, built once and shared: every request until `drop()` gets the same build, those asking while it
++ * builds included. A build that fails is dropped, so the next request tries again.
++ *
++ * @example
++ * const blog = new SharedBuild(() => buildBlog(options));
++ * watcher.on("all", () => blog.drop());
++ * const { site } = await blog.get();
++ */
++export class SharedBuild<T> {
++  readonly #build: () => Promise<T>;
++  #built: Promise<T> | undefined;
++
++  constructor(build: () => Promise<T>) {
++    this.#build = build;
++  }
++
++  /** The build: the one made or being made, or a new one. */
++  get(): Promise<T> {
++    if (this.#built) return this.#built;
++    const built = this.#build();
++    this.#built = built;
++    built.catch(() => {
++      if (this.#built === built) this.#built = undefined;
++    });
++    return built;
++  }
++
++  /** What it builds from changed: the next `get()` builds again. */
++  drop(): void {
++    this.#built = undefined;
++  }
++}
+diff --git a/website/docs/blog.md b/website/docs/blog.md
+index 43940fef..73c0a17c 100644
+--- a/website/docs/blog.md
++++ b/website/docs/blog.md
+@@ -16,7 +16,9 @@ brings. Its first posts are *Why CompMD*, *Where CompMD is, and its roadmap*, an
+ 2. **The site's build builds the blog with `@compmd/blog`'s `buildSite`**, the code `cblo build` runs, into
+    `dist/blog/`, beside the guides and the spec (changed 2026-11-19, from running `cblo build` and `cblo dev`). Its dev
+    server builds it in the same way for each page asked for, drafts included, as the guides are, with no second
+-   server to run. A save in `blog/`, or in a file the site shares with its posts, reloads the blog's open pages, and
++   server to run; the files that page asks for, its frames' files among them, come from the same build, which a change
++   of a file the server watches drops too (changed 2026-12-02, CMD-536: one build for each file asked for ran dozens side
++   by side for a post with framed examples, and ran the server out of memory). A save in `blog/`, or in a file the site shares with its posts, reloads the blog's open pages, and
+    only those, by an event on Vite's own channel, and the page's script is kept in a `ClientCache` of the dev server's (changed 2026-11-23,
+    [the tool's decision 3](../../docs/blog-tool.md)).
+ 
+diff --git a/website/vite.config.ts b/website/vite.config.ts
+index 43bb9acf..5628cef1 100644
+--- a/website/vite.config.ts
++++ b/website/vite.config.ts
+@@ -1,4 +1,4 @@
+-import { blogSources, changeOf, ClientCache, fileFor, sendBlogFile } from "@compmd/blog";
++import { blogSources, changeOf, ClientCache, fileFor, isPagePath, sendBlogFile, SharedBuild } from "@compmd/blog";
+ import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+@@ -163,9 +163,11 @@ function guideInDev(): Plugin {
+ 
+ /**
+  * In the dev server, the blog (`build/blog.ts`) from the working tree, drafts included, built again for each page asked
+- * for, as `cblo dev` builds it, in the layout made from the site's header and footer as they are then. A save in the
+- * blog, or in a file the site shares with its posts, reloads the blog's open pages (`src/blog-reload.ts`, on Vite's
+- * channel), and one its page's script is made from builds that again (docs/blog.md, decision 2).
++ * for, as `cblo dev` builds it, in the layout made from the site's header and footer as they are then. The files a page
++ * asks for, its frames' among them, come from the same build (`SharedBuild`), which a change of any file the server
++ * watches drops too. A save in the blog, or in a file the site shares with its posts, reloads the blog's open pages
++ * (`src/blog-reload.ts`, on Vite's channel), and one its page's script is made from builds that again (docs/blog.md,
++ * decision 2).
+  */
+ function blogInDev(): Plugin {
+   const base = `/${BLOG_PATH}`;
+@@ -176,7 +178,15 @@ function blogInDev(): Plugin {
+     apply: "serve",
+     configureServer(server) {
+       const sources = blogSources(BLOG_FOLDER);
++      const built = new SharedBuild(async () => {
++        const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => Rendered };
++        const page = readFileSync(join(BLOG_FOLDER, "index.html"), "utf8").replace("</body>", `<script type="module" src="/src/blog-reload.ts"></script></body>`);
++        const template = await server.transformIndexHtml(base, page);
++        const layout = blogLayout(template, (props) => devStylesheets(renderBlogLayout(props)), () => "");
++        return buildBlog({ layout, drafts: true, clients });
++      });
+       server.watcher.on("all", (_event, file) => {
++        built.drop();
+         void sources.then((blog) => {
+           const change = changeOf(blog, file) ?? (shared.has(file) ? "page" : undefined);
+           if (change === undefined) return;
+@@ -191,11 +201,8 @@ function blogInDev(): Plugin {
+           return;
+         }
+         const respond = async () => {
+-          const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => Rendered };
+-          const page = readFileSync(join(BLOG_FOLDER, "index.html"), "utf8").replace("</body>", `<script type="module" src="/src/blog-reload.ts"></script></body>`);
+-          const template = await server.transformIndexHtml(base, page);
+-          const layout = blogLayout(template, (props) => devStylesheets(renderBlogLayout(props)), () => "");
+-          const { site } = await buildBlog({ layout, drafts: true, clients });
++          if (isPagePath(pathname)) built.drop();
++          const { site } = await built.get();
+           const file = fileFor(site, base, pathname);
+           if (file === undefined) {
+             next();

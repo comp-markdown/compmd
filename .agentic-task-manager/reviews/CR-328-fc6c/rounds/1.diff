@@ -1,0 +1,525 @@
+diff --git a/docs/blog-tool.md b/docs/blog-tool.md
+index 07eb59d9..650faccf 100644
+--- a/docs/blog-tool.md
++++ b/docs/blog-tool.md
+@@ -31,6 +31,12 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
+    `tags` (a list of names), `draft` (shown by `dev`, left out of `build`) and `socialImage` (the blog's default
+    otherwise). Anything else is the post's own, as `md.doc` (spec §2.1).
+ 
++   A post dated after the build's day is **scheduled** (decided 2026-12-05): left out of `build`'s every page and list
++   (the list, the tags, the feed, the sitemap, `posts.json`, its neighbours' links) as a draft is, and shown by `dev`
++   with the drafts, marked *Scheduled*. The day is the one in `timezone` of `blog.config.json`, an IANA name, `UTC` by
++   default. `cblo` has no daily run of its own, as Hugo, Jekyll and Eleventy have none: a scheduled post appears with
++   the first build on its day, and the Author's Guide shows a daily GitHub Actions build.
++
+    A **social image** is the image a link to a page shows on social sites and in chats (its Open Graph image): a
+    `url`, an http(s) address or one relative to the blog's address, and an `alt`. A post's is its own `socialImage`;
+    `defaultSocialImage` in `blog.config.json` is every other page's, and a post's without one.
+@@ -59,7 +65,7 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
+        seconds, so it is built once, and built again when what it is made from changes: `compmd.config.json`, the
+        blog's `package.json` or lock file, or a folder pack's files. A site that serves its blog in its own dev server
+        keeps one too, and reloads its pages in its own way.
+-   - `cblo build`: the static site, into `dist/`, without drafts.
++   - `cblo build`: the static site, into `dist/`, without drafts or scheduled posts.
+ 
+    `npm create @compmd/blog` writes a new blog's folder with one post, as `npm create @compmd/pack` writes a pack.
+ 
+diff --git a/guides/authors/19-a-blog.md b/guides/authors/19-a-blog.md
+index c6f24a85..27670eed 100644
+--- a/guides/authors/19-a-blog.md
++++ b/guides/authors/19-a-blog.md
+@@ -49,6 +49,7 @@ Each `.comp.md` file in `posts/` is a post, and its file's name is its address:
+ 
+ - **`title`**, **`url`** and **`author`** are needed. `url` is where the blog will be published, ending in `/`: the feed and the links people share are made from it.
+ - **`lang`** is the posts' language, `en` when it doesn't say, and **`description`** a sentence on what the blog is, shown in the feed.
++- **`timezone`** is the time zone the blog's days are in, such as `Europe/London`: `UTC` when it doesn't say. It decides when a post dated ahead comes out (below).
+ 
+ ## A post
+ 
+@@ -91,7 +92,7 @@ The fleece is in the tool shed, on the shelf by the door. Take what you need, an
+ | Key | What it is |
+ | --- | --- |
+ | `title` | the post's title; its page shows it as the heading above the post, so the post starts with its first paragraph |
+-| `date` | the day it is published, `2026-11-20` |
++| `date` | the day it is published, `2026-11-20`; a day still to come keeps it out until then |
+ | `summary` | a sentence or two, for the list of posts and the feed |
+ | `tags` | optional: a few words it is about; each tag gets a page of its posts |
+ | `author` | optional: who wrote it, when it isn't the blog's `author` |
+@@ -117,6 +118,43 @@ cblo build                   # the blog as a site, in dist/, without drafts
+ 
+ To publish, put what is in `dist/` on any web host that serves files, at the address `url` names: GitHub Pages, Netlify, or your own server. The site is plain pages; it needs nothing running on the host.
+ 
++## A post for a later day
++
++A post dated after today is scheduled: `cblo build` leaves it out of every page, the list, the tags, the feed and the sitemap, and `cblo dev` shows it with the drafts, marked *Scheduled*. Today is the day in the blog's `timezone`. So a post can be written, finished and put with the others ahead of time, with `date` set to the day it should come out.
++
++The site is plain pages, so a scheduled post appears once the blog is built again on its day or after. A host that builds the blog from its repository can build it every day. On GitHub, a workflow with a daily `schedule` does that for GitHub Pages:
++
++```yaml
++# .github/workflows/blog.yml
++name: Publish the blog
++on:
++  push:
++    branches: [main]
++  schedule:
++    - cron: "10 0 * * *" # every day at 00:10 UTC
++permissions:
++  contents: read
++  pages: write
++  id-token: write
++jobs:
++  publish:
++    runs-on: ubuntu-latest
++    environment: github-pages
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-node@v7
++        with:
++          node-version: 24
++      - run: npm ci
++      - run: npm run build
++      - uses: actions/upload-pages-artifact@v5
++        with:
++          path: dist
++      - uses: actions/deploy-pages@v5
++```
++
++Set the hour to just after midnight in the blog's time zone (`cron` is in UTC). Scheduled runs are free for a public repository; GitHub may start them some minutes late at busy times, and stops them after 60 days without a commit to the repository.
++
+ ## Packs in a post
+ 
+ A post imports packs as any document does (chapter 16). A published blog fetches nothing while it is read, so the packs its posts use are installed in the blog's folder, and every pack installed there is the posts' to import:
+diff --git a/npm-packages/blog/README.md b/npm-packages/blog/README.md
+index 29065ee8..2df1fe78 100644
+--- a/npm-packages/blog/README.md
++++ b/npm-packages/blog/README.md
+@@ -10,7 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the
+ script. Its tests open a live post in Chrome and WebKit.
+ 
+ **Versions:**
+-- **0.17.0:** Breaking, for code that imports its types: `Rendered` is `RenderedPost`, `Given` `RequestSettings`, `Placing` `PostLocation`.
++- **0.17.0:** a post dated after the build's day, in the blog's `timezone` (new, `UTC` by default), is scheduled: `cblo build` leaves it out of every page and list until a build on its day, and `cblo dev` shows it with the drafts, marked *Scheduled* (`Post.scheduled`, `isPublished`; `readPosts` takes the build's `now`). Breaking, for code that imports its types: `Rendered` is `RenderedPost`, `Given` `RequestSettings`, `Placing` `PostLocation`.
+ - **0.16.0:** the list of posts shows each post's own social image beside it, when it has one other than the blog's default. `cblo dev` builds the blog once for a page and serves the files that page asks for from that build (`SharedBuild`, `isPagePath`), where it built it again for each, so a post with framed examples no longer runs dozens of builds at once. CompMD and Markdown are highlighted by CompMD's own grammar. On the other packages' 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before); the release's version, on the other packages' 0.15.0; nothing else changed.
+ - **0.14.0:** the release's version, on the other packages' 0.14.0; nothing else changed.
+@@ -59,6 +59,7 @@ my-blog/
+   "url": "https://example.com/blog/",
+   "author": "Ada Lovelace",
+   "lang": "en",
++  "timezone": "Europe/London",
+   "description": "Things written down.",
+   "comments": { "giscus": { "repo": "ada/notes", "repoId": "R_…", "category": "Blog", "categoryId": "DIC_…" } },
+   "defaultSocialImage": { "url": "card.png", "alt": "Notes, by Ada Lovelace" }
+@@ -74,6 +75,12 @@ card): its own `socialImage`, in its frontmatter. `defaultSocialImage` is option
+ and a post without its own. Each has a `url`, an http(s) address or one in the blog (`card.png` is `posts/card.png`,
+ written at the blog's root), and an `alt`.
+ 
++A post dated after today is scheduled: `cblo build` leaves it out of every page, the list, the tags, the feed, the
++sitemap and `posts.json`, and `cblo dev` shows it with the drafts, marked *Scheduled*. Today is the day in the blog's
++`timezone`, an IANA name, `UTC` when it has none. A static site changes only when it is built, so a scheduled post
++appears with the first build on its day or after: a host that builds the blog can build it daily, such as a GitHub
++Actions workflow with a `schedule` (the Author's Guide's chapter on a blog has one).
++
+ `comments` is optional, and names its provider: with `giscus`, the one there is so far, each post's comments are a
+ discussion of the repository's GitHub Discussions, through [giscus](https://giscus.app) (its page gives the ids), one
+ per post, loaded when a reader scrolls to them.
+@@ -83,7 +90,7 @@ A post's frontmatter:
+ ```yaml
+ ---
+ title: Why CompMD
+-date: 2026-11-20             # a day
++date: 2026-11-20             # a day; one still to come schedules it
+ summary: Markdown with the components it was missing.
+ tags: [design, intro]        # optional
+ author: Grace Hopper         # optional: the blog's author otherwise
+diff --git a/npm-packages/blog/src/build.test.ts b/npm-packages/blog/src/build.test.ts
+index 2b388e83..8b0effd2 100644
+--- a/npm-packages/blog/src/build.test.ts
++++ b/npm-packages/blog/src/build.test.ts
+@@ -120,6 +120,25 @@ describe("buildSite", () => {
+     }
+   });
+ 
++  it("leaves a scheduled post out of every page and list until its day, and shows it marked with the drafts", async () => {
++    const scheduled = await writeBlog({ ...BLOG, "posts/next.comp.md": post({ title: "Next", date: "2026-11-26", tags: ["later"] }), "posts/next/plan.svg": "<svg/>" });
++    try {
++      const before = await buildSite(scheduled, { drafts: false, now: NOW });
++      expect([...before.files.keys()].filter((path) => path.includes("next") || path.includes("later"))).toEqual([]);
++      for (const path of ["index.html", "feed.xml", "posts.json", "sitemap.xml", "tags/index.html", "second/index.html"]) expect(before.files.get(path), path).not.toContain("Next");
++      const shown = await buildSite(scheduled, { drafts: true, now: NOW });
++      expect(shown.files.get("next/index.html")).toContain('<strong class="post-scheduled">Scheduled</strong> for <time datetime="2026-11-26">');
++      expect(shown.files.get("second/index.html")).not.toContain("post-scheduled");
++      const onItsDay = await buildSite(scheduled, { drafts: false, now: "2026-11-26T00:00:00Z" });
++      expect(onItsDay.files.has("next/index.html")).toBe(true);
++      expect(onItsDay.files.has("next/plan.svg")).toBe(true);
++      expect(onItsDay.files.get("next/index.html")).not.toContain("post-scheduled");
++      expect(onItsDay.files.get("feed.xml")).toContain("<title>Next</title>");
++    } finally {
++      await rm(scheduled, { recursive: true, force: true });
++    }
++  });
++
+   it("gives every page the blog's default social image, and a post with its own that one, and none without either", async () => {
+     expect(page("index.html").querySelector('meta[property="og:image"]')).toBeNull();
+     const config = { title: "N", url: "https://example.com/blog/", author: "A", defaultSocialImage: { url: "card.png", alt: "The <card>" } };
+diff --git a/npm-packages/blog/src/build.ts b/npm-packages/blog/src/build.ts
+index 6865fac2..431025a9 100644
+--- a/npm-packages/blog/src/build.ts
++++ b/npm-packages/blog/src/build.ts
+@@ -15,7 +15,7 @@ import { POST_DATA, POST_FOLDER } from "./client-data.ts";
+ import type { ClientCache } from "./client-cache.ts";
+ import { buildClient, packsOf, type Client } from "./live.ts";
+ import { blogOrigins } from "./origins.ts";
+-import { EXTENSION, POSTS, readPosts, type Post } from "./posts.ts";
++import { EXTENSION, isPublished, POSTS, readPosts, type Post } from "./posts.ts";
+ import { renderPost } from "./render.ts";
+ import { SiteFiles } from "./site-files.ts";
+ import { socialImageTags } from "./social-image.ts";
+@@ -25,7 +25,7 @@ export const THEME = "theme.css";
+ 
+ /** What a build takes. */
+ export interface BuildOptions {
+-  /** Whether drafts are built too: `cblo dev`'s default. */
++  /** Whether drafts and scheduled posts are built too: `cblo dev`'s default. */
+   drafts: boolean;
+   /** The render time, RFC 3339: now when not given. */
+   now?: string;
+@@ -74,7 +74,7 @@ function headOf(config: BlogConfig, page: Page): string {
+ 
+ /**
+  * The files of the posts' folder that aren't posts, by their `/`-separated path there, as bytes: never a dot file, nor
+- * the folder of a post left out, `hidden` (a draft's, audit S29).
++ * the folder of a post left out, `hidden` (a draft's or a scheduled post's, audit S29).
+  */
+ async function postFiles(dir: string, hidden: readonly Post[]): Promise<Map<string, Uint8Array>> {
+   const folder = join(dir, POSTS);
+@@ -99,8 +99,8 @@ function liveOf(post: Post, script: string, origins: string[] | "any"): string {
+ /** The blog in `dir`, built. @throws BlogError for what is wrong with it, a post's errors among them. */
+ export async function buildSite(dir: string, { drafts, now = new Date().toISOString(), clients, layout, sharedFiles = {} }: BuildOptions): Promise<Site> {
+   const config = await readConfig(dir);
+-  const every = await readPosts(dir, config, { drafts: true, sharedFiles });
+-  const posts = every.filter((post) => drafts || !post.draft);
++  const every = await readPosts(dir, config, { drafts: true, now, sharedFiles });
++  const posts = every.filter((post) => drafts || isPublished(post));
+   const pageLayout = layout ?? (existsSync(join(dir, LAYOUT)) ? await readFile(join(dir, LAYOUT), "utf8") : defaultLayout(config));
+   const theme = [await readFile(DEFAULT_THEME, "utf8"), existsSync(join(dir, THEME)) ? await readFile(join(dir, THEME), "utf8") : ""].join("\n");
+   const highlight = await highlighter();
+diff --git a/npm-packages/blog/src/config.test.ts b/npm-packages/blog/src/config.test.ts
+index 70785ebb..70da386d 100644
+--- a/npm-packages/blog/src/config.test.ts
++++ b/npm-packages/blog/src/config.test.ts
+@@ -7,7 +7,7 @@ import { slugOf } from "./slug.ts";
+ 
+ describe("configOf", () => {
+   it("takes a title, an address and an author, with English when no language is given", () => {
+-    expect(configOf({ title: "Notes", url: "https://example.com/blog/", author: "Ada" })).toEqual({ title: "Notes", url: "https://example.com/blog/", author: "Ada", lang: "en" });
++    expect(configOf({ title: "Notes", url: "https://example.com/blog/", author: "Ada" })).toEqual({ title: "Notes", url: "https://example.com/blog/", author: "Ada", lang: "en", timezone: "UTC" });
+     const comments = { giscus: { repo: "a/b", repoId: "R_1", category: "Blog", categoryId: "C_1" } };
+     expect(configOf({ title: "N", url: "https://example.com/", author: "A", lang: "de", description: "D", comments })).toMatchObject({ lang: "de", description: "D", comments });
+   });
+@@ -25,6 +25,8 @@ describe("configOf", () => {
+     expect(() => configOf(null)).toThrow(/`title` is missing/);
+     expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", lang: "en_US!" })).toThrow(new BlogError("blog.config.json: `lang` is a language tag (BCP 47), such as `en` or `pt-BR`"));
+     expect(configOf({ title: "N", url: "https://example.com/", author: "A", lang: "pt-BR" }).lang).toBe("pt-BR");
++    expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", timezone: "Mars/Olympus" })).toThrow(new BlogError("blog.config.json: `timezone` is a time zone's IANA name, such as `Europe/Istanbul` or `UTC`"));
++    expect(configOf({ title: "N", url: "https://example.com/", author: "A", timezone: "Europe/Istanbul" }).timezone).toBe("Europe/Istanbul");
+     for (const defaultSocialImage of [{ url: "card.png" }, { url: "javascript:alert(1)", alt: "A" }, "card.png"]) {
+       expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", defaultSocialImage })).toThrow(/`defaultSocialImage` has a `url` \(an http\(s\) address, or one in the blog\) and an `alt`/);
+     }
+diff --git a/npm-packages/blog/src/config.ts b/npm-packages/blog/src/config.ts
+index 121060b9..edf751ac 100644
+--- a/npm-packages/blog/src/config.ts
++++ b/npm-packages/blog/src/config.ts
+@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { messageOf } from "./message-of.ts";
+ import { socialImageOf, type SocialImage } from "./social-image.ts";
++import { DEFAULT_TIMEZONE, isTimeZone } from "./zone-day.ts";
+ 
+ /** A blog's comments, by their provider: giscus alone for now, each other a key of its own (decision 7). */
+ export interface Comments {
+@@ -32,6 +33,11 @@ export interface BlogConfig {
+   author: string;
+   /** Its language, a BCP 47 tag: `en` when it doesn't say. */
+   lang: string;
++  /**
++   * The time zone its days are in, an IANA name (`Europe/Istanbul`): `UTC` when it doesn't say. A post dated after the
++   * build's day in it is scheduled, and left out until a build on that day.
++   */
++  timezone: string;
+   /** One sentence on what it is, for the list's description and the feed's subtitle. */
+   description?: string;
+   /** Its comments; none when it has no `comments`. */
+@@ -69,8 +75,9 @@ export function configOf(given: unknown): BlogConfig {
+   const problems: string[] = [];
+   for (const name of ["title", "url", "author"] as const) if (!isText(fields[name])) problems.push(`\`${name}\` is missing`);
+   if (isText(fields.url) && !/^https?:\/\/[^/]+\/(.*\/)?$/.test(fields.url)) problems.push("`url` is an http(s) address ending in `/`");
+-  for (const name of ["lang", "description"] as const) if (fields[name] !== undefined && !isText(fields[name])) problems.push(`\`${name}\` is text`);
++  for (const name of ["lang", "description", "timezone"] as const) if (fields[name] !== undefined && !isText(fields[name])) problems.push(`\`${name}\` is text`);
+   if (isText(fields.lang) && !isLanguageTag(fields.lang)) problems.push("`lang` is a language tag (BCP 47), such as `en` or `pt-BR`");
++  if (isText(fields.timezone) && !isTimeZone(fields.timezone)) problems.push("`timezone` is a time zone's IANA name, such as `Europe/Istanbul` or `UTC`");
+   const comments = fields.comments as Record<string, unknown> | undefined;
+   const giscus = comments?.giscus as Record<string, unknown> | undefined;
+   if (comments !== undefined && Object.keys(comments).some((name) => name !== "giscus")) problems.push("`comments` names its provider: `giscus` is the one there is");
+@@ -80,7 +87,7 @@ export function configOf(given: unknown): BlogConfig {
+   const image = fields.defaultSocialImage === undefined || !isText(fields.url) ? undefined : socialImageOf(fields.defaultSocialImage, "defaultSocialImage", fields.url);
+   if (image && "problem" in image) problems.push(image.problem);
+   if (problems.length > 0) throw new BlogError(`${CONFIG}: ${problems.join("; ")}`);
+-  const config: BlogConfig = { title: fields.title as string, url: fields.url as string, author: fields.author as string, lang: (fields.lang as string | undefined) ?? "en" };
++  const config: BlogConfig = { title: fields.title as string, url: fields.url as string, author: fields.author as string, lang: (fields.lang as string | undefined) ?? "en", timezone: (fields.timezone as string | undefined) ?? DEFAULT_TIMEZONE };
+   if (isText(fields.description)) config.description = fields.description;
+   if (giscus !== undefined) config.comments = { giscus: { repo: giscus.repo as string, repoId: giscus.repoId as string, category: giscus.category as string, categoryId: giscus.categoryId as string } };
+   if (image && "image" in image) config.defaultSocialImage = image.image;
+diff --git a/npm-packages/blog/src/index.ts b/npm-packages/blog/src/index.ts
+index 02d9dcc4..6e9894b6 100644
+--- a/npm-packages/blog/src/index.ts
++++ b/npm-packages/blog/src/index.ts
+@@ -7,6 +7,6 @@ export { SharedBuild } from "./shared-build.ts";
+ export { BlogError, configOf, readConfig, type BlogConfig, type Comments } from "./config.ts";
+ export { CONTENT_MARKER } from "./layout.ts";
+ export { newPost } from "./new.ts";
+-export { readPosts, type Post } from "./posts.ts";
++export { isPublished, readPosts, type Post } from "./posts.ts";
+ export { fileFor, isPagePath, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
+ export { contentTypeOf, isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
+diff --git a/npm-packages/blog/src/pages.ts b/npm-packages/blog/src/pages.ts
+index cf4a5a13..cbeb0f69 100644
+--- a/npm-packages/blog/src/pages.ts
++++ b/npm-packages/blog/src/pages.ts
+@@ -38,10 +38,11 @@ const dayOf = (config: BlogConfig, day: string): string =>
+ const tagsOf = (config: BlogConfig, post: Post): string =>
+   post.tags.length === 0 ? "" : ` · <span class="tags">${post.tags.map((tag) => `<a href="${href(config, tagPath(tag))}">${escape(tag)}</a>`).join(" ")}</span>`;
+ 
+-/** A post's date, author and tags, as the list and its page show them. */
++/** A post's date, author and tags, as the list and its page show them; "Scheduled" before a scheduled one's date. */
+ function metaOf(config: BlogConfig, post: Post): string {
+   const updated = post.updated === undefined ? "" : `, updated <time datetime="${post.updated}">${escape(dayOf(config, post.updated))}</time>`;
+-  return `<p class="post-meta"><time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
++  const scheduled = post.scheduled ? '<strong class="post-scheduled">Scheduled</strong> for ' : "";
++  return `<p class="post-meta">${scheduled}<time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
+ }
+ 
+ /**
+diff --git a/npm-packages/blog/src/posts.test.ts b/npm-packages/blog/src/posts.test.ts
+index 5ad75717..869f8068 100644
+--- a/npm-packages/blog/src/posts.test.ts
++++ b/npm-packages/blog/src/posts.test.ts
+@@ -3,24 +3,32 @@ import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { configOf } from "./config.ts";
+ import { postOf, readPosts } from "./posts.ts";
+-import { post, writeBlog } from "./test-blog.ts";
++import { BLOG, post, writeBlog } from "./test-blog.ts";
+ 
+ const CONFIG = configOf({ title: "N", url: "https://example.com/", author: "Ada" });
++const TODAY = "2026-11-25";
+ 
+ describe("postOf", () => {
+   it("reads a post's frontmatter, its slug from its file, the blog's author when it names none", () => {
+     const files = { "why.comp.md": post({ title: "Why", date: "2026-11-20", summary: "S", tags: ["a"], updated: "2026-11-21" }) };
+-    expect(postOf("why.comp.md", files, CONFIG)).toEqual({ slug: "why", path: "why.comp.md", title: "Why", date: "2026-11-20", updated: "2026-11-21", summary: "S", author: "Ada", tags: ["a"], draft: false, files });
++    expect(postOf("why.comp.md", files, CONFIG, TODAY)).toEqual({ slug: "why", path: "why.comp.md", title: "Why", date: "2026-11-20", updated: "2026-11-21", summary: "S", author: "Ada", tags: ["a"], draft: false, scheduled: false, files });
++  });
++
++  it("schedules a post dated after today, and not one dated today", () => {
++    const dated = (date: string) => postOf("x.comp.md", { "x.comp.md": post({ title: "X", date }) }, CONFIG, TODAY).scheduled;
++    expect(dated("2026-11-26")).toBe(true);
++    expect(dated("2026-11-25")).toBe(false);
++    expect(dated("2026-11-24")).toBe(false);
+   });
+ 
+   it("reads a post's own social image, its address in the blog", () => {
+     const files = { "why.comp.md": post({ title: "Why", date: "2026-11-20", socialImage: { url: "why/cover.png", alt: "A cover" } }) };
+-    expect(postOf("why.comp.md", files, CONFIG).socialImage).toEqual({ url: "https://example.com/why/cover.png", alt: "A cover" });
++    expect(postOf("why.comp.md", files, CONFIG, TODAY).socialImage).toEqual({ url: "https://example.com/why/cover.png", alt: "A cover" });
+   });
+ 
+   it("names what a frontmatter lacks or has wrong", () => {
+     const files = { "x.comp.md": post({ date: "20 Nov", updated: "soon", tags: "a", draft: "yes", socialImage: { url: "c.png" } }) };
+-    expect(() => postOf("x.comp.md", files, CONFIG)).toThrow(
++    expect(() => postOf("x.comp.md", files, CONFIG, TODAY)).toThrow(
+       "posts/x.comp.md: `title` is missing; `date` is a day of the calendar, `YYYY-MM-DD`; `updated` is a day of the calendar, `YYYY-MM-DD`; `tags` is a list of names; `draft` is `true` or `false`; `socialImage` has a `url` (an http(s) address, or one in the blog) and an `alt`",
+     );
+   });
+@@ -28,16 +36,16 @@ describe("postOf", () => {
+   it("refuses a day that isn't one of the calendar, naming the post", () => {
+     for (const date of ["2026-13-45", "2026-02-30"]) {
+       const files = { "x.comp.md": post({ title: "X", date }) };
+-      expect(() => postOf("x.comp.md", files, CONFIG), date).toThrow("posts/x.comp.md: `date` is a day of the calendar, `YYYY-MM-DD`");
++      expect(() => postOf("x.comp.md", files, CONFIG, TODAY), date).toThrow("posts/x.comp.md: `date` is a day of the calendar, `YYYY-MM-DD`");
+     }
+-    expect(postOf("x.comp.md", { "x.comp.md": post({ title: "X", date: "2028-02-29" }) }, CONFIG).date).toBe("2028-02-29");
++    expect(postOf("x.comp.md", { "x.comp.md": post({ title: "X", date: "2028-02-29" }) }, CONFIG, TODAY).date).toBe("2028-02-29");
+   });
+ 
+   it("refuses a file name that isn't a slug, and a tag with no letter or digit, as neither makes an address", () => {
+     const named = { "My Post.comp.md": post({ title: "X", date: "2026-11-20" }) };
+-    expect(() => postOf("My Post.comp.md", named, CONFIG)).toThrow("posts/My Post.comp.md: its file's name is its address: lowercase letters and digits, joined by `-`, such as `my-post.comp.md`");
++    expect(() => postOf("My Post.comp.md", named, CONFIG, TODAY)).toThrow("posts/My Post.comp.md: its file's name is its address: lowercase letters and digits, joined by `-`, such as `my-post.comp.md`");
+     const tagged = { "x.comp.md": post({ title: "X", date: "2026-11-20", tags: ["C", "+++"] }) };
+-    expect(() => postOf("x.comp.md", tagged, CONFIG)).toThrow('posts/x.comp.md: the tag "+++" has no letter or digit for its page\'s address');
++    expect(() => postOf("x.comp.md", tagged, CONFIG, TODAY)).toThrow('posts/x.comp.md: the tag "+++" has no letter or digit for its page\'s address');
+   });
+ });
+ 
+@@ -56,6 +64,21 @@ describe("readPosts", () => {
+     }
+   });
+ 
++  it("leaves a post out until its day in the blog's time zone, and gives it with the drafts", async () => {
++    const dir = await writeBlog({ ...BLOG, "posts/next.comp.md": post({ title: "Next", date: "2026-11-26" }) });
++    const slugs = async (now: string, config = CONFIG, drafts = false) => (await readPosts(dir, config, { drafts, now })).map(({ slug }) => slug);
++    try {
++      expect(await slugs("2026-11-25T22:30:00Z")).toEqual(["second", "first"]);
++      expect(await slugs("2026-11-25T22:30:00Z", CONFIG, true)).toEqual(["next", "draft", "second", "first"]);
++      // 22:30 in UTC is already the 26th in Istanbul.
++      const istanbul = configOf({ title: "N", url: "https://example.com/", author: "Ada", timezone: "Europe/Istanbul" });
++      expect(await slugs("2026-11-25T22:30:00Z", istanbul)).toEqual(["next", "second", "first"]);
++      expect(await slugs("2026-11-26T00:00:00Z")).toEqual(["next", "second", "first"]);
++    } finally {
++      await rm(dir, { recursive: true, force: true });
++    }
++  });
++
+   it("gives a post its folder's text files, and not a file that isn't text, such as a photo", async () => {
+     const dir = await writeBlog();
+     try {
+diff --git a/npm-packages/blog/src/posts.ts b/npm-packages/blog/src/posts.ts
+index 83f4bc64..60449da2 100644
+--- a/npm-packages/blog/src/posts.ts
++++ b/npm-packages/blog/src/posts.ts
+@@ -9,6 +9,7 @@ import { pathsUnder } from "./folder-paths.ts";
+ import { loadProcessor } from "./processor.ts";
+ import { slugOf } from "./slug.ts";
+ import { socialImageOf, type SocialImage } from "./social-image.ts";
++import { zoneDay } from "./zone-day.ts";
+ 
+ /** A blog's posts' folder. */
+ export const POSTS = "posts";
+@@ -30,12 +31,17 @@ export interface Post {
+   author: string;
+   tags: string[];
+   draft: boolean;
++  /** Whether its date is after the day it was read on, in the blog's time zone: left out with the drafts until then. */
++  scheduled: boolean;
+   /** The image a link to it shows, `socialImage`, in place of the blog's default, when it has one. */
+   socialImage?: SocialImage;
+   /** Its files, by their `/`-separated paths in the posts' folder: its document, and those of its own folder (`<slug>/`). */
+   files: Record<string, string>;
+ }
+ 
++/** Whether `post` is out: neither a draft nor scheduled for a later day. */
++export const isPublished = (post: Post): boolean => !post.draft && !post.scheduled;
++
+ /** Whether `text` is a day of the calendar, `YYYY-MM-DD`: not `2026-13-45` (audit B17). */
+ const isDay = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`)) && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+ 
+@@ -65,11 +71,12 @@ function slugProblem(slug: string): string | undefined {
+ }
+ 
+ /**
+- * The post at `path` among `files`, its frontmatter read by the processor, the blog's author when it names none.
++ * The post at `path` among `files`, its frontmatter read by the processor, the blog's author when it names none;
++ * scheduled when its date is after `today` (`YYYY-MM-DD`).
+  *
+  * @throws BlogError naming what its frontmatter lacks or has wrong.
+  */
+-export function postOf(path: string, files: Record<string, string>, config: BlogConfig): Post {
++export function postOf(path: string, files: Record<string, string>, config: BlogConfig, today: string): Post {
+   loadProcessor();
+   const { doc } = frontmatterOf({ path, files, now: new Date(0).toISOString() });
+   const slug = path.slice(0, -EXTENSION.length);
+@@ -99,6 +106,7 @@ export function postOf(path: string, files: Record<string, string>, config: Blog
+     author: text("author") ?? config.author,
+     tags: tags as string[],
+     draft: doc.draft === true,
++    scheduled: (date ?? "") > today,
+     files,
+   };
+   if (updated !== undefined) post.updated = updated;
+@@ -107,12 +115,16 @@ export function postOf(path: string, files: Record<string, string>, config: Blog
+ }
+ 
+ /**
+- * The posts of the blog in `dir`, newest first (by date, then by slug), with its drafts when `drafts`, and
+- * `sharedFiles` among the posts' folder's files, by their path there.
++ * The posts of the blog in `dir` at `now` (RFC 3339, now when not given), newest first (by date, then by slug), with
++ * its drafts and scheduled posts when `drafts`, and `sharedFiles` among the posts' folder's files, by their path there.
+  *
+  * @throws BlogError when it has no posts' folder, or a post's frontmatter is wrong.
+  */
+-export async function readPosts(dir: string, config: BlogConfig, { drafts, sharedFiles = {} }: { drafts: boolean; sharedFiles?: Record<string, string> }): Promise<Post[]> {
++export async function readPosts(
++  dir: string,
++  config: BlogConfig,
++  { drafts, now = new Date().toISOString(), sharedFiles = {} }: { drafts: boolean; now?: string; sharedFiles?: Record<string, string> },
++): Promise<Post[]> {
+   let files: Record<string, string>;
+   try {
+     files = { ...(await filesUnder(join(dir, POSTS))), ...sharedFiles };
+@@ -124,8 +136,9 @@ export async function readPosts(dir: string, config: BlogConfig, { drafts, share
+     const folder = `${path.slice(0, -EXTENSION.length)}/`;
+     return Object.fromEntries(Object.entries(files).filter(([file]) => file === path || file.startsWith(folder)));
+   };
++  const today = zoneDay(now, config.timezone);
+   const posts = Object.keys(files)
+     .filter((path) => path.endsWith(EXTENSION) && !path.includes("/"))
+-    .map((path) => postOf(path, own(path), config));
+-  return posts.filter((post) => drafts || !post.draft).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
++    .map((path) => postOf(path, own(path), config, today));
++  return posts.filter((post) => drafts || isPublished(post)).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+ }
+diff --git a/npm-packages/blog/src/zone-day.test.ts b/npm-packages/blog/src/zone-day.test.ts
+new file mode 100644
+index 00000000..d0188510
+--- /dev/null
++++ b/npm-packages/blog/src/zone-day.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from "vitest";
++import { isTimeZone, zoneDay } from "./zone-day.ts";
++
++describe("zoneDay", () => {
++  it("gives the day a moment falls on in a time zone", () => {
++    expect(zoneDay("2026-12-05T22:30:00Z", "UTC")).toBe("2026-12-05");
++    expect(zoneDay("2026-12-05T22:30:00Z", "Europe/Istanbul")).toBe("2026-12-06");
++    expect(zoneDay("2026-12-05T03:00:00Z", "America/Los_Angeles")).toBe("2026-12-04");
++  });
++
++  it("knows a time zone from a name that isn't one", () => {
++    expect(isTimeZone("Europe/Istanbul")).toBe(true);
++    expect(isTimeZone("UTC")).toBe(true);
++    expect(isTimeZone("Mars/Olympus")).toBe(false);
++  });
++});
+diff --git a/npm-packages/blog/src/zone-day.ts b/npm-packages/blog/src/zone-day.ts
+new file mode 100644
+index 00000000..a46c1ae1
+--- /dev/null
++++ b/npm-packages/blog/src/zone-day.ts
+@@ -0,0 +1,26 @@
++// The day a moment falls on in a blog's time zone, for when a scheduled post appears (`timezone` in its config).
++
++/** The time zone a blog without `timezone` keeps its days in. */
++export const DEFAULT_TIMEZONE = "UTC";
++
++/** Whether `name` is a time zone `Intl` knows: an IANA name, such as `Europe/Istanbul`, or `UTC`. */
++export function isTimeZone(name: string): boolean {
++  try {
++    new Intl.DateTimeFormat("en", { timeZone: name });
++    return true;
++  } catch {
++    return false;
++  }
++}
++
++/**
++ * The day `moment` (RFC 3339) falls on in `timeZone`, `YYYY-MM-DD`.
++ *
++ * @example
++ * zoneDay("2026-12-05T22:30:00Z", "Europe/Istanbul"); // "2026-12-06"
++ */
++export function zoneDay(moment: string, timeZone: string): string {
++  const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(moment));
++  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((each) => each.type === type)?.value ?? "";
++  return `${part("year")}-${part("month")}-${part("day")}`;
++}

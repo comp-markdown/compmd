@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "3237c86ad702d15662ac3de9eeb05df7ea148d84",
+    "head": "2413250277136a5e6fced974d9e7c31cac7641ba"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/music-abc/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/cursor.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/cursor.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/music-abc.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T00:48:44Z"
+}

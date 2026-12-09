@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "e67593641b3f4244ab30cb6b42909cc956b890e2",
+    "head": "759c452e5320da8923a98492daabe1af58b777af"
+  },
+  "files": [
+    {
+      "path": "npm-packages/pack/src/wrap/props.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/wrap/props.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-28T23:29:50Z"
+}

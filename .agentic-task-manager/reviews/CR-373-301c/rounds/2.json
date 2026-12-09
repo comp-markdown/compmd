@@ -1,0 +1,132 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "f230fb833f41199126f1811500b6ba04fa80c48b",
+    "head": "c2cf0ea7de585c0401ee1df73da23d480894194e"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chord-sheet/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/chord-sheet.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/chord-sheet.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/sheet.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-reader.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-reader.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/transposition.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/transposition.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/data-processing-with-compmd.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/data-processing-with-compmd/earthquakes.json",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T08:42:07Z"
+}

@@ -1,0 +1,97 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "c592c110b23f6f35f1fe9c7f0bfcb3e9101d0fad",
+    "head": "61e57922c73b99d0ed50d81d960df00b8596537e"
+  },
+  "files": [
+    {
+      "path": ".gitmodules",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "AGENTS.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-index",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/pack-index.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-index-v1.md",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-registry-v1.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/entry.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/names.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/packs.schema.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/companion.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/companion.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T07:07:54Z"
+}

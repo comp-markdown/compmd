@@ -1,0 +1,3061 @@
+diff --git a/crates/lsp/src/preview.rs b/crates/lsp/src/preview.rs
+index 04c39deb..b6ac8c4b 100644
+--- a/crates/lsp/src/preview.rs
++++ b/crates/lsp/src/preview.rs
+@@ -19,6 +19,7 @@ pub(crate) mod testing;
+ mod token;
+ 
+ use std::io::{self, Cursor};
++use std::path::Path;
+ use std::sync::{Arc, Mutex, PoisonError};
+ use std::thread;
+ 
+@@ -36,8 +37,9 @@ use events::Events;
+ use page_route::{PageRoute, page_route, with_origin};
+ use token::token;
+ 
+-/// The host's stylesheet, the page's look, which the frames link from their own origin, as a host's are.
+-const HOST_STYLESHEET: &str = "/document.css";
++/// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
++/// origin, as a host's stylesheets are.
++const HOST_STYLES: &str = "/host-styles/";
+ 
+ /// What the page's requests and the frames' are answered from.
+ struct Served {
+@@ -186,22 +188,31 @@ impl Served {
+         sent(proxy.answer(path, &base))
+     }
+ 
+-    /// Answers `request` on the frames' port, by the serving contract, and the host's stylesheet the frames link.
++    /// The host style's file at `path`, under the page's `host-styles/`: a stylesheet, or a 404.
++    fn host_style(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
++        let found = Path::new(path)
++            .extension()
++            .is_some_and(|extension| extension.eq_ignore_ascii_case("css"))
++            .then(|| self.files.page_file(&path[1..]))
++            .flatten();
++        let Some(bytes) = found else {
++            return plain(404, "no such host style in this build of the preview");
++        };
++        let stylesheet = typed(bytes.to_vec(), content_type(path));
++        // The frames have an opaque origin: the stylesheet is theirs to load from any.
++        match header("Access-Control-Allow-Origin", "*") {
++            Some(any) => stylesheet.with_header(any),
++            None => stylesheet,
++        }
++    }
++
++    /// Answers `request` on the frames' port, by the serving contract, and the host styles the frames link.
+     fn frames(&self, request: Request) {
+         if !is_own_host(&request, self.frames_port) {
+             return drop(request.respond(plain(403, "this isn't the preview's host")));
+         }
+-        if request.url() == HOST_STYLESHEET {
+-            let response = match self.files.page_file(&HOST_STYLESHEET[1..]) {
+-                // The frames have an opaque origin: the stylesheet is theirs to load from any.
+-                Some(bytes) => match header("Access-Control-Allow-Origin", "*") {
+-                    Some(any) => {
+-                        typed(bytes.to_vec(), content_type(HOST_STYLESHEET)).with_header(any)
+-                    }
+-                    None => typed(bytes.to_vec(), content_type(HOST_STYLESHEET)),
+-                },
+-                None => plain(404, "this build of the preview has no stylesheet"),
+-            };
++        if request.url().starts_with(HOST_STYLES) {
++            let response = self.host_style(request.url());
+             return drop(request.respond(response));
+         }
+         let asked = http::Request::builder()
+diff --git a/crates/lsp/src/preview/tests.rs b/crates/lsp/src/preview/tests.rs
+index e80b0a21..1a6393fa 100644
+--- a/crates/lsp/src/preview/tests.rs
++++ b/crates/lsp/src/preview/tests.rs
+@@ -37,7 +37,11 @@ fn preview_of(proxy: Option<Proxy>, project: &Path) -> Preview {
+             b"<!doctype html><html><head><title>Preview</title></head></html>".to_vec(),
+         ),
+         ("assets/index.js", b"export {};".to_vec()),
+-        ("document.css", b"body { margin: 0; }".to_vec()),
++        (
++            "host-styles/github.css",
++            b"@import \"reference.css\";".to_vec(),
++        ),
++        ("host-styles/notes.txt", b"not a stylesheet".to_vec()),
+     ];
+     Preview::start(
+         PreviewFiles::new(page, bundle),
+@@ -130,11 +134,20 @@ fn the_frames_are_served_by_the_contract_on_their_port() {
+         "{head}"
+     );
+     assert_eq!(get(frames, "/frames/other/strict.html").0, 404);
+-    let (status, head, stylesheet) = get(frames, "/document.css");
+-    assert_eq!((status, stylesheet.as_str()), (200, "body { margin: 0; }"));
++    let (status, head, stylesheet) = get(frames, "/host-styles/github.css");
++    assert_eq!(
++        (status, stylesheet.as_str()),
++        (200, "@import \"reference.css\";")
++    );
+     let head = head.to_ascii_lowercase();
+     assert!(head.contains("text/css"), "{head}");
+     assert!(head.contains("access-control-allow-origin: *"), "{head}");
++    assert_eq!(get(frames, "/host-styles/fancy.css").0, 404, "not built");
++    assert_eq!(
++        get(frames, "/host-styles/notes.txt").0,
++        404,
++        "not a stylesheet"
++    );
+     assert_eq!(
+         get(frames, "/packs/@kit/notes@1.0.0/index.comp.md").0,
+         404,
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index 411604a6..6ef46aa2 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -128,8 +128,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      changes, and the processor and `compmd-host` are already its crates, so it serves the page, the bundle, the pack
+      store and the frames by `compmd-host`'s routes and headers, as every host does. The page is on one port of
+      `127.0.0.1` and the frames on another, so the frames have an origin of their own, as the sandbox needs.
+-   - **The page is the document's page, full window**, with the host's stylesheet (the playground's reference look,
+-     `document.css`, which the frames' port serves), and the Developer Tools behind a
++   - **The page is the document's page, full window**, in a host style the writer chooses (the playground's, the
++     reference look first; `@compmd/devtools`' `host-styles/`, which the frames' port serves; the choice kept in a
++     cookie, since the port changes each time the server starts; *settled with the user, CMD-496*), and the Developer Tools behind a
+      tab (or a key): their inspector (`@compmd/devtools`'s inspector, on the view the page renders), with its tabs on
+      what the processor and the sandbox make of the document. The text is the writer's editor's, so the page has no
+      text of its own; the playground, which has, stays a page of the site (`website/playground/`). It processes the
+diff --git a/npm-packages/create-pack/test/pack.test.ts b/npm-packages/create-pack/test/pack.test.ts
+index e026282b..c8c02b65 100644
+--- a/npm-packages/create-pack/test/pack.test.ts
++++ b/npm-packages/create-pack/test/pack.test.ts
+@@ -160,6 +160,21 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
+       await page.getByLabel("Colour scheme").selectOption("light");
+       await expect.poll(scheme).toBe("light");
+     });
++
++    it("shows the page in the host style chosen, and each use's frame follows", async () => {
++      const { page } = await testPage();
++      const frame = page.locator("iframe").first().contentFrame();
++      // Terminal's green phosphor, in the page's pane and in the use's frame.
++      const ink = async () => ({
++        page: await page.locator(".preview-page").evaluate((pane) => getComputedStyle(pane).color),
++        frame: await frame.locator("body").evaluate((body) => getComputedStyle(body).color),
++      });
++      const before = await ink();
++      await page.getByRole("combobox", { name: /Host style/ }).selectOption("terminal");
++      await expect.poll(ink).toEqual({ page: "rgb(61, 255, 139)", frame: "rgb(61, 255, 139)" });
++      await page.getByRole("combobox", { name: /Host style/ }).selectOption("reference");
++      await expect.poll(ink).toEqual(before);
++    });
+   });
+ });
+ 
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index b733163d..fe2e115c 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -65,11 +65,29 @@ const preview = mountPreview(document.getElementById("preview"), {   // not the
+   events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
+   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
+   registries: { registries: { "*": "/<token>/registry/" }, fetch: "host" },
++  hostStyles: "http://127.0.0.1:<frames' port>/host-styles/",   // the host styles to choose the page's look from
+ });
+ preview.destroy();
+ ```
+ 
+-A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. The preview's own look for the page is `@compmd/devtools/document.css`, one file for every host of it: the language server's page serves it to its frames, and `compmd-pack dev` links it in host mode. Its colours are `light-dark()`, so they follow the scheme the bar sets in either mode. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
++A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
++
++## Host styles
++
++The stylesheets a host might give a document's page, to see each component as each host would show it: **Reference** (the playground's own look), **GitHub-like**, **Documentation**, **Fancy**, **Terminal**, **Magazine**, **Hand-drawn** and **Unstyled**. The website's playground offers the same ones. Each is a file in `@compmd/devtools/host-styles/` (`<id>.css`; `HOST_STYLES` lists them, the reference first), which styles the document's text and sets the renderer's tokens. The layout of boxes and components stays the renderer's. Their colours are `light-dark()`, so they follow the colour scheme the preview's bar sets. They apply in a frame (`body > #page`) and in host mode's shadow root (`.host-body > .host-page`, the pane the page scrolls in and the page).
++
++Given `hostStyles`, the folder's URL from the frames' origin, the preview's bar offers them under **Host style**. The page shows in the chosen one, after `stylesheets`, and so do its uses' frames in host mode. The choice is kept in a cookie: the language server and `compmd-pack dev` start on a new port each time, and a cookie is kept per host, not per port. A host that gives the page its own look leaves `hostStyles` out, and the preview offers none.
++
++A site's Vite serves the folder with the package's plugin, on its dev server and in its build:
++
++```ts
++// vite.config.ts
++import { hostStyles } from "@compmd/devtools/vite";
++
++export default { plugins: [hostStyles("/host-styles/")] };
++```
++
++The language server's page builds them in and serves them from the frames' port, under `host-styles/`. `compmd-pack dev` serves them at `/@compmd-pack/host-styles/`, and the website at `playground/host-styles/`.
+ 
+ The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
+ 
+diff --git a/npm-packages/devtools/package.json b/npm-packages/devtools/package.json
+index 3df5bb73..f2f8c734 100644
+--- a/npm-packages/devtools/package.json
++++ b/npm-packages/devtools/package.json
+@@ -32,7 +32,11 @@
+       "types": "./dist/testing.d.ts",
+       "default": "./dist/testing.js"
+     },
+-    "./document.css": "./dist/document.css"
++    "./vite": {
++      "types": "./dist/vite.d.ts",
++      "default": "./dist/vite.js"
++    },
++    "./host-styles/*": "./dist/host-styles/*"
+   },
+   "scripts": {
+     "build": "node scripts/build.ts && tsc -p tsconfig.build.json",
+@@ -45,6 +49,14 @@
+     "@compmd/render": "workspace:^",
+     "@compmd/sandbox": "workspace:^"
+   },
++  "peerDependencies": {
++    "vite": ">=7"
++  },
++  "peerDependenciesMeta": {
++    "vite": {
++      "optional": true
++    }
++  },
+   "devDependencies": {
+     "@eslint/js": "10.0.1",
+     "@sveltejs/vite-plugin-svelte": "7.3.1",
+diff --git a/npm-packages/devtools/preview/document-css.ts b/npm-packages/devtools/preview/document-css.ts
+deleted file mode 100644
+index 19b3fab9..00000000
+--- a/npm-packages/devtools/preview/document-css.ts
++++ /dev/null
+@@ -1,31 +0,0 @@
+-// The page's look, `@compmd/devtools`' `document.css`, at `/document.css` beside the preview's page: in its build, which
+-// the language server embeds and serves to the frames, and on a dev server. One file for this page and for every other
+-// host of the preview (`compmd-pack dev`'s page links the same).
+-import { readFileSync } from "node:fs";
+-import { fileURLToPath } from "node:url";
+-import type { Plugin } from "vite";
+-
+-const FILE = "document.css";
+-
+-/** The stylesheet's text, from the Developer Tools as they are installed. */
+-const stylesheet = (): string => readFileSync(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8");
+-
+-/** `document.css` beside the page, built and served. */
+-export function documentCss(): Plugin {
+-  return {
+-    name: "compmd-preview:document-css",
+-    configureServer(server) {
+-      server.middlewares.use((request, response, next) => {
+-        if (request.url !== `/${FILE}`) {
+-          next();
+-          return;
+-        }
+-        response.setHeader("Content-Type", "text/css");
+-        response.end(stylesheet());
+-      });
+-    },
+-    generateBundle() {
+-      this.emitFile({ type: "asset", fileName: FILE, source: stylesheet() });
+-    },
+-  };
+-}
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index 7ab2e804..e5c5e533 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -43,8 +43,8 @@ const element = document.getElementById("preview");
+ if (!element) throw new Error("the preview's page has no #preview");
+ mountPreview(element, {
+   sandbox,
+-  // The host's stylesheet, from the frames' origin, as a frame loads one.
+-  stylesheets: [`${frames}/document.css`],
++  // The host styles the writer tries, from the frames' origin, as a frame loads a host's stylesheet.
++  hostStyles: `${frames}/host-styles/`,
+   events: route("events"),
+   request,
+   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+index 070d0759..1d87dbf6 100644
+--- a/npm-packages/devtools/preview/test/preview.test.ts
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -8,12 +8,14 @@ import { rm } from "node:fs/promises";
+ import { join } from "node:path";
+ import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
+ import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
++import { hostStyles } from "@compmd/devtools/vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+-import { documentCss } from "../document-css.ts";
+ 
+ const APP = join(import.meta.dirname, "..");
+ const OUT = join(import.meta.dirname, ".out");
+ const PORT = 4251;
++/** The same site on another port, as the language server is when it starts again. */
++const OTHER_PORT = 4252;
+ 
+ /** The pages listening to the events, and the request the server gives. */
+ const listening = new Set<ServerResponse>();
+@@ -47,6 +49,7 @@ function change(text: string, line: number): void {
+ }
+ 
+ let site: PreviewServer;
++let otherSite: PreviewServer;
+ 
+ beforeAll(async () => {
+   await rm(OUT, { recursive: true, force: true });
+@@ -56,17 +59,19 @@ beforeAll(async () => {
+     base: "./",
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [compmd(), documentCss(), server],
++    plugins: [compmd(), hostStyles("/host-styles/"), server],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PORT, strictPort: true },
+   };
+   await build(config);
+   site = await preview(config);
++  otherSite = await preview({ ...config, preview: { port: OTHER_PORT, strictPort: true } });
+ });
+ 
+ afterAll(async () => {
+   await site.close();
++  await otherSite.close();
+ });
+ 
+ /** The document's text: a title, then `count` paragraphs, each a line of its own after a blank one. */
+@@ -88,12 +93,17 @@ describe.each([
+ 
+   /** A new page of the preview in `colorScheme`, once it listens to the events. */
+   async function opened(colorScheme: "light" | "dark" = "light"): Promise<Page> {
++    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
++    await goTo(page, PORT);
++    return page;
++  }
++
++  /** `page` at the preview on `port`, once it listens to the events. */
++  async function goTo(page: Page, port: number): Promise<void> {
+     // The page before it gone, so the one listening is this one: it listens only once it has the request.
+     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(0);
+-    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
+-    await page.goto(`http://localhost:${String(PORT)}/`);
++    await page.goto(`http://localhost:${String(port)}/`);
+     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(1);
+-    return page;
+   }
+ 
+   it("renders the writer's text, and follows an edit", async () => {
+@@ -198,6 +208,36 @@ describe.each([
+     }
+   });
+ 
++  it("shows the page in the host style chosen, in the scheme chosen, and keeps the style on another port", async () => {
++    const page = await opened();
++    change("# Harbour notes\n\nThe tide is out.\n", 3);
++    const frame = page.frameLocator("iframe");
++    const heading = frame.getByRole("heading", { name: "Harbour notes" });
++    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
++    // Magazine's headline is ruled off with a double line, and its paper is near black in the dark.
++    const look = () =>
++      heading.evaluate((element) => ({
++        rule: getComputedStyle(element).borderBottomStyle,
++        paper: getComputedStyle(document.body).backgroundColor,
++      }));
++    const hostStyle = page.getByRole("combobox", { name: /Host style/ });
++    expect(await hostStyle.inputValue()).toBe("reference");
++    expect((await look()).rule).toBe("none");
++    await hostStyle.selectOption("magazine");
++    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
++    expect((await look()).paper).toBe("rgb(253, 253, 251)");
++    await page.getByRole("combobox", { name: /Colour scheme/ }).selectOption("dark");
++    await expect.poll(async () => (await look()).paper, { timeout: 20_000 }).toBe("rgb(18, 19, 20)");
++    // The server started again, on a new port: the style chosen stays.
++    await page.goto("about:blank");
++    await goTo(page, OTHER_PORT);
++    expect(await page.getByRole("combobox", { name: /Host style/ }).inputValue()).toBe("magazine");
++    change("# Harbour notes\n\nThe tide is out.\n", 3);
++    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
++    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
++    await page.close();
++  });
++
+   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
+     const page = await opened();
+     change("# Harbour notes\n", 1);
+diff --git a/npm-packages/devtools/preview/tsconfig.json b/npm-packages/devtools/preview/tsconfig.json
+index 54626411..c3b3e4a0 100644
+--- a/npm-packages/devtools/preview/tsconfig.json
++++ b/npm-packages/devtools/preview/tsconfig.json
+@@ -12,6 +12,6 @@
+     "noEmit": true,
+     "skipLibCheck": true
+   },
+-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "document-css.ts"],
++  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"],
+   "exclude": ["test/.out"]
+ }
+diff --git a/npm-packages/devtools/preview/vite.config.ts b/npm-packages/devtools/preview/vite.config.ts
+index da230b12..2e2c252a 100644
+--- a/npm-packages/devtools/preview/vite.config.ts
++++ b/npm-packages/devtools/preview/vite.config.ts
+@@ -1,9 +1,10 @@
+ // The preview page's build: the page into `crates/lsp/preview/page/`, and its bundle (the sandbox's frames, the
+ // manifest) into `crates/lsp/preview/compmd/`, which the language server's `build.rs` embeds and serves, the frames on a
+ // port of their own; the page takes their origin from the server (`globalThis.__COMPMD__`).
++// The host styles go into the page's build too, which the server serves the frames under `host-styles/`.
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { defineConfig } from "vite";
+-import { documentCss } from "./document-css.ts";
+ 
+ export default defineConfig({
+   base: "./",
+@@ -11,5 +12,5 @@ export default defineConfig({
+   worker: { format: "es" },
+   // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+   optimizeDeps: { exclude: ["@compmd/devtools"] },
+-  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" }), documentCss()],
++  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" }), hostStyles("/host-styles/")],
+ });
+diff --git a/npm-packages/devtools/scripts/build.ts b/npm-packages/devtools/scripts/build.ts
+index 0243f949..e55a33e3 100644
+--- a/npm-packages/devtools/scripts/build.ts
++++ b/npm-packages/devtools/scripts/build.ts
+@@ -3,7 +3,7 @@
+ // `new Worker(new URL("./worker.js", import.meta.url))` into a URL it marks to be ignored, which a host's bundler would
+ // then never build, and the workers' imports of the processor would reach the browser as they are.
+ 
+-import { copyFile, readFile } from "node:fs/promises";
++import { cp, readFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { build, type Plugin } from "rolldown";
+ import { compile } from "svelte/compiler";
+@@ -63,6 +63,14 @@ await build({
+     cleanDir: true,
+   },
+ });
+-// The preview's look for the page, a host's stylesheet: a file, for a host to serve and give in `stylesheets`.
+-await copyFile(join(ROOT, "src/document.css"), join(ROOT, "dist/document.css"));
++// The host styles' plugin, for a site's Vite: on Node, beside the host styles' folder it serves.
++await build({
++  cwd: ROOT,
++  input: { vite: "src/vite.ts" },
++  platform: "node",
++  external: [/^node:/, "vite"],
++  output: { dir: "dist", format: "es", entryFileNames: "[name].js" },
++});
++// The host styles: files, for a host to serve and give the page.
++await cp(join(ROOT, "src/host-styles"), join(ROOT, "dist/host-styles"), { recursive: true });
+ console.log("@compmd/devtools in dist/");
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index ff0c98e3..f20ec0c6 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -8,6 +8,8 @@
+   import type { DevtoolsDocument } from "./document.ts";
+   import { Editor } from "./editor.ts";
+   import { Follower, type WriterChange } from "./follow.ts";
++  import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
++  import { HOST_STYLES, hostStyleUrl, type HostStyle } from "./host-styles.ts";
+   import Inspector from "./Inspector.svelte";
+   import type { Registries, RegistryConfig } from "./protocol.ts";
+ 
+@@ -17,9 +19,10 @@
+     request: () => Promise<Request>;
+     registries?: Registries;
+     stylesheets?: readonly string[];
++    hostStyles?: string;
+   }
+ 
+-  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [] }: Props = $props();
++  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [], hostStyles }: Props = $props();
+ 
+   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
+   const hostMode = untrack(() => sandboxOptions.page === "host");
+@@ -28,7 +31,16 @@
+   /** The page's colour scheme: the reader's, or one chosen; and whether each use's box is outlined. */
+   let scheme: "light dark" | "light" | "dark" = $state("light dark");
+   let boxes = $state(false);
++  /** The host style the page shows in, when the page offers them: the one the writer chose last, kept between runs. */
++  let hostStyle: HostStyle = $state(chosenHostStyle(document) ?? HOST_STYLES[0].id);
++  /** The pane the page scrolls in: in host mode, the page's body. */
++  let pagePane: HTMLElement | undefined = $state();
+   let pageContainer: HTMLElement | undefined;
++  /** The links this preview gave its shadow root, in host mode. */
++  let linked: HTMLLinkElement[] = [];
++
++  /** The page's stylesheets: the page's own, then the host style chosen, where the page offers them. */
++  const pageStylesheets = (): string[] => [...stylesheets, ...(hostStyles === undefined ? [] : [hostStyleUrl(hostStyles, hostStyle)])];
+   /** Why the document couldn't be had from the server, until the next change. */
+   let failure: string | undefined = $state();
+   /** The page, and the document as it is now, which the Inspector processes again for its views. */
+@@ -50,10 +62,8 @@
+     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
+     const view = sandbox.open(container, { components: [] });
+-    // A frame's page links them itself; a page in host mode is in this shadow root, which the host's own sheets don't
+-    // reach, so they are linked here.
+-    if (hostMode) linkStylesheets(container, stylesheets);
+-    view.styles(stylesheets);
++    page = view;
++    applyStylesheets();
+     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
+     view.on("link", ({ url }) => {
+       if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
+@@ -78,7 +88,6 @@
+     source.addEventListener("reload", () => {
+       follower.reload();
+     });
+-    page = view;
+     return () => {
+       source.close();
+       view.destroy();
+@@ -86,16 +95,37 @@
+     };
+   }
+ 
+-  /** Links each of `urls` in the root `container` is in, before what it holds. */
+-  function linkStylesheets(container: HTMLElement, urls: readonly string[]): void {
++  /**
++   * Gives the page its stylesheets: a frame's page links them itself, and so does each use's frame; a page in host mode
++   * is in this shadow root, which the host's own sheets don't reach, so they are linked here, in place of those before.
++   */
++  function applyStylesheets(): void {
++    const urls = pageStylesheets();
++    if (hostMode && pageContainer) {
++      for (const link of linked) link.remove();
++      linked = linkStylesheets(pageContainer, urls);
++    }
++    page?.styles(urls);
++  }
++
++  /** Links each of `urls` in the root `container` is in, before what it holds, and gives the links. */
++  function linkStylesheets(container: HTMLElement, urls: readonly string[]): HTMLLinkElement[] {
+     const root = container.getRootNode() as ShadowRoot | Document;
+     const parent = "host" in root ? root : root.head;
+-    for (const href of [...urls].reverse()) parent.prepend(Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
++    const links = urls.map((href) => Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
++    parent.prepend(...links);
++    return links;
++  }
++
++  /** The page shows in the host style chosen, which is kept for the next time. */
++  function switchHostStyle(): void {
++    keepHostStyle(document, hostStyle);
++    applyStylesheets();
+   }
+ 
+-  /** The page takes the scheme chosen, and its frames follow. */
++  /** The page takes the scheme chosen, and its frames follow: on its pane, which a host style's body colours. */
+   function switchScheme(): void {
+-    if (pageContainer) pageContainer.style.colorScheme = scheme;
++    if (pagePane) pagePane.style.colorScheme = scheme;
+     page?.scheme();
+   }
+ </script>
+@@ -110,6 +140,16 @@
+       {#if hostMode}
+         <label><input type="checkbox" bind:checked={boxes} /> Show boxes</label>
+       {/if}
++      {#if hostStyles !== undefined}
++        <label title="The page's look is its host's, not the document's: try the stylesheets a host might give it."
++          >Host style
++          <select bind:value={hostStyle} onchange={switchHostStyle}>
++            {#each HOST_STYLES as { id, label } (id)}
++              <option value={id}>{label}</option>
++            {/each}
++          </select></label
++        >
++      {/if}
+       <label
+         >Colour scheme
+         <select bind:value={scheme} onchange={switchScheme}>
+@@ -123,7 +163,7 @@
+   {#if failure}
+     <p class="preview-failure" role="alert">{failure}</p>
+   {/if}
+-  <div class="preview-page" hidden={tab !== "page"}>
++  <div class="preview-page" class:host-body={hostMode} hidden={tab !== "page"} bind:this={pagePane}>
+     <div class="page-frame" class:host-page={hostMode} class:show-boxes={boxes} {@attach (container) => untrack(() => start(container))}></div>
+   </div>
+   {#if page && inspected}
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 1055b4e8..6bf4a54b 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -681,7 +681,7 @@ textarea::selection {
+ }
+ 
+ /* A page in host mode is as tall as what it holds; its look is the host's stylesheets', which the preview links in
+-   this shadow root (`document.css`, the editors' preview's, for one). */
++   this shadow root (a host style, for one, which colours the pane, `.host-body`, as a frame's body). */
+ .page-frame.host-page {
+   height: auto;
+ }
+diff --git a/npm-packages/devtools/src/host-style-choice.test.ts b/npm-packages/devtools/src/host-style-choice.test.ts
+new file mode 100644
+index 00000000..b17ce452
+--- /dev/null
++++ b/npm-packages/devtools/src/host-style-choice.test.ts
+@@ -0,0 +1,27 @@
++// The host style the writer chose, kept in a cookie and read back; one the tools don't know is none.
++
++import { afterEach, describe, expect, it } from "vitest";
++import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
++
++afterEach(() => {
++  document.cookie = "compmd-host-style=; path=/; max-age=0";
++  document.cookie = "other=; path=/; max-age=0";
++});
++
++describe("the host style chosen", () => {
++  it("is none until one is kept", () => {
++    expect(chosenHostStyle(document)).toBeUndefined();
++  });
++
++  it("is the one kept last, among the page's other cookies", () => {
++    document.cookie = "other=1; path=/";
++    keepHostStyle(document, "terminal");
++    keepHostStyle(document, "magazine");
++    expect(chosenHostStyle(document)).toBe("magazine");
++  });
++
++  it("is none when the cookie names a style the tools don't have", () => {
++    document.cookie = "compmd-host-style=neon; path=/";
++    expect(chosenHostStyle(document)).toBeUndefined();
++  });
++});
+diff --git a/npm-packages/devtools/src/host-style-choice.ts b/npm-packages/devtools/src/host-style-choice.ts
+new file mode 100644
+index 00000000..7f534e43
+--- /dev/null
++++ b/npm-packages/devtools/src/host-style-choice.ts
+@@ -0,0 +1,23 @@
++// The host style the writer chose in the preview, kept in a cookie: the editors' language server and `compmd-pack dev`
++// serve the preview on a new port each time they start, and a cookie is kept per host, not per port, as the page's
++// storage is. A preference, never a secret: any page of the same host may read it.
++
++import { hostStyleOf, type HostStyle } from "./host-styles.ts";
++
++const COOKIE = "compmd-host-style";
++/** A year, in seconds. */
++const KEPT = 365 * 24 * 60 * 60;
++
++/** The host style kept in `document`'s cookies; `undefined` when none is. */
++export function chosenHostStyle(document: Document): HostStyle | undefined {
++  const kept = document.cookie
++    .split("; ")
++    .find((cookie) => cookie.startsWith(`${COOKIE}=`))
++    ?.slice(COOKIE.length + 1);
++  return hostStyleOf(kept);
++}
++
++/** Keeps `style` in `document`'s cookies, for every port of its host. */
++export function keepHostStyle(document: Document, style: HostStyle): void {
++  document.cookie = `${COOKIE}=${style}; path=/; max-age=${String(KEPT)}; SameSite=Strict`;
++}
+diff --git a/npm-packages/devtools/src/host-styles.test.ts b/npm-packages/devtools/src/host-styles.test.ts
+new file mode 100644
+index 00000000..eaa47b05
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles.test.ts
+@@ -0,0 +1,24 @@
++// The host styles: each listed one is a file of the folder, and a style's URL is in the folder a host serves.
++
++import { readdirSync } from "node:fs";
++import { join } from "node:path";
++import { describe, expect, it } from "vitest";
++import { HOST_STYLES, hostStyleOf, hostStyleUrl } from "./host-styles.ts";
++
++describe("the host styles", () => {
++  it("are each a file of host-styles/, the reference first", () => {
++    const files = readdirSync(join(import.meta.dirname, "host-styles"));
++    expect(HOST_STYLES[0].id).toBe("reference");
++    for (const { id } of HOST_STYLES) expect(files).toContain(`${id}.css`);
++  });
++
++  it("are named by their id", () => {
++    expect(hostStyleOf("sketch")).toBe("sketch");
++    expect(hostStyleOf("tokens")).toBeUndefined();
++    expect(hostStyleOf(undefined)).toBeUndefined();
++  });
++
++  it("are each at a URL in the folder a host serves", () => {
++    expect(hostStyleUrl("http://127.0.0.1:4000/host-styles/", "github")).toBe("http://127.0.0.1:4000/host-styles/github.css");
++  });
++});
+diff --git a/npm-packages/devtools/src/host-styles.ts b/npm-packages/devtools/src/host-styles.ts
+new file mode 100644
+index 00000000..6126a265
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles.ts
+@@ -0,0 +1,29 @@
++// The host styles: stylesheets a host might give a document's page, which the preview lets the writer try, and the
++// playground the author. Each is a file of the package's `host-styles/` folder, `<id>.css`, which a host serves and
++// gives the page: a frame links it, and a page in host mode, in the tools' shadow root, too.
++
++/** The host styles, the first the one a page shows in when none is chosen. */
++export const HOST_STYLES = [
++  { id: "reference", label: "Reference" },
++  { id: "github", label: "GitHub-like" },
++  { id: "docs", label: "Documentation" },
++  { id: "fancy", label: "Fancy" },
++  { id: "terminal", label: "Terminal" },
++  { id: "magazine", label: "Magazine" },
++  { id: "sketch", label: "Hand-drawn" },
++  { id: "unstyled", label: "Unstyled" },
++] as const;
++
++/** A host style's id. */
++export type HostStyle = (typeof HOST_STYLES)[number]["id"];
++
++/** The host style `id` names; `undefined` when none does. */
++export const hostStyleOf = (id: string | undefined): HostStyle | undefined => HOST_STYLES.find((style) => style.id === id)?.id;
++
++/**
++ * The URL of `style`'s stylesheet in `folder`, the URL a host serves the package's `host-styles/` folder at.
++ *
++ * @example
++ * hostStyleUrl("https://example.org/host-styles/", "github"); // "https://example.org/host-styles/github.css"
++ */
++export const hostStyleUrl = (folder: string, style: HostStyle): string => new URL(`${style}.css`, folder).href;
+diff --git a/npm-packages/devtools/src/host-styles/docs.css b/npm-packages/devtools/src/host-styles/docs.css
+new file mode 100644
+index 00000000..f860804a
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/docs.css
+@@ -0,0 +1,27 @@
++/* Documentation: a serif reading column. */
++
++@import "reference.css";
++
++body,
++.host-body {
++  font: 18px/1.7 "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
++}
++
++#page,
++.host-page {
++  max-width: 44rem;
++  padding: 48px 32px 64px;
++}
++
++:is(#page, .host-page) :is(h1, h2, h3) {
++  line-height: 1.25;
++  letter-spacing: -0.005em;
++}
++
++:is(#page, .host-page) h1 {
++  font-size: 2.1em;
++}
++
++:is(#page, .host-page) :is(code, pre) {
++  font-size: 0.85em;
++}
+diff --git a/npm-packages/devtools/src/host-styles/fancy.css b/npm-packages/devtools/src/host-styles/fancy.css
+new file mode 100644
+index 00000000..666727b4
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/fancy.css
+@@ -0,0 +1,152 @@
++/* Fancy: an aurora behind a pane of frosted glass, headings in a moving sheen, and glowing code. The renderer's tokens
++   make its boxes glass too. */
++
++@import "reference.css";
++
++:root,
++.host-body {
++  --fancy-violet: light-dark(#7c3aed, #b794ff);
++  --fancy-rose: light-dark(#e11d74, #ff6fb1);
++  --fancy-cyan: light-dark(#0891b2, #5ee6ff);
++  --fancy-ink: light-dark(#1e1442, #efeaff);
++  --fancy-pane: light-dark(rgb(255 255 255 / 58%), rgb(24 16 56 / 55%));
++  --fancy-edge: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 12%));
++  --compmd-accent: var(--fancy-violet);
++  --compmd-surface-subtle: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%));
++  --compmd-surface-strong: light-dark(rgb(255 255 255 / 78%), rgb(255 255 255 / 11%));
++  --compmd-surface-accent: light-dark(color-mix(in srgb, #7c3aed 14%, rgb(255 255 255 / 50%)), color-mix(in srgb, #b794ff 18%, transparent));
++  --compmd-border-subtle: 1px solid light-dark(rgb(124 58 237 / 22%), rgb(183 148 255 / 25%));
++  --compmd-border-strong: 1px solid light-dark(rgb(124 58 237 / 50%), rgb(183 148 255 / 55%));
++  --compmd-radius-s: 10px;
++  --compmd-radius-m: 18px;
++  --compmd-radius-l: 30px;
++  --viz-surface: light-dark(#faf8ff, #1a1236);
++  --viz-primary: var(--fancy-ink);
++  --viz-secondary: light-dark(#5b4f86, #b5a8de);
++  --viz-grid: light-dark(#e4dcfb, #352a5c);
++}
++
++body {
++  min-height: 100vh;
++}
++
++body,
++.host-body {
++  background:
++    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--fancy-rose) 38%, transparent), transparent 40%),
++    radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--fancy-cyan) 40%, transparent), transparent 42%),
++    radial-gradient(circle at 50% 105%, color-mix(in srgb, var(--fancy-violet) 42%, transparent), transparent 58%),
++    light-dark(#f6f3ff, #0c0822);
++  background-attachment: fixed;
++  color: var(--fancy-ink);
++  font: 16px/1.6 "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
++}
++
++#page,
++.host-page {
++  max-width: 66rem;
++  margin: 28px auto;
++  padding: 40px 48px;
++  border: 1px solid var(--fancy-edge);
++  border-radius: 30px;
++  background: var(--fancy-pane);
++  box-shadow:
++    0 30px 80px -24px color-mix(in srgb, var(--fancy-violet) 45%, transparent),
++    inset 0 1px 0 var(--fancy-edge);
++  backdrop-filter: blur(22px) saturate(170%);
++}
++
++:is(#page, .host-page) :is(h1, h2) {
++  background: linear-gradient(100deg, var(--fancy-violet), var(--fancy-rose) 35%, var(--fancy-cyan) 65%, var(--fancy-violet)) 0 / 200% auto;
++  background-clip: text;
++  color: transparent;
++  font-weight: 800;
++  letter-spacing: -0.02em;
++  animation: fancy-sheen 7s linear infinite;
++}
++
++:is(#page, .host-page) h1 {
++  font-size: 2.7em;
++  line-height: 1.08;
++}
++
++@keyframes fancy-sheen {
++  to {
++    background-position: 200% center;
++  }
++}
++
++:is(#page, .host-page) a {
++  color: var(--fancy-violet);
++  text-decoration: none;
++  background: linear-gradient(90deg, var(--fancy-rose), var(--fancy-cyan)) 0 100% / 0 2px no-repeat;
++  transition: background-size 250ms, text-shadow 250ms;
++}
++
++:is(#page, .host-page) a:hover {
++  background-size: 100% 2px;
++  text-shadow: 0 0 12px color-mix(in srgb, var(--fancy-violet) 60%, transparent);
++}
++
++:is(#page, .host-page) :not(pre) > code {
++  padding: 0.15em 0.45em;
++  border-radius: 6px;
++  background: color-mix(in srgb, var(--fancy-violet) 12%, transparent);
++  color: var(--fancy-violet);
++  font-size: 0.88em;
++}
++
++:is(#page, .host-page) pre {
++  padding: 18px 20px;
++  border-radius: 18px;
++  background: linear-gradient(135deg, #1e1b4b, #3b0764);
++  color: #e9e3ff;
++  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px -16px color-mix(in srgb, var(--fancy-violet) 70%, transparent);
++}
++
++:is(#page, .host-page) :is(.compmd-alert, .compmd-quote) {
++  padding: 0.8em 1.1em;
++  border-inline-start: 0;
++  border-radius: 16px;
++  background: linear-gradient(90deg, color-mix(in srgb, var(--fancy-violet) 16%, transparent), transparent);
++  box-shadow: inset 4px 0 0 var(--fancy-rose);
++}
++
++:is(#page, .host-page) hr {
++  height: 2px;
++  border: 0;
++  background: linear-gradient(90deg, transparent, var(--fancy-violet), var(--fancy-cyan), transparent);
++}
++
++:is(#page, .host-page) table {
++  overflow: hidden;
++  border-collapse: separate;
++  border-spacing: 0;
++  border-radius: 14px;
++  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fancy-violet) 25%, transparent);
++}
++
++:is(#page, .host-page) th {
++  background: linear-gradient(90deg, var(--fancy-violet), var(--fancy-rose));
++  color: #fff;
++}
++
++:is(#page, .host-page) :is(th, td) {
++  padding: 8px 14px;
++  border: 0;
++}
++
++:is(#page, .host-page) :is(input, select) {
++  accent-color: var(--fancy-violet);
++}
++
++:is(#page, .host-page) ::selection {
++  background: color-mix(in srgb, var(--fancy-rose) 35%, transparent);
++}
++
++/* The moving parts stay still for a reader who asks for less motion. */
++@media (prefers-reduced-motion: reduce) {
++  :is(#page, .host-page) :is(h1, h2) {
++    animation: none;
++  }
++}
+diff --git a/npm-packages/devtools/src/host-styles/github.css b/npm-packages/devtools/src/host-styles/github.css
+new file mode 100644
+index 00000000..843eee65
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/github.css
+@@ -0,0 +1,50 @@
++/* GitHub-like: a README on GitHub. */
++
++@import "reference.css";
++
++body,
++.host-body {
++  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
++}
++
++#page,
++.host-page {
++  max-width: 980px;
++  padding: 32px 45px;
++}
++
++:is(#page, .host-page) :is(h1, h2) {
++  padding-bottom: 0.3em;
++  border-bottom: 1px solid var(--viz-grid);
++  font-weight: 600;
++}
++
++:is(#page, .host-page) :not(pre) > code {
++  padding: 0.2em 0.4em;
++  border-radius: 6px;
++  background: color-mix(in srgb, currentColor 10%, transparent);
++  font-size: 85%;
++}
++
++:is(#page, .host-page) pre {
++  padding: 16px;
++  border-radius: 6px;
++  background: color-mix(in srgb, currentColor 6%, transparent);
++  font-size: 85%;
++}
++
++:is(#page, .host-page) blockquote {
++  margin-inline: 0;
++  padding: 0 1em;
++  border-inline-start: 0.25em solid var(--viz-grid);
++  color: var(--viz-secondary);
++}
++
++:is(#page, .host-page) :is(th, td) {
++  padding: 6px 13px;
++}
++
++:is(#page, .host-page) a {
++  color: light-dark(#0969da, #4493f8);
++  text-decoration: none;
++}
+diff --git a/npm-packages/devtools/src/host-styles/magazine.css b/npm-packages/devtools/src/host-styles/magazine.css
+new file mode 100644
+index 00000000..0177ac23
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/magazine.css
+@@ -0,0 +1,141 @@
++/* Magazine: an editorial page, with high-contrast display headlines, a drop cap, pull quotes and one red. */
++
++@import "reference.css";
++
++:root,
++.host-body {
++  --mag-paper: light-dark(#fdfdfb, #121314);
++  --mag-ink: light-dark(#141414, #edece8);
++  --mag-quiet: light-dark(#5a554e, #a8a39b);
++  --mag-rule: light-dark(#d9d4cc, #36332f);
++  --mag-red: light-dark(#b3122e, #ff5f72);
++  --mag-display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
++  --compmd-accent: var(--mag-red);
++  --compmd-surface-subtle: light-dark(#f3f1ed, #1c1d1f);
++  --compmd-surface-strong: light-dark(#e8e4dd, #26272a);
++  --compmd-surface-accent: color-mix(in srgb, var(--mag-red) 8%, var(--mag-paper));
++  --compmd-border-subtle: 1px solid var(--mag-rule);
++  --compmd-border-strong: 2px solid var(--mag-ink);
++  --compmd-radius-s: 2px;
++  --compmd-radius-m: 2px;
++  --compmd-radius-l: 4px;
++  --viz-surface: var(--mag-paper);
++  --viz-primary: var(--mag-ink);
++  --viz-secondary: var(--mag-quiet);
++  --viz-grid: light-dark(#e6e1d9, #2c2b29);
++}
++
++body,
++.host-body {
++  background: var(--mag-paper);
++  color: var(--mag-ink);
++  font: 18px/1.68 "Iowan Old Style", Palatino, "Palatino Linotype", Charter, Georgia, serif;
++}
++
++#page,
++.host-page {
++  max-width: 50rem;
++  padding: 56px 40px 80px;
++}
++
++:is(#page, .host-page) :is(h1, h2) {
++  font-family: var(--mag-display);
++  letter-spacing: -0.015em;
++}
++
++:is(#page, .host-page) h1 {
++  margin-bottom: 0.4em;
++  padding-bottom: 0.3em;
++  border-bottom: 4px double var(--mag-ink);
++  font-size: 3.3em;
++  font-weight: 700;
++  line-height: 1.02;
++}
++
++:is(#page, .host-page) h2 {
++  margin-top: 2em;
++  padding-top: 0.45em;
++  border-top: 1px solid var(--mag-ink);
++  font-size: 1.85em;
++  line-height: 1.15;
++}
++
++:is(#page, .host-page) h3 {
++  color: var(--mag-red);
++  font: 600 0.78em/1.4 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
++  letter-spacing: 0.14em;
++  text-transform: uppercase;
++}
++
++/* The opening paragraph: a drop cap in the display face. */
++:is(#page, .host-page) h1 + p::first-letter {
++  float: inline-start;
++  margin: 0.06em 0.1em 0 0;
++  color: var(--mag-red);
++  font: 700 4.1em/0.82 var(--mag-display);
++}
++
++:is(#page, .host-page) h1 + p {
++  font-size: 1.08em;
++}
++
++:is(#page, .host-page) .compmd-quote {
++  margin: 1.8em 0;
++  padding: 0.6em 0;
++  border: 0;
++  border-block: 2px solid var(--mag-red);
++  font: italic 1.45em/1.35 var(--mag-display);
++  text-align: center;
++}
++
++:is(#page, .host-page) .compmd-alert {
++  padding: 0.9em 1.1em;
++  border-inline-start: 4px solid var(--mag-red);
++  background: var(--compmd-surface-subtle);
++  font: 0.9em/1.6 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
++}
++
++:is(#page, .host-page) a {
++  color: inherit;
++  text-decoration-color: var(--mag-red);
++  text-decoration-thickness: 2px;
++}
++
++:is(#page, .host-page) :not(pre) > code {
++  padding: 0.1em 0.35em;
++  background: var(--compmd-surface-subtle);
++  font-size: 0.8em;
++}
++
++:is(#page, .host-page) hr {
++  width: 30%;
++  margin: 2.5em auto;
++  border: 0;
++  border-top: 1px solid var(--mag-ink);
++}
++
++:is(#page, .host-page) table {
++  font: 0.86em/1.5 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
++}
++
++:is(#page, .host-page) :is(th, td) {
++  padding: 6px 14px 6px 0;
++  border: 0;
++}
++
++:is(#page, .host-page) :is(thead th, tbody tr:nth-child(even)) {
++  background: none;
++}
++
++:is(#page, .host-page) th {
++  border-bottom: 2px solid var(--mag-ink);
++  text-align: start;
++}
++
++:is(#page, .host-page) td {
++  border-bottom: 1px solid var(--mag-rule);
++}
++
++:is(#page, .host-page) :is(input, select) {
++  accent-color: var(--mag-red);
++}
+diff --git a/npm-packages/devtools/src/document.css b/npm-packages/devtools/src/host-styles/reference.css
+similarity index 66%
+rename from npm-packages/devtools/src/document.css
+rename to npm-packages/devtools/src/host-styles/reference.css
+index b285bd3a..cbcd865b 100644
+--- a/npm-packages/devtools/src/document.css
++++ b/npm-packages/devtools/src/host-styles/reference.css
+@@ -1,39 +1,12 @@
+-/* The preview's look for the page, the host's stylesheet: the playground's reference look
+-   (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
+-   around it, the chart tokens charts read, tables bordered and banded, and code blocks in the site's frame. Boxes and
+-   components are the renderer's. One file for both of the preview's pages: a frame's (the editors' preview links it,
+-   from the frames' origin), and a page in host mode, in the tools' shadow root (`.host-page`, which the preview adopts
+-   it in). Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets, in
+-   either. */
+-
+-:root,
+-:host {
+-  --viz-surface: light-dark(#fbfcfd, #161b22);
+-  --viz-primary: light-dark(#1b2430, #e4e9ef);
+-  --viz-secondary: light-dark(#5b6776, #97a3b1);
+-  --viz-muted: #898781;
+-  --viz-grid: light-dark(#d3dae2, #29313c);
+-  --viz-axis: light-dark(#c3c2b7, #383835);
+-  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
+-  --viz-series-1: light-dark(#2a78d6, #3987e5);
+-  --viz-series-2: light-dark(#eb6834, #d95926);
+-  --viz-series-3: light-dark(#1baf7a, #199e70);
+-  --viz-series-4: light-dark(#eda100, #c98500);
+-  --viz-series-5: light-dark(#e87ba4, #d55181);
+-  --viz-series-6: #008300;
+-  --viz-series-7: light-dark(#6250d6, #9085e9);
+-  --viz-series-8: light-dark(#e34948, #e66767);
+-  --code-desk: light-dark(#e9edf1, #101419);
+-  --code-accent: light-dark(#3557c4, #8da6ee);
+-  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+-}
+-
+-:root {
+-  color-scheme: light dark;
+-}
++/* Reference: the playground's own look. The page's surface and ink in light and dark, a reading column with room
++   around it, tables bordered and banded, and code blocks in the site's frame. Boxes and components are the renderer's.
++   A page in a frame is `body > #page`; a page in host mode is `.host-body > .host-page`, in the tools' shadow root.
++   The page's rules are at no specificity (`:where`), so each host style that builds on this one overrides them. */
++
++@import "tokens.css";
+ 
+ body,
+-.host-page {
++.host-body {
+   margin: 0;
+   background: var(--viz-surface);
+   color: var(--viz-primary);
+@@ -41,44 +14,36 @@ body,
+   -webkit-font-smoothing: antialiased;
+ }
+ 
+-#page,
+-.host-page {
+-  padding: 28px 32px;
++:where(#page, .host-page) {
++  box-sizing: border-box;
+   max-width: 72rem;
+   margin: 0 auto;
++  padding: 28px 32px;
+ }
+ 
+-/* A page in host mode fills the preview's page pane, the reading column in it. */
+-.host-page {
+-  box-sizing: border-box;
+-  min-height: 100%;
+-  max-width: none;
+-  padding-inline: max(32px, (100% - 72rem) / 2);
+-}
+-
+-:is(#page, .host-page) a {
++:where(#page, .host-page) a {
+   color: light-dark(#3557c4, #8da6ee);
+   text-underline-offset: 2px;
+ }
+ 
+ /* Tables: each cell bordered, the header row set apart, and the body's rows banded. A column's alignment is the
+    renderer's (`compmd-align-*`). */
+-:is(#page, .host-page) table {
++:where(#page, .host-page) table {
+   border-collapse: collapse;
+   margin-block: 1em;
+ }
+ 
+-:is(#page, .host-page) :is(th, td) {
++:where(#page, .host-page) :is(th, td) {
+   padding: 6px 12px;
+   border: 1px solid var(--viz-grid);
+ }
+ 
+-:is(#page, .host-page) thead th {
++:where(#page, .host-page) thead th {
+   background: color-mix(in srgb, var(--viz-series-1) 12%, var(--viz-surface));
+   font-weight: 600;
+ }
+ 
+-:is(#page, .host-page) tbody tr:nth-child(even) {
++:where(#page, .host-page) tbody tr:nth-child(even) {
+   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
+ }
+ 
+@@ -88,7 +53,7 @@ body,
+    its corner. */
+ 
+ /* No ligatures: source shows what is typed, `>=` and not `≥`. */
+-:is(#page, .host-page) pre {
++:where(#page, .host-page) pre {
+   font-family: var(--code-mono);
+   font-variant-ligatures: none;
+ }
+diff --git a/npm-packages/devtools/src/host-styles/sketch.css b/npm-packages/devtools/src/host-styles/sketch.css
+new file mode 100644
+index 00000000..5b9de60a
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/sketch.css
+@@ -0,0 +1,147 @@
++/* Hand-drawn: a notebook page in marker and highlighter, with wobbly boxes; a chalkboard in the dark. */
++
++@import "reference.css";
++
++:root,
++.host-body {
++  --sketch-paper: light-dark(#fdfefe, #1f2a24);
++  --sketch-line: light-dark(#dbe7f3, rgb(255 255 255 / 6%));
++  --sketch-margin: light-dark(#ffb3b3, rgb(255 140 140 / 35%));
++  --sketch-ink: light-dark(#2b2d42, #f1f3ee);
++  --sketch-blue: light-dark(#1971c2, #8cc8ff);
++  --sketch-orange: light-dark(#e8590c, #ffa94d);
++  --sketch-marker: light-dark(rgb(255 224 102 / 85%), rgb(255 224 102 / 32%));
++  --sketch-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
++  --sketch-hand: "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
++  --compmd-accent: var(--sketch-orange);
++  --compmd-surface-subtle: light-dark(rgb(255 224 102 / 28%), rgb(255 224 102 / 12%));
++  --compmd-surface-strong: light-dark(rgb(77 171 247 / 18%), rgb(140 200 255 / 14%));
++  --compmd-surface-accent: light-dark(rgb(255 143 171 / 24%), rgb(255 143 171 / 16%));
++  --compmd-border-subtle: 2px solid var(--sketch-ink);
++  --compmd-border-strong: 3px solid var(--sketch-ink);
++  --compmd-radius-s: var(--sketch-wobble);
++  --compmd-radius-m: var(--sketch-wobble);
++  --compmd-radius-l: var(--sketch-wobble);
++  --viz-surface: var(--sketch-paper);
++  --viz-primary: var(--sketch-ink);
++  --viz-secondary: light-dark(#5c6178, #b9c2b9);
++  --viz-grid: light-dark(#cfd8e3, #34433b);
++}
++
++body {
++  min-height: 100vh;
++}
++
++body,
++.host-body {
++  background: linear-gradient(transparent calc(1.7em - 1px), var(--sketch-line) calc(1.7em - 1px)) 0 0 / 100% 1.7em,
++    var(--sketch-paper);
++  color: var(--sketch-ink);
++  font: 17px/1.7 "Chalkboard SE", "Comic Neue", "Segoe Print", "Comic Sans MS", cursive;
++}
++
++#page,
++.host-page {
++  max-width: 62rem;
++  padding: 36px 44px 56px 56px;
++  border-inline-start: 2px solid var(--sketch-margin);
++}
++
++:is(#page, .host-page) :is(h1, h2, h3) {
++  font-family: var(--sketch-hand);
++  font-weight: 400;
++}
++
++:is(#page, .host-page) h1 {
++  display: inline-block;
++  padding: 0 0.15em;
++  background: linear-gradient(transparent 55%, var(--sketch-marker) 55% 92%, transparent 92%);
++  font-size: 2.6em;
++  line-height: 1.15;
++  transform: rotate(-1.2deg);
++}
++
++:is(#page, .host-page) h2 {
++  text-decoration: underline wavy var(--sketch-blue) 2px;
++  text-underline-offset: 0.28em;
++}
++
++:is(#page, .host-page) strong {
++  background: linear-gradient(transparent 60%, var(--sketch-marker) 60%);
++}
++
++:is(#page, .host-page) a {
++  color: var(--sketch-blue);
++  text-decoration: underline wavy;
++  text-decoration-thickness: 1px;
++}
++
++:is(#page, .host-page) .compmd-alert {
++  padding: 0.8em 1em;
++  border: 2px solid var(--sketch-ink);
++  border-radius: var(--sketch-wobble);
++  background: var(--compmd-surface-subtle);
++  box-shadow: 3px 4px 0 var(--sketch-ink);
++  transform: rotate(-0.4deg);
++}
++
++:is(#page, .host-page) .compmd-quote {
++  border-inline-start: 4px solid var(--sketch-orange);
++  font-style: italic;
++}
++
++:is(#page, .host-page) :not(pre) > code {
++  padding: 0.05em 0.35em;
++  border-radius: 4px;
++  background: var(--compmd-surface-strong);
++  font-size: 0.85em;
++}
++
++:is(#page, .host-page) pre {
++  padding: 14px 18px;
++  border: 2px dashed var(--sketch-ink);
++  border-radius: var(--sketch-wobble);
++  background: var(--sketch-paper);
++}
++
++:is(#page, .host-page) hr {
++  height: 6px;
++  border: 0;
++  background: radial-gradient(circle, var(--sketch-ink) 1.3px, transparent 1.6px) 0 0 / 11px 6px;
++}
++
++:is(#page, .host-page) table {
++  border: 2px solid var(--sketch-ink);
++  border-radius: var(--sketch-wobble);
++  border-collapse: separate;
++  border-spacing: 0;
++}
++
++:is(#page, .host-page) th {
++  background: var(--compmd-surface-subtle);
++}
++
++:is(#page, .host-page) :is(th, td) {
++  padding: 6px 12px;
++  border: 0;
++}
++
++:is(#page, .host-page) tbody tr:nth-child(even) {
++  background: none;
++}
++
++:is(#page, .host-page) li::marker {
++  color: var(--sketch-orange);
++}
++
++:is(#page, .host-page) img {
++  border: 6px solid #fff;
++  box-shadow: 2px 3px 8px rgb(0 0 0 / 28%);
++  transform: rotate(1.2deg);
++}
++
++:is(#page, .host-page) :is(input, select) {
++  border: 2px solid var(--sketch-ink);
++  border-radius: var(--sketch-wobble);
++  accent-color: var(--sketch-orange);
++}
+diff --git a/npm-packages/devtools/src/host-styles/terminal.css b/npm-packages/devtools/src/host-styles/terminal.css
+new file mode 100644
+index 00000000..4477e97d
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/terminal.css
+@@ -0,0 +1,191 @@
++/* Terminal: green phosphor on a dark screen, with scanlines, a soft glow and a blinking cursor; dark in either
++   scheme, as a terminal is. */
++
++@import "reference.css";
++
++:root,
++.host-body {
++  --term: #3dff8b;
++  --term-bright: #b8ffd4;
++  --term-dim: #20a35a;
++  --term-screen: #021008;
++  --term-scanlines: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 26%) 2px 3px);
++  --compmd-accent: var(--term);
++  --compmd-surface-subtle: rgb(61 255 139 / 6%);
++  --compmd-surface-strong: rgb(61 255 139 / 12%);
++  --compmd-surface-accent: rgb(61 255 139 / 16%);
++  --compmd-border-subtle: 1px dashed rgb(61 255 139 / 45%);
++  --compmd-border-strong: 1px solid var(--term);
++  --compmd-radius-s: 0;
++  --compmd-radius-m: 0;
++  --compmd-radius-l: 0;
++  --compmd-radius-full: 0;
++  --viz-surface: var(--term-screen);
++  --viz-primary: var(--term);
++  --viz-secondary: var(--term-dim);
++  --viz-muted: #167a43;
++  --viz-grid: #0d3a20;
++  --viz-axis: #1c6b3d;
++  --viz-border: rgb(61 255 139 / 25%);
++}
++
++/* Dark whatever scheme the reader or the preview chose: on the page itself, which a scheme set on what holds it
++   doesn't reach. */
++:root,
++.host-page {
++  color-scheme: dark;
++}
++
++body {
++  min-height: 100vh;
++}
++
++body,
++.host-body {
++  background: radial-gradient(ellipse at center, #06311a, var(--term-screen) 72%) fixed;
++  color: var(--term);
++  font: 15px/1.65 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
++  text-shadow: 0 0 2px rgb(61 255 139 / 55%), 0 0 10px rgb(61 255 139 / 22%);
++}
++
++/* The scanlines, over everything in a page of its own, letting every click through. */
++body::after {
++  content: "";
++  position: fixed;
++  inset: 0;
++  z-index: 10;
++  pointer-events: none;
++  background: var(--term-scanlines);
++  animation: terminal-flicker 5s steps(1) infinite;
++}
++
++/* In host mode, under the text: over everything, they would cover the tools too. */
++.host-body {
++  background: var(--term-scanlines), radial-gradient(ellipse at center, #06311a, var(--term-screen) 72%) fixed;
++}
++
++@keyframes terminal-flicker {
++  50% {
++    opacity: 0.85;
++  }
++  52% {
++    opacity: 1;
++  }
++}
++
++#page,
++.host-page {
++  max-width: 64rem;
++}
++
++:is(#page, .host-page) :is(h1, h2, h3) {
++  color: var(--term-bright);
++  font-size: 1.15em;
++  font-weight: 700;
++}
++
++:is(#page, .host-page) h1 {
++  font-size: 1.5em;
++}
++
++:is(#page, .host-page) h1::before {
++  content: "$ ";
++  color: var(--term-dim);
++}
++
++:is(#page, .host-page) h1::after {
++  content: "█";
++  margin-inline-start: 0.2em;
++  animation: terminal-cursor 1.1s steps(1) infinite;
++}
++
++@keyframes terminal-cursor {
++  50% {
++    opacity: 0;
++  }
++}
++
++:is(#page, .host-page) h2::before {
++  content: "## ";
++  color: var(--term-dim);
++}
++
++:is(#page, .host-page) h3::before {
++  content: "### ";
++  color: var(--term-dim);
++}
++
++:is(#page, .host-page) a {
++  color: var(--term-bright);
++}
++
++:is(#page, .host-page) a:hover {
++  background: var(--term);
++  color: var(--term-screen);
++  text-shadow: none;
++}
++
++:is(#page, .host-page) code {
++  color: var(--term-bright);
++}
++
++:is(#page, .host-page) pre {
++  padding: 12px 16px;
++  border: 1px dashed var(--term-dim);
++  background: rgb(61 255 139 / 4%);
++}
++
++:is(#page, .host-page) :is(.compmd-quote, .compmd-alert) {
++  border-inline-start: 2px solid var(--term-dim);
++}
++
++:is(#page, .host-page) .compmd-alert-title::before {
++  content: "[ ";
++}
++
++:is(#page, .host-page) .compmd-alert-title::after {
++  content: " ]";
++}
++
++:is(#page, .host-page) ul > li::marker {
++  content: "> ";
++  color: var(--term-dim);
++}
++
++:is(#page, .host-page) hr {
++  border: 0;
++  border-top: 1px dashed var(--term-dim);
++}
++
++:is(#page, .host-page) :is(th, td) {
++  padding: 4px 12px;
++  border: 1px dashed var(--term-dim);
++}
++
++:is(#page, .host-page) :is(thead th, tbody tr:nth-child(even)) {
++  background: none;
++}
++
++:is(#page, .host-page) :is(input, select) {
++  border: 1px solid var(--term);
++  background: var(--term-screen);
++  color: var(--term);
++  accent-color: var(--term);
++}
++
++:is(#page, .host-page) img {
++  filter: grayscale(1) sepia(1) hue-rotate(80deg) saturate(3) brightness(0.9);
++}
++
++:is(#page, .host-page) ::selection {
++  background: var(--term);
++  color: var(--term-screen);
++}
++
++/* The moving parts stay still for a reader who asks for less motion. */
++@media (prefers-reduced-motion: reduce) {
++  body::after,
++  :is(#page, .host-page) h1::after {
++    animation: none;
++  }
++}
+diff --git a/npm-packages/devtools/src/host-styles/tokens.css b/npm-packages/devtools/src/host-styles/tokens.css
+new file mode 100644
+index 00000000..f38b31ca
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/tokens.css
+@@ -0,0 +1,27 @@
++/* What every host style starts from: the chart tokens charts read, the code frame's, and the page's colour schemes.
++   Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets. A page in a
++   frame takes them at its root; a page in host mode, in the tools' shadow root, at the pane it scrolls in
++   (`.host-body`, the frame's body), so the tools' own look keeps its colours. */
++
++:root,
++.host-body {
++  color-scheme: light dark;
++  --viz-surface: light-dark(#fbfcfd, #161b22);
++  --viz-primary: light-dark(#1b2430, #e4e9ef);
++  --viz-secondary: light-dark(#5b6776, #97a3b1);
++  --viz-muted: #898781;
++  --viz-grid: light-dark(#d3dae2, #29313c);
++  --viz-axis: light-dark(#c3c2b7, #383835);
++  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
++  --viz-series-1: light-dark(#2a78d6, #3987e5);
++  --viz-series-2: light-dark(#eb6834, #d95926);
++  --viz-series-3: light-dark(#1baf7a, #199e70);
++  --viz-series-4: light-dark(#eda100, #c98500);
++  --viz-series-5: light-dark(#e87ba4, #d55181);
++  --viz-series-6: #008300;
++  --viz-series-7: light-dark(#6250d6, #9085e9);
++  --viz-series-8: light-dark(#e34948, #e66767);
++  --code-desk: light-dark(#e9edf1, #101419);
++  --code-accent: light-dark(#3557c4, #8da6ee);
++  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
++}
+diff --git a/npm-packages/devtools/src/host-styles/unstyled.css b/npm-packages/devtools/src/host-styles/unstyled.css
+new file mode 100644
+index 00000000..d44fa717
+--- /dev/null
++++ b/npm-packages/devtools/src/host-styles/unstyled.css
+@@ -0,0 +1,16 @@
++/* Unstyled: the browser's own defaults, to show what the renderer adds by itself. Only the tokens charts read. */
++
++@import "tokens.css";
++
++body,
++.host-body {
++  margin: 0;
++  background: Canvas;
++  color: CanvasText;
++  font: medium serif;
++}
++
++#page,
++.host-page {
++  padding: 8px;
++}
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index 7b8ce0af..dde2093e 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -18,6 +18,7 @@ import type { Registries } from "./protocol.ts";
+ export type { DevtoolsDocument, SupportingFile } from "./document.ts";
+ export type { EditorState } from "./editor.ts";
+ export type { WriterChange } from "./follow.ts";
++export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
+ export type { Registries } from "./protocol.ts";
+ export type { Timings } from "./timings.ts";
+ 
+@@ -93,6 +94,13 @@ export interface PreviewOptions {
+   registries?: Registries;
+   /** The host's stylesheets for the page, served from the frames' origin. */
+   stylesheets?: readonly string[];
++  /**
++   * The URL of the folder the package's `host-styles/` are served at, from the frames' origin (`hostStyles` of
++   * `@compmd/devtools/vite` serves them). Given it, the preview offers the writer the host styles ({@link HOST_STYLES}),
++   * the page shows in the one chosen after `stylesheets`, and the choice is kept for the next time, in a cookie of the
++   * page's host, whatever its port. A host that gives the page its own look leaves it out.
++   */
++  hostStyles?: string;
+ }
+ 
+ /** The preview, mounted. */
+@@ -112,6 +120,7 @@ export interface PreviewHandle {
+  *   sandbox,
+  *   events: new URL("events", base).href,
+  *   request: async () => (await fetch(new URL("request.json", base))).json(),
++ *   hostStyles: new URL("host-styles/", base).href,
+  * });
+  * preview.destroy();
+  */
+diff --git a/npm-packages/devtools/src/vite.ts b/npm-packages/devtools/src/vite.ts
+new file mode 100644
+index 00000000..fe5de69c
+--- /dev/null
++++ b/npm-packages/devtools/src/vite.ts
+@@ -0,0 +1,43 @@
++// The host styles as a Vite plugin: the package's `host-styles/` folder served at a path of the site, on its dev
++// server and in its build, for a page that gives the preview or a sandbox's frames a host style.
++
++import { readdirSync, readFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import type { Plugin } from "vite";
++
++/** The package's `host-styles/` folder, beside this module in `dist/`. */
++const FOLDER = new URL("./host-styles/", import.meta.url);
++
++/** Each host style's file, and the files they import, by name. */
++const files = (): string[] => readdirSync(fileURLToPath(FOLDER)).filter((name) => name.endsWith(".css"));
++
++/**
++ * Serves the host styles' files at `path` (`/host-styles/`, say) on the dev server, and writes them there in the build.
++ * Frames have an opaque origin, so each file is any origin's to load.
++ *
++ * @example
++ * // vite.config.ts
++ * export default { plugins: [hostStyles("/playground/host-styles/")] };
++ */
++export function hostStyles(path: string): Plugin {
++  if (!path.startsWith("/") || !path.endsWith("/")) throw new Error(`hostStyles: "${path}" isn't a folder's path, from "/" to "/"`);
++  return {
++    name: "compmd-devtools:host-styles",
++    configureServer(server) {
++      server.middlewares.use((request, response, next) => {
++        const asked = new URL(request.url ?? "/", "http://localhost").pathname;
++        const name = asked.startsWith(path) ? asked.slice(path.length) : undefined;
++        if (name === undefined || !files().includes(name)) {
++          next();
++          return;
++        }
++        response.setHeader("Content-Type", "text/css");
++        response.setHeader("Access-Control-Allow-Origin", "*");
++        response.end(readFileSync(new URL(name, FOLDER)));
++      });
++    },
++    generateBundle() {
++      for (const name of files()) this.emitFile({ type: "asset", fileName: `${path.slice(1)}${name}`, source: readFileSync(new URL(name, FOLDER)) });
++    },
++  };
++}
+diff --git a/npm-packages/devtools/tsconfig.build.json b/npm-packages/devtools/tsconfig.build.json
+index ca7d0fe6..62ca155c 100644
+--- a/npm-packages/devtools/tsconfig.build.json
++++ b/npm-packages/devtools/tsconfig.build.json
+@@ -7,5 +7,5 @@
+     "rootDir": "src",
+     "outDir": "dist"
+   },
+-  "include": ["src/index.ts", "src/testing.ts"]
++  "include": ["src/index.ts", "src/testing.ts", "src/vite.ts"]
+ }
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 62127e05..1c9663d9 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -42,7 +42,7 @@ A pack's scripts run it in the pack's folder:
+ | Command | What it does |
+ |---|---|
+ | `compmd-pack build` | Builds each module the pack publishes, then checks the pack as a host would (below). |
+-| `compmd-pack dev [--port <n>]` | Serves the test page, the Developer Tools' preview (`@compmd/devtools`): `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, with the CompMD Inspector behind a tab, its Console listing the diagnostics and failures; a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box. Data from the web loads once the reader allows its origin. Saving the demo shows the change; saving a data file opens it again; saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack: a Developer Tools fix reaches it with `@compmd/pack`'s dependency. |
++| `compmd-pack dev [--port <n>]` | Serves the test page, the Developer Tools' preview (`@compmd/devtools`): `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, with the CompMD Inspector behind a tab, its Console listing the diagnostics and failures; a switch between the reader's colour scheme, light and dark; **Host style**, the page's look chosen from the Developer Tools' host styles (the website playground's), which each use's frame follows too, kept for the next run; and **Show boxes**, which outlines each use's box. Data from the web loads once the reader allows its origin. Saving the demo shows the change; saving a data file opens it again; saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack: a Developer Tools fix reaches it with `@compmd/pack`'s dependency. |
+ | `compmd-pack test [filter…]` | Runs `src/**/*.test.ts` in happy-dom, with no Vitest configuration in the pack. |
+ 
+ **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own.
+@@ -131,6 +131,7 @@ const server = await servePack(await readPack("."), { port: 4300 });
+ await page.goto("http://localhost:4300/");                 // a Playwright page
+ expect(await page.evaluate(reported)).toEqual([]);         // the Console: the diagnostics now, each failure since it opened
+ await page.getByLabel("Colour scheme").selectOption("dark");
++await page.getByLabel("Host style").selectOption("magazine");   // HOST_STYLES' ids, from @compmd/devtools
+ await page.getByLabel("Show boxes").check();
+ ```
+ 
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index f97296b5..b39708ae 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -9,6 +9,7 @@ import { glob, readFile } from "node:fs/promises";
+ import type { ServerResponse } from "node:http";
+ import { basename, join, matchesGlob, relative, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd, serialized } from "@compmd/vite";
+ import { build, createServer, type Plugin, type ViteDevServer } from "vite";
+ import { buildModules, moduleConfig } from "./build.ts";
+@@ -21,10 +22,10 @@ export const DEMO = "demo.comp.md";
+ 
+ const PAGE = "/@compmd-pack/page.ts";
+ const RESOLVED_PAGE = "\0compmd-pack-page";
+-/** The preview's routes: the demo's changes, the files it reads, and the page's look. */
++/** The preview's routes: the demo's changes, the files it reads, and the host styles the page's look is chosen from. */
+ const EVENTS = "/@compmd-pack/events";
+ const FILES = "/@compmd-pack/files.json";
+-const LOOK = "/@compmd-pack/document.css";
++const HOST_STYLES = "/@compmd-pack/host-styles/";
+ 
+ /** The files a document reads (spec §8.6): its data and the documents it imports. */
+ const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+@@ -61,8 +62,8 @@ import { request, sandbox } from "virtual:compmd";
+ 
+ mountPreview(document.getElementById("preview"), {
+   sandbox: { ...sandbox, page: "host" },
+-  // The page's look, the editors' preview's: the page and each use's frame link it.
+-  stylesheets: [new URL("${LOOK}", location.href).href],
++  // The page's look, chosen from the host styles, as in the editors' preview: the page and each use's frame link it.
++  hostStyles: new URL("${HOST_STYLES}", location.href).href,
+   events: "${EVENTS}",
+   request: async () => {
+     const response = await fetch("${FILES}");
+@@ -110,8 +111,7 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
+ /**
+  * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
+  * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
+- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; its files; and
+- * the page's look, `@compmd/devtools`' `document.css`.
++ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
+  */
+ function testPage(pack: Pack): Plugin {
+   const here = fileURLToPath(import.meta.url);
+@@ -151,15 +151,6 @@ function testPage(pack: Pack): Plugin {
+           send(new Set([response]), "change", { text, line: 1 });
+           return;
+         }
+-        if (path === LOOK) {
+-          void readFile(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8").then((css) => {
+-            response.setHeader("Content-Type", "text/css");
+-            // The frames have an opaque origin: the stylesheet is theirs to load from any.
+-            response.setHeader("Access-Control-Allow-Origin", "*");
+-            response.end(css);
+-          }, next);
+-          return;
+-        }
+         if (path === FILES) {
+           void demoFiles(pack.dir).then((files) => {
+             response.setHeader("Content-Type", "application/json");
+@@ -230,7 +221,7 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
+     // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+     optimizeDeps: { exclude: ["@compmd/devtools"] },
+     worker: { format: "es" },
+-    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), rebuild(pack)],
++    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), hostStyles(HOST_STYLES), rebuild(pack)],
+   });
+   await server.listen();
+   return server;
+diff --git a/website/playground/README.md b/website/playground/README.md
+index b541ccdf..6b632682 100644
+--- a/website/playground/README.md
++++ b/website/playground/README.md
+@@ -11,7 +11,7 @@ A text area on the left, the rendered page on the right, updated as you type, wi
+ The playground is a page of the website (`website/playground/`) that embeds the [Developer Tools](../../npm-packages/devtools/README.md) (`@compmd/devtools`): the text, the page, the hint line, the diagnostics, the inputs and the tabs are theirs, and their README says how each works. The playground keeps what is the site's (`src/App.svelte`):
+ 
+ - **The menu of documents** (`src/documents.ts`), each opened in the tools with the files it reads, which show as tabs over the text. `?doc=` opens one, and `?select=` a passage of it: the tools' "Copy link to selection" makes such a link.
+-- **The host's stylesheet:** a page's look is its host's, not the document's, so a select in the header, beside the document's, tries eight: the reference look, GitHub-like, Documentation (a serif reading column), Fancy (an aurora behind frosted glass, headings in a moving sheen), Terminal (green phosphor, scanlines and a blinking cursor, dark in either scheme), Magazine (display headlines, a drop cap, pull quotes), Hand-drawn (a notebook page in marker and highlighter, a chalkboard in the dark) and Unstyled (the browser's defaults). Each sets the renderer's tokens, so boxes follow it, and the charts' ink and surface; their series keep their colors, checked for color vision deficiencies. Moving parts stay still for a reader who asks for less motion. They are rules in one file, `public/frame.css`, which the page's frame links as `frame.css?host=<id>`, each stylesheet's rules under its own link (`src/styles.ts`): a switch changes the link, reloads no page, and components keep their state.
++- **The host's stylesheet:** a page's look is its host's, not the document's, so a select in the header, beside the document's, tries eight: the reference look, GitHub-like, Documentation (a serif reading column), Fancy (an aurora behind frosted glass, headings in a moving sheen), Terminal (green phosphor, scanlines and a blinking cursor, dark in either scheme), Magazine (display headlines, a drop cap, pull quotes), Hand-drawn (a notebook page in marker and highlighter, a chalkboard in the dark) and Unstyled (the browser's defaults). Each sets the renderer's tokens, so boxes follow it, and the charts' ink and surface; their series keep their colors, checked for color vision deficiencies. Moving parts stay still for a reader who asks for less motion. They are the Developer Tools' [host styles](../../npm-packages/devtools/README.md#host-styles), a file each, which the site serves beside the playground (`host-styles/`, by `@compmd/devtools/vite`) and the page's frame links: a switch changes the link, reloads no page, and components keep their state. This menu is the playground's only one: the tools' editor has none of its own (the preview's, in the editors and `compmd-pack dev`, is the preview's). The site's framed examples show in the reference one.
+ - **The sandbox:** the page renders in [`@compmd/sandbox`](../../npm-packages/sandbox/README.md)'s strict frame (frame mode), one per document, with no network (spec §15): the sandbox's frame documents, which [`@compmd/vite`](../../npm-packages/vite/README.md) builds and serves under `compmd/`, carry its content security policy, so the playground works on any static host and writes no policy itself. **Math** is typeset as MathML by [Temml](https://temml.org), loaded the first time a page has math, in the sandbox's frame runtime.
+ - **About:** two short sentences on the first visit say what the playground is for and that the CompMD Inspector tab shows what happens behind the scenes; closed, it comes back from the "i" beside the name. The header has the [CompMD logo](../../branding/README.md) beside the name, and the browser's tab its icon, light or dark as the reader's system is; it also links to the website, the spec and the repository.
+ - **The look** (`src/editor.css`): the desk around the tools, in the tools' paper and ink, light and dark, in the system's fonts.
+@@ -66,7 +66,7 @@ pnpm test    # with the site's: the documents, every document's page after the t
+ pnpm bench   # the playground's budgets, in Chrome, on the site's build
+ ```
+ 
+-The frame has an opaque origin, so it loads the site's scripts cross-origin: a server for the built site sends `Access-Control-Allow-Origin: *` (the dev server and `vite preview` do). Its `frame.css`, which the frames load, is the site's `public/playground/frame.css`. The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle: the site's `vite.config.ts` lists `@compmd/devtools` in `optimizeDeps.exclude`.
++The frame has an opaque origin, so it loads the site's scripts cross-origin: a server for the built site sends `Access-Control-Allow-Origin: *` (the dev server and `vite preview` do). The host styles, which the frames load, are `@compmd/devtools`'s, which the site's `vite.config.ts` serves and builds at `playground/host-styles/`. The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle: the site's `vite.config.ts` lists `@compmd/devtools` in `optimizeDeps.exclude`.
+ 
+ ## Budgets
+ 
+diff --git a/website/playground/src/App.svelte b/website/playground/src/App.svelte
+index 4a7db29e..1c6699e9 100644
+--- a/website/playground/src/App.svelte
++++ b/website/playground/src/App.svelte
+@@ -2,13 +2,12 @@
+      site's: the header with the menu of documents and the host's stylesheets the author can try, the About, the links
+      and the footer. The tools open the chosen document, with the playground's sandbox and its registry. -->
+ <script lang="ts">
+-  import { mountDevtools, type DevtoolsHandle, type Registries } from "@compmd/devtools";
++  import { HOST_STYLES, hostStyleOf, hostStyleUrl, mountDevtools, type DevtoolsHandle, type HostStyle, type Registries } from "@compmd/devtools";
+   import { NpmRegistry } from "@compmd/registry";
+   import { untrack } from "svelte";
+   import { registry, sandbox } from "virtual:compmd";
+   import { EXAMPLES, exampleIndex } from "./documents.ts";
+   import { keep, recall } from "./stored.ts";
+-  import { HOST_STYLES, stylesheetOf, type HostStyle } from "./styles.ts";
+   // The site's own header and footer, so the playground is one of its pages.
+   import Footer from "../../src/Footer.svelte";
+   import Header from "../../src/Header.svelte";
+@@ -16,9 +15,14 @@
+   let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc")));
+   const example = $derived(EXAMPLES[chosen]);
+ 
+-  /** The host's stylesheet the page shows in, remembered between visits. */
++  /**
++   * The host's stylesheet the page shows in, remembered between visits: one of the Developer Tools' host styles, which
++   * the site serves beside the playground (`host-styles/`), and the page's frame links. The tools' editor has no menu of
++   * its own for them: this one, in the site's header, is the only one.
++   */
+   const STYLE_KEY = "compmd-editor-host-style";
+-  let hostStyle: HostStyle = $state(HOST_STYLES.find(({ id }) => id === recall(STYLE_KEY))?.id ?? "reference");
++  let hostStyle: HostStyle = $state(hostStyleOf(recall(STYLE_KEY)) ?? HOST_STYLES[0].id);
++  const stylesheetOf = (style: HostStyle): string[] => [hostStyleUrl(new URL("host-styles/", location.href).href, style)];
+ 
+   /** The registries the configuration names, which the tools fetch the packs a document imports from. */
+   const registries: Registries | undefined = registry && {
+diff --git a/website/playground/src/styles.ts b/website/playground/src/styles.ts
+deleted file mode 100644
+index a6827282..00000000
+--- a/website/playground/src/styles.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-// The stylesheets a host might give the page, which the playground lets the author try: `frame.css?host=<id>`.
+-
+-export const HOST_STYLES = [
+-  { id: "reference", label: "Reference" },
+-  { id: "github", label: "GitHub-like" },
+-  { id: "docs", label: "Documentation" },
+-  { id: "fancy", label: "Fancy" },
+-  { id: "terminal", label: "Terminal" },
+-  { id: "magazine", label: "Magazine" },
+-  { id: "sketch", label: "Hand-drawn" },
+-  { id: "unstyled", label: "Unstyled" },
+-] as const;
+-
+-export type HostStyle = (typeof HOST_STYLES)[number]["id"];
+-
+-/** The host's stylesheet as the page's frames load it: one file, each stylesheet under its own link. */
+-export const stylesheetOf = (style: HostStyle): string[] => [new URL(`./frame.css?host=${style}`, location.href).href];
+diff --git a/website/playground/test/address.test.ts b/website/playground/test/address.test.ts
+index c15a6dd3..e15080e8 100644
+--- a/website/playground/test/address.test.ts
++++ b/website/playground/test/address.test.ts
+@@ -1,5 +1,6 @@
+ // The playground's address, in the installed Chrome, built and served as the site is: the document chosen in the menu is
+ // the address's `?doc=`, so the address bar holds a link to it, and back and forward open the documents again.
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { readFileSync } from "node:fs";
+@@ -23,11 +24,10 @@ beforeAll(async () => {
+     configFile: false,
+     root: EDITOR,
+     base: "./",
+-    publicDir: join(EDITOR, "../public/playground"),
+     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [svelte(), compmd({ config })],
++    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
+diff --git a/website/playground/test/diagnostics.test.ts b/website/playground/test/diagnostics.test.ts
+index ae6fa69e..f0ffa115 100644
+--- a/website/playground/test/diagnostics.test.ts
++++ b/website/playground/test/diagnostics.test.ts
+@@ -1,5 +1,6 @@
+ // The playground's diagnostics, in the installed Chrome, built and served as the site is: several at once are one list,
+ // which scrolls as one if it must, and no line of it scrolls on its own, in the list under the text and in the Console.
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { readFileSync } from "node:fs";
+@@ -26,12 +27,11 @@ beforeAll(async () => {
+     configFile: false,
+     root: EDITOR,
+     base: "./",
+-    // The playground's files under the site's `public/`, as the site serves them.
+-    publicDir: join(EDITOR, "../public/playground"),
+     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [svelte(), compmd({ config })],
++    // The host styles beside the playground, as the site serves them.
++    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
+diff --git a/website/playground/test/host-styles.test.ts b/website/playground/test/host-styles.test.ts
+new file mode 100644
+index 00000000..abb53ea8
+--- /dev/null
++++ b/website/playground/test/host-styles.test.ts
+@@ -0,0 +1,76 @@
++// The playground's host stylesheets, in the installed Chrome, built and served as the site is: the Developer Tools'
++// host styles, from one menu, the site's (the tools' editor has none of its own), which the page's frame follows, and
++// which is remembered between visits.
++import { hostStyles } from "@compmd/devtools/vite";
++import { compmd } from "@compmd/vite";
++import { svelte } from "@sveltejs/vite-plugin-svelte";
++import { readFileSync } from "node:fs";
++import { rm } from "node:fs/promises";
++import { join } from "node:path";
++import { chromium, type Browser, type Page } from "playwright-core";
++import { build, preview, type InlineConfig, type PreviewServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const EDITOR = join(import.meta.dirname, "..");
++const OUT = join(import.meta.dirname, ".out", "host-styles");
++const PORT = 4245;
++
++let playground: PreviewServer;
++let browser: Browser;
++
++beforeAll(async () => {
++  await rm(OUT, { recursive: true, force: true });
++  const config = JSON.parse(readFileSync(join(EDITOR, "compmd.config.json"), "utf8")) as Record<string, unknown>;
++  const site: InlineConfig = {
++    configFile: false,
++    root: EDITOR,
++    base: "./",
++    // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
++    cacheDir: join(OUT, ".vite"),
++    logLevel: "warn",
++    // The host styles beside the playground, as the site serves them.
++    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
++    worker: { format: "es" },
++    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
++    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
++  };
++  await build(site);
++  playground = await preview(site);
++  browser = await chromium.launch({ channel: "chrome", headless: true });
++});
++
++afterAll(async () => {
++  await browser.close();
++  await playground.close();
++});
++
++/** The menus that choose a host's stylesheet, in the page and in the tools' shadow root, which locators pierce. */
++const hostStyleMenus = (page: Page) => page.getByRole("combobox", { name: /Host (style|stylesheet)/ });
++
++/** How the page's first heading is ruled off, in the page's frame. */
++const headingRule = (page: Page) =>
++  page
++    .locator("iframe")
++    .first()
++    .contentFrame()
++    .locator("h1")
++    .first()
++    .evaluate((heading) => getComputedStyle(heading).borderBottomStyle);
++
++describe("the playground's host stylesheets", () => {
++  it("are chosen from one menu, which the page follows, and remembered", async () => {
++    const page = await browser.newPage();
++    await page.goto(`http://localhost:${String(PORT)}/?doc=kyoto`);
++    await expect.poll(() => headingRule(page), { timeout: 20_000 }).toBe("none");
++    await expect.poll(() => hostStyleMenus(page).count()).toBe(1);
++    expect(await hostStyleMenus(page).inputValue()).toBe("reference");
++    // Magazine's headline is ruled off with a double line.
++    await hostStyleMenus(page).selectOption("magazine");
++    await expect.poll(() => headingRule(page), { timeout: 20_000 }).toBe("double");
++    await page.reload();
++    await expect.poll(() => headingRule(page), { timeout: 20_000 }).toBe("double");
++    expect(await hostStyleMenus(page).count()).toBe(1);
++    expect(await hostStyleMenus(page).inputValue()).toBe("magazine");
++    await page.close();
++  });
++});
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index f789fe97..ea5ef1cb 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -1,6 +1,7 @@
+ // The playground's document of a pack from npm, end to end: the playground built and served as the site is, with npm in
+ // its configuration replaced by a local registry that serves this repository's Mermaid pack, packed as it is published.
+ // In the installed Chrome, light and dark: the pack is fetched once, checked, and its diagrams drawn in the page's frame.
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { execFileSync } from "node:child_process";
+@@ -67,12 +68,11 @@ beforeAll(async () => {
+     configFile: false,
+     root: EDITOR,
+     base: "./",
+-    // The playground's files under the site's `public/`, as the site serves them.
+-    publicDir: join(EDITOR, "../public/playground"),
+     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [svelte(), compmd({ config: { ...config, registries: { "*": `http://127.0.0.1:${String(REGISTRY_PORT)}/` } } })],
++    // The host styles beside the playground, as the site serves them.
++    plugins: [svelte(), compmd({ config: { ...config, registries: { "*": `http://127.0.0.1:${String(REGISTRY_PORT)}/` } } }), hostStyles("/host-styles/")],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PLAYGROUND_PORT, strictPort: true, cors: { origin: "*" } },
+diff --git a/website/public/playground/frame.css b/website/public/playground/frame.css
+deleted file mode 100644
+index c80403ba..00000000
+--- a/website/public/playground/frame.css
++++ /dev/null
+@@ -1,945 +0,0 @@
+-/* The preview: the page's surface and ink, the editor's sheet (`src/editor.css`), the chart tokens the examples'
+-   charts read, and code blocks in the site's frame, in light and dark. */
+-
+-:root {
+-  color-scheme: light dark;
+-  --viz-surface: #fbfcfd;
+-  --viz-primary: #1b2430;
+-  --viz-secondary: #5b6776;
+-  --viz-muted: #898781;
+-  --viz-grid: #d3dae2;
+-  --viz-axis: #c3c2b7;
+-  --viz-border: rgba(11, 11, 11, 0.1);
+-  --viz-series-1: #2a78d6;
+-  --viz-series-2: #eb6834;
+-  --viz-series-3: #1baf7a;
+-  --viz-series-4: #eda100;
+-  --viz-series-5: #e87ba4;
+-  --viz-series-6: #008300;
+-  --viz-series-7: #6250d6;
+-  --viz-series-8: #e34948;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --viz-surface: #161b22;
+-    --viz-primary: #e4e9ef;
+-    --viz-secondary: #97a3b1;
+-    --viz-muted: #898781;
+-    --viz-grid: #29313c;
+-    --viz-axis: #383835;
+-    --viz-border: rgba(255, 255, 255, 0.1);
+-    --viz-series-1: #3987e5;
+-    --viz-series-2: #d95926;
+-    --viz-series-3: #199e70;
+-    --viz-series-4: #c98500;
+-    --viz-series-5: #d55181;
+-    --viz-series-6: #008300;
+-    --viz-series-7: #9085e9;
+-    --viz-series-8: #e66767;
+-  }
+-}
+-
+-body {
+-  margin: 0;
+-  background: var(--viz-surface);
+-  color: var(--viz-primary);
+-  font: 16px/1.55 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Seravek, "Helvetica Neue", system-ui, sans-serif;
+-  -webkit-font-smoothing: antialiased;
+-}
+-
+-a {
+-  color: #3557c4;
+-  text-underline-offset: 2px;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  a {
+-    color: #8da6ee;
+-  }
+-}
+-
+-#page {
+-  padding: 28px 32px;
+-  max-width: 72rem;
+-  margin: 0 auto;
+-}
+-
+-/* A code block in its frame, as the site's (`website/src/base.css`): a bar on the desk naming its language and its
+-   lines, with Copy, over the code, numbered, on a tint between the desk and the sheet, held at about twelve lines. In a
+-   `render=both` block the frame is the box's top, its code folded until the reader shows it, and the output tagged in
+-   its corner. At no specificity, so a host's stylesheet below wins; the unstyled one leaves the renderer's own. */
+-:root {
+-  --code-desk: #e9edf1;
+-  --code-accent: #3557c4;
+-  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --code-desk: #101419;
+-    --code-accent: #8da6ee;
+-  }
+-}
+-
+-:where(:root:not(:has(link[href$="host=unstyled"]))) {
+-  /* No ligatures: source shows what is typed, `>=` and not `≥`. */
+-  & pre {
+-    font-family: var(--code-mono);
+-    font-variant-ligatures: none;
+-  }
+-
+-  & :is(.compmd-code, .compmd-both) {
+-    --code-tint: color-mix(in srgb, var(--code-desk) 50%, var(--viz-surface));
+-    margin-block: 1.2em;
+-    border: 1px solid var(--viz-grid);
+-    border-radius: var(--compmd-radius-s, 6px);
+-    overflow: hidden;
+-  }
+-
+-  & .compmd-both {
+-    --compmd-both-gap: 0;
+-  }
+-
+-  & .compmd-both > .compmd-code {
+-    margin: 0;
+-    border: 0;
+-    border-block-end: 1px solid var(--viz-grid);
+-    border-radius: 0;
+-  }
+-
+-  & .compmd-code-bar {
+-    min-block-size: 2.1rem;
+-    padding: 3px 6px 3px 14px;
+-    background: var(--code-desk);
+-    color: var(--viz-secondary);
+-    font-size: 0.78rem;
+-  }
+-
+-  & .compmd-code-bar::before {
+-    font-family: var(--code-mono);
+-    font-weight: 600;
+-  }
+-
+-  & .compmd-code-bar:not([data-language=""])::after {
+-    content: "·\2002" attr(data-lines);
+-  }
+-
+-  & .compmd-code-bar button {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 0.35em;
+-    padding: 3px 8px;
+-    border: 1px solid transparent;
+-    border-radius: 4px;
+-    background: none;
+-    color: var(--code-accent);
+-    font-family: inherit;
+-    font-size: 0.78rem;
+-    font-weight: 600;
+-    cursor: pointer;
+-  }
+-
+-  & .compmd-code-bar button:hover {
+-    border-color: var(--viz-grid);
+-    background: var(--viz-surface);
+-  }
+-
+-  & .compmd-code-bar .compmd-code-copy {
+-    color: var(--viz-secondary);
+-  }
+-
+-  & .compmd-code-toggle::after {
+-    content: "▸";
+-    order: -1;
+-    transition: transform 0.15s;
+-  }
+-
+-  & .compmd-code-toggle[aria-expanded="true"]::after {
+-    transform: rotate(90deg);
+-  }
+-
+-  & .compmd-code > pre {
+-    max-block-size: calc(12 * 1.6em + 28px);
+-    margin: 0;
+-    padding: 12px 16px 12px 0;
+-    border-block-start: 1px solid var(--viz-grid);
+-    background: var(--code-tint);
+-    font-size: 0.86rem;
+-    line-height: 1.6;
+-    overscroll-behavior: contain;
+-    overflow: auto;
+-    counter-reset: line;
+-  }
+-
+-  /* Each line numbered. Not part of the text: a reader copies the code alone. */
+-  & .compmd-code > pre .compmd-line::before {
+-    counter-increment: line;
+-    content: counter(line);
+-    position: sticky;
+-    inset-inline-start: 0;
+-    display: inline-block;
+-    box-sizing: border-box;
+-    inline-size: 3.4em;
+-    margin-inline-end: 1em;
+-    padding-inline-end: 1em;
+-    border-inline-end: 1px solid var(--viz-grid);
+-    background: var(--code-tint);
+-    color: var(--viz-secondary);
+-    text-align: end;
+-    user-select: none;
+-  }
+-
+-  & .compmd-both-tag > span {
+-    padding: 2px 8px;
+-    border-inline-start: 1px solid var(--viz-grid);
+-    border-block-end: 1px solid var(--viz-grid);
+-    border-end-start-radius: var(--compmd-radius-s, 6px);
+-    background: var(--code-desk);
+-    color: var(--viz-secondary);
+-    font-size: 0.65rem;
+-    font-weight: 600;
+-    letter-spacing: 0.09em;
+-    text-transform: uppercase;
+-  }
+-
+-  & .compmd-both > :last-child {
+-    padding: 18px 14px;
+-  }
+-}
+-
+-@media (prefers-reduced-motion: reduce) {
+-  .compmd-code-toggle::after {
+-    transition: none;
+-  }
+-}
+-
+-@media print {
+-  .compmd-code > pre {
+-    max-block-size: none;
+-  }
+-}
+-
+-/* The stylesheets a host might give the page, which the editor lets the author try: the sandbox's frames link this
+-   file as `frame.css?host=<id>`, and each one's rules apply under its link. Each styles only the document's text; the
+-   layout of boxes and components is the renderer's, whatever the host's. The reference one is the rules above. */
+-
+-/* GitHub-like: a README on GitHub. */
+-:root:has(link[href$="host=github"]) body {
+-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+-}
+-
+-:root:has(link[href$="host=github"]) #page {
+-  max-width: 980px;
+-  padding: 32px 45px;
+-}
+-
+-:root:has(link[href$="host=github"]) :is(h1, h2) {
+-  padding-bottom: 0.3em;
+-  border-bottom: 1px solid var(--viz-grid);
+-  font-weight: 600;
+-}
+-
+-:root:has(link[href$="host=github"]) :not(pre) > code {
+-  padding: 0.2em 0.4em;
+-  border-radius: 6px;
+-  background: color-mix(in srgb, currentColor 10%, transparent);
+-  font-size: 85%;
+-}
+-
+-:root:has(link[href$="host=github"]) pre {
+-  padding: 16px;
+-  border-radius: 6px;
+-  background: color-mix(in srgb, currentColor 6%, transparent);
+-  font-size: 85%;
+-}
+-
+-:root:has(link[href$="host=github"]) blockquote {
+-  margin-inline: 0;
+-  padding: 0 1em;
+-  border-inline-start: 0.25em solid var(--viz-grid);
+-  color: var(--viz-secondary);
+-}
+-
+-:root:has(link[href$="host=github"]) table {
+-  border-collapse: collapse;
+-}
+-
+-:root:has(link[href$="host=github"]) :is(th, td) {
+-  padding: 6px 13px;
+-  border: 1px solid var(--viz-grid);
+-}
+-
+-:root:has(link[href$="host=github"]) a {
+-  color: #0969da;
+-  text-decoration: none;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root:has(link[href$="host=github"]) a {
+-    color: #4493f8;
+-  }
+-}
+-
+-/* Documentation: a serif reading column. */
+-:root:has(link[href$="host=docs"]) body {
+-  font: 18px/1.7 "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+-}
+-
+-:root:has(link[href$="host=docs"]) #page {
+-  max-width: 44rem;
+-  padding: 48px 32px 64px;
+-}
+-
+-:root:has(link[href$="host=docs"]) :is(h1, h2, h3) {
+-  line-height: 1.25;
+-  letter-spacing: -0.005em;
+-}
+-
+-:root:has(link[href$="host=docs"]) h1 {
+-  font-size: 2.1em;
+-}
+-
+-:root:has(link[href$="host=docs"]) :is(code, pre) {
+-  font-size: 0.85em;
+-}
+-
+-/* Fancy: an aurora behind a pane of frosted glass, headings in a moving sheen, and glowing code. The renderer's tokens
+-   make its boxes glass too. */
+-:root:has(link[href$="host=fancy"]) {
+-  --fancy-violet: #7c3aed;
+-  --fancy-rose: #e11d74;
+-  --fancy-cyan: #0891b2;
+-  --fancy-ink: #1e1442;
+-  --fancy-pane: rgb(255 255 255 / 58%);
+-  --fancy-edge: rgb(255 255 255 / 75%);
+-  --compmd-accent: var(--fancy-violet);
+-  --compmd-surface-subtle: rgb(255 255 255 / 55%);
+-  --compmd-surface-strong: rgb(255 255 255 / 78%);
+-  --compmd-surface-accent: color-mix(in srgb, var(--fancy-violet) 14%, rgb(255 255 255 / 50%));
+-  --compmd-border-subtle: 1px solid rgb(124 58 237 / 22%);
+-  --compmd-border-strong: 1px solid rgb(124 58 237 / 50%);
+-  --compmd-radius-s: 10px;
+-  --compmd-radius-m: 18px;
+-  --compmd-radius-l: 30px;
+-  --viz-surface: #faf8ff;
+-  --viz-primary: var(--fancy-ink);
+-  --viz-secondary: #5b4f86;
+-  --viz-grid: #e4dcfb;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root:has(link[href$="host=fancy"]) {
+-    --fancy-violet: #b794ff;
+-    --fancy-rose: #ff6fb1;
+-    --fancy-cyan: #5ee6ff;
+-    --fancy-ink: #efeaff;
+-    --fancy-pane: rgb(24 16 56 / 55%);
+-    --fancy-edge: rgb(255 255 255 / 12%);
+-    --compmd-surface-subtle: rgb(255 255 255 / 6%);
+-    --compmd-surface-strong: rgb(255 255 255 / 11%);
+-    --compmd-surface-accent: color-mix(in srgb, var(--fancy-violet) 18%, transparent);
+-    --compmd-border-subtle: 1px solid rgb(183 148 255 / 25%);
+-    --compmd-border-strong: 1px solid rgb(183 148 255 / 55%);
+-    --viz-surface: #1a1236;
+-    --viz-secondary: #b5a8de;
+-    --viz-grid: #352a5c;
+-  }
+-}
+-
+-:root:has(link[href$="host=fancy"]) body {
+-  min-height: 100vh;
+-  background:
+-    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--fancy-rose) 38%, transparent), transparent 40%),
+-    radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--fancy-cyan) 40%, transparent), transparent 42%),
+-    radial-gradient(circle at 50% 105%, color-mix(in srgb, var(--fancy-violet) 42%, transparent), transparent 58%),
+-    light-dark(#f6f3ff, #0c0822);
+-  background-attachment: fixed;
+-  color: var(--fancy-ink);
+-  font: 16px/1.6 "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+-}
+-
+-:root:has(link[href$="host=fancy"]) #page {
+-  max-width: 66rem;
+-  margin: 28px auto;
+-  padding: 40px 48px;
+-  border: 1px solid var(--fancy-edge);
+-  border-radius: 30px;
+-  background: var(--fancy-pane);
+-  box-shadow:
+-    0 30px 80px -24px color-mix(in srgb, var(--fancy-violet) 45%, transparent),
+-    inset 0 1px 0 var(--fancy-edge);
+-  backdrop-filter: blur(22px) saturate(170%);
+-}
+-
+-:root:has(link[href$="host=fancy"]) :is(h1, h2) {
+-  background: linear-gradient(100deg, var(--fancy-violet), var(--fancy-rose) 35%, var(--fancy-cyan) 65%, var(--fancy-violet)) 0 / 200% auto;
+-  background-clip: text;
+-  color: transparent;
+-  font-weight: 800;
+-  letter-spacing: -0.02em;
+-  animation: fancy-sheen 7s linear infinite;
+-}
+-
+-:root:has(link[href$="host=fancy"]) h1 {
+-  font-size: 2.7em;
+-  line-height: 1.08;
+-}
+-
+-@keyframes fancy-sheen {
+-  to {
+-    background-position: 200% center;
+-  }
+-}
+-
+-:root:has(link[href$="host=fancy"]) a {
+-  color: var(--fancy-violet);
+-  text-decoration: none;
+-  background: linear-gradient(90deg, var(--fancy-rose), var(--fancy-cyan)) 0 100% / 0 2px no-repeat;
+-  transition: background-size 250ms, text-shadow 250ms;
+-}
+-
+-:root:has(link[href$="host=fancy"]) a:hover {
+-  background-size: 100% 2px;
+-  text-shadow: 0 0 12px color-mix(in srgb, var(--fancy-violet) 60%, transparent);
+-}
+-
+-:root:has(link[href$="host=fancy"]) :not(pre) > code {
+-  padding: 0.15em 0.45em;
+-  border-radius: 6px;
+-  background: color-mix(in srgb, var(--fancy-violet) 12%, transparent);
+-  color: var(--fancy-violet);
+-  font-size: 0.88em;
+-}
+-
+-:root:has(link[href$="host=fancy"]) pre {
+-  padding: 18px 20px;
+-  border-radius: 18px;
+-  background: linear-gradient(135deg, #1e1b4b, #3b0764);
+-  color: #e9e3ff;
+-  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px -16px color-mix(in srgb, var(--fancy-violet) 70%, transparent);
+-}
+-
+-:root:has(link[href$="host=fancy"]) :is(.compmd-alert, .compmd-quote) {
+-  padding: 0.8em 1.1em;
+-  border-inline-start: 0;
+-  border-radius: 16px;
+-  background: linear-gradient(90deg, color-mix(in srgb, var(--fancy-violet) 16%, transparent), transparent);
+-  box-shadow: inset 4px 0 0 var(--fancy-rose);
+-}
+-
+-:root:has(link[href$="host=fancy"]) hr {
+-  height: 2px;
+-  border: 0;
+-  background: linear-gradient(90deg, transparent, var(--fancy-violet), var(--fancy-cyan), transparent);
+-}
+-
+-:root:has(link[href$="host=fancy"]) table {
+-  overflow: hidden;
+-  border-collapse: separate;
+-  border-spacing: 0;
+-  border-radius: 14px;
+-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fancy-violet) 25%, transparent);
+-}
+-
+-:root:has(link[href$="host=fancy"]) th {
+-  background: linear-gradient(90deg, var(--fancy-violet), var(--fancy-rose));
+-  color: #fff;
+-}
+-
+-:root:has(link[href$="host=fancy"]) :is(th, td) {
+-  padding: 8px 14px;
+-}
+-
+-:root:has(link[href$="host=fancy"]) :is(input, select) {
+-  accent-color: var(--fancy-violet);
+-}
+-
+-:root:has(link[href$="host=fancy"]) ::selection {
+-  background: color-mix(in srgb, var(--fancy-rose) 35%, transparent);
+-}
+-
+-/* Terminal: green phosphor on a dark screen, with scanlines, a soft glow and a blinking cursor; dark in either
+-   scheme, as a terminal is. */
+-:root:has(link[href$="host=terminal"]) {
+-  color-scheme: dark;
+-  --term: #3dff8b;
+-  --term-bright: #b8ffd4;
+-  --term-dim: #20a35a;
+-  --term-screen: #021008;
+-  --compmd-accent: var(--term);
+-  --compmd-surface-subtle: rgb(61 255 139 / 6%);
+-  --compmd-surface-strong: rgb(61 255 139 / 12%);
+-  --compmd-surface-accent: rgb(61 255 139 / 16%);
+-  --compmd-border-subtle: 1px dashed rgb(61 255 139 / 45%);
+-  --compmd-border-strong: 1px solid var(--term);
+-  --compmd-radius-s: 0;
+-  --compmd-radius-m: 0;
+-  --compmd-radius-l: 0;
+-  --compmd-radius-full: 0;
+-  --viz-surface: var(--term-screen);
+-  --viz-primary: var(--term);
+-  --viz-secondary: var(--term-dim);
+-  --viz-muted: #167a43;
+-  --viz-grid: #0d3a20;
+-  --viz-axis: #1c6b3d;
+-  --viz-border: rgb(61 255 139 / 25%);
+-}
+-
+-:root:has(link[href$="host=terminal"]) body {
+-  min-height: 100vh;
+-  background: radial-gradient(ellipse at center, #06311a, var(--term-screen) 72%) fixed;
+-  color: var(--term);
+-  font: 15px/1.65 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+-  text-shadow: 0 0 2px rgb(61 255 139 / 55%), 0 0 10px rgb(61 255 139 / 22%);
+-}
+-
+-/* The scanlines, over everything, letting every click through. */
+-:root:has(link[href$="host=terminal"]) body::after {
+-  content: "";
+-  position: fixed;
+-  inset: 0;
+-  z-index: 10;
+-  pointer-events: none;
+-  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 26%) 2px 3px);
+-  animation: terminal-flicker 5s steps(1) infinite;
+-}
+-
+-@keyframes terminal-flicker {
+-  50% {
+-    opacity: 0.85;
+-  }
+-  52% {
+-    opacity: 1;
+-  }
+-}
+-
+-:root:has(link[href$="host=terminal"]) #page {
+-  max-width: 64rem;
+-}
+-
+-:root:has(link[href$="host=terminal"]) :is(h1, h2, h3) {
+-  color: var(--term-bright);
+-  font-size: 1.15em;
+-  font-weight: 700;
+-}
+-
+-:root:has(link[href$="host=terminal"]) h1 {
+-  font-size: 1.5em;
+-}
+-
+-:root:has(link[href$="host=terminal"]) h1::before {
+-  content: "$ ";
+-  color: var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) h1::after {
+-  content: "█";
+-  margin-inline-start: 0.2em;
+-  animation: terminal-cursor 1.1s steps(1) infinite;
+-}
+-
+-@keyframes terminal-cursor {
+-  50% {
+-    opacity: 0;
+-  }
+-}
+-
+-:root:has(link[href$="host=terminal"]) h2::before {
+-  content: "## ";
+-  color: var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) h3::before {
+-  content: "### ";
+-  color: var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) a {
+-  color: var(--term-bright);
+-}
+-
+-:root:has(link[href$="host=terminal"]) a:hover {
+-  background: var(--term);
+-  color: var(--term-screen);
+-  text-shadow: none;
+-}
+-
+-:root:has(link[href$="host=terminal"]) code {
+-  color: var(--term-bright);
+-}
+-
+-:root:has(link[href$="host=terminal"]) pre {
+-  padding: 12px 16px;
+-  border: 1px dashed var(--term-dim);
+-  background: rgb(61 255 139 / 4%);
+-}
+-
+-:root:has(link[href$="host=terminal"]) :is(.compmd-quote, .compmd-alert) {
+-  border-inline-start: 2px solid var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) .compmd-alert-title::before {
+-  content: "[ ";
+-}
+-
+-:root:has(link[href$="host=terminal"]) .compmd-alert-title::after {
+-  content: " ]";
+-}
+-
+-:root:has(link[href$="host=terminal"]) ul > li::marker {
+-  content: "> ";
+-  color: var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) hr {
+-  border: 0;
+-  border-top: 1px dashed var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) table {
+-  border-collapse: collapse;
+-}
+-
+-:root:has(link[href$="host=terminal"]) :is(th, td) {
+-  padding: 4px 12px;
+-  border: 1px dashed var(--term-dim);
+-}
+-
+-:root:has(link[href$="host=terminal"]) :is(input, select) {
+-  border: 1px solid var(--term);
+-  background: var(--term-screen);
+-  color: var(--term);
+-  accent-color: var(--term);
+-}
+-
+-:root:has(link[href$="host=terminal"]) img {
+-  filter: grayscale(1) sepia(1) hue-rotate(80deg) saturate(3) brightness(0.9);
+-}
+-
+-:root:has(link[href$="host=terminal"]) ::selection {
+-  background: var(--term);
+-  color: var(--term-screen);
+-}
+-
+-/* Magazine: an editorial page, with high-contrast display headlines, a drop cap, pull quotes and one red. */
+-:root:has(link[href$="host=magazine"]) {
+-  --mag-paper: #fdfdfb;
+-  --mag-ink: #141414;
+-  --mag-quiet: #5a554e;
+-  --mag-rule: #d9d4cc;
+-  --mag-red: #b3122e;
+-  --mag-display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+-  --compmd-accent: var(--mag-red);
+-  --compmd-surface-subtle: #f3f1ed;
+-  --compmd-surface-strong: #e8e4dd;
+-  --compmd-surface-accent: color-mix(in srgb, var(--mag-red) 8%, var(--mag-paper));
+-  --compmd-border-subtle: 1px solid var(--mag-rule);
+-  --compmd-border-strong: 2px solid var(--mag-ink);
+-  --compmd-radius-s: 2px;
+-  --compmd-radius-m: 2px;
+-  --compmd-radius-l: 4px;
+-  --viz-surface: var(--mag-paper);
+-  --viz-primary: var(--mag-ink);
+-  --viz-secondary: var(--mag-quiet);
+-  --viz-grid: #e6e1d9;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root:has(link[href$="host=magazine"]) {
+-    --mag-paper: #121314;
+-    --mag-ink: #edece8;
+-    --mag-quiet: #a8a39b;
+-    --mag-rule: #36332f;
+-    --mag-red: #ff5f72;
+-    --compmd-surface-subtle: #1c1d1f;
+-    --compmd-surface-strong: #26272a;
+-    --viz-grid: #2c2b29;
+-  }
+-}
+-
+-:root:has(link[href$="host=magazine"]) body {
+-  background: var(--mag-paper);
+-  color: var(--mag-ink);
+-  font: 18px/1.68 "Iowan Old Style", Palatino, "Palatino Linotype", Charter, Georgia, serif;
+-}
+-
+-:root:has(link[href$="host=magazine"]) #page {
+-  max-width: 50rem;
+-  padding: 56px 40px 80px;
+-}
+-
+-:root:has(link[href$="host=magazine"]) :is(h1, h2) {
+-  font-family: var(--mag-display);
+-  letter-spacing: -0.015em;
+-}
+-
+-:root:has(link[href$="host=magazine"]) h1 {
+-  margin-bottom: 0.4em;
+-  padding-bottom: 0.3em;
+-  border-bottom: 4px double var(--mag-ink);
+-  font-size: 3.3em;
+-  font-weight: 700;
+-  line-height: 1.02;
+-}
+-
+-:root:has(link[href$="host=magazine"]) h2 {
+-  margin-top: 2em;
+-  padding-top: 0.45em;
+-  border-top: 1px solid var(--mag-ink);
+-  font-size: 1.85em;
+-  line-height: 1.15;
+-}
+-
+-:root:has(link[href$="host=magazine"]) h3 {
+-  color: var(--mag-red);
+-  font: 600 0.78em/1.4 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+-  letter-spacing: 0.14em;
+-  text-transform: uppercase;
+-}
+-
+-/* The opening paragraph: a drop cap in the display face. */
+-:root:has(link[href$="host=magazine"]) h1 + p::first-letter {
+-  float: inline-start;
+-  margin: 0.06em 0.1em 0 0;
+-  color: var(--mag-red);
+-  font: 700 4.1em/0.82 var(--mag-display);
+-}
+-
+-:root:has(link[href$="host=magazine"]) h1 + p {
+-  font-size: 1.08em;
+-}
+-
+-:root:has(link[href$="host=magazine"]) .compmd-quote {
+-  margin: 1.8em 0;
+-  padding: 0.6em 0;
+-  border: 0;
+-  border-block: 2px solid var(--mag-red);
+-  font: italic 1.45em/1.35 var(--mag-display);
+-  text-align: center;
+-}
+-
+-:root:has(link[href$="host=magazine"]) .compmd-alert {
+-  padding: 0.9em 1.1em;
+-  border-inline-start: 4px solid var(--mag-red);
+-  background: var(--compmd-surface-subtle);
+-  font: 0.9em/1.6 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+-}
+-
+-:root:has(link[href$="host=magazine"]) a {
+-  color: inherit;
+-  text-decoration-color: var(--mag-red);
+-  text-decoration-thickness: 2px;
+-}
+-
+-:root:has(link[href$="host=magazine"]) :not(pre) > code {
+-  padding: 0.1em 0.35em;
+-  background: var(--compmd-surface-subtle);
+-  font-size: 0.8em;
+-}
+-
+-:root:has(link[href$="host=magazine"]) hr {
+-  width: 30%;
+-  margin: 2.5em auto;
+-  border: 0;
+-  border-top: 1px solid var(--mag-ink);
+-}
+-
+-:root:has(link[href$="host=magazine"]) table {
+-  border-collapse: collapse;
+-  font: 0.86em/1.5 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+-}
+-
+-:root:has(link[href$="host=magazine"]) th {
+-  border-bottom: 2px solid var(--mag-ink);
+-  text-align: start;
+-}
+-
+-:root:has(link[href$="host=magazine"]) :is(th, td) {
+-  padding: 6px 14px 6px 0;
+-}
+-
+-:root:has(link[href$="host=magazine"]) td {
+-  border-bottom: 1px solid var(--mag-rule);
+-}
+-
+-:root:has(link[href$="host=magazine"]) :is(input, select) {
+-  accent-color: var(--mag-red);
+-}
+-
+-/* Hand-drawn: a notebook page in marker and highlighter, with wobbly boxes; a chalkboard in the dark. */
+-:root:has(link[href$="host=sketch"]) {
+-  --sketch-paper: #fdfefe;
+-  --sketch-line: #dbe7f3;
+-  --sketch-margin: #ffb3b3;
+-  --sketch-ink: #2b2d42;
+-  --sketch-blue: #1971c2;
+-  --sketch-orange: #e8590c;
+-  --sketch-marker: rgb(255 224 102 / 85%);
+-  --sketch-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+-  --sketch-hand: "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
+-  --compmd-accent: var(--sketch-orange);
+-  --compmd-surface-subtle: rgb(255 224 102 / 28%);
+-  --compmd-surface-strong: rgb(77 171 247 / 18%);
+-  --compmd-surface-accent: rgb(255 143 171 / 24%);
+-  --compmd-border-subtle: 2px solid var(--sketch-ink);
+-  --compmd-border-strong: 3px solid var(--sketch-ink);
+-  --compmd-radius-s: var(--sketch-wobble);
+-  --compmd-radius-m: var(--sketch-wobble);
+-  --compmd-radius-l: var(--sketch-wobble);
+-  --viz-surface: var(--sketch-paper);
+-  --viz-primary: var(--sketch-ink);
+-  --viz-secondary: #5c6178;
+-  --viz-grid: #cfd8e3;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root:has(link[href$="host=sketch"]) {
+-    --sketch-paper: #1f2a24;
+-    --sketch-line: rgb(255 255 255 / 6%);
+-    --sketch-margin: rgb(255 140 140 / 35%);
+-    --sketch-ink: #f1f3ee;
+-    --sketch-blue: #8cc8ff;
+-    --sketch-orange: #ffa94d;
+-    --sketch-marker: rgb(255 224 102 / 32%);
+-    --compmd-surface-subtle: rgb(255 224 102 / 12%);
+-    --compmd-surface-strong: rgb(140 200 255 / 14%);
+-    --compmd-surface-accent: rgb(255 143 171 / 16%);
+-    --viz-secondary: #b9c2b9;
+-    --viz-grid: #34433b;
+-  }
+-}
+-
+-:root:has(link[href$="host=sketch"]) body {
+-  min-height: 100vh;
+-  background: linear-gradient(transparent calc(1.7em - 1px), var(--sketch-line) calc(1.7em - 1px)) 0 0 / 100% 1.7em,
+-    var(--sketch-paper);
+-  color: var(--sketch-ink);
+-  font: 17px/1.7 "Chalkboard SE", "Comic Neue", "Segoe Print", "Comic Sans MS", cursive;
+-}
+-
+-:root:has(link[href$="host=sketch"]) #page {
+-  max-width: 62rem;
+-  padding: 36px 44px 56px 56px;
+-  border-inline-start: 2px solid var(--sketch-margin);
+-}
+-
+-:root:has(link[href$="host=sketch"]) :is(h1, h2, h3) {
+-  font-family: var(--sketch-hand);
+-  font-weight: 400;
+-}
+-
+-:root:has(link[href$="host=sketch"]) h1 {
+-  display: inline-block;
+-  padding: 0 0.15em;
+-  background: linear-gradient(transparent 55%, var(--sketch-marker) 55% 92%, transparent 92%);
+-  font-size: 2.6em;
+-  line-height: 1.15;
+-  transform: rotate(-1.2deg);
+-}
+-
+-:root:has(link[href$="host=sketch"]) h2 {
+-  text-decoration: underline wavy var(--sketch-blue) 2px;
+-  text-underline-offset: 0.28em;
+-}
+-
+-:root:has(link[href$="host=sketch"]) strong {
+-  background: linear-gradient(transparent 60%, var(--sketch-marker) 60%);
+-}
+-
+-:root:has(link[href$="host=sketch"]) a {
+-  color: var(--sketch-blue);
+-  text-decoration: underline wavy;
+-  text-decoration-thickness: 1px;
+-}
+-
+-:root:has(link[href$="host=sketch"]) .compmd-alert {
+-  padding: 0.8em 1em;
+-  border: 2px solid var(--sketch-ink);
+-  border-radius: var(--sketch-wobble);
+-  background: var(--compmd-surface-subtle);
+-  box-shadow: 3px 4px 0 var(--sketch-ink);
+-  transform: rotate(-0.4deg);
+-}
+-
+-:root:has(link[href$="host=sketch"]) .compmd-quote {
+-  border-inline-start: 4px solid var(--sketch-orange);
+-  font-style: italic;
+-}
+-
+-:root:has(link[href$="host=sketch"]) :not(pre) > code {
+-  padding: 0.05em 0.35em;
+-  border-radius: 4px;
+-  background: var(--compmd-surface-strong);
+-  font-size: 0.85em;
+-}
+-
+-:root:has(link[href$="host=sketch"]) pre {
+-  padding: 14px 18px;
+-  border: 2px dashed var(--sketch-ink);
+-  border-radius: var(--sketch-wobble);
+-  background: var(--sketch-paper);
+-}
+-
+-:root:has(link[href$="host=sketch"]) hr {
+-  height: 6px;
+-  border: 0;
+-  background: radial-gradient(circle, var(--sketch-ink) 1.3px, transparent 1.6px) 0 0 / 11px 6px;
+-}
+-
+-:root:has(link[href$="host=sketch"]) table {
+-  border: 2px solid var(--sketch-ink);
+-  border-radius: var(--sketch-wobble);
+-  border-spacing: 0;
+-}
+-
+-:root:has(link[href$="host=sketch"]) th {
+-  background: var(--compmd-surface-subtle);
+-}
+-
+-:root:has(link[href$="host=sketch"]) :is(th, td) {
+-  padding: 6px 12px;
+-}
+-
+-:root:has(link[href$="host=sketch"]) li::marker {
+-  color: var(--sketch-orange);
+-}
+-
+-:root:has(link[href$="host=sketch"]) img {
+-  border: 6px solid #fff;
+-  box-shadow: 2px 3px 8px rgb(0 0 0 / 28%);
+-  transform: rotate(1.2deg);
+-}
+-
+-:root:has(link[href$="host=sketch"]) :is(input, select) {
+-  border: 2px solid var(--sketch-ink);
+-  border-radius: var(--sketch-wobble);
+-  accent-color: var(--sketch-orange);
+-}
+-
+-/* The moving parts stay still for a reader who asks for less motion. */
+-@media (prefers-reduced-motion: reduce) {
+-  :root :is(h1, h2),
+-  :root h1::after,
+-  :root body::after {
+-    animation: none;
+-  }
+-}
+-
+-/* Unstyled: the browser's own defaults, to show what the renderer adds by itself. */
+-:root:has(link[href$="host=unstyled"]) body {
+-  background: Canvas;
+-  color: CanvasText;
+-  font: medium serif;
+-  -webkit-font-smoothing: auto;
+-}
+-
+-:root:has(link[href$="host=unstyled"]) #page {
+-  max-width: none;
+-  padding: 8px;
+-}
+-
+-:root:has(link[href$="host=unstyled"]) a {
+-  color: revert;
+-  text-underline-offset: auto;
+-}
+\ No newline at end of file
+diff --git a/website/src/framed.ts b/website/src/framed.ts
+index ed556e6d..ee4420a0 100644
+--- a/website/src/framed.ts
++++ b/website/src/framed.ts
+@@ -7,8 +7,8 @@ import { createSandbox } from "@compmd/sandbox";
+ import { request, sandbox } from "virtual:compmd";
+ import { changed, type Live } from "./live.ts";
+ 
+-/** The playground's host stylesheets, from this page. */
+-const PLAYGROUND = new URL("playground/", location.href).href;
++/** The host styles the site serves beside the playground, from this page: the page's look is the reference one. */
++const HOST_STYLES = new URL("playground/host-styles/", location.href).href;
+ 
+ /**
+  * Renders the document `path`, whose text is `text`, in `container`, in a frame (`frame`) or in this page (`host`);
+@@ -33,7 +33,7 @@ export async function keepInSandbox(container: HTMLElement, path: string, text:
+   let exampleInputs: Record<number, Record<string, unknown>> = {};
+   const open = () => new OpenDocument({ ...request, path, files: { ...files, [path]: text }, now: new Date().toISOString(), inputs, exampleInputs });
+   let document = open();
+-  const view = createSandbox({ ...sandbox, page, stylesheets: [`${PLAYGROUND}frame.css?host=reference`] }).open(container, {
++  const view = createSandbox({ ...sandbox, page, stylesheets: [`${HOST_STYLES}reference.css`] }).open(container, {
+     components: document.components,
+   });
+   let rendered = false;
+diff --git a/website/vite.config.ts b/website/vite.config.ts
+index ce5b49a6..aa5f09f5 100644
+--- a/website/vite.config.ts
++++ b/website/vite.config.ts
+@@ -1,4 +1,5 @@
+ import { blogSources, changeOf, ClientCache, fileFor, sendBlogFile } from "@compmd/blog";
++import { hostStyles } from "@compmd/devtools/vite";
+ import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { readFileSync } from "node:fs";
+@@ -40,7 +41,7 @@ function assembled(): Plugin {
+ }
+ 
+ /**
+- * The frames have an opaque origin, so what they load from the site, the playground's `frame.css` among them, loads
++ * The frames have an opaque origin, so what they load from the site, the playground's host styles among them, loads
+  * cross-origin; `@compmd/vite` gives its own files, under `compmd/`, the same header.
+  */
+ const cors = { origin: "*" };
+@@ -252,8 +253,9 @@ export default defineConfig({
+   base: "./",
+   // `compmd()` gives the site its own pack (`app/`, trusted) and the sandbox's frames, under `compmd/`; the playground's
+   // page gets its own configuration, `playground/compmd.config.json`, in which readers' documents trust nothing of the
+-  // site's (docs/vite-per-page-config.md).
+-  plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd()],
++  // site's (docs/vite-per-page-config.md). The Developer Tools' host styles beside the playground, which its menu and the
++  // site's framed examples give the frames.
++  plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd(), hostStyles("/playground/host-styles/")],
+   build: {
+     target: "es2024",
+     rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html", playground: "playground/index.html" } },

@@ -1,0 +1,343 @@
+diff --git a/npm-packages/render/src/html-scanner.test.ts b/npm-packages/render/src/html-scanner.test.ts
+new file mode 100644
+index 0000000..1cbf3d8
+--- /dev/null
++++ b/npm-packages/render/src/html-scanner.test.ts
+@@ -0,0 +1,67 @@
++import { describe, expect, it } from "vitest";
++import { scanHtml, type Scanned } from "./html-scanner.ts";
++
++/** The regular expressions the scanner replaces, kept as what it must agree with. */
++const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
++const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
++
++/** `html` read by the regular expressions, as the renderer read it before. */
++function byRegex(html: string): Scanned[] {
++  const scanned: Scanned[] = [];
++  let at = 0;
++  for (const match of html.matchAll(TAG)) {
++    if (match.index > at) scanned.push({ kind: "text", value: html.slice(at, match.index) });
++    at = match.index + match[0].length;
++    const tag = match[2];
++    if (tag === undefined) {
++      scanned.push({ kind: "comment" });
++      continue;
++    }
++    const attributes = [...(match[3] ?? "").matchAll(ATTRIBUTE)].map((attribute) => ({
++      name: (attribute[1] ?? "").toLowerCase(),
++      value: attribute[2] ?? attribute[3] ?? attribute[4] ?? "",
++    }));
++    scanned.push({ kind: "tag", closing: match[1] === "/", tag: tag.toLowerCase(), attributes, source: match[0] });
++  }
++  if (at < html.length) scanned.push({ kind: "text", value: html.slice(at) });
++  return scanned;
++}
++
++/** A seeded generator, so a failing case is the same on every run. */
++function random(seed: number): () => number {
++  let state = seed;
++  return () => {
++    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
++    return state / 2_147_483_648;
++  };
++}
++
++/** The pieces HTML is made of, the troublesome ones among them. */
++const PIECES = ["<", ">", "/", "=", '"', "'", "`", " ", "\n", "!", "-", "<!--", "-->", "a", "B", "kbd", "details", "href", "x1", "_", "<a", "</a>", '="v"'];
++
++describe("scanHtml", () => {
++  it("reads tags, attributes, comments and text as the regular expressions did, on many random inputs", () => {
++    const next = random(7);
++    for (let run = 0; run < 5_000; run += 1) {
++      const length = Math.floor(next() * 24);
++      const html = Array.from({ length }, () => PIECES[Math.floor(next() * PIECES.length)]).join("");
++      expect(scanHtml(html), JSON.stringify(html)).toEqual(byRegex(html));
++    }
++  });
++
++  it("reads the cases the renderer meets", () => {
++    for (const html of ['<a href="https://x.dev" onclick=evil()>x</a>', "<details open>\n<summary>More</summary>", "<br/><img src='a.png' alt=A />", "<!-- a > b --><kbd>", "a < b > c", "<a\nhref = 'x'\n>", "</sub >", "<3"]) {
++      expect(scanHtml(html), html).toEqual(byRegex(html));
++    }
++  });
++
++  it("takes linear time on a run of tags that never closes, and on a comment that never ends", () => {
++    for (const html of ["<details " + "<a ".repeat(34_000), "<!--<a ".repeat(15_000), '<a x="'.repeat(17_000)]) {
++      expect(html.length).toBeGreaterThan(100_000);
++      const started = performance.now();
++      const scanned = scanHtml(html);
++      expect(performance.now() - started, "a quadratic scan of 100 KB takes many seconds").toBeLessThan(1_000);
++      expect(scanned.map((part) => part.kind)).toEqual(["text"]);
++    }
++  });
++});
+diff --git a/npm-packages/render/src/html-scanner.ts b/npm-packages/render/src/html-scanner.ts
+new file mode 100644
+index 0000000..add248a
+--- /dev/null
++++ b/npm-packages/render/src/html-scanner.ts
+@@ -0,0 +1,168 @@
++// Raw HTML's tags and comments found in linear time (audit S14). A tag is `<`, an optional `/`, a name of ASCII letters,
++// digits and `-` starting with a letter, attributes each after white space (a name, then optionally `=` and a value in
++// double quotes, single quotes or none), white space, an optional `/` and `>`; a comment is `<!--` to the next `-->`.
++// What starts with `<` and isn't one is text, and the search goes on from the next character, as a regular expression
++// searched with `matchAll` would. A regular expression takes quadratic time on a long run that never closes
++// (`<details <a <a …` with no `>`, or `<!--` with no `-->`), since each `<` reads the run again; here, how the
++// attributes read from a place is worked out once for every tag that reaches it, and a missing `-->` is looked for once.
++
++/** An attribute as written: its name in lower case, and its value, empty when it has none. */
++export interface ScannedAttribute {
++  name: string;
++  value: string;
++}
++
++/** What raw HTML is made of: text, a tag (its name in lower case), or a comment, which renders as nothing. */
++export type Scanned =
++  | { kind: "text"; value: string }
++  | { kind: "tag"; closing: boolean; tag: string; attributes: readonly ScannedAttribute[]; source: string }
++  | { kind: "comment" };
++
++/** The attributes read from a place to the tag's end, sharing their tail with every tag that reaches the same place. */
++interface Section {
++  attributes: Attributes | undefined;
++  /** Just after the tag's `>`. */
++  end: number;
++}
++
++/** Attributes as a list each tag reaching a place shares. */
++interface Attributes {
++  first: ScannedAttribute;
++  rest: Attributes | undefined;
++}
++
++const isSpace = (char: string | undefined): boolean => char !== undefined && /\s/.test(char);
++const isLetter = (char: string | undefined): boolean => char !== undefined && /[a-zA-Z]/.test(char);
++const isTagChar = (char: string | undefined): boolean => char !== undefined && /[a-zA-Z0-9-]/.test(char);
++const isNameChar = (char: string | undefined): boolean => char !== undefined && !isSpace(char) && !`"'>/=`.includes(char);
++const isValueChar = (char: string | undefined): boolean => char !== undefined && !isSpace(char) && !"\"'=<>`".includes(char);
++
++/** One step of an attribute section from a place: an attribute and where the section goes on, its end, or a failure. */
++type Step = { attribute: ScannedAttribute; next: number } | { end: number } | undefined;
++
++/** Reads raw HTML, one string. */
++class Scanner {
++  readonly #html: string;
++  /** How the attributes read from each place reached so far; `null` where no tag can end. */
++  readonly #sections = new Map<number, Section | null>();
++  /** Where no `-->` follows, once a search found none. */
++  #noCommentEndFrom = Number.POSITIVE_INFINITY;
++
++  constructor(html: string) {
++    this.#html = html;
++  }
++
++  scan(): Scanned[] {
++    const html = this.#html;
++    const scanned: Scanned[] = [];
++    let text = 0;
++    let at = html.indexOf("<");
++    while (at !== -1) {
++      const found = this.#commentAt(at) ?? this.#tagAt(at);
++      if (found === undefined) {
++        at = html.indexOf("<", at + 1);
++        continue;
++      }
++      if (at > text) scanned.push({ kind: "text", value: html.slice(text, at) });
++      scanned.push(found.scanned);
++      text = found.end;
++      at = html.indexOf("<", found.end);
++    }
++    if (text < html.length) scanned.push({ kind: "text", value: html.slice(text) });
++    return scanned;
++  }
++
++  /** A comment at `at`, to the first `-->` after its `<!--`. */
++  #commentAt(at: number): { scanned: Scanned; end: number } | undefined {
++    if (!this.#html.startsWith("<!--", at)) return undefined;
++    const from = at + 4;
++    if (from >= this.#noCommentEndFrom) return undefined;
++    const close = this.#html.indexOf("-->", from);
++    if (close === -1) {
++      this.#noCommentEndFrom = from;
++      return undefined;
++    }
++    return { scanned: { kind: "comment" }, end: close + 3 };
++  }
++
++  /** A tag at `at`. */
++  #tagAt(at: number): { scanned: Scanned; end: number } | undefined {
++    const html = this.#html;
++    const closing = html[at + 1] === "/";
++    const nameStart = at + (closing ? 2 : 1);
++    if (!isLetter(html[nameStart])) return undefined;
++    let nameEnd = nameStart + 1;
++    while (isTagChar(html[nameEnd])) nameEnd += 1;
++    const section = this.#section(nameEnd);
++    if (section === null) return undefined;
++    const attributes: ScannedAttribute[] = [];
++    for (let list = section.attributes; list; list = list.rest) attributes.push(list.first);
++    const tag = html.slice(nameStart, nameEnd).toLowerCase();
++    return { scanned: { kind: "tag", closing, tag, attributes, source: html.slice(at, section.end) }, end: section.end };
++  }
++
++  /** The attributes read from `from` to the tag's end, worked out once for each place; `null` when no tag ends. */
++  #section(from: number): Section | null {
++    const walked: { place: number; attribute: ScannedAttribute }[] = [];
++    let place = from;
++    let result: Section | null;
++    for (;;) {
++      const known = this.#sections.get(place);
++      if (known !== undefined) {
++        result = known;
++        break;
++      }
++      const step = this.#step(place);
++      if (step === undefined || "end" in step) {
++        result = step === undefined ? null : { attributes: undefined, end: step.end };
++        this.#sections.set(place, result);
++        break;
++      }
++      walked.push({ place, attribute: step.attribute });
++      place = step.next;
++    }
++    for (const { place: walkedPlace, attribute } of walked.reverse()) {
++      result = result === null ? null : { attributes: { first: attribute, rest: result.attributes }, end: result.end };
++      this.#sections.set(walkedPlace, result);
++    }
++    return result;
++  }
++
++  /** What follows `at` in an attribute section: white space and an attribute, or the tag's end. */
++  #step(at: number): Step {
++    const html = this.#html;
++    let next = at;
++    while (isSpace(html[next])) next += 1;
++    if (next > at && isNameChar(html[next])) {
++      const nameStart = next;
++      while (isNameChar(html[next])) next += 1;
++      const name = html.slice(nameStart, next).toLowerCase();
++      let equals = next;
++      while (isSpace(html[equals])) equals += 1;
++      if (html[equals] !== "=") return { attribute: { name, value: "" }, next };
++      let value = equals + 1;
++      while (isSpace(html[value])) value += 1;
++      const quote = html[value];
++      if (quote === '"' || quote === "'") {
++        const close = html.indexOf(quote, value + 1);
++        return close === -1 ? undefined : { attribute: { name, value: html.slice(value + 1, close) }, next: close + 1 };
++      }
++      if (!isValueChar(quote)) return undefined;
++      let end = value;
++      while (isValueChar(html[end])) end += 1;
++      return { attribute: { name, value: html.slice(value, end) }, next: end };
++    }
++    if (html[next] === "/") next += 1;
++    return html[next] === ">" ? { end: next + 1 } : undefined;
++  }
++}
++
++/**
++ * The text, tags and comments of `html`, in order, in time linear in its length.
++ *
++ * @example
++ * scanHtml('a <kbd class="k">'); // [{ kind: "text", value: "a " }, { kind: "tag", tag: "kbd", attributes: [{ name: "class", value: "k" }], … }]
++ */
++export function scanHtml(html: string): Scanned[] {
++  return new Scanner(html).scan();
++}
+diff --git a/npm-packages/render/src/html.ts b/npm-packages/render/src/html.ts
+index f84eebf..2e27098 100644
+--- a/npm-packages/render/src/html.ts
++++ b/npm-packages/render/src/html.ts
+@@ -1,6 +1,7 @@
+ // Raw HTML (spec §2.3): rendered through an allowlist like GitHub's. CommonMark splits HTML into `html` nodes around
+ // the Markdown between them (`<kbd>`, text, `</kbd>`; or `<details>`, paragraphs, `</details>`), so tags are paired
+ // across a list of siblings. A tag outside the allowlist, or one that doesn't pair, shows as text; comments are dropped.
++import { scanHtml, type Scanned, type ScannedAttribute } from "./html-scanner.ts";
+ import type { ExpandedNode, MarkdownNode } from "./tree.ts";
+ 
+ /** An allowed element, built from paired tags, holding the nodes between them. */
+@@ -81,15 +82,11 @@ type Token =
+   | { kind: "text"; value: string }
+   | { kind: "node"; node: ExpandedNode };
+ 
+-const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
+-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+-
+-function attributesOf(source: string, tag: string, schemes: readonly string[]): Record<string, string> {
++/** The allowed attributes of `tag` among those written, a link's or an image's URL kept only when {@link safeUrl} keeps it. */
++function attributesOf(written: readonly ScannedAttribute[], tag: string, schemes: readonly string[]): Record<string, string> {
+   const allowed = ALLOWED.get(tag) ?? [];
+   const attributes: Record<string, string> = {};
+-  for (const match of source.matchAll(ATTRIBUTE)) {
+-    const name = (match[1] ?? "").toLowerCase();
+-    const value = match[2] ?? match[3] ?? match[4] ?? "";
++  for (const { name, value } of written) {
+     if (!allowed.includes(name)) continue;
+     if (URL_ATTRIBUTES.has(name) && safeUrl(value, schemes) === undefined) continue;
+     attributes[name] = value;
+@@ -97,26 +94,30 @@ function attributesOf(source: string, tag: string, schemes: readonly string[]):
+   return attributes;
+ }
+ 
+-/** The tokens of `html`, its links and images keeping a URL only when {@link safeUrl} does, with `schemes`. */
+-function tokensOf(html: string, schemes: readonly string[]): Token[] {
+-  const tokens: Token[] = [];
+-  let at = 0;
+-  for (const match of html.matchAll(TAG)) {
+-    if (match.index > at) tokens.push({ kind: "text", value: html.slice(at, match.index) });
+-    at = match.index + match[0].length;
+-    const tag = match[2]?.toLowerCase();
+-    if (tag === undefined) continue; // a comment
+-    if (!ALLOWED.has(tag)) tokens.push({ kind: "text", value: match[0] });
+-    else if (match[1] === "/") tokens.push({ kind: "close", tag, source: match[0] });
+-    else tokens.push({ kind: "open", tag, attributes: attributesOf(match[3] ?? "", tag, schemes) });
+-  }
+-  if (at < html.length) tokens.push({ kind: "text", value: html.slice(at) });
+-  return tokens;
++/** Each `html` node's text, scanned once however often it renders. */
++const scans = new WeakMap<ExpandedNode, Scanned[]>();
++
++/** The scan of an `html` node's text. */
++function scanOf(node: ExpandedNode): Scanned[] {
++  let scanned = scans.get(node);
++  if (scanned === undefined) scans.set(node, (scanned = scanHtml(String((node as MarkdownNode).value))));
++  return scanned;
++}
++
++/** The tokens of scanned HTML: a tag outside the allowlist as text, a comment as nothing, with `schemes` for URLs. */
++function tokensOf(scanned: readonly Scanned[], schemes: readonly string[]): Token[] {
++  return scanned.flatMap((part): Token[] => {
++    if (part.kind === "comment") return [];
++    if (part.kind === "text") return [part];
++    if (!ALLOWED.has(part.tag)) return [{ kind: "text", value: part.source }];
++    if (part.closing) return [{ kind: "close", tag: part.tag, source: part.source }];
++    return [{ kind: "open", tag: part.tag, attributes: attributesOf(part.attributes, part.tag, schemes) }];
++  });
+ }
+ 
+ /** The `src` of each image of raw HTML that renders, as {@link withHtml} keeps it with the host's own `schemes`. */
+ export function htmlImageSources(html: string, schemes: readonly string[] = []): string[] {
+-  return tokensOf(html, schemes).flatMap((token) => (token.kind === "open" && token.tag === "img" && token.attributes.src !== undefined ? [token.attributes.src] : []));
++  return tokensOf(scanHtml(html), schemes).flatMap((token) => (token.kind === "open" && token.tag === "img" && token.attributes.src !== undefined ? [token.attributes.src] : []));
+ }
+ 
+ /** An allowed tag of raw HTML that can pair across siblings: an opener of an element that isn't void, or a closer. */
+@@ -129,7 +130,7 @@ export interface Tag {
+ export function tagsOf(nodes: readonly ExpandedNode[]): Tag[] {
+   return nodes
+     .filter((node) => node.type === "html")
+-    .flatMap((node) => tokensOf(String((node as MarkdownNode).value), []))
++    .flatMap((node) => tokensOf(scanOf(node), []))
+     .flatMap((token): Tag[] => (token.kind === "close" ? [{ open: false, tag: token.tag }] : token.kind === "open" && !VOID.has(token.tag) ? [{ open: true, tag: token.tag }] : []));
+ }
+ 
+@@ -153,7 +154,7 @@ export function stillOpen(open: readonly string[], tags: readonly Tag[]): string
+  */
+ export function withHtml(nodes: readonly ExpandedNode[], schemes: readonly string[] = []): readonly ExpandedNode[] {
+   if (!nodes.some((node) => node.type === "html")) return nodes;
+-  const tokens = nodes.flatMap((node): Token[] => (node.type === "html" ? tokensOf(String(node.value), schemes) : [{ kind: "node", node }]));
++  const tokens = nodes.flatMap((node): Token[] => (node.type === "html" ? tokensOf(scanOf(node), schemes) : [{ kind: "node", node }]));
+   const root: ExpandedNode[] = [];
+   const open: HtmlElementNode[] = [];
+   const append = (node: ExpandedNode) => (open.at(-1)?.children ?? root).push(node);

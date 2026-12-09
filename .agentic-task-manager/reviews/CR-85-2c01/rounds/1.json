@@ -1,0 +1,62 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d3af83f204d3008038334c028341878abe83b084",
+    "head": "e450a383299133667d088f8e81fdb20dd3bdfd6e"
+  },
+  "files": [
+    {
+      "path": "docs/packs-from-a-registry.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/resolving-registry-packs.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/cache.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/cache.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/release-id.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/resolve.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/resolve.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/test/browser.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T01:55:59Z"
+}

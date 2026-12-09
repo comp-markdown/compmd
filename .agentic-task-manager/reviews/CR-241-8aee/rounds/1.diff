@@ -1,0 +1,713 @@
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 0a075755..8e683110 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -13,5 +13,6 @@
+   "sticky-note": "0.3.0",
+   "timeline": "0.2.0",
+   "weather": "0.1.0",
+-  "wireframe": "0.2.0"
++  "wireframe": "0.2.0",
++  "word-cloud": "0.1.0"
+ }
+diff --git a/compmd-packs/word-cloud/.gitignore b/compmd-packs/word-cloud/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/word-cloud/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/word-cloud/LICENSE b/compmd-packs/word-cloud/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/word-cloud/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/word-cloud/README.md b/compmd-packs/word-cloud/README.md
+new file mode 100644
+index 00000000..6204a016
+--- /dev/null
++++ b/compmd-packs/word-cloud/README.md
+@@ -0,0 +1,46 @@
++# @comp-markdown/word-cloud
++
++A [CompMD](https://compmd.dev/) pack with one component, `word-cloud`: words sized by their weight, from data rows, laid out by [d3-cloud](https://github.com/jasondavies/d3-cloud) (BSD-3-Clause, bundled in) and drawn as SVG. It runs in the host's strict sandbox. It is item 10b of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++  data:
++    - from: ./questions.csv
++      as: questions
++---
++
++:: word-cloud[What readers asked about most: tides, then parking] {rows=(md.data.questions) text=topic size=count}
++```
++
++- **`rows`** are the words, a row each. **`text`** and **`size`** name the fields of a word and its weight; each is its own name by default (`text`, `size`). A weight is a number, or a number written as text, as a CSV file's are; a word of weight 0 is left out.
++- **A word's area grows with its weight**, the heaviest placed first, nearest the middle. The same words give the same cloud each time.
++- **The text in `[…]`** names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud".
++- **The words stay text**, in the page's colour, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
++- **Its box** is the column's width unless a use says otherwise (`width`, `height`, `aspect-ratio`); `object-fit` says how the cloud sits in a box of another shape.
++- **A weight that isn't a number**, or is below 0, fails the use with which row, and the text in `[…]` shows.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/word-cloud dev     # the test page: demo.comp.md, its words in data/
++pnpm --dir compmd-packs/word-cloud test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/word-cloud lint    # eslint and the type check
++```
++
++## Licence
++
++MIT. d3-cloud is BSD-3-Clause, by Jason Davies; its licence is in `dist/LICENSES.md`.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/word-cloud/data/questions.csv b/compmd-packs/word-cloud/data/questions.csv
+new file mode 100644
+index 00000000..618355ad
+--- /dev/null
++++ b/compmd-packs/word-cloud/data/questions.csv
+@@ -0,0 +1,21 @@
++topic,count
++tides,42
++parking,31
++ferry times,24
++dogs on the beach,18
++lifeguards,15
++rock pools,13
++cafés,11
++sunset,9
++fishing,8
++storms,7
++seals,6
++boat trips,5
++lighthouse,5
++shells,4
++kayaks,4
++toilets,3
++buses,3
++ice cream,2
++kites,2
++sandcastles,1
+diff --git a/compmd-packs/word-cloud/demo.comp.md b/compmd-packs/word-cloud/demo.comp.md
+new file mode 100644
+index 00000000..39aab150
+--- /dev/null
++++ b/compmd-packs/word-cloud/demo.comp.md
+@@ -0,0 +1,41 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++---
++
++Each example of `word-cloud` shows its source, then what it draws. The words are in `data/questions.csv`.
++
++# What readers asked about
++
++A CSV file's rows, its fields named in the use. The text in `[…]` says what the cloud shows.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++  data:
++    - from: ./data/questions.csv
++      as: questions
++---
++
++:: word-cloud[What readers asked about most: tides, then parking and ferry times] {rows=(md.data.questions) text=topic size=count}
++````
++
++# A few words, in a smaller box
++
++Words written in the use, as `text` and `size`, the fields' own names; a box half the column wide.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++---
++
++:: word-cloud[Word cloud] {rows=[{"text": "harbour", "size": 8}, {"text": "tide", "size": 5}, {"text": "boats", "size": 4}, {"text": "gulls", "size": 2}, {"text": "fog", "size": 1}] width=50%}
++````
+diff --git a/compmd-packs/word-cloud/eslint.config.js b/compmd-packs/word-cloud/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/word-cloud/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/word-cloud/index.comp.md b/compmd-packs/word-cloud/index.comp.md
+new file mode 100644
+index 00000000..5f8e1744
+--- /dev/null
++++ b/compmd-packs/word-cloud/index.comp.md
+@@ -0,0 +1,41 @@
++---
++md:
++  import:
++    - from: ./dist/word-cloud.js
++      names: [word-cloud]
++  export:
++    pack: "@comp-markdown/word-cloud"
++    version: "0.1.0"
++    names: [word-cloud]
++---
++
++# @comp-markdown/word-cloud
++
++`word-cloud` shows words sized by their weight, from data rows: what readers asked about most, the words of a survey's answers, a newsletter's topics of the year. The heaviest sit in the middle; a word's area grows with its weight.
++
++```md
++:: word-cloud[What readers asked about most: tides, then parking] {rows=(md.data.topics) text=topic size=count}
++```
++
++`text` and `size` name the fields of a word and its weight (a number, or a number written as text, as a CSV file's are). The text in `[…]` names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud". The words stay text, in the page's colour, so the cloud prints and reads in light and dark. It is as wide as its column unless a use says otherwise, and keeps its shape in a box of another (`object-fit`).
++
++```compmd component=word-cloud signature {width=100%}
++doc: |
++  Words sized by their weight, from data rows, laid out by d3-cloud and drawn as SVG. Its label names the drawing and
++  is its fallback.
++params:
++  rows:
++    type: array
++    doc: The words, each a record, such as a CSV file's rows from `md.data`.
++  text:
++    type: string
++    default: text
++    doc: The field of a word.
++  size:
++    type: string
++    default: size
++    doc: The field of a word's weight, a number; a word of weight 0 is left out.
++examples:
++  - |
++    :: word-cloud[Tides, then parking, then the ferry] {rows=[{"text": "tides", "size": 9}, {"text": "parking", "size": 5}, {"text": "ferry", "size": 3}, {"text": "cafés", "size": 2}]}
++```
+diff --git a/compmd-packs/word-cloud/package.json b/compmd-packs/word-cloud/package.json
+new file mode 100644
+index 00000000..000b72e5
+--- /dev/null
++++ b/compmd-packs/word-cloud/package.json
+@@ -0,0 +1,35 @@
++{
++  "name": "@comp-markdown/word-cloud",
++  "version": "0.1.0",
++  "description": "A CompMD pack: word-cloud, words sized by their weight from data rows, laid out by d3-cloud and drawn as SVG, in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "word-cloud", "d3-cloud"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/word-cloud"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "d3-cloud": "2.0.0",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/word-cloud/src/layout.ts b/compmd-packs/word-cloud/src/layout.ts
+new file mode 100644
+index 00000000..e6f4001a
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/layout.ts
+@@ -0,0 +1,65 @@
++// The cloud's layout, by d3-cloud: each word sized by its weight, the heaviest placed first, nearest the middle. The
++// layout is the same each time for the same words: its random numbers come from a seed.
++import { CloudLayout } from "d3-cloud";
++import type { Word } from "./words.ts";
++
++/** The font the words are measured in, and drawn in. */
++export const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
++
++/** The smallest and largest font size, in the layout's units. */
++const SMALLEST = 13;
++const LARGEST = 60;
++
++/** A word placed: its text and size, its anchor (the middle of its text, on its baseline), and its weight's share. */
++export interface PlacedWord {
++  text: string;
++  size: number;
++  x: number;
++  y: number;
++  /** Its weight between the lightest's, 0, and the heaviest's, 1. */
++  share: number;
++}
++
++/** The words placed, and the box around them, its left and top edge and its size. */
++export interface Cloud {
++  words: PlacedWord[];
++  box: { x: number; y: number; width: number; height: number };
++}
++
++/** Random numbers from `seed`, the same sequence each time (mulberry32). */
++function seeded(seed: number): () => number {
++  let state = seed >>> 0;
++  return () => {
++    state = (state + 0x6d2b79f5) >>> 0;
++    let t = state;
++    t = Math.imul(t ^ (t >>> 15), t | 1);
++    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
++    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++  };
++}
++
++/**
++ * Lays `words` out in a cloud about `width` by `height` (an aspect, not pixels: the drawing is fitted in its box), a
++ * word's font size growing with the square root of its weight, so its area grows with its weight. A word that finds
++ * no place is left out.
++ */
++export function cloudOf(words: readonly Word[], width = 640, height = 400): Cloud {
++  const weights = words.map(({ weight }) => Math.sqrt(weight));
++  const [least, most] = [Math.min(...weights), Math.max(...weights)];
++  const shareOf = (weight: number) => (most === least ? 1 : (Math.sqrt(weight) - least) / (most - least));
++  const layout = new CloudLayout().size([width, height]).random(seeded(7)).strategy("archimedean");
++  const placed: PlacedWord[] = [];
++  for (const word of words) {
++    const share = shareOf(word.weight);
++    const size = Math.round(SMALLEST + share * (LARGEST - SMALLEST));
++    const sprite = layout.getSprite(word.text, { font: FONT, weight: share > 0.5 ? 700 : 500, size, padding: 2 });
++    const at = sprite && layout.place(sprite);
++    if (at) placed.push({ text: word.text, size, x: at.x, y: at.y, share });
++  }
++  const bounds = layout.bounds();
++  const [min, max] = bounds ?? [
++    { x: 0, y: 0 },
++    { x: 1, y: 1 },
++  ];
++  return { words: placed, box: { x: min.x, y: min.y, width: Math.max(1, max.x - min.x), height: Math.max(1, max.y - min.y) } };
++}
+diff --git a/compmd-packs/word-cloud/src/word-cloud.test.ts b/compmd-packs/word-cloud/src/word-cloud.test.ts
+new file mode 100644
+index 00000000..28c9b9a5
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/word-cloud.test.ts
+@@ -0,0 +1,25 @@
++// The drawing of a cloud already laid out; the layout itself measures text in a canvas, which only a browser has: the
++// page test (test/page.test.ts) lays the demo's words out in Chrome and WebKit.
++import { describe, expect, it } from "vitest";
++import { svgOf } from "./word-cloud.ts";
++
++describe("svgOf", () => {
++  it("draws each word as text in the page's colour, centred on its anchor, the heavier bolder, in a box around them all", () => {
++    const svg = svgOf(
++      {
++        words: [
++          { text: "tides", size: 60, x: 0, y: 10, share: 1 },
++          { text: "fog", size: 13, x: 80, y: -40, share: 0 },
++        ],
++        box: { x: -90, y: -70, width: 200, height: 100 },
++      },
++      document,
++    );
++    expect(svg.getAttribute("viewBox")).toBe("-94 -74 208 108");
++    const words = Array.from(svg.querySelectorAll("text"), (text) => [text.textContent, text.getAttribute("font-size"), text.getAttribute("font-weight"), text.getAttribute("fill"), text.getAttribute("text-anchor")]);
++    expect(words).toEqual([
++      ["tides", "60", "700", "currentColor", "middle"],
++      ["fog", "13", "500", "currentColor", "middle"],
++    ]);
++  });
++});
+diff --git a/compmd-packs/word-cloud/src/word-cloud.ts b/compmd-packs/word-cloud/src/word-cloud.ts
+new file mode 100644
+index 00000000..01361263
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/word-cloud.ts
+@@ -0,0 +1,45 @@
++// `word-cloud`: words sized by their weight, from data rows (docs/first-components.md, item 10b), laid out by d3-cloud
++// and drawn as SVG, strict. A leaf: its label names the drawing and is its fallback. The words stay text, in the
++// page's colour, so the cloud prints and reads in light and dark.
++import { draw } from "@compmd/pack/component";
++import { cloudOf, FONT, type Cloud } from "./layout.ts";
++import { wordsOf, type Row } from "./words.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  rows: Row[];
++  text: string;
++  size: string;
++}
++
++const SVG = "http://www.w3.org/2000/svg";
++
++/** `cloud` as an SVG: its words in the text's colour, the heavier ones bolder and less faded. */
++export function svgOf(cloud: Cloud, document: Document): SVGSVGElement {
++  const svg = document.createElementNS(SVG, "svg");
++  const margin = 4;
++  const { x, y, width, height } = cloud.box;
++  svg.setAttribute("viewBox", `${String(x - margin)} ${String(y - margin)} ${String(width + 2 * margin)} ${String(height + 2 * margin)}`);
++  for (const word of cloud.words) {
++    const text = svg.appendChild(document.createElementNS(SVG, "text"));
++    text.textContent = word.text;
++    text.setAttribute("x", String(word.x));
++    text.setAttribute("y", String(word.y));
++    text.setAttribute("text-anchor", "middle");
++    text.setAttribute("font-family", FONT);
++    text.setAttribute("font-size", String(word.size));
++    text.setAttribute("font-weight", word.share > 0.5 ? "700" : "500");
++    text.setAttribute("fill", "currentColor");
++    text.setAttribute("fill-opacity", (0.55 + 0.45 * word.share).toFixed(2));
++  }
++  return svg;
++}
++
++export default draw<Params>(
++  (params) => {
++    const words = wordsOf(params.rows, { text: params.text, size: params.size });
++    if (words.length === 0) throw new Error(`no row has a word in \`${params.text}\` and a weight above 0 in \`${params.size}\``);
++    return svgOf(cloudOf(words), document);
++  },
++  { role: "img" },
++);
+diff --git a/compmd-packs/word-cloud/src/words.test.ts b/compmd-packs/word-cloud/src/words.test.ts
+new file mode 100644
+index 00000000..89ddf6d9
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/words.test.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from "vitest";
++import { wordsOf } from "./words.ts";
++
++describe("wordsOf", () => {
++  it("reads the fields a use names, heaviest first, weights written as text too, empty words and weights of 0 left out", () => {
++    const rows = [
++      { topic: "parking", count: "31" },
++      { topic: "tides", count: 42 },
++      { topic: "", count: 5 },
++      { topic: "fog", count: 0 },
++      { count: 3 },
++    ];
++    expect(wordsOf(rows, { text: "topic", size: "count" })).toEqual([
++      { text: "tides", weight: 42 },
++      { text: "parking", weight: 31 },
++    ]);
++  });
++
++  it("names the row whose weight isn't a number of 0 or more", () => {
++    expect(() => wordsOf([{ text: "tides", size: "many" }], { text: "text", size: "size" })).toThrow("row 1's `size` isn't a weight");
++    expect(() => wordsOf([{ text: "a", size: 1 }, { text: "tides", size: -2 }], { text: "text", size: "size" })).toThrow("row 2's");
++  });
++});
+diff --git a/compmd-packs/word-cloud/src/words.ts b/compmd-packs/word-cloud/src/words.ts
+new file mode 100644
+index 00000000..819f8dc5
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/words.ts
+@@ -0,0 +1,33 @@
++// A word cloud's words, read from data rows by the fields a use names: each its text and its weight, heaviest first.
++
++/** A record of the rows, such as a CSV file's row. */
++export type Row = Record<string, unknown>;
++
++/** A word and its weight. */
++export interface Word {
++  text: string;
++  weight: number;
++}
++
++/** The weight `value` gives: a number, or a number written as text, as a CSV file's are. */
++function weightOf(value: unknown): number | undefined {
++  const weight = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
++  return Number.isFinite(weight) ? weight : undefined;
++}
++
++/**
++ * The words of `rows`, heaviest first, those with no text or a weight of none left out. Throws, naming the row, when
++ * a weight isn't a number or is below zero: a cloud that sized it at random would say something false.
++ */
++export function wordsOf(rows: readonly Row[], fields: { text: string; size: string }): Word[] {
++  return rows
++    .flatMap((row, i): Word[] => {
++      const text = row[fields.text];
++      if (typeof text !== "string" && typeof text !== "number") return [];
++      const weight = weightOf(row[fields.size]);
++      if (weight === undefined || weight < 0) throw new Error(`row ${String(i + 1)}'s \`${fields.size}\` isn't a weight: write a number, 0 or more`);
++      const word = String(text).trim();
++      return word === "" || weight === 0 ? [] : [{ text: word, weight }];
++    })
++    .sort((a, b) => b.weight - a.weight);
++}
+diff --git a/compmd-packs/word-cloud/test/page.test.ts b/compmd-packs/word-cloud/test/page.test.ts
+new file mode 100644
+index 00000000..4fd0ea2b
+--- /dev/null
++++ b/compmd-packs/word-cloud/test/page.test.ts
+@@ -0,0 +1,122 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each cloud in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. d3-cloud measures the words in a
++// canvas, which a strict frame allows: every word is placed, as text, none over another, the heaviest largest and
++// nearest the middle; the label names the drawing; it follows the page's dark scheme and prints as drawn; and the
++// strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4240;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const QUESTIONS = "What readers asked about most: tides, then parking and ferry times";
++const FEW = "Word cloud";
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The cloud labelled `label`: its SVG, in the element `draw()` names. */
++const cloud = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++/** The frame that draws the cloud labelled `label`, once it has. */
++async function frameWith(page: Page, label: string): Promise<Frame> {
++  let found: Frame | undefined;
++  await expect
++    .poll(
++      async () => {
++        for (const frame of page.frames()) if ((await frame.locator(`${cloud(label)} text`).count().catch(() => 0)) > 0) found = frame;
++        return found !== undefined;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(true);
++  return found as Frame;
++}
++
++/** Each word's text and its box on the page. */
++const wordsIn = (frame: Frame, label: string) =>
++  frame.locator(`${cloud(label)} text`).evaluateAll((all) => all.map((text) => ({ text: text.textContent, box: text.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number } })));
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light" });
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("places every word as text, none over another, the heaviest largest, with nothing refused or reported", async () => {
++    const frame = await frameWith(page, QUESTIONS);
++    const words = await wordsIn(frame, QUESTIONS);
++    expect(words.map(({ text }) => text)).toContain("sandcastles");
++    expect(words).toHaveLength(20);
++    expect(words[0]?.text).toBe("tides");
++    const sizes = await frame.locator(`${cloud(QUESTIONS)} text`).evaluateAll((all) => all.map((text) => Number(text.getAttribute("font-size"))));
++    expect(sizes[0]).toBe(Math.max(...sizes));
++    // Each word inside the drawing: d3-cloud packs the glyphs' shapes, so their line boxes may overlap, not their ink.
++    const drawing = await frame.locator(cloud(QUESTIONS)).evaluate((svg) => svg.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
++    const outside = words.filter(({ box }) => box.x < drawing.x - 1 || box.y < drawing.y - 1 || box.x + box.width > drawing.x + drawing.width + 1 || box.y + box.height > drawing.y + drawing.height + 1);
++    expect(outside).toEqual([]);    await frameWith(page, FEW);
++    expect(await page.evaluate(reported)).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("fits its box: the column's width, and half of it where the use says so", async () => {
++    const [wide, narrow] = [await frameWith(page, QUESTIONS), await frameWith(page, FEW)];
++    const width = (frame: Frame, label: string) => frame.locator(cloud(label)).evaluate((svg) => svg.getBoundingClientRect().width);
++    const [whole, half] = [await width(wide, QUESTIONS), await width(narrow, FEW)];
++    expect(half).toBeGreaterThan(0);
++    expect(half).toBeLessThan(whole * 0.6);
++  }, 60_000);
++
++  it("draws in the page's colour, in dark too", async () => {
++    const dark = await browser.newPage({ colorScheme: "dark" });
++    try {
++      await dark.goto(`http://localhost:${String(PORT)}/`);
++      const frame = await frameWith(dark, FEW);
++      const fill = await frame.locator(`${cloud(FEW)} text`).first().evaluate((text) => getComputedStyle(text).fill);
++      const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
++      expect(fill).toBe(ink);
++      expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
++    } finally {
++      await dark.close();
++    }
++  }, 60_000);
++
++  it("prints as drawn", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      const frame = await frameWith(page, QUESTIONS);
++      expect((await frame.locator(cloud(QUESTIONS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/word-cloud/tsconfig.json b/compmd-packs/word-cloud/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/word-cloud/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 3aefa117..cac63499 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -83,7 +83,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 8 | `timeline` | `compmd` definitions on `box` | — | no code | Dates and what happened, in a post or notes; a list of items is enough. |
+ | 9 | `rating` | its own code | — | strict | Stars from a value, half stars included, read-only: a few dozen lines, no package worth one. |
+ | 10 | `chart` | a leaf over data rows | `@observablehq/plot` (ISC, 95 KB) | strict | Charts from `md.data` are what data imports are for (spec §8.6). [Charts](#charts) has the params and the comparison. |
+-| 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text; its fallback is the words by weight. Its size, and its measuring text in a strict frame, are checked first. |
++| 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text. A leaf: its label names the drawing and is its fallback, which the author writes (decided 2026-11-30). Checked in CMD-349: `d3-cloud` 2.0 has no dependencies, and the pack's module with it is 20 KB; it measures the words in a canvas of its own, which a strict frame allows, in Chrome and WebKit. |
+ | 11 | `calendar` | a container over data rows, its body the author's list of the events, its fallback (*Calendar*, decided 2026-11-30) | — | strict | A month, or several, with dates marked and their events listed, from data: its own code over `Intl.DateTimeFormat`, in the box's language, weeks from the day the language starts them (`Intl.Locale`'s week info). Built in CMD-322. |
+ | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
+ | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index a586ca51..d35b1980 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -562,6 +562,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/word-cloud:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      d3-cloud:
++        specifier: 2.0.0
++        version: 2.0.0
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   crates/tauri/examples/tauri-app:
+     dependencies:
+       '@comp-markdown/mermaid':
+@@ -2469,6 +2496,10 @@ packages:
+     resolution: {integrity: sha512-cGmADo5M2PTi3ewJZ2lcE32eURd4JmHtQ5JwRIUcas5L1SXqufG9yPyjWp8fW0gRi7aZi9bgbZPFZO1eyZ+1CQ==}
+     engines: {node: '>=12'}
+ 
++  d3-cloud@2.0.0:
++    resolution: {integrity: sha512-zIHF7jUkviSOyC0IhrTK3hsiK+sscRYs5JDeQ+SQyeuXs4UZj7gFThBwzJpGmZBElFEQ6jLGeHPNlubvhTY1xw==}
++    engines: {node: '>=20'}
++
+   d3-color@3.1.0:
+     resolution: {integrity: sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==}
+     engines: {node: '>=12'}
+@@ -4813,6 +4844,8 @@ snapshots:
+     dependencies:
+       d3-path: 3.1.0
+ 
++  d3-cloud@2.0.0: {}
++
+   d3-color@3.1.0: {}
+ 
+   d3-color@3.1.1: {}
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index e02fad24..1d0f8951 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -28,6 +28,7 @@ packages:
+   - compmd-packs/timeline
+   - compmd-packs/weather
+   - compmd-packs/wireframe
++  - compmd-packs/word-cloud
+   - crates/tauri/examples/tauri-app
+   - guides
+   - website

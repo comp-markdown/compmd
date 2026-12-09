@@ -1,0 +1,880 @@
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 0ff3f569..0679bafd 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -3,7 +3,8 @@
+ //! reuse an implementation, such as a pack store or a time zone database, in another host. `()` implements each as
+ //! "none", and maps implement the data traits for what a host holds in memory: `HashMap<String, String>` for files,
+ //! `HashMap<String, Vec<LoadedRelease>>` for packs, `HashMap<String, Fetched>` for remote data by URL and
+-//! `HashMap<String, Json>` for host data by source.
++//! `HashMap<String, Json>` for host data by source. A host's object types ([`ObjectTypes`]) and its objects
++//! ([`Objects`]) are its graph of linked records (spec §8.6).
+ //!
+ //! ```
+ //! use compmd::host::{Packs, Release};
+@@ -26,6 +27,16 @@
+ //! }
+ //! ```
+ 
++mod declaration_error;
++mod field_type;
++mod object_types;
++mod objects;
++
++pub use declaration_error::DeclarationError;
++pub use field_type::{FieldType, WrittenType};
++pub use object_types::{Field, FieldDeclaration, ObjectType, ObjectTypes, TypeDeclaration};
++pub use objects::{Objects, ReadError};
++
+ use compmd_pack::{Integrity, PackName, Place, ReleaseId};
+ use semver::Version;
+ use serde::{Deserialize, Serialize};
+diff --git a/crates/processor/src/host/declaration_error.rs b/crates/processor/src/host/declaration_error.rs
+new file mode 100644
+index 00000000..ddbdb460
+--- /dev/null
++++ b/crates/processor/src/host/declaration_error.rs
+@@ -0,0 +1,20 @@
++//! What the check of a host's declarations of object types refuses (spec §8.6).
++
++use std::fmt;
++
++/// A mistake in a host's declarations of object types: the host's, not a document's, so the processing refuses them.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DeclarationError {
++    /// Where it is: a type, `Book`, or a field, `Book.rating`, as declared.
++    pub place: String,
++    /// What is wrong.
++    pub reason: String,
++}
++
++impl fmt::Display for DeclarationError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(f, "`{}`: {}", self.place, self.reason)
++    }
++}
++
++impl std::error::Error for DeclarationError {}
+diff --git a/crates/processor/src/host/field_type.rs b/crates/processor/src/host/field_type.rs
+new file mode 100644
+index 00000000..7e69ffd8
+--- /dev/null
++++ b/crates/processor/src/host/field_type.rs
+@@ -0,0 +1,236 @@
++//! A field's type in a host's declaration of an object type (spec §8.6), read from its text.
++
++use crate::tree::TypeName;
++use crate::values::forms::is_identifier;
++use serde_json::Value as Json;
++use std::fmt;
++
++/// The type of a field of a host's object type, without its `?`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum FieldType {
++    /// Text.
++    String,
++    /// A number, a CEL `double`.
++    Number,
++    /// `true` or `false`.
++    Boolean,
++    /// A `date`, or a grammar type (spec §9.4), a string its grammar takes.
++    Grammar(TypeName),
++    /// `list<T>`.
++    List(Box<FieldType>),
++    /// `map<T>`, with string keys.
++    Map(Box<FieldType>),
++    /// An object type, by its identifier.
++    Object(String),
++}
++
++/// A field's type as written, `number?` or `list<Book>`, read.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct WrittenType {
++    /// The type.
++    pub field_type: FieldType,
++    /// Whether it ends in `?`.
++    pub optional: bool,
++}
++
++impl WrittenType {
++    /// Reads `text`, or says why it isn't a field's type: a list or map of optionals, or a name that is no
++    /// identifier. An identifier that is no type name is read as an object type's, which the declarations check.
++    pub(crate) fn read(text: &str) -> Result<Self, String> {
++        let text = text.trim();
++        let (inner, optional) = text
++            .strip_suffix('?')
++            .map_or((text, false), |inner| (inner.trim_end(), true));
++        Ok(Self {
++            field_type: FieldType::read(inner)?,
++            optional,
++        })
++    }
++}
++
++impl FieldType {
++    /// Reads a type without its `?`.
++    fn read(text: &str) -> Result<Self, String> {
++        if let Some(element) = generic(text, "list") {
++            return Ok(Self::List(Box::new(Self::element(element)?)));
++        }
++        if let Some(value) = generic(text, "map") {
++            return Ok(Self::Map(Box::new(Self::element(value)?)));
++        }
++        match TypeName::from_name(text) {
++            Some(TypeName::String) => Ok(Self::String),
++            Some(TypeName::Number) => Ok(Self::Number),
++            Some(TypeName::Boolean) => Ok(Self::Boolean),
++            Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
++                Err(format!(
++                    "`{text}` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type"
++                ))
++            }
++            Some(name) => Ok(Self::Grammar(name)),
++            None if is_identifier(text) => Ok(Self::Object(text.to_string())),
++            None => Err(format!("`{text}` isn't a type")),
++        }
++    }
++
++    /// Reads the type of a list's elements or a map's values, which can't be optional.
++    fn element(text: &str) -> Result<Self, String> {
++        let text = text.trim();
++        if text.ends_with('?') {
++            return Err(format!(
++                "a list or a map holds values, so `{text}` can't be optional: one that may be missing is empty when unset"
++            ));
++        }
++        Self::read(text)
++    }
++
++    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `[]` or
++    /// `{}`; `None` for a `date` or a grammar type, which have none, and for an object type, whose unset field is its
++    /// empty object.
++    #[must_use]
++    pub fn zero(&self) -> Option<Json> {
++        match self {
++            Self::String => Some(Json::from("")),
++            Self::Number => Some(Json::from(0.0)),
++            Self::Boolean => Some(Json::Bool(false)),
++            Self::List(_) => Some(Json::Array(Vec::new())),
++            Self::Map(_) => Some(Json::Object(serde_json::Map::new())),
++            Self::Grammar(_) | Self::Object(_) => None,
++        }
++    }
++
++    /// The object type it names, as itself or as its elements' or values' type.
++    pub(crate) fn object_type(&self) -> Option<&str> {
++        match self {
++            Self::Object(id) => Some(id),
++            Self::List(inner) | Self::Map(inner) => inner.object_type(),
++            Self::String | Self::Number | Self::Boolean | Self::Grammar(_) => None,
++        }
++    }
++
++    /// Whether `value`, as JSON, is of this type. An object never is: its value is the host's, never written.
++    #[must_use]
++    pub fn fits(&self, value: &Json) -> bool {
++        match (self, value) {
++            (Self::String, Json::String(_))
++            | (Self::Number, Json::Number(_))
++            | (Self::Boolean, Json::Bool(_)) => true,
++            (Self::Grammar(name), Json::String(text)) => name.kind().accepts_text(text),
++            (Self::List(element), Json::Array(items)) => {
++                items.iter().all(|item| element.fits(item))
++            }
++            (Self::Map(value), Json::Object(entries)) => {
++                entries.values().all(|entry| value.fits(entry))
++            }
++            _ => false,
++        }
++    }
++}
++
++/// What is between `name<` and `>` in `text`.
++fn generic<'a>(text: &'a str, name: &str) -> Option<&'a str> {
++    text.strip_prefix(name)?
++        .trim_start()
++        .strip_prefix('<')?
++        .strip_suffix('>')
++}
++
++impl fmt::Display for FieldType {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::String => f.write_str("string"),
++            Self::Number => f.write_str("number"),
++            Self::Boolean => f.write_str("boolean"),
++            Self::Grammar(name) => f.write_str(name.name()),
++            Self::List(element) => write!(f, "list<{element}>"),
++            Self::Map(value) => write!(f, "map<{value}>"),
++            Self::Object(id) => f.write_str(id),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn read(text: &str) -> Result<WrittenType, String> {
++        WrittenType::read(text)
++    }
++
++    fn field(text: &str) -> FieldType {
++        read(text).expect("a field's type").field_type
++    }
++
++    #[test]
++    fn types_are_read_with_their_question_mark() {
++        assert_eq!(
++            read("number?"),
++            Ok(WrittenType {
++                field_type: FieldType::Number,
++                optional: true
++            })
++        );
++        assert_eq!(field("string"), FieldType::String);
++        assert_eq!(field("boolean"), FieldType::Boolean);
++        assert_eq!(field("date"), FieldType::Grammar(TypeName::Date));
++        assert_eq!(field("color"), FieldType::Grammar(TypeName::Color));
++        assert_eq!(
++            field("list<Book>"),
++            FieldType::List(Box::new(FieldType::Object("Book".into())))
++        );
++        assert_eq!(
++            field("map< list<number> >"),
++            FieldType::Map(Box::new(FieldType::List(Box::new(FieldType::Number))))
++        );
++        assert_eq!(field("Book"), FieldType::Object("Book".into()));
++    }
++
++    #[test]
++    fn optionals_in_lists_and_other_types_are_refused() {
++        assert!(read("list<number?>").is_err());
++        assert!(read("map<date?>?").is_err());
++        assert!(read("array").is_err());
++        assert!(read("object").is_err());
++        assert!(read("a b").is_err());
++        assert!(read("list<a b>").is_err());
++    }
++
++    #[test]
++    fn a_type_is_written_as_read() {
++        for text in ["string", "number", "boolean", "date", "list<map<Book>>"] {
++            assert_eq!(field(text).to_string(), text);
++        }
++    }
++
++    #[test]
++    fn zero_values_are_for_types_that_have_one() {
++        assert_eq!(field("string").zero(), Some(json!("")));
++        assert_eq!(field("number").zero(), Some(json!(0.0)));
++        assert_eq!(field("boolean").zero(), Some(json!(false)));
++        assert_eq!(field("list<string>").zero(), Some(json!([])));
++        assert_eq!(field("map<string>").zero(), Some(json!({})));
++        assert_eq!(field("date").zero(), None);
++        assert_eq!(field("Book").zero(), None);
++    }
++
++    #[test]
++    fn values_fit_by_their_type() {
++        assert!(field("string").fits(&json!("a")));
++        assert!(field("number").fits(&json!(4.5)));
++        assert!(field("boolean").fits(&json!(true)));
++        assert!(field("date").fits(&json!("2026-10-21")));
++        assert!(!field("date").fits(&json!("soon")));
++        assert!(field("list<number>").fits(&json!([1, 2])));
++        assert!(!field("list<number>").fits(&json!([1, "2"])));
++        assert!(field("map<boolean>").fits(&json!({"a": true})));
++        assert!(!field("map<boolean>").fits(&json!({"a": 1})));
++        assert!(!field("Book").fits(&json!({})));
++        assert!(!field("string").fits(&json!(7)));
++    }
++
++    #[test]
++    fn the_object_type_named_is_found_inside_lists_and_maps() {
++        assert_eq!(field("map<list<Book>>").object_type(), Some("Book"));
++        assert_eq!(field("list<string>").object_type(), None);
++    }
++}
+diff --git a/crates/processor/src/host/object_types.rs b/crates/processor/src/host/object_types.rs
+new file mode 100644
+index 00000000..b0ed2e0d
+--- /dev/null
++++ b/crates/processor/src/host/object_types.rs
+@@ -0,0 +1,380 @@
++//! A host's object types (spec §8.6): its declarations as it gives them, and the checked set the processor types
++//! objects by.
++//!
++//! ```
++//! use compmd::host::{FieldType, ObjectTypes, TypeDeclaration};
++//! use serde_json::json;
++//!
++//! let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++//!     { "id": "Book", "label": "Book", "fields": [
++//!         { "id": "title", "label": "Title", "type": "string" },
++//!         { "id": "author", "label": "Author", "type": "Author" },
++//!         { "id": "rating", "label": "Rating", "type": "number?" } ] },
++//!     { "id": "Author", "label": "Author", "fields": [{ "id": "name", "label": "Name", "type": "string" }] }
++//! ]))?;
++//! let types = ObjectTypes::new(&declared).expect("well declared");
++//! let rating = types.get("Book").and_then(|book| book.field("rating")).expect("a field");
++//! assert_eq!((&rating.field_type, rating.optional), (&FieldType::Number, true));
++//! # Ok::<(), serde_json::Error>(())
++//! ```
++
++use super::declaration_error::DeclarationError;
++use super::field_type::{FieldType, WrittenType};
++use crate::reserved;
++use crate::values::forms::is_identifier;
++use serde::Deserialize;
++use serde_json::Value as Json;
++use std::collections::HashSet;
++
++/// An object type as a host declares it.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++pub struct TypeDeclaration {
++    /// Its identifier, what expressions and `$object` write: `Book`.
++    pub id: String,
++    /// What people read: `Book`, `Reading list`.
++    pub label: String,
++    /// Its fields.
++    pub fields: Vec<FieldDeclaration>,
++}
++
++/// A field of an object type as a host declares it.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++pub struct FieldDeclaration {
++    /// Its identifier, what expressions write: `due_date`.
++    pub id: String,
++    /// What people read: `Due date`.
++    pub label: String,
++    /// Its type as written: `string`, `number?`, `list<Book>`, `Author`.
++    #[serde(rename = "type")]
++    pub written_type: String,
++    /// A description for editors and tools, in Markdown.
++    #[serde(default)]
++    pub doc: Option<String>,
++    /// What it reads as when the record has no value for it.
++    #[serde(default)]
++    pub default: Option<Json>,
++}
++
++/// A host's object types, checked.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct ObjectTypes {
++    types: Vec<ObjectType>,
++}
++
++/// A checked object type.
++#[derive(Clone, Debug, PartialEq)]
++pub struct ObjectType {
++    /// Its identifier.
++    pub id: String,
++    /// Its label.
++    pub label: String,
++    /// Its fields, in declared order.
++    pub fields: Vec<Field>,
++}
++
++/// A checked field.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Field {
++    /// Its identifier.
++    pub id: String,
++    /// Its label.
++    pub label: String,
++    /// Its type.
++    pub field_type: FieldType,
++    /// Whether it is optional, read as `optional(T)`.
++    pub optional: bool,
++    /// Its description.
++    pub doc: Option<String>,
++    /// What it reads as when unset: its `default`, else its type's zero value; `None` for an optional field or a
++    /// link, which read as none and as the empty object.
++    pub unset: Option<Json>,
++}
++
++impl ObjectTypes {
++    /// Checks `declared`, or gives every mistake in it: an identifier that isn't one, a name given twice, a type
++    /// named as another type is, a field's type that isn't one or names no declared type, a `default` of another
++    /// type, and a field of a type with no zero value that is neither optional nor given a `default`.
++    ///
++    /// # Errors
++    ///
++    /// The mistakes, in declared order.
++    pub fn new(declared: &[TypeDeclaration]) -> Result<Self, Vec<DeclarationError>> {
++        let mut errors = Vec::new();
++        let ids: HashSet<&str> = declared.iter().map(|ty| ty.id.as_str()).collect();
++        let mut seen = HashSet::new();
++        for ty in declared {
++            let refused = type_refusal(&ty.id).or_else(|| {
++                (!seen.insert(ty.id.as_str())).then(|| "two types have this identifier".into())
++            });
++            if let Some(reason) = refused {
++                errors.push(DeclarationError {
++                    place: ty.id.clone(),
++                    reason,
++                });
++            }
++        }
++        let types = declared
++            .iter()
++            .map(|ty| ObjectType {
++                id: ty.id.clone(),
++                label: ty.label.clone(),
++                fields: fields(ty, &ids, &mut errors),
++            })
++            .collect();
++        if errors.is_empty() {
++            Ok(Self { types })
++        } else {
++            Err(errors)
++        }
++    }
++
++    /// The type `id`.
++    #[must_use]
++    pub fn get(&self, id: &str) -> Option<&ObjectType> {
++        self.types.iter().find(|ty| ty.id == id)
++    }
++
++    /// Every type, in declared order.
++    #[must_use]
++    pub fn types(&self) -> &[ObjectType] {
++        &self.types
++    }
++}
++
++impl ObjectType {
++    /// Its field `id`.
++    #[must_use]
++    pub fn field(&self, id: &str) -> Option<&Field> {
++        self.fields.iter().find(|field| field.id == id)
++    }
++}
++
++/// Why `id` can't be a type's identifier, or `None` when it can.
++fn type_refusal(id: &str) -> Option<String> {
++    if is_identifier(id) {
++        reserved::as_object_type(id)
++    } else {
++        Some("an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`".into())
++    }
++}
++
++/// `ty`'s fields checked, `ids` being every declared type's; its mistakes added to `errors`.
++fn fields(
++    ty: &TypeDeclaration,
++    ids: &HashSet<&str>,
++    errors: &mut Vec<DeclarationError>,
++) -> Vec<Field> {
++    let mut seen = HashSet::new();
++    let mut fields = Vec::new();
++    for declared in &ty.fields {
++        let place = format!("{}.{}", ty.id, declared.id);
++        let duplicate = !seen.insert(declared.id.as_str());
++        match field(declared, ids, duplicate) {
++            Ok(field) => fields.push(field),
++            Err(reason) => errors.push(DeclarationError { place, reason }),
++        }
++    }
++    fields
++}
++
++/// `declared` checked, or why it can't be: `duplicate` when its type has another field of its identifier.
++fn field(
++    declared: &FieldDeclaration,
++    ids: &HashSet<&str>,
++    duplicate: bool,
++) -> Result<Field, String> {
++    if !is_identifier(&declared.id) {
++        return Err("an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`".into());
++    }
++    if let Some(reason) = reserved::as_field(&declared.id) {
++        return Err(reason);
++    }
++    if duplicate {
++        return Err("two fields of the type have this identifier".into());
++    }
++    let WrittenType {
++        field_type,
++        optional,
++    } = WrittenType::read(&declared.written_type)?;
++    if let Some(named) = field_type.object_type().filter(|id| !ids.contains(id)) {
++        return Err(format!("`{named}` names no declared type"));
++    }
++    let unset = unset_value(declared, &field_type, optional)?;
++    Ok(Field {
++        id: declared.id.clone(),
++        label: declared.label.clone(),
++        field_type,
++        optional,
++        doc: declared.doc.clone(),
++        unset,
++    })
++}
++
++/// What a field of `field_type` reads as when unset, or why it has nothing to read as.
++fn unset_value(
++    declared: &FieldDeclaration,
++    field_type: &FieldType,
++    optional: bool,
++) -> Result<Option<Json>, String> {
++    match &declared.default {
++        Some(_) if matches!(field_type, FieldType::Object(_)) => Err(
++            "a link takes no `default`: unset, it reads as its type's empty object".into(),
++        ),
++        Some(default) if !field_type.fits(default) => {
++            Err(format!("its `default` isn't a `{field_type}`"))
++        }
++        Some(default) => Ok(Some(default.clone())),
++        None if optional || matches!(field_type, FieldType::Object(_)) => Ok(None),
++        None => field_type.zero().map(Some).ok_or_else(|| {
++            format!("a `{field_type}` has no zero value, so the field must be optional or have a `default`")
++        }),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    fn check(declared: Json) -> Result<ObjectTypes, Vec<DeclarationError>> {
++        let declared: Vec<TypeDeclaration> =
++            serde_json::from_value(declared).expect("declarations");
++        ObjectTypes::new(&declared)
++    }
++
++    /// The places and reasons `declared` is refused with.
++    fn refused(declared: Json) -> Vec<String> {
++        check(declared)
++            .expect_err("refused")
++            .iter()
++            .map(ToString::to_string)
++            .collect()
++    }
++
++    fn book(fields: &Json) -> Json {
++        json!([{ "id": "Book", "label": "Book", "fields": fields }])
++    }
++
++    #[test]
++    fn well_declared_types_are_kept_with_what_unset_fields_read_as() {
++        let types = check(json!([
++            { "id": "Task", "label": "Task", "fields": [
++                { "id": "name", "label": "Name", "type": "string", "doc": "What to do." },
++                { "id": "parent", "label": "Parent", "type": "Task" },
++                { "id": "start", "label": "Start", "type": "date", "default": "2026-01-01" },
++                { "id": "due_date", "label": "Due date", "type": "date?" },
++                { "id": "tags", "label": "Tags", "type": "list<string>" } ] }
++        ]))
++        .expect("well declared");
++        let task = types.get("Task").expect("Task");
++        let unset: Vec<Option<Json>> = task
++            .fields
++            .iter()
++            .map(|field| field.unset.clone())
++            .collect();
++        assert_eq!(
++            unset,
++            [
++                Some(json!("")),
++                None,
++                Some(json!("2026-01-01")),
++                None,
++                Some(json!([]))
++            ]
++        );
++        assert_eq!(
++            task.field("name").and_then(|name| name.doc.as_deref()),
++            Some("What to do.")
++        );
++        assert_eq!(task.label, "Task");
++        assert_eq!(types.types().len(), 1);
++        assert_eq!(types.get("Book"), None);
++        assert_eq!(task.field("owner"), None);
++    }
++
++    #[test]
++    fn type_identifiers_are_identifiers_unique_and_no_types_name() {
++        assert_eq!(
++            refused(json!([
++                { "id": "Reading list", "label": "Reading list", "fields": [] },
++                { "id": "map", "label": "Map", "fields": [] },
++                { "id": "number", "label": "Number", "fields": [] },
++                { "id": "Book", "label": "Book", "fields": [] },
++                { "id": "Book", "label": "Another book", "fields": [] }
++            ])),
++            [
++                "`Reading list`: an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`",
++                "`map`: `map` is a type's name already, so no object type may be named it",
++                "`number`: `number` is a type's name already, so no object type may be named it",
++                "`Book`: two types have this identifier",
++            ]
++        );
++    }
++
++    #[test]
++    fn field_identifiers_are_identifiers_unique_and_no_cel_words() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "Due date", "label": "Due date", "type": "date?" },
++                { "id": "in", "label": "In", "type": "string" },
++                { "id": "title", "label": "Title", "type": "string" },
++                { "id": "title", "label": "Title again", "type": "string" }
++            ]))),
++            [
++                "`Book.Due date`: an identifier is a CEL identifier, `[A-Za-z_][A-Za-z0-9_]*`",
++                "`Book.in`: `in` is a reserved word or type name of CEL, so expressions can't read a field named it",
++                "`Book.title`: two fields of the type have this identifier",
++            ]
++        );
++    }
++
++    #[test]
++    fn field_types_are_types_of_declared_objects() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "author", "label": "Author", "type": "Author" },
++                { "id": "shelves", "label": "Shelves", "type": "list<Shelf>" },
++                { "id": "ratings", "label": "Ratings", "type": "list<number?>" },
++                { "id": "meta", "label": "Meta", "type": "object" }
++            ]))),
++            [
++                "`Book.author`: `Author` names no declared type",
++                "`Book.shelves`: `Shelf` names no declared type",
++                "`Book.ratings`: a list or a map holds values, so `number?` can't be optional: one that may be missing is empty when unset",
++                "`Book.meta`: `object` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type",
++            ]
++        );
++    }
++
++    #[test]
++    fn defaults_fit_their_field_and_types_without_a_zero_need_one() {
++        assert_eq!(
++            refused(book(&json!([
++                { "id": "pages", "label": "Pages", "type": "number", "default": "many" },
++                { "id": "next", "label": "Next", "type": "Book", "default": {} },
++                { "id": "due", "label": "Due", "type": "date" },
++                { "id": "tint", "label": "Tint", "type": "color" },
++                { "id": "lent", "label": "Lent", "type": "date", "default": "2026-10-21" },
++                { "id": "read", "label": "Read", "type": "boolean?", "default": true }
++            ]))),
++            [
++                "`Book.pages`: its `default` isn't a `number`",
++                "`Book.next`: a link takes no `default`: unset, it reads as its type's empty object",
++                "`Book.due`: a `date` has no zero value, so the field must be optional or have a `default`",
++                "`Book.tint`: a `color` has no zero value, so the field must be optional or have a `default`",
++            ]
++        );
++    }
++
++    #[test]
++    fn an_error_says_where_and_what() {
++        let error = DeclarationError {
++            place: "Book.rating".into(),
++            reason: "its `default` isn't a `number`".into(),
++        };
++        assert_eq!(
++            error.to_string(),
++            "`Book.rating`: its `default` isn't a `number`"
++        );
++    }
++}
+diff --git a/crates/processor/src/host/objects.rs b/crates/processor/src/host/objects.rs
+new file mode 100644
+index 00000000..dd325f50
+--- /dev/null
++++ b/crates/processor/src/host/objects.rs
+@@ -0,0 +1,108 @@
++//! A host's objects (spec §8.6): each one's fields, read when an expression reads them.
++//!
++//! ```
++//! use compmd::host::{Objects, ReadError};
++//! use serde_json::{Value, json};
++//!
++//! /// One book, whose author the library can't read while it is offline.
++//! struct Library;
++//!
++//! impl Objects for Library {
++//!     fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Value>, ReadError> {
++//!         match (ty, id, field) {
++//!             ("Book", "book-17", "title") => Ok(Some(json!("Dune"))),
++//!             ("Book", "book-17", "author") => Err(ReadError("the library is offline".into())),
++//!             _ => Ok(None),
++//!         }
++//!     }
++//! }
++//!
++//! assert_eq!(Library.field("Book", "book-17", "title"), Ok(Some(json!("Dune"))));
++//! assert_eq!(Library.field("Book", "book-17", "rating"), Ok(None), "unset");
++//! ```
++
++use serde_json::{Map, Value as Json};
++use std::collections::HashMap;
++use std::fmt;
++use std::hash::BuildHasher;
++use std::rc::Rc;
++
++/// A host's objects: each one's fields, read when an expression reads them, once per processing.
++pub trait Objects {
++    /// The field `field` of the object `id` of type `ty`: `Ok(Some(_))` when set, `Ok(None)` when unset, `Err` when
++    /// the host couldn't read it (its database is down, the record is gone). A value is JSON, an object in it written
++    /// `{"$object": "Author", "id": "author-3"}`.
++    ///
++    /// # Errors
++    ///
++    /// When the host couldn't read the field: the expression reading it fails with the error's message, never
++    /// reading it as unset.
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError>;
++}
++
++/// Why a host couldn't read a field, in its own words.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ReadError(pub String);
++
++impl fmt::Display for ReadError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.write_str(&self.0)
++    }
++}
++
++impl std::error::Error for ReadError {}
++
++/// No objects: every field is unset.
++impl Objects for () {
++    fn field(&self, _ty: &str, _id: &str, _field: &str) -> Result<Option<Json>, ReadError> {
++        Ok(None)
++    }
++}
++
++/// Objects held in memory: each one's fields, by type, then id.
++impl<S: BuildHasher, T: BuildHasher> Objects
++    for HashMap<String, HashMap<String, Map<String, Json>, T>, S>
++{
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError> {
++        Ok(self
++            .get(ty)
++            .and_then(|objects| objects.get(id))
++            .and_then(|fields| fields.get(field))
++            .cloned())
++    }
++}
++
++/// Objects a host shares with the processor.
++impl<O: Objects + ?Sized> Objects for Rc<O> {
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError> {
++        (**self).field(ty, id, field)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn no_objects_have_no_fields_set() {
++        assert_eq!(().field("Book", "b1", "title"), Ok(None));
++    }
++
++    #[test]
++    fn objects_in_memory_give_their_fields_by_type_and_id() {
++        let objects: HashMap<String, HashMap<String, Map<String, Json>>> =
++            serde_json::from_value(json!({ "Book": { "b1": { "title": "Dune" } } }))
++                .expect("objects");
++        let shared = Rc::new(objects);
++        assert_eq!(shared.field("Book", "b1", "title"), Ok(Some(json!("Dune"))));
++        assert_eq!(shared.field("Book", "b1", "rating"), Ok(None));
++        assert_eq!(shared.field("Book", "b2", "title"), Ok(None));
++        assert_eq!(shared.field("Author", "b1", "title"), Ok(None));
++    }
++
++    #[test]
++    fn a_read_error_is_the_hosts_message() {
++        assert_eq!(ReadError("offline".into()).to_string(), "offline");
++    }
++}
+diff --git a/crates/processor/src/reserved.rs b/crates/processor/src/reserved.rs
+index 02f314ed..99b2fc15 100644
+--- a/crates/processor/src/reserved.rs
++++ b/crates/processor/src/reserved.rs
+@@ -14,6 +14,9 @@ named! {
+     }
+ }
+ 
++/// How many of [`CEL_NAMES`], at its end, are CEL's type names.
++const CEL_TYPE_NAMES: usize = 13;
++
+ /// CEL's reserved words and type names: a definition's param, an `as` name or an input can't be one of them.
+ const CEL_NAMES: [&str; 34] = [
+     "as",
+@@ -89,6 +92,28 @@ pub(crate) fn as_font(name: &str) -> Option<String> {
+     })
+ }
+ 
++/// Why `name` can't name a host's object type (spec §8.6), or `None` when it can: a CEL type's name, `optional`, or a
++/// type name of a declaration (spec §7.3), which a field's type would read as that type instead.
++pub(crate) fn as_object_type(name: &str) -> Option<String> {
++    let cel_type =
++        CEL_NAMES[CEL_NAMES.len() - CEL_TYPE_NAMES..].contains(&name) || name == "optional";
++    if cel_type || crate::tree::TypeName::from_name(name).is_some() {
++        Some(format!(
++            "`{name}` is a type's name already, so no object type may be named it"
++        ))
++    } else {
++        None
++    }
++}
++
++/// Why `name` can't name a field of a host's object type, or `None` when it can: a CEL reserved word or type name,
++/// which `x.name` can't select.
++pub(crate) fn as_field(name: &str) -> Option<String> {
++    CEL_NAMES.contains(&name).then(|| {
++        format!("`{name}` is a reserved word or type name of CEL, so expressions can't read a field named it")
++    })
++}
++
+ /// Why `name` can't be an `as` name, which binds a variable of the template and may not be a keyword either.
+ pub(crate) fn as_binding(name: &str) -> Option<String> {
+     as_variable(name).or_else(|| as_component(name))
+@@ -111,5 +136,23 @@ mod tests {
+         assert_eq!(as_binding("t"), None);
+         assert!(as_font("mono").is_some());
+         assert_eq!(as_font("harbour-serif"), None);
++        assert!(
++            as_object_type("bool").is_some(),
++            "the first of CEL's type names"
++        );
++        assert!(as_object_type("uint").is_some());
++        assert!(as_object_type("optional").is_some());
++        assert!(
++            as_object_type("date").is_some(),
++            "a declaration's type name"
++        );
++        assert_eq!(
++            as_object_type("while"),
++            None,
++            "a reserved word that is no type"
++        );
++        assert_eq!(as_object_type("Book"), None);
++        assert!(as_field("in").is_some());
++        assert_eq!(as_field("title"), None);
+     }
+ }
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 22db612c..534fca2e 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -152,7 +152,8 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
++| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none | host | the host's data, or its declaration |
+ 
+-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W128 is for a host's object types (spec §8.6), which the processor doesn't take yet.
+ 
+ Next: [a glossary](27-a-glossary.md).

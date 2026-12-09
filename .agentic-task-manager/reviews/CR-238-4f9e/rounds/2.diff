@@ -1,0 +1,2453 @@
+diff --git a/compmd-packs/calendar/.gitignore b/compmd-packs/calendar/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/calendar/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/calendar/LICENSE b/compmd-packs/calendar/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/calendar/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/calendar/README.md b/compmd-packs/calendar/README.md
+new file mode 100644
+index 00000000..3b0475f3
+--- /dev/null
++++ b/compmd-packs/calendar/README.md
+@@ -0,0 +1,50 @@
++# @comp-markdown/calendar
++
++A [CompMD](https://compmd.dev/) pack with one component, `calendar`: a month, or several side by side, with the days of events marked and the events listed under them by date, from data rows, in the document's language. It runs in the host's strict sandbox, its own code over the browser's `Intl`, with nothing bundled in. It is item 11 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic end=last month=2026-03 months=2}
++- 14 March: Opening night
++- 28 to 29 March: Spring walk on the coast path
++- 11 April: Harbour clean-up
++::: /calendar
++```
++
++- **`rows`** are the events, a row each. **`date`** and **`title`** name the fields of an event's day, an ISO date (`2026-03-14`), and its title; each is its own name by default (`date`, `title`). **`end`** names the field of an event's last day, for one over several days.
++- **`month`** is the first month shown (`2026-03`), the first event's month by default; **`months`** how many, side by side, wrapping on a narrow page.
++- **The body** is what a reader without the component sees: write the events as a list. The component draws from `rows` and doesn't show it.
++- **Day and month names**, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`.
++- **A row without a date**, or ending before it starts, fails the use with which row, and the body shows: a calendar that left an event out would say something false.
++- **On paper** each month prints whole; the text follows the page's colours.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/calendar dev     # the test page: demo.comp.md, its events in data/
++pnpm --dir compmd-packs/calendar test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/calendar lint    # eslint and the type check
++```
++
++## Licence
++
++MIT.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/calendar/data/season.csv b/compmd-packs/calendar/data/season.csv
+new file mode 100644
+index 00000000..92b3e8fd
+--- /dev/null
++++ b/compmd-packs/calendar/data/season.csv
+@@ -0,0 +1,6 @@
++day,last,topic
++2026-03-14,,Opening night
++2026-03-21,,Tide pools at dawn
++2026-03-28,2026-03-29,Spring walk on the coast path
++2026-04-11,,Harbour clean-up
++2026-04-25,,Talk: the lighthouse keepers
+diff --git a/compmd-packs/calendar/demo.comp.md b/compmd-packs/calendar/demo.comp.md
+new file mode 100644
+index 00000000..87d7a5a0
+--- /dev/null
++++ b/compmd-packs/calendar/demo.comp.md
+@@ -0,0 +1,77 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++---
++
++Each example of `calendar` shows its source, then what it draws. The events are in `data/season.csv`.
++
++# A month of meetings
++
++The first event's month, its days marked, and the events listed under it. The list in the body is what a reader without the component sees.
++
++````compmd {render=both}
++---
++md:
++  lang: en-US
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic}
++- 14 March: Opening night
++- 21 March: Tide pools at dawn
++- 28 and 29 March: Spring walk on the coast path
++::: /calendar
++````
++
++# Two months, an event over two days
++
++`months=2` shows March and April side by side; `end` names the field of an event's last day.
++
++````compmd {render=both}
++---
++md:
++  lang: en-GB
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic end=last month=2026-03 months=2}
++- 14 March: Opening night
++- 28 to 29 March: Spring walk on the coast path
++- 11 April: Harbour clean-up
++- 25 April: Talk: the lighthouse keepers
++::: /calendar
++````
++
++# In the document's language
++
++Day and month names, and the day a week starts on, are the document's language's: here French, from Monday.
++
++````compmd {render=both}
++---
++md:
++  lang: fr
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic month=2026-04}
++- 11 avril : Harbour clean-up
++- 25 avril : Talk: the lighthouse keepers
++::: /calendar
++````
+diff --git a/compmd-packs/calendar/eslint.config.js b/compmd-packs/calendar/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/calendar/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/calendar/index.comp.md b/compmd-packs/calendar/index.comp.md
+new file mode 100644
+index 00000000..0641fb78
+--- /dev/null
++++ b/compmd-packs/calendar/index.comp.md
+@@ -0,0 +1,58 @@
++---
++md:
++  import:
++    - from: ./dist/calendar.js
++      names: [calendar]
++  export:
++    pack: "@comp-markdown/calendar"
++    version: "0.1.0"
++    names: [calendar]
++---
++
++# @comp-markdown/calendar
++
++`calendar` shows a month, or several side by side, with the days of events marked, and the events listed under them by date: a club's meetings, a festival's programme, a newsletter's dates for the season. It is a container: its body is the author's list of the events, which a reader without the component sees; the component draws from `rows`.
++
++```md
++::: calendar {rows=(md.data.meetings) date=day title=topic month=2026-03 months=2}
++- 14 March: Opening night
++- 2 April: Spring walk
++::: /calendar
++```
++
++`date` and `title` name the fields of an event's day (an ISO date, `2026-03-14`) and its title; `end` names the field of its last day, for an event over several days. `month` is the first month shown, the first event's by default; `months` how many. Day and month names, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`. It prints as it shows.
++
++```compmd component=calendar signature
++doc: |
++  A month, or several, with the days of events marked and the events listed by date, from data rows. A container: its
++  body is the author's list of the events, for a reader without the component; the component draws from `rows`.
++params:
++  rows:
++    type: array
++    doc: The events, each a record, such as a CSV file's rows from `md.data`.
++  date:
++    type: string
++    default: date
++    doc: The field of an event's day, an ISO date (2026-03-14).
++  title:
++    type: string
++    default: title
++    doc: The field of an event's title.
++  end:
++    type: string?
++    doc: The field of an event's last day, inclusive, for an event over several days.
++  month:
++    type: string?
++    doc: The first month shown, as 2026-03; the first event's month by default.
++  months:
++    type: number
++    default: 1
++    doc: How many months, side by side.
++slots: [default]
++examples:
++  - |
++    ::: calendar {rows=[{"date": "2026-03-14", "title": "Opening night"}, {"date": "2026-03-28", "title": "Spring walk"}]}
++    - 14 March: Opening night
++    - 28 March: Spring walk
++    ::: /calendar
++```
+diff --git a/compmd-packs/calendar/package.json b/compmd-packs/calendar/package.json
+new file mode 100644
+index 00000000..cac9f784
+--- /dev/null
++++ b/compmd-packs/calendar/package.json
+@@ -0,0 +1,34 @@
++{
++  "name": "@comp-markdown/calendar",
++  "version": "0.1.0",
++  "description": "A CompMD pack: calendar, a month or several with the days of events marked and the events listed, from data rows, in the document's language, in the host's strict sandbox; its fallback is the author's list of the events.",
++  "keywords": ["compmd", "compmd-pack", "calendar", "events"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/calendar"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/calendar/src/calendar-css.ts b/compmd-packs/calendar/src/calendar-css.ts
+new file mode 100644
+index 00000000..8d066076
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar-css.ts
+@@ -0,0 +1,15 @@
++// The calendar's look: months side by side, wrapping on a narrow page, each a grid of days; an event's days marked in
++// the text's own colour, so it reads in light and dark; the events listed under the months. Whole on paper.
++export const CALENDAR_CSS = `
++.compmd-calendar { display: grid; gap: 1rem; font-variant-numeric: tabular-nums; }
++.compmd-calendar-months { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
++.compmd-calendar table { border-collapse: collapse; flex: 1 1 14rem; max-width: 22rem; text-align: center; }
++.compmd-calendar caption { font-weight: 600; padding-block-end: 0.4rem; text-align: start; }
++.compmd-calendar th { font-size: 0.75em; font-weight: 500; opacity: 0.7; padding-block-end: 0.25rem; }
++.compmd-calendar td { padding: 0.2rem 0; }
++.compmd-calendar td span { display: inline-block; min-width: 1.9em; line-height: 1.9em; border-radius: 50%; }
++.compmd-calendar td.compmd-event span { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 700; }
++.compmd-calendar ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
++.compmd-calendar ol time { font-weight: 600; margin-inline-end: 0.6em; }
++@media print { .compmd-calendar table, .compmd-calendar li { break-inside: avoid; } }
++`;
+diff --git a/compmd-packs/calendar/src/calendar.test.ts b/compmd-packs/calendar/src/calendar.test.ts
+new file mode 100644
+index 00000000..6cf09e70
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar.test.ts
+@@ -0,0 +1,53 @@
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import mount from "./calendar.ts";
++
++const ROWS = [
++  { date: "2026-03-14", title: "Opening night" },
++  { date: "2026-03-28", end: "2026-03-29", title: "Spring walk" },
++  { date: "2026-04-11", title: "Harbour clean-up" },
++];
++
++/** A use's params, with the signature's defaults for what it leaves out. */
++const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ rows: ROWS, date: "date", title: "title", months: 1, ...params });
++
++const captions = (target: Element) => Array.from(target.querySelectorAll("caption"), (caption) => caption.textContent);
++const listed = (target: Element) => Array.from(target.querySelectorAll("li"), (item) => item.textContent);
++const marked = (target: Element) => Array.from(target.querySelectorAll("td.compmd-event"), (cell) => cell.textContent);
++
++/** How `lang` writes these, by the platform's own locale data. */
++const monthName = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
++const dayName = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
++
++describe("calendar", () => {
++  it("shows the first event's month, its event days marked, and that month's events listed by date", () => {
++    const shown = mountForTest(mount, { params: use(), fallback: "The season's dates", lang: "en" });
++    expect(captions(shown.target)).toEqual([monthName("2026-03-01", "en")]);
++    // Without `end`, each event is a day.
++    expect(marked(shown.target)).toEqual(["14", "28"]);
++    shown.update(use({ end: "end" }));
++    expect(marked(shown.target)).toEqual(["14", "28", "29"]);
++    expect(listed(shown.target)).toEqual([`${dayName("2026-03-14", "en")}Opening night`, expect.stringContaining("Spring walk")]);
++    shown.destroy();
++    expect(shown.target.childElementCount).toBe(0);
++  });
++
++  it("shows `months` months from `month`, in the box's language", () => {
++    const shown = mountForTest(mount, { params: use({ end: "end", month: "2026-03", months: 2 }), lang: "fr" });
++    expect(captions(shown.target)).toEqual([monthName("2026-03-01", "fr"), monthName("2026-04-01", "fr")]);
++    expect(listed(shown.target)).toHaveLength(3);
++    // French weeks start on Monday.
++    expect(shown.target.querySelector("th")?.getAttribute("abbr")).toBe("lundi");
++    shown.setLang("en-US");
++    expect(captions(shown.target)[0]).toBe(monthName("2026-03-01", "en-US"));
++    shown.destroy();
++  });
++
++  it("fails naming the row that has no date, and a month it can't read", () => {
++    const shown = mountForTest(mount, { params: use({ rows: [{ date: "soon", title: "Later" }] }), lang: "en" });
++    expect(shown.failures.at(-1)).toContain("row 1 has no date");
++    shown.update(use({ month: "March" }));
++    expect(shown.failures.at(-1)).toContain("`month` is March");
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/calendar/src/calendar.ts b/compmd-packs/calendar/src/calendar.ts
+new file mode 100644
+index 00000000..62b8a18f
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar.ts
+@@ -0,0 +1,111 @@
++// `calendar`: a month, or several side by side, with the days of events marked, and the events listed under them by
++// date (docs/first-components.md, Calendar), strict. Its body is the author's list of the events, its fallback (spec
++// §4.5), which it doesn't show: it draws from `rows`. Day and month names, and the day weeks start on, are the box's
++// language's.
++import { component, DrawingSheet, type Context } from "@compmd/pack/component";
++import { CALENDAR_CSS } from "./calendar-css.ts";
++import { eventsOf, eventsOn, type CalendarEvent, type Row } from "./events.ts";
++import { firstDayOf, isoDate, monthOf, monthsFrom, weekFrom, weeksOf, type Month } from "./months.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  rows: Row[];
++  date: string;
++  title: string;
++  end?: string;
++  month?: string;
++  months: number;
++}
++
++/** Dates in UTC, as the calendar counts them. */
++const inUtc = (lang: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone: "UTC" });
++const at = (date: string) => new Date(`${date}T00:00:00Z`);
++
++/** The first month shown: the use's `month`, else the first event's, else this one. */
++function firstMonth(params: Params, events: readonly CalendarEvent[]): Month {
++  if (params.month !== undefined) {
++    const named = monthOf(params.month);
++    if (!named) throw new Error(`\`month\` is ${params.month}: write it as 2026-03`);
++    return named;
++  }
++  const first = events[0]?.start ?? new Date().toISOString().slice(0, 7);
++  return monthOf(first.slice(0, 7)) ?? { year: 2026, month: 1 };
++}
++
++/** `month`'s grid, in `lang`, its event days marked with their titles. */
++function monthTable(month: Month, events: readonly CalendarEvent[], lang: string): HTMLTableElement {
++  const table = document.createElement("table");
++  table.createCaption().textContent = inUtc(lang, { month: "long", year: "numeric" }).format(at(isoDate(month, 1)));
++  const firstDay = firstDayOf(lang);
++  const head = table.createTHead().insertRow();
++  const short = inUtc(lang, { weekday: "short" });
++  const long = inUtc(lang, { weekday: "long" });
++  for (const day of weekFrom(firstDay)) {
++    const cell = document.createElement("th");
++    cell.scope = "col";
++    cell.abbr = long.format(at(day));
++    cell.textContent = short.format(at(day));
++    head.append(cell);
++  }
++  const body = table.createTBody();
++  const number = inUtc(lang, { day: "numeric" });
++  for (const week of weeksOf(month, firstDay)) {
++    const row = body.insertRow();
++    for (const date of week) {
++      const cell = row.insertCell();
++      if (date === undefined) continue;
++      const day = cell.appendChild(document.createElement("span"));
++      day.textContent = number.format(at(date));
++      const on = eventsOn(events, date);
++      if (on.length === 0) continue;
++      cell.className = "compmd-event";
++      cell.title = on.map(({ title }) => title).join(", ");
++    }
++  }
++  return table;
++}
++
++/** The events of the months shown, as a list by date, each date written in `lang`. */
++function eventList(events: readonly CalendarEvent[], shown: readonly Month[], lang: string): HTMLOListElement {
++  const first = isoDate(shown[0] ?? { year: 1, month: 1 }, 1);
++  const last = shown.at(-1);
++  const end = last ? isoDate(last, new Date(Date.UTC(last.year, last.month, 0)).getUTCDate()) : first;
++  const day = inUtc(lang, { day: "numeric", month: "long" });
++  const list = document.createElement("ol");
++  for (const event of events.filter(({ start, end: until }) => until >= first && start <= end)) {
++    const item = list.appendChild(document.createElement("li"));
++    const time = item.appendChild(document.createElement("time"));
++    time.dateTime = event.start;
++    time.textContent = event.end === event.start ? day.format(at(event.start)) : day.formatRange(at(event.start), at(event.end));
++    item.append(event.title);
++  }
++  return list;
++}
++
++export default component<Params>((target, context: Context<Params>) => {
++  const box = target.ownerDocument.createElement("div");
++  box.className = "compmd-calendar";
++  target.append(box);
++  const sheet = new DrawingSheet(target);
++  sheet.replace(CALENDAR_CSS, box);
++  const draw = (params: Params) => {
++    try {
++      const events = eventsOf(params.rows, { date: params.date, title: params.title, end: params.end });
++      const shown = monthsFrom(firstMonth(params, events), params.months);
++      const months = document.createElement("div");
++      months.className = "compmd-calendar-months";
++      months.append(...shown.map((month) => monthTable(month, events, context.lang)));
++      box.replaceChildren(months, eventList(events, shown, context.lang));
++    } catch (error) {
++      context.fail(error instanceof Error ? error.message : String(error));
++    }
++  };
++  draw(context.params);
++  return {
++    update: draw,
++    destroy: () => {
++      sheet.drop();
++      target.replaceChildren();
++    },
++  };
++});
+diff --git a/compmd-packs/calendar/src/events.test.ts b/compmd-packs/calendar/src/events.test.ts
+new file mode 100644
+index 00000000..c44bff17
+--- /dev/null
++++ b/compmd-packs/calendar/src/events.test.ts
+@@ -0,0 +1,28 @@
++import { describe, expect, it } from "vitest";
++import { dateOf, eventsOf, eventsOn } from "./events.ts";
++
++describe("eventsOf", () => {
++  it("reads the fields a use names, by date, an event of one day ending where it starts", () => {
++    const rows = [
++      { day: "2026-03-28", last: "2026-03-29", topic: "Spring walk" },
++      { day: "2026-03-14", last: "", topic: "Opening night" },
++    ];
++    expect(eventsOf(rows, { date: "day", title: "topic", end: "last" })).toEqual([
++      { start: "2026-03-14", end: "2026-03-14", title: "Opening night" },
++      { start: "2026-03-28", end: "2026-03-29", title: "Spring walk" },
++    ]);
++  });
++
++  it("names the row without a date, or ending before it starts", () => {
++    expect(() => eventsOf([{ date: "2026-03-14" }, { date: "soon" }], { date: "date", title: "title" })).toThrow("row 2 has no date in `date`");
++    expect(() => eventsOf([{ date: "2026-03-14", end: "2026-03-13" }], { date: "date", title: "title", end: "end" })).toThrow("row 1's `end` isn't a date on or after its `date`");
++  });
++});
++
++describe("dateOf and eventsOn", () => {
++  it("take the day of a date or a date and time, and find an event on each of its days", () => {
++    expect([dateOf("2026-03-14"), dateOf("2026-03-14T18:00"), dateOf("2026-02-30"), dateOf(20260314)]).toEqual(["2026-03-14", "2026-03-14", undefined, undefined]);
++    const events = [{ start: "2026-03-28", end: "2026-03-29", title: "Spring walk" }];
++    expect([eventsOn(events, "2026-03-29"), eventsOn(events, "2026-03-30")]).toEqual([events, []]);
++  });
++});
+diff --git a/compmd-packs/calendar/src/events.ts b/compmd-packs/calendar/src/events.ts
+new file mode 100644
+index 00000000..a01a0185
+--- /dev/null
++++ b/compmd-packs/calendar/src/events.ts
+@@ -0,0 +1,51 @@
++// A calendar's events, read from data rows by the fields a use names: each its first and last day, ISO dates, and its
++// title, in date order.
++
++/** A record of the rows, such as a CSV file's row. */
++export type Row = Record<string, unknown>;
++
++/** An event: from `start` to `end`, inclusive, ISO dates; `end` is `start` for an event of one day. */
++export interface CalendarEvent {
++  start: string;
++  end: string;
++  title: string;
++}
++
++/** The fields of a row that hold an event's day, its title and, for one over several days, its last day. */
++export interface Fields {
++  date: string;
++  title: string;
++  end?: string | undefined;
++}
++
++const DATE = /^(\d{4}-\d{2}-\d{2})(?:$|[T ])/;
++
++/** The ISO date `value` starts with (`2026-03-14`, or a date and time), or `undefined` when it isn't one. */
++export function dateOf(value: unknown): string | undefined {
++  if (typeof value !== "string") return undefined;
++  const day = DATE.exec(value.trim())?.[1];
++  if (day === undefined) return undefined;
++  // A day the month hasn't (30 February) rolls over to the next month's: it isn't a date.
++  const parsed = new Date(`${day}T00:00:00Z`);
++  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(day) ? day : undefined;
++}
++
++/**
++ * The events of `rows`, by date. Throws, naming the row, when one has no date in its `date` field, or ends before it
++ * starts: a calendar that leaves out an event would say something false.
++ */
++export function eventsOf(rows: readonly Row[], fields: Fields): CalendarEvent[] {
++  return rows
++    .map((row, i): CalendarEvent => {
++      const start = dateOf(row[fields.date]);
++      if (start === undefined) throw new Error(`row ${String(i + 1)} has no date in \`${fields.date}\`: write it as 2026-03-14`);
++      const end = fields.end === undefined || row[fields.end] === undefined || row[fields.end] === "" ? start : dateOf(row[fields.end]);
++      if (end === undefined || end < start) throw new Error(`row ${String(i + 1)}'s \`${fields.end ?? ""}\` isn't a date on or after its \`${fields.date}\``);
++      const title = row[fields.title];
++      return { start, end, title: typeof title === "string" || typeof title === "number" ? String(title) : "" };
++    })
++    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
++}
++
++/** The events on `date`. */
++export const eventsOn = (events: readonly CalendarEvent[], date: string): CalendarEvent[] => events.filter(({ start, end }) => start <= date && date <= end);
+diff --git a/compmd-packs/calendar/src/months.test.ts b/compmd-packs/calendar/src/months.test.ts
+new file mode 100644
+index 00000000..e8e42c04
+--- /dev/null
++++ b/compmd-packs/calendar/src/months.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from "vitest";
++import { firstDayOf, monthOf, monthsFrom, weekFrom, weekdayOf, weeksOf } from "./months.ts";
++
++describe("monthOf and monthsFrom", () => {
++  it("read a month as 2026-03, and count months on across a year's end", () => {
++    expect([monthOf("2026-03"), monthOf("2026-13"), monthOf("March")]).toEqual([{ year: 2026, month: 3 }, undefined, undefined]);
++    expect(monthsFrom({ year: 2026, month: 11 }, 3)).toEqual([
++      { year: 2026, month: 11 },
++      { year: 2026, month: 12 },
++      { year: 2027, month: 1 },
++    ]);
++    expect(monthsFrom({ year: 2026, month: 3 }, 0)).toHaveLength(1);
++  });
++});
++
++describe("weeksOf", () => {
++  it("lays a month out in weeks from the day they start on, blank before its first day and after its last", () => {
++    // March 2026 starts on a Sunday and has 31 days.
++    expect(weekdayOf("2026-03-01")).toBe(7);
++    const fromMonday = weeksOf({ year: 2026, month: 3 }, 1);
++    expect(fromMonday[0]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, "2026-03-01"]);
++    expect(fromMonday.at(-1)).toEqual(["2026-03-30", "2026-03-31", undefined, undefined, undefined, undefined, undefined]);
++    const fromSunday = weeksOf({ year: 2026, month: 3 }, 7);
++    expect(fromSunday[0]?.[0]).toBe("2026-03-01");
++    expect(fromSunday).toHaveLength(5);
++    // February 2027 has 28 days.
++    expect(weeksOf({ year: 2027, month: 2 }, 1).flat().filter(Boolean)).toHaveLength(28);
++  });
++});
++
++describe("firstDayOf and weekFrom", () => {
++  it("start a week where the language does, Monday without week data, and name its seven days in order", () => {
++    expect(firstDayOf("fr")).toBe(1);
++    expect([1, 7]).toContain(firstDayOf("en-US"));
++    expect(firstDayOf("not a tag")).toBe(1);
++    expect(weekFrom(7).map(weekdayOf)).toEqual([7, 1, 2, 3, 4, 5, 6]);
++  });
++});
+diff --git a/compmd-packs/calendar/src/months.ts b/compmd-packs/calendar/src/months.ts
+new file mode 100644
+index 00000000..27749eab
+--- /dev/null
++++ b/compmd-packs/calendar/src/months.ts
+@@ -0,0 +1,80 @@
++// The months a calendar shows, as weeks of days: dates are ISO dates (`2026-03-14`), counted in UTC, so a day is the
++// same day wherever the page is read.
++
++/** A month, its year and its number from 1. */
++export interface Month {
++  year: number;
++  month: number;
++}
++
++/** A day of the week, as `Intl.Locale`'s week info numbers it: 1 is Monday, 7 is Sunday. */
++export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
++
++const MONTH = /^(\d{4})-(\d{2})$/;
++
++/** The month `text` names (`2026-03`), or `undefined` when it isn't one. */
++export function monthOf(text: string): Month | undefined {
++  const match = MONTH.exec(text.trim());
++  if (!match) return undefined;
++  const [year, month] = [Number(match[1]), Number(match[2])];
++  return month >= 1 && month <= 12 ? { year, month } : undefined;
++}
++
++/** `count` months from `first`, in order, across years. */
++export function monthsFrom(first: Month, count: number): Month[] {
++  return Array.from({ length: Math.max(1, Math.floor(count)) }, (_, i) => {
++    const index = first.month - 1 + i;
++    return { year: first.year + Math.floor(index / 12), month: (index % 12) + 1 };
++  });
++}
++
++/** The ISO date of `day` in `month`. */
++export const isoDate = ({ year, month }: Month, day: number): string => `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
++
++/** The day of the week of `date`, an ISO date. */
++export function weekdayOf(date: string): Weekday {
++  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
++  return (day === 0 ? 7 : day) as Weekday;
++}
++
++/**
++ * `month`'s weeks, each seven days from `firstDay`: each day its ISO date, or `undefined` before the month's first
++ * day and after its last.
++ *
++ * @example
++ * weeksOf({ year: 2026, month: 3 }, 1)[0]; // [undefined × 6, "2026-03-01"]: March 2026 starts on a Sunday
++ */
++export function weeksOf(month: Month, firstDay: Weekday): (string | undefined)[][] {
++  const days = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
++  const lead = (weekdayOf(isoDate(month, 1)) - firstDay + 7) % 7;
++  const cells = [...Array.from({ length: lead }, () => undefined), ...Array.from({ length: days }, (_, i) => isoDate(month, i + 1))];
++  const weeks: (string | undefined)[][] = [];
++  for (let i = 0; i < cells.length; i += 7) {
++    const week = cells.slice(i, i + 7);
++    weeks.push([...week, ...Array.from({ length: 7 - week.length }, () => undefined)]);
++  }
++  return weeks;
++}
++
++/** What `Intl.Locale` says of a language's week, in either of the forms browsers give it. */
++interface WeekInfo {
++  firstDay?: number;
++}
++type LocaleWithWeek = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
++
++/** The day `lang`'s weeks start on: Monday where the platform has no week data for it. */
++export function firstDayOf(lang: string): Weekday {
++  try {
++    const locale = new Intl.Locale(lang) as LocaleWithWeek;
++    const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
++    return first !== undefined && first >= 1 && first <= 7 ? (first as Weekday) : 1;
++  } catch {
++    return 1;
++  }
++}
++
++/** The seven days of a week from `firstDay`, as ISO dates of a week whose days are known (the first week of 2024). */
++export function weekFrom(firstDay: Weekday): string[] {
++  // 1 January 2024 is a Monday.
++  return Array.from({ length: 7 }, (_, i) => `2024-01-${String(((firstDay - 1 + i) % 7) + 1).padStart(2, "0")}`);
++}
+diff --git a/compmd-packs/calendar/test/page.test.ts b/compmd-packs/calendar/test/page.test.ts
+new file mode 100644
+index 00000000..3ce0612b
+--- /dev/null
++++ b/compmd-packs/calendar/test/page.test.ts
+@@ -0,0 +1,105 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each calendar in a
++// strict frame of its own with the pack's built module loaded by URL, its events from the demo's data file, in Chrome
++// and WebKit. Every example draws its months and lists its events; an event over two days marks both; the French one
++// starts its weeks on Monday; the calendars print whole; and the strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4239;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The frames that draw a calendar, in the demo's order, once all three have. */
++async function calendars(page: Page): Promise<[Frame, Frame, Frame]> {
++  let found: Frame[] = [];
++  await expect
++    .poll(
++      async () => {
++        found = [];
++        for (const frame of page.frames()) if ((await frame.locator(".compmd-calendar caption").count().catch(() => 0)) > 0) found.push(frame);
++        return found.length;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(3);
++  return found as [Frame, Frame, Frame];
++}
++
++const captionsOf = (frame: Frame) => frame.locator(".compmd-calendar caption").allInnerTexts();
++const markedOf = (frame: Frame) => frame.locator(".compmd-calendar td.compmd-event").allInnerTexts();
++const listedOf = (frame: Frame) => frame.locator(".compmd-calendar li").allInnerTexts();
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let found: [Frame, Frame, Frame] | undefined;
++  /** The three calendars' frames, looked for once, in a test: `expect.poll` runs only there. */
++  const framesNow = async () => (found ??= await calendars(page));
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage();
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws every example's months and lists their events, with nothing refused or reported", async () => {
++    const [month, two, french] = await framesNow();
++    expect(await captionsOf(month)).toEqual(["March 2026"]);
++    expect(await markedOf(month)).toEqual(["14", "21", "28"]);
++    expect(await listedOf(month)).toHaveLength(3);
++    expect(await captionsOf(two)).toEqual(["March 2026", "April 2026"]);
++    expect(await listedOf(french)).toHaveLength(2);
++    expect(await page.evaluate(reported)).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("marks each day of an event over two days, and lists it as a range", async () => {
++    const [, two] = await framesNow();
++    expect(await markedOf(two)).toEqual(["14", "21", "28", "29", "11", "25"]);
++    expect((await listedOf(two))[2]).toMatch(/^28\s*–\s*29 March/);
++  }, 60_000);
++
++  it("writes its names in the document's language, its weeks from the day the language starts them", async () => {
++    const [month, , french] = await framesNow();
++    expect(await captionsOf(french)).toEqual(["avril 2026"]);
++    expect(await french.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("lundi");
++    expect(await month.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("Sunday");
++  }, 60_000);
++
++  it("prints its months whole", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      const [, two] = await framesNow();
++      expect(await two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside)).toBe("avoid");
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/calendar/tsconfig.json b/compmd-packs/calendar/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/calendar/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 0cd4453f..8e683110 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -1,5 +1,6 @@
+ {
+   "badge": "0.2.0",
++  "calendar": "0.1.0",
+   "card": "0.2.0",
+   "chart": "0.1.0",
+   "columns": "0.2.0",
+@@ -12,5 +13,6 @@
+   "sticky-note": "0.3.0",
+   "timeline": "0.2.0",
+   "weather": "0.1.0",
+-  "wireframe": "0.2.0"
++  "wireframe": "0.2.0",
++  "word-cloud": "0.1.0"
+ }
+diff --git a/compmd-packs/word-cloud/.gitignore b/compmd-packs/word-cloud/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/word-cloud/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/word-cloud/LICENSE b/compmd-packs/word-cloud/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/word-cloud/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/word-cloud/README.md b/compmd-packs/word-cloud/README.md
+new file mode 100644
+index 00000000..6204a016
+--- /dev/null
++++ b/compmd-packs/word-cloud/README.md
+@@ -0,0 +1,46 @@
++# @comp-markdown/word-cloud
++
++A [CompMD](https://compmd.dev/) pack with one component, `word-cloud`: words sized by their weight, from data rows, laid out by [d3-cloud](https://github.com/jasondavies/d3-cloud) (BSD-3-Clause, bundled in) and drawn as SVG. It runs in the host's strict sandbox. It is item 10b of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++  data:
++    - from: ./questions.csv
++      as: questions
++---
++
++:: word-cloud[What readers asked about most: tides, then parking] {rows=(md.data.questions) text=topic size=count}
++```
++
++- **`rows`** are the words, a row each. **`text`** and **`size`** name the fields of a word and its weight; each is its own name by default (`text`, `size`). A weight is a number, or a number written as text, as a CSV file's are; a word of weight 0 is left out.
++- **A word's area grows with its weight**, the heaviest placed first, nearest the middle. The same words give the same cloud each time.
++- **The text in `[…]`** names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud".
++- **The words stay text**, in the page's colour, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
++- **Its box** is the column's width unless a use says otherwise (`width`, `height`, `aspect-ratio`); `object-fit` says how the cloud sits in a box of another shape.
++- **A weight that isn't a number**, or is below 0, fails the use with which row, and the text in `[…]` shows.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/word-cloud dev     # the test page: demo.comp.md, its words in data/
++pnpm --dir compmd-packs/word-cloud test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/word-cloud lint    # eslint and the type check
++```
++
++## Licence
++
++MIT. d3-cloud is BSD-3-Clause, by Jason Davies; its licence is in `dist/LICENSES.md`.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/word-cloud/data/questions.csv b/compmd-packs/word-cloud/data/questions.csv
+new file mode 100644
+index 00000000..618355ad
+--- /dev/null
++++ b/compmd-packs/word-cloud/data/questions.csv
+@@ -0,0 +1,21 @@
++topic,count
++tides,42
++parking,31
++ferry times,24
++dogs on the beach,18
++lifeguards,15
++rock pools,13
++cafés,11
++sunset,9
++fishing,8
++storms,7
++seals,6
++boat trips,5
++lighthouse,5
++shells,4
++kayaks,4
++toilets,3
++buses,3
++ice cream,2
++kites,2
++sandcastles,1
+diff --git a/compmd-packs/word-cloud/demo.comp.md b/compmd-packs/word-cloud/demo.comp.md
+new file mode 100644
+index 00000000..39aab150
+--- /dev/null
++++ b/compmd-packs/word-cloud/demo.comp.md
+@@ -0,0 +1,41 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++---
++
++Each example of `word-cloud` shows its source, then what it draws. The words are in `data/questions.csv`.
++
++# What readers asked about
++
++A CSV file's rows, its fields named in the use. The text in `[…]` says what the cloud shows.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++  data:
++    - from: ./data/questions.csv
++      as: questions
++---
++
++:: word-cloud[What readers asked about most: tides, then parking and ferry times] {rows=(md.data.questions) text=topic size=count}
++````
++
++# A few words, in a smaller box
++
++Words written in the use, as `text` and `size`, the fields' own names; a box half the column wide.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++---
++
++:: word-cloud[Word cloud] {rows=[{"text": "harbour", "size": 8}, {"text": "tide", "size": 5}, {"text": "boats", "size": 4}, {"text": "gulls", "size": 2}, {"text": "fog", "size": 1}] width=50%}
++````
+diff --git a/compmd-packs/word-cloud/eslint.config.js b/compmd-packs/word-cloud/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/word-cloud/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/word-cloud/index.comp.md b/compmd-packs/word-cloud/index.comp.md
+new file mode 100644
+index 00000000..5f8e1744
+--- /dev/null
++++ b/compmd-packs/word-cloud/index.comp.md
+@@ -0,0 +1,41 @@
++---
++md:
++  import:
++    - from: ./dist/word-cloud.js
++      names: [word-cloud]
++  export:
++    pack: "@comp-markdown/word-cloud"
++    version: "0.1.0"
++    names: [word-cloud]
++---
++
++# @comp-markdown/word-cloud
++
++`word-cloud` shows words sized by their weight, from data rows: what readers asked about most, the words of a survey's answers, a newsletter's topics of the year. The heaviest sit in the middle; a word's area grows with its weight.
++
++```md
++:: word-cloud[What readers asked about most: tides, then parking] {rows=(md.data.topics) text=topic size=count}
++```
++
++`text` and `size` name the fields of a word and its weight (a number, or a number written as text, as a CSV file's are). The text in `[…]` names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud". The words stay text, in the page's colour, so the cloud prints and reads in light and dark. It is as wide as its column unless a use says otherwise, and keeps its shape in a box of another (`object-fit`).
++
++```compmd component=word-cloud signature {width=100%}
++doc: |
++  Words sized by their weight, from data rows, laid out by d3-cloud and drawn as SVG. Its label names the drawing and
++  is its fallback.
++params:
++  rows:
++    type: array
++    doc: The words, each a record, such as a CSV file's rows from `md.data`.
++  text:
++    type: string
++    default: text
++    doc: The field of a word.
++  size:
++    type: string
++    default: size
++    doc: The field of a word's weight, a number; a word of weight 0 is left out.
++examples:
++  - |
++    :: word-cloud[Tides, then parking, then the ferry] {rows=[{"text": "tides", "size": 9}, {"text": "parking", "size": 5}, {"text": "ferry", "size": 3}, {"text": "cafés", "size": 2}]}
++```
+diff --git a/compmd-packs/word-cloud/package.json b/compmd-packs/word-cloud/package.json
+new file mode 100644
+index 00000000..000b72e5
+--- /dev/null
++++ b/compmd-packs/word-cloud/package.json
+@@ -0,0 +1,35 @@
++{
++  "name": "@comp-markdown/word-cloud",
++  "version": "0.1.0",
++  "description": "A CompMD pack: word-cloud, words sized by their weight from data rows, laid out by d3-cloud and drawn as SVG, in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "word-cloud", "d3-cloud"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/word-cloud"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "d3-cloud": "2.0.0",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/word-cloud/src/layout.ts b/compmd-packs/word-cloud/src/layout.ts
+new file mode 100644
+index 00000000..e6f4001a
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/layout.ts
+@@ -0,0 +1,65 @@
++// The cloud's layout, by d3-cloud: each word sized by its weight, the heaviest placed first, nearest the middle. The
++// layout is the same each time for the same words: its random numbers come from a seed.
++import { CloudLayout } from "d3-cloud";
++import type { Word } from "./words.ts";
++
++/** The font the words are measured in, and drawn in. */
++export const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
++
++/** The smallest and largest font size, in the layout's units. */
++const SMALLEST = 13;
++const LARGEST = 60;
++
++/** A word placed: its text and size, its anchor (the middle of its text, on its baseline), and its weight's share. */
++export interface PlacedWord {
++  text: string;
++  size: number;
++  x: number;
++  y: number;
++  /** Its weight between the lightest's, 0, and the heaviest's, 1. */
++  share: number;
++}
++
++/** The words placed, and the box around them, its left and top edge and its size. */
++export interface Cloud {
++  words: PlacedWord[];
++  box: { x: number; y: number; width: number; height: number };
++}
++
++/** Random numbers from `seed`, the same sequence each time (mulberry32). */
++function seeded(seed: number): () => number {
++  let state = seed >>> 0;
++  return () => {
++    state = (state + 0x6d2b79f5) >>> 0;
++    let t = state;
++    t = Math.imul(t ^ (t >>> 15), t | 1);
++    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
++    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++  };
++}
++
++/**
++ * Lays `words` out in a cloud about `width` by `height` (an aspect, not pixels: the drawing is fitted in its box), a
++ * word's font size growing with the square root of its weight, so its area grows with its weight. A word that finds
++ * no place is left out.
++ */
++export function cloudOf(words: readonly Word[], width = 640, height = 400): Cloud {
++  const weights = words.map(({ weight }) => Math.sqrt(weight));
++  const [least, most] = [Math.min(...weights), Math.max(...weights)];
++  const shareOf = (weight: number) => (most === least ? 1 : (Math.sqrt(weight) - least) / (most - least));
++  const layout = new CloudLayout().size([width, height]).random(seeded(7)).strategy("archimedean");
++  const placed: PlacedWord[] = [];
++  for (const word of words) {
++    const share = shareOf(word.weight);
++    const size = Math.round(SMALLEST + share * (LARGEST - SMALLEST));
++    const sprite = layout.getSprite(word.text, { font: FONT, weight: share > 0.5 ? 700 : 500, size, padding: 2 });
++    const at = sprite && layout.place(sprite);
++    if (at) placed.push({ text: word.text, size, x: at.x, y: at.y, share });
++  }
++  const bounds = layout.bounds();
++  const [min, max] = bounds ?? [
++    { x: 0, y: 0 },
++    { x: 1, y: 1 },
++  ];
++  return { words: placed, box: { x: min.x, y: min.y, width: Math.max(1, max.x - min.x), height: Math.max(1, max.y - min.y) } };
++}
+diff --git a/compmd-packs/word-cloud/src/word-cloud.test.ts b/compmd-packs/word-cloud/src/word-cloud.test.ts
+new file mode 100644
+index 00000000..28c9b9a5
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/word-cloud.test.ts
+@@ -0,0 +1,25 @@
++// The drawing of a cloud already laid out; the layout itself measures text in a canvas, which only a browser has: the
++// page test (test/page.test.ts) lays the demo's words out in Chrome and WebKit.
++import { describe, expect, it } from "vitest";
++import { svgOf } from "./word-cloud.ts";
++
++describe("svgOf", () => {
++  it("draws each word as text in the page's colour, centred on its anchor, the heavier bolder, in a box around them all", () => {
++    const svg = svgOf(
++      {
++        words: [
++          { text: "tides", size: 60, x: 0, y: 10, share: 1 },
++          { text: "fog", size: 13, x: 80, y: -40, share: 0 },
++        ],
++        box: { x: -90, y: -70, width: 200, height: 100 },
++      },
++      document,
++    );
++    expect(svg.getAttribute("viewBox")).toBe("-94 -74 208 108");
++    const words = Array.from(svg.querySelectorAll("text"), (text) => [text.textContent, text.getAttribute("font-size"), text.getAttribute("font-weight"), text.getAttribute("fill"), text.getAttribute("text-anchor")]);
++    expect(words).toEqual([
++      ["tides", "60", "700", "currentColor", "middle"],
++      ["fog", "13", "500", "currentColor", "middle"],
++    ]);
++  });
++});
+diff --git a/compmd-packs/word-cloud/src/word-cloud.ts b/compmd-packs/word-cloud/src/word-cloud.ts
+new file mode 100644
+index 00000000..01361263
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/word-cloud.ts
+@@ -0,0 +1,45 @@
++// `word-cloud`: words sized by their weight, from data rows (docs/first-components.md, item 10b), laid out by d3-cloud
++// and drawn as SVG, strict. A leaf: its label names the drawing and is its fallback. The words stay text, in the
++// page's colour, so the cloud prints and reads in light and dark.
++import { draw } from "@compmd/pack/component";
++import { cloudOf, FONT, type Cloud } from "./layout.ts";
++import { wordsOf, type Row } from "./words.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  rows: Row[];
++  text: string;
++  size: string;
++}
++
++const SVG = "http://www.w3.org/2000/svg";
++
++/** `cloud` as an SVG: its words in the text's colour, the heavier ones bolder and less faded. */
++export function svgOf(cloud: Cloud, document: Document): SVGSVGElement {
++  const svg = document.createElementNS(SVG, "svg");
++  const margin = 4;
++  const { x, y, width, height } = cloud.box;
++  svg.setAttribute("viewBox", `${String(x - margin)} ${String(y - margin)} ${String(width + 2 * margin)} ${String(height + 2 * margin)}`);
++  for (const word of cloud.words) {
++    const text = svg.appendChild(document.createElementNS(SVG, "text"));
++    text.textContent = word.text;
++    text.setAttribute("x", String(word.x));
++    text.setAttribute("y", String(word.y));
++    text.setAttribute("text-anchor", "middle");
++    text.setAttribute("font-family", FONT);
++    text.setAttribute("font-size", String(word.size));
++    text.setAttribute("font-weight", word.share > 0.5 ? "700" : "500");
++    text.setAttribute("fill", "currentColor");
++    text.setAttribute("fill-opacity", (0.55 + 0.45 * word.share).toFixed(2));
++  }
++  return svg;
++}
++
++export default draw<Params>(
++  (params) => {
++    const words = wordsOf(params.rows, { text: params.text, size: params.size });
++    if (words.length === 0) throw new Error(`no row has a word in \`${params.text}\` and a weight above 0 in \`${params.size}\``);
++    return svgOf(cloudOf(words), document);
++  },
++  { role: "img" },
++);
+diff --git a/compmd-packs/word-cloud/src/words.test.ts b/compmd-packs/word-cloud/src/words.test.ts
+new file mode 100644
+index 00000000..89ddf6d9
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/words.test.ts
+@@ -0,0 +1,23 @@
++import { describe, expect, it } from "vitest";
++import { wordsOf } from "./words.ts";
++
++describe("wordsOf", () => {
++  it("reads the fields a use names, heaviest first, weights written as text too, empty words and weights of 0 left out", () => {
++    const rows = [
++      { topic: "parking", count: "31" },
++      { topic: "tides", count: 42 },
++      { topic: "", count: 5 },
++      { topic: "fog", count: 0 },
++      { count: 3 },
++    ];
++    expect(wordsOf(rows, { text: "topic", size: "count" })).toEqual([
++      { text: "tides", weight: 42 },
++      { text: "parking", weight: 31 },
++    ]);
++  });
++
++  it("names the row whose weight isn't a number of 0 or more", () => {
++    expect(() => wordsOf([{ text: "tides", size: "many" }], { text: "text", size: "size" })).toThrow("row 1's `size` isn't a weight");
++    expect(() => wordsOf([{ text: "a", size: 1 }, { text: "tides", size: -2 }], { text: "text", size: "size" })).toThrow("row 2's");
++  });
++});
+diff --git a/compmd-packs/word-cloud/src/words.ts b/compmd-packs/word-cloud/src/words.ts
+new file mode 100644
+index 00000000..819f8dc5
+--- /dev/null
++++ b/compmd-packs/word-cloud/src/words.ts
+@@ -0,0 +1,33 @@
++// A word cloud's words, read from data rows by the fields a use names: each its text and its weight, heaviest first.
++
++/** A record of the rows, such as a CSV file's row. */
++export type Row = Record<string, unknown>;
++
++/** A word and its weight. */
++export interface Word {
++  text: string;
++  weight: number;
++}
++
++/** The weight `value` gives: a number, or a number written as text, as a CSV file's are. */
++function weightOf(value: unknown): number | undefined {
++  const weight = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
++  return Number.isFinite(weight) ? weight : undefined;
++}
++
++/**
++ * The words of `rows`, heaviest first, those with no text or a weight of none left out. Throws, naming the row, when
++ * a weight isn't a number or is below zero: a cloud that sized it at random would say something false.
++ */
++export function wordsOf(rows: readonly Row[], fields: { text: string; size: string }): Word[] {
++  return rows
++    .flatMap((row, i): Word[] => {
++      const text = row[fields.text];
++      if (typeof text !== "string" && typeof text !== "number") return [];
++      const weight = weightOf(row[fields.size]);
++      if (weight === undefined || weight < 0) throw new Error(`row ${String(i + 1)}'s \`${fields.size}\` isn't a weight: write a number, 0 or more`);
++      const word = String(text).trim();
++      return word === "" || weight === 0 ? [] : [{ text: word, weight }];
++    })
++    .sort((a, b) => b.weight - a.weight);
++}
+diff --git a/compmd-packs/word-cloud/test/page.test.ts b/compmd-packs/word-cloud/test/page.test.ts
+new file mode 100644
+index 00000000..4fd0ea2b
+--- /dev/null
++++ b/compmd-packs/word-cloud/test/page.test.ts
+@@ -0,0 +1,122 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each cloud in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. d3-cloud measures the words in a
++// canvas, which a strict frame allows: every word is placed, as text, none over another, the heaviest largest and
++// nearest the middle; the label names the drawing; it follows the page's dark scheme and prints as drawn; and the
++// strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4240;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const QUESTIONS = "What readers asked about most: tides, then parking and ferry times";
++const FEW = "Word cloud";
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The cloud labelled `label`: its SVG, in the element `draw()` names. */
++const cloud = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++/** The frame that draws the cloud labelled `label`, once it has. */
++async function frameWith(page: Page, label: string): Promise<Frame> {
++  let found: Frame | undefined;
++  await expect
++    .poll(
++      async () => {
++        for (const frame of page.frames()) if ((await frame.locator(`${cloud(label)} text`).count().catch(() => 0)) > 0) found = frame;
++        return found !== undefined;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(true);
++  return found as Frame;
++}
++
++/** Each word's text and its box on the page. */
++const wordsIn = (frame: Frame, label: string) =>
++  frame.locator(`${cloud(label)} text`).evaluateAll((all) => all.map((text) => ({ text: text.textContent, box: text.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number } })));
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light" });
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("places every word as text, none over another, the heaviest largest, with nothing refused or reported", async () => {
++    const frame = await frameWith(page, QUESTIONS);
++    const words = await wordsIn(frame, QUESTIONS);
++    expect(words.map(({ text }) => text)).toContain("sandcastles");
++    expect(words).toHaveLength(20);
++    expect(words[0]?.text).toBe("tides");
++    const sizes = await frame.locator(`${cloud(QUESTIONS)} text`).evaluateAll((all) => all.map((text) => Number(text.getAttribute("font-size"))));
++    expect(sizes[0]).toBe(Math.max(...sizes));
++    // Each word inside the drawing: d3-cloud packs the glyphs' shapes, so their line boxes may overlap, not their ink.
++    const drawing = await frame.locator(cloud(QUESTIONS)).evaluate((svg) => svg.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
++    const outside = words.filter(({ box }) => box.x < drawing.x - 1 || box.y < drawing.y - 1 || box.x + box.width > drawing.x + drawing.width + 1 || box.y + box.height > drawing.y + drawing.height + 1);
++    expect(outside).toEqual([]);    await frameWith(page, FEW);
++    expect(await page.evaluate(reported)).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("fits its box: the column's width, and half of it where the use says so", async () => {
++    const [wide, narrow] = [await frameWith(page, QUESTIONS), await frameWith(page, FEW)];
++    const width = (frame: Frame, label: string) => frame.locator(cloud(label)).evaluate((svg) => svg.getBoundingClientRect().width);
++    const [whole, half] = [await width(wide, QUESTIONS), await width(narrow, FEW)];
++    expect(half).toBeGreaterThan(0);
++    expect(half).toBeLessThan(whole * 0.6);
++  }, 60_000);
++
++  it("draws in the page's colour, in dark too", async () => {
++    const dark = await browser.newPage({ colorScheme: "dark" });
++    try {
++      await dark.goto(`http://localhost:${String(PORT)}/`);
++      const frame = await frameWith(dark, FEW);
++      const fill = await frame.locator(`${cloud(FEW)} text`).first().evaluate((text) => getComputedStyle(text).fill);
++      const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
++      expect(fill).toBe(ink);
++      expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
++    } finally {
++      await dark.close();
++    }
++  }, 60_000);
++
++  it("prints as drawn", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      const frame = await frameWith(page, QUESTIONS);
++      expect((await frame.locator(cloud(QUESTIONS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/word-cloud/tsconfig.json b/compmd-packs/word-cloud/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/word-cloud/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 08cebbc1..56b89f8f 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -398,7 +398,8 @@ impl<'a> Checker<'a> {
+ /// value, and stays optional.
+ fn unwrapped(ty: Type) -> (Type, bool) {
+     match ty {
+-        Type::Optional(value) => ((*value).clone(), true),
++        // `optional.none()`'s value, of no type yet, is read as `dyn`.
++        Type::Optional(value) => (value.cel().clone(), true),
+         other => (other, false),
+     }
+ }
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index b9c3b61b..4b4dea60 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -110,7 +110,8 @@ pub(crate) enum Returns {
+     Unwrapped(usize),
+     /// The value's type of the optional at this index joined with the type of the argument after it: `orValue(v)`.
+     UnwrappedOr(usize),
+-    /// An optional of the type of the argument at this index: `optional.of(v)`; `optional(dyn)` without one.
++    /// An optional of the type of the argument at this index: `optional.of(v)`; without one, `optional.none()`, an
++    /// optional whose value's type is unbound, which takes the type it is joined with.
+     Optional(usize),
+ }
+ 
+@@ -135,9 +136,9 @@ impl Returns {
+                 _ => Type::Dyn,
+             },
+             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
+-            Self::Unwrapped(i) => unwrapped(arg(i)),
++            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
+             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
+-            Self::Optional(i) => Type::optional(arg(i)),
++            Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
+         }
+     }
+ }
+@@ -530,7 +531,16 @@ mod tests {
+         );
+         assert_eq!(
+             Returns::Optional(0).type_for(&[]),
+-            Type::optional(Type::Dyn)
++            Type::optional(Type::Unbound)
++        );
++        let none = Type::optional(Type::Unbound);
++        assert_eq!(
++            Returns::Unwrapped(0).type_for(std::slice::from_ref(&none)),
++            Type::Dyn
++        );
++        assert_eq!(
++            Returns::UnwrappedOr(0).type_for(&[none, Type::Double]),
++            Type::Double
+         );
+     }
+ }
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+index 4ca539af..ea913edb 100644
+--- a/crates/processor/src/cel/pure/tests.rs
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -80,6 +80,36 @@ fn a_distance_is_read_and_shown() {
+     assert_eq!(of_value(&show, 7.46), "7.5 mi");
+ }
+ 
++#[test]
++fn optional_none_takes_its_type_from_the_other_branch_or_element() {
++    let typed = |source: &str| compiled(source, &text()).result_type().clone();
++    let optional_double = Type::optional(Type::Double);
++    for source in [
++        "text == \"\" ? optional.none() : optional.of(1.5)",
++        "text == \"\" ? optional.of(1.5) : optional.none()",
++        "text == \"a\" ? optional.of(1.5) : text == \"b\" ? optional.none() : optional.of(2.5)",
++        "text == \"a\" ? optional.none() : text == \"b\" ? optional.none() : optional.of(2.5)",
++    ] {
++        assert_eq!(typed(source), optional_double, "{source}");
++    }
++    assert_eq!(
++        typed("[optional.of(1.5), optional.none()]"),
++        Type::list(optional_double.clone())
++    );
++    assert_eq!(
++        typed("optional.none().orValue(2.5)"),
++        Type::Double,
++        "orValue gives the default's type"
++    );
++    // The mistake it catches: meant to give an optional double, it gives an optional string on one branch.
++    let mistaken = typed("text == \"\" ? optional.none() : optional.of(text)");
++    assert_eq!(mistaken, Type::optional(Type::String));
++    assert!(!mistaken.fits(&optional_double));
++    // On its own, an optional of no type yet fits any optional.
++    assert!(typed("optional.none()").fits(&optional_double));
++    assert_eq!(typed("optional.none()").to_string(), "optional(dyn)");
++}
++
+ #[test]
+ fn md_is_refused_wherever_it_is_read() {
+     for (source, at) in [
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 1c813943..cbb3096a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -42,6 +42,10 @@ pub enum Type {
+     Optional(Rc<Type>),
+     /// Any type, checked when evaluated.
+     Dyn,
++    /// No type yet: the value of `optional.none()`, which has none. It is `dyn` wherever it is used ([`Type::cel`]),
++    /// and a join takes the other type, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`, as
++    /// cel-go's checker unifies its type parameter.
++    Unbound,
+ }
+ 
+ impl Type {
+@@ -118,14 +122,14 @@ impl Type {
+         }
+     }
+ 
+-    /// The type CEL has for this one: a `date` is a `string` (spec §8.2); every other type is its own. The
+-    /// operators and the functions take a type by it, so a date goes wherever a string goes.
++    /// The type CEL has for this one: a `date` is a `string` (spec §8.2), an unbound type is `dyn`; every other type
++    /// is its own. The operators and the functions take a type by it, so a date goes wherever a string goes.
+     #[must_use]
+     pub fn cel(&self) -> &Self {
+-        if *self == Self::Date {
+-            &Self::String
+-        } else {
+-            self
++        match self {
++            Self::Date => &Self::String,
++            Self::Unbound => &Self::Dyn,
++            other => other,
+         }
+     }
+ 
+@@ -134,13 +138,14 @@ impl Type {
+         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)
+     }
+ 
+-    /// One type for values of two: the same type; the other one when one is `null` (an absent value); a record of
+-    /// all the fields of two records, since a field may be missing from some records of data; `dyn` otherwise.
++    /// One type for values of two: the same type; the other one when one is `null` (an absent value) or unbound
++    /// (`optional.none()`'s value); a record of all the fields of two records, since a field may be missing from some
++    /// records of data; `dyn` otherwise.
+     #[must_use]
+     pub fn join(self, other: Self) -> Self {
+         match (self, other) {
+             (a, b) if a == b => a,
+-            (Self::Null, other) | (other, Self::Null) => other,
++            (Self::Null | Self::Unbound, other) | (other, Self::Null | Self::Unbound) => other,
+             (Self::Record(a), Self::Record(b)) => {
+                 let mut fields = (*a).clone();
+                 for (name, ty) in b.iter() {
+@@ -169,7 +174,10 @@ impl Type {
+     /// Whether this is a number type, or `dyn`.
+     #[must_use]
+     pub fn is_numeric(&self) -> bool {
+-        matches!(self, Self::Int | Self::Uint | Self::Double | Self::Dyn)
++        matches!(
++            self.cel(),
++            Self::Int | Self::Uint | Self::Double | Self::Dyn
++        )
+     }
+ 
+     /// Whether a value of this type can be given where `expected` is asked for: `dyn` fits everywhere and takes
+@@ -208,7 +216,8 @@ impl fmt::Display for Type {
+             Self::Map(key, value) => write!(f, "map({key}, {value})"),
+             Self::Record(_) => f.write_str("map(string, dyn)"),
+             Self::Optional(value) => write!(f, "optional({value})"),
+-            Self::Dyn => f.write_str("dyn"),
++            // As CEL writes a type it doesn't know: `optional.none()` is an `optional(dyn)` on its own.
++            Self::Dyn | Self::Unbound => f.write_str("dyn"),
+         }
+     }
+ }
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 81050763..cac63499 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -83,8 +83,8 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 8 | `timeline` | `compmd` definitions on `box` | — | no code | Dates and what happened, in a post or notes; a list of items is enough. |
+ | 9 | `rating` | its own code | — | strict | Stars from a value, half stars included, read-only: a few dozen lines, no package worth one. |
+ | 10 | `chart` | a leaf over data rows | `@observablehq/plot` (ISC, 95 KB) | strict | Charts from `md.data` are what data imports are for (spec §8.6). [Charts](#charts) has the params and the comparison. |
+-| 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text; its fallback is the words by weight. Its size, and its measuring text in a strict frame, are checked first. |
+-| 11 | `calendar` | a leaf over data rows | — | strict | A month, or several, with dates marked and their events listed, from data: about 150 lines over `Intl.DateTimeFormat`; `vanilla-calendar-pro` (MIT, 25 KB) if it grows. |
++| 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text. A leaf: its label names the drawing and is its fallback, which the author writes (decided 2026-11-30). Checked in CMD-349: `d3-cloud` 2.0 has no dependencies, and the pack's module with it is 20 KB; it measures the words in a canvas of its own, which a strict frame allows, in Chrome and WebKit. |
++| 11 | `calendar` | a container over data rows, its body the author's list of the events, its fallback (*Calendar*, decided 2026-11-30) | — | strict | A month, or several, with dates marked and their events listed, from data: its own code over `Intl.DateTimeFormat`, in the box's language, weeks from the day the language starts them (`Intl.Locale`'s week info). Built in CMD-322. |
+ | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
+ | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+ | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
+diff --git a/npm-packages/create-pack/test/pack.test.ts b/npm-packages/create-pack/test/pack.test.ts
+index 5a11933a..e026282b 100644
+--- a/npm-packages/create-pack/test/pack.test.ts
++++ b/npm-packages/create-pack/test/pack.test.ts
+@@ -220,6 +220,15 @@ describe("a pack of an npm package's component", () => {
+       expect(await title.textContent()).toBe("qr-code, as text");
+       expect(await page.evaluate(reported)).toEqual([]);
+       expect(errors).toEqual([]);
++      // The page in host mode, in the tools' shadow root: its example's Show code works, and it has the editors'
++      // preview's look, the code's bar on its desk.
++      const example = page.locator(".compmd-both").first();
++      const code = example.locator("pre");
++      await expect.poll(() => code.isVisible()).toBe(false);
++      await example.locator(".compmd-code-toggle").click();
++      await expect.poll(() => code.isVisible()).toBe(true);
++      const desk = await example.locator(".compmd-code-bar").evaluate((bar) => getComputedStyle(bar).backgroundColor);
++      expect(desk).not.toBe("rgba(0, 0, 0, 0)");
+     } finally {
+       await browser.close();
+     }
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 2bced34a..b733163d 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -60,7 +60,7 @@ The page of a document the writer edits in another editor, full window, with the
+ ```ts
+ import { mountPreview } from "@compmd/devtools";
+ 
+-const preview = mountPreview(document.body, {
++const preview = mountPreview(document.getElementById("preview"), {   // not the body: an origin's dialog goes there
+   sandbox,                              // as the editor's
+   events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
+   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
+@@ -69,7 +69,7 @@ const preview = mountPreview(document.body, {
+ preview.destroy();
+ ```
+ 
+-A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
++A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. The preview's own look for the page is `@compmd/devtools/document.css`, one file for every host of it: the language server's page serves it to its frames, and `compmd-pack dev` links it in host mode. Its colours are `light-dark()`, so they follow the scheme the bar sets in either mode. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
+ 
+ The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
+ 
+diff --git a/npm-packages/devtools/package.json b/npm-packages/devtools/package.json
+index 767522b6..3df5bb73 100644
+--- a/npm-packages/devtools/package.json
++++ b/npm-packages/devtools/package.json
+@@ -31,7 +31,8 @@
+     "./testing": {
+       "types": "./dist/testing.d.ts",
+       "default": "./dist/testing.js"
+-    }
++    },
++    "./document.css": "./dist/document.css"
+   },
+   "scripts": {
+     "build": "node scripts/build.ts && tsc -p tsconfig.build.json",
+diff --git a/npm-packages/devtools/preview/document-css.ts b/npm-packages/devtools/preview/document-css.ts
+new file mode 100644
+index 00000000..19b3fab9
+--- /dev/null
++++ b/npm-packages/devtools/preview/document-css.ts
+@@ -0,0 +1,31 @@
++// The page's look, `@compmd/devtools`' `document.css`, at `/document.css` beside the preview's page: in its build, which
++// the language server embeds and serves to the frames, and on a dev server. One file for this page and for every other
++// host of the preview (`compmd-pack dev`'s page links the same).
++import { readFileSync } from "node:fs";
++import { fileURLToPath } from "node:url";
++import type { Plugin } from "vite";
++
++const FILE = "document.css";
++
++/** The stylesheet's text, from the Developer Tools as they are installed. */
++const stylesheet = (): string => readFileSync(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8");
++
++/** `document.css` beside the page, built and served. */
++export function documentCss(): Plugin {
++  return {
++    name: "compmd-preview:document-css",
++    configureServer(server) {
++      server.middlewares.use((request, response, next) => {
++        if (request.url !== `/${FILE}`) {
++          next();
++          return;
++        }
++        response.setHeader("Content-Type", "text/css");
++        response.end(stylesheet());
++      });
++    },
++    generateBundle() {
++      this.emitFile({ type: "asset", fileName: FILE, source: stylesheet() });
++    },
++  };
++}
+diff --git a/npm-packages/devtools/preview/index.html b/npm-packages/devtools/preview/index.html
+index 6260b8bf..4d02075c 100644
+--- a/npm-packages/devtools/preview/index.html
++++ b/npm-packages/devtools/preview/index.html
+@@ -6,13 +6,15 @@
+     <title>CompMD preview</title>
+     <style>
+       html,
+-      body {
++      body,
++      #preview {
+         height: 100%;
+         margin: 0;
+       }
+     </style>
+   </head>
+   <body>
++    <div id="preview"></div>
+     <script type="module" src="./src/main.ts"></script>
+   </body>
+ </html>
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index e3fd41c2..7ab2e804 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -37,7 +37,11 @@ if (opened) baseAtFolderOf(opened.path);
+ /** The frames' origin, which the server gives the page first in its head, as `createSandbox` reads it. */
+ const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.origin ?? location.origin;
+ 
+-mountPreview(document.body, {
++// In an element of its own: the sandbox asks about a data origin with a dialog in the body, which a body holding the
++// preview's shadow root wouldn't show.
++const element = document.getElementById("preview");
++if (!element) throw new Error("the preview's page has no #preview");
++mountPreview(element, {
+   sandbox,
+   // The host's stylesheet, from the frames' origin, as a frame loads one.
+   stylesheets: [`${frames}/document.css`],
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+index 1be7f979..070d0759 100644
+--- a/npm-packages/devtools/preview/test/preview.test.ts
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -9,6 +9,7 @@ import { join } from "node:path";
+ import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
+ import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
++import { documentCss } from "../document-css.ts";
+ 
+ const APP = join(import.meta.dirname, "..");
+ const OUT = join(import.meta.dirname, ".out");
+@@ -55,7 +56,7 @@ beforeAll(async () => {
+     base: "./",
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+-    plugins: [compmd(), server],
++    plugins: [compmd(), documentCss(), server],
+     worker: { format: "es" },
+     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
+     preview: { port: PORT, strictPort: true },
+@@ -181,6 +182,22 @@ describe.each([
+     await page.close();
+   });
+ 
++  it("asks the reader about a data origin, and loads the data once allowed", async () => {
++    const page = await opened();
++    try {
++      // The origin's answer, played by the test: no network.
++      await page.route("https://tides.example/today.json", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ at: "06:12" }, { at: "12:30" }, { at: "18:41" }]) }));
++      change("---\nmd:\n  data:\n    - from: https://tides.example/today.json\n      as: tides\n---\n\nThere are :value[no]{of=(string(md.data.tides.size()))} tides today.\n", 1);
++      const allow = page.getByRole("button", { name: "Allow", exact: true });
++      await expect.poll(() => allow.isVisible(), { timeout: 20_000 }).toBe(true);
++      await allow.click();
++      const frame = page.frameLocator("iframe");
++      await expect.poll(() => frame.locator("body").innerText(), { timeout: 20_000 }).toContain("There are 3 tides today.");
++    } finally {
++      await page.close();
++    }
++  });
++
+   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
+     const page = await opened();
+     change("# Harbour notes\n", 1);
+diff --git a/npm-packages/devtools/preview/tsconfig.json b/npm-packages/devtools/preview/tsconfig.json
+index c3b3e4a0..54626411 100644
+--- a/npm-packages/devtools/preview/tsconfig.json
++++ b/npm-packages/devtools/preview/tsconfig.json
+@@ -12,6 +12,6 @@
+     "noEmit": true,
+     "skipLibCheck": true
+   },
+-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"],
++  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "document-css.ts"],
+   "exclude": ["test/.out"]
+ }
+diff --git a/npm-packages/devtools/preview/vite.config.ts b/npm-packages/devtools/preview/vite.config.ts
+index 388dbd7c..da230b12 100644
+--- a/npm-packages/devtools/preview/vite.config.ts
++++ b/npm-packages/devtools/preview/vite.config.ts
+@@ -3,6 +3,7 @@
+ // port of their own; the page takes their origin from the server (`globalThis.__COMPMD__`).
+ import { compmd } from "@compmd/vite";
+ import { defineConfig } from "vite";
++import { documentCss } from "./document-css.ts";
+ 
+ export default defineConfig({
+   base: "./",
+@@ -10,5 +11,5 @@ export default defineConfig({
+   worker: { format: "es" },
+   // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+   optimizeDeps: { exclude: ["@compmd/devtools"] },
+-  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" })],
++  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" }), documentCss()],
+ });
+diff --git a/npm-packages/devtools/scripts/build.ts b/npm-packages/devtools/scripts/build.ts
+index 4153ccc2..0243f949 100644
+--- a/npm-packages/devtools/scripts/build.ts
++++ b/npm-packages/devtools/scripts/build.ts
+@@ -3,7 +3,7 @@
+ // `new Worker(new URL("./worker.js", import.meta.url))` into a URL it marks to be ignored, which a host's bundler would
+ // then never build, and the workers' imports of the processor would reach the browser as they are.
+ 
+-import { readFile } from "node:fs/promises";
++import { copyFile, readFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { build, type Plugin } from "rolldown";
+ import { compile } from "svelte/compiler";
+@@ -63,4 +63,6 @@ await build({
+     cleanDir: true,
+   },
+ });
++// The preview's look for the page, a host's stylesheet: a file, for a host to serve and give in `stylesheets`.
++await copyFile(join(ROOT, "src/document.css"), join(ROOT, "dist/document.css"));
+ console.log("@compmd/devtools in dist/");
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index d972f884..ff0c98e3 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -50,6 +50,9 @@
+     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
+     const view = sandbox.open(container, { components: [] });
++    // A frame's page links them itself; a page in host mode is in this shadow root, which the host's own sheets don't
++    // reach, so they are linked here.
++    if (hostMode) linkStylesheets(container, stylesheets);
+     view.styles(stylesheets);
+     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
+     view.on("link", ({ url }) => {
+@@ -83,6 +86,13 @@
+     };
+   }
+ 
++  /** Links each of `urls` in the root `container` is in, before what it holds. */
++  function linkStylesheets(container: HTMLElement, urls: readonly string[]): void {
++    const root = container.getRootNode() as ShadowRoot | Document;
++    const parent = "host" in root ? root : root.head;
++    for (const href of [...urls].reverse()) parent.prepend(Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
++  }
++
+   /** The page takes the scheme chosen, and its frames follow. */
+   function switchScheme(): void {
+     if (pageContainer) pageContainer.style.colorScheme = scheme;
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 9c034aa5..1055b4e8 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -680,20 +680,10 @@ textarea::selection {
+   white-space: nowrap;
+ }
+ 
+-/* A page in host mode is in this shadow root, where no host stylesheet reaches: a reading column, in the system's font,
+-   in the page's colour scheme. */
++/* A page in host mode is as tall as what it holds; its look is the host's stylesheets', which the preview links in
++   this shadow root (`document.css`, the editors' preview's, for one). */
+ .page-frame.host-page {
+-  box-sizing: border-box;
+   height: auto;
+-  min-height: 100%;
+-  padding: 24px max(16px, (100% - 48rem) / 2);
+-  background: Canvas;
+-  color: CanvasText;
+-  font: 16px/1.5 system-ui, sans-serif;
+-}
+-
+-.page-frame.host-page pre {
+-  overflow: auto;
+ }
+ 
+ /* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
+diff --git a/npm-packages/devtools/preview/public/document.css b/npm-packages/devtools/src/document.css
+similarity index 72%
+rename from npm-packages/devtools/preview/public/document.css
+rename to npm-packages/devtools/src/document.css
+index 2417ac2e..b285bd3a 100644
+--- a/npm-packages/devtools/preview/public/document.css
++++ b/npm-packages/devtools/src/document.css
+@@ -1,48 +1,39 @@
+-/* The preview's look, the host's stylesheet the page's frame links: the playground's reference look
++/* The preview's look for the page, the host's stylesheet: the playground's reference look
+    (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
+    around it, the chart tokens charts read, tables bordered and banded, and code blocks in the site's frame. Boxes and
+-   components are the renderer's. */
++   components are the renderer's. One file for both of the preview's pages: a frame's (the editors' preview links it,
++   from the frames' origin), and a page in host mode, in the tools' shadow root (`.host-page`, which the preview adopts
++   it in). Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets, in
++   either. */
++
++:root,
++:host {
++  --viz-surface: light-dark(#fbfcfd, #161b22);
++  --viz-primary: light-dark(#1b2430, #e4e9ef);
++  --viz-secondary: light-dark(#5b6776, #97a3b1);
++  --viz-muted: #898781;
++  --viz-grid: light-dark(#d3dae2, #29313c);
++  --viz-axis: light-dark(#c3c2b7, #383835);
++  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
++  --viz-series-1: light-dark(#2a78d6, #3987e5);
++  --viz-series-2: light-dark(#eb6834, #d95926);
++  --viz-series-3: light-dark(#1baf7a, #199e70);
++  --viz-series-4: light-dark(#eda100, #c98500);
++  --viz-series-5: light-dark(#e87ba4, #d55181);
++  --viz-series-6: #008300;
++  --viz-series-7: light-dark(#6250d6, #9085e9);
++  --viz-series-8: light-dark(#e34948, #e66767);
++  --code-desk: light-dark(#e9edf1, #101419);
++  --code-accent: light-dark(#3557c4, #8da6ee);
++  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
++}
+ 
+ :root {
+   color-scheme: light dark;
+-  --viz-surface: #fbfcfd;
+-  --viz-primary: #1b2430;
+-  --viz-secondary: #5b6776;
+-  --viz-muted: #898781;
+-  --viz-grid: #d3dae2;
+-  --viz-axis: #c3c2b7;
+-  --viz-border: rgba(11, 11, 11, 0.1);
+-  --viz-series-1: #2a78d6;
+-  --viz-series-2: #eb6834;
+-  --viz-series-3: #1baf7a;
+-  --viz-series-4: #eda100;
+-  --viz-series-5: #e87ba4;
+-  --viz-series-6: #008300;
+-  --viz-series-7: #6250d6;
+-  --viz-series-8: #e34948;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --viz-surface: #161b22;
+-    --viz-primary: #e4e9ef;
+-    --viz-secondary: #97a3b1;
+-    --viz-muted: #898781;
+-    --viz-grid: #29313c;
+-    --viz-axis: #383835;
+-    --viz-border: rgba(255, 255, 255, 0.1);
+-    --viz-series-1: #3987e5;
+-    --viz-series-2: #d95926;
+-    --viz-series-3: #199e70;
+-    --viz-series-4: #c98500;
+-    --viz-series-5: #d55181;
+-    --viz-series-6: #008300;
+-    --viz-series-7: #9085e9;
+-    --viz-series-8: #e66767;
+-  }
+ }
+ 
+-body {
++body,
++.host-page {
+   margin: 0;
+   background: var(--viz-surface);
+   color: var(--viz-primary);
+@@ -50,42 +41,44 @@ body {
+   -webkit-font-smoothing: antialiased;
+ }
+ 
+-a {
+-  color: #3557c4;
+-  text-underline-offset: 2px;
++#page,
++.host-page {
++  padding: 28px 32px;
++  max-width: 72rem;
++  margin: 0 auto;
+ }
+ 
+-@media (prefers-color-scheme: dark) {
+-  a {
+-    color: #8da6ee;
+-  }
++/* A page in host mode fills the preview's page pane, the reading column in it. */
++.host-page {
++  box-sizing: border-box;
++  min-height: 100%;
++  max-width: none;
++  padding-inline: max(32px, (100% - 72rem) / 2);
+ }
+ 
+-#page {
+-  padding: 28px 32px;
+-  max-width: 72rem;
+-  margin: 0 auto;
++:is(#page, .host-page) a {
++  color: light-dark(#3557c4, #8da6ee);
++  text-underline-offset: 2px;
+ }
+ 
+ /* Tables: each cell bordered, the header row set apart, and the body's rows banded. A column's alignment is the
+    renderer's (`compmd-align-*`). */
+-table {
++:is(#page, .host-page) table {
+   border-collapse: collapse;
+   margin-block: 1em;
+ }
+ 
+-th,
+-td {
++:is(#page, .host-page) :is(th, td) {
+   padding: 6px 12px;
+   border: 1px solid var(--viz-grid);
+ }
+ 
+-thead th {
++:is(#page, .host-page) thead th {
+   background: color-mix(in srgb, var(--viz-series-1) 12%, var(--viz-surface));
+   font-weight: 600;
+ }
+ 
+-tbody tr:nth-child(even) {
++:is(#page, .host-page) tbody tr:nth-child(even) {
+   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
+ }
+ 
+@@ -93,21 +86,9 @@ tbody tr:nth-child(even) {
+    lines, with Copy, over the code, numbered, on a tint between the desk and the sheet, held at about twelve lines. In a
+    `render=both` block the frame is the box's top, its code folded until the reader shows it, and the output tagged in
+    its corner. */
+-:root {
+-  --code-desk: #e9edf1;
+-  --code-accent: #3557c4;
+-  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  :root {
+-    --code-desk: #101419;
+-    --code-accent: #8da6ee;
+-  }
+-}
+ 
+ /* No ligatures: source shows what is typed, `>=` and not `≥`. */
+-pre {
++:is(#page, .host-page) pre {
+   font-family: var(--code-mono);
+   font-variant-ligatures: none;
+ }
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index 1a557295..7b8ce0af 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -103,11 +103,12 @@ export interface PreviewHandle {
+ 
+ /**
+  * Mounts the preview in `target`'s shadow root, which it makes. Its worker is a file of its own next to it, as
+- * {@link mountDevtools}'s are.
++ * {@link mountDevtools}'s are. Give it an element of its own, not `document.body`: the sandbox asks the reader about a
++ * data origin with a dialog in the body, which a body holding a shadow root doesn't show.
+  *
+  * @example
+  * const base = new URL(".", location.href);
+- * const preview = mountPreview(document.body, {
++ * const preview = mountPreview(document.getElementById("preview"), {
+  *   sandbox,
+  *   events: new URL("events", base).href,
+  *   request: async () => (await fetch(new URL("request.json", base))).json(),
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index a56e261c..f97296b5 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -21,9 +21,10 @@ export const DEMO = "demo.comp.md";
+ 
+ const PAGE = "/@compmd-pack/page.ts";
+ const RESOLVED_PAGE = "\0compmd-pack-page";
+-/** The preview's routes: the demo's changes, and the files it reads. */
++/** The preview's routes: the demo's changes, the files it reads, and the page's look. */
+ const EVENTS = "/@compmd-pack/events";
+ const FILES = "/@compmd-pack/files.json";
++const LOOK = "/@compmd-pack/document.css";
+ 
+ /** The files a document reads (spec §8.6): its data and the documents it imports. */
+ const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+@@ -60,6 +61,8 @@ import { request, sandbox } from "virtual:compmd";
+ 
+ mountPreview(document.getElementById("preview"), {
+   sandbox: { ...sandbox, page: "host" },
++  // The page's look, the editors' preview's: the page and each use's frame link it.
++  stylesheets: [new URL("${LOOK}", location.href).href],
+   events: "${EVENTS}",
+   request: async () => {
+     const response = await fetch("${FILES}");
+@@ -107,7 +110,8 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
+ /**
+  * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
+  * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
+- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
++ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; its files; and
++ * the page's look, `@compmd/devtools`' `document.css`.
+  */
+ function testPage(pack: Pack): Plugin {
+   const here = fileURLToPath(import.meta.url);
+@@ -147,6 +151,15 @@ function testPage(pack: Pack): Plugin {
+           send(new Set([response]), "change", { text, line: 1 });
+           return;
+         }
++        if (path === LOOK) {
++          void readFile(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8").then((css) => {
++            response.setHeader("Content-Type", "text/css");
++            // The frames have an opaque origin: the stylesheet is theirs to load from any.
++            response.setHeader("Access-Control-Allow-Origin", "*");
++            response.end(css);
++          }, next);
++          return;
++        }
+         if (path === FILES) {
+           void demoFiles(pack.dir).then((files) => {
+             response.setHeader("Content-Type", "application/json");
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 6b72b883..bea3075f 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -71,6 +71,8 @@ page.splice([splice], { text, diagnostics });               // a keystroke, with
+ 
+ **The host's own styles.** A document's classes and ids (`{.note #intro}`) reach the page as written, so its own styles and its `#intro` links work (spec §15). So the host's CSS reaches the page too: a utility class such as `.fixed` would place a document's box over the host's interface, and an `id` could repeat one of the host's. A host SHOULD render into an element its own styles don't reach: a shadow root, or a page root outside the selectors its styles scope to its interface.
+ 
++**In a shadow root**, a page works as in the document, and its browser tests check it there (`test/browser/shadow-root.test.ts`): its rules are adopted in the root, a code frame's buttons work (their listener on the document reads a click's composed path, not its target, which is the root's host), an input keeps what the reader types (the root's focus, not the document's), and code is highlighted. Two things stay the document's: a document's fonts, whose `@font-face` rules a shadow root can't hold but uses, and the host's own stylesheets, which a host gives the root itself.
++
+ **Blocks.** The page keeps the tree's top-level nodes as blocks, each rendered once. A change is a splice of them, as a processor that keeps the document open gives it (`Splice`: the nodes `from..to` became `nodes`, and the nodes after them moved by `lines` and `offset`). `page.splice` takes splices in order, each of the tree the one before left, and renders only the blocks they replaced; `page.render` is a splice of every block. What only the whole tree has comes from a summary of each block, so a block elsewhere is updated only when it uses what changed: footnote numbers, a link definition, the inputs. Blocks that raw HTML pairs across (`<details>`, Markdown, `</details>`) render together.
+ 
+ **Keys.** Every node with an `origin` (spec §12.3, the `origins` feature) gets a key: an id per origin range, followed through each edit as an editor maps positions, with the node's occurrence. A node whose range lands where an old one went keeps its view. A splice has its edit, in code points. For `render`, `edit` is the old text's range the editor replaced, in UTF-16 offsets, as a text area's selection or a CodeMirror transaction gives it; without it, the texts are compared. Nodes without origins are matched by place.
+diff --git a/npm-packages/render/src/code-frame.test.ts b/npm-packages/render/src/code-frame.test.ts
+index c189cae3..c3a41fd6 100644
+--- a/npm-packages/render/src/code-frame.test.ts
++++ b/npm-packages/render/src/code-frame.test.ts
+@@ -108,6 +108,15 @@ describe("the frames' listener", () => {
+     expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
+   });
+ 
++  it("works the buttons of a frame in a shadow root, where a click's target is the root's host", () => {
++    const shadow = area.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
++    const inner = shadow.appendChild(document.createElement("pre"));
++    inner.textContent = "x";
++    const frame = new CodeFrame(inner, true);
++    frame.dom.querySelector<HTMLButtonElement>(".compmd-code-toggle")?.click();
++    expect(frame.dom.classList.contains(FOLDED)).toBe(false);
++  });
++
+   it("leaves other clicks alone", () => {
+     followCodeFrames(document);
+     const other = area.appendChild(document.createElement("button"));
+diff --git a/npm-packages/render/src/code-frame.ts b/npm-packages/render/src/code-frame.ts
+index 0e2152c2..8348db59 100644
+--- a/npm-packages/render/src/code-frame.ts
++++ b/npm-packages/render/src/code-frame.ts
+@@ -115,7 +115,9 @@ export function followCodeFrames(document: Document): void {
+   if (marked[FOLLOWED]) return;
+   marked[FOLLOWED] = true;
+   document.addEventListener("click", (event) => {
+-    const target = event.target as Element | null;
++    // What was clicked, in a shadow root too: there the event's target is the root's host, outside the frame.
++    const clicked = event.composedPath()[0];
++    const target = clicked instanceof Element ? clicked : null;
+     const pressed = target?.closest(`.${COPY}, .${TOGGLE}`);
+     const frame = pressed?.closest(`.${CODE_FRAME}`);
+     if (!pressed || !frame) return;
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index 3ad65805..044f4def 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -184,6 +184,12 @@ export class BoxView implements View {
+   }
+ }
+ 
++/** Whether `element` has the focus in its root: its document, or the shadow root it is in. */
++function isFocused(element: Element): boolean {
++  const root = element.getRootNode() as Document | ShadowRoot;
++  return "activeElement" in root && root.activeElement === element;
++}
++
+ /** An input's visible label: its fallback before the first colon, since a fallback writes the default after one ("From: today"). */
+ export function inputLabel(fallback: string): string {
+   const colon = fallback.indexOf(":");
+@@ -252,8 +258,9 @@ export class InputView implements View {
+     }
+     const value = declared?.value;
+     if (this.#kind === "checkbox") (control as HTMLInputElement).checked = value === true;
+-    // While the reader types, the control keeps what they typed.
+-    else if (control !== this.#surface.document.activeElement && control.value !== textOf(value)) control.value = textOf(value);
++    // While the reader types, the control keeps what they typed. Its root's focus, not the document's: in a shadow
++    // root, the document's focused element is the root's host.
++    else if (!isFocused(control) && control.value !== textOf(value)) control.value = textOf(value);
+   }
+ 
+   destroy(): void {
+diff --git a/npm-packages/render/test/browser/shadow-root.test.ts b/npm-packages/render/test/browser/shadow-root.test.ts
+new file mode 100644
+index 00000000..5227cd84
+--- /dev/null
++++ b/npm-packages/render/test/browser/shadow-root.test.ts
+@@ -0,0 +1,75 @@
++// A page rendered in a shadow root, as the README advises a host to (*The host's own styles*): the document's sheets
++// don't reach it and a click's target, seen from the document, is the root's host. Its block rules apply there, a
++// code frame's buttons work, an input keeps what the reader types, and code is highlighted, as in the document.
++import { afterEach, describe, expect, it } from "vitest";
++import { createPage, type Page } from "../../src/page.ts";
++import type { ExpandedNode, ExpandedRoot } from "../../src/tree.ts";
++
++let host: HTMLElement;
++afterEach(() => {
++  host.remove();
++});
++
++const param = (key: string, value: unknown, more: object = {}) => ({ key, breakpoint: null, value, ...more });
++const text = (value: string): ExpandedNode => ({ type: "text", value });
++
++/** A page in a fresh shadow root, and the root. */
++function inShadow(options: Parameters<typeof createPage>[1] = {}): { page: Page; shadow: ShadowRoot; root: HTMLElement } {
++  host = document.body.appendChild(document.createElement("div"));
++  const shadow = host.attachShadow({ mode: "open" });
++  const root = shadow.appendChild(document.createElement("main"));
++  root.style.cssText = "width: 480px; font: 16px/1.5 sans-serif";
++  return { page: createPage(root, options), shadow, root };
++}
++
++describe("a page in a shadow root", () => {
++  it("has its rules in the root, not the document: a box's width, and the code frame's words", () => {
++    const { page, shadow, root } = inShadow();
++    const before = document.adoptedStyleSheets.length;
++    page.render({ type: "root", children: [{ type: "componentContainer", name: "box", params: [param("width", "50%")], children: [{ type: "paragraph", children: [text("Half")] }] }, { type: "code", lang: "js", meta: null, value: "let a;" }] });
++    expect(shadow.adoptedStyleSheets.length).toBeGreaterThan(0);
++    expect(document.adoptedStyleSheets).toHaveLength(before);
++    expect(Math.round((root.querySelector(".compmd-box") as HTMLElement).getBoundingClientRect().width)).toBe(240);
++    expect(getComputedStyle(root.querySelector(".compmd-code-copy") as Element, "::before").content).toBe('"Copy"');
++  });
++
++  it("shows a both block's code when the reader clicks Show code, and hides it again", () => {
++    const { page, root } = inShadow({ components: { mermaid: (target) => void (target.textContent = "drawn") } });
++    page.render({ type: "root", children: [{ type: "code", lang: "mermaid", meta: null, value: "A --> B", render: "both", alt: "A, then B", component: { name: "mermaid", params: [param("code", "A --> B")] } }] });
++    const pre = root.querySelector("pre") as HTMLElement;
++    const toggle = root.querySelector<HTMLButtonElement>(".compmd-code-toggle") as HTMLButtonElement;
++    expect(getComputedStyle(pre).display).toBe("none");
++    toggle.click();
++    expect(getComputedStyle(pre).display).toBe("block");
++    expect(getComputedStyle(toggle, "::before").content).toBe('"Hide code"');
++    toggle.click();
++    expect(getComputedStyle(pre).display).toBe("none");
++  });
++
++  it("keeps what the reader types in a focused input while the page renders again", () => {
++    const sets: unknown[] = [];
++    const { page, root } = inShadow({ onSet: (_input, value) => sets.push(value) });
++    const at = (value: string): ExpandedRoot => ({ type: "root", inputs: { region: { type: "string", value } }, children: [{ type: "componentLeaf", name: "text-input", params: [param("bind", "region", { input: "region" })], fallback: [text("Region")] }] });
++    page.render(at("north"));
++    const field = root.querySelector("input") as HTMLInputElement;
++    field.focus();
++    field.value = "sou";
++    field.dispatchEvent(new Event("input"));
++    // The page renders again with the value set a keystroke ago.
++    page.render(at("so"));
++    expect(field.value).toBe("sou");
++    expect(sets).toEqual(["sou"]);
++    field.blur();
++    page.render(at("south"));
++    expect(field.value).toBe("south");
++  });
++
++  it("highlights a code block", async () => {
++    const { page, root } = inShadow({ highlight: (code) => [[{ text: code.slice(0, 3), color: { light: "#ff0000", dark: "#ff0000" } }, { text: code.slice(3) }]] });
++    page.render({ type: "root", children: [{ type: "code", lang: "js", meta: null, value: "let a;" }] });
++    await page.drawn();
++    const token = root.querySelector(".compmd-line > span") as HTMLElement;
++    expect(token.textContent).toBe("let");
++    expect(getComputedStyle(token).color).toBe("rgb(255, 0, 0)");
++  });
++});
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 2b56b585..d35b1980 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -200,6 +200,30 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/calendar:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/card:
+     devDependencies:
+       '@compmd/pack':
+@@ -538,6 +562,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/word-cloud:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      d3-cloud:
++        specifier: 2.0.0
++        version: 2.0.0
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   crates/tauri/examples/tauri-app:
+     dependencies:
+       '@comp-markdown/mermaid':
+@@ -2445,6 +2496,10 @@ packages:
+     resolution: {integrity: sha512-cGmADo5M2PTi3ewJZ2lcE32eURd4JmHtQ5JwRIUcas5L1SXqufG9yPyjWp8fW0gRi7aZi9bgbZPFZO1eyZ+1CQ==}
+     engines: {node: '>=12'}
+ 
++  d3-cloud@2.0.0:
++    resolution: {integrity: sha512-zIHF7jUkviSOyC0IhrTK3hsiK+sscRYs5JDeQ+SQyeuXs4UZj7gFThBwzJpGmZBElFEQ6jLGeHPNlubvhTY1xw==}
++    engines: {node: '>=20'}
++
+   d3-color@3.1.0:
+     resolution: {integrity: sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==}
+     engines: {node: '>=12'}
+@@ -4789,6 +4844,8 @@ snapshots:
+     dependencies:
+       d3-path: 3.1.0
+ 
++  d3-cloud@2.0.0: {}
++
+   d3-color@3.1.0: {}
+ 
+   d3-color@3.1.1: {}
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index f7c9fa18..1d0f8951 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -14,6 +14,7 @@ packages:
+   - npm-packages/lsp
+   - npm-packages/wasm
+   - compmd-packs/badge
++  - compmd-packs/calendar
+   - compmd-packs/card
+   - compmd-packs/chart
+   - compmd-packs/columns
+@@ -27,6 +28,7 @@ packages:
+   - compmd-packs/timeline
+   - compmd-packs/weather
+   - compmd-packs/wireframe
++  - compmd-packs/word-cloud
+   - crates/tauri/examples/tauri-app
+   - guides
+   - website

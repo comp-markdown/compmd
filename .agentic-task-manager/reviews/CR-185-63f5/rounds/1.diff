@@ -1,0 +1,75 @@
+diff --git a/editors/helix/README.md b/editors/helix/README.md
+index d9e24ffb..75b11eef 100644
+--- a/editors/helix/README.md
++++ b/editors/helix/README.md
+@@ -6,7 +6,7 @@ after the first release of `compmd-lsp` and `tree-sitter-compmd`, with the maint
+ 
+ | File | Upstream | What it adds |
+ |---|---|---|
+-| [`languages.toml`](languages.toml) | `languages.toml` | the languages `compmd` (`.comp.md` files) and `compmd-inline`, the language server `compmd-lsp`, and the two grammars from `comp-markdown/compmd-grammars` |
++| [`languages.toml`](languages.toml) | `languages.toml` | the languages `compmd` (`.comp.md` files) and `compmd-inline`, the language server `compmd-lsp`, also for `markdown` after Helix's own servers, and the two grammars from `comp-markdown/compmd-grammars` |
+ | [`queries/compmd/`](queries/compmd) | `runtime/queries/compmd/` | highlights (on Helix's Markdown ones), injections and text objects |
+ | [`queries/compmd-inline/`](queries/compmd-inline) | `runtime/queries/compmd-inline/` | the same for the inline grammar |
+ 
+@@ -17,6 +17,26 @@ after the first release of `compmd-lsp` and `tree-sitter-compmd`, with the maint
+   parameter (`maa`, `]a`).
+ - The preview opens from the code action *Open preview* (`space a`): Helix has no plugins to add a command.
+ 
++## Markdown files
++
++`compmd-lsp` serves `.md` files too, after Marksman and markdown-oxide, Helix's own Markdown servers
++([a document drawn in the editor](../../docs/editor-rendering.md), decision 13). Helix can't draw a document, so a
++Markdown file gets what the protocol gives:
++
++- tables aligned by formatting (`:format`; Helix has no on-type formatting), and the table code actions (`space a`):
++  insert, delete or move a row or a column, change its alignment;
++- the preview, *Open preview* among the code actions;
++- for a `.md` file whose frontmatter has an `md` key, everything a `.comp.md` file gets, as the spec says; for one
++  without, the code action *Read as CompMD*, which adds it.
++
++To turn it off for Markdown files, leave `compmd-lsp` out of `markdown`'s servers in your `languages.toml`, or set the
++server's own setting, which also works in a project's `.helix/languages.toml`:
++
++```toml
++[language-server.compmd-lsp]
++config = { markdown = { enabled = false } }
++```
++
+ ## Until then
+ 
+ Copy the entry into `~/.config/helix/languages.toml` (the `[[grammar]]` entries' `rev` a commit of
+diff --git a/editors/helix/languages.toml b/editors/helix/languages.toml
+index 6885fcd3..36c1b383 100644
+--- a/editors/helix/languages.toml
++++ b/editors/helix/languages.toml
+@@ -1,5 +1,6 @@
+ # CompMD's entries in Helix's languages.toml: the language, its inline grammar's language, the language server and the
+-# grammars. An expression's CEL is injected as `cel`, Helix's own CEL language.
++# grammars. An expression's CEL is injected as `cel`, Helix's own CEL language. Markdown files get the server too,
++# after Helix's own Markdown servers.
+ 
+ [[language]]
+ name = "compmd"
+@@ -19,6 +20,10 @@ injection-regex = "^compmd-inline$"
+ file-types = []
+ grammar = "compmd_inline"
+ 
++[[language]]
++name = "markdown"
++language-servers = ["marksman", "markdown-oxide", "compmd-lsp"]
++
+ [language-server.compmd-lsp]
+ command = "compmd-lsp"
+ args = ["--stdio"]
+diff --git a/editors/helix/test/check.ts b/editors/helix/test/check.ts
+index 2121c1e1..c8bd174c 100644
+--- a/editors/helix/test/check.ts
++++ b/editors/helix/test/check.ts
+@@ -56,6 +56,7 @@ writeFileSync(
+ const health = (language: string): string =>
+   execFileSync("hx", ["--health", language], { cwd: work, env: environment, encoding: "utf8" });
+ check(health("compmd").includes(server), "the language server is the entry's compmd-lsp");
++check(health("markdown").includes(server), "Markdown files have compmd-lsp too, after Helix's own servers");
+ for (const language of ["compmd", "compmd-inline"]) {
+   const report = health(language);
+   for (const part of ["Tree-sitter parser", "Highlight queries", "Textobject queries"]) {

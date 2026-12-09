@@ -1,0 +1,106 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "range",
+    "base": "48c5437d263fe59f8b219860bbab0e9d919b49b0",
+    "head": "f82bc94cc4cda608fc5f0f9e57a17fb45924b7a2"
+  },
+  "files": [
+    {
+      "path": "crates/macros/src/doc.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/library.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/library/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/overload.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/overload/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/eval.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/getters.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/library.rs",
+      "status": {
+        "renamed": {
+          "from": "crates/processor/src/cel/overload.rs"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/strings.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/tests/errors/budget.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md/lists.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T16:10:10Z"
+}

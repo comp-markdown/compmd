@@ -1,0 +1,561 @@
+diff --git a/npm-packages/render/src/control-rules.ts b/npm-packages/render/src/control-rules.ts
+index faa14e69..c6abb57f 100644
+--- a/npm-packages/render/src/control-rules.ts
++++ b/npm-packages/render/src/control-rules.ts
+@@ -1,6 +1,8 @@
+ // The classes and base rules of a box's controls (docs/box-controls.md): the box holds a view that scrolls, the inside
+-// the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. The toolbar's look is
+-// a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it would without controls.
++// the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. A button's tooltip
++// shows beside the toolbar, at its start, so it stays in the box's height and never covers a button. The toolbar's and
++// the tooltips' look is a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it
++// would without controls.
+ 
+ /** On a box that has controls: a grid of one cell, the view, which fills it. */
+ export const HAS_CONTROLS = "compmd-has-controls";
+@@ -11,6 +13,8 @@ export const INSIDE = "compmd-inside";
+ /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
+ export const COMPONENT_INSIDE = "compmd-component-inside";
+ export const TOOLBAR = "compmd-toolbar";
++/** A toolbar button's tooltip, in the button. */
++export const TOOLTIP = "compmd-tooltip";
+ /** The hand tool's layer over the view. */
+ export const HAND = "compmd-hand";
+ /** On the hand tool's layer while it drags. */
+@@ -31,7 +35,7 @@ export const CONTROL_RULES = `
+ .${HAS_CONTROLS} { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+ .${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; }
+ .${VIEW}:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
+-.${INSIDE} { position: relative; box-sizing: border-box; min-block-size: 100%; }
++.${INSIDE} { position: relative; box-sizing: border-box; block-size: 100%; min-block-size: 100%; }
+ .${COMPONENT_INSIDE} { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, auto); }
+ :where(.${INSIDE}) > :first-child { margin-block-start: 0; }
+ :where(.${INSIDE}) > :last-child { margin-block-end: 0; }
+@@ -45,14 +49,16 @@ export const CONTROL_RULES = `
+ .${TOOLBAR} > button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 18%, transparent); }
+ .${TOOLBAR} > button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+ .${TOOLBAR} svg { inline-size: 1rem; block-size: 1rem; }
++.${TOOLTIP} { display: none; position: absolute; inset-block: 0; inset-inline-end: calc(100% + 0.25rem); block-size: fit-content; margin-block: auto; padding: 0.125rem 0.375rem; background: var(--compmd-control-background, Canvas); color: var(--compmd-control-color, CanvasText); border: var(--compmd-control-border, 1px solid color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--compmd-radius-s, 4px); font-size: 0.75rem; line-height: 1.25; white-space: nowrap; pointer-events: none; }
++.${TOOLBAR} > button:hover > .${TOOLTIP}, .${TOOLBAR} > button:focus-visible > .${TOOLTIP} { display: block; }
+ .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
+ .${HAND}.${GRABBING} { cursor: grabbing; }
+ .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
+ .${HAS_CONTROLS}:popover-open { position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText; }
+ .${HAS_CONTROLS}:popover-open > .${VIEW} { overscroll-behavior: contain; }
+ @media print {
+-  .${TOOLBAR}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
++  .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
+   .${VIEW} { overflow: visible !important; }
+-  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; }
++  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; block-size: 100% !important; }
+ }
+ `;
+diff --git a/npm-packages/render/src/control-toolbar.test.ts b/npm-packages/render/src/control-toolbar.test.ts
+index 306e73a7..c83133f3 100644
+--- a/npm-packages/render/src/control-toolbar.test.ts
++++ b/npm-packages/render/src/control-toolbar.test.ts
+@@ -22,11 +22,21 @@ describe("ControlToolbar", () => {
+     expect(names(shown())).toEqual(["Zoom in on Draft, then review", "Zoom out of Draft, then review", "Fit Draft, then review to the box", "Pan Draft, then review by dragging", "Expand Draft, then review"]);
+     for (const button of shown()) {
+       expect(button.type).toBe("button");
+-      expect(button.textContent).toBe("");
+       expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+     }
+   });
+ 
++  it("gives each button a tooltip with a short name of what it does, hidden from screen readers, and no title", () => {
++    const { toolbar, shown } = setup();
++    const tooltips = () => shown().map((button) => button.querySelector(".compmd-tooltip"));
++    expect(tooltips().map((tooltip) => tooltip?.textContent)).toEqual(["Zoom in", "Zoom out", "Fit to the box", "Pan by dragging", "Expand"]);
++    for (const tooltip of tooltips()) expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
++    for (const button of shown()) expect(button.hasAttribute("title")).toBe(false);
++    toolbar.show({ ...STATE, expanded: true });
++    expect(tooltips()[4]?.textContent).toBe("Close");
++    expect(shown()[4]?.querySelectorAll("svg")).toHaveLength(1);
++  });
++
+   it("shows only the controls the box has, and nothing for none", () => {
+     expect(names(setup({ zoom: false }).shown())).toEqual(["Expand Draft, then review"]);
+     expect(setup({ expand: false }).shown()).toHaveLength(4);
+diff --git a/npm-packages/render/src/control-toolbar.ts b/npm-packages/render/src/control-toolbar.ts
+index 5588f7ac..d408901d 100644
+--- a/npm-packages/render/src/control-toolbar.ts
++++ b/npm-packages/render/src/control-toolbar.ts
+@@ -1,8 +1,10 @@
+ // The toolbar of a box's controls (docs/box-controls.md, decisions 6 and 7): icon buttons, each named for what it does
+-// to the drawing, from its text alternative; a `toolbar` Tab reaches once (a roving `tabindex`), the arrow keys moving
+-// along it; and a polite live region that says the view's scale after each zoom.
++// to the drawing, from its text alternative, with a tooltip that shows a short name of it; a `toolbar` Tab reaches once
++// (a roving `tabindex`), the arrow keys moving along it; and a polite live region that says the view's scale after
++// each zoom.
+ import { iconOf } from "./control-icons.ts";
+ import { STATUS, TOOLBAR } from "./control-rules.ts";
++import { tooltipOf } from "./control-tooltip.ts";
+ import { isRtl } from "./fit.ts";
+ 
+ /** What the toolbar's buttons do. */
+@@ -35,6 +37,15 @@ const NAMES: Record<ButtonName, (label: string, expanded: boolean) => string> =
+   expand: (label, expanded) => `${expanded ? "Close" : "Expand"} ${label}`,
+ };
+ 
++/** Each button's tooltip: a short name of what it does. */
++const TIPS: Record<ButtonName, (expanded: boolean) => string> = {
++  zoomIn: () => "Zoom in",
++  zoomOut: () => "Zoom out",
++  fit: () => "Fit to the box",
++  pan: () => "Pan by dragging",
++  expand: (expanded) => (expanded ? "Close" : "Expand"),
++};
++
+ const ZOOM_BUTTONS: readonly ButtonName[] = ["zoomIn", "zoomOut", "fit", "pan"];
+ 
+ /** The text alternative a box with none is named by. */
+@@ -54,6 +65,8 @@ export class ControlToolbar {
+   /** The polite live region the scale is said in. */
+   readonly status: HTMLElement;
+   readonly #buttons: Record<ButtonName, HTMLButtonElement>;
++  /** Each button's tooltip, in it. */
++  readonly #tooltips = new Map<ButtonName, HTMLElement>();
+ 
+   constructor(document: Document, actions: ToolbarActions) {
+     this.element = document.createElement("div");
+@@ -67,7 +80,9 @@ export class ControlToolbar {
+       const element = this.element.appendChild(document.createElement("button"));
+       element.type = "button";
+       element.tabIndex = -1;
+-      element.append(iconOf(document, name));
++      const tooltip = tooltipOf(document);
++      this.#tooltips.set(name, tooltip);
++      element.append(iconOf(document, name), tooltip);
+       element.addEventListener("click", () => {
+         actions[name]();
+       });
+@@ -85,12 +100,12 @@ export class ControlToolbar {
+     this.#buttons.expand.hidden = !state.expand;
+     this.element.hidden = !state.zoom && !state.expand;
+     for (const [name, button] of Object.entries(this.#buttons) as [ButtonName, HTMLButtonElement][]) {
+-      const label = NAMES[name](state.label, state.expanded);
+-      button.setAttribute("aria-label", label);
+-      button.title = label;
++      button.setAttribute("aria-label", NAMES[name](state.label, state.expanded));
++      const tooltip = this.#tooltips.get(name);
++      if (tooltip) tooltip.textContent = TIPS[name](state.expanded);
+     }
+     this.#buttons.pan.setAttribute("aria-pressed", String(state.panning));
+-    this.#buttons.expand.replaceChildren(iconOf(this.element.ownerDocument, state.expanded ? "close" : "expand"));
++    this.#buttons.expand.firstElementChild?.replaceWith(iconOf(this.element.ownerDocument, state.expanded ? "close" : "expand"));
+     const shown = this.#shown();
+     if (!shown.some((button) => button.tabIndex === 0)) this.#rove(shown[0]);
+   }
+diff --git a/npm-packages/render/src/control-tooltip.ts b/npm-packages/render/src/control-tooltip.ts
+new file mode 100644
+index 00000000..9165264f
+--- /dev/null
++++ b/npm-packages/render/src/control-tooltip.ts
+@@ -0,0 +1,19 @@
++// A toolbar button's tooltip (docs/box-controls.md, decision 6): a short name of what the button does, for a sighted
++// reader who sees only its icon. It shows while the pointer is over the button or the button has keyboard focus
++// (`control-rules.ts`). The button's accessible name, which says the drawing too, stays its own `aria-label`.
++import { TOOLTIP } from "./control-rules.ts";
++
++/**
++ * An empty tooltip, to append to its button and give its text; hidden from assistive technology, which reads the
++ * button's own name.
++ *
++ * @example
++ * const tooltip = button.appendChild(tooltipOf(document));
++ * tooltip.textContent = "Zoom in";
++ */
++export function tooltipOf(document: Document): HTMLElement {
++  const tooltip = document.createElement("span");
++  tooltip.className = TOOLTIP;
++  tooltip.setAttribute("aria-hidden", "true");
++  return tooltip;
++}
+diff --git a/npm-packages/render/src/drawing-viewer.test.ts b/npm-packages/render/src/drawing-viewer.test.ts
+index 1a1dac4f..23a8e393 100644
+--- a/npm-packages/render/src/drawing-viewer.test.ts
++++ b/npm-packages/render/src/drawing-viewer.test.ts
+@@ -27,7 +27,7 @@ describe("DrawingViewer", () => {
+     expect([...box.children].map((child) => child.className)).toEqual([TOOLBAR, VIEW, HAND, STATUS]);
+     expect(viewer.inside.parentElement?.className).toBe(VIEW);
+     expect([...viewer.inside.classList]).toEqual([INSIDE, "extra"]);
+-    expect(box.textContent).toBe("");
++    expect(viewer.inside.textContent).toBe("");
+   });
+ 
+   it("names the buttons for the drawing, or the drawing when it has no text alternative", () => {
+diff --git a/npm-packages/render/src/zoom-view.test.ts b/npm-packages/render/src/zoom-view.test.ts
+index 12ba8338..ba048678 100644
+--- a/npm-packages/render/src/zoom-view.test.ts
++++ b/npm-packages/render/src/zoom-view.test.ts
+@@ -27,7 +27,7 @@ function setup(onZoom = vi.fn()) {
+ }
+ 
+ describe("naturalSizeOf", () => {
+-  it("takes the largest scroll size a few levels down, at scale 1 and the column's width, and puts the inside back", () => {
++  it("takes the largest scroll size a few levels down and the inside's height, at scale 1, the column's width and the box's height, and puts the inside back", () => {
+     const inside = document.createElement("div");
+     const deep = inside.appendChild(document.createElement("div")).appendChild(document.createElement("div"));
+     sized(deep, { scrollWidth: 640, scrollHeight: 90 });
+@@ -35,9 +35,17 @@ describe("naturalSizeOf", () => {
+     sized(tooDeep, { scrollWidth: 5000 });
+     inside.style.zoom = "2";
+     inside.style.inlineSize = "900px";
+-    expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90 });
++    inside.style.blockSize = "48px";
++    const heights: string[] = [];
++    inside.getBoundingClientRect = () => {
++      heights.push(inside.style.zoom + inside.style.blockSize);
++      return new DOMRect(0, 0, 400, 48);
++    };
++    expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90, layoutHeight: 48 });
++    expect(heights).toEqual([""]);
+     expect(inside.style.zoom).toBe("2");
+     expect(inside.style.inlineSize).toBe("900px");
++    expect(inside.style.blockSize).toBe("48px");
+   });
+ });
+ 
+@@ -89,6 +97,18 @@ describe("ZoomView", () => {
+     expect(inside.style.inlineSize).toBe("320px");
+   });
+ 
++  it("keeps the inside's height at 1 while it is scaled, and gives it back to the box's rules at 1", () => {
++    const { inside, zoom } = setup();
++    inside.getBoundingClientRect = () => new DOMRect(0, 0, 400, 48);
++    zoom.start("natural");
++    zoom.measure();
++    expect(inside.style.blockSize).toBe("");
++    zoom.zoomIn();
++    expect(inside.style.blockSize).toBe("48px");
++    zoom.zoomOut();
++    expect(inside.style.blockSize).toBe("");
++  });
++
+   it("fits a drawing to the window's width and height, up to 4, and gives the page's scale back", () => {
+     const { view, zoom } = setup();
+     zoom.start("natural");
+diff --git a/npm-packages/render/src/zoom-view.ts b/npm-packages/render/src/zoom-view.ts
+index 07768d06..824d55ce 100644
+--- a/npm-packages/render/src/zoom-view.ts
++++ b/npm-packages/render/src/zoom-view.ts
+@@ -19,6 +19,11 @@ const DEPTH = 3;
+ export interface NaturalSize {
+   width: number;
+   height: number;
++  /**
++   * The inside's height at scale 1 as the box lays it out: the drawing's, or the box's own where it has one
++   * (`height=3rem`), the drawing fitted in it as without controls. A scaled inside keeps it, so zooming scales it.
++   */
++  layoutHeight: number;
+ }
+ 
+ /** What the reader asked for: each announces the scale it gives. */
+@@ -36,23 +41,26 @@ function measuredIn(inside: Element): Element[] {
+ }
+ 
+ /**
+- * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, measured with
+- * `inside` at its column's width and scale 1, then put back as it was.
++ * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, and the inside's
++ * own height, measured with `inside` at its column's width and its box's height and at scale 1, then put back as it was.
+  *
+  * @example
+  * const { width } = naturalSizeOf(inside);
+  */
+ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
+-  const { zoom, inlineSize } = inside.style;
++  const { zoom, inlineSize, blockSize } = inside.style;
+   inside.style.zoom = "";
+   inside.style.inlineSize = "";
++  inside.style.blockSize = "";
+   const elements = measuredIn(inside);
+   const size = {
+     width: Math.max(...elements.map((element) => element.scrollWidth)),
+     height: Math.max(...elements.map((element) => element.scrollHeight)),
++    layoutHeight: inside.getBoundingClientRect().height,
+   };
+   inside.style.zoom = zoom;
+   inside.style.inlineSize = inlineSize;
++  inside.style.blockSize = blockSize;
+   return size;
+ }
+ 
+@@ -73,7 +81,7 @@ export class ZoomView {
+   readonly #onZoom: (scale: number, action: ZoomAction) => void;
+   readonly #resizes: ResizeObserver | undefined;
+   readonly #mutations: MutationObserver | undefined;
+-  #natural: NaturalSize = { width: 0, height: 0 };
++  #natural: NaturalSize = { width: 0, height: 0, layoutHeight: 0 };
+   #scale = 1;
+   /** Whether the scale follows the fit as the box and the drawing resize. */
+   #fitting = false;
+@@ -184,15 +192,19 @@ export class ZoomView {
+     this.#onZoom(scale, action);
+   }
+ 
+-  /** Scales the inside, sizes it for the drawing, and makes the view focusable when it is larger than the box. */
++  /**
++   * Scales the inside, sizes it for the drawing, and makes the view focusable when it is larger than the box. At 1 the
++   * inside is the view's height (the rules' 100%), which `zoom` doesn't scale: a scaled inside keeps its height at 1.
++   */
+   #apply(): void {
+-    const { width } = this.#natural;
++    const { width, layoutHeight } = this.#natural;
+     const across = this.#view.clientWidth;
+     this.#inside.style.zoom = this.#scale === 1 ? "" : String(this.#scale);
+     const sized = width > 0 && (this.#scale !== 1 || width > across);
+     // `zoom` scales the inside's own width too: at a scale above 1 it is the view's width over the scale, so the
+     // drawing doesn't scroll in the window where it fits.
+     this.#inside.style.inlineSize = sized ? `${String(Math.max(width, across / this.#scale))}px` : "";
++    this.#inside.style.blockSize = this.#scale !== 1 && layoutHeight > 0 ? `${String(layoutHeight)}px` : "";
+     const view = this.#view;
+     const larger = view.scrollWidth > view.clientWidth + 1 || view.scrollHeight > view.clientHeight + 1;
+     if (larger) view.tabIndex = 0;
+diff --git a/npm-packages/render/test/browser/box-control-tooltips.test.ts b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+new file mode 100644
+index 00000000..abfa4860
+--- /dev/null
++++ b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+@@ -0,0 +1,82 @@
++// The tooltips of a box's toolbar (docs/box-controls.md, decision 6): a short name of what each button does, shown while
++// the pointer is over it or it has keyboard focus, beside the toolbar inside the box, in the controls' look, never on
++// paper.
++import { afterEach, describe, expect, it } from "vitest";
++import { commands, userEvent } from "vitest/browser";
++import type { ExpandedCode } from "../../src/tree.ts";
++import { controlsPage, diagram } from "./controls-page.ts";
++
++let opened: ReturnType<typeof controlsPage> | undefined;
++afterEach(async () => {
++  opened?.destroy();
++  opened = undefined;
++  await commands.emulateMedia("screen");
++});
++
++/** The diagram in a box 3rem tall, the shortest a demo has. */
++function open() {
++  const node = diagram() as ExpandedCode;
++  const component = node.component!;
++  opened = controlsPage([{ ...node, component: { ...component, params: [...component.params, { key: "height", breakpoint: null, value: "3rem" }] } }]);
++  return opened;
++}
++
++/** `button`'s tooltip. */
++const tooltipOf = (button: HTMLButtonElement) => button.querySelector(".compmd-tooltip") as HTMLElement;
++
++/** Whether `element` shows. */
++const shows = (element: HTMLElement) => element.checkVisibility();
++
++/** Whether `inner` is inside `outer`, within half a pixel each side: rectangles are fractional. */
++function within(inner: DOMRect, outer: DOMRect): boolean {
++  return inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
++}
++
++const overlaps = (one: DOMRect, other: DOMRect) => one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
++
++describe("a toolbar button's tooltip", () => {
++  it("shows a short name of what the button does while the pointer is over it, inside the box and beside the toolbar", async () => {
++    const { box, button, toolbar } = open();
++    const fit = button("Fit");
++    expect(shows(tooltipOf(fit))).toBe(false);
++    await userEvent.hover(fit);
++    await expect.poll(() => shows(tooltipOf(fit))).toBe(true);
++    expect(tooltipOf(fit).textContent).toBe("Fit to the box");
++    expect(fit.getAttribute("aria-label")).toBe("Fit A, then B to the box");
++    const shown = tooltipOf(fit).getBoundingClientRect();
++    expect(within(shown, box.getBoundingClientRect())).toBe(true);
++    expect(overlaps(shown, toolbar.getBoundingClientRect())).toBe(false);
++    for (const other of ["Zoom in", "Zoom out", "Pan", "Expand"]) expect(shows(tooltipOf(button(other)))).toBe(false);
++    await userEvent.unhover(fit);
++    await expect.poll(() => shows(tooltipOf(fit))).toBe(false);
++  });
++
++  it("shows while its button has keyboard focus, and moves with focus along the toolbar", async () => {
++    const { before, button } = open();
++    before.focus();
++    await userEvent.tab();
++    expect(document.activeElement).toBe(button("Zoom in"));
++    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(true);
++    expect(tooltipOf(button("Zoom in")).textContent).toBe("Zoom in");
++    await userEvent.keyboard("{End}");
++    await expect.poll(() => shows(tooltipOf(button("Expand")))).toBe(true);
++    expect(tooltipOf(button("Expand")).textContent).toBe("Expand");
++    expect(shows(tooltipOf(button("Zoom in")))).toBe(false);
++  });
++
++  it("takes the controls' look from the host's custom properties", async () => {
++    const { root, button } = open();
++    root.style.setProperty("--compmd-control-background", "rgb(1, 2, 3)");
++    root.style.setProperty("--compmd-control-color", "rgb(250, 251, 252)");
++    await userEvent.hover(button("Zoom out"));
++    const style = getComputedStyle(tooltipOf(button("Zoom out")));
++    expect([style.backgroundColor, style.color]).toEqual(["rgb(1, 2, 3)", "rgb(250, 251, 252)"]);
++  });
++
++  it("never prints", async () => {
++    const { button } = open();
++    await userEvent.hover(button("Zoom in"));
++    await commands.emulateMedia("print");
++    expect(getComputedStyle(tooltipOf(button("Zoom in"))).display).toBe("none");
++  });
++});
+diff --git a/npm-packages/render/test/browser/box-controls-layout.test.ts b/npm-packages/render/test/browser/box-controls-layout.test.ts
+new file mode 100644
+index 00000000..8fd8f829
+--- /dev/null
++++ b/npm-packages/render/test/browser/box-controls-layout.test.ts
+@@ -0,0 +1,106 @@
++// A box with controls lays out as it would without them at its starting zoom (docs/box-controls.md, decisions 4 and 9):
++// the mermaid pack's demo, three framed drawings one after the other, a box 3rem tall the drawing is fitted in, one
++// whose drawing is at the start of its box, and a drawing wider than its column, which keeps its natural size.
++import { afterEach, describe, expect, it } from "vitest";
++import { createPage } from "../../src/page.ts";
++import type { ExpandedNode } from "../../src/tree.ts";
++import { FRAME, framedDrawing } from "./framed-drawing.ts";
++
++const COLUMN = 600;
++/** Each drawing's natural size; only the long road's is wider than the column. */
++const DRAWINGS = { short: [360, 64], start: [200, 64], long: [1600, 64] } as const;
++
++type Name = keyof typeof DRAWINGS;
++
++/** A ```mermaid block drawn by `name`, with the box params `params`, and the controls of a rendered block or none. */
++const block = (name: Name, params: Record<string, string>, controls: boolean): ExpandedNode => ({
++  type: "code",
++  lang: "mermaid",
++  meta: null,
++  value: "A --> B",
++  alt: name,
++  component: {
++    name,
++    params: [{ key: "controls", breakpoint: null, value: controls ? ["zoom", "expand"] : false }, ...Object.entries(params).map(([key, value]) => ({ key, breakpoint: null, value })), { key: "code", breakpoint: null, value: "A --> B" }],
++  },
++});
++
++const demo = (controls: boolean): ExpandedNode[] => [block("short", { height: "3rem" }, controls), block("start", { "object-position": "center start" }, controls), block("long", {}, controls)];
++
++let root: HTMLElement | undefined;
++afterEach(() => {
++  root?.remove();
++  root = undefined;
++});
++
++type Rect = [left: number, top: number, width: number, height: number];
++
++/** The demo, with or without controls, in a column `COLUMN` pixels wide. */
++function draw(controls: boolean): HTMLElement {
++  root?.remove();
++  root = document.body.appendChild(document.createElement("main"));
++  root.style.cssText = `width: ${String(COLUMN)}px; font: 16px/1.5 sans-serif`;
++  const components = Object.fromEntries(Object.entries(DRAWINGS).map(([name, [width, height]]) => [name, framedDrawing(width, height)]));
++  createPage(root, { components }).render({ type: "root", children: demo(controls) });
++  return root;
++}
++
++/** `element`'s rectangle from the column's top left corner, in whole CSS pixels. */
++function rectOf(element: Element): Rect {
++  const [outer, rect] = [root!.getBoundingClientRect(), element.getBoundingClientRect()];
++  return [rect.left - outer.left, rect.top - outer.top, rect.width, rect.height].map(Math.round) as Rect;
++}
++
++/** Each box's rectangle, its frame's, and its drawing's width. */
++function layoutOf(page: HTMLElement) {
++  return [...page.querySelectorAll<HTMLElement>(".compmd-component")].map((box) => {
++    const frame = box.querySelector(`.${FRAME}`) as HTMLElement;
++    return { box: rectOf(box), frame: rectOf(frame), drawing: Math.round((frame.firstElementChild as Element).getBoundingClientRect().width) };
++  });
++}
++
++describe("a box with controls, at its starting zoom", () => {
++  it("lays out as without them: the same boxes, the drawings fitted, placed and at their natural size", async () => {
++    const without = layoutOf(draw(false));
++    expect(without.map(({ box }) => box)).toEqual([
++      [0, 0, COLUMN, 48],
++      [0, 48, COLUMN, 64],
++      [0, 112, COLUMN, 64],
++    ]);
++    const page = draw(true);
++    await expect.poll(() => page.querySelectorAll(".compmd-has-controls").length).toBe(3);
++    // The view measures the drawing at the next frame.
++    await expect.poll(() => layoutOf(page).map(({ box }) => box)).toEqual(without.map(({ box }) => box));
++    const controlled = layoutOf(page);
++    // The fitted and the placed drawings' frames are their boxes, as without controls.
++    expect(controlled.slice(0, 2)).toEqual(without.slice(0, 2));
++    // The long road keeps its natural width: the view scrolls it, not its frame.
++    expect(controlled[2]?.drawing).toBe(DRAWINGS.long[0]);
++    expect(without[2]?.drawing).toBe(DRAWINGS.long[0]);
++  });
++
++  it("keeps each drawing in its box, above the next", async () => {
++    const page = draw(true);
++    // The view measures the drawing at the next frame, and makes the long road's inside its width.
++    await expect.poll(() => layoutOf(page)[2]?.frame[2]).toBe(DRAWINGS.long[0]);
++    const layout = layoutOf(page);
++    for (const [at, { box, frame }] of layout.entries()) {
++      const [, top, , height] = box;
++      expect(frame[1]).toBeGreaterThanOrEqual(top);
++      expect(frame[1] + frame[3]).toBeLessThanOrEqual(top + height);
++      const next = layout[at + 1];
++      if (next) expect(frame[1] + frame[3]).toBeLessThanOrEqual(next.box[1]);
++    }
++  });
++
++  it("zooms a box 3rem tall from the drawing fitted in it, the view scrolling it, the box keeping its size", async () => {
++    const page = draw(true);
++    const box = page.querySelector<HTMLElement>(".compmd-has-controls") as HTMLElement;
++    await expect.poll(() => layoutOf(page)[0]?.frame).toEqual([0, 0, COLUMN, 48]);
++    (box.querySelector(".compmd-toolbar button") as HTMLButtonElement).click();
++    await expect.poll(() => layoutOf(page)[0]?.frame).toEqual([0, 0, COLUMN * 1.25, 48 * 1.25]);
++    expect(layoutOf(page)[0]?.box).toEqual([0, 0, COLUMN, 48]);
++    const view = box.querySelector(".compmd-view") as HTMLElement;
++    expect(view.scrollHeight).toBe(60);
++  });
++});
+diff --git a/npm-packages/render/test/browser/framed-drawing.ts b/npm-packages/render/test/browser/framed-drawing.ts
+new file mode 100644
+index 00000000..a3a48ae9
+--- /dev/null
++++ b/npm-packages/render/test/browser/framed-drawing.ts
+@@ -0,0 +1,40 @@
++// A stand-in for a drawing the sandbox frames (`@compmd/sandbox`'s `use.ts` and `sizer.ts`): the box's one row made
++// all of it, a sizer holding an invisible block of the drawing's natural size, and over it, as the frame is, an
++// element of the sizer's size whose document draws an SVG fitted by the box's `fit` (`@compmd/pack`'s `fitBox`): at
++// least its natural width where the author didn't size the box, which then scrolls in the frame.
++import type { Fit, Mount } from "../../src/contract.ts";
++
++const NS = "http://www.w3.org/2000/svg";
++const ALIGN = ["Min", "Mid", "Max"];
++
++/** `fit` as SVG's own attribute, as `fitBox` writes it. */
++const aspect = (fit: Fit) => `x${String(ALIGN[fit.x * 2])}Y${String(ALIGN[fit.y * 2])} ${fit.mode === "cover" ? "slice" : "meet"}`;
++
++/** What the stand-in frame is, so a test finds it in its box. */
++export const FRAME = "framed-drawing";
++
++/**
++ * A mount that draws a drawing `width` by `height` pixels at its natural size, as the sandbox frames one.
++ *
++ * @example
++ * createPage(root, { components: { mermaid: framedDrawing(1600, 64) } });
++ */
++export const framedDrawing =
++  (width: number, height: number): Mount =>
++  (target, { fit }) => {
++    const document = target.ownerDocument;
++    (target as HTMLElement).style.setProperty("grid-template-rows", "minmax(0, 1fr)");
++    const sizer = document.createElement("div");
++    sizer.style.cssText = "display: block; position: relative; min-width: 0; min-height: 0; overflow: hidden";
++    const natural = sizer.appendChild(document.createElement("div"));
++    natural.style.cssText = `display: block; visibility: hidden; width: ${String(width)}px; height: ${String(height)}px`;
++    const frame = sizer.appendChild(document.createElement("div"));
++    frame.className = FRAME;
++    frame.style.cssText = "position: absolute; inset: 0; overflow-x: auto";
++    const svg = frame.appendChild(document.createElementNS(NS, "svg"));
++    svg.setAttribute("viewBox", `0 0 ${String(width)} ${String(height)}`);
++    svg.setAttribute("preserveAspectRatio", aspect(fit));
++    svg.style.cssText = `display: block; width: 100%; height: 100%; max-width: ${String(width)}px; margin-left: ${fit.x === 0 ? "0" : "auto"}; margin-right: ${fit.x === 1 ? "0" : "auto"}`;
++    if (!fit.sized) svg.style.minWidth = `${String(width)}px`;
++    target.replaceChildren(sizer);
++  };

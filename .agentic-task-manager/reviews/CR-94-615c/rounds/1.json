@@ -1,0 +1,57 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "6ba51ff03037e92de7fecf319bc45fc22bc34b8b",
+    "head": "ed5768f194083d19df6b0c9cfe81f032972d4275"
+  },
+  "files": [
+    {
+      "path": "crates/host/src/manifest_error.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/src/commands.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/src/document.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/compmd.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/tauri-plugin.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/19-a-tauri-app.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/20-the-rust-crates.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T03:28:16Z"
+}

@@ -1,0 +1,17 @@
+{
+  "number": 5,
+  "kind": {
+    "kind": "range",
+    "base": "e75aea35ba5ddb2ccf3d39c92c74edff4deb4f3e",
+    "head": "3189f96f91584f98444982e5dfac9f0b50b7ec7f"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T08:27:48Z"
+}

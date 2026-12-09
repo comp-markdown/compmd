@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "583d868d74de618c8e7f0bb77b5825cb7803062d",
+    "head": "263b6ca3853c5d80b7f5a3ffa7a6fc872af663b2"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-index",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/pack-index.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/pack-index/init-version.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/pack-index/init-version.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/pack-index/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-02T05:42:21Z"
+}

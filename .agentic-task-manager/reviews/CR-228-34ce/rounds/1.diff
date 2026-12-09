@@ -1,0 +1,768 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 3acad51e..f52dfef1 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and e
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
+-- **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot (with `slots` as a mapping), Markdown kept as written, and `examples`, CompMD sources each processed as an example with the document that holds the signature, its components named as they are there, its diagnostics the document's, at their line and column in a literal block scalar; W127 (new) for a `doc` or `examples` of the wrong type, the key ignored (`tree::Signature::doc` and `examples`, `tree::Documentation`, `tree::SignatureExample`, `tree::SlotDeclaration::doc`). The built-ins document themselves: each of `@compmd/core`'s components has a `doc`, its params' and slots' docs, and an example. For a tool, two expansion options: `expand::Options::definition_examples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `component_examples`, the examples of each component the document uses that another document defines, by the name it uses, on the root (`expanded::Root::component_examples`, `expanded::ComponentExample`); an edit of a document that lists them expands it whole. Completion items for components carry the component's `doc` (`hints::Completion::doc`), and so does signature help (`hints::SignatureHelp::Params`'s `doc`). Breaking, for Rust code: `tree::SlotDeclaration` is a struct, its `name`, its `template` (a `tree::SlotTemplate`, `each` and `binding`, for a template slot) and its `doc`, in place of the enum of `Name` and `Template`, with `SlotDeclaration::named` for a plain slot; `expand::Options` (`definition_examples`, `component_examples`), `expanded::Root` (`component_examples`), `tree::Signature` (`documentation`), `hints::Completion` (`doc`) and `hints::SignatureHelp::Params` (`doc`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `W127`.
++- **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot (with `slots` as a mapping), Markdown kept as written, and `examples`, CompMD sources each processed as an example with the document that holds the signature, its components named as they are there, its diagnostics the document's, at their line and column in a literal block scalar; W127 (new) for a `doc` or `examples` of the wrong type, the key ignored (`tree::Signature::doc` and `examples`, `tree::Documentation`, `tree::SignatureExample`, `tree::SlotDeclaration::doc`). The built-ins document themselves: each of `@compmd/core`'s components has a `doc`, its params' and slots' docs, and an example. For a tool, two expansion options: `expand::Options::definition_examples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `component_examples`, the examples of each component the document uses that another document defines, by the name it uses, on the root (`expanded::Root::component_examples`, `expanded::ComponentExample`); an edit of a document that lists them expands it whole. `cel::Program::paths(root)`, each path an expression reads under a root, as deep as written, through comprehension variables and `filter`'s results (`cel::ReadPath`, `cel::Segment`, `cel::FieldBy`), for a host that renames, reads or types only what an expression reads. Completion items for components carry the component's `doc` (`hints::Completion::doc`), and so does signature help (`hints::SignatureHelp::Params`'s `doc`). Breaking, for Rust code: `tree::SlotDeclaration` is a struct, its `name`, its `template` (a `tree::SlotTemplate`, `each` and `binding`, for a template slot) and its `doc`, in place of the enum of `Name` and `Template`, with `SlotDeclaration::named` for a plain slot; `expand::Options` (`definition_examples`, `component_examples`), `expanded::Root` (`component_examples`), `tree::Signature` (`documentation`), `hints::Completion` (`doc`) and `hints::SignatureHelp::Params` (`doc`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `W127`.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: the CEL profile takes optional values (`optional.of`, `x.?field`, `orValue`, `optMap`, …), `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and bounds each evaluation, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations (`expand::WORK`, `Options::work`), then stops with F034, examples counted with their document; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; the checker knows a date (`cel::Type::Date`); `host_components` lists the components the host implements (a signature fence alone in an ambient pack, §7.1) with their pack's trust and no language or code, and every host component names its `pack`. Expressions outside a document: `compmd::cel` and `compmd::md` are public, to parse, check, evaluate and select an expression as a document's are (`Program::parse`, `check` with `md::Signatures`, `evaluate` with `md::Md`, `Error::diagnostic`, `Program::selections`). Each stage is a `tracing` span (the crate installs no subscriber). Bounded work on hostile input: CEL charges a string's or list's cost before building it, and the name suggestion is bounded. A path with `\`, `:` or NUL is F026, and a data `from: @scope/pack/file` reads only a pack the document imports, in the release it took. Diagnostics of a document with CR line endings, and a CSV's records, have their right lines; a number param `inf`, `nan` or `1e999` is F009; examples share the document's parse cache. Breaking, for documents: one past the work limit or nested deeper than 100 stops (F034, F038); a URL whose scheme an interpolation finishes renders its text without the link; a pack file read through a pack the document doesn't import, and a release that isn't the pack it was imported as, are F026. Breaking, for hosts: a document whose path isn't a `/`-separated path in its root (`./a.comp.md`, `C:\…`, empty) has F026 for every relative path it writes. Breaking, for Rust code: `HostComponent::language` is `Option<Language>`, `None` for a component the host implements; `HostComponent` (`pack`) and `expand::Options` (`work`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `F038`.
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 59c7d3eb..9e7c0e3e 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -16,6 +16,7 @@ pub(crate) mod library;
+ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
++mod paths;
+ mod patterns;
+ mod pure;
+ mod selections;
+@@ -29,6 +30,7 @@ mod variables;
+ 
+ pub use eval::BUDGET;
+ pub use parser::MAX_DEPTH;
++pub use paths::{FieldBy, ReadPath, Segment};
+ pub use pure::Pure;
+ pub use selections::{Indexing, Selection};
+ pub use types::Type;
+@@ -258,9 +260,19 @@ impl Values {
+ 
+ /// A parsed expression: checked against the types of its variables, then evaluated with their values. Parse it
+ /// once, and check and evaluate it as often as needed.
+-#[derive(Clone, Debug, PartialEq)]
++#[derive(Clone, Debug)]
+ pub struct Program {
+     expr: ast::Expr,
++    /// The source it was parsed from, for where its string literals end ([`Program::paths`]).
++    source: String,
++}
++
++/// Two programs are equal when their expressions are, where each part is written included; the source kept beside
++/// it, a comment say, isn't part of it.
++impl PartialEq for Program {
++    fn eq(&self, other: &Self) -> bool {
++        self.expr == other.expr
++    }
+ }
+ 
+ impl Program {
+@@ -272,6 +284,7 @@ impl Program {
+     pub fn parse(source: &str) -> Result<Self, Error> {
+         Ok(Self {
+             expr: parser::parse(source)?,
++            source: source.to_string(),
+         })
+     }
+ 
+@@ -331,6 +344,29 @@ impl Program {
+         selections::reads(&self.expr, &path).indexings
+     }
+ 
++    /// Each path the program reads under `root`, `md.doc` say, as deep as it is written, in the order the paths end:
++    /// through dots, string literal indexes and other indexes, and through a comprehension's variable, which stands
++    /// for each element of its range (`Each`), and a `filter`'s result, whose elements are its range's. A path ends
++    /// where its chain of fields and indexes does: at an operator, a call, or the expression's end. A comprehension's
++    /// range is a path of its own only when its variable isn't read. What is read of a value with no path under
++    /// `root` (a `map`'s result, a list built by `+`) isn't given.
++    ///
++    /// ```
++    /// use compmd::cel::{FieldBy, Program, Segment};
++    ///
++    /// let program = Program::parse("md.doc.tasks.map(t, t.hours)").expect("an expression");
++    /// let paths = program.paths("md.doc");
++    /// assert_eq!(paths.len(), 1);
++    /// let [tasks, Segment::Each { .. }, hours] = paths[0].segments.as_slice() else { panic!("three steps") };
++    /// assert_eq!(*tasks, Segment::Field { name: "tasks".into(), range: 7..12, by: FieldBy::Dot });
++    /// assert_eq!(*hours, Segment::Field { name: "hours".into(), range: 22..27, by: FieldBy::Dot });
++    /// ```
++    #[must_use]
++    pub fn paths(&self, root: &str) -> Vec<ReadPath> {
++        let root: Vec<&str> = root.split('.').collect();
++        paths::paths(&self.expr, &root, &self.source)
++    }
++
+     /// The variables the program reads, each once, in the order it reads them; a comprehension's own variable is
+     /// left out.
+     pub(crate) fn variables(&self) -> Vec<String> {
+diff --git a/crates/processor/src/cel/lexer.rs b/crates/processor/src/cel/lexer.rs
+index b552335d..22d805df 100644
+--- a/crates/processor/src/cel/lexer.rs
++++ b/crates/processor/src/cel/lexer.rs
+@@ -183,6 +183,17 @@ fn number(chars: &[char], start: usize) -> Result<(Token, usize), Error> {
+     }
+ }
+ 
++/// Where the string literal that starts at `start` (its `r` prefix, or its first quote) ends: the code point after its
++/// last quote; `None` when no string literal starts there.
++pub(crate) fn string_end(chars: &[char], start: usize) -> Option<usize> {
++    let raw = matches!(chars.get(start), Some('r' | 'R'));
++    let quote = start + usize::from(raw);
++    if !matches!(chars.get(quote), Some('"' | '\'')) {
++        return None;
++    }
++    string(chars, quote, raw).ok().map(|(_, end)| end)
++}
++
+ /// The string literal whose first quote is at `start`: single or triple quoted, raw when `raw`.
+ fn string(chars: &[char], start: usize, raw: bool) -> Result<(String, usize), Error> {
+     let quote = chars[start];
+@@ -281,6 +292,16 @@ mod tests {
+         assert_eq!(kinds("1.").map(|t| t.len()), Ok(3));
+     }
+ 
++    #[test]
++    fn a_string_literal_ends_after_its_last_quote() {
++        let chars: Vec<char> = r#"x['a\'b'] + r"c" + '''d''' + 'e"#.chars().collect();
++        assert_eq!(string_end(&chars, 2), Some(8), "past an escaped quote");
++        assert_eq!(string_end(&chars, 12), Some(16), "its `r` prefix with it");
++        assert_eq!(string_end(&chars, 19), Some(26), "triple quoted");
++        assert_eq!(string_end(&chars, 29), None, "unterminated");
++        assert_eq!(string_end(&chars, 0), None, "no literal starts there");
++    }
++
+     #[test]
+     fn strings_take_quotes_escapes_and_raw_forms() {
+         assert_eq!(
+diff --git a/crates/processor/src/cel/paths.rs b/crates/processor/src/cel/paths.rs
+new file mode 100644
+index 00000000..fd3b1acc
+--- /dev/null
++++ b/crates/processor/src/cel/paths.rs
+@@ -0,0 +1,378 @@
++//! The paths an expression reads under a root (`md.doc`), as deep as they are written, through comprehension variables
++//! and `filter` too ([read paths](../../../../docs/read-paths.md)): for a host that renames the fields an expression
++//! reads, reads only what it reads, or types records only along it.
++
++use super::ast::{At, Expr, Literal, Macro};
++use super::lexer;
++use std::ops::Range;
++
++/// A path an expression reads under a root: its segments, from the root down, as written.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ReadPath {
++    /// Each step from the root; none when the root itself is read whole.
++    pub segments: Vec<Segment>,
++}
++
++/// One step of a [`ReadPath`].
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Segment {
++    /// A field, by its name: `.title`, `.?title`, `has(x.title)`, or a string literal index, `["title"]`.
++    Field {
++        /// The field's name.
++        name: String,
++        /// Where it is written, in code points from the start of the expression: the name after the dot, or the
++        /// whole literal, its prefix and quotes with it.
++        range: Range<usize>,
++        /// Whether it is written after a dot or as an index.
++        by: FieldBy,
++    },
++    /// An index that isn't a string literal, a number (`[0]`) or computed (`[i]`): a list's element, or a map's value.
++    Index {
++        /// Where the `[` is.
++        at: usize,
++    },
++    /// What a comprehension binds its variable to: a list's elements, or a map's keys. Also an element of a
++    /// `filter`'s result, which is one of its range's, whatever its index.
++    Each {
++        /// Where the macro's name is, or the `[` of an index of a `filter`'s result.
++        at: usize,
++    },
++}
++
++/// How a [`Segment::Field`] is written.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum FieldBy {
++    /// After a dot: `.title`, `.?title`, `has(x.title)`.
++    Dot,
++    /// As a string literal index: `["title"]`, `[?'title']`.
++    Index,
++}
++
++/// Each path `expr` reads under `root` (`["md", "doc"]`), in the order they end in `source`.
++pub(super) fn paths(expr: &Expr, root: &[&str], source: &str) -> Vec<ReadPath> {
++    let source: Vec<char> = source.chars().collect();
++    let mut walk = Walk {
++        root,
++        source: &source,
++        scopes: Vec::new(),
++        found: Vec::new(),
++    };
++    walk.walk(expr);
++    walk.found.sort_by_key(|(ends, _)| *ends);
++    walk.found.into_iter().map(|(_, path)| path).collect()
++}
++
++/// A comprehension's variable, in its scope: the path it stands for, when its range has one, and whether it is read.
++struct Binding {
++    name: String,
++    path: Option<Vec<Segment>>,
++    read: bool,
++}
++
++/// What a path expression stands for: its segments, and whether it is a `filter`'s result, whose elements are its
++/// range's.
++struct Denoted {
++    segments: Vec<Segment>,
++    filtered: bool,
++}
++
++impl Denoted {
++    fn plain(segments: Vec<Segment>) -> Self {
++        Self {
++            segments,
++            filtered: false,
++        }
++    }
++
++    fn then(mut self, segment: Segment) -> Self {
++        self.segments.push(segment);
++        self.filtered = false;
++        self
++    }
++}
++
++struct Walk<'a> {
++    root: &'a [&'a str],
++    source: &'a [char],
++    scopes: Vec<Binding>,
++    /// Each path found, with where it ends, to put them in written order.
++    found: Vec<(usize, ReadPath)>,
++}
++
++/// A comprehension's parts: `range.kind(var, filter, body)`, at the macro's name.
++#[derive(Clone, Copy)]
++struct Comprehension<'e> {
++    kind: Macro,
++    range: &'e Expr,
++    var: &'e str,
++    filter: Option<&'e Expr>,
++    body: &'e Expr,
++    at: At,
++}
++
++/// Whether `expr` may stand for a path: a name, a field, an index, `has` or a `filter`.
++fn is_step(expr: &Expr) -> bool {
++    matches!(
++        expr,
++        Expr::Ident(..)
++            | Expr::Select(..)
++            | Expr::OptSelect(..)
++            | Expr::Has(..)
++            | Expr::Index(..)
++            | Expr::OptIndex(..)
++            | Expr::Comprehension {
++                kind: Macro::Filter,
++                ..
++            }
++    )
++}
++
++/// Where `segment` is written.
++fn written_at(segment: &Segment) -> usize {
++    match segment {
++        Segment::Field { range, .. } => range.start,
++        Segment::Index { at } | Segment::Each { at } => *at,
++    }
++}
++
++impl Walk<'_> {
++    fn binding(&self, name: &str) -> Option<&Binding> {
++        self.scopes
++            .iter()
++            .rev()
++            .find(|binding| binding.name == name)
++    }
++
++    /// Whether `expr` is the root, its first name not one a comprehension binds.
++    fn is_root(&self, expr: &Expr) -> bool {
++        fn written(expr: &Expr, path: &[&str]) -> bool {
++            match (expr, path.split_last()) {
++                (Expr::Ident(name, _), Some((last, []))) => name == last,
++                (Expr::Select(operand, field, _), Some((last, rest))) if !rest.is_empty() => {
++                    field == last && written(operand, rest)
++                }
++                _ => false,
++            }
++        }
++        written(expr, self.root)
++            && self
++                .root
++                .first()
++                .is_some_and(|first| self.binding(first).is_none())
++    }
++
++    /// The path `expr` stands for, when it stands for one.
++    fn path_of(&self, expr: &Expr) -> Option<Denoted> {
++        if self.is_root(expr) {
++            return Some(Denoted::plain(Vec::new()));
++        }
++        match expr {
++            Expr::Ident(name, _) => self.binding(name)?.path.clone().map(Denoted::plain),
++            Expr::Select(operand, field, at)
++            | Expr::OptSelect(operand, field, at)
++            | Expr::Has(operand, field, _, at) => {
++                Some(self.path_of(operand)?.then(Segment::Field {
++                    name: field.clone(),
++                    range: *at..*at + field.chars().count(),
++                    by: FieldBy::Dot,
++                }))
++            }
++            Expr::Index(operand, index, at) | Expr::OptIndex(operand, index, at) => {
++                let operand = self.path_of(operand)?;
++                let segment = if operand.filtered {
++                    Segment::Each { at: *at }
++                } else {
++                    self.index(index, *at)
++                };
++                Some(operand.then(segment))
++            }
++            Expr::Comprehension {
++                kind: Macro::Filter,
++                range,
++                ..
++            } => Some(Denoted {
++                segments: self.path_of(range)?.segments,
++                filtered: true,
++            }),
++            _ => None,
++        }
++    }
++
++    /// The segment an index `[index]` at `at` is: a field for a string literal, an index otherwise.
++    fn index(&self, index: &Expr, at: At) -> Segment {
++        match index {
++            Expr::Literal(Literal::String(name), start) => Segment::Field {
++                name: name.clone(),
++                range: *start..lexer::string_end(self.source, *start).unwrap_or(*start),
++                by: FieldBy::Index,
++            },
++            _ => Segment::Index { at },
++        }
++    }
++
++    fn report(&mut self, start: At, segments: Vec<Segment>) {
++        let ends = segments.last().map_or(start, written_at);
++        self.found.push((ends, ReadPath { segments }));
++    }
++
++    fn walk(&mut self, expr: &Expr) {
++        if is_step(expr)
++            && let Some(denoted) = self.path_of(expr)
++        {
++            self.report(expr.start(), denoted.segments);
++            self.within(expr);
++            return;
++        }
++        match expr {
++            Expr::Literal(..) => {}
++            Expr::Ident(name, _) => self.mark_read(name),
++            Expr::Select(operand, ..)
++            | Expr::OptSelect(operand, ..)
++            | Expr::Has(operand, ..)
++            | Expr::Unary(_, operand, _) => self.walk(operand),
++            Expr::Index(left, right, _)
++            | Expr::OptIndex(left, right, _)
++            | Expr::Binary(_, left, right, _)
++            | Expr::And(left, right, _)
++            | Expr::Or(left, right, _) => {
++                self.walk(left);
++                self.walk(right);
++            }
++            Expr::Conditional(condition, then, otherwise, _) => {
++                for expr in [condition, then, otherwise] {
++                    self.walk(expr);
++                }
++            }
++            Expr::Call { target, args, .. } => {
++                for expr in target.iter().map(AsRef::as_ref).chain(args) {
++                    self.walk(expr);
++                }
++            }
++            Expr::List(items, _) => {
++                for item in items {
++                    self.walk(item);
++                }
++            }
++            Expr::Map(entries, _) => {
++                for (key, value) in entries {
++                    self.walk(key);
++                    self.walk(value);
++                }
++            }
++            Expr::Comprehension {
++                kind,
++                range,
++                var,
++                filter,
++                body,
++                at,
++            } => self.comprehension(
++                &Comprehension {
++                    kind: *kind,
++                    range,
++                    var,
++                    filter: filter.as_deref(),
++                    body,
++                    at: *at,
++                },
++                true,
++            ),
++        }
++    }
++
++    /// What a path expression `expr` holds besides its path: the indexes it computes, and a `filter`'s predicate.
++    fn within(&mut self, expr: &Expr) {
++        if self.is_root(expr) {
++            return;
++        }
++        match expr {
++            Expr::Select(operand, ..) | Expr::OptSelect(operand, ..) | Expr::Has(operand, ..) => {
++                self.within(operand);
++            }
++            Expr::Index(operand, index, _) | Expr::OptIndex(operand, index, _) => {
++                self.within(operand);
++                self.walk(index);
++            }
++            Expr::Comprehension {
++                kind,
++                range,
++                var,
++                filter,
++                body,
++                at,
++            } => self.comprehension(
++                &Comprehension {
++                    kind: *kind,
++                    range,
++                    var,
++                    filter: filter.as_deref(),
++                    body,
++                    at: *at,
++                },
++                false,
++            ),
++            // A name, the only other step.
++            other => {
++                if let Expr::Ident(name, _) = other {
++                    self.mark_read(name);
++                }
++            }
++        }
++    }
++
++    /// A comprehension: its range, then its body with its variable bound to the range's path and `Each`, or to the
++    /// range's own path for one over an optional. When the variable isn't read and `whole`, the comprehension reads
++    /// its range's elements, which is a path of its own; a `filter` read as a path has given it already.
++    fn comprehension(&mut self, comprehension: &Comprehension<'_>, whole: bool) {
++        let Comprehension {
++            kind,
++            range,
++            var,
++            filter,
++            body,
++            at,
++        } = *comprehension;
++        let range_path = self.path_of(range);
++        if range_path.is_some() && is_step(range) {
++            self.within(range);
++        } else {
++            self.walk(range);
++        }
++        let path = range_path.map(|denoted| {
++            let mut segments = denoted.segments;
++            if !kind.on_optional() {
++                segments.push(Segment::Each { at });
++            }
++            segments
++        });
++        self.scopes.push(Binding {
++            name: var.to_string(),
++            path: path.clone(),
++            read: false,
++        });
++        for expr in filter.into_iter().chain([body]) {
++            self.walk(expr);
++        }
++        let read = self.scopes.pop().is_some_and(|binding| binding.read);
++        if whole
++            && !read
++            && let Some(segments) = path
++        {
++            self.report(range.start(), segments);
++        }
++    }
++
++    fn mark_read(&mut self, name: &str) {
++        if let Some(binding) = self
++            .scopes
++            .iter_mut()
++            .rev()
++            .find(|binding| binding.name == name)
++        {
++            binding.read = true;
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/cel/paths/tests.rs b/crates/processor/src/cel/paths/tests.rs
+new file mode 100644
+index 00000000..3e57f555
+--- /dev/null
++++ b/crates/processor/src/cel/paths/tests.rs
+@@ -0,0 +1,205 @@
++use super::{FieldBy, Segment};
++use crate::cel::Program;
++
++/// Each path `source` reads under `md.doc`, written as a line: a field by dot by its name, one by index as `[name]`,
++/// another index as `[#]`, and `*` for each element; checking that a field's range covers what it says it does.
++fn read(source: &str) -> Vec<String> {
++    let chars: Vec<char> = source.chars().collect();
++    Program::parse(source)
++        .expect("an expression")
++        .paths("md.doc")
++        .into_iter()
++        .map(|path| {
++            path.segments
++                .iter()
++                .map(|segment| match segment {
++                    Segment::Field { name, range, by } => {
++                        let written: String = chars[range.clone()].iter().collect();
++                        match by {
++                            FieldBy::Dot => {
++                                assert_eq!(&written, name, "the range is the name");
++                                name.clone()
++                            }
++                            FieldBy::Index => format!("[{written}]"),
++                        }
++                    }
++                    Segment::Index { at } => {
++                        assert_eq!(chars[*at], '[', "at the `[`");
++                        "[#]".to_string()
++                    }
++                    Segment::Each { .. } => "*".to_string(),
++                })
++                .collect::<Vec<_>>()
++                .join(".")
++        })
++        .collect()
++}
++
++#[test]
++fn a_path_is_as_deep_as_it_is_written() {
++    assert_eq!(read("md.doc.price * 2"), ["price"]);
++    assert_eq!(read("md.doc.book.author.name"), ["book.author.name"]);
++    assert_eq!(read("size(md.doc.tags)"), ["tags"]);
++    assert_eq!(read("md.doc.title.size() > 0"), ["title"], "a call ends it");
++    assert_eq!(read("md.doc"), [""], "the root read whole");
++    assert_eq!(read("has(md.doc.book.author)"), ["book.author"]);
++    assert_eq!(
++        read("md.data.x + doc.y"),
++        Vec::<String>::new(),
++        "not under the root"
++    );
++}
++
++#[test]
++fn indexes_by_a_string_by_a_number_and_computed() {
++    assert_eq!(
++        read(r#"md.doc["due"] < md.doc[r'note'] + md.doc.tasks[0].hours + md.doc.tasks[i].hours"#),
++        [
++            r#"["due"]"#,
++            "[r'note']",
++            "tasks.[#].hours",
++            "tasks.[#].hours"
++        ]
++    );
++    assert_eq!(
++        read("md.doc[md.doc['k']]"),
++        ["[#]", "['k']"],
++        "an index within an index"
++    );
++    assert_eq!(
++        read("md.doc.?a.?b.orValue(0) + md.doc[?'c']"),
++        ["a.b", "['c']"],
++        "optionally"
++    );
++}
++
++#[test]
++fn a_comprehensions_variable_stands_for_each_element_of_its_range() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.hours).size()"),
++        ["tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.exists(t, t.parent.done)"),
++        ["tasks.*.parent.done"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.subtasks.map(s, s.hours))"),
++        ["tasks.*.subtasks.*.hours"],
++        "nested"
++    );
++    assert_eq!(
++        read("md.doc.tasks.all(t, true)"),
++        ["tasks.*"],
++        "the range, when the variable isn't read"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, [t])"),
++        ["tasks.*"],
++        "the element read whole"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.hours * md.doc.rate)"),
++        ["tasks.*.hours", "rate"]
++    );
++}
++
++#[test]
++fn a_variable_hides_one_of_its_name_and_the_root() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, md.doc.people.map(t, t.name))"),
++        ["tasks.*", "people.*.name"],
++        "the inner `t`, so the outer isn't read"
++    );
++    assert_eq!(
++        read("md.doc.tasks.map(md, md.doc.x)"),
++        ["tasks.*.doc.x"],
++        "a variable `md` is the element"
++    );
++    assert_eq!(
++        read("[1].map(md, md.doc.x) + md.doc.y"),
++        ["y"],
++        "a variable with no path hides the root too"
++    );
++}
++
++#[test]
++fn filter_passes_its_ranges_elements_on() {
++    assert_eq!(
++        read("md.doc.tasks.filter(t, t.done).map(u, u.hours)"),
++        ["tasks.*.done", "tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, !t.done)[0].hours"),
++        ["tasks.*.done", "tasks.*.hours"],
++        "an index of its result is one of the range's elements"
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, !t.done)[?0].?hours"),
++        ["tasks.*.done", "tasks.*.hours"]
++    );
++    assert_eq!(
++        read("md.doc.tasks.filter(t, t.done).size()"),
++        ["tasks", "tasks.*.done"],
++        "its result read whole, a path that ends before the predicate's"
++    );
++}
++
++#[test]
++fn paths_are_found_in_every_kind_of_expression() {
++    assert_eq!(
++        read("md.doc.a && md.doc.b || !md.doc.c ? {'k': md.doc.d, md.doc.e: 1} : [md.doc.f]"),
++        ["a", "b", "c", "d", "e", "f"]
++    );
++    assert_eq!(
++        read("x.?y + has(z.w) + [md.doc.g][0] + [md.doc.h][?0]"),
++        ["g", "h"],
++        "in what isn't a path, and an index of a list built"
++    );
++}
++
++#[test]
++fn what_is_read_of_a_value_with_no_path_isnt_given() {
++    assert_eq!(
++        read("md.doc.tasks.map(t, t.owner).map(o, o.name)"),
++        ["tasks.*.owner"]
++    );
++    assert_eq!(read("(md.doc.a + md.doc.b).map(x, x.c)"), ["a", "b"]);
++    assert_eq!(read("[md.doc.a].map(x, x.c)"), ["a"]);
++}
++
++#[test]
++fn an_optionals_value_is_its_path() {
++    assert_eq!(read("md.doc.?book.optMap(b, b.author)"), ["book.author"]);
++}
++
++#[test]
++fn ranges_are_in_code_points() {
++    let paths = Program::parse("'é' + md.doc['ü'].x")
++        .expect("an expression")
++        .paths("md.doc");
++    assert_eq!(
++        paths[0].segments,
++        [
++            Segment::Field {
++                name: "ü".into(),
++                range: 13..16,
++                by: FieldBy::Index
++            },
++            Segment::Field {
++                name: "x".into(),
++                range: 18..19,
++                by: FieldBy::Dot
++            }
++        ]
++    );
++}
++
++#[test]
++fn a_programs_source_isnt_part_of_its_equality() {
++    assert_eq!(
++        Program::parse("md.doc.a + 1").expect("an expression"),
++        Program::parse("md.doc.a + 1 // the rate").expect("an expression"),
++        "a comment is nothing of the expression"
++    );
++}
+diff --git a/docs/README.md b/docs/README.md
+index 7ee26115..305360a3 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -26,7 +26,7 @@ The designs behind the spec and its implementation. Each starts with its status
+ - [Printing a document](printing.md): proposed, what a document looks like on paper: its components, its colours, its page breaks, and what a processor without a browser prints.
+ - [What a component may assume about its box](component-environment.md): approved, the host contract promising that inline styles apply in a box's document, kept by the frames' policy or the host's page, so a library that styles and measures as it draws works without workarounds; with what was tried and rejected.
+ - [Reading and showing typed values in CEL](typed-values-in-cel.md): approved, what CompMD's CEL profile adds so a host describes a value type with a few expressions (read, show, check): optional values, RE2 patterns with their groups, locale-free parsing and formatting, a bounded evaluation and pure expressions.
+-  - [An expression's read paths](read-paths.md): proposed, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
++  - [An expression's read paths](read-paths.md): accepted, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
+ - [Hosting CompMD](hosting.md): what every host does (the configuration, the bundle, the pack store, serving, the page's configuration, the check), which of it is shared code, and the adapter a platform writes.
+ 
+ ## How the packages build them
+diff --git a/docs/read-paths.md b/docs/read-paths.md
+index 9efc7053..a6bfb9e2 100644
+--- a/docs/read-paths.md
++++ b/docs/read-paths.md
+@@ -1,6 +1,6 @@
+ # An expression's read paths
+ 
+-**Status: proposed** (CMD-485, from the inbox's IN-7, 2026-11-29), for 0.14.
++**Status: accepted** (CMD-485, from the inbox's IN-7, CR-227, 2026-11-29), for 0.14.
+ 
+ What a host learns of the paths an expression reads under a root, `md.doc` say, through comprehension variables too. Today `compmd::cel::Program::selections(path)` and `indexings(path)` list the fields read by dot and by index directly under a fixed path; in `md.doc.tasks.map(t, t.hours)` neither says that `t.hours` reads `hours` of the elements of `md.doc.tasks`, and a host can't work it out safely, since comprehensions nest and a variable may hide another of its name.
+ 
+@@ -10,14 +10,14 @@ A host whose records hold records needs it to:
+ - **read only what an expression reads**, as deep as it is written (`md.doc.book.author.name`, the `hours` of each of `md.doc.tasks`);
+ - **type records only along those paths**, since a `cel::Type` has no recursive or named records, and a schema with cycles (a task's parent task) can't be typed whole.
+ 
+-## Decisions (proposed)
++## Decisions
+ 
+ 1. **A method of its own, `Program::paths(root)`.** `selections` and `indexings` stay as they are, for their callers (the language server's key rename). `paths("md.doc")` gives each path the expression reads under `md.doc`, in the order written, each a list of segments:
+    - **`Field { name, range, by }`**: a field by dot (`.title`, `.?title`, `has(x.title)`), or by a string literal index (`["title"]`, `[?"title"]`); `range` is where the name is written in code points: the name after the dot, or the whole literal, its prefix and quotes with it, so a host rewrites it as a literal; `by` is `Dot` or `Index`.
+    - **`Index { at }`**: an index that isn't a string literal, a number (`[0]`) or computed (`[i]`, `[name]`): a list's element or a map's value, whichever the value is.
+    - **`Each { at }`**: what a comprehension over it binds its variable to: a list's elements, or a map's keys (CEL iterates a map's keys); `at` is where the macro's name is written.
+ 2. **A path is as deep as written, and one is given for each place it ends.** `md.doc.book.author.name` is one path, `book`, `author`, `name`; it ends where the chain of dots and indexes does: at an operator, a call (`md.doc.title.size()` reads `title`), or the expression's end. `md.doc` read whole is a path with no segments.
+-3. **A comprehension's variable carries its range's path.** In `md.doc.tasks.map(t, t.hours)`, `t` stands for `tasks`, `Each`, so `t.hours` is the path `tasks`, `Each`, `hours`. The range itself isn't given as a path of its own when the variable is read, since the variable's paths say how far it is read; it is when the variable isn't (`md.doc.tasks.all(t, true)` reads `tasks`, `Each`). Variables nest (`t.subtasks.map(s, s.hours)` is `tasks`, `Each`, `subtasks`, `Each`, `hours`), and a variable hides one of its name, and the root's first name, inside its comprehension, as in `selections`.
++3. **A comprehension's variable carries its range's path.** In `md.doc.tasks.map(t, t.hours)`, `t` stands for `tasks`, `Each`, so `t.hours` is the path `tasks`, `Each`, `hours`. The range itself isn't given as a path of its own when the variable is read, since the variable's paths say how far it is read; it is when the variable isn't (`md.doc.tasks.all(t, true)` reads `tasks`, `Each`). Variables nest (`t.subtasks.map(s, s.hours)` is `tasks`, `Each`, `subtasks`, `Each`, `hours`), and a variable hides one of its name, and the root's first name, inside its comprehension, as in `selections`. `optMap` and `optFlatMap` bind theirs to the optional's value, so it stands for the optional's path itself: `md.doc.?book.optMap(b, b.author)` is `book`, `author` (*settled in building it*). The paths come in the order they end in the expression.
+ 4. **`filter` passes its range's elements on.** `md.doc.tasks.filter(t, t.done)` is a list of `tasks`' elements, so what is read of its elements is read of `tasks`' elements:
+    - a comprehension over it binds its variable to them: in `md.doc.tasks.filter(t, t.done).map(u, u.hours)`, `u.hours` is `tasks`, `Each`, `hours`;
+    - an index of it, plain or optional, is one of them, though not the element of `tasks` at that index: in `md.doc.tasks.filter(t, !t.done)[0].hours`, the first open task's hours, the path is `tasks`, `Each`, `hours`, and so it is for `[?0].?hours`;

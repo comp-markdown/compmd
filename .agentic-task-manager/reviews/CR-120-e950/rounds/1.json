@@ -1,0 +1,197 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "06bf37f59a09becd4ee90c629798a2d4f75b7a4d",
+    "head": "14bc4274825cffdf567b63683e8626a9e88b744f"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/base-syntax/quotes-too-deep-F038/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/base-syntax/quotes-too-deep-F038/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/base-syntax/quotes-too-deep-F038/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/containers/nested-too-deep-F038/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/containers/nested-too-deep-F038/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/containers/nested-too-deep-F038/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/invocations-too-deep-F038/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/invocations-too-deep-F038/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/invocations-too-deep-F038/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/url-scheme-part-W109/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/url-scheme-part-W109/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/url-scheme-part-W109/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/registry/kit-1.0.0/kit.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/release-another-name-F026/registry/kit-1.0.0/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/diagnostic.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/text.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/nesting.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/blocks.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/blocks/component_lines.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/edit.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/inlines.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/parse/nesting.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/depth.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/tree.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/22-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-5.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/README.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T19:38:14Z"
+}

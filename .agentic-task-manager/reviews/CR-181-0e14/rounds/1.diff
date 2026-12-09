@@ -1,0 +1,1550 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index da6dd0c7..0055d7be 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -4,11 +4,12 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ 
+ - Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+-- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
++- Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+ - The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
+ - Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting (`textDocument/formatting`, and `rangeFormatting` for the tables a range meets), and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+@@ -105,11 +106,23 @@ Under `compmd.render`, applied at the next request, a change of them followed by
+ | `glyph` | | the writer's own text for a glyph, by its name |
+ | `reveal` | `line` | `line` (a mark's part: a heading's line, a fence's, a table's lines), `element` (the whole element) or `off` (no mark gives way) |
+ | `markdownFiles` | `true` | `.md` files drawn (with `compmd.markdown.enabled`, for the Markdown files' task) |
++| `values` | `true` | values as inlay hints ([below](#values-as-inlay-hints)); a change of it is followed by `workspace/inlayHint/refresh` |
+ 
+ `render.modes` (the modes a renderer draws in) is the renderer's own, read from the same namespace; the server ignores it.
+ 
+ The glyphs' names: `heading.1` to `heading.6`, `bullet.1` to `bullet.4`, `checkbox.unchecked`, `checkbox.checked`, `quote`, `callout.note` (`tip`, `important`, `warning`, `caution`), `rule`, `box.horizontal`, `box.vertical`, `box.top-left`, `box.top`, `box.top-right`, `box.left`, `box.cross`, `box.right`, `box.bottom-left`, `box.bottom`, `box.bottom-right`, and `language.<name>` (a code block's language, by its info string: `language.rust`), which only `nerd` has.
+ 
++## Values as inlay hints
++
++Beside each interpolation and each expression param of a document, the value the processor's last render gave it ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9): `# {{md.doc.title}} = Harbour notes`, `{tone=(done ? "success" : "neutral")} = success`. They are on by default; `compmd.render.values` turns them off, and the server then answers with none.
++
++- **Where:** after the interpolation's `}}` or the expression's `)`, with `paddingLeft`, and no `kind` (LSP's kinds are a type and a parameter; without one, the client falls back to its default). Only those whose place is in the range asked for.
++- **The label:** `= ` and the value as interpolation writes it into text (spec §8.1): a string as itself, a number as JavaScript's `String(n)` (`12.5`, `1e+21`), `true` or `false`, a record with a string `name` as its name, and `null` as nothing, `=` alone. A list is its size, `= [3 items]`, and another map its keys', `= {2 keys}`. A value longer than 40 characters is cut to 40, ending in `…`; a line break in it is a space.
++- **The tooltip:** what the label leaves out: the whole text of a value cut short, a list's or a map's JSON, `null`; at most 1000 characters.
++- **Evaluated more than once** (in an `each`, a template slot, a component's definition, or at a responsive body's breakpoints): the first value and how many times, `= Ana, … (3)`.
++- **None** for an evaluation that failed (its diagnostic says why: one failed iteration is enough), for what the render didn't reach (the branch an `if` didn't take), for what another document or an example evaluates, and for the interpolations of link and image destinations.
++- **Refreshes:** `workspace/inlayHint/refresh`, only to a client whose `workspace.inlayHint.refreshSupport` is `true`, when `render.values` changes and, while they are shown, when an edit or a reload changes the values the document's hints show (a frontmatter key, a data file), not when it only moves them.
++
+ ## Tables
+ 
+ A GFM table is read from the processor's tree, so its cells are where GFM puts them: an escaped pipe (`\|`) is a cell's text, and a pipe in a code span splits cells, as GitHub shows them.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 9ec4725c..38ab4716 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -12,6 +12,7 @@ mod folding;
+ mod formatting;
+ mod hover;
+ mod import_edit;
++pub(crate) mod inlay_hints;
+ mod markdown;
+ pub(crate) mod on_type_formatting;
+ pub(crate) mod semantic_tokens;
+@@ -27,12 +28,12 @@ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+     CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, Formatting,
+-    GotoDefinition, HoverRequest, OnTypeFormatting, RangeFormatting, Request as _,
+-    SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
++    GotoDefinition, HoverRequest, InlayHintRequest, OnTypeFormatting, RangeFormatting,
++    Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
+ };
+ use lsp_types::{
+     CodeActionKind, CodeActionParams, DocumentOnTypeFormattingParams,
+-    DocumentRangeFormattingParams, Position, Range, SemanticTokensParams,
++    DocumentRangeFormattingParams, InlayHintParams, Position, Range, SemanticTokensParams,
+     SemanticTokensRangeParams, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
+ };
+ use serde::Deserialize;
+@@ -77,6 +78,8 @@ pub(crate) enum DocumentRequest {
+     Formatting(Option<Range>),
+     /// The edits after `typed` was typed just before `position`.
+     OnTypeFormatting { position: Position, typed: String },
++    /// The values beside its interpolations and expressions in a range.
++    InlayHints(Range),
+ }
+ 
+ /// A request's parameters when it is about a document as a whole.
+@@ -171,6 +174,13 @@ impl DocumentRequest {
+                     (text_document.uri, request)
+                 },
+             ),
++            InlayHintRequest::METHOD => serde_json::from_value(params).map(
++                |InlayHintParams {
++                     text_document,
++                     range,
++                     ..
++                 }| { (text_document.uri, Self::InlayHints(range)) },
++            ),
+             _ => return None,
+         };
+         Some(read)
+@@ -265,6 +275,9 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+         DocumentRequest::OnTypeFormatting { position, typed } => serde_json::to_value(
+             on_type_formatting::on_type_formatting(*position, typed, asked),
+         ),
++        DocumentRequest::InlayHints(range) => {
++            serde_json::to_value(inlay_hints::inlay_hints(*range, asked))
++        }
+     };
+     answer.unwrap_or(Value::Null)
+ }
+diff --git a/crates/lsp/src/features/inlay_hints.rs b/crates/lsp/src/features/inlay_hints.rs
+new file mode 100644
+index 00000000..59fa6c48
+--- /dev/null
++++ b/crates/lsp/src/features/inlay_hints.rs
+@@ -0,0 +1,96 @@
++//! Values as inlay hints ([a document drawn in the editor], decision 9): beside each interpolation and each expression
++//! param of the document, the value the processor's last render gave it (`compmd::evaluations`), as [`ValueLabel`]
++//! writes it. A hint is after the interpolation's `}}` or the expression's `)`, padded on its left, and has no `kind`:
++//! LSP's kinds are a type and a parameter, and without one "the client should fall back to a reasonable default".
++//! An evaluation that failed has none, since its diagnostic says why; nor has what the render didn't reach.
++//!
++//! `compmd.render.values` turns them off; the server then answers with none.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++mod value_label;
++
++use std::collections::HashMap;
++
++use compmd::Processor;
++use compmd::diagnostic::Location;
++use compmd::processor::Expanded;
++use compmd::tokens::{SyntaxToken, TokenKind};
++use lsp_types::{ClientCapabilities, InlayHint, InlayHintLabel, InlayHintTooltip, Range};
++pub(crate) use value_label::ValueLabel;
++
++use super::Asked;
++
++/// The inlay hints of the document `asked` holds whose position is in `range`, in written order.
++pub(crate) fn inlay_hints(range: Range, asked: &Asked) -> Vec<InlayHint> {
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    let ends = ends(&processor.tokens());
++    let hint = |evaluation: &compmd::evaluations::Evaluation| {
++        let end = ends.get(&evaluation.at)?;
++        let ValueLabel { label, tooltip } = ValueLabel::of(evaluation)?;
++        let position = asked.encoding.position(asked.text, end.line, end.column);
++        (range.start <= position && position <= range.end).then(|| InlayHint {
++            position,
++            label: InlayHintLabel::String(label),
++            kind: None,
++            text_edits: None,
++            tooltip: tooltip.map(InlayHintTooltip::String),
++            padding_left: Some(true),
++            padding_right: None,
++            data: None,
++        })
++    };
++    processor.evaluations().iter().filter_map(hint).collect()
++}
++
++/// What the document's hints show, in written order, wherever they are: when it changes, the hints changed.
++pub(crate) fn values_shown(processor: &Processor<Expanded>) -> Vec<ValueLabel> {
++    processor
++        .evaluations()
++        .iter()
++        .filter_map(ValueLabel::of)
++        .collect()
++}
++
++/// Whether a client of `capabilities` takes `workspace/inlayHint/refresh`.
++pub(crate) fn takes_refreshes(capabilities: &ClientCapabilities) -> bool {
++    capabilities
++        .workspace
++        .as_ref()
++        .and_then(|workspace| workspace.inlay_hint.as_ref()?.refresh_support)
++        == Some(true)
++}
++
++/// Where each interpolation and expression of `tokens` ends, past its `}}` or its `)`, by where its path or its `(`
++/// starts, as an evaluation names it.
++fn ends(tokens: &[SyntaxToken]) -> HashMap<Location, Location> {
++    let mut ends = HashMap::new();
++    let (mut path, mut paren) = (None, None);
++    for token in tokens {
++        let start = token.range.start;
++        let opened = match token.kind {
++            TokenKind::InterpolationPath => {
++                path = Some(start);
++                continue;
++            }
++            TokenKind::InterpolationBrace => path.take(),
++            TokenKind::ExpressionParen => match paren.take() {
++                None => {
++                    paren = Some(start);
++                    continue;
++                }
++                opened => opened,
++            },
++            _ => continue,
++        };
++        if let (Some(opened), Some(end)) = (opened, token.range.end) {
++            ends.insert(opened, end);
++        }
++    }
++    ends
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/inlay_hints/tests.rs b/crates/lsp/src/features/inlay_hints/tests.rs
+new file mode 100644
+index 00000000..c7299b26
+--- /dev/null
++++ b/crates/lsp/src/features/inlay_hints/tests.rs
+@@ -0,0 +1,150 @@
++use compmd::tokens::{SyntaxToken, TokenKind};
++use lsp_types::Position;
++use serde_json::{Value, json};
++
++use super::*;
++use crate::features::testing::{asking, processed};
++
++/// Its title, a component whose body gives an expression's value, used once, a list's items, and a list written
++/// alone, which F024 says can't be.
++const NOTES: &str = "---\ntitle: Harbour notes\nteam: [Ana, Kenji, Priya]\n---\n\n# {{md.doc.title}}\n\n```compmd component=badge\nparams:\n  status: string\n---\n:value[s]{of=(status == \"done\" ? \"success\" : \"neutral\")}\n```\n\n:: badge[B] {status=done}\n\n::: each {in=(md.doc.team) as=p join=inline sep=\", \"}\n{{p}}\n::: /each\n\n{{md.doc.team}}\n";
++
++fn lines(first: u32, last: u32) -> Range {
++    Range {
++        start: Position {
++            line: first,
++            character: 0,
++        },
++        end: Position {
++            line: last,
++            character: u32::MAX,
++        },
++    }
++}
++
++/// The hints of `text` in `range`, as JSON.
++fn hints(text: &str, range: Range) -> Value {
++    let processor = processed(text);
++    let hints = asking(text, &processor, &[], |asked| inlay_hints(range, asked));
++    serde_json::to_value(hints).expect("hints serialize")
++}
++
++#[test]
++fn each_value_is_after_what_gives_it_padded_and_without_a_kind() {
++    let team = r#"["Ana","Kenji","Priya"]"#;
++    assert_eq!(
++        hints(NOTES, lines(0, 30)),
++        json!([
++            { "position": { "line": 5, "character": 18 }, "label": "= Harbour notes", "paddingLeft": true },
++            { "position": { "line": 11, "character": 55 }, "label": "= success", "paddingLeft": true },
++            { "position": { "line": 16, "character": 26 }, "label": "= [3 items]", "tooltip": team, "paddingLeft": true },
++            { "position": { "line": 17, "character": 5 }, "label": "= Ana, … (3)", "paddingLeft": true },
++        ]),
++        "the list written alone failed: no hint"
++    );
++}
++
++#[test]
++fn only_the_hints_in_the_range_are_given() {
++    let positions = |range| {
++        let hints = hints(NOTES, range);
++        let lines: Vec<Value> = hints
++            .as_array()
++            .expect("a list")
++            .iter()
++            .map(|hint| hint["position"]["line"].clone())
++            .collect();
++        lines
++    };
++    assert_eq!(positions(lines(10, 16)), [json!(11), json!(16)]);
++    let up_to_the_brace = Range {
++        start: Position {
++            line: 5,
++            character: 18,
++        },
++        end: Position {
++            line: 5,
++            character: 18,
++        },
++    };
++    assert_eq!(positions(up_to_the_brace), [json!(5)], "its ends are in it");
++    let before = Range {
++        end: Position {
++            line: 5,
++            character: 17,
++        },
++        ..up_to_the_brace
++    };
++    assert_eq!(positions(before), Vec::<Value>::new());
++}
++
++#[test]
++fn a_document_that_couldnt_be_processed_has_none() {
++    let processor = processed("# Notes\n");
++    let none = asking("# Notes\n", &processor, &[], |asked| {
++        inlay_hints(
++            lines(0, 9),
++            &Asked {
++                processor: None,
++                ..*asked
++            },
++        )
++    });
++    assert!(none.is_empty());
++}
++
++#[test]
++fn what_the_hints_show_is_their_labels_in_written_order() {
++    let labels: Vec<String> = values_shown(&processed(NOTES))
++        .into_iter()
++        .map(|shown| shown.label)
++        .collect();
++    assert_eq!(
++        labels,
++        [
++            "= Harbour notes",
++            "= success",
++            "= [3 items]",
++            "= Ana, … (3)"
++        ]
++    );
++}
++
++#[test]
++fn an_interpolation_or_an_expression_ends_at_its_closing_token() {
++    let token = |kind, line, column, end: Option<usize>| SyntaxToken {
++        kind,
++        range: compmd::diagnostic::Range {
++            start: Location::new(line, column),
++            end: end.map(|end| Location::new(line, end)),
++        },
++        unknown: false,
++    };
++    let tokens = [
++        token(TokenKind::InterpolationBrace, 1, 1, Some(3)),
++        token(TokenKind::InterpolationPath, 1, 3, Some(4)),
++        token(TokenKind::InterpolationBrace, 1, 4, Some(6)),
++        token(TokenKind::ExpressionParen, 2, 4, Some(5)),
++        token(TokenKind::ExpressionParen, 2, 9, None),
++        token(TokenKind::ComponentName, 3, 1, Some(4)),
++    ];
++    let ends = ends(&tokens);
++    assert_eq!(ends.get(&Location::new(1, 3)), Some(&Location::new(1, 6)));
++    assert_eq!(ends.len(), 1, "a closer without an end places nothing");
++}
++
++#[test]
++fn a_client_takes_refreshes_only_when_it_says_so() {
++    let capabilities = |workspace: Value| -> ClientCapabilities {
++        serde_json::from_value(json!({ "workspace": workspace })).expect("capabilities")
++    };
++    assert!(takes_refreshes(&capabilities(
++        json!({ "inlayHint": { "refreshSupport": true } })
++    )));
++    assert!(!takes_refreshes(&capabilities(
++        json!({ "inlayHint": { "refreshSupport": false } })
++    )));
++    assert!(!takes_refreshes(&capabilities(json!({ "inlayHint": {} }))));
++    assert!(!takes_refreshes(&capabilities(json!({}))));
++    assert!(!takes_refreshes(&ClientCapabilities::default()));
++}
+diff --git a/crates/lsp/src/features/inlay_hints/value_label.rs b/crates/lsp/src/features/inlay_hints/value_label.rs
+new file mode 100644
+index 00000000..5a7dff0e
+--- /dev/null
++++ b/crates/lsp/src/features/inlay_hints/value_label.rs
+@@ -0,0 +1,201 @@
++//! An evaluated value as an inlay hint's label ([a document drawn in the editor], decision 9): `= ` and the value as
++//! interpolation writes it into text (spec §8.1, by the processor), short enough to sit beside the text.
++//!
++//! - A string is itself, a number as JavaScript's `String(n)`, a boolean `true` or `false`, a map with a string `name`
++//!   its name, and `null` nothing: the label is `=` alone.
++//! - A list is its size, `[3 items]`, and a map without a `name` its keys', `{2 keys}`.
++//! - A value longer than [`LONGEST`] code points is cut to that, ending in `…`; a control character, a line break
++//!   among them, is a space.
++//! - What the render evaluated more than once shows its first value and the count: `= Ada, … (3)`.
++//!
++//! The tooltip holds what the label doesn't show: the whole text of a value cut short, a list's or a map's JSON, and
++//! `null`; each at most [`LONGEST_TOOLTIP`] code points.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::cel::Value;
++use compmd::evaluations::Evaluation;
++
++/// The most code points a label's value takes, its `…` among them.
++pub(crate) const LONGEST: usize = 40;
++
++/// The most code points a tooltip takes, its `…` among them.
++pub(crate) const LONGEST_TOOLTIP: usize = 1000;
++
++/// What an inlay hint shows of a value.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct ValueLabel {
++    /// The label: `= ` and the value.
++    pub(crate) label: String,
++    /// What the label doesn't show of the value.
++    pub(crate) tooltip: Option<String>,
++}
++
++impl ValueLabel {
++    /// The label of `evaluation`; `None` for one that failed, which its diagnostic explains.
++    pub(crate) fn of(evaluation: &Evaluation) -> Option<Self> {
++        let value = evaluation.value.as_ref()?;
++        let (shown, tooltip) = shown(value);
++        let shown = one_line(&shortened(&shown, LONGEST));
++        let label = match evaluation.count {
++            1 => format!("= {shown}"),
++            count => format!("= {shown}, … ({count})"),
++        };
++        Some(Self {
++            label: label.trim_end().to_owned(),
++            tooltip: tooltip.map(|tooltip| shortened(&tooltip, LONGEST_TOOLTIP)),
++        })
++    }
++}
++
++/// What a label shows of `value`, and the tooltip with what it doesn't.
++fn shown(value: &Value) -> (String, Option<String>) {
++    let json = || Some(value.to_json().to_string());
++    match (value, value.written()) {
++        (Value::List(items), _) => (counted(items.len(), "item"), json()),
++        (Value::Map(_), Ok(Some(name))) => (name, json()),
++        (Value::Map(entries), _) => (counted(entries.len(), "key"), json()),
++        (_, Ok(Some(text))) if text.chars().count() > LONGEST => (text.clone(), Some(text)),
++        (_, Ok(Some(text))) => (text, None),
++        (_, _) => (String::new(), Some("null".to_owned())),
++    }
++}
++
++/// A list's or a map's size: `[3 items]`, `{1 key}`.
++fn counted(count: usize, noun: &str) -> String {
++    let plural = if count == 1 { "" } else { "s" };
++    let (open, close) = if noun == "item" {
++        ('[', ']')
++    } else {
++        ('{', '}')
++    };
++    format!("{open}{count} {noun}{plural}{close}")
++}
++
++/// `text`, cut to `longest` code points with a `…` when it is longer.
++fn shortened(text: &str, longest: usize) -> String {
++    if text.chars().count() <= longest {
++        return text.to_owned();
++    }
++    let mut cut: String = text.chars().take(longest - 1).collect();
++    cut.push('…');
++    cut
++}
++
++/// `text` on one line: each control character a space.
++fn one_line(text: &str) -> String {
++    text.chars()
++        .map(|c| if c.is_control() { ' ' } else { c })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::diagnostic::Location;
++    use serde_json::json;
++
++    use super::*;
++
++    fn evaluated(value: Option<Value>, count: usize) -> Evaluation {
++        Evaluation {
++            at: Location::new(1, 1),
++            value,
++            count,
++        }
++    }
++
++    fn label(value: &serde_json::Value) -> ValueLabel {
++        ValueLabel::of(&evaluated(Some(Value::from_json(value)), 1)).expect("a label")
++    }
++
++    fn plain(label: &str) -> ValueLabel {
++        ValueLabel {
++            label: label.to_owned(),
++            tooltip: None,
++        }
++    }
++
++    #[test]
++    fn a_value_is_written_as_interpolation_writes_it() {
++        assert_eq!(label(&json!("Harbour notes")), plain("= Harbour notes"));
++        assert_eq!(label(&json!(12.5)), plain("= 12.5"));
++        assert_eq!(label(&json!(3)), plain("= 3"));
++        assert_eq!(label(&json!(1e21)), plain("= 1e+21"));
++        assert_eq!(label(&json!(true)), plain("= true"));
++        let int = ValueLabel::of(&evaluated(Some(Value::Int(-4)), 1));
++        assert_eq!(int, Some(plain("= -4")));
++        assert_eq!(
++            label(&json!(null)),
++            ValueLabel {
++                label: "=".into(),
++                tooltip: Some("null".into())
++            },
++            "null writes nothing"
++        );
++        assert_eq!(label(&json!("")), plain("="));
++    }
++
++    #[test]
++    fn a_record_is_its_name_and_other_lists_and_maps_their_size() {
++        let author = json!({ "name": "Ursula K. Le Guin", "born": 1929 });
++        assert_eq!(
++            label(&author),
++            ValueLabel {
++                label: "= Ursula K. Le Guin".into(),
++                tooltip: Some(author.to_string())
++            }
++        );
++        assert_eq!(
++            label(&json!(["Ana", "Kenji", "Priya"])),
++            ValueLabel {
++                label: "= [3 items]".into(),
++                tooltip: Some(r#"["Ana","Kenji","Priya"]"#.into())
++            }
++        );
++        assert_eq!(label(&json!([1])).label, "= [1 item]");
++        assert_eq!(label(&json!([])).label, "= [0 items]");
++        assert_eq!(label(&json!({ "a": 1, "b": 2 })).label, "= {2 keys}");
++        assert_eq!(label(&json!({ "a": 1 })).label, "= {1 key}");
++        assert_eq!(
++            label(&json!({ "name": 3 })).label,
++            "= {1 key}",
++            "a name that isn't a string"
++        );
++    }
++
++    #[test]
++    fn a_long_value_is_cut_and_whole_in_the_tooltip() {
++        let long = "a".repeat(LONGEST + 5);
++        let cut = label(&json!(long));
++        assert_eq!(cut.label, format!("= {}…", "a".repeat(LONGEST - 1)));
++        assert_eq!(cut.tooltip, Some(long));
++        let exact = "b".repeat(LONGEST);
++        assert_eq!(label(&json!(exact.clone())), plain(&format!("= {exact}")));
++        let huge = label(&json!("c".repeat(LONGEST_TOOLTIP * 2)));
++        let tooltip = huge.tooltip.expect("a tooltip");
++        assert_eq!(tooltip.chars().count(), LONGEST_TOOLTIP);
++        assert!(tooltip.ends_with('…'));
++    }
++
++    #[test]
++    fn a_label_is_on_one_line() {
++        assert_eq!(
++            label(&json!("Line one\nline two")),
++            plain("= Line one line two")
++        );
++    }
++
++    #[test]
++    fn a_value_evaluated_more_than_once_shows_the_first_and_the_count() {
++        let first = Some(Value::string("Ada"));
++        assert_eq!(
++            ValueLabel::of(&evaluated(first, 3)),
++            Some(plain("= Ada, … (3)"))
++        );
++    }
++
++    #[test]
++    fn a_failure_has_no_label() {
++        assert_eq!(ValueLabel::of(&evaluated(None, 2)), None);
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 74e5e348..266fcad5 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -19,8 +19,8 @@ use lsp_types::notification::{
+     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+ };
+ use lsp_types::request::{
+-    ApplyWorkspaceEdit, ExecuteCommand, RegisterCapability, Request as _, ShowMessageRequest,
+-    WorkspaceConfiguration,
++    ApplyWorkspaceEdit, ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _,
++    ShowMessageRequest, WorkspaceConfiguration,
+ };
+ use lsp_types::{
+     ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
+@@ -44,7 +44,9 @@ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::code_actions::open_preview;
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+-use crate::features::{DocumentRequest, code_actions, on_type_formatting, semantic_tokens};
++use crate::features::{
++    DocumentRequest, code_actions, inlay_hints, on_type_formatting, semantic_tokens,
++};
+ use crate::files::OpenTexts;
+ use crate::own_packs::NPM;
+ use crate::preview::PreviewFiles;
+@@ -89,6 +91,8 @@ struct Server {
+     drawing: Option<ClientDrawing>,
+     /// What a drawing plan is made with now: the client's primitives and the drawing's settings.
+     planning: Arc<Planning>,
++    /// Whether the client takes `workspace/inlayHint/refresh`.
++    refreshes_inlay_hints: bool,
+ }
+ 
+ /// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
+@@ -159,6 +163,8 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
+             ),
+         }),
+         experimental: Some(experimental),
++        // Values beside what gives them (a document drawn in the editor, decision 9).
++        inlay_hint_provider: Some(OneOf::Left(true)),
+         signature_help_provider: Some(SignatureHelpOptions {
+             // A call's arguments, a param list's params.
+             trigger_characters: Some(["(", ",", "{", " "].map(String::from).to_vec()),
+@@ -259,9 +265,10 @@ impl Server {
+         }
+     }
+ 
+-    /// Takes the client's `settings`: new suggested scopes make every document's suggestions asked again, and new
+-    /// drawing settings every open document's plan.
++    /// Takes the client's `settings`: new suggested scopes make every document's suggestions asked again, new drawing
++    /// settings every open document's plan, and values shown or hidden every open document's inlay hints.
+     fn set_settings(&mut self, settings: Settings) {
++        let values_switched = settings.render.values != self.settings.render.values;
+         self.registry.set_network(settings.packs.network);
+         if self
+             .registry
+@@ -279,6 +286,9 @@ impl Server {
+             }
+         }
+         self.settings = settings;
++        if values_switched && !self.documents.is_empty() {
++            self.refresh_inlay_hints();
++        }
+     }
+ 
+     /// Asks the client to ask for its documents' plans again, when it takes refreshes.
+@@ -288,6 +298,13 @@ impl Server {
+         }
+     }
+ 
++    /// Asks the client to ask for its documents' inlay hints again, when it takes refreshes.
++    fn refresh_inlay_hints(&mut self) {
++        if self.refreshes_inlay_hints {
++            self.request::<InlayHintRefreshRequest>(());
++        }
++    }
++
+     fn notify<N: lsp_types::notification::Notification>(&self, params: N::Params) {
+         let _ = self.sender.send(Message::Notification(Notification::new(
+             N::METHOD.to_owned(),
+@@ -321,6 +338,8 @@ impl Server {
+             Output::Question { root, add } => self.ask_to_add(root, &add),
+             Output::Preview { id, url } => self.open_preview(id, &url),
+             Output::DrawingMoved => self.refresh_drawing(),
++            Output::ValuesChanged if self.settings.render.values => self.refresh_inlay_hints(),
++            Output::ValuesChanged => {}
+         }
+     }
+ 
+@@ -407,12 +426,14 @@ impl Server {
+         }
+     }
+ 
+-    /// Whether the settings switch off what `request` asks for: tables aligned on formatting, or as they are typed.
++    /// Whether the settings switch off what `request` asks for: tables aligned on formatting, or as they are typed;
++    /// values as inlay hints.
+     fn is_switched_off(&self, request: &DocumentRequest) -> bool {
+         let tables = &self.settings.tables;
+         match request {
+             DocumentRequest::Formatting(_) => !tables.align_on_format,
+             DocumentRequest::OnTypeFormatting { .. } => !tables.align_on_type,
++            DocumentRequest::InlayHints(_) => !self.settings.render.values,
+             _ => false,
+         }
+     }
+@@ -588,6 +609,7 @@ fn serve_with(
+                 .unwrap_or_default(),
+             render: settings.render.clone(),
+         }),
++        refreshes_inlay_hints: inlay_hints::takes_refreshes(&initialize.capabilities),
+     };
+     server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 254154c2..c611874a 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -216,6 +216,7 @@ fn uri_of(path: &std::path::Path) -> String {
+ }
+ 
+ mod drawing;
++mod inlay_hints;
+ mod own_packs;
+ mod preview;
+ mod registry;
+diff --git a/crates/lsp/src/server/tests/inlay_hints.rs b/crates/lsp/src/server/tests/inlay_hints.rs
+new file mode 100644
+index 00000000..b67df1be
+--- /dev/null
++++ b/crates/lsp/src/server/tests/inlay_hints.rs
+@@ -0,0 +1,151 @@
++//! Values as inlay hints through the protocol ([a document drawn in the editor], decision 9): the capability,
++//! `textDocument/inlayHint`, `compmd.render.values` applied live, and `workspace/inlayHint/refresh`, sent only to a
++//! client that takes it, when the setting or the values change.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::*;
++
++const NOTES: &str = "---\ntitle: Harbour notes\n---\n\n# {{md.doc.title}}\n";
++
++/// A client's capabilities, taking inlay hint refreshes when `refreshes`.
++fn refreshing(refreshes: bool) -> Value {
++    json!({ "workspace": { "inlayHint": { "refreshSupport": refreshes } } })
++}
++
++/// A client with `capabilities` and a document `a.comp.md` open with `text`, once it is processed.
++fn opened(name: &str, capabilities: &Value, text: &str) -> (Client, Value, String) {
++    let uri = uri_of(&folder(name).join("a.comp.md"));
++    let (client, initialized) = Client::start(json!({ "capabilities": capabilities }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
++    let _ = client.diagnostics();
++    (client, initialized, uri)
++}
++
++impl Client {
++    /// The labels of the inlay hints of `uri`'s first lines as request `id`, `None` for no answer; the server sending a
++    /// request first fails the test.
++    fn labels_unrefreshed(&self, id: i32, uri: &str) -> Option<Vec<Value>> {
++        let range = json!({ "start": { "line": 0, "character": 0 }, "end": { "line": 20, "character": 0 } });
++        let params = json!({ "textDocument": { "uri": uri }, "range": range });
++        let hints = self.answer_unrefreshed(id, "textDocument/inlayHint", params);
++        let hints = hints.as_array()?.iter();
++        Some(hints.map(|hint| hint["label"].clone()).collect())
++    }
++
++    /// The answer to the request `method` with `params`, as request `id`; the server sending a request first fails
++    /// the test.
++    fn answer_unrefreshed(&self, id: i32, method: &str, params: Value) -> Value {
++        self.send(Message::Request(Request::new(
++            id.into(),
++            method.into(),
++            params,
++        )));
++        loop {
++            match self.next() {
++                Message::Response(response) => return response.result.expect("an answer"),
++                Message::Request(request) => panic!("the server asked {}", request.method),
++                Message::Notification(_) => {}
++            }
++        }
++    }
++
++    /// Answers the server's next request, which is a refresh of the inlay hints.
++    fn hints_refreshed(&self) {
++        let refresh = self.next_request();
++        assert_eq!(refresh.method, "workspace/inlayHint/refresh");
++        self.send(Message::Response(Response::new_ok(refresh.id, json!(null))));
++    }
++
++    /// Sends `text` in place of the columns `from` to `to` of the line `line` of `uri`, at `version`.
++    fn edit(&self, uri: &str, version: i32, (line, from, to): (u32, u32, u32), text: &str) {
++        let range = json!({ "start": { "line": line, "character": from }, "end": { "line": line, "character": to } });
++        self.notify(
++            "textDocument/didChange",
++            json!({ "textDocument": { "uri": uri, "version": version }, "contentChanges": [{ "range": range, "text": text }] }),
++        );
++    }
++
++    /// Sends the `compmd` settings `settings`.
++    fn configure(&self, settings: &Value) {
++        self.notify(
++            "workspace/didChangeConfiguration",
++            json!({ "settings": { "compmd": settings } }),
++        );
++    }
++}
++
++#[test]
++fn the_server_offers_inlay_hints_and_answers_with_the_values() {
++    let (client, initialized, uri) = opened("values", &json!({}), NOTES);
++    assert_eq!(
++        initialized["capabilities"]["inlayHintProvider"],
++        json!(true)
++    );
++    assert_eq!(
++        client.labels_unrefreshed(3, &uri),
++        Some(vec![json!("= Harbour notes")])
++    );
++    client.stop();
++}
++
++#[test]
++fn the_setting_turns_them_off_live_and_asks_the_client_to_ask_again() {
++    let (client, _, uri) = opened("values-setting", &refreshing(true), NOTES);
++    client.configure(&json!({ "render": { "values": false } }));
++    client.hints_refreshed();
++    assert_eq!(client.labels_unrefreshed(3, &uri), None, "none when off");
++    client.configure(&json!({ "render": { "values": false, "glyphs": "ascii" } }));
++    assert_eq!(
++        client.labels_unrefreshed(4, &uri),
++        None,
++        "another drawing setting asks for no refresh of the hints"
++    );
++    client.edit(&uri, 2, (1, 7, 14), "Quay");
++    // Asked of the worker, so answered once it took the edit: values that change while they are off ask for no
++    // refresh, which the next answer would meet.
++    let folding = client.answer_unrefreshed(
++        5,
++        "textDocument/foldingRange",
++        json!({ "textDocument": { "uri": uri } }),
++    );
++    assert!(folding.is_array());
++    client.configure(&json!({ "render": { "values": true } }));
++    client.hints_refreshed();
++    assert_eq!(
++        client.labels_unrefreshed(6, &uri),
++        Some(vec![json!("= Quay notes")])
++    );
++    client.stop();
++}
++
++#[test]
++fn a_change_of_the_values_asks_the_client_to_ask_again_and_a_move_doesnt() {
++    let (client, _, uri) = opened("values-refresh", &refreshing(true), NOTES);
++    client.edit(&uri, 2, (3, 0, 0), "Intro.\n\n");
++    assert_eq!(
++        client.labels_unrefreshed(3, &uri),
++        Some(vec![json!("= Harbour notes")]),
++        "the hint moved with its text: no refresh"
++    );
++    client.edit(&uri, 3, (1, 7, 14), "Quay");
++    client.hints_refreshed();
++    assert_eq!(
++        client.labels_unrefreshed(4, &uri),
++        Some(vec![json!("= Quay notes")])
++    );
++    client.stop();
++}
++
++#[test]
++fn a_client_that_takes_no_refreshes_is_sent_none() {
++    let (client, _, uri) = opened("values-no-refresh", &refreshing(false), NOTES);
++    client.edit(&uri, 2, (1, 7, 14), "Quay");
++    assert_eq!(
++        client.labels_unrefreshed(3, &uri),
++        Some(vec![json!("= Quay notes")])
++    );
++    client.configure(&json!({ "render": { "values": false } }));
++    assert_eq!(client.labels_unrefreshed(4, &uri), None);
++    client.stop();
++}
+diff --git a/crates/lsp/src/settings/render.rs b/crates/lsp/src/settings/render.rs
+index 3259d9fa..498e8c65 100644
+--- a/crates/lsp/src/settings/render.rs
++++ b/crates/lsp/src/settings/render.rs
+@@ -1,7 +1,7 @@
+ //! The drawing's settings ([a document drawn in the editor], decision 6), under `compmd.render`: whether a document
+-//! is drawn, each element's switch and its options, the glyphs, and when a mark gives way to the raw text. The server
+-//! plans with them; `render.modes`, the renderer's own, is read by the editor's package from the same namespace and
+-//! ignored here.
++//! is drawn, each element's switch and its options, the glyphs, when a mark gives way to the raw text, and whether
++//! values are shown as inlay hints. The server plans with them; `render.modes`, the renderer's own, is read by the
++//! editor's package from the same namespace and ignored here.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -45,6 +45,8 @@ pub(crate) struct RenderSettings {
+     pub(crate) glyph: BTreeMap<String, String>,
+     /// When a mark gives way to the raw text.
+     pub(crate) reveal: Reveal,
++    /// Whether an interpolation's and an expression's value is shown beside it, as an inlay hint (decision 9).
++    pub(crate) values: bool,
+ }
+ 
+ impl Default for RenderSettings {
+@@ -66,6 +68,7 @@ impl Default for RenderSettings {
+             glyphs: GlyphSet::default(),
+             glyph: BTreeMap::new(),
+             reveal: Reveal::default(),
++            values: true,
+         }
+     }
+ }
+@@ -204,6 +207,8 @@ mod tests {
+         let settings = read(json!({}));
+         assert_eq!(settings, RenderSettings::default());
+         assert!(settings.enabled && settings.markdown_files && settings.heading.on);
++        assert!(settings.values, "values shown");
++        assert!(!read(json!({ "values": false })).values);
+         assert!(settings.heading.options.fill && settings.table.options.borders);
+         assert_eq!(settings.code.options.language, LanguagePlace::Above);
+         assert_eq!(
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index edda55e8..cdbfbc43 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -29,6 +29,7 @@ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
+ use crate::encoding::Encoding;
+ use crate::features::drawing::Layout;
++use crate::features::inlay_hints::{self, ValueLabel};
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
+@@ -94,6 +95,9 @@ pub(crate) enum Output {
+     /// A change moved the document's drawing beyond the lines it edited: the server asks the client to ask for its
+     /// plan again (`compmd/drawing/refresh`).
+     DrawingMoved,
++    /// The values the document's inlay hints show changed: the server asks the client to ask for them again
++    /// (`workspace/inlayHint/refresh`).
++    ValuesChanged,
+ }
+ 
+ /// A document as its worker knows it.
+@@ -248,6 +252,8 @@ struct Worker {
+     jobs: Sender<Job>,
+     /// The lines of the document's elements that span lines, as it was last processed.
+     layout: Layout,
++    /// What its inlay hints showed, as it was last processed.
++    values: Vec<ValueLabel>,
+ }
+ 
+ impl Worker {
+@@ -392,14 +398,27 @@ impl Worker {
+             .unwrap_or_default()
+     }
+ 
++    /// What the document's inlay hints show as it is processed now.
++    fn current_values(&self) -> Vec<ValueLabel> {
++        self.processor
++            .as_ref()
++            .map(inlay_hints::values_shown)
++            .unwrap_or_default()
++    }
++
+     /// The document was processed again: when its layout isn't the one `expected` (none for a change of the whole
+-    /// text), the drawing moved.
++    /// text), the drawing moved; when its inlay hints show other values, they changed.
+     fn laid_out(&mut self, expected: Option<&Layout>) {
+         let layout = self.current_layout();
+         if expected != Some(&layout) {
+             let _ = self.output.send(Output::DrawingMoved);
+         }
+         self.layout = layout;
++        let values = self.current_values();
++        if values != self.values {
++            let _ = self.output.send(Output::ValuesChanged);
++        }
++        self.values = values;
+     }
+ 
+     /// The document was processed again with the same text: when its layout changed, the drawing moved.
+@@ -541,9 +560,11 @@ pub(crate) fn run(
+         registry,
+         jobs: queue.sender,
+         layout: Layout::default(),
++        values: Vec::new(),
+     };
+     worker.process_whole();
+     worker.layout = worker.current_layout();
++    worker.values = worker.current_values();
+     for job in queue.jobs {
+         match job {
+             Job::Change { version, changes } => worker.change(version, changes),
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index d118b537..5533309a 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -81,7 +81,8 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+             | Output::Response(_)
+             | Output::Question { .. }
+             | Output::Preview { .. }
+-            | Output::DrawingMoved => {}
++            | Output::DrawingMoved
++            | Output::ValuesChanged => {}
+         }
+     }
+ }
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 3ee9ae23..5aea553b 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -44,6 +44,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `signature_at` and `definition_at`, from the expanded state, lookups as `hint_at` is: what is being written at a place (`hints::SignatureHelp`: the call of an expression with its function and argument, or a component's param list with every param it takes and the one written), and where what a place names is defined (`hints::Defined`: a component's definition fence or the file that exports it, what an import's `from` loads, a data import). A ` ```compmd ` example's param list has its hints too: `render`, the common params, `class` and `id`. `tree::DeclaredType::written` is public.
+ - `tokens`, from the expanded state: where each span of CompMD's syntax is and what it is (`tokens::SyntaxToken`, by the token names every grammar and the language server share: a component's marker and name, a slot's name, a param's breakpoint, key and value, an expression's parentheses, an interpolation's braces and path, the frontmatter's `md` key), a name that stands for no component marked `unknown`. A lookup that reads each line again, as `hint_at` does.
+ - `evaluate`, from the expanded state: a CEL expression's value in the scope the document's body sees at its top level (`md.doc`, `md.data`, `md.input` with this render's values, the `md.` functions at its time), as JSON, or its F024 placed in the expression. It is checked against the document's types and evaluated within the work budget, as an expression in the document is, and changes nothing: for a developer's console.
++- `evaluations`, from the expanded state: what the render evaluated of each interpolation and expression param written in the document, in its body and its own definitions (`evaluations::Evaluation`): where it is, the value its first evaluation gave, or none when one failed, and how many times it was evaluated (once per iteration, invocation and responsive breakpoint), kept in place across edits; for an editor that shows a value beside what gave it. What the render didn't reach, as an `if`'s other branch, isn't there.
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
+diff --git a/crates/processor/src/evaluations.rs b/crates/processor/src/evaluations.rs
+new file mode 100644
+index 00000000..eba0b505
+--- /dev/null
++++ b/crates/processor/src/evaluations.rs
+@@ -0,0 +1,147 @@
++//! What the last render evaluated in the processed document (spec §8.1, §8.2): each interpolation and each expression
++//! param written in it, with the value it gave and how many times it was evaluated, for an editor that shows a value
++//! beside what gave it.
++//!
++//! Only what is written in the processed document is kept, in its body and in its own definitions; not what an
++//! imported document or an example (spec §7.8) evaluates, nor the interpolations of link and image destinations or a
++//! declared param's default.
++
++use crate::cel::Value;
++use crate::diagnostic::Location;
++use crate::tree::Moved;
++use std::collections::HashMap;
++
++/// An interpolation or an expression param of the processed document, as the last render evaluated it.
++#[derive(Clone, Debug)]
++pub struct Evaluation {
++    /// Where it is written: an interpolation's path, past `{{` and the spaces after it; an expression param's `(`.
++    pub at: Location,
++    /// The value its first evaluation gave; `None` when one of its evaluations failed, or gave an interpolation a
++    /// value it can't write (F024 says why).
++    pub value: Option<Value>,
++    /// How many times the render evaluated it: once in the document's body, and once more for each iteration of an
++    /// `each` or a template slot around it, each invocation of the definition it is in, and each breakpoint a
++    /// responsive body evaluates an expression at (spec §9.3).
++    pub count: usize,
++}
++
++/// The evaluations of a part of a render, by where each is written.
++#[derive(Clone, Debug, Default)]
++pub(crate) struct Evaluations(HashMap<Location, Evaluation>);
++
++impl Evaluations {
++    /// One more evaluation of what is written `at`: the value it gave, `None` when it failed.
++    pub(crate) fn record(&mut self, at: Location, value: Option<&Value>) {
++        self.add(Evaluation {
++            at,
++            value: value.cloned(),
++            count: 1,
++        });
++    }
++
++    /// `evaluation` added to what is written at its place: the first value is kept, a failure kept as one.
++    fn add(&mut self, evaluation: Evaluation) {
++        let Some(known) = self.0.get_mut(&evaluation.at) else {
++            self.0.insert(evaluation.at, evaluation);
++            return;
++        };
++        known.count += evaluation.count;
++        if evaluation.value.is_none() {
++            known.value = None;
++        }
++    }
++
++    /// The evaluations of `later`, a part of the render after this one, added.
++    pub(crate) fn extend(&mut self, later: &Self) {
++        for evaluation in later.0.values() {
++            self.add(evaluation.clone());
++        }
++    }
++
++    /// Moved, as an edit before them moved the processed document.
++    pub(crate) fn shift(&mut self, moved: Moved) {
++        self.0 = std::mem::take(&mut self.0)
++            .into_values()
++            .map(|mut evaluation| {
++                moved.location(&mut evaluation.at);
++                (evaluation.at, evaluation)
++            })
++            .collect();
++    }
++
++    /// The evaluations, in the order they are written.
++    pub(crate) fn in_order(&self) -> Vec<Evaluation> {
++        let mut evaluations: Vec<Evaluation> = self.0.values().cloned().collect();
++        evaluations.sort_by_key(|evaluation| evaluation.at);
++        evaluations
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::tree::{Move, Point};
++
++    fn written(evaluations: &Evaluations) -> Vec<(usize, Option<String>, usize)> {
++        evaluations
++            .in_order()
++            .into_iter()
++            .map(|evaluation| {
++                let value = evaluation.value.map(|value| value.to_json().to_string());
++                (evaluation.at.line, value, evaluation.count)
++            })
++            .collect()
++    }
++
++    #[test]
++    fn the_first_value_is_kept_and_the_evaluations_counted() {
++        let mut evaluations = Evaluations::default();
++        evaluations.record(Location::new(3, 1), Some(&Value::string("Ada")));
++        evaluations.record(Location::new(3, 1), Some(&Value::string("Kenji")));
++        evaluations.record(Location::new(1, 4), Some(&Value::Bool(true)));
++        assert_eq!(
++            written(&evaluations),
++            [(1, Some("true".into()), 1), (3, Some("\"Ada\"".into()), 2)]
++        );
++    }
++
++    #[test]
++    fn one_failure_fails_it_whichever_part_saw_it() {
++        let mut first = Evaluations::default();
++        first.record(Location::new(2, 1), Some(&Value::Null));
++        first.record(Location::new(5, 1), None);
++        let mut later = Evaluations::default();
++        later.record(Location::new(2, 1), None);
++        later.record(Location::new(5, 1), Some(&Value::Null));
++        later.record(Location::new(7, 1), Some(&Value::Null));
++        first.extend(&later);
++        assert_eq!(
++            written(&first),
++            [(2, None, 2), (5, None, 2), (7, Some("null".into()), 1)]
++        );
++    }
++
++    #[test]
++    fn an_edit_moves_those_on_its_line_and_after() {
++        let mut evaluations = Evaluations::default();
++        evaluations.record(Location::new(1, 1), Some(&Value::Null));
++        evaluations.record(Location::new(4, 1), Some(&Value::Null));
++        let moved = Moved {
++            from: Point {
++                line: 2,
++                column: 1,
++                offset: 10,
++            },
++            by: Move {
++                lines: 2,
++                offset: 5,
++            },
++        };
++        evaluations.shift(moved);
++        let lines: Vec<usize> = written(&evaluations)
++            .iter()
++            .map(|(line, ..)| *line)
++            .collect();
++        assert_eq!(lines, [1, 6]);
++    }
++}
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index 7afa8718..c6c65bed 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -23,6 +23,7 @@ mod text;
+ use crate::cel::{Error, Program, Value, Values};
+ use crate::context::RenderContext;
+ use crate::diagnostic::{Code, Diagnostic, Location, Mode, Stage};
++use crate::evaluations::{Evaluation, Evaluations};
+ use crate::expanded::{self, Content, Root};
+ use crate::lines::Lines;
+ use crate::load::Loaded;
+@@ -83,6 +84,8 @@ pub(crate) struct Expanded {
+     pub(crate) blocks: Option<Vec<Block>>,
+     /// What the expansion replaced in the expanded tree before it: `None` when it replaced all of it.
+     pub(crate) replaced: Option<Replaced>,
++    /// The interpolations and expressions written in the processed document that it evaluated, in written order.
++    pub(crate) evaluations: Vec<Evaluation>,
+     /// What it spent of its limits.
+     pub(crate) used: Used,
+ }
+@@ -174,6 +177,8 @@ struct Expander<'r> {
+     crossed: Option<usize>,
+     /// What evaluating the block being expanded reported.
+     reports: Vec<Report>,
++    /// What the block being expanded evaluated that is written in the processed document.
++    evaluations: Evaluations,
+     /// The expanded roots of the processed document's examples, by where each fence starts.
+     examples: &'r HashMap<usize, Root>,
+ }
+@@ -218,6 +223,7 @@ impl<'r> Expander<'r> {
+             expanding: Vec::new(),
+             crossed: None,
+             reports: Vec::new(),
++            evaluations: Evaluations::default(),
+             examples: &loaded.examples,
+         }
+     }
+@@ -257,6 +263,14 @@ impl<'r> Expander<'r> {
+         program.evaluate(&env.values, &self.md[&env.document].1)
+     }
+ 
++    /// Records what an interpolation or an expression written `at` in `env`'s document gave, `None` when it failed,
++    /// when that document is the processed one.
++    fn evaluated_at(&mut self, env: &Env, at: Location, value: Option<&Value>) {
++        if env.document == self.resolved.main {
++            self.evaluations.record(at, value);
++        }
++    }
++
+     /// Reports a diagnostic found in `env`'s document, once per code and place.
+     fn report(&mut self, code: Code, env: &Env, at: Location, message: impl Into<String>) {
+         self.reports.push(Report {
+diff --git a/crates/processor/src/expand/blocks.rs b/crates/processor/src/expand/blocks.rs
+index 2e582ad0..4cfc8dba 100644
+--- a/crates/processor/src/expand/blocks.rs
++++ b/crates/processor/src/expand/blocks.rs
+@@ -9,6 +9,7 @@ use super::{
+ use crate::context::RenderContext;
+ use crate::diagnostic::Diagnostic;
+ use crate::direction;
++use crate::evaluations::{Evaluation, Evaluations};
+ use crate::expanded::{self, Content, Root};
+ use crate::load::Loaded;
+ use crate::parse::Spliced;
+@@ -32,6 +33,8 @@ pub(crate) struct Block {
+     keeps_heading: bool,
+     /// What evaluating it reported, in order.
+     reports: Vec<Report>,
++    /// What it evaluated that is written in the processed document.
++    evaluations: Evaluations,
+     /// The diagnostics of the layout checks of what it gave.
+     layout: Vec<Diagnostic>,
+ }
+@@ -71,8 +74,9 @@ impl Block {
+         self.start = state;
+     }
+ 
+-    /// Its diagnostics moved, as an edit before it moved the processed document, the document `main`.
++    /// Its diagnostics and evaluations moved, as an edit before it moved the processed document, the document `main`.
+     fn shift(&mut self, moved: Moved, main: DocumentId) {
++        self.evaluations.shift(moved);
+         for report in &mut self.reports {
+             moved.diagnostic(&mut report.diagnostic);
+             if let Some((_, document, at)) = &mut report.once
+@@ -145,6 +149,7 @@ impl<'r> Expander<'r> {
+             reads_heading: self.heading_read,
+             keeps_heading: self.heading_kept,
+             reports: std::mem::take(&mut self.reports),
++            evaluations: std::mem::take(&mut self.evaluations),
+             layout,
+         };
+         (nodes, given)
+@@ -182,6 +187,7 @@ pub(super) fn finished(
+     replaced: Option<Replaced>,
+ ) -> Expanded {
+     let diagnostics = diagnostics(&blocks);
++    let evaluations = evaluations(&blocks);
+     let joined = joins(&children, &blocks);
+     if joined {
+         children = text::joined(children);
+@@ -199,10 +205,20 @@ pub(super) fn finished(
+         diagnostics,
+         blocks: (!joined).then_some(blocks),
+         replaced: replaced.filter(|_| !joined),
++        evaluations,
+         used: Used::default(),
+     }
+ }
+ 
++/// What the blocks evaluated that is written in the processed document, in written order.
++fn evaluations(blocks: &[Block]) -> Vec<Evaluation> {
++    let mut all = Evaluations::default();
++    for block in blocks {
++        all.extend(&block.evaluations);
++    }
++    all.in_order()
++}
++
+ /// The expanded tree after an edit that changed the processed document's top-level blocks `spliced.blocks`, from
+ /// `previous`, the expanded tree before it. Those blocks are expanded again, and so is each block after them that
+ /// gives something else after them: one that follows the depth of the heading before it, when that changed, or one
+@@ -335,6 +351,7 @@ mod tests {
+             reads_heading: false,
+             keeps_heading: true,
+             reports: Vec::new(),
++            evaluations: Evaluations::default(),
+             layout: Vec::new(),
+         }
+     }
+diff --git a/crates/processor/src/expand/params.rs b/crates/processor/src/expand/params.rs
+index ddb719af..df9e48bc 100644
+--- a/crates/processor/src/expand/params.rs
++++ b/crates/processor/src/expand/params.rs
+@@ -69,13 +69,19 @@ impl<'r> Expander<'r> {
+             ParamValue::Bare(text) => Value::bare(text, declared),
+             ParamValue::String(parts) => Value::string(&self.quoted(parts, param, env)),
+             ParamValue::Json(text) => Value::from_json(&serde_json::from_str(text).ok()?),
+-            ParamValue::Expr(source) => match self.evaluate(source, env) {
+-                Ok(value) => value,
+-                Err(error) => {
+-                    self.failed(&error, source, param, env);
+-                    return None;
++            ParamValue::Expr(source) => {
++                let evaluated = self.evaluate(source, env);
++                if param.position.is_some() {
++                    self.evaluated_at(env, value_at(param), evaluated.as_ref().ok());
+                 }
+-            },
++                match evaluated {
++                    Ok(value) => value,
++                    Err(error) => {
++                        self.failed(&error, source, param, env);
++                        return None;
++                    }
++                }
++            }
+             ParamValue::Flag => Value::Bool(true),
+             ParamValue::Class(text) | ParamValue::Id(text) => Value::string(text),
+         })
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index 12afd4b5..65ee5b9f 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -68,8 +68,12 @@ impl<'r> Expander<'r> {
+         }
+         match self.evaluate(path, env) {
+             Ok(value) => match value.written() {
+-                Ok(text) => text,
++                Ok(text) => {
++                    self.evaluated_at(env, at, Some(&value));
++                    text
++                }
+                 Err(why) => {
++                    self.evaluated_at(env, at, None);
+                     self.report(
+                         Code::F024,
+                         env,
+@@ -80,6 +84,7 @@ impl<'r> Expander<'r> {
+                 }
+             },
+             Err(error) => {
++                self.evaluated_at(env, at, None);
+                 self.report(
+                     Code::F024,
+                     env,
+@@ -276,7 +281,7 @@ impl<'r> Expander<'r> {
+             .position
+             .map(|position| position.start)
+             .unwrap_or_default();
+-        let at = self.lines[&env.document].path_at(start);
++        let mut places = self.lines[&env.document].paths_from(start).into_iter();
+         let mut alt = String::new();
+         for part in parts {
+             match part {
+@@ -284,17 +289,16 @@ impl<'r> Expander<'r> {
+                 StringPart::Interpolation(interpolation)
+                     if interpolation.path == FALLBACK && env.scope.knows(FALLBACK) =>
+                 {
++                    places.next();
+                     if let Some(slots) = env.slots.clone() {
+                         let children = self.inline(slots.fallback, &slots.env);
+                         alt.push_str(&plain_text(&children));
+                     }
+                 }
+                 StringPart::Interpolation(interpolation) => {
+-                    alt.push_str(
+-                        &self
+-                            .path_text(&interpolation.path, at, env)
+-                            .unwrap_or_default(),
+-                    );
++                    let at = places.next().unwrap_or_else(|| start.into());
++                    let text = self.path_text(&interpolation.path, at, env);
++                    alt.push_str(&text.unwrap_or_default());
+                 }
+             }
+         }
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 5c6d2a42..238ab92c 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -28,6 +28,7 @@ pub mod components;
+ pub mod context;
+ pub mod diagnostic;
+ mod direction;
++pub mod evaluations;
+ pub mod expand;
+ pub mod expanded;
+ pub mod frontmatter;
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index aee1f9d5..8b6a4799 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -294,6 +294,35 @@ impl Processor<Expanded> {
+         &self.state.result.root
+     }
+ 
++    /// What this render evaluated of the interpolations and expression params written in the processed document, in
++    /// written order ([`crate::evaluations`]): the value each gave first, or none when one of its evaluations failed,
++    /// and how many times it was evaluated. One the render didn't reach, as in the branch of an `if` it didn't take,
++    /// isn't there.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "---\ntitle: Harbour notes\nteam: [Ana, Kenji]\n---\n\n# {{md.doc.title}}\n\n::: each {in=(md.doc.team) as=p}\n{{p}}\n::: /each\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let [title, team, person] = processor.evaluations() else { panic!("three") };
++    /// assert_eq!((title.at.line, title.at.column), (6, 5));
++    /// assert_eq!(title.value.as_ref().unwrap().to_json(), "Harbour notes");
++    /// assert_eq!((team.at.column, team.count), (14, 1));
++    /// assert_eq!((person.value.as_ref().unwrap().to_json(), person.count), ("Ana".into(), 2));
++    /// ```
++    #[must_use]
++    pub fn evaluations(&self) -> &[crate::evaluations::Evaluation] {
++        &self.state.result.evaluations
++    }
++
+     /// What the last edit changed in the expanded tree; after the first expansion, all of it.
+     ///
+     /// ```
+diff --git a/crates/processor/tests/evaluations.rs b/crates/processor/tests/evaluations.rs
+new file mode 100644
+index 00000000..e07430ed
+--- /dev/null
++++ b/crates/processor/tests/evaluations.rs
+@@ -0,0 +1,132 @@
++//! What the last render evaluated in the processed document: each interpolation and expression param written in it,
++//! by where it is, with the first value it gave and how many times; none for a failure, nothing for what the render
++//! didn't reach or another document wrote; kept in place across edits.
++
++use compmd::context::RenderContext;
++use compmd::expand::Options;
++use compmd::processor::Expanded;
++use compmd::{Ambient, ParseOptions, Processor, TextEdit};
++use serde_json::{Value, json};
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// `text` processed, with `files` beside it.
++fn processed(text: &str, files: &[(&str, &str)]) -> Processor<Expanded> {
++    let files: HashMap<String, String> = files
++        .iter()
++        .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
++        .collect();
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    Processor::new("notes.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default())
++}
++
++/// Each evaluation's line, column, first value as JSON (`None` for a failure) and count.
++fn evaluated(processor: &Processor<Expanded>) -> Vec<(usize, usize, Option<Value>, usize)> {
++    processor
++        .evaluations()
++        .iter()
++        .map(|evaluation| {
++            let value = evaluation.value.as_ref().map(compmd::cel::Value::to_json);
++            (
++                evaluation.at.line,
++                evaluation.at.column,
++                value,
++                evaluation.count,
++            )
++        })
++        .collect()
++}
++
++const NOTES: &str = "---\ntitle: Harbour notes\nteam: [Ana, Kenji, Priya]\n---\n\n# {{md.doc.title}}\n\n```compmd component=badge\nparams:\n  status: string\n---\n:value[s]{of=(status == \"done\" ? \"success\" : \"neutral\")}\n```\n\n:: badge[B] {status=done}\n\n:: badge[B] {status=todo}\n\n::: each {in=(md.doc.team) as=p join=inline sep=\", \"}\n{{p}}\n::: /each\n\n::: if {when=(false)}\n{{md.doc.title}}\n::: /if\n";
++
++#[test]
++fn each_is_at_its_path_or_its_parenthesis_with_its_first_value_and_count() {
++    assert_eq!(
++        evaluated(&processed(NOTES, &[])),
++        [
++            (6, 5, Some(json!("Harbour notes")), 1),
++            (12, 14, Some(json!("success")), 2),
++            (19, 14, Some(json!(["Ana", "Kenji", "Priya"])), 1),
++            (20, 3, Some(json!("Ana")), 3),
++            (23, 14, Some(json!(false)), 1),
++        ],
++        "the branch `if` didn't take isn't there"
++    );
++}
++
++#[test]
++fn a_failure_has_no_value() {
++    let text = "---\nteam: [Ana]\n---\n\n{{md.doc.team}}\n\n:value[v]{of=(string(1 / 0))}\n\n::: each {in=([0, 1]) as=n}\n:value[v]{of=(string(1 / n))}\n::: /each\n";
++    assert_eq!(
++        evaluated(&processed(text, &[])),
++        [
++            (5, 3, None, 1),
++            (7, 14, None, 1),
++            (9, 14, Some(json!([0, 1])), 1),
++            (10, 14, None, 2)
++        ],
++        "a list isn't written; one iteration of two fails"
++    );
++}
++
++#[test]
++fn each_interpolation_of_an_alt_text_is_at_its_own_path() {
++    let text = "---\na: One\nb: Two\n---\n\n![{{md.doc.a}} and {{md.doc.b}}](x.png)\n";
++    assert_eq!(
++        evaluated(&processed(text, &[])),
++        [
++            (6, 5, Some(json!("One")), 1),
++            (6, 22, Some(json!("Two")), 1)
++        ]
++    );
++}
++
++#[test]
++fn what_another_document_writes_is_not_there() {
++    let ui = "---\ntitle: UI\nmd:\n  export:\n    names: [note]\n---\n\n```compmd component=note\n---\n{{md.doc.title}}\n```\n";
++    let text =
++        "---\nmd:\n  import:\n    - from: ./ui.comp.md\n      names: [note]\n---\n\n:: note[N]\n";
++    let processor = processed(text, &[("ui.comp.md", ui)]);
++    assert_eq!(processor.diagnostics(), []);
++    assert_eq!(evaluated(&processor), []);
++}
++
++#[test]
++fn an_edit_moves_them_and_evaluates_again_what_it_changed() {
++    let text = "---\ntitle: Harbour notes\n---\n\nIntro.\n\n{{md.doc.title}}\n";
++    let processor = processed(text, &[]);
++    assert_eq!(
++        evaluated(&processor),
++        [(7, 3, Some(json!("Harbour notes")), 1)]
++    );
++    // A line typed after `Intro.`: the interpolation, expanded as it was, moves a line down.
++    let processor = processor.edit(&TextEdit {
++        start: 36,
++        end: 36,
++        text: "\nMore.".into(),
++    });
++    assert_eq!(
++        evaluated(&processor),
++        [(8, 3, Some(json!("Harbour notes")), 1)]
++    );
++    // The title changed in the frontmatter.
++    let processor = processor.edit(&TextEdit {
++        start: 11,
++        end: 18,
++        text: "Quay".into(),
++    });
++    assert_eq!(
++        evaluated(&processor),
++        [(8, 3, Some(json!("Quay notes")), 1)]
++    );
++}

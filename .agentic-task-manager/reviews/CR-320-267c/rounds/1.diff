@@ -1,0 +1,40 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index ddc13ed2..2172d681 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -15,7 +15,8 @@ name: Release
+ 
+ on:
+   push:
+-    tags: ["v*"]
++    # A `v` and a digit: `v0.16.1`, never another release's tag, such as the VS Code extension's `vscode-v0.1.1`.
++    tags: ["v[0-9]*"]
+   workflow_dispatch:
+ 
+ permissions:
+diff --git a/RELEASING.md b/RELEASING.md
+index a59ea2c1..28895e57 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -92,7 +92,7 @@ A version crates.io already has is skipped, so a release that failed halfway can
+ 
+ **Once, before the first release that publishes a crate this way** (each step the author's):
+ - On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
+-- On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v*` tags allowed to deploy to it.
++- On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v[0-9]*` tags allowed to deploy to it (not `v*`, which the extension's `vscode-v…` tags match too).
+ 
+ **By hand**, when the workflow can't (a crate's first version, which trusted publishing needs to exist): dry-run first, from the tag's commit, with `cargo login` once (a token with the `publish-new` and `publish-update` scopes, kept by the author):
+ 
+diff --git a/docs/releases.md b/docs/releases.md
+index 2a423f4d..018c9382 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -41,7 +41,7 @@ A release of the spec is a tag `spec-v<version>` on a commit whose changelog say
+ 
+ ## The release workflow
+ 
+-`.github/workflows/release.yml` runs on a tag `v*`. It runs the Tauri check first (`tauri.yml`, called as a job), and publishes nothing unless it passes. It checks the tag is the version in both `package.json` files and that `compmd::SPEC_VERSION` is the spec's revision at the commit, runs `cargo make ci`, packs both packages with pnpm (which writes the renderer's version into the processor's dependency), and publishes them with npm 11.6.2 by trusted publishing, the renderer first. (Changed 2026-11-25, audit S25: a `build` job without `id-token` checks and packs every package `PACKAGES` lists, and a `stage` job with it only downloads the tarballs and stages them; `workflow_dispatch` runs it as a dry run. RELEASING.md has the details.)
++`.github/workflows/release.yml` runs on a tag `v[0-9]*`: a `v` and a digit, so the VS Code extension's tags (`vscode-v0.1.1`) don't start it (changed 2026-12-05, CMD-551). It runs the Tauri check first (`tauri.yml`, called as a job), and publishes nothing unless it passes. It checks the tag is the version in both `package.json` files and that `compmd::SPEC_VERSION` is the spec's revision at the commit, runs `cargo make ci`, packs both packages with pnpm (which writes the renderer's version into the processor's dependency), and publishes them with npm 11.6.2 by trusted publishing, the renderer first. (Changed 2026-11-25, audit S25: a `build` job without `id-token` checks and packs every package `PACKAGES` lists, and a `stage` job with it only downloads the tarballs and stages them; `workflow_dispatch` runs it as a dry run. RELEASING.md has the details.)
+ 
+ It needs both packages to exist on npm, and each set up once on npmjs.com (the package's settings, **Trusted publisher**, GitHub Actions): the organization `comp-markdown`, the repository `compmd`, the workflow `release.yml`, no environment.
+ 

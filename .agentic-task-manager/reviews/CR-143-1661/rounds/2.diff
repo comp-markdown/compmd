@@ -1,0 +1,428 @@
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 0d6aa79..d97b15c 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -15,9 +15,9 @@
+ 
+    That root's configuration is the document's, as a host reads it. With none, the document has the default: every installed pack strict, no registry, no origins.
+ 
+-4. **The editor sees what the site will render: diagnostics come from the document's own configuration, nothing else.** The server resolves imports and loads packs exactly as a host with that configuration does. An import the site couldn't load is F026 in the editor too, never quietly fixed by what the editor can reach. What the editor can reach beyond that (decision 7) only *suggests*: completions, and code actions that add an import or install a pack. It never changes a diagnostic.
++4. **The editor sees what the site will render: diagnostics come from the document's own configuration, nothing else.** The server resolves imports and loads packs exactly as a host with that configuration does. An import the site couldn't load is F026 in the editor too, never quietly fixed by what the editor can reach. What the editor can reach beyond that (decision 7) only *suggests*: completions, and code actions that add an import or a registry. It never changes a diagnostic.
+ 
+-   **One exception: CompMD's own packs work with no configuration** (agreed in the design's review). The editor resolves `@comp-markdown` from npm by default, so an import of one of its packs loads, completes and hovers at once. When the document's own configuration couldn't load that pack (it isn't installed, and no registry names the scope), the import gets a **warning**, not F026: *your site can't load `@comp-markdown/mermaid`: install it, or add a registry*, with quick fixes. The first adds the pack to `package.json`'s `dependencies`, as text, which the writer's next install brings. The second adds the registry to `compmd.config.json`. So the editor never hides a step the site needs: it names it and offers it.
++   **One exception: CompMD's own packs work with no configuration** (agreed in the design's review). The editor resolves `@comp-markdown` from npm by default, so an import of one of its packs loads, completes and hovers at once. When the document's own configuration couldn't load that pack (it isn't installed, and no registry names the scope), the import gets a **warning**, not F026: *your site can't load `@comp-markdown/mermaid`: install it, or add a registry*, with a quick fix that adds the registry to `compmd.config.json` (Q4). So the editor never hides a step the site needs: it names it and offers it.
+ 
+ 5. **Packs come from five places, in the host's order** ([hosting](hosting.md), decision 4):
+ 
+@@ -44,7 +44,7 @@
+ 
+    **Known packs are one more method, not another abstraction.** What completion offers beyond the document (decision 7) is a pack source's listing: `Packs` gains `fn known(&self) -> Vec<KnownPack>` (each pack's name, version, description and exported components with their signatures), empty by default, so a host that doesn't suggest (a site) implements nothing. The installed and folder sources list what they hold; the registry source lists its suggested scopes.
+ 
+-   `compmd-project` reads the project: the configuration, the folder and installed sources, and the lock file's integrity. It sits beside `compmd-host`, so the server, a command line and `tauri-plugin-compmd` read a project as `@compmd/vite` does, with the same fixtures checking both. `@compmd/vite` keeps its TypeScript for now; using the crate as WebAssembly instead is its own question (Q3).
++   `compmd-project` reads the project: the configuration, the folder and installed sources, and the lock file's integrity. It sits beside `compmd-host`, so the server, a command line, `tauri-plugin-compmd` and `@compmd/vite` (as WebAssembly, Q3) all read a project with one implementation.
+ 
+ 6. **Registry packs through a registry client in Rust, as `hosting.md` already plans (H1, option c).** The resolver's loop, ranges matched as the processor matches them, the policy before any download, the integrity checks and the tar reader move into `compmd-host`, which `@compmd/registry` then uses as WebAssembly. The server is that client's first user. It takes an HTTP client (a small blocking one, `ureq`) and a cache: a folder in the user's cache directory (`~/.cache/compmd/packs` and its platform equivalents), keyed by a release's pack, version and integrity, as `PackCache` is. The server fetches the way the configuration says (`fetch: "host"` or `"direct"`): either way, from the writer's own machine.
+ 
+@@ -53,7 +53,7 @@
+    - the packs of the **suggested scopes**: `@comp-markdown` by default, CompMD's own packs, with others the writer adds. The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports;
+    - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine.
+ 
+-   The list is the writer's, not the document's: it lives in the editor's settings (decision 12), since which packs a writer likes to be offered is about them, not about the site. A project may add its own scopes for everyone who opens it (`compmd.config.json`'s `editor.suggest`, Q2). Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, the pack to `package.json`'s `dependencies` as well, in the same edit (decision 4). The only step left is the writer's install. For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
++   The writer adds scopes in the editor's settings (decision 12), and a project adds its own for everyone who opens it, in `compmd.config.json`'s `editor.suggest` (Q2): what is offered is CompMD's, then the project's, then the writer's. Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, asks to add its registry to `compmd.config.json` (Q4). For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
+ 
+ 8. **One processor per open document, edited as the writer types.** A document's worker keeps its expanded processor, applies each change as a `TextEdit` (the processor's incremental processing, [incremental.md](../crates/processor/docs/incremental.md)), and publishes the diagnostics after each. A change to a file the document imports, to the configuration or to `node_modules` reloads the documents that use it (`workspace/didChangeWatchedFiles`, which the server registers for). Hints, completions and hovers are lookups in the processor's state ([positional hints](../crates/processor/docs/positional-hints.md)), never another run.
+ 
+@@ -61,7 +61,7 @@
+ 
+ 10. **Templates, code actions and refactorings are the server's, so every editor has the same ones** (`editor-support.md`, decision 5). They come from the signatures the document can name, with params filled from their defaults and the values their types take first. The ideas in IN-1 are each placed in [what IN-1 asked for](#what-in-1-asked-for).
+ 
+-11. **A host-language component's signature is written from its code by a component reader in Rust.** Generating or updating a `signature` block (IN-1) reads a component's props: `.jsx`, `.tsx`, `.js` and `.ts` with `oxc` (a Rust parser for JavaScript and TypeScript), a `.svelte` file's `<script>` with the same parser (Svelte 5's `let { … }: Props = $props()`). It reads what the source states, as `@compmd/vite`'s analysis does (W104): a prop's name, a TypeScript type it can map, its default. A prop it can't read is left for the writer, with a comment, never guessed. The same reader can give the processor W104 for a document's own components (Q5).
++11. **A host-language component's signature is written from its code by a component reader in Rust.** Generating or updating a `signature` block (IN-1) reads a component's props: `.jsx`, `.tsx`, `.js` and `.ts` with `oxc` (a Rust parser for JavaScript and TypeScript), a `.svelte` file's `<script>` with the same parser (Svelte 5's `let { … }: Props = $props()`). It reads what the source states, as `@compmd/vite`'s analysis does (W104): a prop's name, a TypeScript type it can map, its default. A prop it can't read is left for the writer, with a comment, never guessed. The reader is a crate of its own, `compmd-components`, which also gives the processor W104 for a document's own components and replaces `@compmd/vite`'s analysis (Q5).
+ 
+ 12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
+ 
+@@ -131,7 +131,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ - **Templates** are completions with snippets (`insertTextFormat: Snippet`), at the start of a line: a container with its signature's required params as tab stops and the rest in a choice, a `row` of columns, a leaf, an inline component, a slot of the container the line is in, a component definition (`compmd`, or a host language's fence with its `signature` block), an `each` and an `if`. From the signatures the document can name, never a fixed list.
+ - **Code actions** (`textDocument/codeAction`), each of a kind an editor groups:
+-  - `quickfix`: a diagnostic's `fix`; import a known pack for an unknown name; add a pack the site can't load to `package.json`, or its registry to `compmd.config.json` (decision 4).
++  - `quickfix`: a diagnostic's `fix`; import a known pack for an unknown name; add the registry of a pack the site can't load to `compmd.config.json` (decision 4, Q4).
+   - `source.organizeImports`: `md.import` sorted by source, names merged and sorted, unused names dropped, in the frontmatter's syntax.
+   - `source.organizeFrontmatter.compmd`: the frontmatter's keys in a canonical order (the author's keys first, then `md`'s in the spec's order), with the common keys a document lacks offered (`title`, `md.lang`, Q7).
+   - `refactor.rewrite`: the frontmatter from YAML to TOML and back (spec §2.1 reads both), keeping comments where the other syntax has them.
+@@ -161,7 +161,8 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ ```
+ crates/
+-  project/          compmd-project: the root, compmd.config.json, folder and installed packs, lock files' integrity
++  project/          compmd-project: the root, compmd.config.json, folder and installed packs, lock files' integrity (native and WebAssembly)
++  components/       compmd-components: a host-language component's props, read from its source with oxc (W104, signatures)
+   host/             compmd-host: + the registry client and its folder cache (H1)
+   lsp/              compmd-lsp: the binary
+     src/main.rs        stdio, the main loop
+@@ -177,54 +178,70 @@ crates/
+ 
+ ## Questions, with proposed answers
+ 
+-**Q1. The crate for reading a project.** A new `compmd-project`, or part of `compmd-host`? *Proposed:* a crate of its own. `compmd-host` reads a built bundle and serves it; reading a project's sources (its configuration, `node_modules`, a lock file) is what a build and an editor do, not a host.
++**Q1. The crate for reading a project.** *Settled in the review:* `compmd-project`, a crate of its own. `compmd-host` reads a built bundle and serves it; reading a project's sources (its configuration, `node_modules`, a lock file) is what a build and an editor do, not a host.
+ 
+-**Q2. A project's own suggested scopes.** Should a project be able to name, for everyone who opens it, the scopes whose packs completion and auto-import offer?
++**Q2. A project's own suggested scopes.** *Settled in the review: yes, as proposed below.* Should a project be able to name, for everyone who opens it, the scopes whose packs completion and auto-import offer?
+ 
+ - *The problem.* The suggested scopes (decision 7) are the writer's own setting: `@comp-markdown` by default, and whatever else they add in their editor. That suits a writer's taste, but not a team's. Take a publication whose site draws charts with its own packs, published on npm or a private registry as `@acme/charts`, `@acme/maps`. A new writer clones the repository and opens a post: completion offers CompMD's packs, but not `@acme`'s, until someone tells them to add `@acme` to their editor's settings, in whichever editor they use (each has its own settings file and syntax).
+ - *Proposed:* the project says it once, in the file every host already reads: `compmd.config.json` takes an `editor` key, `{ "editor": { "suggest": ["@acme"] } }`. Everyone who opens the project, in any editor, is offered `@acme`'s packs, with nothing to set up.
+ - *How the lists combine.* What is offered is the union, in this order: CompMD's own (`@comp-markdown`), then the project's (`editor.suggest`), then the writer's (their setting). A writer can't remove a project's scope, only turn the network off altogether (`compmd.packs.network: false`), which then offers only what is installed or cached.
+-- *What it doesn't change.* Only suggestions: diagnostics still come from the configuration's packs and `registries` (decision 4). Listing `@acme` under `editor.suggest` doesn't make the site load `@acme`'s packs. Auto-importing one adds it to `package.json` (decision 4), or its import says which registry the configuration needs.
++- *What it doesn't change.* Only suggestions: diagnostics still come from the configuration's packs and `registries` (decision 4). Listing `@acme` under `editor.suggest` doesn't make the site load `@acme`'s packs. Auto-importing one asks to add its registry to `compmd.config.json`, and until then its import says which registry the configuration needs (Q4).
+ - *Where its packs come from.* A suggested scope is listed from the registry the configuration names for it (`registries["@acme"]`), else from npm. A private registry's token is never in the configuration (it is the writer's own `.npmrc`, read as npm reads it); without one, that scope offers only what is installed.
+ - *What it costs.* The configuration's schema gains one key, which every host but the editor ignores (`@compmd/vite`, `buildBundle`, the Tauri plugin), and `readConfig` checks it like the others: a list of scopes.
+ - *Alternatives.* A file of the editor's own in the project (`.compmd/editor.json`): one more file to know about, beside a configuration that already names the project's packs and registries. Each editor's project settings (`.vscode/settings.json`, `.nvim.lua`, `.helix/languages.toml`): written once per editor, and only some editors read them.
+ 
+-**Q3. `@compmd/vite` on `compmd-project`.** Should the Vite plugin read projects through the Rust crate as WebAssembly, as `@compmd/registry` will (H1)? *Proposed:* later, as its own task; until then both are checked against the same fixtures.
++**Q3. `@compmd/vite` on `compmd-project`.** *Settled in the review: now.* The Vite plugin reads projects through the Rust crate, as WebAssembly, as `@compmd/registry` will its rules (H1), so a project is read by one implementation:
++- `compmd-project` reads files through a trait of its own (a file's text, a folder's entries), which the native build implements with `std::fs` and the WebAssembly build with functions `@compmd/vite` passes in (Node's `fs`). The crate brings no file system of its own, as the processor brings none.
++- `@compmd/vite` keeps its API (`loadApp`, `readConfig`, `policyOf`, `buildBundle`); their bodies call the crate. Its own TypeScript for the configuration, finding packs and the lock files goes.
++- Its fixtures become the crate's, run natively and through the plugin.
++- It is the task after `compmd-project` (see [tasks](#tasks)).
+ 
+-**Q4. Installing a pack from the editor.** *Settled in the review (with decision 4):* the server never runs a package manager, which would run scripts from `package.json`. Auto-import adds the pack to `package.json`'s `dependencies` as text, and a quick fix adds the registry to `compmd.config.json` where that is the writer's intent; the install is the writer's.
++**Q4. A pack the site can't load yet.** *Settled in the review: a runtime dependency, with the registry added on the writer's word, and nothing installed.* When auto-import picks a pack the document's configuration couldn't load:
++1. **A runtime dependency, by default.** The import is added, and the editor resolves the pack (decision 4). The server asks the writer at once (`window/showMessageRequest`): *Your site loads packs from npm at runtime only if `compmd.config.json` names it. Add npm for `@comp-markdown`?*, with **Add** and **Not now**.
++2. **Add:** the server edits `compmd.config.json` with `workspace/applyEdit`, so the edit shows and can be undone. It adds `registries["@comp-markdown"]`, and every host with that configuration then fetches the pack at runtime, checked against its integrity. The registry's `fetch` is `"host"` when the project has a server to proxy it (it uses `@compmd/vite`, or it already proxies a registry), else `"direct"`. The question says which, and for `"direct"` that npm then sees readers' addresses (spec §15), so it is the writer's stated choice.
++3. **Not now:** the import keeps the warning, with adding the registry as its quick fix.
+ 
+-**Q5. W104 for a document's own components.** The component reader (decision 11) could give the processor W104 for a document's own `./Chart.jsx`, not only for listed packs. *Proposed:* yes, as a later task: the processor gains an optional analysis input, and every host can give it.
++The server never installs a pack nor runs a package manager, which would run a project's scripts; installing stays the writer's step.
+ 
+-**Q6. An unknown component's token.** *Proposed:* `component-name` with a modifier `unknown`, which themes can colour, beside the diagnostic.
++**Q5. W104 for a document's own components.** *Settled in the review: now.* The component reader (decision 11) gives the processor W104 for a document's own `./Chart.jsx`, not only for listed packs:
++- the processor gains an optional input, a component's props as the reader found them, which it checks against the component's signature (W104), as `@compmd/vite` does today for listed packs;
++- the reader is a crate of its own (`compmd-components`, on `oxc`), which the server uses natively and the WebAssembly package exposes, so the Developer Tools and the Playground report W104 for a document's own components too;
++- `@compmd/vite`'s analysis (`analysis.ts`, on TypeScript's compiler and Svelte's) moves to the same reader, so W104 has one implementation. What the reader reads is what the source states, as today; a prop whose type it can't map is left unchecked, never guessed.
++- It is a task of its own, before the code actions that generate a signature, which use the same reader.
+ 
+-**Q7. "Common" frontmatter keys.** *Proposed:* the keys the spec's examples and the Author's Guide use for posts and notes (`title`, `description`, `date`, `tags`, `md.lang`), offered, never added unasked.
++**Q6. An unknown component's token.** How semantic tokens colour a name that stands for no component (F002), such as a typo, `:: catd[…]`. *Proposed:* `component-name` with a modifier `unknown`, which themes can colour (dimmed, or with a wavy underline), beside the diagnostic.
++
++**Q8. The name a new component gets.** The refactorings that make a component (extract a selection, extract an inline component into a file) need a name before the writer chooses one. *Proposed:* `myComponent` (`myComponent2` when it is taken), and the server then starts a rename on it at once (it returns the edit with the command `editor.action.rename` where the client has it), so the writer types the real name straight away, and every use follows. A file extracted takes the name too: `myComponent.comp.md`, `MyComponent.jsx`.
++
++**Q7. "Common" frontmatter keys.** *Settled in the review, as proposed:* the keys the spec's examples and the Author's Guide use for posts and notes (`title`, `description`, `date`, `tags`, `md.lang`), offered, never added unasked.
+ 
+ ## Tasks
+ 
+ The work, in order; each is a task with its own review:
+ 
+-1. **`compmd-project`**: the root, the configuration, folder and installed packs, lock files' integrity; checked against `@compmd/vite`'s fixtures.
+-2. **The server's core**: the binary, documents and their workers, incremental processing, diagnostics, settings, watched files.
+-3. **Semantic tokens**, checked by `compmd-grammars`' test set.
+-4. **Completion, hover, signature help, go to definition**, with auto-import from installed packs.
+-5. **`compmd/blocks`, document symbols, folding.**
+-6. **The registry client in Rust** (H1), then the known packs from registries (decision 7).
+-7. **Templates.**
+-8. **Code actions**: organize imports, organize the frontmatter, YAML and TOML, quick fixes.
+-9. **Refactorings**: extract, inline, rename, leaf and container.
+-10. **The component reader** and *generate signature* (decision 11).
+-11. **Formatting**: its rules, then the formatter.
+-12. **The preview** (decision 13; `editor-support.md`, decision 8).
+-13. **The release**: binaries, crates.io, `@compmd/lsp` and its platform packages (decision 14).
+-
+-The editor packages (CMD-26, CMD-27, CMD-29) need tasks 2 to 5 and the grammars.
++1. **`compmd-project`**: the root, the configuration (with `editor.suggest`, Q2), the `Packs` sources for folder and installed packs, lock files' integrity, natively and as WebAssembly; checked against `@compmd/vite`'s fixtures.
++2. **`@compmd/vite` on `compmd-project`** (Q3): the plugin reads projects through the crate's WebAssembly; its own TypeScript for them goes.
++3. **The component reader, `compmd-components`** (decision 11, Q5): props from source with `oxc`; the processor's W104 for a document's own components; `@compmd/vite`'s analysis moved to it.
++4. **The server's core**: the binary, documents and their workers, incremental processing, diagnostics, settings, watched files.
++5. **Semantic tokens**, checked by `compmd-grammars`' test set.
++6. **Completion, hover, signature help, go to definition**, with auto-import from installed packs.
++7. **`compmd/blocks`, document symbols, folding.**
++8. **The registry client in Rust** (H1), then the known packs from registries and `@comp-markdown` with no configuration (decisions 4 and 7).
++9. **Templates.**
++10. **Code actions**: organize imports, organize the frontmatter, YAML and TOML, quick fixes, *generate signature* (on task 3's reader).
++11. **Refactorings**: extract (Q8's default name), inline, rename, leaf and container.
++12. **Formatting**: its rules, then the formatter.
++13. **The preview** (decision 13; `editor-support.md`, decision 8).
++14. **The release**: binaries, crates.io, `@compmd/lsp` and its platform packages (decision 14).
++
++The editor packages (CMD-26, CMD-27, CMD-29) need tasks 4 to 7 and the grammars.
+ 
+ ## Tests
+ 
+ - **Unit**, in each crate: roots and configurations, positions, each conversion to LSP types.
+ - **The protocol**: a test client drives the binary over stdio (open, change, ask) and checks the answers, for each feature.
+ - **Fixtures**: `@compmd/vite`'s example app and a folder of documents whose root, packs and registries differ.
+-- **A registry**: the local registry `@compmd/registry`'s tests run, for task 6.
++- **A registry**: the local registry `@compmd/registry`'s tests run, for task 8.
+ - **The shared test set** (`compmd-grammars`) for the semantic tokens.
+ 
+ ## Not in this change
+diff --git a/npm-packages/vite/example/readers/compmd.config.json b/npm-packages/vite/example/readers/compmd.config.json
+index 512587c..f3cf089 100644
+--- a/npm-packages/vite/example/readers/compmd.config.json
++++ b/npm-packages/vite/example/readers/compmd.config.json
+@@ -1,7 +1,8 @@
+ {
+   "$schema": "../../compmd.config.schema.json",
+   "packs": {
+-    "../components": { "ambient": true }
++    "../components": { "ambient": true },
++    "./notes": { "ambient": true }
+   },
+   "deny": [{ "pack": "@example/old", "reason": "it draws with a library this app no longer serves" }]
+ }
+diff --git a/npm-packages/vite/example/readers/notes/index.comp.md b/npm-packages/vite/example/readers/notes/index.comp.md
+new file mode 100644
+index 0000000..a17678b
+--- /dev/null
++++ b/npm-packages/vite/example/readers/notes/index.comp.md
+@@ -0,0 +1,16 @@
++---
++md:
++  export:
++    pack: "@example/notes"
++    version: "1.0.0"
++    names: [aside]
++---
++
++A pack only the readers' page lists: its configuration's, not the app's.
++
++```compmd component=aside
++params:
++  title: string = Aside
++---
++**{{title}}**
++```
+diff --git a/npm-packages/vite/example/readers/notes/package.json b/npm-packages/vite/example/readers/notes/package.json
+new file mode 100644
+index 0000000..0affc39
+--- /dev/null
++++ b/npm-packages/vite/example/readers/notes/package.json
+@@ -0,0 +1,5 @@
++{
++  "name": "@example/notes",
++  "version": "1.0.0",
++  "private": true
++}
+diff --git a/npm-packages/vite/src/plugin.test.ts b/npm-packages/vite/src/plugin.test.ts
+index df23564..0b783bf 100644
+--- a/npm-packages/vite/src/plugin.test.ts
++++ b/npm-packages/vite/src/plugin.test.ts
+@@ -1,7 +1,7 @@
+ import { join, resolve } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { AppError } from "./app.ts";
+-import { folderOfVirtualId, outsideTheApp, proxiedOf, twoConfigurations, upToRootOf, virtualIdOf } from "./plugin.ts";
++import { everyPack, folderOfVirtualId, outsideTheApp, proxiedOf, twoConfigurations, upToRootOf, virtualIdOf } from "./plugin.ts";
+ 
+ describe("a configuration's virtual module", () => {
+   it("keeps the root's id, and gives another folder's its own", () => {
+@@ -24,6 +24,16 @@ describe("a configuration's virtual module", () => {
+   });
+ });
+ 
++describe("everyPack", () => {
++  it("lists each pack of every configuration once, the first configuration's entry with every one's modules", () => {
++    const app = { pack: "@site/app", version: "1.0.0", trust: "trusted" as const, modules: {} };
++    const strictApp = { ...app, trust: "strict" as const, modules: { "Stars.svelte.js": "sha384-a" } };
++    const mermaid = { pack: "@preview/minimermaid", version: "0.1.0", trust: "strict" as const, modules: { "dist/minimermaid.js": "sha384-b" } };
++    expect(everyPack([[app], [strictApp, mermaid]])).toEqual([{ ...app, modules: { "Stars.svelte.js": "sha384-a" } }, mermaid]);
++    expect(everyPack([])).toEqual([]);
++  });
++});
++
+ describe("upToRootOf", () => {
+   it("finds the bundle from the module's file in a build with a relative base, wherever its page is", () => {
+     expect(upToRootOf("build", "./", "assets")).toBe("../");
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index 846d84c..cc97f16 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -14,7 +14,7 @@ import { NpmRegistry, registryProxy } from "@compmd/registry";
+ import { toNodeListener } from "@compmd/registry/node";
+ import type { Connect, ModuleGraph, ModuleNode, Plugin, ResolvedConfig, Rollup, UserConfig } from "vite";
+ import { AppError, configOf, loadApp, requestWith, type App, type ServedModule } from "./app.ts";
+-import { addFrames, clearBundle, MANIFEST, manifestOf, servedModules, writePacksOf, type BundledFrames } from "./bundle.ts";
++import { addFrames, clearBundle, MANIFEST, manifestOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
+ import type { ReadConfig } from "./config.ts";
+ import { configFolderOf, configFolders, type ConfigFolder } from "./configs.ts";
+ import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
+@@ -213,6 +213,21 @@ export function outsideTheApp(user: UserConfig, out: string | undefined): UserCo
+   };
+ }
+ 
++/**
++ * Every pack of the configurations' lists, each once: the first list that has a pack gives its entry (the root's
++ * first, so its trust is the manifest's), with the built modules of every list that has it, since a configuration
++ * that doesn't trust a pack has its source compiled for the frames.
++ */
++export function everyPack(lists: readonly (readonly BundledPack[])[]): BundledPack[] {
++  const every = new Map<string, BundledPack>();
++  for (const pack of lists.flat()) {
++    const place = `${pack.pack}@${pack.version}`;
++    const earlier = every.get(place);
++    every.set(place, earlier ? { ...earlier, modules: { ...pack.modules, ...earlier.modules } } : { ...pack });
++  }
++  return [...every.values()];
++}
++
+ /** A configuration's app, the frames its pages load, and the built modules they run. */
+ interface Configured {
+   app: App;
+@@ -306,8 +321,9 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+     }
+     const packs = await writePacksOf(apps, bundle);
+     const [root, rootFrames] = [apps[0], frames[0]];
+-    // The manifest a host reads, with `out`: the root's configuration's policy, and every pack the bundle holds.
+-    if (root && rootFrames) await writeFile(join(bundle, MANIFEST), `${JSON.stringify({ ...manifestOf(root, rootFrames, options.source), packs: packs.get(root) ?? [] }, null, 2)}\n`);
++    // The manifest a host reads, the dev server's `respond` among them: the root's configuration's policy, and every
++    // pack the bundle holds, whichever configuration lists it, since a host serves only the packs its manifest names.
++    if (root && rootFrames) await writeFile(join(bundle, MANIFEST), `${JSON.stringify({ ...manifestOf(root, rootFrames, options.source), packs: everyPack(apps.map((app) => packs.get(app) ?? [])) }, null, 2)}\n`);
+     configured = new Map(apps.map((app, i) => [folders[i] ?? "", { app, frames: frames[i] as BundledFrames, modules: servedModules(app, packs.get(app) ?? []) }]));
+     // Their packs may have changed: the dev server reads the bundle again.
+     served = undefined;
+diff --git a/npm-packages/vite/test/example.test.ts b/npm-packages/vite/test/example.test.ts
+index 401f753..aca5bc7 100644
+--- a/npm-packages/vite/test/example.test.ts
++++ b/npm-packages/vite/test/example.test.ts
+@@ -101,6 +101,10 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
+       expect(root.request.policy.packs["@example/charts"]).toBeDefined();
+       expect(readers.request.policy.packs["@example/charts"], "nothing passes from the root's configuration").toBeUndefined();
+       expect(readers.sandbox.trusted, "no trusted code reaches the readers' page").toEqual({});
++      // A pack only the readers' configuration lists is served as the app's are: the bundle's manifest names it.
++      await dev.listen();
++      const notes = await fetch(`http://localhost:${String(PORT + 5)}/compmd/packs/@example/notes@1.0.0/index.comp.md`);
++      expect(notes.status).toBe(200);
+     } finally {
+       await dev.close();
+     }
+diff --git a/website/playground/packs/minimermaid/src/minimermaid.ts b/website/playground/packs/minimermaid/src/minimermaid.ts
+index 34d4331..6c347b4 100644
+--- a/website/playground/packs/minimermaid/src/minimermaid.ts
++++ b/website/playground/packs/minimermaid/src/minimermaid.ts
+@@ -21,7 +21,7 @@ const HEIGHT = 42;
+ 
+ const THEMES: Record<Params["theme"], { fill: string; stroke: string; text: string }> = {
+   default: { fill: "color-mix(in srgb, var(--viz-series-1, #2563eb) 16%, transparent)", stroke: "var(--viz-series-1, #2563eb)", text: "currentColor" },
+-  dark: { fill: "#2f3540", stroke: "#8d96a7", text: "#fff" },
++  dark: { fill: "#312e81", stroke: "#a5b4fc", text: "#fff" },
+   neutral: { fill: "none", stroke: "currentColor", text: "currentColor" },
+ };
+ 
+diff --git a/website/playground/src/App.svelte b/website/playground/src/App.svelte
+index 47c2b5e..4a7db29 100644
+--- a/website/playground/src/App.svelte
++++ b/website/playground/src/App.svelte
+@@ -49,6 +49,20 @@
+     };
+   }
+ 
++  /** The page's address for the chosen document, `?doc=<id>`, so the address bar holds a link to it. */
++  function showChosen(): void {
++    if (!example) return;
++    const url = new URL(location.href);
++    url.search = `?doc=${example.id}`;
++    history.pushState(null, "", url);
++  }
++
++  /** Back and forward reopen the document the address names. */
++  function openFromAddress(): void {
++    chosen = exampleIndex(new URLSearchParams(location.search).get("doc"));
++    if (example) tools?.open(example);
++  }
++
+   $effect(() => {
+     keep(STYLE_KEY, hostStyle);
+     tools?.styles(stylesheetOf(hostStyle));
+@@ -58,6 +72,8 @@
+   const SITE = "../";
+ </script>
+ 
++<svelte:window onpopstate={openFromAddress} />
++
+ <Header root={SITE} current="playground" />
+ 
+ <div class="toolbar">
+@@ -71,6 +87,7 @@
+       bind:value={chosen}
+       onchange={() => {
+         if (example) tools?.open(example);
++        showChosen();
+       }}
+     >
+       {#each EXAMPLES as each, i (each.name)}
+diff --git a/website/playground/test/address.test.ts b/website/playground/test/address.test.ts
+new file mode 100644
+index 0000000..c15a6dd
+--- /dev/null
++++ b/website/playground/test/address.test.ts
+@@ -0,0 +1,71 @@
++// The playground's address, in the installed Chrome, built and served as the site is: the document chosen in the menu is
++// the address's `?doc=`, so the address bar holds a link to it, and back and forward open the documents again.
++import { compmd } from "@compmd/vite";
++import { svelte } from "@sveltejs/vite-plugin-svelte";
++import { readFileSync } from "node:fs";
++import { rm } from "node:fs/promises";
++import { join } from "node:path";
++import { chromium, type Browser, type Page } from "playwright-core";
++import { build, preview, type InlineConfig, type PreviewServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const EDITOR = join(import.meta.dirname, "..");
++const OUT = join(import.meta.dirname, ".out", "address");
++const PORT = 4244;
++
++let playground: PreviewServer;
++let browser: Browser;
++
++beforeAll(async () => {
++  await rm(OUT, { recursive: true, force: true });
++  const config = JSON.parse(readFileSync(join(EDITOR, "compmd.config.json"), "utf8")) as Record<string, unknown>;
++  const site: InlineConfig = {
++    configFile: false,
++    root: EDITOR,
++    base: "./",
++    publicDir: join(EDITOR, "../public/playground"),
++    // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
++    cacheDir: join(OUT, ".vite"),
++    logLevel: "warn",
++    plugins: [svelte(), compmd({ config })],
++    worker: { format: "es" },
++    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
++    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
++  };
++  await build(site);
++  playground = await preview(site);
++  browser = await chromium.launch({ channel: "chrome", headless: true });
++});
++
++afterAll(async () => {
++  await browser.close();
++  await playground.close();
++});
++
++/** The menu of documents, in the label that says "Document". */
++const menu = (page: Page) => page.locator("label").filter({ has: page.getByText("Document", { exact: true }) }).locator("select");
++
++/** The first line of the document the editor shows. */
++const heading = async (page: Page) => (await page.locator(".text-area textarea").inputValue()).split("\n").find((line) => line.startsWith("# "));
++
++describe("the playground's address", () => {
++  it("names the document chosen in the menu, and back opens the one before", async () => {
++    const page = await browser.newPage();
++    await page.goto(`http://localhost:${String(PORT)}/?doc=kyoto`);
++    await expect.poll(() => heading(page), { timeout: 20_000 }).toBe("# {{md.doc.title}}");
++    await menu(page).selectOption({ label: "Packs: diagrams from a built module" });
++    expect(new URL(page.url()).search).toBe("?doc=diagrams");
++    await expect.poll(() => heading(page)).toBe("# Diagrams from a pack");
++    // The link opens the document it names.
++    const link = page.url();
++    const shared = await browser.newPage();
++    await shared.goto(link);
++    await expect.poll(() => heading(shared), { timeout: 20_000 }).toBe("# Diagrams from a pack");
++    await shared.close();
++    await page.goBack();
++    expect(new URL(page.url()).search).toBe("?doc=kyoto");
++    await expect.poll(() => heading(page)).toBe("# {{md.doc.title}}");
++    await expect.poll(() => menu(page).inputValue()).toBe("6");
++    await page.close();
++  });
++});

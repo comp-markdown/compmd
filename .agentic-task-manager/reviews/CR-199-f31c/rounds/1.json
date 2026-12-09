@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ac695dc1f7d60fdcc805bb673b21f666e315dc12",
+    "head": "ee48b79c89f5c54fc808bcfdad3f544671db9945"
+  },
+  "files": [
+    {
+      "path": "npm-packages/devtools/preview/public/document.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/public/playground/frame.css",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T23:40:54Z"
+}

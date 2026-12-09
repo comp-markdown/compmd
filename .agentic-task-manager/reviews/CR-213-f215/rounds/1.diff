@@ -1,0 +1,896 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 021936df..84fcd5ea 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -168,6 +168,13 @@ dependencies = ["emacs-build"]
+ command = "emacs"
+ args = ["--batch", "-l", "editors/emacs/test/check.el", "target/emacs", "target/debug/compmd-lsp"]
+ 
++[tasks.emacs-terminal-check]
++description = "compmd-ts-mode's drawing (editors/emacs/) in a terminal Emacs, in a tmux session of its own, against local builds: the check reads the screen. Needs emacs (30 or later), tmux and the tree-sitter CLI; not part of ci"
++clear = true
++dependencies = ["emacs-build"]
++command = "node"
++args = ["editors/emacs/test/terminal.ts"]
++
+ [tasks.emacs-interactive]
+ description = "An Emacs in the terminal with compmd-ts-mode (editors/emacs/) against local builds, in place of your own config: `cargo make emacs-interactive [file]`, a copy of the Author's Guide's containers example without one. Needs emacs (30 or later) and the tree-sitter CLI"
+ clear = true
+diff --git a/docs/editor-rendering.md b/docs/editor-rendering.md
+index b3aa3df1..91807143 100644
+--- a/docs/editor-rendering.md
++++ b/docs/editor-rendering.md
+@@ -111,7 +111,7 @@ too, which no tool today draws the same in two editors.
+      `render.glyph`, any glyph by its name (`heading.2`, `bullet.1`, `checkbox.checked`, `callout.warning`) as the
+      writer's own text. Each style (Terms) is the package's highlight group, face or theme colour, linked to the
+      editor's Markdown ones by default, so a colour scheme or the writer restyles it: `CompmdHeading2` in Neovim, the
+-     face `compmd-heading-2` in Emacs, the colour `compmd.heading2` in VS Code.
++     face `compmd-ts-heading-2` in Emacs (the package's prefix, as MELPA asks), the colour `compmd.heading2` in VS Code.
+    - **When it gives way:** `render.reveal`: `line` (default), `element` (the whole element, a table, while the cursor
+      is in it) or `off`; the renderer's own, read from the same namespace: `render.modes` (Neovim's modes that draw;
+      default normal, insert, command, terminal).
+diff --git a/editors/emacs/README.md b/editors/emacs/README.md
+index 6dcdfb66..ae98039f 100644
+--- a/editors/emacs/README.md
++++ b/editors/emacs/README.md
+@@ -8,12 +8,15 @@ It is developed in [`comp-markdown/compmd`](https://github.com/comp-markdown/com
+ where changes are made; [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode) is that
+ folder published as a repository of its own, which MELPA builds the package from.
+ 
++Both `.comp.md` and `.md` files are drawn in place: headings, code blocks, lists, quotes, tables and CompMD's containers
++with a gutter, the raw text back on the cursor's line ([Markdown files](#markdown-files), [the drawing](#the-drawing)).
+ [`compmd-ts-mode.el`](compmd-ts-mode.el) gives `.comp.md` files:
+ 
+ - **highlighting** from CompMD's three grammars, `compmd`, `compmd-inline` (each block's inlines) and `cel` (each
+   expression), from `comp-markdown/compmd-grammars`;
+ - **Imenu and outlines** of the headings and the containers;
+ - **the language server** through Eglot (`M-x eglot`): diagnostics, completion, hover and code actions;
++- **the drawing**, by the server's plan ([`compmd-ts-drawing.el`](compmd-ts-drawing.el));
+ - **the preview**: `compmd-ts-preview` (`C-c C-p`), the document in the browser, as the server serves it;
+ - a project for each `compmd.config.json`'s folder, which the server reads.
+ 
+@@ -56,6 +59,62 @@ When `compmd-lsp` isn't found, Eglot asks whether to download it: `compmd-ts-lsp
+ for the platform into `compmd-ts-lsp-install-directory` and checks its SHA-256 sum against the release's `SHA256SUMS`.
+ `npm i -g @compmd/lsp` or `cargo install compmd-lsp` puts it on the path instead.
+ 
++## Markdown files
++
++Eglot starts the same server for `markdown-mode` and `markdown-ts-mode` buffers, by default, and they are drawn too. A
++`.md` file is CompMD when its frontmatter has an `md` key, as the spec says; otherwise it is plain Markdown and gets
++Markdown's part only: the drawing, tables aligned as they are typed and their code actions, links and headings, folding
++and the preview, with the code action *Read as CompMD*. Its Markdown mode still highlights it.
++
++Eglot runs one server for a buffer, so in Markdown buffers `compmd-lsp` takes the place of another Markdown server
++(Marksman, or VS Code's). Its links and headings are theirs: completion of paths and headings, going to a link's
++target, renaming a heading, broken links, the outline. To keep the other one, put its entry first, once the drawing
++loads (with Eglot, after the mode's entry):
++
++```elisp
++(with-eval-after-load 'compmd-ts-drawing
++  (add-to-list 'eglot-server-programs '((markdown-mode markdown-ts-mode) "marksman")))
++```
++
++To turn Markdown files off, or only their drawing, set the server's settings (`markdown-mode` hides markup on demand
++with `markdown-hide-markup`; with both on, turn one off):
++
++```elisp
++(setq-default eglot-workspace-configuration
++              '(:compmd (:markdown (:enabled :json-false)))) ; no Markdown files at all
++(setq-default eglot-workspace-configuration
++              '(:compmd (:render (:markdownFiles :json-false)))) ; served, not drawn
++```
++
++## The drawing
++
++The server plans what is drawn and `compmd-ts-drawing-mode` draws it with overlays, in every buffer Eglot manages with
++`compmd-lsp`: a heading's `#`s as its level (`H1`), a code block's fences set back and its language coloured, bullets
++and checkboxes as glyphs, quotes and alerts with their bars and icons, a table's borders, a container's lines with a
++gutter (`│`) before them, wrapped rows too, its opener and closer as written, a leaf's params set back, the
++frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
++line, or on its element. Lines wider than the window wrap as Emacs wraps them. Everything is a server setting, under
++`render`:
++
++```elisp
++(setq-default eglot-workspace-configuration
++              '(:compmd (:render (:enabled t        ; :json-false: nothing drawn
++                                  :glyphs "unicode" ; or "nerd", "ascii"
++                                  :reveal "line"    ; or "element", "off"
++                                  ;; Each element takes :json-false to leave it as written, or its options:
++                                  :heading (:marker t :fill t)
++                                  :code (:language "inline" :fence t)
++                                  :container (:gutter t)
++                                  :frontmatter (:rules t :dim t)
++                                  :table (:borders t)))))
++```
++
++The server's README lists them all. Each style is a face, `compmd-ts-heading-1` to `compmd-ts-heading-6`,
++`compmd-ts-heading-marker`, `compmd-ts-code-fence`, `compmd-ts-code-language`, `compmd-ts-container-border`,
++`compmd-ts-component`, `compmd-ts-param` and the others (`M-x customize-group RET compmd-ts-drawing`), inheriting
++Emacs's own (`outline-1` to `outline-6`, `shadow`, `font-lock-type-face`), so a theme restyles them. A heading is larger
++in a graphical frame.
++
+ ## Check
+ 
+ [`test/check.el`](test/check.el) runs in a batch Emacs, given the grammars' folder and `compmd-lsp`:
+@@ -66,18 +125,23 @@ emacs --batch -l test/check.el <grammars' folder> <compmd-lsp>
+ 
+ It checks the mode and the project, the faces of a container's name, a param, an interpolation and an inline component
+ (`compmd-inline`), an expression's number (`cel`) and a definition's name; Imenu; the server through Eglot, its
+-diagnostics, *Open preview*, `compmd-ts-preview` and the page served; and the release binary's name and sum.
++diagnostics, *Open preview*, `compmd-ts-preview` and the page served; the drawing, by its overlays: the primitives the
++client declares, a heading's level, a container's gutter and its opener as written, the faces, the sensors, a heading
++giving way while the cursor is on its line, and a `markdown-mode` buffer drawn with its `:::` left as text; and the
++release binary's name and sum.
+ [`test/install-grammars.el`](test/install-grammars.el) installs the three grammars into a folder, as a writer does:
+ `emacs --batch -l test/install-grammars.el <folder>`.
+ 
+-[`test/lint.el`](test/lint.el) runs MELPA's checks, package-lint, checkdoc and byte-compiling with warnings as errors:
++[`test/lint.el`](test/lint.el) runs MELPA's checks on both files, package-lint, checkdoc and byte-compiling with warnings as errors:
+ `emacs --batch -l test/lint.el <folder>`, which it installs package-lint into from MELPA. The repository's CI
+ ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs both, in Emacs 30 and the latest release, with the
+ grammars and the released `compmd-lsp`.
+ 
+ In `comp-markdown/compmd`, `cargo make emacs-check` builds `compmd-lsp` (its preview's page fresh) and the three grammars
+ from the repository's own sources, and runs `test/check.el` against them. It needs `emacs` (30 or later) and the
+-tree-sitter CLI. It isn't part of `cargo make ci`.
++tree-sitter CLI. `cargo make emacs-terminal-check` builds the same and runs [`test/terminal.ts`](test/terminal.ts): a
++terminal Emacs (`emacs -nw`) in a tmux session of its own, whose screen it reads, a heading drawn as `H1` and giving way
++on the cursor's line, and a container's gutter. It needs tmux too. Neither is part of `cargo make ci`.
+ 
+ ## Try it
+ 
+diff --git a/editors/emacs/compmd-ts-drawing.el b/editors/emacs/compmd-ts-drawing.el
+new file mode 100644
+index 00000000..eadc2e32
+--- /dev/null
++++ b/editors/emacs/compmd-ts-drawing.el
+@@ -0,0 +1,425 @@
++;;; compmd-ts-drawing.el --- A CompMD or Markdown document drawn in place -*- lexical-binding: t; -*-
++
++;; Copyright (C) 2026 The CompMD authors
++
++;; Author: The CompMD authors
++;; URL: https://github.com/comp-markdown/compmd-ts-mode
++;; SPDX-License-Identifier: MIT
++
++;; This file is not part of GNU Emacs.
++
++;;; Commentary:
++
++;; The drawing (https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md, decisions 2 to 6): the
++;; language server's plan for the lines a window shows (`compmd/drawing'), drawn by overlays.  A `hide' is invisible,
++;; a `replace' a `display' string, an `insert' a `before-string', a `line' a string ending or starting in a newline, a
++;; `prefix' a `line-prefix' and `wrap-prefix', so a wrapped line keeps its gutter, and a `style' a face.  It draws no
++;; `block': long lines wrap as Emacs wraps them.  A mark gives way while the cursor is on one of its `reveal' lines,
++;; found by `cursor-sensor-functions'.  Each style is a face, `compmd-ts-heading-1' and the others, inheriting
++;; Emacs's own, so a theme or the writer restyles it; a heading is larger in a graphical frame.
++;;
++;; `compmd-ts-drawing-mode' draws a buffer whose server is `compmd-lsp': a `compmd-ts-mode' buffer, and a
++;; `markdown-mode' or `markdown-ts-mode' one, which Eglot starts the same server for.
++
++;;; Code:
++
++(require 'cl-lib)
++(require 'eglot)
++(require 'jsonrpc)
++(require 'cursor-sensor)
++(require 'outline)
++
++(declare-function eglot--VersionedTextDocumentIdentifier "eglot")
++(defvar eglot--docver)
++(defvar compmd-ts-drawing-mode)
++
++(defgroup compmd-ts-drawing nil
++  "CompMD and Markdown documents drawn in place."
++  :group 'compmd-ts
++  :prefix "compmd-ts-drawing-")
++
++(defcustom compmd-ts-drawing-delay 0.2
++  "Seconds without a change before the drawing is asked for again."
++  :type 'number)
++
++(defconst compmd-ts-drawing-primitives ["hide" "replace" "insert" "line" "prefix" "style"]
++  "The primitives this renderer draws: all but `block'.")
++
++(defconst compmd-ts-drawing--margin 100
++  "How many lines around a window's are asked for.
++A scroll of a few lines needs no new plan.")
++
++;;; Faces
++
++(defconst compmd-ts-drawing--heading-heights [1.5 1.35 1.2 1.1 1.0 1.0]
++  "How much larger each heading level is in a graphical frame.")
++
++(dotimes (index 6)
++  (let ((level (1+ index)))
++    (custom-declare-face
++     (intern (format "compmd-ts-heading-%d" level))
++     `((((type graphic)) :inherit (bold ,(intern (format "outline-%d" level)))
++        :height ,(aref compmd-ts-drawing--heading-heights index) :extend t)
++       (t :inherit (bold ,(intern (format "outline-%d" level))) :extend t))
++     (format "A level %d heading, drawn." level)
++     :group 'compmd-ts-drawing)))
++
++(defconst compmd-ts-drawing--faces
++  '((text default "The drawing's plain text.")
++    (heading-marker shadow "A heading's level, in place of its #s.")
++    (code-language font-lock-type-face "A code block's language.")
++    (code-fence shadow "A code block's fences, set back.")
++    (code-inline font-lock-string-face "A code span.")
++    (rule shadow "A thematic break, or the frontmatter's fences.")
++    (bullet-1 font-lock-keyword-face "A list's bullet, at the first depth.")
++    (bullet-2 font-lock-keyword-face "A list's bullet, at the second depth.")
++    (bullet-3 font-lock-keyword-face "A list's bullet, at the third depth.")
++    (bullet-4 font-lock-keyword-face "A list's bullet, at the fourth depth and deeper.")
++    (checkbox-checked success "A task list's checked box.")
++    (checkbox-unchecked font-lock-keyword-face "A task list's unchecked box.")
++    (quote font-lock-comment-face "A block quote's bar.")
++    (callout-note font-lock-function-name-face "A note's icon and title.")
++    (callout-tip success "A tip's icon and title.")
++    (callout-important font-lock-keyword-face "An important alert's icon and title.")
++    (callout-warning warning "A warning's icon and title.")
++    (callout-caution error "A caution's icon and title.")
++    (table-border shadow "A table's borders.")
++    (container-border font-lock-bracket-face "A container's gutter and markers.")
++    (component font-lock-type-face "A component's name.")
++    (slot font-lock-builtin-face "A slot's name.")
++    (param shadow "A component's params, set back.")
++    (frontmatter-md shadow "The frontmatter's md key, set back.")
++    (frontmatter shadow "The frontmatter's lines, set back."))
++  "The drawing's faces but the headings'.
++Each is its name, the face it inherits, and its doc.")
++
++(dolist (face compmd-ts-drawing--faces)
++  (custom-declare-face (intern (format "compmd-ts-%s" (car face)))
++                       `((t :inherit ,(cadr face)))
++                       (nth 2 face)
++                       :group 'compmd-ts-drawing))
++
++(defun compmd-ts-drawing-face (style)
++  "The face of the drawing's STYLE, such as `compmd.heading.2'.
++A quote of any depth is `compmd-ts-quote'; a style without a face
++of its own is `default'."
++  (let ((face (intern (concat "compmd-ts-"
++                              (replace-regexp-in-string
++                               "\\." "-" (replace-regexp-in-string
++                                          "\\`compmd\\.quote\\.[0-9]+\\'" "compmd.quote"
++                                          (string-remove-prefix "compmd." style)))))))
++    (if (facep face) face 'default)))
++
++;;; The server
++
++(defclass compmd-ts-server (eglot-lsp-server) ()
++  "`compmd-lsp', which plans the drawing for a client that says it draws.")
++
++(cl-defmethod eglot-client-capabilities ((_server compmd-ts-server))
++  "Eglot's capabilities, and the drawing's primitives (decision 3)."
++  (let ((capabilities (cl-call-next-method)))
++    (plist-put capabilities :experimental
++               `(:compmd (:drawing (:primitives ,compmd-ts-drawing-primitives :refreshSupport t))))))
++
++(defvar compmd-ts-drawing--buffers nil
++  "The buffers drawn, each asking again on a refresh from its server.")
++
++(cl-defmethod eglot-handle-request ((server compmd-ts-server) (_method (eql compmd/drawing/refresh)) &rest _)
++  "Ask for the plan of each buffer SERVER draws again."
++  (dolist (buffer compmd-ts-drawing--buffers)
++    (when (buffer-live-p buffer)
++      (with-current-buffer buffer
++        (when (eq (eglot-current-server) server)
++          (compmd-ts-drawing-request)))))
++  nil)
++
++;;; The plan
++
++(defvar-local compmd-ts-drawing--plan nil
++  "The last plan's marks, a vector of plists.")
++
++(defvar-local compmd-ts-drawing--asked nil
++  "The lines the last plan was asked for, (FIRST . LAST).")
++
++(defvar-local compmd-ts-drawing--timer nil
++  "The timer that asks for the plan after a change.")
++
++(defun compmd-ts-drawing--line-start (line)
++  "The position where LINE, counted from 0, starts."
++  (save-excursion
++    (goto-char (point-min))
++    (forward-line line)
++    (point)))
++
++(defun compmd-ts-drawing--wanted-lines ()
++  "The lines to ask for, (FIRST . LAST).
++The window's, with a margin; every line when there is no window."
++  (let ((window (get-buffer-window nil t)))
++    (if (not window)
++        (cons 0 (count-lines (point-min) (point-max)))
++      (cons (max 0 (- (1- (line-number-at-pos (window-start window) t)) compmd-ts-drawing--margin))
++            (+ (line-number-at-pos (window-end window) t) compmd-ts-drawing--margin)))))
++
++(defun compmd-ts-drawing-request ()
++  "Ask for the plan of the lines the window shows, and draw it.
++The request waits for Eglot to send the buffer's changes, and a plan
++for an older version than the buffer's is dropped."
++  (let ((server (eglot-current-server))
++        (buffer (current-buffer))
++        (lines (compmd-ts-drawing--wanted-lines)))
++    (when server
++      (setq compmd-ts-drawing--asked lines)
++      (jsonrpc-async-request
++       server :compmd/drawing
++       `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
++         :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0)))
++       :deferred 'compmd/drawing
++       :success-fn (lambda (plan)
++                     (when (and plan (buffer-live-p buffer))
++                       (with-current-buffer buffer
++                         (when (and compmd-ts-drawing-mode (>= (plist-get plan :version) eglot--docver))
++                           (setq compmd-ts-drawing--plan (plist-get plan :marks))
++                           (compmd-ts-drawing--sense)
++                           (compmd-ts-drawing-draw)))))
++       :error-fn #'ignore
++       :timeout-fn #'ignore))))
++
++(defun compmd-ts-drawing--after-change (&rest _)
++  "Ask for the plan again once the buffer has been still for a moment."
++  (when (timerp compmd-ts-drawing--timer)
++    (cancel-timer compmd-ts-drawing--timer))
++  (let ((buffer (current-buffer)))
++    (setq compmd-ts-drawing--timer
++          (run-with-idle-timer compmd-ts-drawing-delay nil
++                               (lambda ()
++                                 (when (buffer-live-p buffer)
++                                   (with-current-buffer buffer
++                                     (compmd-ts-drawing-request))))))))
++
++(defun compmd-ts-drawing--after-scroll (window _start)
++  "Ask for the plan again when WINDOW shows lines outside the last one's."
++  (with-current-buffer (window-buffer window)
++    (let ((wanted (compmd-ts-drawing--wanted-lines))
++          (asked compmd-ts-drawing--asked))
++      (when (or (null asked)
++                (< (+ (car wanted) compmd-ts-drawing--margin) (car asked))
++                (> (- (cdr wanted) compmd-ts-drawing--margin) (cdr asked)))
++        (compmd-ts-drawing-request)))))
++
++;;; Revealing
++
++(defun compmd-ts-drawing--revealed-p (mark line)
++  "Whether MARK gives way while the cursor is on LINE, counted from 0."
++  (let ((reveal (plist-get mark :reveal)))
++    (and reveal (<= (plist-get reveal :first) line (plist-get reveal :last)))))
++
++(defun compmd-ts-drawing--sense ()
++  "Put a sensor on each span of lines a mark gives way on.
++It draws again when the cursor enters the span or leaves it."
++  (remove-overlays (point-min) (point-max) 'compmd-ts-sensor t)
++  (let (spans)
++    (seq-doseq (mark compmd-ts-drawing--plan)
++      (when-let* ((reveal (plist-get mark :reveal)))
++        (cl-pushnew (cons (plist-get reveal :first) (plist-get reveal :last)) spans :test #'equal)))
++    (save-restriction
++      (widen)
++      (dolist (span spans)
++        (let ((overlay (make-overlay (compmd-ts-drawing--line-start (car span))
++                                     (compmd-ts-drawing--line-start (1+ (cdr span))))))
++          (overlay-put overlay 'compmd-ts-sensor t)
++          ;; A function of each span's own, so cursor-sensor tells one span from the next.
++          (overlay-put overlay 'cursor-sensor-functions
++                       (list (lambda (_window _position _direction) (compmd-ts-drawing-draw)))))))))
++
++;;; Drawing
++
++(defun compmd-ts-drawing--width ()
++  "The width of the window's text, in columns: 80 without a window."
++  (let ((window (get-buffer-window nil t)))
++    (if window (window-max-chars-per-line window) 80)))
++
++(defun compmd-ts-drawing--text (text style)
++  "TEXT in the face of STYLE."
++  (propertize text 'face (compmd-ts-drawing-face style)))
++
++(defun compmd-ts-drawing--line-text (mark)
++  "The text of the `line' MARK.
++Its segments, then its fill repeated to the window's edge."
++  (let* ((segments (mapconcat (lambda (segment)
++                                (compmd-ts-drawing--text (plist-get segment :text) (plist-get segment :style)))
++                              (plist-get mark :segments) ""))
++         (fill (plist-get mark :fill))
++         (cell (and fill (max 1 (string-width (plist-get fill :text))))))
++    (if (or (null fill) (string-empty-p (plist-get fill :text)))
++        segments
++      (concat segments
++              (compmd-ts-drawing--text
++               (apply #'concat (make-list (max 0 (/ (- (compmd-ts-drawing--width) (string-width segments)) cell))
++                                          (plist-get fill :text)))
++               (plist-get fill :style))))))
++
++(defun compmd-ts-drawing--hides-lines-p (mark)
++  "Whether MARK hides whole lines.
++Its range is from a line's start to a later line's start."
++  (let* ((range (plist-get mark :range))
++         (start (plist-get range :start))
++         (end (plist-get range :end)))
++    (and (equal (plist-get mark :kind) "hide")
++         (zerop (plist-get start :character))
++         (zerop (plist-get end :character))
++         (> (plist-get end :line) (plist-get start :line)))))
++
++(defun compmd-ts-drawing--stood-in-for (marks)
++  "The lines MARKS hide whole that a `line' above them stands in for.
++Each is drawn over rather than hidden: Emacs shows no string at a
++position it hides."
++  (let ((hidden (mapcar (lambda (mark) (plist-get (plist-get (plist-get mark :range) :start) :line))
++                        (seq-filter #'compmd-ts-drawing--hides-lines-p marks))))
++    (seq-uniq
++     (mapcar (lambda (mark) (plist-get mark :line))
++             (seq-filter (lambda (mark)
++                           (and (equal (plist-get mark :kind) "line")
++                                (eq (plist-get mark :above) t)
++                                (memq (plist-get mark :line) hidden)))
++                         marks)))))
++
++(defun compmd-ts-drawing--overlay (start end &rest properties)
++  "An overlay of the drawing from START to END, with PROPERTIES."
++  (let ((overlay (make-overlay start end nil t nil)))
++    (overlay-put overlay 'compmd-ts-drawing t)
++    (while properties
++      (overlay-put overlay (pop properties) (pop properties)))
++    overlay))
++
++(defun compmd-ts-drawing--draw-mark (mark drawn-over)
++  "Draw MARK, the lines DRAWN-OVER drawn over rather than hidden."
++  (let ((kind (plist-get mark :kind)))
++    (pcase kind
++      ((or "hide" "replace")
++       (let* ((range (plist-get mark :range))
++              (region (eglot-range-region range))
++              (first (plist-get (plist-get range :start) :line)))
++         (cond
++          ((and (compmd-ts-drawing--hides-lines-p mark) (memq first drawn-over))
++           (let ((rest (compmd-ts-drawing--line-start (1+ first))))
++             (when (< rest (cdr region))
++               (compmd-ts-drawing--overlay rest (cdr region) 'invisible t))))
++          ((equal kind "hide")
++           (compmd-ts-drawing--overlay (car region) (cdr region) 'invisible t))
++          (t
++           (compmd-ts-drawing--overlay (car region) (cdr region)
++                                       'display (compmd-ts-drawing--text (plist-get mark :text)
++                                                                         (plist-get mark :style)))))))
++      ("insert"
++       (let ((position (car (eglot-range-region (list :start (plist-get mark :position)
++                                                      :end (plist-get mark :position))))))
++         (compmd-ts-drawing--overlay position position
++                                     'before-string (compmd-ts-drawing--text (plist-get mark :text)
++                                                                             (plist-get mark :style)))))
++      ("line"
++       (let* ((line (plist-get mark :line))
++              (start (compmd-ts-drawing--line-start line))
++              (end (save-excursion (goto-char start) (line-end-position)))
++              (text (compmd-ts-drawing--line-text mark)))
++         (cond
++          ((and (eq (plist-get mark :above) t) (memq line drawn-over))
++           (compmd-ts-drawing--overlay start end 'display text))
++          ((eq (plist-get mark :above) t)
++           (compmd-ts-drawing--overlay start start 'before-string (concat text "\n")))
++          (t
++           (compmd-ts-drawing--overlay end end 'after-string (concat "\n" text))))))
++      ("style"
++       (let* ((range (plist-get mark :range))
++              (region (eglot-range-region range))
++              (whole (eq (plist-get mark :wholeLine) t))
++              (face (compmd-ts-drawing-face (plist-get mark :style))))
++         ;; To the window's edge: the newline in the face, which extends.
++         (compmd-ts-drawing--overlay (car region)
++                                     (if whole
++                                         (compmd-ts-drawing--line-start (1+ (plist-get (plist-get range :end) :line)))
++                                       (cdr region))
++                                     'face (if whole (list '(:extend t) face) face)
++                                     'priority 10))))))
++
++(defun compmd-ts-drawing--draw-prefixes (marks)
++  "Draw the `prefix' MARKS.
++Each line has the texts of every mark on it, outermost first."
++  (let ((prefixes (make-hash-table)))
++    (dolist (mark marks)
++      (when (equal (plist-get mark :kind) "prefix")
++        (let ((lines (plist-get mark :lines))
++              (text (compmd-ts-drawing--text (plist-get mark :text) (plist-get mark :style))))
++          (cl-loop for line from (plist-get lines :first) to (plist-get lines :last)
++                   do (puthash line (concat (gethash line prefixes "") text) prefixes)))))
++    (maphash (lambda (line prefix)
++               (compmd-ts-drawing--overlay (compmd-ts-drawing--line-start line)
++                                           (compmd-ts-drawing--line-start (1+ line))
++                                           'line-prefix prefix 'wrap-prefix prefix))
++             prefixes)))
++
++(defun compmd-ts-drawing-draw ()
++  "Draw the last plan again, as the cursor is now.
++A mark whose reveal lines hold the cursor's is left out."
++  (save-excursion
++    (save-restriction
++      (widen)
++      (remove-overlays (point-min) (point-max) 'compmd-ts-drawing t)
++      (when compmd-ts-drawing-mode
++        (let* ((line (1- (line-number-at-pos (window-point (or (get-buffer-window nil t) (selected-window))) t)))
++               (shown (seq-remove (lambda (mark) (compmd-ts-drawing--revealed-p mark line))
++                                  (append compmd-ts-drawing--plan nil)))
++               (drawn-over (compmd-ts-drawing--stood-in-for shown)))
++          (dolist (mark shown)
++            (compmd-ts-drawing--draw-mark mark drawn-over))
++          (compmd-ts-drawing--draw-prefixes shown))))))
++
++(defun compmd-ts-drawing--resized (window)
++  "Draw again when WINDOW, which shows the buffer, changed its size.
++A line of the drawing fills the window's width."
++  (with-current-buffer (window-buffer window)
++    (compmd-ts-drawing-draw)))
++
++;;; The mode
++
++;;;###autoload
++(define-minor-mode compmd-ts-drawing-mode
++  "Draw the document in place, by its language server's plan.
++Headings, code blocks, lists, quotes, alerts, tables, and CompMD's
++containers and components are drawn while the text stays as
++written; the raw text comes back on the cursor's line."
++  :lighter nil
++  (if compmd-ts-drawing-mode
++      (progn
++        (cl-pushnew (current-buffer) compmd-ts-drawing--buffers)
++        (cursor-sensor-mode 1)
++        (add-hook 'after-change-functions #'compmd-ts-drawing--after-change nil t)
++        (add-hook 'window-scroll-functions #'compmd-ts-drawing--after-scroll nil t)
++        (add-hook 'window-size-change-functions #'compmd-ts-drawing--resized nil t)
++        (compmd-ts-drawing-request))
++    (setq compmd-ts-drawing--buffers (delq (current-buffer) compmd-ts-drawing--buffers))
++    (remove-hook 'after-change-functions #'compmd-ts-drawing--after-change t)
++    (remove-hook 'window-scroll-functions #'compmd-ts-drawing--after-scroll t)
++    (remove-hook 'window-size-change-functions #'compmd-ts-drawing--resized t)
++    (when (timerp compmd-ts-drawing--timer)
++      (cancel-timer compmd-ts-drawing--timer))
++    (cursor-sensor-mode -1)
++    (setq compmd-ts-drawing--plan nil
++          compmd-ts-drawing--asked nil)
++    (remove-overlays (point-min) (point-max) 'compmd-ts-sensor t)
++    (remove-overlays (point-min) (point-max) 'compmd-ts-drawing t)))
++
++(defun compmd-ts-drawing--managed ()
++  "Draw a buffer Eglot manages with a server that plans the drawing.
++Stop drawing it when Eglot stops managing it."
++  (let ((server (and (eglot-managed-p) (eglot-current-server))))
++    (compmd-ts-drawing-mode
++     (if (and (cl-typep server 'compmd-ts-server)
++              (eglot-server-capable :experimental :compmd :drawing))
++         1
++       -1))))
++
++(add-hook 'eglot-managed-mode-hook #'compmd-ts-drawing--managed)
++
++(provide 'compmd-ts-drawing)
++
++;;; compmd-ts-drawing.el ends here
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index 8e86f7c2..81e5914d 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -20,8 +20,12 @@
+ ;; - highlighting, of Markdown and CompMD's components, params, interpolations and expressions (CEL);
+ ;; - Imenu and outlines of the headings and the containers;
+ ;; - the server's diagnostics, completion, hover and code actions with `M-x eglot';
++;; - the document drawn in place by the server's plan (`compmd-ts-drawing-mode', in compmd-ts-drawing.el): headings,
++;;   code blocks, lists, quotes, tables and containers, the raw text back on the cursor's line;
+ ;; - `compmd-ts-preview' (C-c C-p), the document's preview in the browser, as the server serves it.
+ ;;
++;; Eglot starts the same server for `markdown-mode' and `markdown-ts-mode' buffers, which it draws too.
++;;
+ ;; `M-x treesit-install-language-grammar' installs the three grammars.  When `compmd-lsp' isn't found, Eglot asks
+ ;; whether to download it: the release's binary for this platform, its SHA-256 sum checked.
+ 
+@@ -40,7 +44,7 @@
+   :group 'languages
+   :prefix "compmd-ts-")
+ 
+-(defcustom compmd-ts-lsp-version "0.11.0"
++(defcustom compmd-ts-lsp-version "0.12.0"
+   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
+   :type 'string)
+ 
+@@ -277,19 +281,27 @@ an error when the sum doesn't match, keeping nothing."
+           target)
+       (delete-file download))))
+ 
+-(defun compmd-ts--lsp-program (&optional interactive)
++(defun compmd-ts--lsp-program (&optional interactive _project)
+   "How Eglot starts the language server: `compmd-lsp' on the path or installed.
+-When there is none and INTERACTIVE, ask whether to download it."
++When there is none and INTERACTIVE, ask whether to download it.  The
++server is a `compmd-ts-server', which plans the drawing."
+   (let ((found (or (executable-find "compmd-lsp") (compmd-ts--lsp-installed))))
+     (when (and (not found) interactive
+                (yes-or-no-p (format "The language server compmd-lsp isn't installed: download its release %s? "
+                                     compmd-ts-lsp-version)))
+       (setq found (compmd-ts-lsp-install)))
+-    (list (or found "compmd-lsp") "--stdio")))
++    (list 'compmd-ts-server (or found "compmd-lsp") "--stdio")))
++
++(defconst compmd-ts-lsp-modes '(compmd-ts-mode markdown-mode markdown-ts-mode)
++  "The major modes Eglot starts `compmd-lsp' for: CompMD's, and Markdown's.
++A Markdown file is CompMD when its frontmatter has an `md' key, and
++plain Markdown otherwise, as the spec says.")
+ 
+-;; Eglot and project.el learn of CompMD when they load, without the mode loading them.
++;; Eglot and project.el learn of CompMD when they load, without the mode loading them; the drawing comes with Eglot,
++;; after the server's entry, so a writer's own entry added once it loads comes first.
+ (with-eval-after-load 'eglot
+-  (add-to-list 'eglot-server-programs '(compmd-ts-mode . compmd-ts--lsp-program)))
++  (add-to-list 'eglot-server-programs `(,compmd-ts-lsp-modes . compmd-ts--lsp-program))
++  (require 'compmd-ts-drawing))
+ 
+ ;; A CompMD project is the folder of its configuration, which the server reads, for Eglot as for `project-find-file'.
+ (defvar project-vc-extra-root-markers)
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 41848ec6..994b80d7 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -33,12 +33,40 @@
+   (let ((face (get-text-property position 'face)))
+     (if (listp face) face (list face))))
+ 
++(defun compmd-check--drawn (line)
++  "The drawing's overlays on LINE, counted from 0, in the current buffer."
++  (save-excursion
++    (goto-char (point-min))
++    (forward-line line)
++    (seq-filter (lambda (overlay) (overlay-get overlay 'compmd-ts-drawing))
++                (overlays-in (line-beginning-position) (line-end-position)))))
++
++(defun compmd-check--drawn-p (line property value)
++  "Whether an overlay of the drawing on LINE has PROPERTY, a string equal to VALUE."
++  (seq-some (lambda (overlay) (equal (substring-no-properties (or (overlay-get overlay property) "")) value))
++            (compmd-check--drawn line)))
++
++(defun compmd-check--face-of (line property)
++  "The face of the string of PROPERTY on LINE's overlays, if one has it."
++  (seq-some (lambda (overlay) (let ((text (overlay-get overlay property))) (and text (get-text-property 0 'face text))))
++            (compmd-check--drawn line)))
++
++(defun compmd-check--at-line (line)
++  "Put the cursor on LINE, counted from 0, and draw again, as a moving cursor does."
++  (goto-char (point-min))
++  (forward-line line)
++  (compmd-ts-drawing-draw))
++
+ (let* ((here (file-name-directory (directory-file-name (file-name-directory load-file-name))))
+        (grammars (expand-file-name (pop command-line-args-left)))
+        (server (expand-file-name (pop command-line-args-left)))
+        (folder (make-temp-file "compmd-emacs-" t))
+        (document (expand-file-name "notes.comp.md" folder)))
++  (add-to-list 'load-path here)
+   (load (expand-file-name "compmd-ts-mode.el" here) nil t)
++  ;; A Markdown mode, when none is installed: the drawing's Markdown buffers are markdown-mode's or markdown-ts-mode's.
++  (unless (fboundp 'markdown-mode)
++    (define-derived-mode markdown-mode text-mode "Markdown"))
+   (setq treesit-extra-load-path (list grammars))
+   ;; A CompMD project, which the mode tells project.el to find by its configuration.
+   (with-temp-file (expand-file-name "compmd.config.json" folder) (insert "{}\n"))
+@@ -68,10 +96,35 @@
+     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))
+ 
+   (setq-default eglot-workspace-configuration '(:compmd (:preview (:browser "true"))))
+-  (setq eglot-server-programs `((compmd-ts-mode ,server "--stdio")))
+-  (eglot 'compmd-ts-mode (project-current) 'eglot-lsp-server (list server "--stdio") "compmd")
++  (setq eglot-server-programs `((,compmd-ts-lsp-modes compmd-ts-server ,server "--stdio")))
++  (eglot compmd-ts-lsp-modes (project-current) 'compmd-ts-server (list server "--stdio") '("compmd" "markdown" "markdown"))
+   (let ((managed (compmd-check--wait #'eglot-current-server)))
+     (compmd-check managed "compmd-lsp starts through Eglot"))
++  (compmd-check (equal (plist-get (plist-get (plist-get (eglot-client-capabilities (eglot-current-server)) :experimental) :compmd) :drawing)
++                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style"] :refreshSupport t))
++                "the client says it draws every primitive but block, and takes refreshes")
++
++  ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
++  (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
++  (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 7) (compmd-check--drawn-p 4 'display "H1")))
++                "a heading's # is shown as its level, H1")
++  (compmd-check (eq (compmd-check--face-of 4 'display) 'compmd-ts-heading-marker) "set back, in compmd-ts-heading-marker")
++  (compmd-check (and (compmd-check--drawn-p 7 'line-prefix "│ ") (compmd-check--drawn-p 7 'wrap-prefix "│ ")
++                     (not (compmd-check--drawn-p 6 'line-prefix "│ ")))
++                "a container's lines have its gutter, wrapped rows too, its opener none")
++  (compmd-check (and (seq-some (lambda (overlay) (eq (overlay-get overlay 'face) 'compmd-ts-component)) (compmd-check--drawn 6))
++                     (not (seq-some (lambda (overlay) (or (overlay-get overlay 'display) (overlay-get overlay 'invisible)))
++                                    (compmd-check--drawn 6))))
++                "its opener is as written, its name in compmd-ts-component")
++  (compmd-check (seq-every-p #'facep '(compmd-ts-heading-1 compmd-ts-heading-6 compmd-ts-container-border compmd-ts-param))
++                "each style has its face")
++  (compmd-check (seq-some (lambda (overlay) (overlay-get overlay 'cursor-sensor-functions))
++                          (save-excursion (goto-char (point-min)) (forward-line 4) (overlays-at (point))))
++                "the heading's line has a sensor, which draws again as the cursor comes and goes")
++  (compmd-check--at-line 4)
++  (compmd-check (not (compmd-check--drawn-p 4 'display "H1")) "the heading gives way while the cursor is on its line")
++  (compmd-check--at-line 7)
++  (compmd-check (compmd-check--drawn-p 4 'display "H1") "and is drawn again when the cursor leaves")
+   (compmd-check (compmd-check--wait
+                  (lambda ()
+                    (seq-some (lambda (diagnostic) (string-search "unknown component `nowhere`" (flymake-diagnostic-text diagnostic)))
+@@ -91,13 +144,22 @@
+                       (url-retrieve-synchronously url t t 20))))
+       (compmd-check (and page (with-current-buffer page (goto-char (point-min)) (looking-at "HTTP/1\\.[01] 200")))
+                     "compmd.preview serves the page"))
++    ;; A Markdown file, which the same server serves and draws as plain Markdown: its ::: is text, not a container.
++    (let ((markdown (expand-file-name "notes.md" folder)))
++      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n"))
++      (find-file markdown)
++      (markdown-mode)
++      (compmd-check (eq (eglot-current-server) server) "a markdown-mode buffer has the same server")
++      (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 3) (compmd-check--drawn-p 0 'display "H1")))
++                    "a Markdown buffer is drawn too")
++      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter"))
+     (eglot-shutdown server))
+ 
+-  (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.11.0-aarch64-apple-darwin\n"
+-                                                "compmd-lsp-0.11.0-aarch64-apple-darwin")
++  (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"
++                                                "compmd-lsp-0.12.0-aarch64-apple-darwin")
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+                 "a release binary's sum is read from SHA256SUMS")
+-  (compmd-check (string-match-p "\\`compmd-lsp-0\\.11\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
++  (compmd-check (string-match-p "\\`compmd-lsp-0\\.12\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
+                 "the release binary for this platform is named as the release names it")
+ 
+   (if (> compmd-check--failures 0)
+diff --git a/editors/emacs/test/interactive.el b/editors/emacs/test/interactive.el
+index 5412fe50..dac5e84a 100644
+--- a/editors/emacs/test/interactive.el
++++ b/editors/emacs/test/interactive.el
+@@ -7,7 +7,7 @@
+ ;;   emacs -nw -Q -l editors/emacs/test/interactive.el [file]
+ ;;
+ ;; Without a file, it opens a copy of the Author's Guide's containers example, in a folder of its own, to edit freely.
+-;; Eglot starts with each CompMD buffer.
++;; Eglot starts with each CompMD buffer, which is drawn by the server's plan.
+ 
+ ;;; Code:
+ 
+@@ -15,10 +15,11 @@
+ 
+ (let* ((emacs (file-name-directory (directory-file-name (file-name-directory load-file-name))))
+        (repository (file-name-directory (directory-file-name (file-name-directory (directory-file-name emacs))))))
++  (add-to-list 'load-path emacs)
+   (load (expand-file-name "compmd-ts-mode.el" emacs) nil t)
+   (setq treesit-extra-load-path (list (expand-file-name "target/emacs" repository)))
+   (setq eglot-server-programs
+-        `((compmd-ts-mode ,(expand-file-name "target/debug/compmd-lsp" repository) "--stdio")))
++        `((,compmd-ts-lsp-modes compmd-ts-server ,(expand-file-name "target/debug/compmd-lsp" repository) "--stdio")))
+   (add-hook 'compmd-ts-mode-hook #'eglot-ensure)
+   (unless command-line-args-left
+     (let ((copy (expand-file-name "garden.comp.md" (make-temp-file "compmd-emacs-" t))))
+diff --git a/editors/emacs/test/lint.el b/editors/emacs/test/lint.el
+index 78bdcda6..6001c7b6 100644
+--- a/editors/emacs/test/lint.el
++++ b/editors/emacs/test/lint.el
+@@ -1,4 +1,4 @@
+-;;; lint.el --- compmd-ts-mode.el checked as MELPA checks it -*- lexical-binding: t; -*-
++;;; lint.el --- compmd-ts-mode's files checked as MELPA checks them -*- lexical-binding: t; -*-
+ 
+ ;;; Commentary:
+ 
+@@ -38,12 +38,16 @@
+ `eglot-server-programs' and its configuration to project.el's root
+ markers when those load, without loading them itself.")
+ 
+-(defun compmd-lint--package-lint (file)
+-  "Run package-lint on FILE, counting what it finds but an accepted warning."
++(defvar package-lint-main-file)
++
++(defun compmd-lint--package-lint (file main)
++  "Run package-lint on FILE, of the package whose main file is MAIN.
++Count what it finds but an accepted warning."
+   (with-temp-buffer
+     (insert-file-contents file t)
+     (emacs-lisp-mode)
+-    (dolist (problem (package-lint-buffer))
++    (dolist (problem (let ((package-lint-main-file (unless (equal file main) main)))
++                       (package-lint-buffer)))
+       (pcase-let ((`(,line ,column ,type ,message) problem))
+         (let ((report (format "package-lint: %s:%d:%d: %s: %s"
+                               (file-name-nondirectory file) line column type message)))
+@@ -70,11 +74,15 @@ markers when those load, without loading them itself.")
+       (compmd-lint--found "byte-compile: a warning or an error, above"))
+     (delete-directory folder t)))
+ 
+-(let ((file (expand-file-name "../compmd-ts-mode.el" (file-name-directory load-file-name))))
++(let* ((folder (expand-file-name ".." (file-name-directory load-file-name)))
++       (main (expand-file-name "compmd-ts-mode.el" folder)))
+   (compmd-lint--install-package-lint (pop command-line-args-left))
+-  (compmd-lint--package-lint file)
+-  (compmd-lint--checkdoc file)
+-  (compmd-lint--byte-compile file)
++  ;; The package's files load each other, as an installed package's do.
++  (add-to-list 'load-path folder)
++  (dolist (file (list main (expand-file-name "compmd-ts-drawing.el" folder)))
++    (compmd-lint--package-lint file main)
++    (compmd-lint--checkdoc file)
++    (compmd-lint--byte-compile file))
+   (if (> compmd-lint--problems 0)
+       (progn (princ (format "%d found\n" compmd-lint--problems)) (kill-emacs 1))
+     (princ "package-lint, checkdoc and byte-compile find nothing\n")
+diff --git a/editors/emacs/test/terminal.ts b/editors/emacs/test/terminal.ts
+new file mode 100644
+index 00000000..c1a0bc1b
+--- /dev/null
++++ b/editors/emacs/test/terminal.ts
+@@ -0,0 +1,74 @@
++// compmd-ts-mode's drawing checked in a terminal Emacs (`emacs -nw`), against local builds: Emacs runs in a tmux
++// session of its own with test/interactive.el, and the check reads its screen, which a batch Emacs doesn't have.
++// `cargo make emacs-terminal-check` builds what it needs and runs it:
++//
++//   node editors/emacs/test/terminal.ts
++//
++// It exits 0 when everything holds, else 1, saying what didn't.
++
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { setTimeout as sleep } from "node:timers/promises";
++
++const repository = resolve(import.meta.dirname, "../../..");
++const failures: string[] = [];
++
++function check(holds: boolean, what: string): void {
++  console.log(`${holds ? "ok  " : "FAIL"} ${what}`);
++  if (!holds) failures.push(what);
++}
++
++// A CompMD project with a heading and a container.
++const folder = mkdtempSync(join(tmpdir(), "compmd-emacs-terminal-"));
++writeFileSync(join(folder, "compmd.config.json"), "{}\n");
++writeFileSync(join(folder, "tides.comp.md"), ["# Tides", "", "::: note", "The tide is in.", "::: /note", ""].join("\n"));
++
++const tmux = (...args: string[]): string =>
++  execFileSync("tmux", ["-L", "compmd-emacs-check", "-f", "/dev/null", ...args], { encoding: "utf8", stdio: "pipe" });
++const screen = (): string[] => tmux("capture-pane", "-p", "-t", "emacs").split("\n");
++const keys = (...keys: string[]): string => tmux("send-keys", "-t", "emacs", ...keys);
++
++async function until(holds: (rows: string[]) => boolean): Promise<boolean> {
++  for (let tries = 0; tries < 100; tries += 1) {
++    if (holds(screen())) return true;
++    await sleep(200);
++  }
++  return false;
++}
++
++tmux(
++  "new-session", "-d", "-s", "emacs", "-x", "100", "-y", "30", "-c", folder, "-e", "TERM=xterm-256color",
++  "emacs", "-nw", "-Q", "-l", join(repository, "editors/emacs/test/interactive.el"), "tides.comp.md",
++);
++try {
++  // Each row may start with Flymake's margin, a column of its own.
++  const heading = (rows: string[]) => rows.find((row) => row.includes("Tides")) ?? "";
++  const drawn = (rows: string[]) => /^.?H1 Tides/.test(heading(rows));
++  check(await until((rows) => rows.some((row) => /^.?│ The tide is in\./.test(row))), "the container's line has its gutter before it");
++  check(screen().some((row) => /^.?::: note$/.test(row.trimEnd())), "its opener is as written, with no gutter");
++  // The cursor starts on the heading's line, which shows as written until it leaves.
++  check(/^.?# Tides/.test(heading(screen())), "the heading shows as written while the cursor is on its line");
++  keys("C-n", "C-n", "C-n");
++  check(await until(drawn), "and is drawn when the cursor leaves: its # as its level, H1");
++  keys("M-<");
++  check(await until((rows) => /^.?# Tides/.test(heading(rows))), "and gives way again when the cursor comes back");
++} finally {
++  if (failures.length > 0) console.log(`the screen:\n${screen().join("\n")}`);
++  try {
++    keys("C-x", "C-c");
++    await sleep(300);
++    keys("y");
++    await sleep(200);
++    tmux("kill-server");
++  } catch {
++    // Gone already.
++  }
++}
++
++if (failures.length > 0) {
++  console.log(`${failures.length} failed`);
++  process.exit(1);
++}
++console.log("all hold");

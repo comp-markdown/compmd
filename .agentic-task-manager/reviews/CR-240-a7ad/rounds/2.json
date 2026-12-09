@@ -1,0 +1,231 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "33d15fe6c83b048a76da582b72727bba6280d249",
+    "head": "3581bbeec42e6a9e760ca1fbf705e2b86f7c09b3"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/calendar/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar-css.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/data/questions.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/layout.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/word-cloud.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/word-cloud.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/words.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/words.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/library.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/pack.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/document-css.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/scripts/build.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/Preview.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/devtools.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/document.css",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/devtools/preview/public/document.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/dev.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/code-frame.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/code-frame.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/component-views.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/test/browser/shadow-root.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T23:38:43Z"
+}

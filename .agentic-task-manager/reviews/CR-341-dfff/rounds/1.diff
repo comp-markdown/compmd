@@ -1,0 +1,1296 @@
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index d3beee3b..161f8027 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -34,6 +34,11 @@ on:
+   pull_request:
+     branches: [main]
+     paths: *site
++  # Once a day, just after midnight UTC, the blog's time zone: `cblo` leaves a post dated ahead out of the build, so a
++  # scheduled post appears with the first build on its day (website/docs/design.md, decision 2). At an odd minute, as
++  # GitHub's busy times are the hour's start; it stops a public repository's schedules after 60 days without a commit.
++  schedule:
++    - cron: "17 0 * * *"
+   workflow_dispatch:
+ 
+ permissions:
+diff --git a/compmd-index b/compmd-index
+index 6cb7769b..64f0f7a9 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit 6cb7769bcdafa6ac71bb41dc90abe813acf294ac
++Subproject commit 64f0f7a9a4fad4bd89f4ad2869c8adfef142105a
+diff --git a/compmd-packs/jq/.gitignore b/compmd-packs/jq/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/jq/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/jq/LICENSE b/compmd-packs/jq/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/jq/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/jq/README.md b/compmd-packs/jq/README.md
+new file mode 100644
+index 00000000..a4e07b0d
+--- /dev/null
++++ b/compmd-packs/jq/README.md
+@@ -0,0 +1,51 @@
++# @comp-markdown/jq
++
++A [CompMD](https://compmd.dev/) pack that runs [jq](https://jqlang.org/) queries over a document's data, with no support from the host: each ` ```jq ` block, and queries computed from the document's data, show what jq outputs. It bundles jq 1.8.2 ([jq-wasm](https://github.com/owenthereal/jq-wasm)'s inline build, the WebAssembly in the module itself, nothing fetched) as one module, which runs in the host's strict sandbox. The design is item 15 of [docs/first-components.md](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md#jq).
++
++## Use it in a document
++
++````md
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++issues:
++  - { number: 41, title: "Spring tides", sent: true }
++  - { number: 43, title: "Night ferries", sent: false }
++---
++
++```jq {input=(md.doc.issues) render=both alt="The issues already sent"}
++map(select(.sent)) | .[].title
++```
++````
++
++- **A block** of ` ```jq ` runs its query over `input`; its `alt` is the output's text alternative. With `render=both` it shows the query, then the output. A reader without the pack, and GitHub, see the query.
++- **`input`** is any JSON value the document has (a `json` param): its frontmatter's, YAML or TOML, a data file's records (`md.data.sailings`) or remote data, as they are. Without it the query runs over `null`, as `jq -n` does.
++- **`raw`** writes strings as text, without quotes, as `jq -r` does: ```` ```jq {input=(md.doc.crew) raw} ````.
++- **A leaf** takes the query as its `code` param, for a query made from data: a code block is never interpolated.
++- **A query jq can't run** (one that doesn't compile, or fails on its input) shows the query, and the host reports what jq wrote, as it wrote it, as W118; the output shows again once it runs.
++
++## Size
++
++`dist/jq.js` is 1.3 MB: jq compiled to WebAssembly, inlined, so a host can load the module by URL or as text and nothing else is fetched. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: jq-wasm (MIT), which is jq compiled to WebAssembly. jq is MIT too; the libraries it builds in have their own licences, which jq's `COPYING` lists.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/jq dev     # the test page, demo.comp.md in host mode, each query in a strict frame
++pnpm --dir compmd-packs/jq test    # the build, the component with jq in Node, the test page in Chrome and WebKit
++pnpm --dir compmd-packs/jq lint    # the type check
++```
++
++## Releases
++
++The pack has its own version, for its component's params; a new jq is a new version of the pack.
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/jq/data/sailings.csv b/compmd-packs/jq/data/sailings.csv
+new file mode 100644
+index 00000000..7149cfb0
+--- /dev/null
++++ b/compmd-packs/jq/data/sailings.csv
+@@ -0,0 +1,6 @@
++harbour,time,passengers
++Quay,07:10,120
++Quay,09:40,85
++North Pier,08:15,60
++Quay,12:30,140
++North Pier,16:05,72
+diff --git a/compmd-packs/jq/demo.comp.md b/compmd-packs/jq/demo.comp.md
+new file mode 100644
+index 00000000..f995322d
+--- /dev/null
++++ b/compmd-packs/jq/demo.comp.md
+@@ -0,0 +1,100 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++---
++
++Each example of `jq` shows its source, then what it outputs.
++
++# A query over the frontmatter
++
++The newsletter's issues are its frontmatter's; the query lists the ones already sent.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++issues:
++  - { number: 41, title: "Spring tides", sent: true }
++  - { number: 42, title: "The harbour wall", sent: true }
++  - { number: 43, title: "Night ferries", sent: false }
++---
++
++```jq {input=(md.doc.issues) alt="The issues already sent, by number and title"}
++map(select(.sent)) | map({number, title})
++```
++````
++
++# Text, not JSON
++
++`raw` writes strings as text, as `jq -r` does.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++crew: [Ana, Bo, Chidi]
++---
++
++```jq {input=(md.doc.crew) raw alt="Each crew member's name in capitals"}
++.[] | ascii_upcase
++```
++````
++
++# A data file
++
++Records from a CSV file, counted by harbour.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++  data:
++    - from: ./data/sailings.csv
++      as: sailings
++---
++
++```jq {input=(md.data.sailings) alt="How many sailings leave each harbour"}
++group_by(.harbour) | map({harbour: .[0].harbour, sailings: length})
++```
++````
++
++# A query made from data
++
++As a leaf, its `code` computed: here, the field to sum is the document's.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++field: passengers
++---
++
++:: jq[The passengers of every sailing, added up] {code=("map(." + md.doc.field + " | tonumber) | add") input=([{"passengers": "120"}, {"passengers": "85"}])}
++````
++
++# A query jq can't run
++
++What jq says goes to the host's diagnostics, as jq wrote it; the reader sees the query.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/jq@0"
++      names: [jq]
++---
++
++```jq {input=(3) alt="A query that indexes a number"}
++.harbour
++```
++````
+diff --git a/compmd-packs/jq/eslint.config.js b/compmd-packs/jq/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/jq/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/jq/index.comp.md b/compmd-packs/jq/index.comp.md
+new file mode 100644
+index 00000000..51c384bc
+--- /dev/null
++++ b/compmd-packs/jq/index.comp.md
+@@ -0,0 +1,44 @@
++---
++md:
++  import:
++    - from: ./dist/jq.js
++      names: [jq]
++  export:
++    pack: "@comp-markdown/jq"
++    version: "0.1.0"
++    names: [jq]
++---
++
++# @comp-markdown/jq
++
++`jq` runs every ` ```jq ` block of a document that imports it with jq 1.8, over `input`, and shows what it outputs; a reader without it sees the query. `input` is any JSON value the document has: its frontmatter's (YAML or TOML), a data file's records, remote data, written as they are, `input=(md.data.releases)`. With `render=both` the block shows the query, then its output. Written as a leaf, its `code` is a param, for a query made from data.
++
++A query jq can't compile, or one that fails on its input, shows the query, and the host reports what jq wrote, as jq wrote it.
++
++```compmd component=jq signature
++category: data
++keywords: [json, query, filter, data]
++doc: |
++  Runs every ` ```jq ` block of the document with jq over `input`, and shows what it outputs; a reader without it
++  sees the query. Written as a leaf, its `code` is a param.
++renders: [jq]
++params:
++  input:
++    type: json?
++    doc: What the query runs over, any JSON value; `null` when it isn't given, as `jq -n` runs.
++  raw:
++    type: boolean
++    default: false
++    doc: Strings written as text, without quotes, as `jq -r` writes them.
++examples:
++  - |
++    ---
++    releases:
++      - { version: "2.1.0", stable: true }
++      - { version: "2.2.0-rc.1", stable: false }
++    ---
++
++    ```jq {input=(md.doc.releases) render=both alt="The stable releases' versions"}
++    map(select(.stable)) | .[].version
++    ```
++```
+diff --git a/compmd-packs/jq/package.json b/compmd-packs/jq/package.json
+new file mode 100644
+index 00000000..a24155de
+--- /dev/null
++++ b/compmd-packs/jq/package.json
+@@ -0,0 +1,41 @@
++{
++  "name": "@comp-markdown/jq",
++  "version": "0.1.0",
++  "description": "A CompMD pack: jq, a query over JSON. Each ```jq block runs over the document's data with jq 1.8 (jq-wasm, bundled in, nothing fetched), in the host's strict sandbox, and shows what it outputs.",
++  "keywords": ["compmd", "compmd-pack", "jq", "json", "query"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/jq"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "data",
++    "demo": "./demo.comp.md",
++    "languages": [{ "id": "jq", "extensions": [".jq"] }]
++  },
++  "files": ["dist", "data", "index.comp.md", "README.md", "demo.comp.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "jq-wasm": "3.0.0-jq-1.8.2",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/jq/src/jq.test.ts b/compmd-packs/jq/src/jq.test.ts
+new file mode 100644
+index 00000000..73be7305
+--- /dev/null
++++ b/compmd-packs/jq/src/jq.test.ts
+@@ -0,0 +1,57 @@
++// The component with jq itself, which runs in Node as in a page: what it outputs, as text or JSON, and how it fails.
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import component, { run, type Params } from "./jq.ts";
++
++const ISSUES = [
++  { number: 41, title: "Spring tides", sent: true },
++  { number: 43, title: "Night ferries", sent: false },
++];
++
++describe("run", () => {
++  it("writes each output pretty-printed, as the jq command does", async () => {
++    expect(await run({ code: "map(select(.sent)) | .[0]", input: ISSUES, raw: false })).toBe('{\n  "number": 41,\n  "title": "Spring tides",\n  "sent": true\n}');
++    expect(await run({ code: ".[].number", input: ISSUES, raw: false })).toBe("41\n43");
++  });
++
++  it("writes strings as text with raw, and runs over null with no input", async () => {
++    expect(await run({ code: ".[].title", input: ISSUES, raw: true })).toBe("Spring tides\nNight ferries");
++    expect(await run({ code: ".[].title", input: ISSUES, raw: false })).toBe('"Spring tides"\n"Night ferries"');
++    expect(await run({ code: ". == null", raw: false })).toBe("true");
++  });
++
++  it("takes any JSON value, a string or a number too", async () => {
++    expect(await run({ code: "ascii_upcase", input: "quay", raw: true })).toBe("QUAY");
++    expect(await run({ code: ". * 2", input: 21, raw: false })).toBe("42");
++  });
++
++  it("fails with what jq wrote, as it wrote it, for a query that doesn't compile or fails on its input", async () => {
++    await expect(run({ code: ".harbour", input: 3, raw: false })).rejects.toThrow('jq: error (at /dev/stdin:0): Cannot index number with string ("harbour")');
++    await expect(run({ code: "{", raw: false })).rejects.toThrow(/^jq: error: syntax error, unexpected end of file[\s\S]*jq: 1 compile error$/);
++  });
++});
++
++describe("jq", () => {
++  const shown = (params: Params) => mountForTest(component, { params: { ...params }, fallback: "map(select(.sent))" });
++
++  it("shows the output as a code block, and again when the input changes", async () => {
++    const mounted = shown({ code: ".[].number", input: ISSUES, raw: false });
++    await mounted.settled();
++    expect(mounted.target.querySelector("pre.jq-output > code")?.textContent).toBe("41\n43");
++    mounted.update({ code: ".[].number", input: ISSUES.slice(1), raw: false });
++    await mounted.settled();
++    expect(mounted.target.querySelector("pre.jq-output > code")?.textContent).toBe("43");
++    mounted.destroy();
++  });
++
++  it("fails with jq's message and shows the query, then shows the output once the query is fixed", async () => {
++    const mounted = shown({ code: ".harbour", input: 3, raw: false });
++    await mounted.settled();
++    expect(mounted.failures).toEqual(['jq: error (at /dev/stdin:0): Cannot index number with string ("harbour")']);
++    expect(mounted.target.textContent).toBe("map(select(.sent))");
++    mounted.update({ code: ". + 1", input: 3, raw: false });
++    await mounted.settled();
++    expect(mounted.target.querySelector("pre.jq-output")?.textContent).toBe("4");
++    mounted.destroy();
++  });
++});
+diff --git a/compmd-packs/jq/src/jq.ts b/compmd-packs/jq/src/jq.ts
+new file mode 100644
+index 00000000..6173bd3e
+--- /dev/null
++++ b/compmd-packs/jq/src/jq.ts
+@@ -0,0 +1,38 @@
++// `jq`: runs a ```jq block, its text the `code` param, over `input`, any JSON value the document gives it (its
++// frontmatter's, a data file's, remote data), and shows what jq outputs. jq-wasm's inline build is bundled in: nothing
++// is fetched, and it runs in the host's strict sandbox.
++import { raw } from "jq-wasm/inline";
++import { draw } from "@compmd/pack/component";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The query: the code block's text, or the leaf's param. */
++  code: string;
++  /** What it runs over; `null` when the document gives nothing, as `jq -n` does. */
++  input?: unknown;
++  /** Strings written as text, without quotes, as `jq -r` writes them. */
++  raw: boolean;
++}
++
++/**
++ * What jq writes for `code` over `input`, as the jq command does: each output pretty-printed, one after another.
++ *
++ * @throws Error with what jq wrote to stderr, as it wrote it, when the query doesn't compile or fails on the input.
++ */
++export async function run({ code, input, raw: asText }: Params): Promise<string> {
++  const result = await raw(JSON.stringify(input ?? null), code, asText ? ["-r"] : []);
++  if (result.exitCode !== 0) throw new Error(result.stderr.trim() || `jq stopped with exit code ${String(result.exitCode)}`);
++  return result.stdout;
++}
++
++/** The output, as a code block shows it: text, in the box's monospace font, scrolled rather than wrapped. */
++function outputBlock(text: string, document: Document): HTMLPreElement {
++  const block = document.createElement("pre");
++  block.className = "jq-output";
++  block.style.cssText = "margin: 0; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;";
++  const code = block.appendChild(document.createElement("code"));
++  code.textContent = text;
++  return block;
++}
++
++export default draw<Params>(async (params) => outputBlock(await run(params), globalThis.document));
+diff --git a/compmd-packs/jq/test/page.test.ts b/compmd-packs/jq/test/page.test.ts
+new file mode 100644
+index 00000000..3fe78c28
+--- /dev/null
++++ b/compmd-packs/jq/test/page.test.ts
+@@ -0,0 +1,64 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each query in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every query runs over the
++// document's data (its frontmatter, a data file, a computed leaf) and shows what jq outputs; the one jq can't run shows
++// its query and is reported with jq's message.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4251;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++/** What the demo's queries output, in its order. */
++const OUTPUTS = [
++  '[\n  {\n    "number": 41,\n    "title": "Spring tides"\n  },\n  {\n    "number": 42,\n    "title": "The harbour wall"\n  }\n]',
++  "ANA\nBO\nCHIDI",
++  '[\n  {\n    "harbour": "North Pier",\n    "sailings": 2\n  },\n  {\n    "harbour": "Quay",\n    "sailings": 3\n  }\n]',
++  "205",
++];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The text of every output on `page`, from all its frames. */
++async function outputsOn(page: Page): Promise<string[]> {
++  const texts = await Promise.all(page.frames().map((frame) => frame.locator("pre.jq-output").allTextContents().catch(() => [])));
++  return texts.flat();
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("shows what each query outputs over the document's data, and reports the one jq can't run with jq's message", async () => {
++    const page = await browser.newPage();
++    const problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    await expect.poll(async () => (await outputsOn(page)).sort(), { timeout: 30_000 }).toEqual([...OUTPUTS].sort());
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 jq shows its fallback in frame \d+: jq: error \(at \/dev\/stdin:0\): Cannot index number with string \("harbour"\)/)]);
++    expect(problems).toEqual([]);
++    await page.close();
++  }, 60_000);
++});
+diff --git a/compmd-packs/jq/tsconfig.json b/compmd-packs/jq/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/jq/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 366cd978..6e403603 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -8,6 +8,7 @@
+   "figure": "0.3.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
++  "jq": "0.1.0",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
+   "qr-code": "0.1.0",
+diff --git a/conformance/expand/json-type/case.json b/conformance/expand/json-type/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/json-type/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/json-type/diagnostics.json b/conformance/expand/json-type/diagnostics.json
+new file mode 100644
+index 00000000..fe51488c
+--- /dev/null
++++ b/conformance/expand/json-type/diagnostics.json
+@@ -0,0 +1 @@
++[]
+diff --git a/conformance/expand/json-type/expanded.json b/conformance/expand/json-type/expanded.json
+new file mode 100644
+index 00000000..60fbf6d4
+--- /dev/null
++++ b/conformance/expand/json-type/expanded.json
+@@ -0,0 +1,8 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "3" }] }], "slots": [] },
++    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "2" }] }], "slots": [] },
++    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "5" }] }], "slots": [] }
++  ]
++}
+diff --git a/conformance/expand/json-type/input.comp.md b/conformance/expand/json-type/input.comp.md
+new file mode 100644
+index 00000000..0b3eea36
+--- /dev/null
++++ b/conformance/expand/json-type/input.comp.md
+@@ -0,0 +1,20 @@
++---
++releases:
++  - { version: "1.2", stable: true }
++  - { version: "1.3", stable: false }
++  - { version: "2.0", stable: true }
++club: { name: Harbour Rowing Club, founded: 1921 }
++---
++
++```compmd component=count
++params:
++  data: json
++---
++:value[]{of=(string(size(data)))}
++```
++
++:: count[] {data=(md.doc.releases)}
++
++:: count[] {data=(md.doc.club)}
++
++:: count[] {data="three"}
+diff --git a/crates/lsp/src/features/templates/snippet.rs b/crates/lsp/src/features/templates/snippet.rs
+index c4fd22af..d5b090f9 100644
+--- a/crates/lsp/src/features/templates/snippet.rs
++++ b/crates/lsp/src/features/templates/snippet.rs
+@@ -31,6 +31,7 @@ fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
+         DeclaredType::Name(TypeName::String) => format!("\"${{{stop}:{name}}}\""),
+         DeclaredType::Name(TypeName::Array) => format!("(${{{stop}:[]}})"),
+         DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{\\}}}})"),
++        DeclaredType::Name(TypeName::Json) => format!("(${{{stop}:md.data.{name}}})"),
+         DeclaredType::Name(TypeName::Space) => format!("${{{stop}|m,s,l,none|}}"),
+         _ => format!("${{{stop}:{name}}}"),
+     }
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 7dfc3a10..a149aae2 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -110,6 +110,7 @@ impl Type {
+                 TypeName::Boolean => Self::Bool,
+                 TypeName::Array => Self::list(Self::Dyn),
+                 TypeName::Object => Self::map(Self::String, Self::Dyn),
++                TypeName::Json => Self::Dyn,
+                 TypeName::Length
+                 | TypeName::Space
+                 | TypeName::Color
+diff --git a/crates/processor/src/host/field_type.rs b/crates/processor/src/host/field_type.rs
+index 1f3a05dc..4de7c0c5 100644
+--- a/crates/processor/src/host/field_type.rs
++++ b/crates/processor/src/host/field_type.rs
+@@ -80,11 +80,15 @@ impl FieldType {
+             Some(TypeName::String) => Ok(Self::String),
+             Some(TypeName::Number) => Ok(Self::Number),
+             Some(TypeName::Boolean) => Ok(Self::Boolean),
+-            Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
+-                Err(format!(
+-                    "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
+-                ))
+-            }
++            Some(
++                TypeName::Array
++                | TypeName::Object
++                | TypeName::Json
++                | TypeName::Name
++                | TypeName::Enum,
++            ) => Err(format!(
++                "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
++            )),
+             Some(name) => Ok(Self::Grammar(name)),
+             None if is_identifier(text) => Ok(Self::Object(text.to_string())),
+             None => Err(format!("`{text}` isn't a type")),
+diff --git a/crates/processor/src/load/schema.rs b/crates/processor/src/load/schema.rs
+index 224cab89..77853d0e 100644
+--- a/crates/processor/src/load/schema.rs
++++ b/crates/processor/src/load/schema.rs
+@@ -94,6 +94,7 @@ pub(super) fn read(
+             (TypeName::Date, Value::String(day)) => parse_date(day).is_some(),
+             (TypeName::Array, value) => value.is_array(),
+             (TypeName::Object, value) => value.is_object(),
++            (TypeName::Json, _) => true,
+             (_, value) => value.is_string(),
+         },
+         DeclaredType::Other(_) => true,
+diff --git a/crates/processor/src/tree/definitions.rs b/crates/processor/src/tree/definitions.rs
+index be924a64..f6aebdfa 100644
+--- a/crates/processor/src/tree/definitions.rs
++++ b/crates/processor/src/tree/definitions.rs
+@@ -305,6 +305,8 @@ named! {
+         Array = "array",
+         /// A map from strings to any values.
+         Object = "object",
++        /// Any value JSON has: `null`, a boolean, a number, a string, a list or a map; CEL's `dyn`.
++        Json = "json",
+         /// A length: `px`, `rem`, `em` or `%` (spec §9.4).
+         Length = "length",
+         /// A space: `none`, `s`, `m`, `l` or a length (spec §9.4).
+diff --git a/crates/processor/src/values.rs b/crates/processor/src/values.rs
+index 32a29849..12be4b75 100644
+--- a/crates/processor/src/values.rs
++++ b/crates/processor/src/values.rs
+@@ -362,7 +362,7 @@ impl TypeName {
+             Self::Shadow => Kind::SHADOW,
+             Self::Angle => Kind::ANGLE,
+             Self::Name => Kind::NAME,
+-            Self::Enum => Kind::ANY,
++            Self::Enum | Self::Json => Kind::ANY,
+         }
+     }
+ }
+diff --git a/docs/ci.md b/docs/ci.md
+index b282f16f..148ebd8f 100644
+--- a/docs/ci.md
++++ b/docs/ci.md
+@@ -16,7 +16,7 @@ Every check of this repository runs only on a contributor's machine: `cargo make
+ 8. **The benches stay local.** The editor's bench types into a real Chrome window, and the processor's times a worker in Chrome and WebKit; on shared runners their timings vary too much to hold a budget, and they need browsers the runner would have to install. They are run before a release, and their numbers stay in the READMEs.
+ 9. **Not a required check, and no badge.** Pushes to `main` go in directly, so CI reports on them rather than gating them; a pull request shows its result before it is merged. GitHub shows each commit's status, so the README carries no badge.
+ 10. **Dependabot keeps the actions current**, weekly, for the GitHub Actions only (`.github/dependabot.yml`): it proposes a pull request when an action this repository pins has a new release, with the new commit. Cargo and npm dependencies are updated by hand, as now.
+-11. **The site is a workflow of its own** (`pages.yml`, in the website's design), which deploys after a push to `main`, and builds and checks a pull request that touches the site without deploying (added 2026-11-25, audit B22). It shares this workflow's setup through a local composite action (`.github/actions/setup`), so the toolchain is set up the same way in both. Its check of the built site (`website/scripts/check.ts`) isn't part of `cargo make ci`, whose minutes every change would pay: `cargo make site` runs the site's build and check as `pages.yml` does, and a change to `website/`, `guides/` or the spec runs it before it is pushed, besides `cargo make ci` (added 2026-11-06, after a check left behind by a website change was found only once pushed); `cargo make linux site` runs it with the runner's fonts (decision 12).
++11. **The site is a workflow of its own** (`pages.yml`, in the website's design), which deploys after a push to `main` and once a day at 00:17 UTC, for the blog's scheduled posts (added 2026-12-06, CMD-568; GitHub stops a public repository's schedules after 60 days without a commit), and builds and checks a pull request that touches the site without deploying (added 2026-11-25, audit B22). It shares this workflow's setup through a local composite action (`.github/actions/setup`), so the toolchain is set up the same way in both. Its check of the built site (`website/scripts/check.ts`) isn't part of `cargo make ci`, whose minutes every change would pay: `cargo make site` runs the site's build and check as `pages.yml` does, and a change to `website/`, `guides/` or the spec runs it before it is pushed, besides `cargo make ci` (added 2026-11-06, after a check left behind by a website change was found only once pushed); `cargo make linux site` runs it with the runner's fonts (decision 12).
+ 12. **Linux failures show locally, in a container like the runner.** Some checks fail only on the runner: at 0.4.0 the site's check found `/` (phone, light) a pixel wider than the window, with the runner's fonts, and passed on a Mac. `cargo make linux` runs a check on Linux before a push, with Docker:
+     - **The machine** (`tools/linux-ci/Dockerfile`): Ubuntu 24.04 on x86-64, as `ubuntu-24.04` is; the runner image's Chrome (Google's `google-chrome-stable`) and its fonts, the `fonts-*` packages CI listed on the runner (2026-11-06): DejaVu, which its `sans-serif`, `serif`, `monospace` and `system-ui` are, Lato, Liberation, Noto Color Emoji and Ubuntu Console (without DejaVu, `sans-serif` is Liberation Mono, which made 0.4.0's page 8px too wide, not 1px); and the tools at CI's versions, the cargo tools as their releases' prebuilt binaries. On an Arm Mac x86-64 runs emulated: slower, but Chrome and its fonts are the runner's.
+     - **The code**: a commit, HEAD by default or `--ref <commit>`, checked out from the repository's git folder (mounted read-only, also for a submodule or worktree) with its tags and the markdown-rs submodule. Not the working tree, so nothing the host built or installed for macOS gets in; commit first, then check before pushing.
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index 8a74885c..7a19a474 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -170,8 +170,10 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+ 17. **The Components page is rendered in the browser** (decided by the user, 2026-12-01). `compmd.dev/components/` is
+     one static page, the site's header and footer around an empty main, built with the site; its script reads the index
+     and draws what the address names:
+-    - `/components/`, the list: `packs.json`, grouped by category, each card a pack's picture (decision 11), name,
+-      summary, licence and category; a pack with no picture has a card of words alone. The list draws no demo;
++    - `/components/`, the list: `packs.json` alone, a card per component from each pack's `componentSummaries`
++      (decided in CR-284 and CMD-530; a pack listed before them, from its newest entry), grouped by category, each
++      card the component's picture, else its pack's (decision 11), name, summary and parts; a component with no
++      picture has a card of words alone. The list draws no demo;
+     - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
+       components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),
+       how to import it, and its demo drawn live in the strict sandbox with the pack fetched from npm, as the
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 6396d110..744e335c 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { cardsOf, groupCards, sortCards, type Entry } from "./pack-index.ts";
++import { cardsOf, cardsOfListed, groupCards, sortCards, type Entry, type ListedPack } from "./pack-index.ts";
+ 
+ const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
+ 
+@@ -89,6 +89,34 @@ describe("cardsOf", () => {
+   });
+ });
+ 
++describe("cardsOfListed", () => {
++  const listed: ListedPack = {
++    name: "@compmd/basics",
++    builtIn: true,
++    category: "layout",
++    components: ["tabs", "tab", "steps"],
++    componentSummaries: [
++      { name: "tabs", summary: "Panels a reader switches between.", preview: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"] },
++      { name: "steps", category: "text" },
++    ],
++    preview: "packs/@compmd/basics/0.15.0/preview.png",
++    versions: ["0.15.0", "0.14.0"],
++    downloads: { week: 12, month: 40 },
++  };
++
++  it("gives the cards packs.json summarises, as an entry's would be, with no entry read", () => {
++    expect(cardsOfListed(listed)).toEqual([
++      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"], weeklyDownloads: 12 },
++      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], keywords: [], weeklyDownloads: 12 },
++    ]);
++  });
++
++  it("gives none for a packs.json written before summaries, or a pack with no version", () => {
++    expect(cardsOfListed({ name: "@kit/old", components: ["old"], versions: ["1.0.0"] })).toEqual([]);
++    expect(cardsOfListed({ ...listed, versions: [] })).toEqual([]);
++  });
++});
++
+ describe("groupCards", () => {
+   const cards = [...cardsOf(TIMELINE), ...cardsOf(ODD), ...cardsOf(NONE), ...cardsOf(CORE), ...cardsOf(BASICS)];
+ 
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index d0a4b0fc..c0ece36f 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -5,12 +5,14 @@ export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./
+ export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEGORIES } from "./category.ts";
+ export {
+   cardsOf,
++  cardsOfListed,
+   groupCards,
+   sortCards,
+   type CardOrder,
+   type Downloads,
+   type CardSection,
+   type ComponentCard,
++  type ComponentSummary,
+   fileUrl,
+   groupListed,
+   importOf,
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index 411f5a98..b53c6052 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -17,6 +17,8 @@ export interface ListedPack {
+   category?: string;
+   summary?: string;
+   components: string[];
++  /** Its newest version's components as a list of components shows them; absent in a `packs.json` written before it. */
++  componentSummaries?: ComponentSummary[];
+   /** Its newest version's picture, a path under the root. */
+   preview?: string;
+   /** Its versions, newest first. */
+@@ -25,6 +27,19 @@ export interface ListedPack {
+   downloads?: Downloads;
+ }
+ 
++/** A component as `packs.json` summarises it (section 6.3): one that names no parent, its parts named on it. */
++export interface ComponentSummary {
++  name: string;
++  /** The first line of its signature's `doc`. */
++  summary?: string;
++  /** Its own picture, a path under the root. */
++  preview?: string;
++  category?: string;
++  parts?: string[];
++  /** Its signature's keywords, then its pack's, `compmd` and `compmd-pack` aside. */
++  keywords?: string[];
++}
++
+ /** A pack's npm downloads over the last week and the last month: a trend, since npm counts CI and mirrors too. */
+ export interface Downloads {
+   week: number;
+@@ -137,6 +152,29 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+     });
+ }
+ 
++/**
++ * The cards of `listed`'s components, from its `componentSummaries` in `packs.json`, with no entry read: each its own
++ * picture, else the pack's; its own category, else the pack's. None when the list has no summaries.
++ */
++export function cardsOfListed(listed: ListedPack): ComponentCard[] {
++  const version = listed.versions[0];
++  if (version === undefined) return [];
++  return (listed.componentSummaries ?? []).map((component) => {
++    const picture = component.preview ?? listed.preview;
++    return {
++      name: component.name,
++      ...(component.summary ? { summary: component.summary } : {}),
++      pack: listed.name,
++      version,
++      group: [component.category, listed.category].find(isCategory) ?? "other",
++      ...(picture === undefined ? {} : { picture }),
++      parts: component.parts ?? [],
++      keywords: component.keywords ?? [],
++      ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
++    };
++  });
++}
++
+ /** A group's cards, as a list shows them. */
+ export interface CardSection {
+   group: string;
+diff --git a/npm-packages/wasm/src/parse-tree.ts b/npm-packages/wasm/src/parse-tree.ts
+index 88cfeead..dedf7916 100644
+--- a/npm-packages/wasm/src/parse-tree.ts
++++ b/npm-packages/wasm/src/parse-tree.ts
+@@ -82,6 +82,12 @@ export interface Signature {
+   doc?: string;
+   /** The component's examples, CompMD sources (spec §7.3). */
+   examples?: string[];
++  /** The component it is meaningful only inside, as `tab` is in `tabs` (spec §7.3). */
++  parent?: string;
++  /** Its own category, when it differs from its pack's (spec §7.3). */
++  category?: string;
++  /** Words a search finds it by, besides its name and `doc` (spec §7.3). */
++  keywords?: string[];
+ }
+ 
+ /** A definition fence: `children` for `compmd`, `source` and `runtime` for host languages. */
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 96b828a3..281bb9e1 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -399,6 +399,36 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/jq:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      jq-wasm:
++        specifier: 3.0.0-jq-1.8.2
++        version: 3.0.0-jq-1.8.2
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/link-card:
+     dependencies:
+       '@comp-markdown/card':
+@@ -3196,6 +3226,10 @@ packages:
+   isoformat@0.2.1:
+     resolution: {integrity: sha512-tFLRAygk9NqrRPhJSnNGh7g7oaVWDwR0wKh/GM2LgmPa50Eg4UfyaCO4I8k6EqJHl1/uh2RAD6g06n5ygEnrjQ==}
+ 
++  jq-wasm@3.0.0-jq-1.8.2:
++    resolution: {integrity: sha512-jgWSEBJSd0lYR4Q5Fw8333MxQS5jCRI+g9KwAGL7yK1spwzTJy8C5uOS08wbpKE0Gz8oQYLlRpNLE/W70Ksp2g==}
++    engines: {node: '>=20'}
++
+   js-tokens@4.0.0:
+     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
+ 
+@@ -5685,6 +5719,8 @@ snapshots:
+ 
+   isoformat@0.2.1: {}
+ 
++  jq-wasm@3.0.0-jq-1.8.2: {}
++
+   js-tokens@4.0.0: {}
+ 
+   json-schema-traverse@0.4.1: {}
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 9ba0fcde..a7393ca8 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -22,6 +22,7 @@ packages:
+   - compmd-packs/figure
+   - compmd-packs/gallery
+   - compmd-packs/graphviz
++  - compmd-packs/jq
+   - compmd-packs/link-card
+   - compmd-packs/mermaid
+   - compmd-packs/qr-code
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index d63e99c4..9a2ce22f 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,12 +6,16 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A `json` type (§7.3, §8.2).** A declaration may be `json`, any value JSON has (`null`, a boolean, a number, a string, a list or a map), for a component that works on any data, such as a query over it; `array` and `object` each take one shape, and a union of types doesn't exist. Frontmatter's values (YAML or TOML), a data file's records and remote data go in as they are. In expressions it is `dyn`. Before, such a component had to take its data as JSON text, which a data import can't be turned into. Not breaking: `json` was no type name, so a declaration that used it was F037. Conformance: `expand/json-type`.
++
+ - **A drawing larger than its column keeps its size (§7.4).** The host contract's `fit` gains `sized`, whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`, from the invocation or the fence). A drawing with a natural size of its own, in a box the author didn't size, keeps that size when it is larger than its box, which scrolls it, rather than shrinking to the column's width, text and all; a sized box still fits it as `object-fit` says. Before, a wide diagram in a narrow column shrank until it couldn't be read. Not breaking: no document changes, and a component that ignores `sized` draws as it did. Conformance: the renderer's, since it is the renderer's to tell (`npm-packages/render`, `fit.test.ts`); no processor case, as the processor's tree already holds the box's params.
+ 
+ - **A host's object fields take any type of the profile (§8.6).** A field's type is any value type of the expressions' profile, by its CEL name or its CompMD one, so `int`, `uint`, `timestamp` and `duration` join `string`, `number`, `boolean`, `date`, the grammar types, lists, maps and object types; `double` and `bool` are `number` and `boolean`. Each value crosses as CEL's JSON mapping writes it: RFC 3339 text for a `timestamp`, `"5400s"` for a `duration`, a whole number for an `int` or a `uint`. A value that doesn't fit reads as unset with W128, as before; a `timestamp` has no zero value, so its field is optional or has a `default`, and a `default` that doesn't fit is refused with the declarations; an `int` or a `uint` reads as `0` when unset, a `duration` as `duration("0s")`. Before, a host gave an instant or a length of time as text, which expressions can't compute with, or as a number, which has no getters. A type an app has that CEL has none for stays an object type of the app's. Not breaking: every declaration that was valid still is, and reads the same. Conformance: `pure/host-objects-cel-types`, `pure/host-objects-timestamp-F024`, `expand/host-objects-cel-types-W128`.
+ 
+ - **How tools list a component (§7.3, §10.2, §12.1).** A signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`, `event` in `timeline`), `category`, its own when it differs from its pack's, a label as a pack's is, and `keywords`, words a search finds it by. A list of components names a component with a parent on its parent's entry, an editor offers it only inside its parent, and a use of it outside a use of its parent, in the document's body, is W129 (new); it renders as it would anywhere. A value of the wrong kind is W127, and the key is ignored. The parse tree writes the three keys when a signature gives them. Before, a tool had no way to know that `tab` belongs in `tabs`, and listed every component apart. Not breaking: no document's rendering changes. Conformance: `definitions/listed-signature`, `validate/signature-parent-W129`, `validate/signature-listing-W127`.
+ 
++- **Component summaries in `packs.json` (companion, §6.3).** Each listed pack gains `componentSummaries`, its newest version's components as a list of components shows them: each that names no `parent`, with the first line of its `doc`, its own picture, its category, its parts (the components whose `parent` names it) and its keywords, its signature's then its pack's. A client lists every component from `packs.json` alone. Before, a list of components read each pack's entry, one request a pack. Not breaking: the key is new, and a client ignores keys it doesn't know.
++
+ - **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
+ 
+ - **A pack's category is a label of its own (companion, *A registry pack*, §6.3, §6.4).** `compmd.category` is a short label of the pack's choosing, lowercase letters and digits, words joined by `-`, at most 32 characters, no longer one of eight; a tool chooses the labels it knows, their order and their headings, and lists any other as written, and one not of that form under `other`. An index's lists and entries give the category only when it is of that form, and the schemas check the form rather than a list. Before, a pack whose kind the eight didn't name was listed under `other`. Not breaking: every category the eight named is still one, and no document changes.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 190e182b..4dd8aeae 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -95,6 +95,7 @@ A client reads `packs.json` (or `names.json`) first, then the entry of a pack it
+ | `category` | its newest version's category (section 2), absent when it gives none or a value not of a category's form |
+ | `summary` | its newest version's description, one line |
+ | `components` | its newest version's component names, in its document's order |
++| `componentSummaries` | its newest version's components as a list of components shows them, so a client shows one without reading the entry: each that names no `parent` (spec §7.3), in its document's order, as `{name, summary, preview, category, parts, keywords}`, each key but `name` absent when it has nothing to say: `summary`, the first line of its signature's `doc`; `preview`, its own picture (section 6.4's `previews`), a path under the root; `category`, its signature's, when it is of a category's form; `parts`, the names of the components whose `parent` names it, in order; `keywords`, its signature's, then its pack's `package.json` keywords but `compmd` and `compmd-pack`, each once |
+ | `preview` | its newest version's picture, a path under the root, absent when it names none |
+ | `versions` | its versions that have an entry and aren't withdrawn, newest first, as semver orders them |
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index fd48a59c..3eea8c86 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -541,7 +541,7 @@ A declaration has a short form, a YAML string in this grammar:
+ 
+ ```abnf
+ type-decl = type [ "?" ] [ 1*WSP "=" 1*WSP default ]
+-type      = "string" / "number" / "boolean" / "date" / "array" / "object"
++type      = "string" / "number" / "boolean" / "date" / "array" / "object" / "json"
+           / "length" / "space" / "color" / "tracks" / "areas" / "surface" / "border" / "radius" / "shadow" / "angle"
+           / "name" / enum / input
+ enum      = name 1*( *WSP "|" *WSP name )
+@@ -569,6 +569,7 @@ params:
+ | `doc`     | optional; a description for editors and tools, in Markdown (*Documentation*, below)       |
+ | `from`    | data `schema` only; the key in the data, when it differs from the declared name           |
+ 
++- **`json`** takes any value JSON has: `null`, a boolean, a number, a string, a list or a map, nested as deep as they come; a component that works on any data (a query over it, a viewer of it) declares it, since `array` and `object` each take one shape. Frontmatter's values, whether YAML or TOML, a data file's records and remote data are values of it as they are, with nothing to declare: `input=(md.doc.releases)`, `input=(md.data.weather)`. An expression gives it any value, as CEL's JSON mapping writes it, but a host's object, which is never passed whole (section 8.6). In expressions it is `dyn`.
+ - A param without a default is required, unless its type ends in `?` (optional, no value).
+ - **An enum may be optional too:** `level: L | M | H | Q?` takes `L`, `M`, `H` or `Q`, or no value; the `?` applies to the whole enum, not to its last member.
+ - A type that isn't in the grammar, such as a misspelt `numbr`, is F037, reported at the type name, inside `input<…>` too. The declaration is kept, but its type is `dyn`: it takes any value and checks none, so the one mistake gives one diagnostic, not one at each use. A single name is never an enum, which has at least two members.
+@@ -884,6 +885,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ | `date`                      | `string`                                           | an ISO 8601 calendar date, `"2026-10-21"`            |
+ | `array`                     | `list`                                             |                                                      |
+ | `object`                    | `map(string, dyn)`                                 |                                                      |
++| `json`                      | `dyn`                                              | any value JSON has (section 7.3)                     |
+ | `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border`, `radius`, `shadow`, `angle` | `string` | only `==`, `!=` and string concatenation are allowed; grammars in section 9.4 |
+ | a host's object type        | that type, by its identifier, with its fields      | declared by the host, never by a document (*Host objects*, section 8.6) |
+ 
+diff --git a/spec/schemas/index-v1/packs.schema.json b/spec/schemas/index-v1/packs.schema.json
+index 24c51038..5ea10252 100644
+--- a/spec/schemas/index-v1/packs.schema.json
++++ b/spec/schemas/index-v1/packs.schema.json
+@@ -20,6 +20,22 @@
+           "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+           "summary": { "type": "string" },
+           "components": { "type": "array", "items": { "type": "string" } },
++          "componentSummaries": {
++            "type": "array",
++            "description": "The newest version's components that name no parent, in its document's order, as a list of components shows them.",
++            "items": {
++              "type": "object",
++              "required": ["name"],
++              "properties": {
++                "name": { "type": "string" },
++                "summary": { "type": "string", "description": "The first line of its signature's doc." },
++                "preview": { "type": "string", "description": "Its own picture, a path under the root." },
++                "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
++                "parts": { "type": "array", "items": { "type": "string" }, "description": "The components whose parent names it, in order." },
++                "keywords": { "type": "array", "items": { "type": "string" }, "description": "Its signature's, then its pack's but compmd and compmd-pack, each once." }
++              }
++            }
++          },
+           "preview": { "type": "string", "description": "The newest version's picture, a path under the root." },
+           "versions": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Newest first." }
+         }
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index b60dfe46..364fe77f 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -1,12 +1,13 @@
+ <!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284 and CR-286): the
+-     index's `packs.json`, then each pack's newest entry, a card per component it gives, grouped by the component's own
++     index's `packs.json` alone, its component summaries (the companion, section 6.3; a pack listed before them, its
++     newest entry), a card per component it gives, grouped by the component's own
+      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
+      one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
+      npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
+      the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+      with no styles of its own. -->
+ <script lang="ts">
+-  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
++  import { categoryHeading, cardsOf, cardsOfListed, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root. */
+@@ -29,10 +30,12 @@
+     readLists(index, fetchText).then(
+       async (listed) => {
+         listedCount = listed.length;
+-        const read = await Promise.allSettled(listed.flatMap((pack) => (pack.versions[0] === undefined ? [] : [readEntry(index, pack.name, pack.versions[0], fetchText)])));
+-        missing = listed.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
++        // A packs.json written before component summaries: those packs' cards come from their entries.
++        const unsummarised = listed.filter((pack) => pack.componentSummaries === undefined && pack.versions[0] !== undefined);
++        const read = await Promise.allSettled(unsummarised.map((pack) => readEntry(index, pack.name, pack.versions[0] as string, fetchText)));
++        missing = unsummarised.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
+         const downloads = new Map(listed.map((pack) => [pack.name, pack.downloads]));
+-        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []));
++        cards = [...listed.flatMap(cardsOfListed), ...read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []))];
+       },
+       (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
+     );
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index 11f451dc..caaf8a1b 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -79,12 +79,28 @@ function indexFiles(): Record<string, Buffer | string> {
+     previews: { box: "previews/box.png" },
+   };
+   const picture = readFileSync(join(MERMAID, "preview.png"));
++  // Core's and Mermaid's cards come from their component summaries; @kit/notes is listed as before them, so its come
++  // from its entry.
++  const coreSummaries = [
++    { name: "box", summary: "A box around anything.", preview: "packs/@compmd/core/0.15.0/previews/box.png", category: "layout", keywords: ["panel"] },
++    { name: "tabs", summary: "Panels a reader switches between.", category: "layout", parts: ["tab"] },
++    { name: "if", summary: "A part shown when true.", category: "logic" },
++  ];
+   return {
+     "packs.json": JSON.stringify({
+       format: 1,
+       packs: [
+-        { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
+-        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version], downloads: { week: 1250, month: 5000 } },
++        { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], componentSummaries: coreSummaries, preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
++        {
++          name: NAME,
++          category: "diagrams",
++          summary: description,
++          components: ["mermaid"],
++          componentSummaries: [{ name: "mermaid", summary: "Draws a Mermaid diagram." }],
++          preview: `packs/${NAME}/${version}/preview.png`,
++          versions: [version],
++          downloads: { week: 1250, month: 5000 },
++        },
+         { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
+       ],
+     }),
+@@ -225,6 +241,13 @@ describe("the list of components", () => {
+     await page.close();
+   });
+ 
++  it("reads a pack's cards from packs.json alone when it summarises its components, with no entry read", async () => {
++    const page = await opened("", { missing: ["packs/@compmd/core/0.15.0.json", `packs/${NAME}/${version}.json`] });
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    expect(await page.locator("[role=status]").count()).toBe(0);
++    await page.close();
++  });
++
+   it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
+     const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
+     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(4);
+diff --git a/website/docs/design.md b/website/docs/design.md
+index 326f5b25..c93b03ec 100644
+--- a/website/docs/design.md
++++ b/website/docs/design.md
+@@ -7,7 +7,7 @@ CompMD has a spec, a playground and packages, but no front door: someone who hea
+ ## Decisions
+ 
+ 1. **One site, three parts, from this repository.** `website/` holds the landing page and this document; a build puts the landing page at `/`, the playground at `/playground/` and the spec at `/spec/`. Each part keeps its own folder (the playground in `website/playground/`). Since 2026-11-25 the playground is a page of the site's own build, no package of its own, with a configuration of its own for its packs ([pack settings by page](../../docs/vite-per-page-config.md)): readers write its documents, so the site's own pack is strict there. The playground is a page on the Developer Tools' editor (`@compmd/devtools`, a document's text beside its page), which is the part others reuse; what is the site's (the menu of documents, the host's stylesheets to try, the demo pack `minimermaid`) stays with it.
+-2. **Hosted on GitHub Pages, deployed by a GitHub Actions workflow** in `comp-markdown/compmd`, on every push to `main` that touches what the site is built from, and by hand; never from a tag (changed 2026-11-25, audit B23, [releases](../../docs/releases.md), decision 7). A pull request that touches it runs the same build and check, and deploys nothing. Pushes update the drafts; a released spec's tag, pushed with its commit on `main`, adds its version of the spec, which never changes (decision 11), in that push's run, which fetches every tag. A static host is all the site needs: the playground makes no requests once loaded, and GitHub Pages sends `Access-Control-Allow-Origin: *`, which the playground's frame needs to load the site's scripts from its opaque origin (to check on the first deploy, with the frame's content security policy).
++2. **Hosted on GitHub Pages, deployed by a GitHub Actions workflow** in `comp-markdown/compmd`, on every push to `main` that touches what the site is built from, once a day just after midnight UTC (00:17, added 2026-12-06, CMD-568: the blog's scheduled posts appear on their day, since `cblo` leaves a post dated ahead out of the build; GitHub stops a public repository's scheduled runs after 60 days without a commit), and by hand; never from a tag (changed 2026-11-25, audit B23, [releases](../../docs/releases.md), decision 7). A pull request that touches it runs the same build and check, and deploys nothing. Pushes update the drafts; a released spec's tag, pushed with its commit on `main`, adds its version of the spec, which never changes (decision 11), in that push's run, which fetches every tag. A static host is all the site needs: the playground makes no requests once loaded, and GitHub Pages sends `Access-Control-Allow-Origin: *`, which the playground's frame needs to load the site's scripts from its opaque origin (to check on the first deploy, with the frame's content security policy).
+ 3. **The address is `compmd.dev`** (since 2026-11-15). The site went up at GitHub's own address, `comp-markdown.github.io/compmd/`, then moved to `compmd.hakanserce.com`, and then to `compmd.dev`, the apex of a domain of its own; GitHub's address redirects to it, and so does `www.compmd.dev`. The old `compmd.hakanserce.com` was retired, not redirected: it had been live for two weeks, and no released version of the spec links to it. The spec links to the site. Every page links with relative paths, as the playground already does, so the site works under any address, and a move is DNS records and the Pages settings.
+ 4. **The landing page is one long page, built with Vite and Svelte** as the playground is, sharing its look (the logo, the ink, the one blue accent, light and dark) but louder: it is the one place CompMD sells itself. It is a static page first: the text, the layout and a snapshot of the live demo are HTML at build time, so it paints at once and reads without JavaScript; the live parts load after.
+ 5. **The hero is the real thing.** A short CompMD document and the page it renders, side by side, and the reader can type in it: the processor (WebAssembly) and the sandbox load once the page has painted, and until then the hero shows the same document as a snapshot made at build time. Nothing on the page is a mock-up of CompMD; every example is processed by the processor. Since 2026-11-06 the document is a book club's page, prose first: a shelf of covers drawn with d3 by `shelf.js`, a file beside the document, which picks a book on a click, and under it the book's verdict and the club's rating, from `club.csv`. It renders through the sandbox in this page, as an app with components of its own does, and the playground opens it with its files.

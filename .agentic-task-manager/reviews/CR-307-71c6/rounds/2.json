@@ -1,0 +1,25 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "2dcfa3c4b5562a18ceb56544edf29a1a526d6847",
+    "head": "8a51f9b6ad8ca90b8eca00b56e89caf6ec789eb4",
+    "commits": [
+      "8a51f9b6ad8ca90b8eca00b56e89caf6ec789eb4"
+    ]
+  },
+  "files": [
+    {
+      "path": "crates/processor/tests/grammar_cases.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T09:12:54Z"
+}

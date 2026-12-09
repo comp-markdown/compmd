@@ -1,0 +1,1149 @@
+diff --git a/compmd-packs/chart/test/page.test.ts b/compmd-packs/chart/test/page.test.ts
+index 9b840928..ad2df0c8 100644
+--- a/compmd-packs/chart/test/page.test.ts
++++ b/compmd-packs/chart/test/page.test.ts
+@@ -4,6 +4,7 @@
+ // scheme; charts print as drawn; and the strict policy refuses nothing.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -93,7 +94,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+       expect(size.width, label).toBeGreaterThan(100);
+       expect(size.height, label).toBeGreaterThan(100);
+     }
+-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 120_000);
+ 
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+index 934ded93..ad76d6a9 100644
+--- a/compmd-packs/data-table/test/page.test.ts
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -4,6 +4,7 @@
+ // the document's language; the search is left off paper; and the strict policy refuses nothing.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -74,7 +75,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
+     expect(await some.locator(".compmd-data-table input").count()).toBe(0);
+     expect(await german.locator(".compmd-data-table input").count()).toBe(1);
+-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+diff --git a/compmd-packs/gallery/test/page.test.ts b/compmd-packs/gallery/test/page.test.ts
+index 2e8a2d37..813f6aa8 100644
+--- a/compmd-packs/gallery/test/page.test.ts
++++ b/compmd-packs/gallery/test/page.test.ts
+@@ -3,6 +3,7 @@
+ // in it with `image-fit=contain`; and they print cropped as they show.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -73,7 +74,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const heights = await cardHeights(output(page, WALKS));
+     expect(heights).toHaveLength(3);
+     expect(new Set(heights).size).toBe(1);
+-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index bb13dad7..3184ad78 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -4,6 +4,7 @@
+ // and the strict policy refuses nothing Mermaid does.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -53,8 +54,8 @@ async function frameWith(page: Page, selector: string, log: readonly string[] =
+       .toBe(true);
+   } catch (error) {
+     const frames = page.frames().map((frame) => frame.url());
+-    // A frame the host's page stopped says so only in the page's diagnostics.
+-    const diagnostics = await page.locator("#diagnostics li").allInnerTexts().catch(() => []);
++    // A frame the host's page stopped says so only in the page's Console.
++    const diagnostics = await page.evaluate(reported).catch(() => []);
+     throw new Error(
+       `No frame has ${selector} after 30 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
+       { cause: error },
+@@ -113,7 +114,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { page } = await lightPage();
+     const frame = await frameWith(page, "pre >> text=A -->");
+     expect(await frame.locator("pre", { hasText: "A -->" }).count()).toBe(1);
+-    await expect.poll(() => page.locator("#diagnostics li").allInnerTexts(), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118: mermaid: Mermaid couldn't read this diagram: /)]);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback in frame \d+: Mermaid couldn't read this diagram: /)]);
+   }, 60_000);
+ 
+   it("draws with Mermaid's dark theme, in a frame that takes the page's dark scheme, and back when switched", async () => {
+@@ -125,12 +126,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const frame = await frameWith(dark.page, drawing(LABELS[0] ?? ""));
+     expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+     // The page's own switch: the frame and its diagrams follow it, with no render.
+-    await dark.page.selectOption("#scheme", "light");
++    await dark.page.getByLabel("Colour scheme").selectOption("light");
+     await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(await fill(light.page));
+-    // The diagram Mermaid can't read fails again at each scheme: the page lists it once.
+-    await dark.page.selectOption("#scheme", "dark");
++    // The diagram Mermaid can't read fails again at each scheme: it is reported once.
++    await dark.page.getByLabel("Colour scheme").selectOption("dark");
+     await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(darkFill);
+-    expect(await dark.page.locator("#diagnostics li").allInnerTexts()).toEqual([expect.stringMatching(/^W118: mermaid: /)]);
++    expect(await dark.page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback /)]);
+     await dark.page.close();
+   }, 60_000);
+ });
+diff --git a/compmd-packs/rating/test/page.test.ts b/compmd-packs/rating/test/page.test.ts
+index 7abe9a34..40256d8f 100644
+--- a/compmd-packs/rating/test/page.test.ts
++++ b/compmd-packs/rating/test/page.test.ts
+@@ -4,6 +4,7 @@
+ // and the strict policy refuses nothing.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -79,7 +80,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+       expect(Number(await stars.locator("clipPath rect").getAttribute("width")) / 24, label).toBe(filled);
+       expect((await stars.boundingBox())?.width ?? 0, label).toBeGreaterThan(0);
+     }
+-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+diff --git a/compmd-packs/sticky-note/test/page.test.ts b/compmd-packs/sticky-note/test/page.test.ts
+index 887de3f2..cc341021 100644
+--- a/compmd-packs/sticky-note/test/page.test.ts
++++ b/compmd-packs/sticky-note/test/page.test.ts
+@@ -3,6 +3,7 @@
+ // and it prints as it shows.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -62,7 +63,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const style = await note(page, "Closed on Mondays").evaluate((element) => ({ rotate: getComputedStyle(element).rotate, shadow: getComputedStyle(element).boxShadow }));
+     expect(style.rotate).toBe("3deg");
+     expect(style.shadow).not.toBe("none");
+-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++    expect(await page.evaluate(reported)).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+diff --git a/compmd-packs/weather/test/page.test.ts b/compmd-packs/weather/test/page.test.ts
+index 1304844b..4d0aba12 100644
+--- a/compmd-packs/weather/test/page.test.ts
++++ b/compmd-packs/weather/test/page.test.ts
+@@ -1,9 +1,10 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each forecast in a strict
+ // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The example from the demo's CSV
+ // file draws its days with their icons, labelled, and prints as drawn; and the strict policy refuses nothing. Those
+-// from a weather service aren't checked: the test needs no network, and this page can't load a URL's data (CMD-491).
++// from a weather service wait for the reader to allow its origin, which a test doesn't: it needs no network.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -71,8 +72,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const icons = frame.locator(`${forecast(FROM_FILE)} img`);
+     await expect.poll(() => icons.evaluateAll((all) => all.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)), { timeout: 10_000 }).toBe(true);
+     expect(await frame.locator(`${forecast(FROM_FILE)} li time`).first().innerText()).toMatch(/^Tue/);
+-    const reported = await page.locator("#diagnostics li").allInnerTexts();
+-    expect(reported.filter((line) => !line.startsWith("W118"))).toEqual([]);
++    // The services' examples: their origins not allowed (F028), so their forecasts fail (W118).
++    expect((await page.evaluate(reported)).filter((line) => !/^(F028 |W118 weather )/.test(line))).toEqual([]);
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+diff --git a/compmd-packs/wireframe/test/page.test.ts b/compmd-packs/wireframe/test/page.test.ts
+index a4953aa2..24c6381a 100644
+--- a/compmd-packs/wireframe/test/page.test.ts
++++ b/compmd-packs/wireframe/test/page.test.ts
+@@ -4,6 +4,7 @@
+ // as W118 with where the mistake is; the drawing follows the page's scheme and its switch; on paper it is kept whole.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -125,14 +126,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { page } = await lightPage();
+     const frame = await frameWith(page, "pre >> text=butn");
+     expect(await frame.locator("pre", { hasText: 'butn "Go"' }).count()).toBe(1);
+-    await expect.poll(() => page.locator("#diagnostics li").allInnerTexts(), { timeout: 30_000 }).toEqual(["W118: wireframe: line 2, column 3: no part `butn`: did you mean `button`?"]);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 wireframe shows its fallback in frame \d+: line 2, column 3: no part `butn`: did you mean `button`\?$/)]);
+   }, 60_000);
+ 
+   it("draws in the page's dark scheme, and back when switched", async () => {
+     const scheme = async (page: Page) => (await frameWith(page, drawing(SETTINGS))).locator(drawing(SETTINGS)).evaluate((root) => [root.getAttribute("data-scheme"), getComputedStyle(root).colorScheme]);
+     const dark = await open("dark");
+     expect(await scheme(dark.page)).toEqual(["dark", "dark"]);
+-    await dark.page.selectOption("#scheme", "light");
++    await dark.page.getByLabel("Colour scheme").selectOption("light");
+     await expect.poll(() => scheme(dark.page), { timeout: 30_000 }).toEqual(["light", "light"]);
+     await dark.page.close();
+   }, 60_000);
+diff --git a/docs/writing-a-pack.md b/docs/writing-a-pack.md
+index 5a2dfc5d..433c13ba 100644
+--- a/docs/writing-a-pack.md
++++ b/docs/writing-a-pack.md
+@@ -6,7 +6,7 @@
+ 
+ 1. **A pack depends on `@compmd/pack`, and holds no copied code.** A pack has its `package.json`, its document (`index.comp.md`), its components (`src/`), their tests, `demo.comp.md`, its README and a one-line `tsconfig.json`. No `vite.config.ts`, no `scripts/`, no `demo/` folder.
+ 2. **`compmd-pack` runs everything:** `build` (one module per component, then the publish check), `dev` (the test page), `test` (the tests in happy-dom). The pack's scripts call it. Upgrading `@compmd/pack` updates the build, the check and the test page of every pack. A pack that wraps an npm package (`compmd.wrap.json`) has its signature written first, from the package's types, a Svelte package's sources compiled with the frames' Svelte, and its modules checked for what a strict frame refuses ([wrapping an npm package](wrapping-an-npm-package.md), decisions 4, 9 and 10).
+-3. **The test page is served, never written.** `compmd-pack dev` serves its HTML, script and configuration from memory, with the pack as a folder pack in host mode, a light/dark switch, and **Show boxes**, which outlines every use's box (decision 8). It renders `demo.comp.md`, the only part of it in the pack, with the pack's folder as its root folder: its data files and the documents it imports are the demo's (CR-45). **A demo shows each param and use as an example** (spec §7.8): a `compmd {render=both}` block, which shows its source, then what it draws, with its own frontmatter importing the pack, and a line saying what it shows. So a reader sees what a component offers, and what to write for it (CR-45). Each example is a `#` section named for what it shows, with no demo title above them and no bold lead-ins, and the examples' own headings are `##` or lower, so the demo's sections and the examples' headings don't mix (CR-51).
++3. **The test page is served, never written.** `compmd-pack dev` serves its HTML, script and configuration from memory, with the pack as a folder pack in host mode, a light/dark switch, and **Show boxes**, which outlines every use's box (decision 8). The page is the Developer Tools' preview, the view the editors' preview is (CMD-491): one view, improved for both, which loads data from the web as a host does. `@compmd/pack` depends on `@compmd/devtools` with a caret range, so a Developer Tools fix reaches a pack through `npm update`, with nothing in the pack to change; a pack's browser tests read the page through `@compmd/pack/test-page`. It renders `demo.comp.md`, the only part of it in the pack, with the pack's folder as its root folder: its data files and the documents it imports are the demo's (CR-45). **A demo shows each param and use as an example** (spec §7.8): a `compmd {render=both}` block, which shows its source, then what it draws, with its own frontmatter importing the pack, and a line saying what it shows. So a reader sees what a component offers, and what to write for it (CR-45). Each example is a `#` section named for what it shows, with no demo title above them and no bold lead-ins, and the examples' own headings are `##` or lower, so the demo's sections and the examples' headings don't mix (CR-51).
+ 4. **The publish check is part of `build`:** `export.version` is `package.json`'s, every file the pack's documents import is there, the module is one file, its size is under the registry's default cap, and the pack's document, processed as the test page's host processes a document, has no errors: its definitions' examples run there (spec §7.3), so an example that doesn't work fails the build, and its warnings are printed. `prepublishOnly` runs `build`, so a pack can't publish without it.
+ 5. **The host contract gains `context.scheme` and `context.fail`** (spec §7.4, C):
+    - **`context.scheme`**, `"light"` or `"dark"`: the colour scheme the processor shows the component in. When it changes, the processor sets `context.scheme` and calls `update` with the same params. `@compmd/render` reads it from the container it renders in (its `color-scheme`, and the reader's preference where it allows both): at each render, when the preference changes, when printing starts and ends (S8), and when the host calls `page.scheme()` after switching its own theme (S2). In a frame, the container is the frame's document, which takes its page's scheme from the sandbox.
+diff --git a/guides/developers/13-your-first-pack.md b/guides/developers/13-your-first-pack.md
+index 58a14147..ac8a4dd6 100644
+--- a/guides/developers/13-your-first-pack.md
++++ b/guides/developers/13-your-first-pack.md
+@@ -127,7 +127,7 @@ Sized by the document: wider, a height it is fitted in, and a box it covers.
+ :: hello[Hello, covering its box] {value="Cover" width=16rem height=8rem object-fit=cover}
+ ```
+ 
+-The page renders it as a host renders it: the pack as a folder pack, in host mode, each use in a strict frame of its own, laid out as it would be in the page. Under the page are the document's diagnostics and the components' failures, and above it a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box, so you see the box the document sized and how the drawing sits in it. Saving a file in `src/` (but a test) builds the modules again, and the page reloads. `--port <n>` picks the port: `npm run dev -- --port 4300`.
++The page is the Developer Tools' preview, the one editors show beside a document. It renders the demo as a host renders it: the pack as a folder pack, in host mode, each use in a strict frame of its own, laid out as it would be in the page. Above it are a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box, so you see the box the document sized and how the drawing sits in it. The **CompMD Inspector** tab has the document's diagnostics and the components' failures in its Console, and what the processor made of the demo. Data the demo imports from the web loads once you allow its origin. Saving the demo shows the change at once; saving a file in `src/` (but a test) builds the modules again, and the page reloads. `--port <n>` picks the port: `npm run dev -- --port 4300`.
+ 
+ Nothing of the page is written into the pack. Add uses to `demo.comp.md` as you add params, so you see each one, light and dark. The demo isn't published: `files` doesn't list it.
+ 
+diff --git a/npm-packages/create-pack/test/pack.test.ts b/npm-packages/create-pack/test/pack.test.ts
+index bb089476..5a11933a 100644
+--- a/npm-packages/create-pack/test/pack.test.ts
++++ b/npm-packages/create-pack/test/pack.test.ts
+@@ -9,6 +9,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
+ import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
+ import type { ViteDevServer } from "vite";
+ import { afterAll, beforeAll, describe, expect, it } from "vitest";
+@@ -117,7 +118,7 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
+       const { page, errors } = await testPage();
+       const drawn = page.locator("iframe").first().contentFrame().locator(`[aria-label="${shows.label}"]`);
+       expect(await drawn.textContent()).toContain(shows.text);
+-      expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++      expect(await page.evaluate(reported)).toEqual([]);
+       expect(errors).toEqual([]);
+     });
+ 
+@@ -140,13 +141,13 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
+ 
+     it("outlines each use's box with Show boxes, and moves nothing", async () => {
+       const { page } = await testPage();
+-      const box = page.locator("#page .compmd-component").first();
++      const box = page.locator(".compmd-component").first();
+       const shown = () => box.evaluate((element) => ({ outline: getComputedStyle(element).outlineStyle, rect: JSON.stringify(element.getBoundingClientRect()) }));
+       const before = await shown();
+       expect(before.outline).toBe("none");
+-      await page.check("#boxes");
++      await page.getByLabel("Show boxes").check();
+       expect(await shown()).toEqual({ outline: "dashed", rect: before.rect });
+-      await page.uncheck("#boxes");
++      await page.getByLabel("Show boxes").uncheck();
+       expect(await shown()).toEqual(before);
+     });
+ 
+@@ -154,9 +155,9 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
+       const { page } = await testPage();
+       const frame = page.locator("iframe").first().contentFrame();
+       const scheme = () => frame.locator(":root").evaluate((root) => getComputedStyle(root).colorScheme);
+-      await page.selectOption("#scheme", "dark");
++      await page.getByLabel("Colour scheme").selectOption("dark");
+       await expect.poll(scheme).toBe("dark");
+-      await page.selectOption("#scheme", "light");
++      await page.getByLabel("Colour scheme").selectOption("light");
+       await expect.poll(scheme).toBe("light");
+     });
+   });
+@@ -217,7 +218,7 @@ describe("a pack of an npm package's component", () => {
+       const title = page.locator("iframe").first().contentFrame().locator("svg title");
+       await expect.poll(() => title.count(), { timeout: 20_000 }).toBe(1);
+       expect(await title.textContent()).toBe("qr-code, as text");
+-      expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
++      expect(await page.evaluate(reported)).toEqual([]);
+       expect(errors).toEqual([]);
+     } finally {
+       await browser.close();
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index e935b670..2bced34a 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -69,6 +69,8 @@ const preview = mountPreview(document.body, {
+ preview.destroy();
+ ```
+ 
++A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
++
+ The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
+ 
+ ## How it works
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index 8cd720f2..d972f884 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -21,7 +21,14 @@
+ 
+   let { sandbox: sandboxOptions, events, request, registries, stylesheets = [] }: Props = $props();
+ 
++  /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
++  const hostMode = untrack(() => sandboxOptions.page === "host");
++
+   let tab: "page" | "inspector" = $state("page");
++  /** The page's colour scheme: the reader's, or one chosen; and whether each use's box is outlined. */
++  let scheme: "light dark" | "light" | "dark" = $state("light dark");
++  let boxes = $state(false);
++  let pageContainer: HTMLElement | undefined;
+   /** Why the document couldn't be had from the server, until the next change. */
+   let failure: string | undefined = $state();
+   /** The page, and the document as it is now, which the Inspector processes again for its views. */
+@@ -31,6 +38,7 @@
+ 
+   /** Opens the page in `container`, follows the server's events, and gives what closes them. */
+   function start(container: HTMLElement): () => void {
++    pageContainer = container;
+     const fetchedModules = new Map<string, Blob>();
+     const sandbox = createSandbox({
+       ...sandboxOptions,
+@@ -74,6 +82,12 @@
+       worker.terminate();
+     };
+   }
++
++  /** The page takes the scheme chosen, and its frames follow. */
++  function switchScheme(): void {
++    if (pageContainer) pageContainer.style.colorScheme = scheme;
++    page?.scheme();
++  }
+ </script>
+ 
+ <div class="devtools preview">
+@@ -82,12 +96,25 @@
+       <button type="button" role="tab" aria-selected={tab === "page"} onclick={() => (tab = "page")}>Page</button>
+       <button type="button" role="tab" aria-selected={tab === "inspector"} onclick={() => (tab = "inspector")}>CompMD Inspector</button>
+     </div>
++    <div class="page-controls">
++      {#if hostMode}
++        <label><input type="checkbox" bind:checked={boxes} /> Show boxes</label>
++      {/if}
++      <label
++        >Colour scheme
++        <select bind:value={scheme} onchange={switchScheme}>
++          <option value="light dark">The reader's</option>
++          <option value="light">Light</option>
++          <option value="dark">Dark</option>
++        </select></label
++      >
++    </div>
+   </div>
+   {#if failure}
+     <p class="preview-failure" role="alert">{failure}</p>
+   {/if}
+   <div class="preview-page" hidden={tab !== "page"}>
+-    <div class="page-frame" {@attach (container) => untrack(() => start(container))}></div>
++    <div class="page-frame" class:host-page={hostMode} class:show-boxes={boxes} {@attach (container) => untrack(() => start(container))}></div>
+   </div>
+   {#if page && inspected}
+     <div class="preview-inspector" hidden={tab !== "inspector"}>
+diff --git a/npm-packages/devtools/src/devtools.css b/npm-packages/devtools/src/devtools.css
+index 93fc7367..9c034aa5 100644
+--- a/npm-packages/devtools/src/devtools.css
++++ b/npm-packages/devtools/src/devtools.css
+@@ -660,11 +660,48 @@ textarea::selection {
+   min-height: 0;
+ }
+ 
++/* A page in host mode is laid out here, and scrolls here; a frame fills it. */
++.preview-page {
++  overflow: auto;
++}
++
+ .preview-page[hidden],
+ .preview-inspector[hidden] {
+   display: none;
+ }
+ 
++.page-controls {
++  display: flex;
++  align-items: center;
++  gap: 8px 18px;
++  margin-inline-start: auto;
++  padding: 0 14px;
++  color: var(--ink-secondary);
++  white-space: nowrap;
++}
++
++/* A page in host mode is in this shadow root, where no host stylesheet reaches: a reading column, in the system's font,
++   in the page's colour scheme. */
++.page-frame.host-page {
++  box-sizing: border-box;
++  height: auto;
++  min-height: 100%;
++  padding: 24px max(16px, (100% - 48rem) / 2);
++  background: Canvas;
++  color: CanvasText;
++  font: 16px/1.5 system-ui, sans-serif;
++}
++
++.page-frame.host-page pre {
++  overflow: auto;
++}
++
++/* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
++.page-frame.show-boxes .compmd-component {
++  outline: 2px dashed #e5007d;
++  outline-offset: -1px;
++}
++
+ .preview-failure {
+   margin: 0;
+   padding: 8px 14px;
+diff --git a/npm-packages/devtools/src/processing.registry.test.ts b/npm-packages/devtools/src/processing.registry.test.ts
+index 7ac4ad2e..6e65e633 100644
+--- a/npm-packages/devtools/src/processing.registry.test.ts
++++ b/npm-packages/devtools/src/processing.registry.test.ts
+@@ -120,4 +120,10 @@ describe("Processing, with a registry", () => {
+     expect(code?.type).toBe("text/javascript");
+     return expect(code?.text()).resolves.toBe("export default () => {};");
+   });
++
++  it("gives no code for a built module the request holds empty, which the host's frames load themselves", () => {
++    const answer = new Processing(open).handle({ type: "open", request: { ...request(), packs: { "@kit/hello": [HELLO] } }, caret: 0 });
++    expect(codes(answer)).toEqual([]);
++    expect(answer.type === "processed" ? answer.modules?.["@kit/hello@1.0.0/dist/hello.js"] : "not processed").toBeUndefined();
++  });
+ });
+diff --git a/npm-packages/devtools/src/processing.ts b/npm-packages/devtools/src/processing.ts
+index 24a50d07..7fae9dff 100644
+--- a/npm-packages/devtools/src/processing.ts
++++ b/npm-packages/devtools/src/processing.ts
+@@ -161,11 +161,12 @@ export class Processing {
+ 
+   /**
+    * The built module at `place` in a pack the request itself holds, as a host gives the packs it read with the
+-   * request (the language server's preview); none when it doesn't hold it.
++   * request (the language server's preview); none when it doesn't hold it, or holds it empty: a host whose frames load
++   * the module themselves gives it so (`@compmd/vite`'s folder packs), and the sandbox's own `modules` find it.
+    */
+   #heldModule({ pack, version, path }: ModulePlace): Blob | undefined {
+     const text = this.#request?.packs?.[pack]?.find((release) => release.version === version)?.files[path];
+-    return text === undefined ? undefined : new Blob([text], { type: "text/javascript" });
++    return text ? new Blob([text], { type: "text/javascript" }) : undefined;
+   }
+ 
+   /** Asks for the document's missing packs, and reports the remote URLs it needs, once typing pauses. */
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 87eab334..62127e05 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -42,7 +42,7 @@ A pack's scripts run it in the pack's folder:
+ | Command | What it does |
+ |---|---|
+ | `compmd-pack build` | Builds each module the pack publishes, then checks the pack as a host would (below). |
+-| `compmd-pack dev [--port <n>]` | Serves the test page: `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, its diagnostics and failures under it, a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box. Saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack. |
++| `compmd-pack dev [--port <n>]` | Serves the test page, the Developer Tools' preview (`@compmd/devtools`): `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, with the CompMD Inspector behind a tab, its Console listing the diagnostics and failures; a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box. Data from the web loads once the reader allows its origin. Saving the demo shows the change; saving a data file opens it again; saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack: a Developer Tools fix reaches it with `@compmd/pack`'s dependency. |
+ | `compmd-pack test [filter…]` | Runs `src/**/*.test.ts` in happy-dom, with no Vitest configuration in the pack. |
+ 
+ **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own.
+@@ -119,6 +119,21 @@ chart.destroy();
+ 
+ `mountForTest` runs the component through `@compmd/render`'s component layer, as a host does, in the DOM `compmd-pack test` gives: `failures` are what it failed with, `sets` what it `set` (for the params named in `inputs`).
+ 
++## Testing the test page
++
++A pack's browser tests open its test page (`servePack`) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out:
++
++```ts
++import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
++
++const server = await servePack(await readPack("."), { port: 4300 });
++await page.goto("http://localhost:4300/");                 // a Playwright page
++expect(await page.evaluate(reported)).toEqual([]);         // the Console: the diagnostics now, each failure since it opened
++await page.getByLabel("Colour scheme").selectOption("dark");
++await page.getByLabel("Show boxes").check();
++```
++
+ ## Commands
+ 
+ ```sh
+diff --git a/npm-packages/pack/package.json b/npm-packages/pack/package.json
+index 1edfd5c3..ddb08198 100644
+--- a/npm-packages/pack/package.json
++++ b/npm-packages/pack/package.json
+@@ -39,6 +39,10 @@
+       "types": "./dist/testing.d.ts",
+       "default": "./dist/testing.js"
+     },
++    "./test-page": {
++      "types": "./dist/test-page.d.ts",
++      "default": "./dist/test-page.js"
++    },
+     "./wrap": {
+       "types": "./dist/wrap/index.d.ts",
+       "default": "./dist/wrap/index.js"
+@@ -51,6 +55,7 @@
+     "test": "vitest run"
+   },
+   "dependencies": {
++    "@compmd/devtools": "workspace:^",
+     "@compmd/processor": "workspace:^",
+     "@compmd/registry": "workspace:^",
+     "@compmd/render": "workspace:^",
+diff --git a/npm-packages/pack/src/dev.test.ts b/npm-packages/pack/src/dev.test.ts
+index e81d5584..318b96bf 100644
+--- a/npm-packages/pack/src/dev.test.ts
++++ b/npm-packages/pack/src/dev.test.ts
+@@ -1,9 +1,10 @@
+-// The test page's parts that aren't the browser's: its configuration and its HTML. The page itself is tested where
+-// `@compmd/create-pack` writes packs and opens them, in Chrome and WebKit.
++// The test page's parts that aren't the browser's: its configuration, its HTML, the files the demo reads and the
++// preview's routes. The page itself is tested where `@compmd/create-pack` writes packs and opens them, in Chrome and
++// WebKit, and in each of CompMD's own packs.
+ import { rm } from "node:fs/promises";
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import { documentOf, folder, write } from "../test/folders.ts";
+-import { pageConfig, pageHtml, servePack } from "./dev.ts";
++import { changedLine, demoFiles, pageConfig, pageHtml, servePack } from "./dev.ts";
+ import { readPack } from "./pack.ts";
+ 
+ let dir: string;
+@@ -29,22 +30,41 @@ describe("the test page", () => {
+       "demo.comp.md": "# Demo\n",
+       "walks.yaml": "- title: A walk\n",
+       "notes/more.comp.md": "# More\n",
++      "src/chart.ts": "export {};\n",
+       "node_modules/x/README.md": "# Not the demo's\n",
+       "dist/built.json": "{}",
+     });
++    expect(Object.keys(await demoFiles(dir)).sort()).toEqual(["demo.comp.md", "index.comp.md", "notes/more.comp.md", "package.json", "walks.yaml"]);
++    expect((await demoFiles(dir))["walks.yaml"]).toBe("- title: A walk\n");
++  });
++
++  it("serves the preview: the demo's text as the first change, and its files", async () => {
++    await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
+     const server = await servePack(await readPack(dir), { port: 4196 });
+     try {
+-      const page = await server.transformRequest("/@compmd-pack/page.ts");
+-      const imported = [...(page?.code ?? "").matchAll(/from\s+"([^"?]+)\?[^"]*raw"/g)].map((match) => match[1]);
+-      expect(imported.sort()).toEqual(["/demo.comp.md", "/index.comp.md", "/notes/more.comp.md", "/package.json", "/walks.yaml"]);
++      const events = await fetch("http://localhost:4196/@compmd-pack/events");
++      const reader = events.body?.getReader();
++      const first = new TextDecoder().decode((await reader?.read())?.value);
++      expect(first).toBe(`event: change\ndata: ${JSON.stringify({ text: "# Demo\n", line: 1 })}\n\n`);
++      await reader?.cancel();
++      const files = (await (await fetch("http://localhost:4196/@compmd-pack/files.json")).json()) as Record<string, string>;
++      expect(files["walks.yaml"]).toBe("[]\n");
++      expect(await (await fetch("http://localhost:4196/")).text()).toContain('<div id="preview"></div>');
+     } finally {
+       await server.close();
+     }
+   });
+ 
+-  it("is titled by the pack, escaped, and follows the reader's scheme until switched", () => {
+-    const html = pageHtml("<b>@kit/charts</b> & co");
+-    expect(html).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
+-    expect(html).toContain(":root { color-scheme: light dark; }");
++  it("is titled by the pack, escaped", () => {
++    expect(pageHtml("<b>@kit/charts</b> & co")).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
++  });
++});
++
++describe("changedLine", () => {
++  it("is the first line, from 1, that differs: the line being edited", () => {
++    expect(changedLine("a\nb\nc\n", "a\nB\nc\n")).toBe(2);
++    expect(changedLine("a\nb\n", "a\nb\nc\n")).toBe(3);
++    expect(changedLine("", "# Title\n")).toBe(1);
++    expect(changedLine("a\n", "a\n")).toBe(2);
+   });
+ });
+diff --git a/npm-packages/pack/src/dev.ts b/npm-packages/pack/src/dev.ts
+index e393c4fc..a56e261c 100644
+--- a/npm-packages/pack/src/dev.ts
++++ b/npm-packages/pack/src/dev.ts
+@@ -1,11 +1,13 @@
+ // `compmd-pack dev` (docs/writing-a-pack.md, decision 3): the test page, served from memory, never written into the
+-// pack. It renders the pack's `demo.comp.md` with the pack as a folder pack, in the strict sandbox, as a host renders
+-// it, in host mode (each use in a strict frame of its own, which takes the height of what it draws), with the
+-// document's diagnostics under it and a light and dark switch; saving a source builds its module again.
++// pack. It is the Developer Tools' preview (`@compmd/devtools`), as the editors' language server serves it: the pack's
++// `demo.comp.md` rendered with the pack as a folder pack, in the strict sandbox, in host mode (each use in a strict
++// frame of its own, which takes the height of what it draws), with the CompMD Inspector behind a tab. Saving the demo
++// sends its text, saving a data file opens it again, and saving a source builds its module again.
+ 
+ import { existsSync } from "node:fs";
+-import { readFile } from "node:fs/promises";
+-import { join, sep } from "node:path";
++import { glob, readFile } from "node:fs/promises";
++import type { ServerResponse } from "node:http";
++import { basename, join, matchesGlob, relative, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { compmd, serialized } from "@compmd/vite";
+ import { build, createServer, type Plugin, type ViteDevServer } from "vite";
+@@ -19,8 +21,16 @@ export const DEMO = "demo.comp.md";
+ 
+ const PAGE = "/@compmd-pack/page.ts";
+ const RESOLVED_PAGE = "\0compmd-pack-page";
++/** The preview's routes: the demo's changes, and the files it reads. */
++const EVENTS = "/@compmd-pack/events";
++const FILES = "/@compmd-pack/files.json";
+ 
+-/** The test page's HTML. */
++/** The files a document reads (spec §8.6): its data and the documents it imports. */
++const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
++/** The pack's folders that aren't the demo's: its packages and its build. */
++const NOT_READ = new Set(["node_modules", "dist"]);
++
++/** The test page's HTML: the preview, full window. */
+ export function pageHtml(title: string): string {
+   return `<!doctype html>
+ <html lang="en">
+@@ -29,60 +39,33 @@ export function pageHtml(title: string): string {
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <title>${title.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</title>
+     <style>
+-      :root { color-scheme: light dark; }
+-      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; background: Canvas; color: CanvasText; }
+-      header { display: flex; justify-content: flex-end; gap: 0.5rem; align-items: center; }
+-      header label:first-child { margin-inline-end: auto; }
+-      /* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
+-      #page.show-boxes .compmd-component { outline: 2px dashed #e5007d; outline-offset: -1px; }
+-      #diagnostics { color: #d1242f; }
++      html, body, #preview { height: 100%; margin: 0; }
+     </style>
+   </head>
+   <body>
+-    <header><label><input type="checkbox" id="boxes" /> Show boxes</label> <label for="scheme">Colour scheme</label> <select id="scheme"><option value="light dark">The reader's</option><option value="light">Light</option><option value="dark">Dark</option></select></header>
+-    <div id="page"></div>
+-    <ul id="diagnostics"></ul>
++    <div id="preview"></div>
+     <script type="module" src="${PAGE}"></script>
+   </body>
+ </html>
+ `;
+ }
+ 
+-/** The test page's script: the document processed with the pack as a host gives it, and rendered in the sandbox. */
+-export const PAGE_SCRIPT = `import { init, OpenDocument } from "@compmd/processor";
+-import { createSandbox } from "@compmd/sandbox";
++/**
++ * The test page's script: the preview, on the routes beside it, with the request a host gives the demo. The pack's
++ * folder is the demo's root folder: its data files and the documents it imports are there, as a host's are (spec §8.6).
++ * The preview is in an element of its own, not the body, where the sandbox puts its dialog asking about an origin.
++ */
++export const PAGE_SCRIPT = `import { mountPreview } from "@compmd/devtools";
+ import { request, sandbox } from "virtual:compmd";
+-// The pack's folder is the demo's root folder: its data files and the documents it imports are there, as a host's
+-// files are (spec §8.6). Images load by their URL, as in any page.
+-const found = import.meta.glob(["/**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}", "!/node_modules/**", "!/dist/**"], { query: "?raw", import: "default", eager: true });
+-const files = Object.fromEntries(Object.entries(found).map(([path, content]) => [path.slice(1), content]));
+-const text = files["${DEMO}"];
+-
+-const page = document.getElementById("page");
+-const list = document.getElementById("diagnostics");
+-const scheme = document.getElementById("scheme");
+-// A component that fails again when it draws again (a new scheme, say) reports the same failure: it shows once.
+-const shown = new Set();
+-const show = (line) => {
+-  if (shown.has(line)) return;
+-  shown.add(line);
+-  list.append(Object.assign(document.createElement("li"), { textContent: line }));
+-};
+-
+-await init();
+-const opened = new OpenDocument({ ...request, path: "${DEMO}", files, now: new Date().toISOString() });
+-// Host mode: each use in a strict frame of its own, sized to what it draws, as an app shows a document.
+-const view = createSandbox({ ...sandbox, page: "host" }).open(page, { components: opened.components });
+-view.on("error", ({ component, code, reason, message }) => show(\`\${code ?? reason}: \${component}: \${message}\`));
+-view.render(opened.expanded);
+-for (const { code, message } of opened.diagnostics) show(\`\${code}: \${message}\`);
+-scheme.addEventListener("change", () => {
+-  document.documentElement.style.colorScheme = scheme.value;
+-  view.scheme();
+-});
+-const boxes = document.getElementById("boxes");
+-boxes.addEventListener("change", () => {
+-  page.classList.toggle("show-boxes", boxes.checked);
++
++mountPreview(document.getElementById("preview"), {
++  sandbox: { ...sandbox, page: "host" },
++  events: "${EVENTS}",
++  request: async () => {
++    const response = await fetch("${FILES}");
++    if (!response.ok) throw new Error(\`${FILES}: \${String(response.status)} \${response.statusText}\`);
++    return { ...request, path: "${DEMO}", files: await response.json(), now: new Date().toISOString() };
++  },
+ });
+ `;
+ 
+@@ -93,12 +76,44 @@ export async function pageConfig(pack: Pack): Promise<Record<string, unknown>> {
+   return { ...own, packs: { "./": {}, ...own.packs } };
+ }
+ 
++/** A path in the pack's folder, `/`-separated, as a request names its files. */
++const pathIn = (dir: string, file: string): string => relative(dir, file).split(sep).join("/");
++
++/** Whether `path`, in the pack's folder, is a file the demo reads. */
++const isRead = (path: string): boolean => matchesGlob(path, READ) && !NOT_READ.has(path.split("/")[0] ?? "");
++
++/** The files the demo reads, by their path in the pack's folder: its data and documents, not its packages or build. */
++export async function demoFiles(dir: string): Promise<Record<string, string>> {
++  const files: Record<string, string> = {};
++  for await (const path of glob(READ, { cwd: dir, exclude: (found) => NOT_READ.has(basename(found)) })) {
++    const named = path.split(sep).join("/");
++    files[named] = await readFile(join(dir, path), "utf8");
++  }
++  return files;
++}
++
++/** The first line, from 1, where `after` differs from `before`: the line being edited. */
++export function changedLine(before: string, after: string): number {
++  const lines = before.split("\n");
++  const edited = after.split("\n").findIndex((line, i) => line !== lines[i]);
++  return edited === -1 ? Math.max(1, after.split("\n").length) : edited + 1;
++}
++
++/** Writes the server event `type` with `data` to each page listening. */
++function send(listening: Set<ServerResponse>, type: string, data: unknown): void {
++  for (const response of listening) response.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
++}
++
+ /**
+- * The test page: its HTML at `/`, and its script, whose imports of `@compmd/processor` and `@compmd/sandbox` resolve
+- * from this package, which depends on them, rather than from the pack, which doesn't.
++ * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
++ * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
++ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
+  */
+ function testPage(pack: Pack): Plugin {
+   const here = fileURLToPath(import.meta.url);
++  const demo = join(pack.dir, DEMO);
++  const listening = new Set<ServerResponse>();
++  let text = "";
+   return {
+     name: "compmd-pack:page",
+     resolveId(id, importer) {
+@@ -109,9 +124,36 @@ function testPage(pack: Pack): Plugin {
+     load(id) {
+       return id === RESOLVED_PAGE ? PAGE_SCRIPT : undefined;
+     },
+-    configureServer(server) {
++    async configureServer(server) {
++      text = await readFile(demo, "utf8");
++      server.watcher.on("change", (file) => {
++        const path = pathIn(pack.dir, file);
++        if (path === DEMO) {
++          void readFile(demo, "utf8").then((saved) => {
++            const line = changedLine(text, saved);
++            text = saved;
++            send(listening, "change", { text, line });
++          });
++        } else if (isRead(path)) {
++          send(listening, "reload", {});
++        }
++      });
+       server.middlewares.use((request, response, next) => {
+         const path = new URL(request.url ?? "/", "http://localhost").pathname;
++        if (path === EVENTS) {
++          response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
++          listening.add(response);
++          request.on("close", () => listening.delete(response));
++          send(new Set([response]), "change", { text, line: 1 });
++          return;
++        }
++        if (path === FILES) {
++          void demoFiles(pack.dir).then((files) => {
++            response.setHeader("Content-Type", "application/json");
++            response.end(JSON.stringify(files));
++          }, next);
++          return;
++        }
+         if (path !== "/" && path !== "/index.html") {
+           next();
+           return;
+@@ -172,6 +214,9 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
+     logLevel: "info",
+     appType: "custom",
+     server: options.port === undefined ? {} : { port: options.port, strictPort: true },
++    // The tools' workers are files beside their code, which Vite builds only from the package as it is.
++    optimizeDeps: { exclude: ["@compmd/devtools"] },
++    worker: { format: "es" },
+     plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), rebuild(pack)],
+   });
+   await server.listen();
+diff --git a/npm-packages/pack/src/test-page.ts b/npm-packages/pack/src/test-page.ts
+new file mode 100644
+index 00000000..e090011a
+--- /dev/null
++++ b/npm-packages/pack/src/test-page.ts
+@@ -0,0 +1,22 @@
++// What a pack's browser tests read of its test page (`compmd-pack dev`), so they don't depend on how the Developer
++// Tools lay it out: upgrading `@compmd/pack` updates this with the page.
++
++/**
++ * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
++ * its place, its message), and each component's failure (its code, the component, why) and the tools' problems since
++ * it opened. Runs in the page: pass it to the browser's `evaluate`.
++ *
++ * @example
++ * expect(await page.evaluate(reported)).toEqual([]);
++ * await expect.poll(() => page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 chart /)]);
++ */
++export function reported(): string[] {
++  const console = document.getElementById("preview")?.shadowRoot?.querySelector("ol.console");
++  if (!console) return [];
++  const textOf = (element: Element | null): string => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
++  const lines = Array.from(console.children);
++  const diagnostics = lines.filter((line) => line.classList.contains("diagnostics")).at(-1);
++  const now = diagnostics ? Array.from(diagnostics.querySelectorAll("li"), textOf) : [];
++  const failures = lines.filter((line) => ["problem", "fallback", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
++  return [...new Set([...now, ...failures])];
++}
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 778dd9df..6b72b883 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -108,7 +108,7 @@ for (const [pane, nodes] of [[left, before], [right, after]]) {
+ 
+ **Many pages in one document.** A host may open as many pages in one document as it has texts: a diff viewer's runs, a list of comments. What belongs to the document is paid once, not per page:
+ 
+-- **The stylesheet:** every page and region of a document writes its rules to one sheet, which the document adopts with the first and drops with the last. The base rules are in it once. A page whose blocks have no rules of their own (text, code, tables) writes nothing to it, so opening or destroying one doesn't make the browser style the document again. A page with styled blocks (boxes, common params, breakpoints) writes the sheet when it renders them, and when it is destroyed.
++- **The stylesheet:** every page and region of a document writes its rules to one sheet, which the document adopts with the first and drops with the last. A page rendered in a shadow root, as the host's own styles section above advises, has that sheet in its shadow root, which the document's sheets don't reach (`styleRootOf`). The base rules are in it once. A page whose blocks have no rules of their own (text, code, tables) writes nothing to it, so opening or destroying one doesn't make the browser style the document again. A page with styled blocks (boxes, common params, breakpoints) writes the sheet when it renders them, and when it is destroyed.
+ - **A block's class** (`compmd-b<n>`) is its own in the document and is never used again, so one page's rules can't match another's blocks.
+ - **The colour scheme** is each page's own, read only for a page with components (above).
+ 
+@@ -251,7 +251,7 @@ Host to frame: `render {tree, change?}`, `splices {splices, change?, replace?}`,
+ 
+ ## The reference rendering of the built-ins
+ 
+-The HTML and CSS this package writes for the built-ins is the reference rendering spec §13.1 calls informative. Every layout param means the CSS property it names (§9.4); the stylesheet is one per document (a constructed stylesheet, which a sandbox's CSP allows), and each styled block gets a class.
++The HTML and CSS this package writes for the built-ins is the reference rendering spec §13.1 calls informative. Every layout param means the CSS property it names (§9.4); the stylesheet is one per document, or per shadow root a page is rendered in (a constructed stylesheet, which a sandbox's CSP allows), and each styled block gets a class.
+ 
+ | Built-in | HTML | CSS |
+ |---|---|---|
+diff --git a/npm-packages/render/src/highlight-queue.ts b/npm-packages/render/src/highlight-queue.ts
+index 05f5bae6..10a331b3 100644
+--- a/npm-packages/render/src/highlight-queue.ts
++++ b/npm-packages/render/src/highlight-queue.ts
+@@ -11,12 +11,17 @@ import { nextTask } from "./next-task.ts";
+  */
+ export const HIGHLIGHT_TIMEOUT_MS = 10_000;
+ 
+-/** Whether a block's tokens may still be drawn: it wasn't dropped while they came, and it is still in its document. */
+-const isLive = (target: HTMLElement, gone: AbortSignal): boolean => !gone.aborted && target.isConnected;
++/**
++ * Whether `job`'s block left its document since it was asked for. A block asked for before it was placed, as a slot's
++ * is before its component puts it in its box, hasn't left: only one that was in its document and isn't is gone.
++ */
++const hasLeft = ({ target, placed }: Job): boolean => placed && !target.isConnected;
+ 
+ /** A block waiting: what to ask for, and what to tell once it is drawn or dropped. */
+ interface Job {
+   target: HTMLElement;
++  /** Whether the block was in its document when it was asked for. */
++  placed: boolean;
+   code: string;
+   language: string;
+   highlight: CodeHighlighter;
+@@ -108,11 +113,12 @@ class HighlightQueue {
+   /**
+    * Asks for `job`'s tokens and draws them, unless its block has been asked for again meanwhile, or they take longer
+    * than its `timeout`: then the block keeps its text, and tokens that come later are dropped. A block that is gone,
+-   * dropped or out of its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
++   * dropped or left its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
+    * so, for one that loads a grammar before it tokenizes.
+    */
+-  async #highlight({ target, code, language, highlight, timeout }: Job): Promise<void> {
+-    if (!target.isConnected) return;
++  async #highlight(job: Job): Promise<void> {
++    const { target, code, language, highlight, timeout } = job;
++    if (hasLeft(job)) return;
+     const gone = new AbortController();
+     this.#current = { target, gone };
+     let timer: ReturnType<typeof setTimeout> | undefined;
+@@ -121,7 +127,7 @@ class HighlightQueue {
+     });
+     try {
+       const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language, gone.signal)), late]);
+-      if (lines && isLive(target, gone.signal) && !this.#waiting.has(target)) drawTokens(target, code, lines);
++      if (lines && !gone.signal.aborted && !hasLeft(job) && !this.#waiting.has(target)) drawTokens(target, code, lines);
+     } catch {
+       // The block keeps its text.
+     } finally {
+@@ -138,7 +144,7 @@ class HighlightQueue {
+  */
+ export function highlightCode(target: HTMLElement, code: string, language: string, highlight: CodeHighlighter, timeout = HIGHLIGHT_TIMEOUT_MS): Promise<void> {
+   return new Promise((done) => {
+-    HighlightQueue.of(target.ownerDocument).add({ target, code, language, highlight, timeout, done });
++    HighlightQueue.of(target.ownerDocument).add({ target, placed: target.isConnected, code, language, highlight, timeout, done });
+   });
+ }
+ 
+diff --git a/npm-packages/render/src/highlight.test.ts b/npm-packages/render/src/highlight.test.ts
+index 2a9889ce..421fdcdf 100644
+--- a/npm-packages/render/src/highlight.test.ts
++++ b/npm-packages/render/src/highlight.test.ts
+@@ -219,6 +219,15 @@ describe("a block that is gone", () => {
+     await highlighted;
+     expect(asked).toEqual([]);
+   });
++
++  it("is highlighted when it was asked for before it was placed, as a slot's block is before its component places it", async () => {
++    const code = document.createElement("code");
++    code.innerHTML = '<span class="compmd-line">let a;</span>';
++    // Its turn comes before it is placed: it is drawn all the same, and shows so once placed.
++    await highlightCode(code, "let a;", "js", (text) => words(text, "js"));
++    area.append(code);
++    expect(code.querySelector(".compmd-line > span")).not.toBeNull();
++  });
+ });
+ 
+ describe("a block keeps its text", () => {
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index 690c236d..db176a33 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -3,7 +3,7 @@ export { createPage, type Page, type PageOptions } from "./page.ts";
+ export { createRegion, type Region, type RegionContext, type RegionOptions, type SurfaceOptions } from "./region.ts";
+ export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
+ export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
+-export { BOX_PARAMS, Stylesheet } from "./styles.ts";
++export { BOX_PARAMS, styleRootOf, Stylesheet, type StyleRoot } from "./styles.ts";
+ export { isRtl } from "./fit.ts";
+ export { sameType, typeStyleOf } from "./type-style.ts";
+ export { DEFAULT_LANG, languageOf } from "./box-language.ts";
+diff --git a/npm-packages/render/src/page.ts b/npm-packages/render/src/page.ts
+index 9712a713..5098872e 100644
+--- a/npm-packages/render/src/page.ts
++++ b/npm-packages/render/src/page.ts
+@@ -15,7 +15,7 @@ import { printLight } from "./print.ts";
+ import { Schemes } from "./scheme.ts";
+ import { elementsIn, sourceIn, type Source } from "./source.ts";
+ import { breaksDocument, errorsOf, type Change } from "./stable.ts";
+-import { Stylesheet } from "./styles.ts";
++import { styleRootOf, Stylesheet } from "./styles.ts";
+ import type { ExpandedRoot, Splice } from "./tree.ts";
+ 
+ export interface PageOptions extends SurfaceOptions {
+@@ -152,7 +152,7 @@ export interface Page {
+  */
+ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
+   root.classList.add("compmd-page");
+-  const stylesheet = new Stylesheet(root.ownerDocument);
++  const stylesheet = new Stylesheet(styleRootOf(root));
+   const schemes = new Schemes(root);
+   const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, options);
+   const blocks = new Blocks(root, surface);
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 1fa71279..7ab0792c 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -15,7 +15,7 @@ import { needsContainer } from "./component-views.ts";
+ import { destroyAll, patch, PendingMounts, type CodeRenderer, type MathRenderer, type Surface, type View } from "./render.ts";
+ import { Schemes } from "./scheme.ts";
+ import { Drawn, elementsIn, placedOf, sourceIn, type Source } from "./source.ts";
+-import { Stylesheet, type ParentLayout } from "./styles.ts";
++import { styleRootOf, Stylesheet, type ParentLayout } from "./styles.ts";
+ import type { ExpandedInput, ExpandedNode } from "./tree.ts";
+ 
+ /** What a page or region needs from its caller. All of it is optional. */
+@@ -187,7 +187,7 @@ function insideContainer(element: Element): boolean {
+  */
+ export function createRegion(target: HTMLElement, options: RegionOptions = {}): Region {
+   const document = target.ownerDocument;
+-  const stylesheet = options.stylesheet ?? new Stylesheet(document);
++  const stylesheet = options.stylesheet ?? new Stylesheet(styleRootOf(target));
+   const schemes = new Schemes(target);
+   const surface = { ...surfaceOf(document, stylesheet, schemes, options), part: options.part === true };
+   let views: View[] = [];
+diff --git a/npm-packages/render/src/styles.test.ts b/npm-packages/render/src/styles.test.ts
+index e9aba04d..fb12559e 100644
+--- a/npm-packages/render/src/styles.test.ts
++++ b/npm-packages/render/src/styles.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { blockCss, layoutOf, ownParams, Stylesheet, usesBreakpoints } from "./styles.ts";
++import { blockCss, layoutOf, ownParams, styleRootOf, Stylesheet, usesBreakpoints } from "./styles.ts";
+ import type { ExpandedParam } from "./tree.ts";
+ 
+ const p = (key: string, value: unknown, breakpoint: string | null = null): ExpandedParam => ({ key, breakpoint, value });
+@@ -235,4 +235,22 @@ describe("a document's stylesheets", () => {
+     here.remove();
+     there.remove();
+   });
++
++  it("are a shadow root's own for a page rendered in one, which the document's sheets don't reach", () => {
++    const host = document.body.appendChild(document.createElement("div"));
++    const shadow = host.attachShadow({ mode: "open" });
++    const target = shadow.appendChild(document.createElement("div"));
++    expect(styleRootOf(target)).toBe(shadow);
++    expect(styleRootOf(host)).toBe(document);
++    const before = document.adoptedStyleSheets.length;
++    const sheet = new Stylesheet(styleRootOf(target));
++    const name = sheet.style(target, blockCss([p("width", "40%")], "block"));
++    sheet.flush();
++    expect(shadow.adoptedStyleSheets).toHaveLength(1);
++    expect(document.adoptedStyleSheets).toHaveLength(before);
++    expect(Array.from(shadow.adoptedStyleSheets[0]?.cssRules ?? [], (rule) => rule.cssText).join("\n")).toContain(`.${name}`);
++    sheet.remove();
++    expect(shadow.adoptedStyleSheets).toHaveLength(0);
++    host.remove();
++  });
+ });
+diff --git a/npm-packages/render/src/styles.ts b/npm-packages/render/src/styles.ts
+index dd42fff8..0fd7a797 100644
+--- a/npm-packages/render/src/styles.ts
++++ b/npm-packages/render/src/styles.ts
+@@ -371,28 +371,49 @@ ${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
+ const declarationsText = (declarations: Declarations) => Object.entries(declarations).map(([property, value]) => `${property}: ${value};`).join(" ");
+ 
+ /**
+- * The one sheet a document has for every {@link Stylesheet} in it: the base rules once, then each one's rules. The
+- * document adopts it with the first and drops it with the last, so a page more is no change to the document's sheets,
+- * which would restyle all of it. It is a constructed stylesheet, which a sandbox's CSP allows, or a `<style>` element
+- * where constructed stylesheets aren't supported.
++ * Where a page's rules apply: its document, or the shadow root it is rendered in, which a document's sheets don't
++ * reach (a host's tools that render a page in their own shadow root, as the Developer Tools' preview does).
++ */
++export type StyleRoot = Document | ShadowRoot;
++
++/**
++ * The root `node` is styled in: the shadow root it is in, or its document. A node not yet in a document is styled in
++ * its own document.
++ */
++export function styleRootOf(node: Node): StyleRoot {
++  const root = node.getRootNode();
++  const document = node.ownerDocument ?? (node as Document);
++  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && "host" in root ? (root as ShadowRoot) : document;
++}
++
++/**
++ * The one sheet a root (a document, or a shadow root) has for every {@link Stylesheet} in it: the base rules once, then
++ * each one's rules. The root adopts it with the first and drops it with the last, so a page more is no change to its
++ * sheets, which would restyle all of it. It is a constructed stylesheet, which a sandbox's CSP allows, or a `<style>`
++ * element where constructed stylesheets aren't supported.
+  */
+ class DocumentSheet {
+-  static readonly #all = new WeakMap<Document, DocumentSheet>();
+-  readonly #document: Document;
++  static readonly #all = new WeakMap<StyleRoot, DocumentSheet>();
++  readonly #root: StyleRoot;
+   readonly #users = new Set<Stylesheet>();
+   #sheet: CSSStyleSheet | undefined;
+   #element: HTMLStyleElement | undefined;
+   #next = 0;
+   #text = "";
+ 
+-  static of(document: Document): DocumentSheet {
+-    let sheet = DocumentSheet.#all.get(document);
+-    if (!sheet) DocumentSheet.#all.set(document, (sheet = new DocumentSheet(document)));
++  static of(root: StyleRoot): DocumentSheet {
++    let sheet = DocumentSheet.#all.get(root);
++    if (!sheet) DocumentSheet.#all.set(root, (sheet = new DocumentSheet(root)));
+     return sheet;
+   }
+ 
+-  private constructor(document: Document) {
+-    this.#document = document;
++  private constructor(root: StyleRoot) {
++    this.#root = root;
++  }
++
++  /** The document the root is in. */
++  get #document(): Document {
++    return "host" in this.#root ? this.#root.ownerDocument : this.#root;
+   }
+ 
+   /**
+@@ -408,12 +429,13 @@ class DocumentSheet {
+     if (this.#users.size > 1) return;
+     this.write();
+     const Sheet = this.#document.defaultView?.CSSStyleSheet;
+-    if (Sheet && typeof Sheet.prototype.replaceSync === "function" && "adoptedStyleSheets" in this.#document) {
++    if (Sheet && typeof Sheet.prototype.replaceSync === "function" && "adoptedStyleSheets" in this.#root) {
+       this.#sheet = new Sheet();
+       this.#sheet.replaceSync(this.#text);
+-      this.#document.adoptedStyleSheets = [...this.#document.adoptedStyleSheets, this.#sheet];
++      this.#root.adoptedStyleSheets = [...this.#root.adoptedStyleSheets, this.#sheet];
+     } else {
+-      this.#element = this.#document.head.appendChild(this.#document.createElement("style"));
++      const parent = "host" in this.#root ? this.#root : this.#root.head;
++      this.#element = parent.appendChild(this.#document.createElement("style"));
+       this.#element.textContent = this.#text;
+     }
+   }
+@@ -424,7 +446,7 @@ class DocumentSheet {
+       this.write();
+       return;
+     }
+-    if (this.#sheet) this.#document.adoptedStyleSheets = this.#document.adoptedStyleSheets.filter((sheet) => sheet !== this.#sheet);
++    if (this.#sheet) this.#root.adoptedStyleSheets = this.#root.adoptedStyleSheets.filter((sheet) => sheet !== this.#sheet);
+     this.#element?.remove();
+     this.#sheet = undefined;
+     this.#element = undefined;
+@@ -444,10 +466,10 @@ class DocumentSheet {
+  * The rules of one page, or of a region with a stylesheet of its own, which every layer of it writes to: each styled
+  * block gets a class and its rules, and `flush` writes them all at once, into the one sheet its document has for all
+  * of them. So many pages in one document share the base rules, and a page whose blocks have no rules never changes
+- * the document's styles.
++ * the document's styles. A page in a shadow root has its rules there (`styleRootOf`).
+  *
+  * @example
+- * const sheet = new Stylesheet(document);
++ * const sheet = new Stylesheet(document);              // or styleRootOf(element): its shadow root, or its document
+  * element.classList.add(sheet.style(element, blockCss(params, "block")));
+  * sheet.flush();
+  */
+@@ -458,8 +480,8 @@ export class Stylesheet {
+   #rules = "";
+   #text = "";
+ 
+-  constructor(document: Document) {
+-    this.#shared = DocumentSheet.of(document);
++  constructor(root: StyleRoot) {
++    this.#shared = DocumentSheet.of(root);
+     this.#shared.join(this);
+   }
+ 
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 84424be4..2b56b585 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -896,6 +896,9 @@ importers:
+ 
+   npm-packages/pack:
+     dependencies:
++      '@compmd/devtools':
++        specifier: workspace:^
++        version: link:../devtools
+       '@compmd/processor':
+         specifier: workspace:^
+         version: link:../wasm

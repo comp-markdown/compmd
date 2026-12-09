@@ -1,0 +1,879 @@
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 6614c27..0d6aa79 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -179,7 +179,15 @@ crates/
+ 
+ **Q1. The crate for reading a project.** A new `compmd-project`, or part of `compmd-host`? *Proposed:* a crate of its own. `compmd-host` reads a built bundle and serves it; reading a project's sources (its configuration, `node_modules`, a lock file) is what a build and an editor do, not a host.
+ 
+-**Q2. A project's own suggested scopes.** Should `compmd.config.json` take an `editor` key (`{ "editor": { "suggest": ["@acme"] } }`) so everyone who opens the project is offered its scopes? *Proposed:* yes, beside the writer's settings, which add to it. It changes `@compmd/vite`'s schema, which ignores the key.
++**Q2. A project's own suggested scopes.** Should a project be able to name, for everyone who opens it, the scopes whose packs completion and auto-import offer?
++
++- *The problem.* The suggested scopes (decision 7) are the writer's own setting: `@comp-markdown` by default, and whatever else they add in their editor. That suits a writer's taste, but not a team's. Take a publication whose site draws charts with its own packs, published on npm or a private registry as `@acme/charts`, `@acme/maps`. A new writer clones the repository and opens a post: completion offers CompMD's packs, but not `@acme`'s, until someone tells them to add `@acme` to their editor's settings, in whichever editor they use (each has its own settings file and syntax).
++- *Proposed:* the project says it once, in the file every host already reads: `compmd.config.json` takes an `editor` key, `{ "editor": { "suggest": ["@acme"] } }`. Everyone who opens the project, in any editor, is offered `@acme`'s packs, with nothing to set up.
++- *How the lists combine.* What is offered is the union, in this order: CompMD's own (`@comp-markdown`), then the project's (`editor.suggest`), then the writer's (their setting). A writer can't remove a project's scope, only turn the network off altogether (`compmd.packs.network: false`), which then offers only what is installed or cached.
++- *What it doesn't change.* Only suggestions: diagnostics still come from the configuration's packs and `registries` (decision 4). Listing `@acme` under `editor.suggest` doesn't make the site load `@acme`'s packs. Auto-importing one adds it to `package.json` (decision 4), or its import says which registry the configuration needs.
++- *Where its packs come from.* A suggested scope is listed from the registry the configuration names for it (`registries["@acme"]`), else from npm. A private registry's token is never in the configuration (it is the writer's own `.npmrc`, read as npm reads it); without one, that scope offers only what is installed.
++- *What it costs.* The configuration's schema gains one key, which every host but the editor ignores (`@compmd/vite`, `buildBundle`, the Tauri plugin), and `readConfig` checks it like the others: a list of scopes.
++- *Alternatives.* A file of the editor's own in the project (`.compmd/editor.json`): one more file to know about, beside a configuration that already names the project's packs and registries. Each editor's project settings (`.vscode/settings.json`, `.nvim.lua`, `.helix/languages.toml`): written once per editor, and only some editors read them.
+ 
+ **Q3. `@compmd/vite` on `compmd-project`.** Should the Vite plugin read projects through the Rust crate as WebAssembly, as `@compmd/registry` will (H1)? *Proposed:* later, as its own task; until then both are checked against the same fixtures.
+ 
+diff --git a/npm-packages/sandbox/src/build/build.test.ts b/npm-packages/sandbox/src/build/build.test.ts
+index 1f9c50f..aeff4ac 100644
+--- a/npm-packages/sandbox/src/build/build.test.ts
++++ b/npm-packages/sandbox/src/build/build.test.ts
+@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { builtFrames, folder } from "./frames.testing.ts";
+-import { buildFrames, buildLibraries, libraryDefinition, readLibraries, RUNTIMES } from "./index.ts";
++import { buildFrames, buildLibraries, libraryDefinition, packageFolderOf, readLibraries, RUNTIMES } from "./index.ts";
+ import { permissivePolicy, strictPolicy } from "./policy.ts";
+ 
+ describe("buildFrames", () => {
+@@ -80,6 +80,19 @@ describe("buildLibraries", () => {
+     expect(await readLibraries(out)).toEqual([{ name: "tiny", version: "1.2.3", imports: ["tiny"] }]);
+     expect(JSON.parse(await readFile(join(out, "importmap.json"), "utf8"))).toEqual({ imports });
+   });
++
++  it("finds a library in a node_modules above the root, as Node does in a workspace, and says when none has it", async () => {
++    const workspace = await folder();
++    const app = join(workspace, "site/page");
++    await mkdir(app, { recursive: true });
++    await mkdir(join(workspace, "node_modules/@scope/tiny"), { recursive: true });
++    await writeFile(join(workspace, "node_modules/@scope/tiny/package.json"), JSON.stringify({ name: "@scope/tiny", version: "2.0.0" }));
++    expect(packageFolderOf("@scope/tiny", app)).toBe(join(workspace, "node_modules/@scope/tiny"));
++    expect(packageFolderOf("absent-library-of-no-one", app)).toBeUndefined();
++    await expect(buildLibraries([{ name: "absent-library-of-no-one", imports: ["absent-library-of-no-one"] }], { root: app, out: join(app, "libs") })).rejects.toThrow(
++      "the library absent-library-of-no-one isn't installed: `npm install absent-library-of-no-one`",
++    );
++  });
+ });
+ 
+ describe("RUNTIMES", () => {
+diff --git a/npm-packages/sandbox/src/build/index.ts b/npm-packages/sandbox/src/build/index.ts
+index 37884c3..94a98d1 100644
+--- a/npm-packages/sandbox/src/build/index.ts
++++ b/npm-packages/sandbox/src/build/index.ts
+@@ -1,7 +1,7 @@
+ // @compmd/sandbox/build: the frame documents for a host's origin, and the libraries its frames share (Node, at build).
+ export { buildFrames, libraryDefinition, type FramesOptions } from "./frames.ts";
+ export { buildHashedFrames, FRAMES_JSON, hashOf, type HashedFrames } from "./hashed.ts";
+-export { buildLibraries, readLibraries, RUNTIMES, type BuiltLibrary, type LibrariesOptions, type Library, type LibraryDefinition } from "./libraries.ts";
++export { buildLibraries, packageFolderOf, readLibraries, RUNTIMES, type BuiltLibrary, type LibrariesOptions, type Library, type LibraryDefinition } from "./libraries.ts";
+ export { permissivePolicy, strictPolicy } from "./policy.ts";
+ export { frameSource } from "../frame/source.ts";
+ export { compile, type Compiled } from "../frame/compile.ts";
+diff --git a/npm-packages/sandbox/src/build/libraries.ts b/npm-packages/sandbox/src/build/libraries.ts
+index baadd0a..434a4ea 100644
+--- a/npm-packages/sandbox/src/build/libraries.ts
++++ b/npm-packages/sandbox/src/build/libraries.ts
+@@ -7,9 +7,10 @@
+ // (`svelte` and `svelte/internal/client`) share one copy. The other packages stay external, so `react-dom` uses the
+ // one React. A CommonJS package gets entries that list its named exports.
+ 
++import { existsSync } from "node:fs";
+ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { createRequire } from "node:module";
+-import { join } from "node:path";
++import { dirname, join, resolve } from "node:path";
+ import type { Plugin } from "vite";
+ 
+ export interface Library {
+@@ -127,6 +128,19 @@ export interface LibrariesOptions {
+   shared?: readonly Library[];
+ }
+ 
++/**
++ * The folder of the installed package `name`, as Node finds it from `root`: in the nearest `node_modules` above it
++ * that has it, as in a workspace whose packages share one; `undefined` when none has. Read by its folder, since a
++ * package's `exports` may not give its `package.json` (d3's doesn't).
++ */
++export function packageFolderOf(name: string, root: string): string | undefined {
++  for (let dir = resolve(root); ; dir = dirname(dir)) {
++    const folder = join(dir, "node_modules", ...name.split("/"));
++    if (existsSync(join(folder, "package.json"))) return folder;
++    if (dirname(dir) === dir) return undefined;
++  }
++}
++
+ /**
+  * Builds `libraries` into `options.out`, and gives the import map's entries for them. It writes them, with their
+  * versions, to `libraries.json` there too (`readLibraries`).
+@@ -143,8 +157,9 @@ export async function buildLibraries(libraries: readonly Library[], options: Lib
+   const built: BuiltLibrary[] = [];
+   await mkdir(options.out, { recursive: true });
+   for (const library of libraries) {
+-    // From the root's own `node_modules`, since a package's `exports` may not give its `package.json` (d3's doesn't).
+-    const { version } = JSON.parse(await readFile(join(options.root, "node_modules", library.name, "package.json"), "utf8")) as { version: string };
++    const folder = packageFolderOf(library.name, options.root);
++    if (folder === undefined) throw new Error(`the library ${library.name} isn't installed: \`npm install ${library.name}\``);
++    const { version } = JSON.parse(await readFile(join(folder, "package.json"), "utf8")) as { version: string };
+     const dir = `${library.name}@${version}`;
+     await build({
+       configFile: false,
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 94c0a8e..9b54a15 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+ import { join, relative, sep } from "node:path";
+ import { initSync, process as processDocument, type Diagnostic, type PackRelease } from "@compmd/processor";
+-import type { LibraryDefinition } from "@compmd/sandbox/build";
++import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
+ import semver from "semver";
+ import { isFolder, policyOf, readConfig, type ReadConfig, type Translated } from "./config.ts";
+ import { analysePack, loadCompilers } from "./analysis.ts";
+@@ -171,7 +171,7 @@ export async function loadApp(root: string, given?: unknown, { analysis = true,
+     else if (options.version !== undefined && !semver.satisfies(pack.version, options.version)) problems.push(`${key} is ${pack.version}, which isn't \`${options.version}\` as the configuration asks`);
+   }
+   for (const library of config.libraries) {
+-    if (!existsSync(join(root, "node_modules", ...library.name.split("/"), "package.json"))) problems.push(`the library ${library.name} isn't installed: \`npm install ${library.name}\``);
++    if (packageFolderOf(library.name, root) === undefined) problems.push(`the library ${library.name} isn't installed: \`npm install ${library.name}\``);
+   }
+   if (problems.length > 0) throw new AppError(problems.join("\n"));
+   const lockFile = lockFileOf(root);
+diff --git a/npm-packages/vite/src/plugin.test.ts b/npm-packages/vite/src/plugin.test.ts
+index 2ad042b..df23564 100644
+--- a/npm-packages/vite/src/plugin.test.ts
++++ b/npm-packages/vite/src/plugin.test.ts
+@@ -1,7 +1,7 @@
+ import { join, resolve } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { AppError } from "./app.ts";
+-import { folderOfVirtualId, outsideTheApp, proxiedOf, twoConfigurations, virtualIdOf } from "./plugin.ts";
++import { folderOfVirtualId, outsideTheApp, proxiedOf, twoConfigurations, upToRootOf, virtualIdOf } from "./plugin.ts";
+ 
+ describe("a configuration's virtual module", () => {
+   it("keeps the root's id, and gives another folder's its own", () => {
+@@ -24,6 +24,20 @@ describe("a configuration's virtual module", () => {
+   });
+ });
+ 
++describe("upToRootOf", () => {
++  it("finds the bundle from the module's file in a build with a relative base, wherever its page is", () => {
++    expect(upToRootOf("build", "./", "assets")).toBe("../");
++    expect(upToRootOf("build", "", "static/js")).toBe("../../");
++    expect(upToRootOf("build", "./", "")).toBe("");
++  });
++
++  it("leaves an absolute base, and development, to the base", () => {
++    expect(upToRootOf("build", "/", "assets")).toBeUndefined();
++    expect(upToRootOf("build", "/docs/", "assets")).toBeUndefined();
++    expect(upToRootOf("serve", "./", "assets")).toBeUndefined();
++  });
++});
++
+ describe("proxiedOf", () => {
+   const config = (registries: Record<string, string>, fetch: "host" | "direct" = "host") => ({ registries, fetch });
+ 
+diff --git a/npm-packages/vite/src/plugin.ts b/npm-packages/vite/src/plugin.ts
+index a57d376..846d84c 100644
+--- a/npm-packages/vite/src/plugin.ts
++++ b/npm-packages/vite/src/plugin.ts
+@@ -84,13 +84,34 @@ function registryCode({ registries, fetch, maxPackSize }: ReadConfig): string[]
+   return [...(fetch === "host" ? [proxy] : []), `export const registry = { ${options.join(", ")} };`];
+ }
+ 
++/** The code of the bundle's origin, as `moduleCode` says. */
++function originCode(folder: string | undefined, upToRoot: string | undefined): string {
++  if (folder === undefined) return "globalThis.__COMPMD__?.origin";
++  // `@vite-ignore`: the bundle is written beside the build, not a file Vite resolves at build time.
++  if (upToRoot !== undefined) return `new URL(/* @vite-ignore */ ${JSON.stringify(`${upToRoot}${folder}`)}, import.meta.url).href`;
++  return `import.meta.env.BASE_URL + ${JSON.stringify(folder)}`;
++}
++
++/**
++ * The way from a built module's file up to the build's root, `../` for Vite's `assets/`, when the base is relative
++ * (`./`), so a page's folder doesn't change where the bundle is; `undefined` in development, or with an absolute base.
++ */
++export function upToRootOf(command: "build" | "serve", base: string, assetsDir: string): string | undefined {
++  if (command !== "build" || !(base === "" || base.startsWith("."))) return undefined;
++  return "../".repeat(assetsDir.split("/").filter((part) => part !== "" && part !== ".").length);
++}
++
+ /**
+  * The code of `virtual:compmd`: the processor's request, the sandbox's options with the trusted components the app's
+  * own build compiles, and the registries' options. Its paths are relative to the bundle's origin (docs/hosting.md,
+  * decision 9), which the sandbox puts them under: the app's `folder` for a web app, or, with no folder (`out`), the
+  * one the host's adapter gives (`globalThis.__COMPMD__.origin`).
++ *
++ * `upToRoot` is the way from the module's own file up to the build's root (`../`), for a build with a relative base:
++ * the origin is then found from the module's file, never from the page, since a page may be in a folder of its own
++ * (`playground/`) while the bundle is at the root.
+  */
+-export function moduleCode(app: App, folder: string | undefined, frames: BundledFrames, modules: Record<string, ServedModule>): string {
++export function moduleCode(app: App, folder: string | undefined, frames: BundledFrames, modules: Record<string, ServedModule>, upToRoot?: string): string {
+   const bindings = new Set(app.trusted.map(({ binding }) => binding));
+   const lines = [...bindings].filter((binding) => binding !== "plain").map((binding) => `import { ${binding} } from "@compmd/vite/${binding}";`);
+   if (Object.keys(app.config.registries).length > 0) lines.push('import { NpmRegistry } from "@compmd/registry";');
+@@ -99,7 +120,7 @@ export function moduleCode(app: App, folder: string | undefined, frames: Bundled
+   lines.push(
+     `export const request = ${JSON.stringify(requestWith(app, frames.definition))};`,
+     `const MODULES = ${JSON.stringify(modules)};`,
+-    `const origin = ${folder === undefined ? "globalThis.__COMPMD__?.origin" : `import.meta.env.BASE_URL + ${JSON.stringify(folder)}`};`,
++    `const origin = ${originCode(folder, upToRoot)};`,
+     "export const sandbox = {",
+     ...(folder === undefined ? [] : ["  origin,"]),
+     `  frames: ${JSON.stringify(`frames/${frames.hash}/`)},`,
+@@ -339,7 +360,7 @@ export function compmd(options: CompmdOptions = {}): Plugin {
+       if (why) throw new AppError(why);
+       const entry = configured.get(at) ?? (await load()).get(at);
+       if (entry === undefined) throw new AppError(`${at}/ has no configuration any more`);
+-      return moduleCode(entry.app, options.out === undefined ? folder : undefined, entry.frames, entry.modules);
++      return moduleCode(entry.app, options.out === undefined ? folder : undefined, entry.frames, entry.modules, upToRootOf(config.command, config.base, config.build.assetsDir));
+     },
+     configureServer(server) {
+       server.watcher.add([join(config.root, "compmd.config.json"), join(config.root, "package.json")]);
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 764ef2a..db83fbb 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1261,9 +1261,15 @@ importers:
+ 
+   website:
+     dependencies:
++      '@compmd/devtools':
++        specifier: workspace:*
++        version: link:../npm-packages/devtools
+       '@compmd/processor':
+         specifier: workspace:*
+         version: link:../npm-packages/wasm
++      '@compmd/registry':
++        specifier: workspace:*
++        version: link:../npm-packages/registry
+       '@compmd/render':
+         specifier: workspace:*
+         version: link:../npm-packages/render
+@@ -1283,9 +1289,9 @@ importers:
+       '@compmd/blog':
+         specifier: workspace:*
+         version: link:../npm-packages/blog
+-      '@compmd/playground':
++      '@compmd/pack':
+         specifier: workspace:*
+-        version: link:playground
++        version: link:../npm-packages/pack
+       '@compmd/vite':
+         specifier: workspace:*
+         version: link:../npm-packages/vite
+@@ -1298,6 +1304,12 @@ importers:
+       '@types/node':
+         specifier: 26.6.5
+         version: 26.6.5
++      '@types/react':
++        specifier: 19.3.0
++        version: 19.3.0
++      '@types/react-dom':
++        specifier: 19.3.0
++        version: 19.3.0(@types/react@19.3.0)
+       eslint:
+         specifier: 10.13.0
+         version: 10.13.0
+@@ -1365,79 +1377,6 @@ importers:
+         specifier: 7.9.0
+         version: 7.9.0
+ 
+-  website/playground:
+-    dependencies:
+-      '@compmd/devtools':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/devtools
+-      '@compmd/processor':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/wasm
+-      '@compmd/registry':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/registry
+-      '@compmd/render':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/render
+-      '@compmd/sandbox':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/sandbox
+-      '@compmd/vite':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/vite
+-      d3:
+-        specifier: 7.9.0
+-        version: 7.9.0
+-      minisearch:
+-        specifier: 7.1.2
+-        version: 7.1.2
+-      svelte:
+-        specifier: 5.57.2
+-        version: 5.57.2(@typescript-eslint/types@8.72.0)
+-    devDependencies:
+-      '@compmd/pack':
+-        specifier: workspace:*
+-        version: link:../../npm-packages/pack
+-      '@eslint/js':
+-        specifier: 10.0.1
+-        version: 10.0.1(eslint@10.13.0)
+-      '@sveltejs/vite-plugin-svelte':
+-        specifier: 7.3.1
+-        version: 7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+-      '@types/node':
+-        specifier: 26.6.5
+-        version: 26.6.5
+-      '@types/react':
+-        specifier: 19.3.0
+-        version: 19.3.0
+-      '@types/react-dom':
+-        specifier: 19.3.0
+-        version: 19.3.0(@types/react@19.3.0)
+-      eslint:
+-        specifier: 10.13.0
+-        version: 10.13.0
+-      happy-dom:
+-        specifier: 21.0.3
+-        version: 21.0.3
+-      playwright-core:
+-        specifier: 1.64.1
+-        version: 1.64.1
+-      svelte-check:
+-        specifier: 4.7.7
+-        version: 4.7.7(picomatch@4.0.7)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)
+-      typescript:
+-        specifier: 6.0.3
+-        version: 6.0.3
+-      typescript-eslint:
+-        specifier: 8.72.0
+-        version: 8.72.0(eslint@10.13.0)(typescript@6.0.3)
+-      vite:
+-        specifier: 8.3.4
+-        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
+-      vitest:
+-        specifier: 5.0.5
+-        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+-
+   website/playground/packs/minimermaid:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index bddf2e2d..be43b0b 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -26,7 +26,6 @@ packages:
+   - guides
+   - website
+   - website/blog
+-  - website/playground
+   - website/playground/packs/minimermaid
+   # The packs' release tools, for the checkboxes they show; no scripts, as the spikes.
+   - tools/packs
+diff --git a/website/.gitignore b/website/.gitignore
+index 4899004..b22e472 100644
+--- a/website/.gitignore
++++ b/website/.gitignore
+@@ -1,2 +1,4 @@
+ # The server build of the landing page, which the prerender reads.
+ dist-server/
++# What the playground's page tests build.
++playground/test/.out/
+diff --git a/website/README.md b/website/README.md
+index d7a739d..0bdcf19 100644
+--- a/website/README.md
++++ b/website/README.md
+@@ -7,7 +7,7 @@ The landing page, with the playground and the spec, assembled into one static si
+ | `/` | The landing page | `src/App.svelte`, with the documents in `content/` |
+ | `/spec/` | The spec: the draft, then the latest release | `compmd-spec-v1.md`, and each `spec-v*` tag |
+ | `/blog/` | The blog: its posts, tags and feed | `blog/`, built by `@compmd/blog` |
+-| `/playground/` | The playground | [`playground/`](playground/README.md)'s build |
++| `/playground/` | The playground | [`playground/`](playground/README.md), a page of this site with a configuration of its own |
+ | `/logo/` | The logo files | `branding/` |
+ 
+ ## How it is built
+@@ -22,11 +22,13 @@ The landing page, with the playground and the spec, assembled into one static si
+ - **The snippets** of "Use it in your app" are the files in `snippets/`, which tests run as they are written.
+ - **Visits are counted** with [GoatCounter](https://www.goatcounter.com), without cookies (`src/count.ts`). Its script loads once a page has loaded, on the landing page and the spec page, never in the playground's frame. It counts only on the published site: served from this machine, as by `pnpm dev` and `pnpm check`, it doesn't load.
+ 
++- **The playground** (`playground/`) is a page of this site's build, with a configuration of its own (`playground/compmd.config.json`): readers write its documents, so the site's own pack (`app/`) is strict there and runs in frames, where the landing page trusts it ([pack settings by page](../docs/vite-per-page-config.md)). Its `packs/minimermaid` is a package of its own, which `pnpm packs` builds first.
++
+ `pnpm build` runs:
+-1. `vite build`: the two pages' scripts and styles.
++1. `pnpm packs`, then `vite build`: the pages' scripts and styles, the playground's among them.
+ 2. The server build of the pages.
+ 3. `scripts/prerender.ts`: writes the rendered pages, the landing page, each version of the spec, the guides' pages, the blog and each book's page to print, and the search index, into `dist/`.
+-4. `scripts/assemble.ts`: copies the playground and the logo in.
++4. `scripts/assemble.ts`: copies the logo in.
+ 5. `scripts/pdf.ts`: prints the PDFs, each book's and each version of the spec's, in Chrome.
+ 6. `scripts/card.ts`: shoots the site's card, `dist/og.png`, in Chrome.
+ 
+@@ -40,7 +42,8 @@ pnpm build     # the site, in dist/
+ pnpm preview   # dist/ served as GitHub Pages serves it, at http://localhost:4173/
+ pnpm check     # the built site checked in Chrome: every page, light and dark, desktop and phone, styled before its script; the PDFs' outlines and text, their contents' page numbers and the examples' pictures; the live parts; the links; the spec's contents; search; the playground's documents; the budgets
+ pnpm lint      # eslint, tsc and svelte-check
+-pnpm test      # the snapshots, the spec's rendering and highlighting, the versions, the prerender, the books to print, the search index and its snippets, the snippets, the dev server's first paint
++pnpm test      # the snapshots, the spec's rendering and highlighting, the versions, the prerender, the books to print, the search index and its snippets, the snippets, the dev server's first paint; the playground's documents, and its page in Chrome
++pnpm bench     # the playground's budgets, in Chrome
+ ```
+ 
+ A new post for the blog is started with `cblo new`, run in `blog/`: the workspace's own `@compmd/blog`, linked into this site's `node_modules` and built by `pnpm -r build` (or `pnpm --dir ../npm-packages/blog build` after a change to it), so no install is needed. `pnpm dev` then shows it at `/blog/`, drafts included, and its open pages follow each save.
+@@ -50,11 +53,7 @@ cd blog
+ ../node_modules/.bin/cblo new "Its title"   # blog/posts/its-title.comp.md, a draft
+ ```
+ 
+-The dev server takes `/playground/` from the playground's own dev server, at http://localhost:5174/playground/, so the playground changes as its source does. The landing page's examples take their stylesheet from it too, so run it beside this one, in a second terminal:
+-
+-```sh
+-pnpm --dir playground dev
+-```
++The dev server serves the playground at `/playground/` too, from its source.
+ 
+ ## Budgets
+ 
+diff --git a/website/docs/design.md b/website/docs/design.md
+index 3f9894c..818ee5e 100644
+--- a/website/docs/design.md
++++ b/website/docs/design.md
+@@ -6,7 +6,7 @@ CompMD has a spec, a playground and packages, but no front door: someone who hea
+ 
+ ## Decisions
+ 
+-1. **One site, three parts, from this repository.** `website/` holds the landing page and this document; a build puts the landing page at `/`, the playground at `/playground/` and the spec at `/spec/`. Each part keeps its own folder and build (the playground in `website/playground/`, a page of the site, since 2026-11-25); `website/` only assembles them. The playground is a page on the Developer Tools' editor (`@compmd/devtools`, a document's text beside its page), which is the part others reuse; what is the site's (the menu of documents, the host's stylesheets to try, the demo pack `minimermaid`) stays with it.
++1. **One site, three parts, from this repository.** `website/` holds the landing page and this document; a build puts the landing page at `/`, the playground at `/playground/` and the spec at `/spec/`. Each part keeps its own folder (the playground in `website/playground/`). Since 2026-11-25 the playground is a page of the site's own build, no package of its own, with a configuration of its own for its packs ([pack settings by page](../../docs/vite-per-page-config.md)): readers write its documents, so the site's own pack is strict there. The playground is a page on the Developer Tools' editor (`@compmd/devtools`, a document's text beside its page), which is the part others reuse; what is the site's (the menu of documents, the host's stylesheets to try, the demo pack `minimermaid`) stays with it.
+ 2. **Hosted on GitHub Pages, deployed by a GitHub Actions workflow** in `comp-markdown/compmd`, on every push to `main` that touches what the site is built from, and by hand; never from a tag (changed 2026-11-25, audit B23, [releases](../../docs/releases.md), decision 7). A pull request that touches it runs the same build and check, and deploys nothing. Pushes update the drafts; a released spec's tag, pushed with its commit on `main`, adds its version of the spec, which never changes (decision 11), in that push's run, which fetches every tag. A static host is all the site needs: the playground makes no requests once loaded, and GitHub Pages sends `Access-Control-Allow-Origin: *`, which the playground's frame needs to load the site's scripts from its opaque origin (to check on the first deploy, with the frame's content security policy).
+ 3. **The address is `compmd.dev`** (since 2026-11-15). The site went up at GitHub's own address, `comp-markdown.github.io/compmd/`, then moved to `compmd.hakanserce.com`, and then to `compmd.dev`, the apex of a domain of its own; GitHub's address redirects to it, and so does `www.compmd.dev`. The old `compmd.hakanserce.com` was retired, not redirected: it had been live for two weeks, and no released version of the spec links to it. The spec links to the site. Every page links with relative paths, as the playground already does, so the site works under any address, and a move is DNS records and the Pages settings.
+ 4. **The landing page is one long page, built with Vite and Svelte** as the playground is, sharing its look (the logo, the ink, the one blue accent, light and dark) but louder: it is the one place CompMD sells itself. It is a static page first: the text, the layout and a snapshot of the live demo are HTML at build time, so it paints at once and reads without JavaScript; the live parts load after.
+@@ -104,7 +104,7 @@ Responsive to a phone, where the hero stacks the document over the page and the
+ 
+ ```text
+ /                  the landing page                     website/
+-/playground/       the playground                       website/playground/ (its dist/)
++/playground/       the playground                       website/playground/, a page of the site's build
+ /spec/             the spec: the draft, then the latest release   compmd-spec-v1.md
+ /spec/draft/       the draft, once a version is released          compmd-spec-v1.md on main
+ /spec/1.0/         a released version, frozen                     compmd-spec-v1.md at its tag
+@@ -115,7 +115,7 @@ Responsive to a phone, where the hero stacks the document over the page and the
+ /logo/             the logo files                       branding/
+ ```
+ 
+-- `website/` is a pnpm workspace member with `pnpm build`, which builds the landing page, renders the spec, and assembles the site with the playground's `dist/` into `website/dist/`; `pnpm preview` serves it as Pages will, `Access-Control-Allow-Origin: *` included.
++- `website/` is a pnpm workspace member with `pnpm build`, which builds the landing page and the playground, renders the spec, and assembles the site into `website/dist/`; `pnpm preview` serves it as Pages will, `Access-Control-Allow-Origin: *` included.
+ - **The workflow** (`.github/workflows/pages.yml`): the Rust toolchain of `rust-toolchain.toml` with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` at the version `Cargo.toml` pins, pnpm; then `pnpm -r build` and the site's build, and GitHub's Pages actions to upload and deploy. It checks out every tag, for the released versions of the spec. It shares its setup with the CI workflow ([`docs/ci.md`](../../docs/ci.md)).
+ - **The domain:** the DNS records (`A` and `AAAA` records from `compmd.dev` to GitHub Pages' addresses, a `CNAME` from `www.compmd.dev` to `comp-markdown.github.io`), the custom domain and HTTPS set in the repository's Pages settings (a site deployed by a workflow takes its domain from there, not from a `CNAME` file), and the domain verified for the `comp-markdown` organization, so no one else's Pages can claim it. Pages serves one domain per site, so the old address, `compmd.hakanserce.com`, went with the move (`website/README.md`, *Deploying*).
+ - **Links:** the CompMD README, the playground's About and header, and the spec's top link to the site; the site links back to the repository.
+diff --git a/website/eslint.config.js b/website/eslint.config.js
+index fca0970..a5148f7 100644
+--- a/website/eslint.config.js
++++ b/website/eslint.config.js
+@@ -1,3 +1,5 @@
+ import { lintConfig } from "../eslint.shared.js";
+ 
+-export default lintConfig(import.meta.dirname, ["dist-server", "public", "content", "playground"]);
++// `playground/packs/` holds packages of their own, each with its own build and tests; `playground/examples/` are
++// documents' components, which the playground compiles as it renders them.
++export default lintConfig(import.meta.dirname, ["dist-server", "public", "content", "playground/examples", "playground/packs", "playground/test/.out"]);
+diff --git a/website/package.json b/website/package.json
+index bc7a607..5731ab5 100644
+--- a/website/package.json
++++ b/website/package.json
+@@ -6,8 +6,10 @@
+   "license": "MIT",
+   "type": "module",
+   "scripts": {
+-    "dev": "vite",
+-    "build": "vite build && vite build --ssr src/server.ts --outDir dist-server && node scripts/prerender.ts && node scripts/assemble.ts && node scripts/pdf.ts && node scripts/card.ts",
++    "packs": "pnpm --dir playground/packs/minimermaid build",
++    "dev": "pnpm packs && vite",
++    "build": "pnpm packs && vite build && vite build --ssr src/server.ts --outDir dist-server && node scripts/prerender.ts && node scripts/assemble.ts && node scripts/pdf.ts && node scripts/card.ts",
++    "bench": "pnpm build && node playground/bench/run.ts",
+     "preview": "node scripts/serve.ts",
+     "lint": "eslint . && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine",
+     "test": "vitest run",
+@@ -15,7 +17,9 @@
+     "measure": "node scripts/measure.ts"
+   },
+   "dependencies": {
++    "@compmd/devtools": "workspace:*",
+     "@compmd/processor": "workspace:*",
++    "@compmd/registry": "workspace:*",
+     "@compmd/render": "workspace:*",
+     "@compmd/sandbox": "workspace:*",
+     "d3": "7.9.0",
+@@ -24,11 +28,13 @@
+   },
+   "devDependencies": {
+     "@compmd/blog": "workspace:*",
+-    "@compmd/playground": "workspace:*",
++    "@compmd/pack": "workspace:*",
+     "@compmd/vite": "workspace:*",
+     "@eslint/js": "10.0.1",
+     "@sveltejs/vite-plugin-svelte": "7.3.1",
+     "@types/node": "26.6.5",
++    "@types/react": "19.3.0",
++    "@types/react-dom": "19.3.0",
+     "eslint": "10.13.0",
+     "happy-dom": "21.0.3",
+     "pagedjs": "^0.4.3",
+diff --git a/website/playground/.gitignore b/website/playground/.gitignore
+deleted file mode 100644
+index e29d91e..0000000
+--- a/website/playground/.gitignore
++++ /dev/null
+@@ -1 +0,0 @@
+-test/.out
+diff --git a/website/playground/README.md b/website/playground/README.md
+index cd68291..b541ccd 100644
+--- a/website/playground/README.md
++++ b/website/playground/README.md
+@@ -56,17 +56,17 @@ The playground's packs come from its configuration, [`compmd.config.json`](compm
+ 
+ ## Commands
+ 
+-`@compmd/processor`, `@compmd/render`, `@compmd/sandbox`, `@compmd/devtools` and `@compmd/vite` must be built first (`pnpm -r build` from the root does them all).
++The playground is a page of the website's build, not a package of its own: the site's commands build, serve, lint and test it, run in `website/` ([its README](../README.md)). `@compmd/processor`, `@compmd/render`, `@compmd/sandbox`, `@compmd/devtools` and `@compmd/vite` must be built first (`pnpm -r build` from the root does them all).
+ 
+ ```sh
+-pnpm dev     # the minimermaid pack's module, then a dev server with the sandbox under compmd/
+-pnpm build   # the minimermaid pack's module, then the static site into dist/, the sandbox, the tools' workers and the packs' modules in it
+-pnpm lint    # eslint, tsc, and svelte-check for the .svelte files
+-pnpm test    # the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first)
+-pnpm bench   # the budgets, in Chrome
++pnpm dev     # the minimermaid pack's module, then the site's dev server, the playground at /playground/
++pnpm build   # the minimermaid pack's module, then the site, the playground at dist/playground/
++pnpm lint    # eslint, tsc, and svelte-check, for the playground's files too
++pnpm test    # with the site's: the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first)
++pnpm bench   # the playground's budgets, in Chrome, on the site's build
+ ```
+ 
+-The frame has an opaque origin, so it loads the site's scripts cross-origin: a server for the built site sends `Access-Control-Allow-Origin: *` (the dev server and `vite preview` do). The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle: `vite.config.ts` lists `@compmd/devtools` in `optimizeDeps.exclude`.
++The frame has an opaque origin, so it loads the site's scripts cross-origin: a server for the built site sends `Access-Control-Allow-Origin: *` (the dev server and `vite preview` do). Its `frame.css`, which the frames load, is the site's `public/playground/frame.css`. The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle: the site's `vite.config.ts` lists `@compmd/devtools` in `optimizeDeps.exclude`.
+ 
+ ## Budgets
+ 
+diff --git a/website/playground/bench/run.ts b/website/playground/bench/run.ts
+index 694ca45..d206cac 100644
+--- a/website/playground/bench/run.ts
++++ b/website/playground/bench/run.ts
+@@ -12,7 +12,8 @@ import type { AddressInfo } from "node:net";
+ import { extname, join, normalize } from "node:path";
+ import { chromium, type Page } from "playwright-core";
+ 
+-const DIST = join(import.meta.dirname, "../dist");
++/** The site's build, which holds the playground's page at `playground/`. */
++const DIST = join(import.meta.dirname, "../../dist");
+ const WARM_UP = 20;
+ const PRESSES = 200;
+ const EVERY = 80;
+@@ -92,7 +93,7 @@ for (const { name, doc, at, budget } of EDITS) {
+       }
+     }).observe({ type: "event", durationThreshold: 16, buffered: true } as PerformanceObserverInit);
+   });
+-  await page.goto(`http://127.0.0.1:${String(port)}/index.html?doc=${doc}`);
++  await page.goto(`http://127.0.0.1:${String(port)}/playground/index.html?doc=${doc}`);
+   await page.waitForFunction(() => ((window as { compmdEditor?: { state?: { painted: { count: number } } } }).compmdEditor?.state?.painted.count ?? 0) > 0, null, { timeout: 60_000 });
+   const placed = await page.evaluate((text) => {
+     // In the tools' shadow root.
+diff --git a/website/playground/eslint.config.js b/website/playground/eslint.config.js
+deleted file mode 100644
+index f62df55..0000000
+--- a/website/playground/eslint.config.js
++++ /dev/null
+@@ -1,4 +0,0 @@
+-import { lintConfig } from "../../eslint.shared.js";
+-
+-// `packs/` holds packages of their own, each with its own build and tests.
+-export default lintConfig(import.meta.dirname, ["public", "examples", "packs", "test/.out"]);
+diff --git a/website/playground/package.json b/website/playground/package.json
+deleted file mode 100644
+index ff64055..0000000
+--- a/website/playground/package.json
++++ /dev/null
+@@ -1,44 +0,0 @@
+-{
+-  "name": "@compmd/playground",
+-  "version": "0.1.0",
+-  "private": true,
+-  "description": "The CompMD Playground: the website's page that embeds the Developer Tools, with a menu of documents and the host's stylesheets to try. A static site that works offline once loaded.",
+-  "license": "MIT",
+-  "type": "module",
+-  "scripts": {
+-    "packs": "pnpm --dir packs/minimermaid build",
+-    "dev": "pnpm packs && vite --base /playground/ --port 5174 --strictPort",
+-    "build": "pnpm packs && vite build",
+-    "preview": "vite preview",
+-    "lint": "eslint . && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine",
+-    "test": "vitest run",
+-    "bench": "pnpm build && node bench/run.ts"
+-  },
+-  "dependencies": {
+-    "@compmd/devtools": "workspace:*",
+-    "@compmd/processor": "workspace:*",
+-    "@compmd/registry": "workspace:*",
+-    "@compmd/render": "workspace:*",
+-    "@compmd/sandbox": "workspace:*",
+-    "@compmd/vite": "workspace:*",
+-    "d3": "7.9.0",
+-    "minisearch": "7.1.2",
+-    "svelte": "5.57.2"
+-  },
+-  "devDependencies": {
+-    "@compmd/pack": "workspace:*",
+-    "@eslint/js": "10.0.1",
+-    "@sveltejs/vite-plugin-svelte": "7.3.1",
+-    "@types/node": "26.6.5",
+-    "@types/react": "19.3.0",
+-    "@types/react-dom": "19.3.0",
+-    "eslint": "10.13.0",
+-    "happy-dom": "21.0.3",
+-    "playwright-core": "1.64.1",
+-    "svelte-check": "4.7.7",
+-    "typescript": "6.0.3",
+-    "typescript-eslint": "8.72.0",
+-    "vite": "8.3.4",
+-    "vitest": "5.0.5"
+-  }
+-}
+diff --git a/website/playground/test/diagnostics.test.ts b/website/playground/test/diagnostics.test.ts
+index fcd4252..f61db30 100644
+--- a/website/playground/test/diagnostics.test.ts
++++ b/website/playground/test/diagnostics.test.ts
+@@ -26,6 +26,8 @@ beforeAll(async () => {
+     configFile: false,
+     root: EDITOR,
+     base: "./",
++    // The playground's files under the site's `public/`, as the site serves them.
++    publicDir: join(EDITOR, "../public/playground"),
+     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index 18b378b..f789fe9 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -67,6 +67,8 @@ beforeAll(async () => {
+     configFile: false,
+     root: EDITOR,
+     base: "./",
++    // The playground's files under the site's `public/`, as the site serves them.
++    publicDir: join(EDITOR, "../public/playground"),
+     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
+     cacheDir: join(OUT, ".vite"),
+     logLevel: "warn",
+diff --git a/website/playground/tsconfig.json b/website/playground/tsconfig.json
+deleted file mode 100644
+index 9778e1b..0000000
+--- a/website/playground/tsconfig.json
++++ /dev/null
+@@ -1,10 +0,0 @@
+-{
+-  "extends": "../../tsconfig.base.json",
+-  "compilerOptions": {
+-    "lib": ["es2024", "dom", "dom.iterable", "webworker.importscripts"],
+-    "jsx": "react-jsx",
+-    "types": ["node", "svelte", "vite/client", "@compmd/vite/client"]
+-  },
+-  "include": ["src", "bench", "test", "*.ts", "*.js"],
+-  "exclude": ["test/.out"]
+-}
+diff --git a/website/playground/vite.config.ts b/website/playground/vite.config.ts
+deleted file mode 100644
+index bfc71da..0000000
+--- a/website/playground/vite.config.ts
++++ /dev/null
+@@ -1,21 +0,0 @@
+-import { compmd } from "@compmd/vite";
+-import { svelte } from "@sveltejs/vite-plugin-svelte";
+-import { defineConfig } from "vite";
+-
+-// The page's frames have an opaque origin, so the files they load from the site, `frame.css` among them, load
+-// cross-origin; `@compmd/vite` gives its own files, under `compmd/`, the same header.
+-const cors = { origin: "*" };
+-
+-// `compmd()` reads `compmd.config.json`: the playground's packs, the sandbox's frame documents with d3, and the built
+-// modules, served under `compmd/`; `virtual:compmd` gives them to the documents and the page.
+-export default defineConfig({
+-  base: "./",
+-  plugins: [svelte(), compmd()],
+-  build: { target: "es2024" },
+-  worker: { format: "es" },
+-  // The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
+-  optimizeDeps: { entries: ["index.html"], exclude: ["@compmd/devtools"] },
+-  // The repository's root: the packages it runs, such as the tools' workers, are in `npm-packages/`.
+-  server: { cors, fs: { allow: ["../.."] } },
+-  preview: { cors },
+-});
+diff --git a/website/playground/vitest.config.ts b/website/playground/vitest.config.ts
+deleted file mode 100644
+index 5dadd46..0000000
+--- a/website/playground/vitest.config.ts
++++ /dev/null
+@@ -1,18 +0,0 @@
+-import { compmd } from "@compmd/vite";
+-import { svelte } from "@sveltejs/vite-plugin-svelte";
+-import { defineConfig } from "vitest/config";
+-
+-export default defineConfig({
+-  // Compiles the render package's Svelte binding; `virtual:compmd` gives the documents the playground's packs.
+-  plugins: [svelte(), compmd()],
+-  // Svelte's browser build, which `mount` needs.
+-  resolve: { conditions: ["browser"] },
+-  server: { fs: { allow: [".."] } },
+-  test: {
+-    projects: [
+-      { extends: true, test: { name: "unit", environment: "happy-dom", include: ["src/**/*.test.ts"] } },
+-      // The playground served as in development and opened in the installed Chrome, with packs from a local registry.
+-      { test: { name: "page", environment: "node", include: ["test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 120_000 } },
+-    ],
+-  },
+-});
+diff --git a/website/playground/public/frame.css b/website/public/playground/frame.css
+similarity index 100%
+rename from website/playground/public/frame.css
+rename to website/public/playground/frame.css
+diff --git a/website/scripts/assemble.ts b/website/scripts/assemble.ts
+index 3b70bb7..c22180a 100644
+--- a/website/scripts/assemble.ts
++++ b/website/scripts/assemble.ts
+@@ -1,15 +1,12 @@
+-// Assembles the site in `dist/`, after the prerender: the playground's build at `playground/`, and the logo files at
+-// `logo/`. Each part keeps its own folder and build; this only copies them in.
++// Assembles the site in `dist/`, after the prerender: the logo files at `logo/`. The playground is a page of the
++// site's own build, at `playground/`; this only copies in what isn't.
+ import { cpSync, existsSync, rmSync } from "node:fs";
+ import { join } from "node:path";
+ 
+ const REPO = join(import.meta.dirname, "../..");
+ const DIST = join(import.meta.dirname, "../dist");
+ 
+-const PARTS = [
+-  { from: "website/playground/dist", to: "playground", what: "the playground's build: `pnpm --dir website/playground build`" },
+-  { from: "branding", to: "logo", what: "the logo files" },
+-];
++const PARTS = [{ from: "branding", to: "logo", what: "the logo files" }];
+ 
+ for (const { from, to, what } of PARTS) {
+   const source = join(REPO, from);
+diff --git a/website/scripts/check.ts b/website/scripts/check.ts
+index 3f27195..57b72e5 100644
+--- a/website/scripts/check.ts
++++ b/website/scripts/check.ts
+@@ -423,18 +423,18 @@ function weightOf(path: string): number {
+ }
+ 
+ /**
+- * Each app of the site, the site and the playground, has Shiki's grammars and Temml once, in the frames' files: a
+- * host-mode page loads them from there (`compmd/frames/<hash>/highlight.js` and `math.js`), so its own bundle has none.
++ * The site, its playground's page included, has Shiki's grammars and Temml once, in the frames' files: a host-mode
++ * page loads them from there (`compmd/frames/<hash>/highlight.js` and `math.js`), so its own bundle has none. Its
++ * pages' configurations offer the same libraries, so they share one build of the frames
++ * (docs/vite-per-page-config.md, decision 6).
+  */
+ function oneCopy(): void {
+-  for (const app of ["", "playground/"]) {
+-    const builds = existsSync(join(DIST, app, "compmd/frames")) ? readdirSync(join(DIST, app, "compmd/frames")) : [];
+-    check(builds.length === 1, `/${app}compmd/frames/ has ${String(builds.length)} builds of the frames, not one`);
+-    const frames = join(DIST, app, "compmd/frames", builds[0] ?? "");
+-    check(existsSync(join(frames, "highlight.js")) && existsSync(join(frames, "math.js")), `/${app}compmd/frames/${builds[0] ?? ""}/ has no highlight.js or math.js`);
+-    const bundled = readdirSync(join(DIST, app, "assets")).filter((name) => /^(cpp|javascript|typescript|temml)-/.test(name));
+-    check(bundled.length === 0, `/${app}assets/ has its own copy of Shiki or Temml: ${bundled.join(", ")}`);
+-  }
++  const builds = existsSync(join(DIST, "compmd/frames")) ? readdirSync(join(DIST, "compmd/frames")) : [];
++  check(builds.length === 1, `/compmd/frames/ has ${String(builds.length)} builds of the frames, not one`);
++  const frames = join(DIST, "compmd/frames", builds[0] ?? "");
++  check(existsSync(join(frames, "highlight.js")) && existsSync(join(frames, "math.js")), `/compmd/frames/${builds[0] ?? ""}/ has no highlight.js or math.js`);
++  const bundled = readdirSync(join(DIST, "assets")).filter((name) => /^(cpp|javascript|typescript|temml)-/.test(name));
++  check(bundled.length === 0, `/assets/ has its own copy of Shiki or Temml: ${bundled.join(", ")}`);
+ }
+ 
+ async function paint(browser: Browser): Promise<number> {
+diff --git a/website/tsconfig.json b/website/tsconfig.json
+index 6bd8e89..96ae73c 100644
+--- a/website/tsconfig.json
++++ b/website/tsconfig.json
+@@ -1,8 +1,10 @@
+ {
+   "extends": "../tsconfig.base.json",
+   "compilerOptions": {
+-    "lib": ["es2024", "dom", "dom.iterable"],
++    "lib": ["es2024", "dom", "dom.iterable", "webworker.importscripts"],
++    "jsx": "react-jsx",
+     "types": ["node", "svelte", "vite/client", "@compmd/vite/client"]
+   },
+-  "include": ["src", "build", "scripts", "snippets", "app", "*.ts", "*.js"]
++  "include": ["src", "build", "scripts", "snippets", "app", "playground/src", "playground/bench", "playground/test", "*.ts", "*.js"],
++  "exclude": ["playground/test/.out"]
+ }
+diff --git a/website/vite.config.ts b/website/vite.config.ts
+index 2de6189..ce5b49a 100644
+--- a/website/vite.config.ts
++++ b/website/vite.config.ts
+@@ -29,10 +29,7 @@ const devStylesheets = (rendered: Rendered): Rendered => ({
+   head: `${rendered.head}${["/src/base.css", "/src/spec.css"].map((href) => `<link rel="stylesheet" href="${href}" data-dev>`).join("")}`,
+ });
+ 
+-/**
+- * In the dev server, what the build assembles into the site (`scripts/assemble.ts`): the logo, and the playground, from
+- * its own dev server (`pnpm --dir playground dev`, at `PLAYGROUND`), so it changes as its source does.
+- */
++/** In the dev server, what the build assembles into the site (`scripts/assemble.ts`): the logo. */
+ function assembled(): Plugin {
+   return {
+     name: "compmd-assembled",
+@@ -42,8 +39,11 @@ function assembled(): Plugin {
+   };
+ }
+ 
+-/** Where the playground's dev server runs, under the site's `playground/`. */
+-const PLAYGROUND = "http://localhost:5174";
++/**
++ * The frames have an opaque origin, so what they load from the site, the playground's `frame.css` among them, loads
++ * cross-origin; `@compmd/vite` gives its own files, under `compmd/`, the same header.
++ */
++const cors = { origin: "*" };
+ 
+ /**
+  * In the dev server, the spec page, with its companion, rendered from the working tree, again after either changes; the
+@@ -250,15 +250,21 @@ function pdfInDev(): Plugin {
+ 
+ export default defineConfig({
+   base: "./",
+-  // `compmd()` gives the site its own pack (`app/`, trusted) and the sandbox's frames, under `compmd/`.
++  // `compmd()` gives the site its own pack (`app/`, trusted) and the sandbox's frames, under `compmd/`; the playground's
++  // page gets its own configuration, `playground/compmd.config.json`, in which readers' documents trust nothing of the
++  // site's (docs/vite-per-page-config.md).
+   plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd()],
+   build: {
+     target: "es2024",
+-    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html" } },
++    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html", playground: "playground/index.html" } },
+   },
++  // The Developer Tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
++  worker: { format: "es" },
++  optimizeDeps: { exclude: ["@compmd/devtools"] },
++  preview: { cors },
+   server: {
++    cors,
+     fs: { allow: [".."] },
+-    proxy: { "/playground/": { target: PLAYGROUND, ws: true } },
+     // `guideInDev` watches `guides/` for the books' Markdown. Not what the guides' tests write as they run, nor their
+     // examples: a page or a `tsconfig.json` written there would reload every page, and re-optimize the dependencies
+     // while a page renders.
+diff --git a/website/vitest.config.ts b/website/vitest.config.ts
+index 30fc7fc..91d73f6 100644
+--- a/website/vitest.config.ts
++++ b/website/vitest.config.ts
+@@ -1,3 +1,4 @@
++import { compmd } from "@compmd/vite";
+ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { defineConfig } from "vitest/config";
+ 
+@@ -6,5 +7,13 @@ export default defineConfig({
+   // Svelte's browser build, which `mount` needs.
+   resolve: { conditions: ["browser"] },
+   server: { fs: { allow: [".."] } },
+-  test: { environment: "happy-dom", include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts"] },
++  test: {
++    projects: [
++      { extends: true, test: { name: "site", environment: "happy-dom", include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts"] } },
++      // The playground's modules, with `virtual:compmd` of its own configuration (`playground/compmd.config.json`).
++      { extends: true, plugins: [compmd()], test: { name: "playground", environment: "happy-dom", include: ["playground/src/**/*.test.ts"] } },
++      // The playground built and opened in the installed Chrome, with packs from a local registry.
++      { test: { name: "playground-page", environment: "node", include: ["playground/test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 120_000 } },
++    ],
++  },
+ });

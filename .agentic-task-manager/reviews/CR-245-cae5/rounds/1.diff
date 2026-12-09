@@ -1,0 +1,58 @@
+diff --git a/conformance/pure/optional-none-joined/case.json b/conformance/pure/optional-none-joined/case.json
+new file mode 100644
+index 00000000..30b1a3b0
+--- /dev/null
++++ b/conformance/pure/optional-none-joined/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "(text == '' ? optional.none() : optional.of(text)).value() * 2.0",
++  "variables": { "text": "string" },
++  "refused": { "code": "F024", "line": 1, "column": 2 }
++}
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+index 3ca280f1..c9eb7fb0 100644
+--- a/crates/processor/src/cel/pure/tests.rs
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -108,6 +108,15 @@ fn optional_none_takes_its_type_from_the_other_branch_or_element() {
+     // On its own, an optional of no type yet fits any optional.
+     assert!(typed("optional.none()").fits(&optional_double));
+     assert_eq!(typed("optional.none()").to_string(), "optional(dyn)");
++    // So the mistake is reported where its value is used as a number, as conformance's `pure/optional-none-joined`.
++    let error = refused(
++        "(text == '' ? optional.none() : optional.of(text)).value() * 2.0",
++        &text(),
++    );
++    assert_eq!(
++        (error.at(), error.message()),
++        (1, "'*' can't be applied to string and double")
++    );
+ }
+ 
+ #[test]
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 7facc0b8..034d0e41 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **`optional.none()`'s type (§8.2).** It takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements: `c ? optional.of(1.5) : optional.none()` is an `optional(double)`, and on its own it is `optional(dyn)`. Before, the spec didn't say, and a checker could type such a conditional `optional(dyn)`, so a branch giving an optional of the wrong type passed the check and failed only when it ran. Not breaking for a correct expression; one with that mistake is now F024 when checked. Conformance: `pure/optional-none-joined`.
++
+ - **Formatting by a locale given, and reading by one (§8.2).** Each formatting function takes a locale as its last argument, a BCP 47 tag, and then writes by it instead of `md.lang`: `md.currency(n, code, locale)`, `md.number(n, digits, locale)`, `md.date(d, style, locale)` for a `date`, `md.plural(…, locale)` in both forms, and `md.list(list, kind, locale)`. Such a call reads nothing of the render, so a pure expression may make it; it gives the same result for the same values and the same locale data. `md.parseNumber(text, locale)` reads a number as the locale writes it (its decimal and group separators, groups where it puts them or none, its minus sign), and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short date style (day, month and year in its order, a year of four digits or of two for 2000 to 2099); each gives an optional, none for anything else. A locale that isn't a BCP 47 tag is F024, when the expression is checked for a literal. Before, a pure expression couldn't write or read a value by a language at all, so a value type's `show` and `read` were in English only. Not breaking: the forms without a locale are as before. Conformance: `pure/locale-given`, `pure/locale-read-number`, `pure/locale-read-date`, `pure/locale-not-a-tag`.
+ 
+ - **A component's language (§7.4).** The host contract's context has `lang`, the box's language, a BCP 47 tag, as HTML gives an element one: the use's `lang` param, the document's `md.lang`, or the language of where the document is shown; `en`, `md.lang`'s default, when none says. A component writes dates, numbers and names in it, as the formatting functions write the document's; a processor that runs it in a frame gives the frame's root the box's language, as it gives it the box's type; when the language changes, the processor sets `lang` and calls `update`. Before, the context had no language, and a component in a frame couldn't see the document's, so a calendar's month names or a chart's numbers were in the reader's browser's language, whatever the document said. Not breaking: a component that doesn't read `lang` works as before.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 69e61ffe..37946c72 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -889,7 +889,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ 
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+ - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`; and `format`, locale-free, with the verbs `%s` (a value as interpolation writes it, section 8.1), `%d` (an `int`), `%f` and `%.Nf` (a number with 6 or `N` decimals, rounded half to even), and `%%`: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`. The list holds one value for each verb; any other verb, or a value of another type, is F024.
+-- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
++- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
+ - **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+ - **The CompMD functions** in the tables below.
+ 

@@ -1,0 +1,751 @@
+diff --git a/.github/scripts/publish-crates.sh b/.github/scripts/publish-crates.sh
+index 332bb53..12067e9 100755
+--- a/.github/scripts/publish-crates.sh
++++ b/.github/scripts/publish-crates.sh
+@@ -1,6 +1,7 @@
+ #!/usr/bin/env bash
+ # Publishes the crates of a release (RELEASING.md, section 3), each after those it depends on by version:
+-# compmd-markdown, compmd-pack and compmd-macros, then compmd, compmd-host and tauri-plugin-compmd. A version crates.io has already is
++# compmd-markdown, compmd-pack and compmd-macros, then compmd, compmd-host, compmd-project, compmd-components, compmd-lsp and
++# tauri-plugin-compmd. A version crates.io has already is
+ # left as it is: the fork's version moves only when its code changes, and a release that failed halfway can run again.
+ #
+ #   .github/scripts/publish-crates.sh            # publishes, with CARGO_REGISTRY_TOKEN set
+@@ -68,6 +69,10 @@ publish compmd-pack Cargo.toml
+ publish compmd-macros Cargo.toml
+ publish compmd Cargo.toml
+ publish compmd-host Cargo.toml
++# The language server and the crates it depends on (docs/releases.md, decision 9).
++publish compmd-project Cargo.toml
++publish compmd-components Cargo.toml
++publish compmd-lsp Cargo.toml
+ # Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built and tested this commit
+ # before the release went on (release.yml).
+ publish tauri-plugin-compmd crates/tauri/Cargo.toml --no-verify
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 2e25da3..8251f27 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,9 +1,10 @@
+ # A release of the implementation (docs/releases.md): a tag v<version> builds and checks the repository, then stages
+ # the npm packages `PACKAGES` names on npm with trusted publishing, for the author to approve: GitHub proves to npm
+ # which repository and workflow publishes, so no npm token is stored, and each version carries its provenance. Then,
+-# once the author approves it, it publishes the crates compmd-markdown, compmd-pack, compmd-macros, compmd, compmd-host and
+-# tauri-plugin-compmd on crates.io the same way. The Tauri check runs first, and nothing is published unless it passes
+-# (docs/tauri-plugin.md, decision 10).
++# once the author approves it, it publishes the crates compmd-markdown, compmd-pack, compmd-macros, compmd, compmd-host,
++# compmd-project, compmd-components, compmd-lsp and tauri-plugin-compmd on crates.io the same way. The Tauri check runs
++# first, and nothing is published unless it passes (docs/tauri-plugin.md, decision 10). The language server's binaries,
++# built for six platforms, go into its npm packages and onto the GitHub release (docs/releases.md, decision 9).
+ #
+ # The build runs every dependency's scripts, so it has no `id-token`: it uploads the packed tarballs, and a job of a
+ # few steps, with no checkout, no install and no cache, downloads them and stages them (audit S25).
+@@ -27,16 +28,69 @@ concurrency:
+ 
+ env:
+   # The npm packages of a release, by their folders in npm-packages/, each after those it depends on: the one list the
+-  # version check, the packing and the staging read.
+-  PACKAGES: render wasm sandbox registry devtools host-js vite pack create-pack blog create-blog
++  # version check, the packing and the staging read. `lsp`'s platform packages, written from the binaries, are staged
++  # before all of them.
++  PACKAGES: render wasm sandbox registry devtools host-js vite pack create-pack blog create-blog lsp
+ 
+ jobs:
+   # The Tauri check, on Linux, before anything is published (docs/tauri-plugin.md, decision 10).
+   tauri:
+     uses: ./.github/workflows/tauri.yml
+ 
+-  build:
++  # The language server's binary for each platform (docs/releases.md, decision 9), each on a runner of its own. Like
++  # `build`, it runs the repository's code, so it has no `id-token` and no write permission: it uploads the binaries.
++  lsp:
+     needs: tauri
++    strategy:
++      matrix:
++        include:
++          - { runner: macos-15, target: aarch64-apple-darwin, runs: true }
++          # Cross-compiled on Apple silicon, so not run here.
++          - { runner: macos-15, target: x86_64-apple-darwin, runs: false }
++          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, runs: true }
++          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-musl, runs: true }
++          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc, runs: true }
++          - { runner: windows-2025, target: x86_64-pc-windows-msvc, runs: true }
++    runs-on: ${{ matrix.runner }}
++    defaults:
++      run:
++        shell: bash
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          submodules: recursive
++      - name: Rust toolchain (rust-toolchain.toml) and the target
++        run: |
++          rustup toolchain install
++          rustup target add "${{ matrix.target }}"
++      # musl, so one binary runs on every distribution, whatever its glibc.
++      - if: contains(matrix.target, 'linux-musl')
++        run: sudo apt-get install -y musl-tools
++      - run: cargo build --release --locked -p compmd-lsp --target "${{ matrix.target }}"
++      - name: The binary, named as the release names it
++        run: |
++          version="$(cargo pkgid -p compmd-lsp | sed 's/.*@//')"
++          suffix=""
++          case "${{ matrix.target }}" in *windows*) suffix=".exe" ;; esac
++          mkdir -p "$RUNNER_TEMP/lsp"
++          binary="$RUNNER_TEMP/lsp/compmd-lsp-$version-${{ matrix.target }}$suffix"
++          cp "target/${{ matrix.target }}/release/compmd-lsp$suffix" "$binary"
++          if [ "${{ matrix.runs }}" = true ]; then
++            answered="$("$binary" --version)"
++            case "$answered" in
++              *"$version"*) ;;
++              *) echo "::error::$binary answered '$answered', not $version"; exit 1 ;;
++            esac
++          fi
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: lsp-${{ matrix.target }}
++          path: ${{ runner.temp }}/lsp
++          if-no-files-found: error
++          retention-days: 7
++
++  build:
++    needs: [tauri, lsp]
+     runs-on: ubuntu-24.04
+     outputs:
+       node: ${{ steps.node.outputs.version }}
+@@ -69,7 +123,7 @@ jobs:
+               exit 1
+             fi
+           done
+-          for crate in compmd compmd-pack compmd-macros compmd-host; do
++          for crate in compmd compmd-pack compmd-macros compmd-host compmd-project compmd-components compmd-lsp; do
+             written="$(cargo pkgid -p "$crate" | sed 's/.*@//')"
+             if [ "$written" != "$version" ]; then
+               echo "::error::$crate is $written, the release $version"
+@@ -102,9 +156,21 @@ jobs:
+       - run: .github/scripts/publish-crates.sh --dry-run
+       # pnpm writes the version `workspace:*` stands for into the packages' dependencies on each other. `order` lists
+       # the tarballs in `PACKAGES`' order, the order they are staged in.
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          pattern: lsp-*
++          merge-multiple: true
++          path: ${{ runner.temp }}/binaries
++      # The language server's platform packages, from the binaries, packed first, since `@compmd/lsp` depends on them;
++      # writing them gives `npm-packages/lsp/package.json` its optional dependencies, here only (docs/releases.md,
++      # decision 9). They are outside the workspace, so npm packs them.
+       - name: Pack
+         run: |
+           mkdir -p "$RUNNER_TEMP/packages"
++          node npm-packages/lsp/src/write-platforms.ts "$RUNNER_TEMP/binaries" "$RUNNER_TEMP/platforms" > "$RUNNER_TEMP/platforms.txt"
++          while read -r folder; do
++            (cd "$folder" && npm pack --pack-destination "$RUNNER_TEMP/packages" --json | jq -r '.[0].filename') >> "$RUNNER_TEMP/packages/order"
++          done < "$RUNNER_TEMP/platforms.txt"
+           for package in $PACKAGES; do
+             pnpm --dir "npm-packages/$package" pack --pack-destination "$RUNNER_TEMP/packages" --json | jq -r '.filename | split("/") | last' >> "$RUNNER_TEMP/packages/order"
+           done
+@@ -175,10 +241,39 @@ jobs:
+       # A token for this job alone, which the action revokes when the job ends.
+       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+         id: auth
+-      # Each crate after those it depends on by version (compmd-markdown, compmd-pack and compmd-macros, then compmd, compmd-host and
+-      # tauri-plugin-compmd), each skipped when crates.io has its version; a version that can't be read stops the job before anything is published. Run
+-      # with `--dry-run` to try it.
++      # Each crate after those it depends on by version (compmd-markdown, compmd-pack and compmd-macros, then compmd,
++      # compmd-host, compmd-project, compmd-components, compmd-lsp and tauri-plugin-compmd), each skipped when crates.io
++      # has its version; a version that can't be read stops the job before anything is published. Run with `--dry-run`
++      # to try it.
+       - name: Publish
+         env:
+           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+         run: .github/scripts/publish-crates.sh
++
++  # The GitHub release, last: the language server's binaries with their sums (docs/releases.md, decision 9). It can
++  # write the repository's releases and nothing else, and runs nothing of the repository's, as `stage` doesn't: it
++  # downloads the binaries, writes their sums and creates the release, or adds to it when a run that failed halfway
++  # made it. A dry run has none.
++  github-release:
++    needs: [stage, crates]
++    if: github.ref_type == 'tag'
++    runs-on: ubuntu-24.04
++    permissions:
++      contents: write
++    steps:
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          pattern: lsp-*
++          merge-multiple: true
++          path: ${{ runner.temp }}/lsp
++      - name: Release
++        working-directory: ${{ runner.temp }}/lsp
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          sha256sum compmd-lsp-* > SHA256SUMS
++          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
++            gh release upload "$GITHUB_REF_NAME" compmd-lsp-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
++          else
++            gh release create "$GITHUB_REF_NAME" compmd-lsp-* SHA256SUMS --title "$GITHUB_REF_NAME" --notes "The CompMD language server's binaries, with their SHA-256 sums (SHA256SUMS). Its npm packages are @compmd/lsp, its crate compmd-lsp." --repo "$GITHUB_REPOSITORY"
++          fi
+diff --git a/RELEASING.md b/RELEASING.md
+index 1ad77d8..8bc8d23 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -6,8 +6,9 @@ Four things are released, each on its own:
+ 
+ | What | Where | How |
+ |---|---|---|
+-| The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
+-| The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd`, `compmd-host`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
++| The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog`, `@compmd/lsp` and its six `@compmd/lsp-<os>-<cpu>` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
++| The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
++| The language server's binaries, `compmd-lsp-<version>-<target>`, with `SHA256SUMS` | the GitHub release `v<version>` | the same tag; the workflow's last job, `github-release` |
+ | The packs, `@comp-markdown/<pack>` (Mermaid, wireframe, …) | npm | each its version in `compmd-packs/versions.json`; `cargo make release-packs` tags `<pack>-v<version>` and runs `.github/workflows/release-packs.yml`, which stages them |
+ | The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`, pushed with its commit on `main`; that push's Pages run deploys it |
+ 
+@@ -27,7 +28,7 @@ A release publishes only packages that npm and this repository's workflow alread
+ - `cargo make ci` is green on `main`.
+ - Each package's README says what changed, until the implementation has a changelog of its own.
+ - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
+-- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
++- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
+ - If the fork changed since its last release: its version in `crates/markdown-rs/Cargo.toml` (on its `compmd` branch), and the same version in the `compmd-markdown` dependency of `crates/processor/Cargo.toml` and `crates/markdown-rs/mdast_util_to_markdown/Cargo.toml`.
+ - On Linux, once the version is committed: `cargo make linux` and `cargo make linux site` pass, so neither the release's checks nor its site deploy fail on the runner alone ([CI](docs/ci.md), decision 12).
+ - Push: the fork first, then this repository.
+@@ -43,7 +44,7 @@ The release workflow:
+ 1. checks the tag is the version in every package's `package.json` and in `crates/processor/Cargo.toml`, and that `compmd::SPEC_VERSION` is the spec header's revision;
+ 2. installs Playwright's WebKit, for the sandbox's, the registry's, the Vite plugin's, create-pack's and the blog's browser tests, and runs `cargo make ci`;
+ 3. packs the packages with pnpm, which writes the versions in place of their `workspace:*` dependencies on each other;
+-4. stages them with npm's trusted publishing (`npm stage publish`): the renderer, then the processor, then the sandbox, which depends on both, then the registry, which needs the processor, then the Developer Tools, which depend on those four, then `@compmd/host`, which depends on none of them, then the Vite plugin, which depends on the first three and on `@compmd/host`, then `@compmd/pack`, which depends on all of those, then create-pack, whose packs pin it, then `@compmd/blog`, which depends on the processor, the renderer, the sandbox and the Vite plugin, then create-blog, whose blogs pin it. No token is stored; each version carries its provenance. A version npm already has is left as it is, so a package whose first version was published by hand at the release's version is skipped, and a release that failed halfway can run again; a version it staged and nobody approved or rejected yet can't be staged again, so settle those first.
++4. stages them with npm's trusted publishing (`npm stage publish`): the renderer, then the processor, then the sandbox, which depends on both, then the registry, which needs the processor, then the Developer Tools, which depend on those four, then `@compmd/host`, which depends on none of them, then the Vite plugin, which depends on the first three and on `@compmd/host`, then `@compmd/pack`, which depends on all of those, then create-pack, whose packs pin it, then `@compmd/blog`, which depends on the processor, the renderer, the sandbox and the Vite plugin, then create-blog, whose blogs pin it, then `@compmd/lsp`; its six platform packages, which the `build` job writes from the `lsp` job's binaries (`npm-packages/lsp/src/write-platforms.ts`), are staged before all of them. No token is stored; each version carries its provenance. A version npm already has is left as it is, so a package whose first version was published by hand at the release's version is skipped, and a release that failed halfway can run again; a version it staged and nobody approved or rejected yet can't be staged again, so settle those first.
+ 
+ **Two jobs, so the build never holds the token** (audit S25). Steps 1 to 3 are the `build` job, which has no `id-token`: it runs every dependency's install and build scripts and the tests, so it never gets what proves to npm that it is this workflow. It uploads the tarballs, with `order`, the order to stage them in. Step 4 is the `stage` job, with `id-token: write`: it checks nothing out, installs nothing but npm, uses no cache, downloads the tarballs and stages them. A version counts as on npm when `npm view <name>@<version> version` prints that version. The packages are listed once, in `PACKAGES` at the top of `release.yml`, in the order above. `release-packs.yml` has the same two jobs.
+ 
+@@ -65,8 +66,12 @@ curl -s https://registry.npmjs.org/-/package/@compmd%2fpack/dist-tags
+ curl -s https://registry.npmjs.org/-/package/@compmd%2fcreate-pack/dist-tags
+ curl -s https://registry.npmjs.org/-/package/@compmd%2fblog/dist-tags
+ curl -s https://registry.npmjs.org/-/package/@compmd%2fcreate-blog/dist-tags
++curl -s https://registry.npmjs.org/-/package/@compmd%2flsp/dist-tags
++curl -s https://registry.npmjs.org/-/package/@compmd%2flsp-linux-x64/dist-tags
+ ```
+ 
++(and the same for the other five platform packages).
++
+ Each gives the new version as `latest`.
+ 
+ ### 3. The crates: the author approves, the workflow publishes
+@@ -78,14 +83,15 @@ Once the npm packages are staged, the workflow's second job, `crates`, waits in
+ 3. `compmd-macros`, at the release's version, since `compmd` depends on it;
+ 4. `compmd`, at the release's version;
+ 5. `compmd-host`, at the release's version, since the plugin depends on it;
+-6. `tauri-plugin-compmd`, at the release's version. It brings no frames since 0.7.0 (an app embeds the bundle its own page's build writes), so its package is its code alone. It is published without `cargo publish`'s build, which on Linux would need WebKitGTK: the Tauri check built and tested the same commit before the release went on.
++6. `compmd-project`, `compmd-components` and `compmd-lsp`, at the release's version: the language server, after the crates it depends on;
++7. `tauri-plugin-compmd`, at the release's version. It brings no frames since 0.7.0 (an app embeds the bundle its own page's build writes), so its package is its code alone. It is published without `cargo publish`'s build, which on Linux would need WebKitGTK: the Tauri check built and tested the same commit before the release went on.
+ 
+ A version crates.io already has is skipped, so a release that failed halfway can run again. The job runs `.github/scripts/publish-crates.sh`, which reads each crate's version with `cargo metadata --no-deps`, since the fork's checkout has no `Cargo.lock`, and stops before publishing anything when it can't read one. A crate's version counts as published only when crates.io answers 200, and as not published only on 404: any other answer stops it. It takes no argument but `--dry-run`, and refuses any other, a mistyped flag among them, before it does anything. Try it before a release, from the repository: `.github/scripts/publish-crates.sh --dry-run` packages what it would publish (`cargo package --list`, with the same flags, so it refuses what publishing would), and publishes nothing; the release job runs it too, before it stages the npm packages. In a fresh clone (`git clone --recurse-submodules`), the fork has no lock file, as on the runner. Check: `cargo search compmd` gives the new version. docs.rs builds the documentation a few minutes later.
+ 
+ `0.4.0`'s job read the fork's version with `cargo pkgid`, which needs a lock file, got none, and stopped at `compmd-markdown` without publishing; `compmd` 0.4.0 was published by hand from the tag, as 0.3.0 was. `0.6.0`'s job published `compmd`, then cargo refused `tauri-plugin-compmd`: its frames, ignored by git, counted as uncommitted, and the dry run of then didn't package anything to show it. The plugin's 0.6.0 was published by hand from the tag.
+ 
+ **Once, before the first release that publishes a crate this way** (each step the author's):
+-- On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd-host` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
++- On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
+ - On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v*` tags allowed to deploy to it.
+ 
+ **By hand**, when the workflow can't (a crate's first version, which trusted publishing needs to exist): dry-run first, from the tag's commit, with `cargo login` once (a token with the `publish-new` and `publish-update` scopes, kept by the author):
+@@ -213,6 +219,8 @@ Trusted publishing works only for a package that already exists on npm, so a new
+ 
+ **A placeholder first.** A new package that needs what the release brings can't be published by hand ahead of it: `@compmd/devtools` needs the sandbox's observer, new in `0.3.0`. So its first version was a placeholder, `0.0.0`, with no code: a `package.json` that says so, a README pointing to the real versions, and the MIT `LICENSE`, published by hand from outside the repository. That created the package; its trusted publisher was set up; and `v0.3.0` staged its first real version with the rest, with provenance. Deprecate the placeholder once the real version is out: `(cd ~ && npm deprecate @compmd/devtools@0.0.0 "A placeholder with no code: install 0.3.0 or later")`.
+ 
++**The language server's packages** go the same way, before the first release that publishes them: a placeholder `0.0.0` of `@compmd/lsp` and of each platform package (`@compmd/lsp-darwin-arm64`, `-darwin-x64`, `-linux-arm64`, `-linux-x64`, `-win32-arm64`, `-win32-x64`), each with its trusted publisher (`release.yml`, staging only), and on crates.io a placeholder `0.0.0` of `compmd-project`, `compmd-components` and `compmd-lsp` with theirs ([docs/releases.md](docs/releases.md), decision 9).
++
+ ## What publishing 0.1.0 taught
+ 
+ - **npm needs two-factor authentication to publish.** Without it, `npm publish` fails with `403 … Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages`, and nothing is uploaded. Turn on 2FA for authorization and writes (a security key, a passkey or an authenticator app), rather than a token that bypasses it.
+diff --git a/crates/components/Cargo.toml b/crates/components/Cargo.toml
+index ac6316a..d050893 100644
+--- a/crates/components/Cargo.toml
++++ b/crates/components/Cargo.toml
+@@ -11,8 +11,6 @@ license.workspace = true
+ repository.workspace = true
+ rust-version.workspace = true
+ include = ["/src/**", "/README.md", "/LICENSE"]
+-# Published with the language server, the first published crate that depends on it (CMD-32).
+-publish = false
+ 
+ [dependencies]
+ # The processor's `ComponentProps`, which the reader implements, and its `Props`.
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 6164eb8..9fd676b 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -11,8 +11,6 @@ license.workspace = true
+ repository.workspace = true
+ rust-version.workspace = true
+ include = ["/src/**", "/README.md", "/LICENSE"]
+-# Published by the language server's release (CMD-32).
+-publish = false
+ 
+ [[bin]]
+ name = "compmd-lsp"
+diff --git a/crates/project/Cargo.toml b/crates/project/Cargo.toml
+index ae736e7..1933b92 100644
+--- a/crates/project/Cargo.toml
++++ b/crates/project/Cargo.toml
+@@ -11,8 +11,6 @@ license.workspace = true
+ repository.workspace = true
+ rust-version.workspace = true
+ include = ["/src/**", "/README.md", "/LICENSE"]
+-# Published with the language server, the first published crate that depends on it (CMD-32).
+-publish = false
+ 
+ [dependencies]
+ # The processor's `Packs`, `Policy` and `Trust`, which the sources and the configuration give it.
+diff --git a/docs/releases.md b/docs/releases.md
+index f1e74ec..f73f284 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -20,7 +20,7 @@ What this repository releases, how each is versioned, and what a release does. T
+ 
+    The Mermaid and wireframe packs are released the same way: `release-mermaid.yml` and `release-wireframe.yml` go, and their trusted publishers are revoked (`npm trust revoke`) and set again for `release-packs.yml`, since a package has one and its workflow can't be changed. The commands run a pinned npm with staging and `npm trust` (11.15 or newer), as the release workflow does.
+ 
+-9. **The language server, `compmd-lsp`, is released with the implementation, as binaries an editor installs** (proposed 2026-11-25, CMD-32; [editor support](editor-support.md), decision 9). The same tag `v<version>`, the same version.
++9. **The language server, `compmd-lsp`, is released with the implementation, as binaries an editor installs** (decided 2026-11-25, CR-150; built in CMD-32; [editor support](editor-support.md), decision 9). The same tag `v<version>`, the same version.
+    - **Six binaries**, one per platform, each built on a runner of its own: `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS, both on `macos-15`, which cross-compiles to Intel), `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` (Linux, on `ubuntu-24.04` and `ubuntu-24.04-arm`; musl, so one binary runs on every distribution, whatever its glibc), `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` (on `windows-2025` and `windows-11-arm`). A job `lsp`, a matrix of the six, runs `cargo build --release --locked -p compmd-lsp` and checks the binary answers `--version` with the release's version; like `build`, it has no `id-token` and no write permission, and uploads the binaries as an artifact.
+    - **On the GitHub release**, a job `github-release`, once `stage` and `crates` have run: the release `v<version>` with each binary as `compmd-lsp-<version>-<target>` (`.exe` on Windows, each a bare binary, not an archive) and `SHA256SUMS`, the sums of all six. It has `contents: write` and nothing else, checks nothing out and runs nothing of the repository's, as `stage` does: it downloads the artifact, writes the sums with `sha256sum` and runs `gh release create`. A dry run builds the binaries and creates no release.
+    - **On npm, `@compmd/lsp`** with a package per platform as optional dependencies, as esbuild and Biome ship theirs: `@compmd/lsp-darwin-arm64`, `@compmd/lsp-darwin-x64`, `@compmd/lsp-linux-arm64`, `@compmd/lsp-linux-x64`, `@compmd/lsp-win32-arm64`, `@compmd/lsp-win32-x64`, each with its `os` and `cpu` and the binary, so npm installs only the one that runs. `@compmd/lsp` holds a `bin` script, `compmd-lsp`, which finds the platform's package and runs its binary with the same arguments and stdio. The platform packages are written by the `build` job from one template in `npm-packages/lsp/` and the `lsp` job's binaries, and staged with the others, before `@compmd/lsp` (`PACKAGES` lists `lsp`; the platform packages go before it). Each is created on npm by a placeholder `0.0.0`, with its trusted publisher (staging only), before the first release: the author's step, as `@compmd/devtools`' was.
+diff --git a/npm-packages/lsp/LICENSE b/npm-packages/lsp/LICENSE
+new file mode 100644
+index 0000000..e19f7e2
+--- /dev/null
++++ b/npm-packages/lsp/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/npm-packages/lsp/README.md b/npm-packages/lsp/README.md
+new file mode 100644
+index 0000000..97084e5
+--- /dev/null
++++ b/npm-packages/lsp/README.md
+@@ -0,0 +1,21 @@
++# @compmd/lsp
++
++The [CompMD](https://compmd.dev/) language server, `compmd-lsp`, for editors that find it on npm: diagnostics, completion, hover, signature help, go to definition and semantic tokens for CompMD documents, with their project's configuration and packs.
++
++```sh
++npm i -g @compmd/lsp
++compmd-lsp --stdio
++```
++
++npm installs the binary for your platform beside it, from one of its optional dependencies: `@compmd/lsp-<os>-<cpu>` for macOS, Linux and Windows on arm64 and x64. Elsewhere, `cargo install compmd-lsp` builds it. The binaries are on each GitHub release too, with their SHA-256 sums.
++
++## Status
++
++In development, released with CompMD's packages at the same version.
++
++**Versions:**
++- **0.11.0:** the first version.
++
++## License
++
++MIT
+diff --git a/npm-packages/lsp/eslint.config.js b/npm-packages/lsp/eslint.config.js
+new file mode 100644
+index 0000000..b9cb20f
+--- /dev/null
++++ b/npm-packages/lsp/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/npm-packages/lsp/package.json b/npm-packages/lsp/package.json
+new file mode 100644
+index 0000000..2f3efe5
+--- /dev/null
++++ b/npm-packages/lsp/package.json
+@@ -0,0 +1,41 @@
++{
++  "name": "@compmd/lsp",
++  "version": "0.11.0",
++  "description": "The CompMD language server, for editors: compmd-lsp, its binary for this platform installed beside it. npm i -g @compmd/lsp",
++  "keywords": [
++    "compmd",
++    "markdown",
++    "lsp",
++    "language-server",
++    "editor"
++  ],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "npm-packages/lsp"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "bin": {
++    "compmd-lsp": "./dist/cli.js"
++  },
++  "files": [
++    "dist"
++  ],
++  "scripts": {
++    "build": "tsc -p tsconfig.build.json",
++    "lint": "eslint . && tsc --noEmit",
++    "test": "vitest run"
++  },
++  "devDependencies": {
++    "@eslint/js": "10.0.1",
++    "@types/node": "26.6.5",
++    "eslint": "10.13.0",
++    "typescript": "6.0.3",
++    "typescript-eslint": "8.72.0",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/npm-packages/lsp/src/binary.ts b/npm-packages/lsp/src/binary.ts
+new file mode 100644
+index 0000000..cac68ef
+--- /dev/null
++++ b/npm-packages/lsp/src/binary.ts
+@@ -0,0 +1,18 @@
++// Where the binary for a platform is: in its package, installed beside this one.
++
++import { fileURLToPath } from "node:url";
++import { binaryOf, packageOf, platformOf } from "./platforms.ts";
++
++/**
++ * The path of the binary for `os` and `cpu` (Node's names), found with `resolve` (`import.meta.resolve`); `undefined`
++ * when there is no binary for the platform, or its package isn't installed.
++ */
++export function binaryPath(os: string, cpu: string, resolve: (specifier: string) => string): string | undefined {
++  const platform = platformOf(os, cpu);
++  if (!platform) return undefined;
++  try {
++    return fileURLToPath(resolve(`${packageOf(platform)}/bin/${binaryOf(platform)}`));
++  } catch {
++    return undefined;
++  }
++}
+diff --git a/npm-packages/lsp/src/cli.ts b/npm-packages/lsp/src/cli.ts
+new file mode 100644
+index 0000000..c10bd8f
+--- /dev/null
++++ b/npm-packages/lsp/src/cli.ts
+@@ -0,0 +1,20 @@
++#!/usr/bin/env node
++// `compmd-lsp`: runs the language server's binary for this platform, from its package (`@compmd/lsp-<os>-<cpu>`, an
++// optional dependency npm installs only where it runs), with the same arguments and standard input and output.
++
++import { spawnSync } from "node:child_process";
++import { binaryPath } from "./binary.ts";
++
++const binary = binaryPath(process.platform, process.arch, (specifier) => import.meta.resolve(specifier));
++if (binary === undefined) {
++  process.stderr.write(
++    `compmd-lsp has no binary for ${process.platform} ${process.arch}: it is released for macOS, Linux and Windows on arm64 and x64. Install it with cargo (cargo install compmd-lsp) instead.\n`,
++  );
++  process.exit(1);
++}
++const run = spawnSync(binary, process.argv.slice(2), { stdio: "inherit" });
++if (run.error) {
++  process.stderr.write(`compmd-lsp couldn't start ${binary}: ${run.error.message}\n`);
++  process.exit(1);
++}
++process.exit(run.status ?? 1);
+diff --git a/npm-packages/lsp/src/platforms.test.ts b/npm-packages/lsp/src/platforms.test.ts
+new file mode 100644
+index 0000000..b843bd5
+--- /dev/null
++++ b/npm-packages/lsp/src/platforms.test.ts
+@@ -0,0 +1,67 @@
++import { mkdtempSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import path from "node:path";
++import { pathToFileURL } from "node:url";
++import { describe, expect, it } from "vitest";
++import { binaryPath } from "./binary.ts";
++import { packageOf, PLATFORMS, platformOf, releasedAs } from "./platforms.ts";
++import { writePlatforms } from "./write-platforms.ts";
++
++describe("the platforms", () => {
++  it("are macOS, Linux and Windows on arm64 and x64, each with its package and its released binary", () => {
++    expect(PLATFORMS.map(packageOf)).toEqual([
++      "@compmd/lsp-darwin-arm64",
++      "@compmd/lsp-darwin-x64",
++      "@compmd/lsp-linux-arm64",
++      "@compmd/lsp-linux-x64",
++      "@compmd/lsp-win32-arm64",
++      "@compmd/lsp-win32-x64",
++    ]);
++    expect(PLATFORMS.map((platform) => releasedAs(platform, "0.11.0"))).toContain("compmd-lsp-0.11.0-x86_64-pc-windows-msvc.exe");
++    expect(platformOf("linux", "x64")?.target).toBe("x86_64-unknown-linux-musl");
++    expect(platformOf("freebsd", "x64")).toBeUndefined();
++  });
++});
++
++describe("the binary", () => {
++  it("is in the platform's package, where it is installed", () => {
++    const resolve = (specifier: string) => pathToFileURL(path.join("/node_modules", specifier)).href;
++    expect(binaryPath("darwin", "arm64", resolve)).toBe(path.join("/node_modules/@compmd/lsp-darwin-arm64/bin/compmd-lsp"));
++    expect(binaryPath("win32", "x64", resolve)).toBe(path.join("/node_modules/@compmd/lsp-win32-x64/bin/compmd-lsp.exe"));
++    expect(binaryPath("aix", "ppc64", resolve), "no binary for it").toBeUndefined();
++    const missing = () => {
++      throw new Error("not installed");
++    };
++    expect(binaryPath("linux", "x64", missing), "its package isn't installed").toBeUndefined();
++  });
++});
++
++describe("the release's platform packages", () => {
++  it("are written from the released binaries, at the launcher's version, which takes them as optional dependencies", () => {
++    const work = mkdtempSync(path.join(tmpdir(), "compmd-lsp-"));
++    const binaries = path.join(work, "binaries");
++    mkdirSync(binaries);
++    for (const platform of PLATFORMS) writeFileSync(path.join(binaries, releasedAs(platform, "1.2.3")), platform.target);
++    const launcher = path.join(work, "launcher", "package.json");
++    mkdirSync(path.dirname(launcher));
++    writeFileSync(launcher, JSON.stringify({ name: "@compmd/lsp", version: "1.2.3" }));
++    writeFileSync(path.join(work, "launcher", "LICENSE"), "MIT");
++    const folders = writePlatforms(binaries, path.join(work, "out"), launcher);
++    expect(folders.map((folder) => path.basename(folder))).toEqual(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"]);
++    const windows = JSON.parse(readFileSync(path.join(work, "out", "win32-x64", "package.json"), "utf8")) as Record<string, unknown>;
++    expect([windows.name, windows.version, windows.os, windows.cpu]).toEqual(["@compmd/lsp-win32-x64", "1.2.3", ["win32"], ["x64"]]);
++    expect(readFileSync(path.join(work, "out", "win32-x64", "bin", "compmd-lsp.exe"), "utf8")).toBe("x86_64-pc-windows-msvc");
++    if (process.platform !== "win32") expect(statSync(path.join(work, "out", "linux-x64", "bin", "compmd-lsp")).mode & 0o111).toBe(0o111);
++    expect(readFileSync(path.join(work, "out", "linux-x64", "LICENSE"), "utf8")).toBe("MIT");
++    const written = JSON.parse(readFileSync(launcher, "utf8")) as { optionalDependencies: Record<string, string> };
++    expect(written.optionalDependencies["@compmd/lsp-linux-arm64"]).toBe("1.2.3");
++    expect(Object.keys(written.optionalDependencies)).toHaveLength(6);
++  });
++
++  it("need every platform's binary", () => {
++    const work = mkdtempSync(path.join(tmpdir(), "compmd-lsp-"));
++    writeFileSync(path.join(work, "package.json"), JSON.stringify({ version: "1.2.3" }));
++    writeFileSync(path.join(work, "LICENSE"), "MIT");
++    expect(() => writePlatforms(work, path.join(work, "out"), path.join(work, "package.json"))).toThrow(/compmd-lsp-1\.2\.3-aarch64-apple-darwin/);
++  });
++});
+diff --git a/npm-packages/lsp/src/platforms.ts b/npm-packages/lsp/src/platforms.ts
+new file mode 100644
+index 0000000..764c842
+--- /dev/null
++++ b/npm-packages/lsp/src/platforms.ts
+@@ -0,0 +1,36 @@
++// The platforms the language server is released for (docs/releases.md, decision 9): each with Node's names for it,
++// its Rust target and its npm package.
++
++/** A platform `compmd-lsp` is built for. */
++export interface Platform {
++  /** Node's `process.platform`. */
++  os: "darwin" | "linux" | "win32";
++  /** Node's `process.arch`. */
++  cpu: "arm64" | "x64";
++  /** The Rust target it is built for. */
++  target: string;
++}
++
++/** Every platform, in the order the release lists them. */
++export const PLATFORMS: readonly Platform[] = [
++  { os: "darwin", cpu: "arm64", target: "aarch64-apple-darwin" },
++  { os: "darwin", cpu: "x64", target: "x86_64-apple-darwin" },
++  { os: "linux", cpu: "arm64", target: "aarch64-unknown-linux-musl" },
++  { os: "linux", cpu: "x64", target: "x86_64-unknown-linux-musl" },
++  { os: "win32", cpu: "arm64", target: "aarch64-pc-windows-msvc" },
++  { os: "win32", cpu: "x64", target: "x86_64-pc-windows-msvc" },
++];
++
++/** The npm package that holds `platform`'s binary: `@compmd/lsp-darwin-arm64`. */
++export const packageOf = ({ os, cpu }: Platform): string => `@compmd/lsp-${os}-${cpu}`;
++
++/** The binary's file name on `platform`. */
++export const binaryOf = ({ os }: Platform): string => (os === "win32" ? "compmd-lsp.exe" : "compmd-lsp");
++
++/** The file the GitHub release names `platform`'s binary of `version`: `compmd-lsp-0.11.0-aarch64-apple-darwin`. */
++export const releasedAs = (platform: Platform, version: string): string =>
++  `compmd-lsp-${version}-${platform.target}${platform.os === "win32" ? ".exe" : ""}`;
++
++/** The platform Node runs on, `undefined` for one with no binary. */
++export const platformOf = (os: string, cpu: string): Platform | undefined =>
++  PLATFORMS.find((platform) => platform.os === os && platform.cpu === cpu);
+diff --git a/npm-packages/lsp/src/write-platforms.ts b/npm-packages/lsp/src/write-platforms.ts
+new file mode 100644
+index 0000000..908c9bf
+--- /dev/null
++++ b/npm-packages/lsp/src/write-platforms.ts
+@@ -0,0 +1,69 @@
++// The release's platform packages (docs/releases.md, decision 9): from the binaries the release built, one package per
++// platform, each with its `os` and `cpu`, and `@compmd/lsp`'s optional dependencies on them, at its version.
++//
++//   node npm-packages/lsp/src/write-platforms.ts <binaries> <out>
++//
++// `<binaries>` holds the binaries as the GitHub release names them (`compmd-lsp-<version>-<target>`); each package is
++// written to `<out>/<os>-<cpu>`, and `npm-packages/lsp/package.json` gets the optional dependencies, in the release's
++// checkout only.
++
++import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import { binaryOf, packageOf, PLATFORMS, releasedAs } from "./platforms.ts";
++
++/** The launcher's `package.json`, as far as this reads and writes it. */
++interface Launcher {
++  version: string;
++  optionalDependencies?: Record<string, string>;
++  [key: string]: unknown;
++}
++
++/**
++ * Writes a package per platform to `out` from the binaries in `binaries`, at the version of the launcher's
++ * `package.json` at `launcher`, and adds them to it as its optional dependencies. Gives the folders written, in the
++ * order they are staged.
++ *
++ * @throws Error when a platform's binary isn't in `binaries`.
++ */
++export function writePlatforms(binaries: string, out: string, launcher: string): string[] {
++  const manifest = JSON.parse(readFileSync(launcher, "utf8")) as Launcher;
++  const { version } = manifest;
++  const licence = path.join(path.dirname(launcher), "LICENSE");
++  const written = PLATFORMS.map((platform) => {
++    const folder = path.join(out, `${platform.os}-${platform.cpu}`);
++    mkdirSync(path.join(folder, "bin"), { recursive: true });
++    const binary = path.join(folder, "bin", binaryOf(platform));
++    copyFileSync(path.join(binaries, releasedAs(platform, version)), binary);
++    chmodSync(binary, 0o755);
++    copyFileSync(licence, path.join(folder, "LICENSE"));
++    const name = packageOf(platform);
++    const pkg = {
++      name,
++      version,
++      description: `The CompMD language server's binary for ${platform.os} on ${platform.cpu}, which @compmd/lsp runs.`,
++      homepage: "https://compmd.dev/",
++      repository: { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "npm-packages/lsp" },
++      license: "MIT",
++      os: [platform.os],
++      cpu: [platform.cpu],
++      files: ["bin"],
++    };
++    writeFileSync(path.join(folder, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
++    writeFileSync(path.join(folder, "README.md"), `# ${name}\n\nThe [CompMD](https://compmd.dev/) language server's binary for ${platform.os} on ${platform.cpu}. Install \`@compmd/lsp\`, which runs it.\n`);
++    return folder;
++  });
++  manifest.optionalDependencies = Object.fromEntries(PLATFORMS.map((platform) => [packageOf(platform), version]));
++  writeFileSync(launcher, `${JSON.stringify(manifest, null, 2)}\n`);
++  return written;
++}
++
++if (process.argv[1] === fileURLToPath(import.meta.url)) {
++  const [binaries, out] = process.argv.slice(2);
++  if (binaries === undefined || out === undefined) {
++    process.stderr.write("usage: write-platforms.ts <binaries> <out>\n");
++    process.exit(2);
++  }
++  const launcher = fileURLToPath(new URL("../package.json", import.meta.url));
++  for (const folder of writePlatforms(binaries, out, launcher)) process.stdout.write(`${folder}\n`);
++}
+diff --git a/npm-packages/lsp/tsconfig.build.json b/npm-packages/lsp/tsconfig.build.json
+new file mode 100644
+index 0000000..e7a4e8e
+--- /dev/null
++++ b/npm-packages/lsp/tsconfig.build.json
+@@ -0,0 +1,11 @@
++{
++  "extends": "./tsconfig.json",
++  "compilerOptions": {
++    "noEmit": false,
++    "declaration": true,
++    "rootDir": "src",
++    "outDir": "dist"
++  },
++  "include": ["src"],
++  "exclude": ["src/**/*.test.ts", "src/write-platforms.ts"]
++}
+diff --git a/npm-packages/lsp/tsconfig.json b/npm-packages/lsp/tsconfig.json
+new file mode 100644
+index 0000000..0d67cc3
+--- /dev/null
++++ b/npm-packages/lsp/tsconfig.json
+@@ -0,0 +1,8 @@
++{
++  "extends": "../../tsconfig.base.json",
++  "compilerOptions": {
++    "lib": ["es2024"],
++    "types": ["node"]
++  },
++  "include": ["src", "*.ts", "*.js"]
++}
+diff --git a/npm-packages/lsp/vitest.config.ts b/npm-packages/lsp/vitest.config.ts
+new file mode 100644
+index 0000000..ca9f31e
+--- /dev/null
++++ b/npm-packages/lsp/vitest.config.ts
+@@ -0,0 +1,5 @@
++import { defineConfig } from "vitest/config";
++
++export default defineConfig({
++  test: { environment: "node", include: ["src/**/*.test.ts"] },
++});
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index db83fbb..c10e08b 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -746,6 +746,27 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  npm-packages/lsp:
++    devDependencies:
++      '@eslint/js':
++        specifier: 10.0.1
++        version: 10.0.1(eslint@10.13.0)
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      eslint:
++        specifier: 10.13.0
++        version: 10.13.0
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      typescript-eslint:
++        specifier: 8.72.0
++        version: 8.72.0(eslint@10.13.0)(typescript@6.0.3)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   npm-packages/pack:
+     dependencies:
+       '@compmd/processor':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index be43b0b..a69036d 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -10,6 +10,7 @@ packages:
+   - npm-packages/create-pack
+   - npm-packages/blog
+   - npm-packages/create-blog
++  - npm-packages/lsp
+   - npm-packages/wasm
+   - compmd-packs/badge
+   - compmd-packs/card

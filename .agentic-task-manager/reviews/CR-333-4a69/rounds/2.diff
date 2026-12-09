@@ -1,0 +1,660 @@
+diff --git a/compmd-packs/qr-code/README.md b/compmd-packs/qr-code/README.md
+index 81a8ae47..fa1d860e 100644
+--- a/compmd-packs/qr-code/README.md
++++ b/compmd-packs/qr-code/README.md
+@@ -22,6 +22,27 @@ md:
+ - **`level`**, `L`, `M` (the default), `Q` or `H`, is how much of the code may be damaged or covered and still read, about 7, 15, 25 or 30%; a higher level makes a denser code.
+ - **A value too long for a code**, more than about 2,000 characters at `M`, shows the fallback, and the host reports why as W118.
+ - **On paper** it prints as itself, as it is for.
++- **`caption`** prints fine print under the code, what a reader types when a camera can't read it: `label`, the text in `[…]`, or `value`, what the code holds, an address without its `https://`. The code keeps its size; the caption adds to the box's height.
++
++## A code for each kind of content
++
++A phone does more with some text than show it. Each of these components writes its text in the exact form a phone acts on, escaping what needs it, from plain params a writer gives or takes from the document's data: no joining strings by hand. Each is a `compmd` definition over `qr-code`, with its size, `level` and `caption`; `caption=value` shows the fields, written for people.
++
++| Component | A phone… | Params |
++|---|---|---|
++| `qr-wifi` | joins the network | `network`, `password`, `security` (`WPA`, `WEP` or `none`), `hidden` |
++| `qr-contact` | offers to save the contact (vCard 3.0) | `name`, and `organization`, `title`, `phone`, `email`, `url`, `address`, `note` |
++| `qr-phone` | calls the number | `number` |
++| `qr-sms` | starts a text message, its text written in | `number`, `message` |
++| `qr-event` | offers to add the event to its calendar | `title`, `start`, `end` (a day, or a day and a time), `location`, `description` |
++| `qr-place` | opens the place in its maps (not every phone's camera does: a maps address in `qr-code` reaches every one) | `latitude`, `longitude` |
++
++```md
++:: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
++:: qr-contact[Harbour Rowing Club, +44 1632 960123] {name=(md.doc.club) phone=(md.doc.phone)}
++```
++
++Their fallback should say what the code holds, the network and its password, the number, for a reader who can't scan it.
+ 
+ ## Size
+ 
+@@ -41,7 +62,7 @@ pnpm --dir compmd-packs/qr-code test    # the build, the component in happy-dom,
+ pnpm --dir compmd-packs/qr-code lint    # the type check
+ ```
+ 
+-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/qr-code.ts`, on `draw`), its signature, `demo.comp.md` and its tests.
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its one component in code (`src/qr-code.ts`, on `draw`), its signature, the other components as `compmd` definitions over it, `demo.comp.md` and its tests.
+ 
+ ## Releases
+ 
+diff --git a/compmd-packs/qr-code/demo.comp.md b/compmd-packs/qr-code/demo.comp.md
+index bab58c0d..f67a2941 100644
+--- a/compmd-packs/qr-code/demo.comp.md
++++ b/compmd-packs/qr-code/demo.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   import:
+     - from: "@comp-markdown/qr-code@0"
+-      names: [qr-code]
++      names: [qr-code, qr-wifi, qr-contact, qr-event]
+ ---
+ 
+ Each example of `qr-code` shows its source, then what it draws.
+@@ -24,7 +24,7 @@ md:
+ 
+ # On a poster
+ 
+-Beside what it is for, smaller, in a row.
++Beside what it is for, smaller, in a row, the address printed under it for a reader to type.
+ 
+ ````compmd {render=both}
+ ---
+@@ -35,27 +35,57 @@ md:
+ ---
+ 
+ ::: row {gap=m align-items=center}
+-:: qr-code[[The harbour festival's programme](https://example.com/festival)] {value="https://example.com/festival" width=7rem}
++:: qr-code[[The harbour festival's programme](https://example.com/festival)] {value="https://example.com/festival" width=7rem caption=value}
+ 
+ **The harbour festival**, 14 June. Scan for the programme, the ferry times and the map.
+ ::: /row
+ ````
+ 
+-# From the document's data
++# A contact card, from the document's data
+ 
+-Its `value` computed: here a contact card, which a phone offers to save.
++`qr-contact` writes a contact card a phone offers to save, from plain params, here from the frontmatter.
+ 
+ ````compmd {render=both}
+ ---
+ md:
+   import:
+     - from: "@comp-markdown/qr-code@0"
+-      names: [qr-code]
++      names: [qr-contact]
+ club: Harbour Rowing Club
+ phone: "+44 1632 960123"
+ ---
+ 
+-:: qr-code[The club's contact card] {value=("BEGIN:VCARD\nVERSION:3.0\nFN:" + md.doc.club + "\nTEL:" + md.doc.phone + "\nEND:VCARD") level=Q}
++:: qr-contact[The club's contact card] {name=(md.doc.club) phone=(md.doc.phone) email="crew@example.org" level=Q}
++````
++
++# A Wi-Fi network
++
++`qr-wifi` joins the network. The fallback and the fine print give its name and password, for a reader who can't scan it.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-wifi]
++---
++
++:: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
++````
++
++# An event
++
++`qr-event` adds the regatta to the reader's calendar.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-event]
++---
++
++:: qr-event[The regatta, 14 June 2027, 10:00 at the north quay] {title="The regatta" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay" caption=label}
+ ````
+ 
+ # More than a code can hold
+diff --git a/compmd-packs/qr-code/index.comp.md b/compmd-packs/qr-code/index.comp.md
+index 1cb0bb50..d2a7d1a2 100644
+--- a/compmd-packs/qr-code/index.comp.md
++++ b/compmd-packs/qr-code/index.comp.md
+@@ -6,7 +6,7 @@ md:
+   export:
+     pack: "@comp-markdown/qr-code"
+     version: "0.1.0"
+-    names: [qr-code]
++    names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-event, qr-place]
+ ---
+ 
+ # @comp-markdown/qr-code
+@@ -28,7 +28,193 @@ params:
+     type: L | M | Q | H
+     default: M
+     doc: How much of the code may be damaged or covered and still read, about 7, 15, 25 or 30%; a higher level makes a denser code.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code, what a reader types when a camera can't read it; `label` shows the text in `[…]`, `value` what the code holds, an address without its `https://`.
++  readable:
++    type: string?
++    doc: What `caption=value` shows in place of `value`, written for people; the pack's other components give it.
+ examples:
+   - |
+     :: qr-code[[compmd.dev](https://compmd.dev/)] {value="https://compmd.dev/"}
+ ```
++
++## A code for each kind of content
++
++A phone does more with some text than show it: it joins a Wi-Fi network, saves a contact, starts a call or a message, adds an event, opens a map. Each needs its text in an exact form, which these components write from plain params, escaping what needs it, so a writer never joins strings by hand. Each is `qr-code` underneath: the same size, `level` and `caption`. Their fallback should say what the code holds, for a reader who can't scan it.
++
++```compmd component=qr-wifi {width=12rem max-width=100%}
++doc: A QR code that joins a Wi-Fi network. Its fallback should name the network and its password, for a reader who can't scan it.
++keywords: [qr, wifi, network, password]
++params:
++  network:
++    type: string
++    doc: The network's name (its SSID).
++  password:
++    type: string?
++    doc: Its password; none for an open network.
++  security:
++    type: WPA | WEP | none
++    default: WPA
++    doc: How the network is secured; `WPA` covers WPA2 and WPA3.
++  hidden:
++    type: boolean
++    default: false
++    doc: Whether the network hides its name.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the network and its password.
++examples:
++  - |
++    :: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026"}
++---
++:: qr-code[{{md.fallback}}] {value=("WIFI:T:" + (security == "none" ? "nopass" : security) + ";S:" + network.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:").replace("\"", "\\\"") + ";" + (password != null ? "P:" + password.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:").replace("\"", "\\\"") + ";" : "") + (hidden ? "H:true;" : "") + ";") level=(level) caption=(caption) readable=("Network: " + network + (password != null ? " · Password: " + password : "")) width=100% height=100%}
++```
++
++```compmd component=qr-contact {width=12rem max-width=100%}
++doc: A QR code of a contact card (vCard 3.0), which a phone offers to save. Its fallback should give the name and a way to reach them.
++keywords: [qr, contact, vcard, business card, phone, email]
++params:
++  name:
++    type: string
++    doc: The person's or the organization's name, as it shows.
++  organization:
++    type: string?
++  title:
++    type: string?
++    doc: Their role, `Club secretary`.
++  phone:
++    type: string?
++  email:
++    type: string?
++  url:
++    type: string?
++    doc: Their website.
++  address:
++    type: string?
++    doc: Their postal address, on one line.
++  note:
++    type: string?
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the name, phone and email.
++examples:
++  - |
++    :: qr-contact[Harbour Rowing Club, +44 1632 960123] {name="Harbour Rowing Club" phone="+44 1632 960123" email="crew@example.org"}
++---
++:: qr-code[{{md.fallback}}] {value=("BEGIN:VCARD\nVERSION:3.0\nN:" + name.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") + ";;;;\nFN:" + name.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") + (organization != null ? "\nORG:" + organization.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") : "") + (title != null ? "\nTITLE:" + title.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") : "") + (phone != null ? "\nTEL:" + phone : "") + (email != null ? "\nEMAIL:" + email : "") + (url != null ? "\nURL:" + url : "") + (address != null ? "\nADR:;;" + address.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") + ";;;;" : "") + (note != null ? "\nNOTE:" + note.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") : "") + "\nEND:VCARD") level=(level) caption=(caption) readable=(name + (phone != null ? " · " + phone : "") + (email != null ? " · " + email : "")) width=100% height=100%}
++```
++
++```compmd component=qr-phone {width=12rem max-width=100%}
++doc: A QR code that calls a number. Its fallback should give the number.
++keywords: [qr, phone, call, telephone]
++params:
++  number:
++    type: string
++    doc: The number, best with its country code, `+44 1632 960456`; spaces are left out of the code.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the number.
++examples:
++  - |
++    :: qr-phone[Call the ferry office: +44 1632 960456] {number="+44 1632 960456"}
++---
++:: qr-code[{{md.fallback}}] {value=("tel:" + number.replace(" ", "")) level=(level) caption=(caption) readable=(number) width=100% height=100%}
++```
++
++```compmd component=qr-sms {width=12rem max-width=100%}
++doc: A QR code that starts a text message to a number, with its text written in. Its fallback should give the number and the text.
++keywords: [qr, sms, text message]
++params:
++  number:
++    type: string
++    doc: The number to text; spaces are left out of the code.
++  message:
++    type: string?
++    doc: The message's text, which the reader can still change before sending.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the number and the message.
++examples:
++  - |
++    :: qr-sms[Text JOIN to 60123] {number="60123" message="JOIN"}
++---
++:: qr-code[{{md.fallback}}] {value=("SMSTO:" + number.replace(" ", "") + ":" + (message != null ? message : "")) level=(level) caption=(caption) readable=(number + (message != null ? " · " + message : "")) width=100% height=100%}
++```
++
++```compmd component=qr-event {width=12rem max-width=100%}
++doc: A QR code of an event, which a phone offers to add to its calendar. Its fallback should give what, when and where.
++keywords: [qr, event, calendar, ical, date]
++params:
++  title:
++    type: string
++  start:
++    type: string
++    doc: A day, `2027-06-14`, for an event of whole days, or a day and a time, `2027-06-14T10:00`, in the reader's time zone.
++  end:
++    type: string?
++    doc: As `start`; for whole days, the day after the last one.
++  location:
++    type: string?
++  description:
++    type: string?
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the title, when and where.
++examples:
++  - |
++    :: qr-event[The regatta, 14 June, 10:00 at the north quay] {title="The regatta" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay"}
++---
++:: qr-code[{{md.fallback}}] {value=("BEGIN:VEVENT\nSUMMARY:" + title.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") + (start.contains("T") ? "\nDTSTART:" + start.replace("-", "").replace(":", "") + (start.size() == 16 ? "00" : "") : "\nDTSTART;VALUE=DATE:" + start.replace("-", "")) + (end != null ? (end.contains("T") ? "\nDTEND:" + end.replace("-", "").replace(":", "") + (end.size() == 16 ? "00" : "") : "\nDTEND;VALUE=DATE:" + end.replace("-", "")) : "") + (location != null ? "\nLOCATION:" + location.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") : "") + (description != null ? "\nDESCRIPTION:" + description.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n") : "") + "\nEND:VEVENT") level=(level) caption=(caption) readable=(title + " · " + start.replace("T", " ") + (end != null ? " to " + end.replace("T", " ") : "") + (location != null ? " · " + location : "")) width=100% height=100%}
++```
++
++```compmd component=qr-place {width=12rem max-width=100%}
++doc: A QR code of a place, which a phone opens in its maps. Its fallback should name the place. Some phones' cameras don't open a place; a maps address in `qr-code` reaches every one.
++keywords: [qr, place, location, map, geo]
++params:
++  latitude:
++    type: number
++    doc: Degrees north, negative south.
++  longitude:
++    type: number
++    doc: Degrees east, negative west.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the coordinates.
++examples:
++  - |
++    :: qr-place[The north quay] {latitude=50.7184 longitude=-1.8724}
++---
++:: qr-code[{{md.fallback}}] {value=("geo:" + string(latitude) + "," + string(longitude)) level=(level) caption=(caption) readable=(string(latitude) + ", " + string(longitude)) width=100% height=100%}
++```
+diff --git a/compmd-packs/qr-code/package.json b/compmd-packs/qr-code/package.json
+index cc382b4c..09caad24 100644
+--- a/compmd-packs/qr-code/package.json
++++ b/compmd-packs/qr-code/package.json
+@@ -24,6 +24,7 @@
+   },
+   "devDependencies": {
+     "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
+     "@types/node": "26.6.5",
+     "@types/qrcode": "1.5.6",
+     "happy-dom": "21.0.3",
+diff --git a/compmd-packs/qr-code/src/qr-code.test.ts b/compmd-packs/qr-code/src/qr-code.test.ts
+index 45c3f52c..323361bb 100644
+--- a/compmd-packs/qr-code/src/qr-code.test.ts
++++ b/compmd-packs/qr-code/src/qr-code.test.ts
+@@ -3,11 +3,22 @@
+ // browser tests draw it in the strict sandbox.
+ import { mountForTest } from "@compmd/pack/testing";
+ import { describe, expect, it } from "vitest";
+-import component, { MODULES, QUIET_ZONE, qrSvg, type Level } from "./qr-code.ts";
++import component, { captionOf, MODULES, QUIET_ZONE, qrSvg, type Caption, type Level } from "./qr-code.ts";
+ 
+-/** The component drawing `value` at `level`, in `scheme`. */
+-const drawing = (value: string, level: Level = "M", scheme: "light" | "dark" = "light") =>
+-  mountForTest(component, { params: { value, level }, fallback: "compmd.dev", scheme });
++/** The component drawing `value` at `level`, in `scheme`, with `caption`. */
++const drawing = (value: string, level: Level = "M", scheme: "light" | "dark" = "light", caption: Caption = "none") =>
++  mountForTest(component, { params: { value, level, caption }, fallback: "compmd.dev", scheme });
++
++describe("captionOf", () => {
++  it("is the fallback's text, or the value as a reader types it, or none", () => {
++    const params = { value: "https://compmd.dev/festival", level: "M" as const };
++    expect(captionOf({ ...params, caption: "none" }, "Our site")).toBeUndefined();
++    expect(captionOf({ ...params, caption: "label" }, "Our site")).toBe("Our site");
++    expect(captionOf({ ...params, caption: "value" }, "Our site")).toBe("compmd.dev/festival");
++    expect(captionOf({ ...params, caption: "value", readable: "Network: Harbour" }, "")).toBe("Network: Harbour");
++    expect(captionOf({ ...params, caption: "label" }, "")).toBeUndefined();
++  });
++});
+ 
+ /** The number of modules across a code, its quiet zone included, from its SVG's `viewBox`. */
+ const modulesAcross = (svg: string) => Number(/viewBox="0 0 (\d+) \1"/.exec(svg)?.[1]);
+@@ -52,12 +63,28 @@ describe("qr-code", () => {
+     dark.destroy();
+   });
+ 
++  it("shows the caption as text under the code, the code fitted above it", async () => {
++    const shown = drawing("https://compmd.dev/festival", "M", "light", "value");
++    await shown.settled();
++    const figure = shown.target.querySelector("[role=img] > div");
++    expect(figure?.firstElementChild?.localName).toBe("svg");
++    expect(figure?.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
++    expect(figure?.querySelector(".qr-code-caption")?.textContent).toBe("compmd.dev/festival");
++    shown.update({ value: "https://compmd.dev/festival", level: "M", caption: "label" });
++    await shown.settled();
++    expect(shown.target.querySelector(".qr-code-caption")?.textContent).toBe("compmd.dev");
++    shown.update({ value: "https://compmd.dev/festival", level: "M", caption: "none" });
++    await shown.settled();
++    expect(shown.target.querySelector(".qr-code-caption")).toBeNull();
++    shown.destroy();
++  });
++
+   it("fails on a value it can't hold, shows the fallback, and draws once it can", async () => {
+     const shown = drawing("x".repeat(3_000), "H");
+     await shown.settled();
+     expect(shown.failures).toEqual([expect.stringMatching(/too big/)]);
+     expect(shown.target.textContent).toBe("compmd.dev");
+-    shown.update({ value: "https://compmd.dev/", level: "H" });
++    shown.update({ value: "https://compmd.dev/", level: "H", caption: "none" });
+     await shown.settled();
+     expect(shown.target.querySelector("svg")).not.toBeNull();
+     shown.destroy();
+diff --git a/compmd-packs/qr-code/src/qr-code.ts b/compmd-packs/qr-code/src/qr-code.ts
+index 97fd8e62..9ff192f8 100644
+--- a/compmd-packs/qr-code/src/qr-code.ts
++++ b/compmd-packs/qr-code/src/qr-code.ts
+@@ -1,6 +1,6 @@
+ // `qr-code`: a link on paper. A QR code of `value`, an address or any text, drawn as SVG by `qrcode`, so it prints
+ // sharp at any size; a reader without the pack, or a screen reader, gets the leaf's fallback, the link itself.
+-import { draw } from "@compmd/pack/component";
++import { draw, fitBox, type Fit } from "@compmd/pack/component";
+ import QRCode from "qrcode";
+ 
+ /** How much of the code may be damaged or covered and still read: about 7, 15, 25 and 30%. */
+@@ -11,6 +11,26 @@ export interface Params {
+   /** What the code holds: an address, or any text. */
+   value: string;
+   level: Level;
++  /** Fine print under the code: none, the use's fallback (`label`), or what the code holds (`value`). */
++  caption: Caption;
++  /** What `caption=value` shows, when it isn't `value` itself: a kind's fields, written for people. */
++  readable?: string | null;
++}
++
++/** What the fine print under a code shows. */
++export type Caption = "none" | "label" | "value";
++
++/**
++ * The fine print `caption` asks for: the fallback's text, or what the code holds as a reader types it, `readable` or
++ * else `value`, an address without its `https://`; `undefined` for none.
++ *
++ * @example
++ * captionOf({ value: "https://compmd.dev/", level: "M", caption: "value" }, "Our site"); // "compmd.dev/"
++ */
++export function captionOf({ value, caption, readable }: Params, fallback: string): string | undefined {
++  if (caption === "label") return fallback || undefined;
++  if (caption === "value") return readable ?? value.replace(/^https?:\/\//, "");
++  return undefined;
+ }
+ 
+ /**
+@@ -32,4 +52,30 @@ export async function qrSvg(value: string, level: Level): Promise<string> {
+   return QRCode.toString(value, { type: "svg", errorCorrectionLevel: level, margin: QUIET_ZONE, color: MODULES });
+ }
+ 
+-export default draw<Params>(({ value, level }) => qrSvg(value, level), { role: "img" });
++/**
++ * The code with `caption` under it: a grid of the code, fitted in what the caption leaves of the box, then the caption,
++ * centred and wrapping. Built with the DOM, not markup, so a frame that refuses inline styles still lays it out.
++ */
++export function withCaption(svg: string, caption: string, fit: Fit, document: Document): HTMLElement {
++  const figure = document.createElement("div");
++  figure.style.cssText = "display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%;";
++  const template = document.createElement("template");
++  template.innerHTML = svg;
++  const code = template.content.querySelector("svg");
++  if (code === null) throw new Error("qrcode drew no SVG");
++  figure.append(fitBox(code, fit));
++  const text = figure.appendChild(document.createElement("p"));
++  text.className = "qr-code-caption";
++  text.textContent = caption;
++  text.style.cssText = "margin: 0.25em 0 0; font-size: smaller; text-align: center; overflow-wrap: anywhere;";
++  return figure;
++}
++
++export default draw<Params>(
++  async (params, { fit, fallback }) => {
++    const svg = await qrSvg(params.value, params.level);
++    const caption = captionOf(params, fallback);
++    return caption === undefined ? svg : withCaption(svg, caption, fit, document);
++  },
++  { role: "img" },
++);
+diff --git a/compmd-packs/qr-code/test/kinds.test.ts b/compmd-packs/qr-code/test/kinds.test.ts
+new file mode 100644
+index 00000000..0f18889d
+--- /dev/null
++++ b/compmd-packs/qr-code/test/kinds.test.ts
+@@ -0,0 +1,86 @@
++// Each kind's component as a host gets it: the pack's files processed with a document that uses it. Each is a `compmd`
++// definition over `qr-code`, so its expanded tree holds one `qr-code` use whose `value` is the text a phone reads: the
++// form each kind needs, with what needs escaping escaped, and `readable`, what `caption=value` shows.
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { initSync, process as processDocument, type Request } from "@compmd/processor";
++import { beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
++
++interface Node {
++  type: string;
++  name?: string;
++  params?: { key: string; value: unknown }[];
++  children?: Node[];
++}
++
++beforeAll(() => {
++  initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
++});
++
++/** The `qr-code` use that `use`, of one of the pack's components, expands to: its params by name. */
++function codeOf(use: string, names = use.slice(3, use.indexOf("["))): Record<string, unknown> {
++  const manifest = JSON.parse(read("package.json")) as { version: string };
++  const text = `---\nmd:\n  import:\n    - from: "@comp-markdown/qr-code@0"\n      names: [${names}]\n---\n\n${use}\n`;
++  const request: Request = {
++    path: "poster.comp.md",
++    files: { "poster.comp.md": text },
++    packs: { "@comp-markdown/qr-code": [{ version: manifest.version, files: { "package.json": read("package.json"), "index.comp.md": read("index.comp.md"), "dist/qr-code.js": read("dist/qr-code.js") } }] },
++    now: "2026-12-05T12:00:00Z",
++  };
++  const { expanded, diagnostics } = processDocument(request);
++  expect(diagnostics).toEqual([]);
++  const find = (nodes: Node[] = []): Node | undefined => {
++    for (const node of nodes) {
++      if (node.name === "qr-code") return node;
++      const inside = find(node.children);
++      if (inside) return inside;
++    }
++    return undefined;
++  };
++  const code = find(expanded.children);
++  return Object.fromEntries((code?.params ?? []).map(({ key, value }) => [key, value]));
++}
++
++describe("a code for each kind", () => {
++  it("joins a Wi-Fi network, its name and password escaped", () => {
++    const code = codeOf(':: qr-wifi[Wi-Fi: Harbour; Guests] {network="Harbour; Guests" password=("a:b,c\\"d\\\\e") caption=value}');
++    expect(code.value).toBe('WIFI:T:WPA;S:Harbour\\; Guests;P:a\\:b\\,c\\"d\\\\e;;');
++    expect(code.readable).toBe('Network: Harbour; Guests · Password: a:b,c"d\\e');
++    expect(code.caption).toBe("value");
++    expect(codeOf(':: qr-wifi[The café] {network="Café" security=none hidden}').value).toBe("WIFI:T:nopass;S:Café;H:true;;");
++  });
++
++  it("saves a contact as vCard 3.0, with only the fields given", () => {
++    const code = codeOf(':: qr-contact[Harbour Rowing Club] {name="Harbour Rowing Club" phone="+44 1632 960123" email="crew@example.org" address="1 Quay Road, Poole"}');
++    expect(code.value).toBe(
++      "BEGIN:VCARD\nVERSION:3.0\nN:Harbour Rowing Club;;;;\nFN:Harbour Rowing Club\nTEL:+44 1632 960123\nEMAIL:crew@example.org\nADR:;;1 Quay Road\\, Poole;;;;\nEND:VCARD",
++    );
++    expect(code.readable).toBe("Harbour Rowing Club · +44 1632 960123 · crew@example.org");
++  });
++
++  it("calls a number, and starts a message, without the spaces", () => {
++    expect(codeOf(':: qr-phone[The ferry office] {number="+44 1632 960456"}').value).toBe("tel:+441632960456");
++    expect(codeOf(':: qr-sms[Text JOIN] {number="60 123" message="JOIN"}').value).toBe("SMSTO:60123:JOIN");
++    expect(codeOf(':: qr-sms[Text us] {number="60123"}').value).toBe("SMSTO:60123:");
++  });
++
++  it("adds an event, timed or of whole days, its text escaped", () => {
++    const timed = codeOf(':: qr-event[The regatta] {title="The regatta, day one" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay"}');
++    expect(timed.value).toBe("BEGIN:VEVENT\nSUMMARY:The regatta\\, day one\nDTSTART:20270614T100000\nDTEND:20270614T160000\nLOCATION:North quay\nEND:VEVENT");
++    expect(timed.readable).toBe("The regatta, day one · 2027-06-14 10:00 to 2027-06-14 16:00 · North quay");
++    expect(codeOf(':: qr-event[The fair] {title="The fair" start="2027-07-01"}').value).toBe("BEGIN:VEVENT\nSUMMARY:The fair\nDTSTART;VALUE=DATE:20270701\nEND:VEVENT");
++  });
++
++  it("opens a place", () => {
++    expect(codeOf(":: qr-place[The north quay] {latitude=50.7184 longitude=-1.8724}").value).toBe("geo:50.7184,-1.8724");
++  });
++
++  it("passes the size, level and fallback on to the code", () => {
++    const code = codeOf(':: qr-phone[Call us] {number="1" level=H}');
++    expect(code.level).toBe("H");
++    expect(code.width).toBe("100%");
++  });
++});
+diff --git a/compmd-packs/qr-code/test/page.test.ts b/compmd-packs/qr-code/test/page.test.ts
+index a620d0b4..1b5a88f6 100644
+--- a/compmd-packs/qr-code/test/page.test.ts
++++ b/compmd-packs/qr-code/test/page.test.ts
+@@ -17,7 +17,13 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+   ["WebKit", webkit, {}],
+ ];
+ 
+-const LABELS = ["compmd.dev", "The harbour festival's programme", "The club's contact card"];
++const LABELS = [
++  "compmd.dev",
++  "The harbour festival's programme",
++  "The club's contact card",
++  "Wi-Fi: Harbour Guests, password tides2026",
++  "The regatta, 14 June 2027, 10:00 at the north quay",
++];
+ 
+ let server: ViteDevServer;
+ 
+@@ -87,6 +93,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await page.close();
+   }, 60_000);
+ 
++  it("prints the fine print under a code, which keeps its size", async () => {
++    const { page } = await open("light");
++    const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
++    const poster = await frameWith(page, code(LABELS[1] ?? ""));
++    expect(await poster.locator(".qr-code-caption").textContent()).toBe("example.com/festival");
++    const [width = 0, height = 0] = await sizeOf(page, LABELS[1] ?? "");
++    expect(Math.abs(width - 7 * rem)).toBeLessThanOrEqual(1);
++    expect(height).toBe(width);
++    const below = await poster.locator(".qr-code-caption").evaluate((caption) => caption.getBoundingClientRect().top);
++    const bottom = await poster.locator(code(LABELS[1] ?? "")).evaluate((svg) => svg.getBoundingClientRect().bottom);
++    expect(below).toBeGreaterThanOrEqual(bottom - 1);
++    const wifi = await frameWith(page, code(LABELS[3] ?? ""));
++    expect(await wifi.locator(".qr-code-caption").textContent()).toBe("Network: Harbour Guests · Password: tides2026");
++    await page.close();
++  }, 60_000);
++
+   it("draws dark on light on a dark page too", async () => {
+     const { page } = await open("dark");
+     const background = (await frameWith(page, code(LABELS[0] ?? ""))).locator(`${code(LABELS[0] ?? "")} path`).first();
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 40f964d1..d5864402 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -12,7 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
+ `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
+ 
+ **Versions:**
+-- **0.17.0:** Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
++- **0.17.0:** `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
+ - **0.16.0:** `@compmd/pack/test-page`'s `problemsOn(page)`, every error the browser logs on a page and its frames and every error nothing caught, for a pack's browser tests, where the test page's Console can't see a frame's; its `reported` lists what a component threw after it drew (W118). The test page has an icon of its own, so the browser asks for no `favicon.ico`. On the sandbox's 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). `compmd-pack dev` serves the Developer Tools' preview (`@compmd/devtools`, now a dependency), in host mode: the CompMD Inspector behind a tab, its Console listing the diagnostics and failures, **Host style** to see the demo in the host styles, data from the web once the reader allows its origin; saving the demo shows the change, and saving a data file opens it again. `@compmd/pack/test-page`'s `reported`, what the test page's Console says went wrong, for a pack's browser tests. `compmd-pack build` and `check` check `package.json`'s `compmd` object (the registry companion): its `category` one the companion names; its `demo` a published CompMD document of the pack, processed with the pack and the files it publishes, F028 left to the reader; its `preview` a published PNG, WebP or JPEG file of at most 200 KB (`MAX_PREVIEW_SIZE`). A component's box's language: `context.lang`, `draw()`'s render gets `lang` and draws again when it changes, and `mountForTest` takes `lang` and gives `setLang`. `DrawingSheet` is exported from `@compmd/pack/component`, for a plain component whose library writes `<style>` elements. On the sandbox's 0.15.0.
+ - **0.14.0:** `compmd-pack build` and `check` process the pack's document as a host would, its definitions' examples with it (spec §7.3): an error in an example fails the build, and a warning is reported. On the sandbox's 0.14.0.
+diff --git a/npm-packages/pack/src/component.ts b/npm-packages/pack/src/component.ts
+index 74c6767b..11a6c260 100644
+--- a/npm-packages/pack/src/component.ts
++++ b/npm-packages/pack/src/component.ts
+@@ -44,6 +44,8 @@ export interface DrawContext {
+   scheme: Scheme;
+   /** How the drawing sits in the box (spec §7.4): `draw` fits an SVG, an `img` or a `canvas` by it, so most draws ignore it. */
+   fit: Fit;
++  /** The use's fallback as text (spec §7.4), for a drawing that shows it, as a caption; a `role` labels it already. */
++  fallback: string;
+   /** The box's type (spec §7.4), for a drawing whose text a library sets itself; absent from a renderer before it. */
+   type?: TypeStyle;
+   /** The box's language (spec §7.4), a BCP 47 tag, to write dates and numbers in; absent from a renderer before it. */
+@@ -108,7 +110,7 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
+         // A draw waiting its turn may be overtaken before it starts.
+         own.signal.throwIfAborted();
+         const { type, lang } = context as Partial<MountContext>;
+-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
++        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
+         if (own.signal.aborted) return;
+         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
+         if (typeof drawn === "string") {
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 2e4d8e0b..7165e2b8 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -471,6 +471,9 @@ importers:
+       '@compmd/pack':
+         specifier: workspace:*
+         version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
+       '@types/node':
+         specifier: 26.6.5
+         version: 26.6.5

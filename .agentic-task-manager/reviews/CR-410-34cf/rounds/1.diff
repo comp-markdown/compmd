@@ -1,0 +1,869 @@
+diff --git a/compmd-packs/embed-file/.gitignore b/compmd-packs/embed-file/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/embed-file/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/embed-file/LICENSE b/compmd-packs/embed-file/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/embed-file/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/embed-file/README.md b/compmd-packs/embed-file/README.md
+new file mode 100644
+index 00000000..294b28fb
+--- /dev/null
++++ b/compmd-packs/embed-file/README.md
+@@ -0,0 +1,50 @@
++# @comp-markdown/embed-file
++
++A [CompMD](https://compmd.dev/) pack: `embed-file`, a file the document links, shown as an attachment: what it is, its name, kind and size, and a Download button. For minutes under a newsletter, a budget with a post, the slides after a talk. It runs in the host's strict sandbox and never reads the file: it gets the file's details, and the host offers the file itself.
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-file@0"
++      names: [embed-file]
++---
++
++:: embed-file[[The club's budget, as a spreadsheet](./files/budget.csv)] {src=./files/budget.csv}
++```
++
++- **`src`** is the file, written as a link's address: in the document's folder, or on another site, which the reader allows first, as for an image.
++- **Its fallback** is what a reader without the pack gets: write it as a link to the file, as above, so they can still have it. Its text titles the card; without text, the file's name does.
++- **The card** shows the file's name, its kind (PDF, Spreadsheet, Document, Image, …, or its extension) and its size, written in the box's language.
++- **Download** offers the reader the file, as the browser offers a download. The host saves it from where it is, only on the reader's click: the component can't make the reader save anything, and has no copy of the file to give.
++- **Any size:** the file isn't read, so no size cap applies to it.
++- **A file that can't be had** shows the fallback, the link, and the host reports it.
++- **On paper** the card prints without its button.
++
++## Size
++
++`dist/embed-file.js` is 4 KB minified (measured 2026-12-08): the component alone, with no library. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. It bundles nothing from npm.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/embed-file dev     # the test page, demo.comp.md in host mode, each card in a strict frame
++pnpm --dir compmd-packs/embed-file test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/embed-file lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its one component in code (`src/embed-file.ts`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version, for its component's params. `cargo make release-packs` tags it `embed-file-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/embed-file/demo.comp.md b/compmd-packs/embed-file/demo.comp.md
+new file mode 100644
+index 00000000..021b0054
+--- /dev/null
++++ b/compmd-packs/embed-file/demo.comp.md
+@@ -0,0 +1,55 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-file@0"
++      names: [embed-file]
++---
++
++Each example of `embed-file` shows its source, then what it draws.
++
++# A file attached
++
++An `embed-file` leaf shows the file its `src` names: the fallback's text says what it is, then its name, kind and size. Download offers the reader the file. Write the fallback as a link to the file: a reader without the pack follows it.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-file@0"
++      names: [embed-file]
++---
++
++:: embed-file[[The club's budget, as a spreadsheet](./files/budget.csv)] {src=./files/budget.csv}
++````
++
++# Several files
++
++One leaf a file, as a list of attachments under the post.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-file@0"
++      names: [embed-file]
++---
++
++:: embed-file[[The committee's minutes, 3 November](./files/minutes.txt)] {src=./files/minutes.txt}
++
++:: embed-file[[The budget](./files/budget.csv)] {src=./files/budget.csv}
++````
++
++# A file that isn't there
++
++The fallback, the link, shows instead, and the host reports the missing file.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/embed-file@0"
++      names: [embed-file]
++---
++
++:: embed-file[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
++````
+diff --git a/compmd-packs/embed-file/eslint.config.js b/compmd-packs/embed-file/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/embed-file/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/embed-file/files/budget.csv b/compmd-packs/embed-file/files/budget.csv
+new file mode 100644
+index 00000000..8425c700
+--- /dev/null
++++ b/compmd-packs/embed-file/files/budget.csv
+@@ -0,0 +1,5 @@
++item,spring,summer,autumn
++Boat repairs,1200,400,800
++Regatta,0,2500,0
++Clubhouse,300,300,450
++Insurance,600,0,0
+diff --git a/compmd-packs/embed-file/files/minutes.txt b/compmd-packs/embed-file/files/minutes.txt
+new file mode 100644
+index 00000000..f6cd2ee0
+--- /dev/null
++++ b/compmd-packs/embed-file/files/minutes.txt
+@@ -0,0 +1,7 @@
++Harbour Rowing Club, committee minutes, 3 November
++
++Present: the chair, the treasurer, the secretary and four members.
++
++1. The harbour wall: the repairs are finished, and the railing is up.
++2. The regatta: 14 June, from the north quay. Entries open in March.
++3. The budget for next year was agreed, as attached.
+diff --git a/compmd-packs/embed-file/index.comp.md b/compmd-packs/embed-file/index.comp.md
+new file mode 100644
+index 00000000..2eadf9ae
+--- /dev/null
++++ b/compmd-packs/embed-file/index.comp.md
+@@ -0,0 +1,29 @@
++---
++md:
++  import:
++    - from: ./dist/embed-file.js
++      names: [embed-file]
++  export:
++    pack: "@comp-markdown/embed-file"
++    version: "0.1.0"
++    names: [embed-file]
++---
++
++# @comp-markdown/embed-file
++
++`embed-file` shows a file the document links as an attachment: what it is, its name, kind and size, and a Download button that offers the reader the file. The component never reads the file: it gets its details only, and the host offers the file from where it is, on the reader's click. A reader without the pack gets the fallback, which should be a link to the file.
++
++```compmd component=embed-file signature
++keywords: [attachment, file, download, spreadsheet, document]
++doc: |
++  A file the document links, as an attachment with a Download button. Its fallback is a link to the file, for a reader
++  without the pack; its text says what the file is.
++params:
++  src:
++    type: file
++    read: false
++    doc: The file, in the document's folder or on another site, which the reader allows first.
++examples:
++  - |
++    :: embed-file[[The club's budget, as a spreadsheet](./files/budget.csv)] {src=./files/budget.csv}
++```
+diff --git a/compmd-packs/embed-file/package.json b/compmd-packs/embed-file/package.json
+new file mode 100644
+index 00000000..bea40021
+--- /dev/null
++++ b/compmd-packs/embed-file/package.json
+@@ -0,0 +1,40 @@
++{
++  "name": "@comp-markdown/embed-file",
++  "version": "0.1.0",
++  "description": "A CompMD pack: embed-file, a file the document links shown as an attachment, its name, kind and size, with a Download button, in the host's strict sandbox; the component never reads the file.",
++  "keywords": ["compmd", "compmd-pack", "embed", "attachment", "file", "download"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/embed-file"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "media",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png"
++  },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "files"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/embed-file/preview.png b/compmd-packs/embed-file/preview.png
+new file mode 100644
+index 00000000..2732c541
+Binary files /dev/null and b/compmd-packs/embed-file/preview.png differ
+diff --git a/compmd-packs/embed-file/src/embed-file.test.ts b/compmd-packs/embed-file/src/embed-file.test.ts
+new file mode 100644
+index 00000000..e3341ecd
+--- /dev/null
++++ b/compmd-packs/embed-file/src/embed-file.test.ts
+@@ -0,0 +1,71 @@
++// The component in happy-dom: the card's title, the file's name, kind and size in the box's language, and the button
++// that asks the host to offer the file. Mounted with a context of the test's own, which records `open`: the browser
++// tests run it through the host, where `open` offers the file.
++import type { MountContext, MountedComponent } from "@compmd/pack/component";
++import { describe, expect, it } from "vitest";
++import component, { CLASSES, detailsOf, kindOf, sizeText, type FileDetails } from "./embed-file.ts";
++
++const BUDGET: FileDetails = { name: "budget.csv", type: "text/csv", size: 2_400_000, modified: null };
++
++/** The component showing `file` in a box of `lang`, labelled `fallback`, and the params it asked the host to open. */
++function mounted(file: FileDetails, fallback = "The club's budget", lang = "en") {
++  const target = document.body.appendChild(document.createElement("div"));
++  const opened: string[] = [];
++  const context = {
++    params: { src: file },
++    fallback: { text: fallback, element: document.createElement("span") },
++    lang,
++    open: (param: string) => opened.push(param),
++  } as unknown as MountContext;
++  const shown = component(target, context) as MountedComponent;
++  return { target, opened, shown };
++}
++
++describe("kindOf", () => {
++  it("names a file's kind by its extension, then its media type, then its extension in capitals", () => {
++    expect(kindOf("budget.XLSX", "")).toBe("Spreadsheet");
++    expect(kindOf("minutes.pdf", "application/pdf")).toBe("PDF");
++    expect(kindOf("wall.heic", "image/heic")).toBe("Image");
++    expect(kindOf("track.flac", "audio/flac")).toBe("Audio");
++    expect(kindOf("route.gpx", "application/gpx+xml")).toBe("GPX");
++    expect(kindOf("README", "")).toBe("File");
++  });
++});
++
++describe("sizeText", () => {
++  it("writes a size in the largest unit it is at least one of, in the box's language", () => {
++    expect(sizeText(512, "en")).toBe("512 bytes");
++    expect(sizeText(2_400_000, "en")).toBe("2.4 MB");
++    expect(sizeText(1_500, "en")).toBe("1.5 kB");
++    expect(sizeText(3_000_000_000_000, "en")).toBe("3,000 GB");
++    expect(sizeText(2_400_000, "de")).toBe("2,4 MB");
++  });
++});
++
++describe("embed-file", () => {
++  it("shows what the file is, then its name, kind and size", () => {
++    const { target } = mounted(BUDGET);
++    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("The club's budget");
++    expect(target.querySelector(`.${CLASSES.details}`)?.textContent).toBe(detailsOf(BUDGET, "en"));
++    expect(detailsOf(BUDGET, "en")).toBe("budget.csv · Spreadsheet · 2.4 MB");
++  });
++
++  it("titles the card with the file's name when the fallback has no text", () => {
++    const { target } = mounted(BUDGET, "");
++    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("budget.csv");
++  });
++
++  it("asks the host to offer the file when the reader presses Download", () => {
++    const { target, opened } = mounted(BUDGET);
++    const button = target.querySelector<HTMLButtonElement>(`.${CLASSES.download}`);
++    expect(button?.getAttribute("aria-label")).toBe("Download budget.csv");
++    button?.click();
++    expect(opened).toEqual(["src"]);
++  });
++
++  it("shows a new file on update", () => {
++    const { target, shown } = mounted(BUDGET);
++    shown.update?.({ src: { name: "minutes.txt", type: "text/plain", size: 300, modified: null } }, {});
++    expect(target.querySelector(`.${CLASSES.details}`)?.textContent).toBe("minutes.txt · Text · 300 bytes");
++  });
++});
+diff --git a/compmd-packs/embed-file/src/embed-file.ts b/compmd-packs/embed-file/src/embed-file.ts
+new file mode 100644
+index 00000000..616a60d8
+--- /dev/null
++++ b/compmd-packs/embed-file/src/embed-file.ts
+@@ -0,0 +1,148 @@
++// `embed-file`: a file the document links, shown as an attachment: what it is (the fallback's text), its name, kind
++// and size, and a Download button. The file param is declared `read: false`, so the component gets the file's details
++// and never its contents; the button asks the host to offer the file (`context.open`), which it saves from where it
++// is, and only on the reader's click. A reader without the pack gets the fallback, a link to the file.
++import { component, DrawingSheet } from "@compmd/pack/component";
++
++/** A file's details, as the host gives them for a file param declared `read: false` (spec §7.4). */
++export interface FileDetails {
++  name: string;
++  type: string;
++  size: number;
++  modified: string | null;
++}
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  src: FileDetails;
++}
++
++/** The classes of the card's parts. */
++export const CLASSES = { card: "embed-file", name: "embed-file-name", details: "embed-file-details", download: "embed-file-download" } as const;
++
++/** What kind of file `name`, of media type `type`, is, in a word a reader knows; its extension in capitals otherwise. */
++export function kindOf(name: string, type: string): string {
++  const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";
++  const byExtension: Record<string, string> = {
++    pdf: "PDF",
++    csv: "Spreadsheet",
++    xls: "Spreadsheet",
++    xlsx: "Spreadsheet",
++    ods: "Spreadsheet",
++    doc: "Document",
++    docx: "Document",
++    odt: "Document",
++    rtf: "Document",
++    ppt: "Presentation",
++    pptx: "Presentation",
++    odp: "Presentation",
++    zip: "Archive",
++    gz: "Archive",
++    tar: "Archive",
++    "7z": "Archive",
++    txt: "Text",
++    md: "Text",
++    epub: "E-book",
++  };
++  const known = byExtension[extension];
++  if (known !== undefined) return known;
++  const family = type.split("/")[0];
++  const byFamily: Record<string, string> = { image: "Image", audio: "Audio", video: "Video", text: "Text" };
++  if (family !== undefined && byFamily[family] !== undefined) return byFamily[family];
++  return extension === "" ? "File" : extension.toUpperCase();
++}
++
++const UNITS = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
++
++/**
++ * `bytes` written for a reader in `lang`, in the largest unit it is at least one of, at most one decimal: decimal
++ * units, as most systems show sizes.
++ *
++ * @example
++ * sizeText(2_400_000, "en"); // "2.4 MB"
++ */
++export function sizeText(bytes: number, lang: string): string {
++  let size = Math.max(0, bytes);
++  let unit = 0;
++  while (size >= 1000 && unit < UNITS.length - 1) {
++    size /= 1000;
++    unit += 1;
++  }
++  // Bytes written out ("300 bytes"), the larger units short ("2.4 MB").
++  return new Intl.NumberFormat(lang, { style: "unit", unit: UNITS[unit], unitDisplay: unit === 0 ? "long" : "short", maximumFractionDigits: unit === 0 ? 0 : 1 }).format(size);
++}
++
++/** The details line: the file's name, its kind and its size, in `lang`. */
++export function detailsOf(file: FileDetails, lang: string): string {
++  return [file.name, kindOf(file.name, file.type), sizeText(file.size, lang)].join(" · ");
++}
++
++/** The card's look, through the CSSOM, which a strict frame's policy allows. */
++const CARD = "display: flex; align-items: center; gap: 0.75em; padding: 0.6em 0.8em; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.5em;";
++const BUTTON = "margin-inline-start: auto; font: inherit; font-size: 0.9em; padding: 0.3em 0.9em; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer;";
++
++/** The pack's stylesheet: on paper there is nothing to click, so the card says what the file is, without its button. */
++const CSS = `@media print { .${CLASSES.download} { display: none !important; } }`;
++
++const SVG = "http://www.w3.org/2000/svg";
++
++/**
++ * A page with its corner folded, in the text colour: drawn, not an emoji, which a page without an emoji font shows as
++ * a blank.
++ */
++function fileIcon(document: Document): SVGSVGElement {
++  const svg = document.createElementNS(SVG, "svg");
++  svg.setAttribute("viewBox", "0 0 24 24");
++  svg.setAttribute("aria-hidden", "true");
++  svg.style.cssText = "width: 1.75em; height: 1.75em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round;";
++  const page = svg.appendChild(document.createElementNS(SVG, "path"));
++  page.setAttribute("d", "M6 2.75h8l4.25 4.25v14.25H6z");
++  const corner = svg.appendChild(document.createElementNS(SVG, "path"));
++  corner.setAttribute("d", "M14 2.75V7h4.25");
++  return svg;
++}
++
++/** The pack's stylesheet, adopted by the frame once. */
++let sheet: DrawingSheet | undefined;
++
++export default component<Params>((target, context) => {
++  const document = target.ownerDocument;
++  const card = document.createElement("div");
++  card.className = CLASSES.card;
++  card.style.cssText = CARD;
++  card.append(fileIcon(document));
++  const text = card.appendChild(document.createElement("div"));
++  text.style.cssText = "min-width: 0;";
++  const title = text.appendChild(document.createElement("div"));
++  title.className = CLASSES.name;
++  title.style.cssText = "font-weight: 600; overflow-wrap: anywhere;";
++  const details = text.appendChild(document.createElement("div"));
++  details.className = CLASSES.details;
++  details.style.cssText = "font-size: 0.85em; opacity: 0.75; overflow-wrap: anywhere;";
++  const button = card.appendChild(document.createElement("button"));
++  button.type = "button";
++  button.className = CLASSES.download;
++  button.textContent = "Download";
++  button.style.cssText = BUTTON;
++  button.addEventListener("click", () => {
++    context.open("src");
++  });
++  if (sheet === undefined) {
++    sheet = new DrawingSheet(document.documentElement);
++    sheet.replace(CSS, document.head);
++  }
++
++  const show = ({ src }: Params) => {
++    title.textContent = context.fallback.text || src.name;
++    details.textContent = detailsOf(src, context.lang);
++    button.setAttribute("aria-label", `Download ${src.name}`);
++  };
++  show(context.params);
++  target.replaceChildren(card);
++  return {
++    update: (params) => {
++      show(params);
++      if (card.parentNode !== target) target.replaceChildren(card);
++    },
++  };
++});
+diff --git a/compmd-packs/embed-file/test/page.test.ts b/compmd-packs/embed-file/test/page.test.ts
+new file mode 100644
+index 00000000..35bbe351
+--- /dev/null
++++ b/compmd-packs/embed-file/test/page.test.ts
+@@ -0,0 +1,101 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Each card shows its file's details,
++// which the host gives without the file's contents, with nothing refused; Download offers the reader the file, saved
++// by the host's page from where it is; the missing file shows the fallback, the link, and is reported as W133; and on
++// paper the card prints without its button.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4261;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const TITLES = ["The club's budget, as a spreadsheet", "The committee's minutes, 3 November", "The budget"];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The card titled `title`. */
++const card = (title: string) => `.embed-file:has(.embed-file-name:text-is("${title}"))`;
++
++/**
++ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
++ * only in a test: `beforeAll` waits with it for the page's cards.
++ */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  const deadline = Date.now() + 8_000;
++  while (Date.now() < deadline) {
++    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
++    await page.waitForTimeout(50);
++  }
++  throw new Error(`No frame has ${selector} after 8 s`);
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let problems: string[];
++
++  // One page, loaded once and every card drawn: a test that changes it (print) puts it back, and waits until it is,
++  // even when it fails.
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light", acceptDownloads: true });
++    problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const title of TITLES) await frameWith(page, card(title));
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("shows each file's name, kind and size, with nothing refused, and reports the missing one", async () => {
++    const frame = await frameWith(page, card(TITLES[0] ?? ""));
++    expect(await frame.locator(`${card(TITLES[0] ?? "")} .embed-file-details`).textContent()).toMatch(/^budget\.csv · Spreadsheet · \d+ bytes$/);
++    const minutes = await frameWith(page, card(TITLES[1] ?? ""));
++    expect(await minutes.locator(`${card(TITLES[1] ?? "")} .embed-file-details`).textContent()).toMatch(/^minutes\.txt · Text · \d+ bytes$/);
++    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W133 /)]);
++    // The missing programme is the browser's only complaint: its 404.
++    expect(problems.filter((problem) => !problem.includes("404 (Not Found)"))).toEqual([]);
++  });
++
++  it("offers the reader the file when they press Download", async () => {
++    const frame = await frameWith(page, card(TITLES[0] ?? ""));
++    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), frame.locator(`${card(TITLES[0] ?? "")} button`).click()]);
++    expect(download.suggestedFilename()).toBe("budget.csv");
++  });
++
++  it("shows the fallback, the link, in the page, for the file that isn't there", async () => {
++    await expect.poll(() => page.getByRole("link", { name: "The regatta's programme" }).isVisible(), { timeout: 4_000 }).toBe(true);
++  });
++
++  it("prints the card without its button", async () => {
++    const frame = await frameWith(page, card(TITLES[0] ?? ""));
++    const printing = () => page.evaluate(() => matchMedia("print").matches);
++    try {
++      await page.emulateMedia({ media: "print" });
++      await expect.poll(printing).toBe(true);
++      expect(await frame.locator(`${card(TITLES[0] ?? "")} .embed-file-details`).isVisible()).toBe(true);
++      expect(await frame.locator(`${card(TITLES[0] ?? "")} button`).isVisible()).toBe(false);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++      await expect.poll(printing).toBe(false);
++    }
++  });
++});
+diff --git a/compmd-packs/embed-file/tsconfig.json b/compmd-packs/embed-file/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/embed-file/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 296ab83f..24a1b5f7 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["before-after"]
++["before-after", "embed-file"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 4d5f97bc..21bf8012 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -8,6 +8,7 @@
+   "chord-sheet": "0.1.1",
+   "columns": "0.3.0",
+   "data-table": "0.2.0",
++  "embed-file": "0.1.0",
+   "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 81a21f00..e02068b9 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -410,6 +410,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/embed-file:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/figure:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 05f10935..b61fbb7e 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -22,6 +22,7 @@ packages:
+   - compmd-packs/chart
+   - compmd-packs/columns
+   - compmd-packs/data-table
++  - compmd-packs/embed-file
+   - compmd-packs/figure
+   - compmd-packs/gallery
+   - compmd-packs/graphviz

@@ -1,0 +1,122 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c5614f6032c1c360e979f7500d92dc59e15a8ade",
+    "head": "ad650c49b49d8dec4e41bbc165b7d33458e74eff"
+  },
+  "files": [
+    {
+      "path": "conformance/expand/built-in-basics-tabs/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-tabs/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-tabs/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-tabs/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/basics.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/built_in.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/25-the-configurations-reference.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/foldable.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/rules.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/slot-items.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/tab.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/tabs.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/basics.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/open-view.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/view.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/basics/basics.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T04:45:57Z"
+}

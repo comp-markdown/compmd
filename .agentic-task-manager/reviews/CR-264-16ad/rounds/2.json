@@ -1,0 +1,62 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "f6acd4e54af21d4a6c4bb9e5609728a50377363c",
+    "head": "a2413ddee02af3ed736ef7f5c512af4eaea757fd"
+  },
+  "files": [
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F024/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-W128-F026/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-identity/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-reads/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects-unknown-field/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/host-objects/case.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/conformance.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T16:35:36Z"
+}

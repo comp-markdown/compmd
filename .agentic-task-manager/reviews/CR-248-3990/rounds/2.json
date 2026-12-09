@@ -1,0 +1,72 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "1da67d2fc8dbf73c9d1050b6977404163a771361",
+    "head": "c5614f6032c1c360e979f7500d92dc59e15a8ade"
+  },
+  "files": [
+    {
+      "path": "conformance/resolve/built-in-listed/acme/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-listed/acme/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-listed/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-listed/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/resolve/built-in-listed/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load/packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/source.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/host_components.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/25-the-configurations-reference.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-3.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T04:27:40Z"
+}

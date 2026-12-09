@@ -1,0 +1,68 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index 4e2291c5..a74d351b 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -182,7 +182,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await button(`Expand ${label}`).click();
+     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
+     await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
+-    // Escape turns the hand tool off, then closes the box.
++    // Escape turns the hand tool off, then closes the box. The pointer leaves the toolbar first: a tooltip it shows
++    // would take the first Escape.
++    const expanded = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
++    await page.mouse.move(expanded.x + expanded.width / 2, expanded.y + expanded.height / 2);
+     await page.keyboard.press("Escape");
+     await page.keyboard.press("Escape");
+     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
+diff --git a/npm-packages/render/src/control-toolbar.ts b/npm-packages/render/src/control-toolbar.ts
+index 21b35a2d..97950557 100644
+--- a/npm-packages/render/src/control-toolbar.ts
++++ b/npm-packages/render/src/control-toolbar.ts
+@@ -88,12 +88,15 @@ export class ControlToolbar {
+         element.classList.add(TOOLTIP_DISMISSED);
+         actions[name]();
+       });
+-      // A tooltip the reader closed shows again once the pointer, or focus, comes back.
+-      const undismiss = () => {
+-        element.classList.remove(TOOLTIP_DISMISSED);
+-      };
+-      element.addEventListener("pointerleave", undismiss);
+-      element.addEventListener("focusout", undismiss);
++      // A tooltip the reader closed shows again once both the pointer and focus have left the button and one comes
++      // back: a button clicked keeps focus after the pointer leaves, and a key pressed then (Escape for the hand tool)
++      // would show its tooltip again, as focus shows after a key.
++      element.addEventListener("pointerleave", () => {
++        if (!element.matches(":focus")) element.classList.remove(TOOLTIP_DISMISSED);
++      });
++      element.addEventListener("focusout", () => {
++        if (!element.matches(":hover")) element.classList.remove(TOOLTIP_DISMISSED);
++      });
+       return element;
+     };
+     this.#buttons = { zoomIn: button("zoomIn"), zoomOut: button("zoomOut"), fit: button("fit"), pan: button("pan"), expand: button("expand") };
+diff --git a/npm-packages/render/test/browser/box-control-tooltips.test.ts b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+index 89155f6b..68dbefe0 100644
+--- a/npm-packages/render/test/browser/box-control-tooltips.test.ts
++++ b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+@@ -109,6 +109,21 @@ describe("a toolbar button's tooltip", () => {
+     await expect.poll(() => box.matches(":popover-open")).toBe(false);
+   });
+ 
++  it("stays closed after a click while the button keeps focus, the pointer gone: Escape goes to the tool", async () => {
++    const { box, button } = open();
++    await userEvent.click(button("Pan"));
++    await userEvent.click(button("Expand"));
++    await expect.poll(() => box.matches(":popover-open")).toBe(true);
++    const close = button("Close");
++    await userEvent.unhover(close);
++    await userEvent.keyboard("{Escape}");
++    expect(shows(tooltipOf(close))).toBe(false);
++    expect(button("Pan").getAttribute("aria-pressed")).toBe("false");
++    expect(box.matches(":popover-open")).toBe(true);
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => box.matches(":popover-open")).toBe(false);
++  });
++
+   it("takes the controls' look from the host's custom properties", async () => {
+     const { root, button } = open();
+     root.style.setProperty("--compmd-control-background", "rgb(1, 2, 3)");

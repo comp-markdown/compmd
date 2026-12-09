@@ -1,0 +1,1800 @@
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.test.ts b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+index 4c76d52f..258a9509 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.test.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+@@ -54,10 +54,14 @@ afterEach(() => {
+ 
+ const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
+ 
+-/** The component showing the programme, mounted with a context of the test's own, which records `open`. */
+-async function card(fallback = "The regatta's programme") {
++/**
++ * The component showing the programme, mounted with a context of the test's own, which records `open` and `expand`;
++ * `expandOver` tells it the box went over the window, or back, as the renderer does.
++ */
++async function card(fallback = "The regatta's programme", expandable = true) {
+   const target = document.body.appendChild(document.createElement("div"));
+   const opened: [string, string | undefined][] = [];
++  const expansions: boolean[] = [];
+   const context = {
+     params: { src: programme },
+     fallback: { text: fallback, element: document.createElement("span") },
+@@ -66,11 +70,16 @@ async function card(fallback = "The regatta's programme") {
+     fail: () => undefined,
+     busy: () => undefined,
+     open: (param: string, how?: string) => opened.push([param, how]),
++    ...(expandable ? { expand: (on: boolean) => expansions.push(on), expanded: false } : {}),
+   } as unknown as MountContext;
+   const mounted = component(target, context) as MountedDrawing;
+   await mounted[SETTLED]();
+   const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.getAttribute("aria-label")?.startsWith(name));
+-  return { target, opened, buttons, mounted };
++  const expandOver = (on: boolean) => {
++    context.expanded = on;
++    mounted.update?.(context.params, {});
++  };
++  return { target, opened, expansions, expandOver, buttons, mounted };
+ }
+ 
+ describe("sizeText, detailsOf and moreText", () => {
+@@ -121,17 +130,34 @@ describe("embed-pdf", () => {
+     expect(target.querySelector(`.${CLASSES.more}`)).toBeNull();
+   });
+ 
+-  it("expands the preview to a whole page, and collapses it again", async () => {
+-    const { target, buttons } = await card();
++  it("asks for the card over the window on Expand, fills the window with the preview there, and asks it back", async () => {
++    const { target, buttons, expansions, expandOver } = await card();
++    const card_ = target.querySelector<HTMLElement>(`.${CLASSES.card}`);
+     const preview = target.querySelector<HTMLElement>(`.${CLASSES.preview}`);
+-    // A page 595 wide inside the preview's padding, 8 each side: as tall as the page, 842, and the padding.
+-    Object.defineProperty(preview, "clientWidth", { value: 595 + 16 });
+     buttons("Expand")?.click();
+-    expect(preview?.style.height).toBe(`${String(842 + 16)}px`);
++    expandOver(true);
++    expect([card_?.style.position, card_?.style.inset, preview?.style.height, preview?.style.flex]).toEqual(["fixed", "0", "auto", "1 1 auto"]);
+     expect(buttons("Collapse")?.getAttribute("aria-expanded")).toBe("true");
+     buttons("Collapse")?.click();
+-    expect(preview?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
++    expandOver(false);
++    expect([card_?.style.position, preview?.style.height]).toEqual(["", `${String(PREVIEW_HEIGHT)}px`]);
+     expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
++    expect(expansions).toEqual([true, false]);
++    // The card stays as it was drawn: the reader's focus and scroll stay with it.
++    expect(target.querySelector(`.${CLASSES.card}`)).toBe(card_);
++  });
++
++  it("draws a page again, sharper, when it shows wider over the window than it was drawn", async () => {
++    const { target, expandOver } = await card();
++    const first = target.querySelector<HTMLElement>(`.${CLASSES.page}`);
++    Object.defineProperty(first, "clientWidth", { value: 4000 });
++    expandOver(true);
++    await vi.waitFor(() => { expect(drawn).toEqual([1, 1]); });
++  });
++
++  it("has no Expand where the renderer can't show the card over the window", async () => {
++    const { buttons } = await card("The regatta's programme", false);
++    expect(buttons("Expand")).toBeUndefined();
+   });
+ 
+   it("has icon buttons, each named for a screen reader and on hover", async () => {
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.ts b/compmd-packs/embed-pdf/src/embed-pdf.ts
+index 308d3104..89db1bab 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.ts
+@@ -1,5 +1,6 @@
+ // `embed-pdf`: a PDF the document links, as a card: what it is, its name, pages and size, and a preview of its first
+-// pages that scrolls inside the card, drawn with pdf.js, with Expand, Open and Download. The PDF is a file param, read
++// pages that scrolls inside the card, drawn with pdf.js, with Expand (the card over the window, spec §7.4), Open and
++// Download. The PDF is a file param, read
+ // in the strict frame (docs/component-files.md); Open and Download ask the host (`open`, spec §7.4), which opens or
+ // saves the file from where it is. pdf.js parses in a worker when it can; a strict frame allows no worker, so its parser
+ // runs in the page, handed to it as `pdfjsWorker`. On paper, the card's head and the first page, without the buttons.
+@@ -27,12 +28,15 @@ export const CLASSES = {
+ /** The pages the preview shows, at most: the rest are the PDF's own, opened whole. */
+ export const PREVIEW_PAGES = 5;
+ 
+-/** The preview's height, in CSS pixels, until the reader expands it. */
++/** The preview's height, in CSS pixels, until the reader expands the card over the window. */
+ export const PREVIEW_HEIGHT = 320;
+ 
+ /** The space around the preview's pages, inside its height, in CSS pixels. */
+ const PREVIEW_PADDING = 8;
+ 
++/** The widest a page shows while the card is over the window, so a page wide as a screen isn't a screen tall. */
++const EXPANDED_PAGE = "60rem";
++
+ /** How far below the preview's visible part a page is drawn ahead of the reader, in CSS pixels. */
+ const AHEAD = 200;
+ 
+@@ -46,6 +50,7 @@ const DEFAULT_WIDTH = 720;
+ const CSS = `.${CLASSES.buttons} button:hover, .${CLASSES.buttons} button:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent) !important; }
+ @media print {
+   .${CLASSES.buttons}, .${CLASSES.more} { display: none !important; }
++  .${CLASSES.card} { position: static !important; }
+   .${CLASSES.preview} { height: auto !important; overflow: visible !important; }
+   .${CLASSES.page} ~ .${CLASSES.page} { display: none !important; }
+ }`;
+@@ -87,17 +92,22 @@ async function documentOf(file: File, signal: AbortSignal): Promise<PDFDocumentP
+   }
+ }
+ 
+-/** A page of the preview: its canvas, shaped as the page from the start, drawn once, when asked. */
++/**
++ * A page of the preview: its canvas, shaped as the page from the start, drawn when asked: once, and again only when it
++ * is shown wider than it was drawn.
++ */
+ class PreviewPage {
+   readonly canvas: HTMLCanvasElement;
+   #drawn: Promise<void> | undefined;
++  #width: number;
+ 
+-  constructor(document: Document, readonly pdf: PDFDocumentProxy, readonly number: number, readonly width: number, readonly ratio: number, label: string) {
++  constructor(document: Document, readonly pdf: PDFDocumentProxy, readonly number: number, width: number, readonly ratio: number, label: string) {
++    this.#width = width;
+     this.canvas = document.createElement("canvas");
+     this.canvas.className = CLASSES.page;
+     this.canvas.setAttribute("role", "img");
+     this.canvas.setAttribute("aria-label", label);
+-    this.canvas.style.cssText = `display: block; width: 100%; height: auto; aspect-ratio: ${String(ratio)}; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);`;
++    this.canvas.style.cssText = `display: block; width: 100%; height: auto; margin-inline: auto; aspect-ratio: ${String(ratio)}; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);`;
+   }
+ 
+   /** Draws the page as wide as the preview, sharp on the screen's pixels; once, however often it is asked. */
+@@ -106,10 +116,18 @@ class PreviewPage {
+     return this.#drawn;
+   }
+ 
++  /** The page shows `width` wide: drawn again at that width if it was drawn narrower, else drawn at it when asked. */
++  widen(width: number): void {
++    if (width <= this.#width) return;
++    this.#width = width;
++    // A page that can't be drawn again keeps what it showed.
++    if (this.#drawn) this.#drawn = this.#drawn.then(() => this.#render()).catch(() => undefined);
++  }
++
+   async #render(): Promise<void> {
+     const page = await this.pdf.getPage(this.number);
+     const natural = page.getViewport({ scale: 1 });
+-    const viewport = page.getViewport({ scale: (this.width / natural.width) * (globalThis.devicePixelRatio || 1) });
++    const viewport = page.getViewport({ scale: (this.#width / natural.width) * (globalThis.devicePixelRatio || 1) });
+     this.canvas.width = Math.ceil(viewport.width);
+     this.canvas.height = Math.ceil(viewport.height);
+     await page.render({ canvas: this.canvas, viewport }).promise;
+@@ -210,7 +228,7 @@ function drawAsSeen(preview: HTMLElement, pages: readonly PreviewPage[], signal:
+ /** The pack's stylesheet, adopted by the frame once. */
+ let sheet: DrawingSheet | undefined;
+ 
+-export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", open }) => {
++export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", open, expand, expanded = false, onExpanded }) => {
+   const document = globalThis.document;
+   const pdf = await documentOf(src, signal);
+   const count = pdf.numPages;
+@@ -219,7 +237,7 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
+   const card = document.createElement("figure");
+   card.className = CLASSES.card;
+   card.setAttribute("aria-label", fallback);
+-  card.style.cssText = "margin: 0; padding: 0.75em; display: flex; flex-direction: column; gap: 0.75em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px;";
++  card.style.cssText = "box-sizing: border-box; margin: 0; padding: 0.75em; display: flex; flex-direction: column; gap: 0.75em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px;";
+ 
+   const preview = document.createElement("div");
+   preview.className = CLASSES.preview;
+@@ -242,21 +260,30 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
+     more.style.cssText = "margin: 0; text-align: center; font-size: 0.85em; opacity: 0.75;";
+   }
+ 
+-  // Expanded, the preview is as tall as the first page drawn at the preview's width, so a whole page shows at once.
+-  const firstRatio = pages[0]?.ratio ?? 1;
+-  let expanded = false;
+-  const expand = button(document, "expand", "Expand the preview", () => {
+-    expanded = !expanded;
+-    const page = Math.ceil((preview.clientWidth - 2 * PREVIEW_PADDING) / firstRatio);
+-    preview.style.height = `${String(expanded ? page + 2 * PREVIEW_PADDING : PREVIEW_HEIGHT)}px`;
+-    showIcon(expand, expanded ? "collapse" : "expand", expanded ? "Collapse the preview" : "Expand the preview");
+-    expand.setAttribute("aria-expanded", String(expanded));
+-  });
+-  expand.setAttribute("aria-expanded", "false");
+   const opener = button(document, "open", `Open ${src.name}`, () => { open?.("src", "view"); });
+   const download = button(document, "download", `Download ${src.name}`, () => { open?.("src", "save"); });
+-
+-  card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [expand, opener, download]), preview);
++  // Expand shows the card over the window (spec §7.4), the preview filling it; a renderer before `expand` has none.
++  let overWindow = expanded;
++  const expander = button(document, "expand", "Expand the preview", () => { expand?.(!overWindow); });
++  const layOut = (over: boolean) => {
++    overWindow = over;
++    showIcon(expander, over ? "collapse" : "expand", over ? "Collapse the preview" : "Expand the preview");
++    expander.setAttribute("aria-expanded", String(over));
++    // Over the window, the card fills the box, which has the window's size; out of the flow, so its size is never the
++    // natural size its frame reports for the box in the page.
++    card.style.position = over ? "fixed" : "";
++    card.style.inset = over ? "0" : "";
++    card.style.borderRadius = over ? "0" : "8px";
++    preview.style.height = over ? "auto" : `${String(PREVIEW_HEIGHT)}px`;
++    preview.style.flex = over ? "1 1 auto" : "";
++    for (const page of pages) page.canvas.style.maxWidth = over ? EXPANDED_PAGE : "";
++    // Once laid out, the pages are drawn again as wide as they now show.
++    if (over) requestAnimationFrame(() => { for (const page of pages) page.widen(page.canvas.clientWidth); });
++  };
++  layOut(overWindow);
++  onExpanded?.(layOut);
++
++  card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [...(expand ? [expander] : []), opener, download]), preview);
+   await pages[0]?.draw();
+   drawAsSeen(preview, pages.slice(1), signal);
+ 
+diff --git a/compmd-packs/embed-pdf/test/page.test.ts b/compmd-packs/embed-pdf/test/page.test.ts
+index f01e7306..9864cfc1 100644
+--- a/compmd-packs/embed-pdf/test/page.test.ts
++++ b/compmd-packs/embed-pdf/test/page.test.ts
+@@ -1,7 +1,7 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
+ // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The card shows the PDF's details
+ // and pdf.js draws its first page in the preview, its parser in the page as the frame allows no worker, with nothing
+-// refused; Expand shows a whole page; Open opens the PDF at its own address in a new tab, and Download saves it, both
++// refused; Expand shows the card over the window, the host's page's box for the use; Open opens the PDF at its own address in a new tab, and Download saves it, both
+ // by the host's page; the missing PDF shows the fallback, the link, and is reported as W133; and on paper the card
+ // prints with its first page, without the buttons.
+ import { join } from "node:path";
+@@ -99,17 +99,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await expect.poll(() => inked(programme, second), { timeout: 4_000 }).toBeGreaterThan(20);
+   });
+ 
+-  it("expands the preview to a whole page, and collapses it", async () => {
++  it("shows the card over the window on Expand, its text the same size and its preview filling the window, and back", async () => {
+     const height = () => preview().evaluate((element) => element.getBoundingClientRect().height);
++    const nameHeight = () => programme.locator(`${card(PROGRAMME)} .embed-pdf-name`).evaluate((element) => element.getBoundingClientRect().height);
++    /** The size of the frame the card is in, in the host's page. */
++    const frameSize = () => page.locator("iframe").first().evaluate((element) => [Math.round(element.getBoundingClientRect().width), Math.round(element.getBoundingClientRect().height)]);
++    const window = page.viewportSize() ?? { width: 0, height: 0 };
++    const name = await nameHeight();
++    // The card as drawn, marked: over the window it is the same card, not drawn again, so the reader's focus stays.
++    await programme.locator(card(PROGRAMME)).evaluate((element) => {
++      element.setAttribute("data-seen", "");
++    });
+     try {
+       await programme.getByRole("button", { name: "Expand the preview" }).click();
+-      await expect.poll(height).toBeGreaterThan(PREVIEW_HEIGHT + 100);
+-      const page = await programme.locator(`${card(PROGRAMME)} .embed-pdf-page >> nth=0`).boundingBox();
+-      expect(await height()).toBeGreaterThanOrEqual(page?.height ?? Infinity);
++      await expect.poll(frameSize).toEqual([window.width, window.height]);
++      await expect.poll(height).toBeGreaterThan(window.height - 200);
++      expect(await nameHeight()).toBe(name);
++      expect(await programme.getByRole("button", { name: "Collapse the preview" }).getAttribute("aria-expanded")).toBe("true");
++      expect(await programme.locator(`${card(PROGRAMME)}[data-seen]`).count()).toBe(1);
+     } finally {
+       const collapse = programme.getByRole("button", { name: "Collapse the preview" });
++      // Chrome sends a click to a frame by where the host's page last painted it: two of its animation frames, and the
++      // frame's new place is painted.
++      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+       if ((await collapse.count()) > 0) await collapse.click();
+       await expect.poll(height).toBe(PREVIEW_HEIGHT);
++      await expect.poll(async () => (await frameSize())[1] ?? 0).toBeLessThan(window.height);
+     }
+   });
+ 
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 0d6dc285..0b35eab9 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -56,6 +56,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `file-given {id, answer}` | the answer to `file` with the same `id`: a `File`, a file's details, a page's address, `{refused}` with its origin, or `{unavailable}` with why (W133) | P, from H |
+ | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
+ | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
++| `expanded {on}` | the use's box shows over the window, or back in place (spec §7.4, *Expanding the box*): the component's `expanded` follows, and its `update` is called; an answer to `expand`, or the reader closing it (Escape, the back gesture) | U |
+ 
+ **A frame to its parent:**
+ 
+@@ -80,6 +81,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `allow-origin {origin}` | the reader asks, by the button beside a refused image or file, to see what comes from `origin`: H asks them with its own question, only about an origin of images or file params it sent P, or that the last `part`'s files were refused for (U), and not again within a minute of a refusal (spec §15) | P, U |
+ | `file {id, param}` | the page needs a file param's file (spec §7.4), `id` the frame's own count: H gets it only for a file param of the trees and splices it sent P, as the tree marks it, and answers with `file-given` | P |
+ | `open {param}` | a component offers the reader its file param's file (`open`, spec §7.4), at any time: H acts only for a file param of what it sent the frame, and only while its own window has a reader's click ([files in the sandbox](files-in-the-sandbox.md), decision 9) | P, U |
++| `expand {on}` | the component asks for its box over the window, or back (`expand`, spec §7.4): the parent acts only while its own window has a reader's click, and says what came of it with `expanded` | U |
+ | `highlight {id, code, language}` | a code block's tokens, by its text and fence language, `id` the frame's own count: the frame loads no highlighter. The parent answers with `highlighted` only for a block of the trees, splices or part it sent the frame; a permissive U asks H for its strict children's, as its own. H highlights one block a task, for all its frames together. Without an answer within `timeout`, the block keeps its text | P, U |
+ 
+ A parent passes its children's `set`, `link` and `error` up, each with what it knows of where they came from, so H gets them all.
+@@ -225,6 +227,7 @@ sequenceDiagram
+ The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
+ 
+ - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
++- **Version 7, later** (2026-12-09, CMD-629) adds `expand` and `expanded` without a new version: a frame that doesn't know them never sends `expand`, and ignores `expanded`.
+ - **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, `files-changed` (CMD-635), and the error reason `file` (W133).
+ - **Version 6** (2026-12-02, CMD-535) adds `uncaught {message}`: a use frame says its component threw after it drew, which was W118 nowhere before but the browser's console (spec §7.4).
+ - **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
+diff --git a/npm-packages/pack/src/component.test.ts b/npm-packages/pack/src/component.test.ts
+index aa35ce0f..6ae74a22 100644
+--- a/npm-packages/pack/src/component.test.ts
++++ b/npm-packages/pack/src/component.test.ts
+@@ -151,7 +151,7 @@ describe("draw", () => {
+     });
+     const target = document.createElement("div");
+     const fallback = { text: "", element: document.createElement("span") };
+-    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]) });
++    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]), expand: () => undefined, expanded: false });
+     await vi.waitFor(() => {
+       expect(target.textContent).toBe("drawn");
+     });
+@@ -159,13 +159,37 @@ describe("draw", () => {
+     expect(opened).toEqual([["src", "view"]]);
+   });
+ 
++  it("gives a drawing `expand`, and tells it when the box goes over the window or back, without drawing it again", async () => {
++    let draws = 0;
++    const followed: boolean[] = [];
++    const mounted = mountForTest(
++      draw((_params, { expand, expanded, onExpanded }) => {
++        draws += 1;
++        onExpanded?.((now) => followed.push(now));
++        const button = Object.assign(document.createElement("button"), { textContent: String(expanded) });
++        button.addEventListener("click", () => expand?.(true));
++        return button;
++      }),
++    );
++    await mounted.settled();
++    expect(mounted.target.textContent).toBe("false");
++    mounted.target.querySelector("button")?.click();
++    mounted.collapse();
++    await mounted.settled();
++    expect([mounted.expansions, followed, draws]).toEqual([[true], [true, false], 1]);
++    mounted.update({ n: 2 });
++    await mounted.settled();
++    expect(draws).toBe(2);
++    mounted.destroy();
++  });
++
+   it("tells the page it is drawing, until the drawing shows or a newer draw overtakes it (`busy`)", async () => {
+     const slow = later<string>();
+     const busy: Promise<unknown>[] = [];
+     const mount = draw(() => slow.promise);
+     const target = document.createElement("div");
+     const fallback = { text: "", element: document.createElement("span") };
+-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined });
++    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined, expand: () => undefined, expanded: false });
+     const ended: number[] = [];
+     void busy[0]?.then(() => ended.push(1));
+     mounted?.update?.({ n: 2 }, {});
+diff --git a/npm-packages/pack/src/component.ts b/npm-packages/pack/src/component.ts
+index 08f1a93d..25a5bad6 100644
+--- a/npm-packages/pack/src/component.ts
++++ b/npm-packages/pack/src/component.ts
+@@ -55,6 +55,18 @@ export interface DrawContext {
+    * `"view"` opens it in the browser's viewer, the host's choice without `how`. Absent from a renderer before it.
+    */
+   open?: (param: string, how?: FileOffer) => void;
++  /**
++   * Shows the box over the whole window, or back in its place (spec §7.4), from a button the reader clicks. Absent from
++   * a renderer before it.
++   */
++  expand?: (on: boolean) => void;
++  /** Whether the box shows over the window as this draw runs: then it has the window's size, nothing scaled. */
++  expanded?: boolean;
++  /**
++   * Calls `listener` each time the box goes over the window or back, until a newer draw overtakes this one. The drawing
++   * isn't drawn again for it, so what the reader is doing in it (the focus, a scroll) stays: it lays itself out anew.
++   */
++  onExpanded?: (listener: (expanded: boolean) => void) => void;
+   /** Aborted when a newer draw overtakes this one, or the component goes. */
+   signal: AbortSignal;
+ }
+@@ -88,7 +100,8 @@ let queue: Promise<unknown> = Promise.resolve();
+  * A component that draws with `render`, which may take its time: the newest params win, a draw that a newer one
+  * overtakes is dropped, the drawing replaces the last one only once it is ready, and a draw that throws calls
+  * `context.fail` with its message (spec §7.4), so the fallback shows until the next update. `render` runs again
+- * when the scheme, the fit, the box's type or its language changes. A drawing that is one SVG, `img` or `canvas` is fitted in the box by the box's
++ * when the scheme, the fit, the box's type or its language changes; when the box goes over the window or back, the
++ * drawing is told instead (`onExpanded`). A drawing that is one SVG, `img` or `canvas` is fitted in the box by the box's
+  * `fit` (`fitBox`); anything else flows in it.
+  *
+  * @example
+@@ -108,15 +121,29 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
+     let current: AbortController | undefined;
+     let settled: Promise<void> = Promise.resolve();
+     const sheet = new DrawingSheet(target);
++    /** Whether the box was over the window at the last update, which a renderer before `expand` never says. */
++    let expanded = (context as Partial<MountContext>).expanded;
++    /** What the newest draw follows the box's expansion with (`onExpanded`). */
++    let followers: ((expanded: boolean) => void)[] = [];
++    /** The expansion as the newest draw is told it: `expand`, `expanded` and `onExpanded`. */
++    const expansionOf = (signal: AbortSignal): Partial<DrawContext> => {
++      const { expand } = context as Partial<MountContext>;
++      if (!expand) return {};
++      const onExpanded = (follower: (expanded: boolean) => void) => {
++        if (!signal.aborted) followers.push(follower);
++      };
++      return { expand, expanded: expanded === true, onExpanded };
++    };
+     const run = (params: Params) => {
+       current?.abort();
+       const own = new AbortController();
+       current = own;
++      followers = [];
+       const job = async () => {
+         // A draw waiting its turn may be overtaken before it starts.
+         own.signal.throwIfAborted();
+         const { type, lang, open } = context as Partial<MountContext>;
+-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), signal: own.signal });
++        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), ...expansionOf(own.signal), signal: own.signal });
+         if (own.signal.aborted) return;
+         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
+         if (typeof drawn === "string") {
+@@ -154,6 +181,13 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
+     run(context.params);
+     return {
+       update: (params) => {
++        // The renderer updates for the box going over the window or back alone (spec §7.4): the drawing follows it.
++        const now = (context as Partial<MountContext>).expanded;
++        if (now !== expanded) {
++          expanded = now;
++          for (const follower of followers) follower(now === true);
++          return;
++        }
+         run(params);
+       },
+       destroy: () => {
+diff --git a/npm-packages/pack/src/testing.ts b/npm-packages/pack/src/testing.ts
+index 6cbd6e66..bb7074e6 100644
+--- a/npm-packages/pack/src/testing.ts
++++ b/npm-packages/pack/src/testing.ts
+@@ -1,7 +1,7 @@
+ // `@compmd/pack/testing` (docs/writing-a-pack.md, decision 7): a component run through the host contract as the
+ // renderer runs it, in a DOM (happy-dom, as `compmd-pack test` gives), with no stubs for the frame's document.
+ 
+-import { mountComponent, Stylesheet, type ExpandedComponent, type Fit, type Mount, type MountedComponent, type Params, type Scheme, type Slots } from "@compmd/render";
++import { mountComponent, Stylesheet, type ExpandedComponent, type ExpansionHost, type Fit, type Mount, type MountedComponent, type Params, type Scheme, type Slots } from "@compmd/render";
+ import { messageOf } from "./message-of.ts";
+ import { SETTLED, type MountedDrawing } from "./component.ts";
+ 
+@@ -43,6 +43,10 @@ export interface TestMount {
+   readonly sets: { param: string; value: unknown }[];
+   /** The messages it failed with (`fail`, or a throw in `update`), in order. */
+   readonly failures: string[];
++  /** What it asked of `expand`, in order: each done at once, as on a reader's click (spec §7.4). */
++  readonly expansions: boolean[];
++  /** The reader put the expanded box back in its place, by Escape or the back gesture: the component is told. */
++  collapse(): void;
+   destroy(): void;
+ }
+ 
+@@ -96,7 +100,21 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
+   const fallback = Object.assign(document.createElement("span"), { textContent: options.fallback ?? "Fallback" });
+   let params = options.params ?? {};
+   let fit = options.fit;
++  const expansions: boolean[] = [];
++  /** What tells the component its box went over the window or back, once it asked. */
++  let tell: ((expanded: boolean) => void) | undefined;
++  const expansion: ExpansionHost = {
++    ask: (on, told) => {
++      expansions.push(on);
++      tell = told;
++      told(on);
++    },
++    forget: (told) => {
++      if (tell === told) tell = undefined;
++    },
++  };
+   const handle = mountComponent(holder, leafOf(params, inputs, fit), {
++    expansion,
+     mount: watched,
+     slots,
+     fallback: { text: fallback.textContent, element: fallback },
+@@ -130,6 +148,10 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
+     },
+     sets,
+     failures,
++    expansions,
++    collapse() {
++      tell?.(false);
++    },
+     destroy() {
+       handle.destroy();
+       holder.remove();
+diff --git a/npm-packages/render/src/component-expand.test.ts b/npm-packages/render/src/component-expand.test.ts
+new file mode 100644
+index 00000000..c056d058
+--- /dev/null
++++ b/npm-packages/render/src/component-expand.test.ts
+@@ -0,0 +1,86 @@
++// A component expands its own box (spec §7.4, `expand`): over its own window, or through the host that holds it.
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { mountComponent } from "./component.ts";
++import type { MountContext } from "./contract.ts";
++import { COMPONENT_EXPANDED } from "./control-rules.ts";
++import type { ExpansionHost } from "./expansion-host.ts";
++import { Stylesheet } from "./styles.ts";
++import type { ExpandedComponent } from "./tree.ts";
++
++const node: ExpandedComponent = { type: "componentLeaf", name: "pdf", params: [], fallback: [] };
++
++afterEach(() => {
++  Object.defineProperty(window.navigator, "userActivation", { value: undefined, configurable: true });
++  document.body.replaceChildren();
++});
++
++/** A use in a page, whose component keeps its context and records the `expanded` each update gives it. */
++function setup(expansion?: ExpansionHost) {
++  const stylesheet = new Stylesheet(document);
++  const fallback = { text: "Minutes", element: document.createElement("span") };
++  let context: MountContext | undefined;
++  const seen: boolean[] = [];
++  const handle = mountComponent(document.body, node, {
++    mount: (_target, given) => {
++      context = given;
++      return { update: () => seen.push(given.expanded) };
++    },
++    slots: {},
++    fallback,
++    headingLevel: 2,
++    onSet: () => undefined,
++    stylesheet,
++    ...(expansion ? { expansion } : {}),
++  });
++  stylesheet.flush();
++  if (!context) throw new Error("the component didn't mount");
++  return { handle, context, seen, stylesheet };
++}
++
++describe("a component's expand", () => {
++  it("starts not expanded", () => {
++    const { context, stylesheet } = setup();
++    expect(context.expanded).toBe(false);
++    stylesheet.remove();
++  });
++
++  it("shows its box over the window on a reader's click, and updates the component with `expanded` each way", () => {
++    const { handle, context, seen, stylesheet } = setup();
++    let open = false;
++    handle.element.showPopover = () => void (open = true);
++    handle.element.hidePopover = () => void (open = false);
++    Object.defineProperty(window.navigator, "userActivation", { value: { isActive: true }, configurable: true });
++    context.expand(true);
++    expect([open, context.expanded, handle.element.classList.contains(COMPONENT_EXPANDED)]).toEqual([true, true, true]);
++    context.expand(false);
++    expect([open, context.expanded, seen]).toEqual([false, false, [true, false]]);
++    handle.destroy();
++    stylesheet.remove();
++  });
++
++  it("asks the host that holds it, when there is one, and takes its answer", () => {
++    const ask = vi.fn<ExpansionHost["ask"]>();
++    const forget = vi.fn<ExpansionHost["forget"]>();
++    const { handle, context, seen, stylesheet } = setup({ ask, forget });
++    context.expand(true);
++    expect(ask.mock.calls[0]?.[0]).toBe(true);
++    const told = ask.mock.calls[0]?.[1];
++    told?.(true);
++    told?.(true);
++    expect([context.expanded, seen]).toEqual([true, [true]]);
++    handle.destroy();
++    expect(forget).toHaveBeenCalledWith(told);
++    told?.(false);
++    expect(seen).toEqual([true]);
++    stylesheet.remove();
++  });
++
++  it("is ignored once the use is gone", () => {
++    const ask = vi.fn<ExpansionHost["ask"]>();
++    const { handle, context, stylesheet } = setup({ ask, forget: () => undefined });
++    handle.destroy();
++    context.expand(true);
++    expect(ask).not.toHaveBeenCalled();
++    stylesheet.remove();
++  });
++});
+diff --git a/npm-packages/render/src/component-expansion.test.ts b/npm-packages/render/src/component-expansion.test.ts
+new file mode 100644
+index 00000000..604610db
+--- /dev/null
++++ b/npm-packages/render/src/component-expansion.test.ts
+@@ -0,0 +1,66 @@
++import { afterEach, describe, expect, it } from "vitest";
++import { ComponentExpansion } from "./component-expansion.ts";
++import { COMPONENT_EXPANDED } from "./control-rules.ts";
++
++let expansions: ComponentExpansion[] = [];
++afterEach(() => {
++  for (const expansion of expansions) expansion.destroy();
++  expansions = [];
++  document.body.replaceChildren();
++  readerClick(undefined);
++});
++
++/** Whether the window has a reader's click now, as `navigator.userActivation` says; `undefined` where it can't say. */
++function readerClick(isActive: boolean | undefined): void {
++  Object.defineProperty(window.navigator, "userActivation", { value: isActive === undefined ? undefined : { isActive }, configurable: true });
++}
++
++/** A component's box in a page, with the popover methods happy-dom hasn't, and what its component is told. */
++function setup() {
++  const box = document.body.appendChild(document.createElement("div"));
++  let open = false;
++  box.showPopover = () => void (open = true);
++  box.hidePopover = () => void (open = false);
++  const told: boolean[] = [];
++  const expansion = new ComponentExpansion(box, (expanded) => told.push(expanded));
++  expansions.push(expansion);
++  return { box, told, expansion, isOpen: () => open };
++}
++
++describe("ComponentExpansion", () => {
++  it("shows the box over the window on a reader's click, marked as its component's, and back", () => {
++    const { box, told, expansion, isOpen } = setup();
++    readerClick(true);
++    expansion.ask(true);
++    expect([isOpen(), expansion.expanded, box.classList.contains(COMPONENT_EXPANDED)]).toEqual([true, true, true]);
++    expansion.ask(false);
++    expect([isOpen(), expansion.expanded, box.classList.contains(COMPONENT_EXPANDED)]).toEqual([false, false, false]);
++    expect(told).toEqual([true, false]);
++  });
++
++  it("does nothing without a reader's click, or where the browser can't say", () => {
++    const { told, expansion, isOpen } = setup();
++    readerClick(false);
++    expansion.ask(true);
++    readerClick(undefined);
++    expansion.ask(true);
++    expect([isOpen(), told]).toEqual([false, []]);
++  });
++
++  it("does nothing when asked for what it is already, or while the box's own control has it over the window", () => {
++    const { box, told, expansion } = setup();
++    readerClick(true);
++    expansion.ask(false);
++    box.setAttribute("popover", "manual");
++    expansion.ask(true);
++    expect(told).toEqual([]);
++  });
++
++  it("tells its component when the reader puts the box back with Escape", () => {
++    const { box, told, expansion } = setup();
++    readerClick(true);
++    expansion.ask(true);
++    box.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
++    expect([expansion.expanded, told]).toEqual([false, [true, false]]);
++  });
++});
+diff --git a/npm-packages/render/src/component-expansion.ts b/npm-packages/render/src/component-expansion.ts
+new file mode 100644
+index 00000000..d5baca4c
+--- /dev/null
++++ b/npm-packages/render/src/component-expansion.ts
+@@ -0,0 +1,56 @@
++// A component's own expansion of its box (spec §7.4, `expand`): the box over the window, as the box's `expand` control
++// shows it (window-overlay.ts), but with nothing scaled: the component lays itself out for the window's size.
++import { COMPONENT_EXPANDED } from "./control-rules.ts";
++import { hasReaderClick } from "./reader-click.ts";
++import { WindowOverlay } from "./window-overlay.ts";
++
++/**
++ * Shows a component's box over the window, and back, when its component asks on a reader's click. The reader puts it
++ * back with Escape or the back gesture too; `onChange` is told each time, whoever changed it.
++ *
++ * @example
++ * const expansion = new ComponentExpansion(box, (expanded) => { context.expanded = expanded; update(); });
++ * button.addEventListener("click", () => expansion.ask(!expansion.expanded));
++ */
++export class ComponentExpansion {
++  readonly #box: HTMLElement;
++  readonly #onChange: (expanded: boolean) => void;
++  #overlay: WindowOverlay | undefined;
++
++  constructor(box: HTMLElement, onChange: (expanded: boolean) => void) {
++    this.#box = box;
++    this.#onChange = onChange;
++  }
++
++  get expanded(): boolean {
++    return this.#overlay?.isOpen ?? false;
++  }
++
++  /**
++   * Expands the box (`on`) or puts it back, only while its window has a reader's click; ignored otherwise, and while the
++   * box is over the window by its `expand` control.
++   */
++  ask(on: boolean): void {
++    const window = this.#box.ownerDocument.defaultView;
++    if (!window || !hasReaderClick(window) || on === this.expanded) return;
++    if (!on) {
++      this.#overlay?.close();
++      return;
++    }
++    // A box is a popover only while it shows over the window (window-overlay.ts).
++    if (this.#box.hasAttribute("popover")) return;
++    this.#overlay ??= new WindowOverlay(
++      this.#box,
++      (open) => {
++        this.#box.classList.toggle(COMPONENT_EXPANDED, open);
++        this.#onChange(open);
++      },
++      () => undefined,
++    );
++    this.#overlay.open();
++  }
++
++  destroy(): void {
++    this.#overlay?.destroy();
++  }
++}
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index c062249a..a2b85f6e 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -116,9 +116,10 @@ const DRAWING_PARAMS: ReadonlySet<string> = new Set(["controls", "zoom"]);
+  * What every component of the surface is mounted with: its scheme, the caller's callbacks, `host`, the stylesheet, and
+  * where its files come from.
+  */
+-function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "readers" | "open"> {
++function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "readers" | "open" | "expansion"> {
+   return {
+     files: surface.files,
++    expansion: surface.expansion,
+     allowOrigin: surface.allowOrigin,
+     refused: surface.refused,
+     readers: surface.readers,
+diff --git a/npm-packages/render/src/component.ts b/npm-packages/render/src/component.ts
+index 04511592..31b1389e 100644
+--- a/npm-packages/render/src/component.ts
++++ b/npm-packages/render/src/component.ts
+@@ -16,6 +16,8 @@ import type { RefusedImages } from "./refused-images.ts";
+ import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
+ import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
+ import type { ExpandedComponent } from "./tree.ts";
++import { ComponentExpansion } from "./component-expansion.ts";
++import type { ExpansionHost } from "./expansion-host.ts";
+ 
+ export interface ComponentOptions {
+   /** The component; without one it shows its fallback, as a component not available here. */
+@@ -65,6 +67,11 @@ export interface ComponentOptions {
+   readers?: FileReaders | undefined;
+   /** Offers the reader the file of a `file` param of the use (`context.open`), as `how` asks; without it, `open` does nothing. */
+   open?: ((param: FileParam, how?: FileOffer) => void) | undefined;
++  /**
++   * What expands the box when its component asks (`context.expand`): the page around a sandbox's frame. Without it,
++   * the box shows over its own window, on a reader's click.
++   */
++  expansion?: ExpansionHost | undefined;
+ }
+ 
+ /** The next use's id in this window. */
+@@ -189,6 +196,14 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+     if (input === undefined) throw new Error(`${current.name}: ${param} isn't bound to an input`);
+     options.onSet(input, value);
+   };
++  /** The box over its own window, once its component first asked for it. */
++  let expansion: ComponentExpansion | undefined;
++  /** The box showed over the window or went back: the component gets `expanded`, and an update. */
++  const tell = (on: boolean) => {
++    if (destroyed || context.expanded === on) return;
++    context.expanded = on;
++    runUpdate();
++  };
+   const context: MountContext = {
+     params: ownParams(current.params),
+     slots,
+@@ -209,6 +224,12 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+       const file = fileParamsOf(current.params).find((asked) => asked.key === param && asked.destination === "file");
+       if (file && !destroyed) options.open?.(file, offerIn(how));
+     },
++    expand: (on) => {
++      if (destroyed) return;
++      if (options.expansion) options.expansion.ask(on, tell);
++      else (expansion ??= new ComponentExpansion(element, tell)).ask(on);
++    },
++    expanded: false,
+     ...(options.host === undefined ? {} : { host: options.host }),
+   };
+   const runUpdate = () => {
+@@ -375,6 +396,8 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+       destroyed = true;
+       options.refused?.remove(retry);
+       options.readers?.remove(reader);
++      options.expansion?.forget(tell);
++      expansion?.destroy();
+       try {
+         mounted?.destroy?.();
+       } catch (error) {
+diff --git a/npm-packages/render/src/contract.ts b/npm-packages/render/src/contract.ts
+index a987ba21..07b48b59 100644
+--- a/npm-packages/render/src/contract.ts
++++ b/npm-packages/render/src/contract.ts
+@@ -106,6 +106,20 @@ export interface MountContext {
+    * download.addEventListener("click", () => context.open("src", "save"));
+    */
+   open: (param: string, how?: FileOffer) => void;
++  /**
++   * Shows the component's box over the whole window (`true`), as the box's `expand` control does, or back in its place
++   * (spec §7.4). Only from a reader's click or key press in the box; any other call is ignored. The reader puts it back
++   * with Escape or the back gesture too.
++   *
++   * @example
++   * expandButton.addEventListener("click", () => context.expand(!context.expanded));
++   */
++  expand: (on: boolean) => void;
++  /**
++   * Whether the box shows over the window: then it has the window's size, nothing scaled; when it changes, the renderer
++   * sets it and calls `update`.
++   */
++  expanded: boolean;
+   /** What the host gives components it trusts; absent otherwise. */
+   host?: unknown;
+ }
+diff --git a/npm-packages/render/src/control-rules.ts b/npm-packages/render/src/control-rules.ts
+index 7ba90986..243ee040 100644
+--- a/npm-packages/render/src/control-rules.ts
++++ b/npm-packages/render/src/control-rules.ts
+@@ -40,12 +40,21 @@ export const GRABBING = "compmd-grabbing";
+ export const STATUS = "compmd-status";
+ /** What takes an expanded box's place in the page. */
+ export const PLACEHOLDER = "compmd-placeholder";
++/**
++ * On a component's box its component expanded (`context.expand`, spec §7.4), while it is over the window: the box has
++ * the window's size, and what is in it is scaled by nothing.
++ */
++export const COMPONENT_EXPANDED = "compmd-component-expanded";
++
++/** An expanded box over the window, whatever its own size params say. */
++const OVER_WINDOW = "position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText;";
+ 
+ const ACCENT = "var(--compmd-accent, #0969da)";
+ 
+ /**
+  * The base rules of the controls. An expanded box (a popover) takes the window, whatever its own size params say, so
+- * those are overridden there; everything else at one class or none, so a host's own rules win. Each rule with
++ * those are overridden there; everything else at one class or none, so a host's own rules win. A box its component
++ * expanded loses the browser's popover border and padding, its own `padding` and `border` kept. Each rule with
+  * `:popover-open` stands alone, so a browser without it drops that rule only.
+  */
+ export const CONTROL_RULES = `
+@@ -71,7 +80,9 @@ export const CONTROL_RULES = `
+ .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
+ .${HAND}.${GRABBING} { cursor: grabbing; }
+ .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
+-.${HAS_CONTROLS}:popover-open { position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText; }
++.${HAS_CONTROLS}:popover-open { ${OVER_WINDOW} }
++.${COMPONENT_EXPANDED}:popover-open { ${OVER_WINDOW} overflow: auto; overscroll-behavior: contain; }
++:where(.${COMPONENT_EXPANDED}:popover-open) { padding: 0; border: 0; }
+ .${HAS_CONTROLS}:popover-open > .${VIEW} { overscroll-behavior: contain; }
+ @media print {
+   .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
+diff --git a/npm-packages/render/src/expansion-host.ts b/npm-packages/render/src/expansion-host.ts
+new file mode 100644
+index 00000000..a1b506b3
+--- /dev/null
++++ b/npm-packages/render/src/expansion-host.ts
+@@ -0,0 +1,15 @@
++// Where a component's `expand` goes when its box isn't in the window it shows over (spec §7.4): a component in a
++// sandbox's frame of its own asks the page around the frame, whose box for the use expands.
++
++/**
++ * What expands a component's box for it, other than the renderer's own popover in the component's window. `ask` passes
++ * on the component's `expand(on)`; `told` is called each time the box shows over the window or goes back, until the
++ * component is gone (`forget`).
++ *
++ * @example
++ * const expansion: ExpansionHost = { ask: (on, told) => { asking = told; parent.expand(on); }, forget: () => (asking = undefined) };
++ */
++export interface ExpansionHost {
++  ask(on: boolean, told: (expanded: boolean) => void): void;
++  forget(told: (expanded: boolean) => void): void;
++}
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index cc362afb..4a61eecd 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -27,6 +27,8 @@ export { fallbackMessage } from "./fallback-message.ts";
+ export { fileParamsOf, fileSources, isFileDetails, type FileAnswer, type FileDetails, type FileParam, type FileProblem, type FileSource, type UnavailableFile } from "./file-params.ts";
+ export type { FileChanges } from "./file-readers.ts";
+ export { offerIn } from "./file-offer.ts";
++export { hasReaderClick } from "./reader-click.ts";
++export type { ExpansionHost } from "./expansion-host.ts";
+ export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
+ export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
+ export { ownSchemes, safeUrl, urlScheme } from "./html.ts";
+diff --git a/npm-packages/render/src/nodes.ts b/npm-packages/render/src/nodes.ts
+index 0c6c414e..3cf58675 100644
+--- a/npm-packages/render/src/nodes.ts
++++ b/npm-packages/render/src/nodes.ts
+@@ -13,9 +13,12 @@ export interface NodesContext extends MountContext {
+   inputs: Readonly<Record<string, ExpandedInput>>;
+ }
+ 
+-/** A mounted component that renders its slots: it gets the use's node again on each update. */
++/**
++ * A mounted component that renders its slots: it gets the use's node again on each update, with the context as it is
++ * now (its `expanded`, which the frame's component is told).
++ */
+ export interface MountedNodes {
+-  update?(node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>): void;
++  update?(node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, context: MountContext): void;
+   destroy?(): void;
+ }
+ 
+@@ -60,7 +63,7 @@ export function runnable(mount: Mount | undefined, current: () => { node: Expand
+     return {
+       update: () => {
+         const { node, inputs } = current();
+-        mounted.update?.(node, inputs);
++        mounted.update?.(node, inputs, context);
+       },
+       destroy: () => mounted.destroy?.(),
+     };
+diff --git a/npm-packages/render/src/reader-click.test.ts b/npm-packages/render/src/reader-click.test.ts
+new file mode 100644
+index 00000000..251e33d5
+--- /dev/null
++++ b/npm-packages/render/src/reader-click.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from "vitest";
++import { hasReaderClick } from "./reader-click.ts";
++
++/** A window whose reader clicked, or didn't, as far as its `navigator` says. */
++const windowWith = (isActive: boolean | undefined): Window => {
++  const navigator = isActive === undefined ? {} : { userActivation: { isActive } };
++  return { navigator } as unknown as Window;
++};
++
++describe("hasReaderClick", () => {
++  it("is the window's transient user activation, and false where the browser can't say", () => {
++    expect(hasReaderClick(windowWith(true))).toBe(true);
++    expect(hasReaderClick(windowWith(false))).toBe(false);
++    expect(hasReaderClick(windowWith(undefined))).toBe(false);
++  });
++});
+diff --git a/npm-packages/render/src/reader-click.ts b/npm-packages/render/src/reader-click.ts
+new file mode 100644
+index 00000000..254019ab
+--- /dev/null
++++ b/npm-packages/render/src/reader-click.ts
+@@ -0,0 +1,12 @@
++// A reader's click (spec §7.4): what a component's `open` and `expand` act on. A click in a frame gives its ancestors
++// one too, and a frame's code can't make one up.
++
++/**
++ * Whether `window` has a reader's click now (its transient user activation); `false` where the browser can't say.
++ *
++ * @example
++ * button.addEventListener("click", () => { if (hasReaderClick(window)) overlay.open(); });
++ */
++export function hasReaderClick(window: Window): boolean {
++  return (window.navigator as { userActivation?: { isActive: boolean } }).userActivation?.isActive === true;
++}
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 50fb120c..a74a19e2 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -3,6 +3,7 @@
+ import { Busy } from "./busy.ts";
+ import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
+ import type { DestinationKind } from "./destination.ts";
++import type { ExpansionHost } from "./expansion-host.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import type { FileParam, FileSource } from "./file-params.ts";
+ import type { FontSource } from "./fonts.ts";
+@@ -100,6 +101,11 @@ export interface SurfaceOptions {
+    * host's choice without it. Without `openFile`, `open` does nothing.
+    */
+   openFile?(param: FileParam, how?: FileOffer): void;
++  /**
++   * What expands a use's box when its component asks (`expand`, spec §7.4), in place of the renderer's own popover over
++   * the window the page is in: a sandbox's frame of one use asks the page around it.
++   */
++  expansion?: ExpansionHost;
+   /**
+    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
+    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
+@@ -189,6 +195,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
+     allowOrigin: options.allowOrigin?.bind(options),
+     files: options.files,
+     openFile: options.openFile?.bind(options),
++    expansion: options.expansion,
+     refused: new RefusedImages(),
+     readers: new FileReaders(),
+     drawn: new Drawn(),
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index f6352d99..f8ac71da 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -9,6 +9,7 @@ import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./con
+ import type { DestinationResolver } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import { ExampleView } from "./example-view.ts";
++import type { ExpansionHost } from "./expansion-host.ts";
+ import type { FileParam, FileSource } from "./file-params.ts";
+ import type { FileReaders } from "./file-readers.ts";
+ import type { FontSource } from "./fonts.ts";
+@@ -99,6 +100,8 @@ export interface Surface {
+   files?: FileSource | undefined;
+   /** Offers the reader a use's file (`SurfaceOptions.openFile`). */
+   openFile?: ((param: FileParam, how?: FileOffer) => void) | undefined;
++  /** What expands a use's box when its component asks (`SurfaceOptions.expansion`). */
++  expansion?: ExpansionHost | undefined;
+   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
+   refused: RefusedImages;
+   /** The images shown and the uses with files, which read their files again when the host says they changed. */
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index 92172758..16095503 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -24,7 +24,8 @@
+         { "$ref": "#/$defs/filesChanged" },
+         { "$ref": "#/$defs/fileGiven" },
+         { "$ref": "#/$defs/highlighted" },
+-        { "$ref": "#/$defs/box" }
++        { "$ref": "#/$defs/box" },
++        { "$ref": "#/$defs/expanded" }
+       ]
+     },
+     "fromFrame": {
+@@ -48,6 +49,7 @@
+         { "$ref": "#/$defs/highlight" },
+         { "$ref": "#/$defs/file" },
+         { "$ref": "#/$defs/open" },
++        { "$ref": "#/$defs/expand" },
+         { "$ref": "#/$defs/settled" }
+       ]
+     },
+@@ -466,10 +468,28 @@
+     "open": {
+       "description": "A use's component offers the reader a file param's file (spec §7.4, `open`). Code of the frame's level may have sent it, at any time: the parent acts only for a file param of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9).",
+       "type": "object",
+-      "properties": { "type": { "const": "open" }, "param": { "$ref": "#/$defs/fileParam" } },
++      "properties": {
++        "type": { "const": "open" },
++        "param": { "$ref": "#/$defs/fileParam" },
++        "how": { "description": "How the reader asked for it: saved, or shown in the browser's own viewer; the host's choice without it.", "enum": ["save", "view"] }
++      },
+       "required": ["type", "param"],
+       "additionalProperties": false
+     },
++    "expand": {
++      "description": "A use's component asks for the use's box to show over the window (`on`), or back (spec §7.4, `expand`). Code of the frame's level may have sent it, at any time: the parent acts only while its own window has a reader's click, and answers with `expanded`.",
++      "type": "object",
++      "properties": { "type": { "const": "expand" }, "on": { "type": "boolean" } },
++      "required": ["type", "on"],
++      "additionalProperties": false
++    },
++    "expanded": {
++      "description": "The use's box shows over the page's window (`on`), or is back in its place, after the frame's `expand` or the reader's Escape: the component that asked is told, in `context.expanded` (spec §7.4).",
++      "type": "object",
++      "properties": { "type": { "const": "expanded" }, "on": { "type": "boolean" } },
++      "required": ["type", "on"],
++      "additionalProperties": false
++    },
+     "highlight": {
+       "description": "A frame asks for the tokens of a code block of its page or part, by its text and fence language (\"\" for none), `id` its own count (docs/host-highlighter.md). Code of the frame's level may have asked: its parent answers only for a block of the trees, splices and parts it sent the frame, and a parent that isn't the host's page asks its own parent.",
+       "type": "object",
+diff --git a/npm-packages/sandbox/src/file-offer.test.ts b/npm-packages/sandbox/src/file-offer.test.ts
+index b8959e19..0d67bbfb 100644
+--- a/npm-packages/sandbox/src/file-offer.test.ts
++++ b/npm-packages/sandbox/src/file-offer.test.ts
+@@ -1,6 +1,6 @@
+ import type { FileOffer, FileParam } from "@compmd/render";
+ import { describe, expect, it } from "vitest";
+-import { hasReaderClick, offerFile } from "./file-offer.ts";
++import { offerFile } from "./file-offer.ts";
+ import { HostFiles } from "./host-files.ts";
+ 
+ const BUDGET: FileParam = { key: "src", url: "./budget.xlsx", destination: "file", pack: false, read: false };
+@@ -14,14 +14,6 @@ const windowWith = (isActive: boolean | undefined): Window => {
+ 
+ const files = () => new HostFiles(() => Promise.resolve(new Response("xlsx")), "https://docs.example.com/notes/");
+ 
+-describe("hasReaderClick", () => {
+-  it("is the window's transient user activation, and false where the browser can't say", () => {
+-    expect(hasReaderClick(windowWith(true))).toBe(true);
+-    expect(hasReaderClick(windowWith(false))).toBe(false);
+-    expect(hasReaderClick(windowWith(undefined))).toBe(false);
+-  });
+-});
+-
+ // The download a file of the page's origin becomes is test/files.test.ts's, in a page.
+ describe("offerFile", () => {
+   it("does nothing without a reader's click", async () => {
+diff --git a/npm-packages/sandbox/src/file-offer.ts b/npm-packages/sandbox/src/file-offer.ts
+index ddfaafff..5682aa01 100644
+--- a/npm-packages/sandbox/src/file-offer.ts
++++ b/npm-packages/sandbox/src/file-offer.ts
+@@ -2,7 +2,7 @@
+ // only while its window has a reader's click, which a click in a frame gives its ancestors and a frame's code can't
+ // make up; from where the file is, never from a component's copy.
+ 
+-import type { FileOffer, FileParam } from "@compmd/render";
++import { hasReaderClick, type FileOffer, type FileParam } from "@compmd/render";
+ import { fileNameOf } from "./file-types.ts";
+ import type { HostFiles } from "./host-files.ts";
+ 
+@@ -13,11 +13,6 @@ import type { HostFiles } from "./host-files.ts";
+  */
+ export type OpenFile = (url: string, name: string, how?: FileOffer) => void;
+ 
+-/** Whether `window` has a reader's click now (its transient user activation); `false` where the browser can't say. */
+-export function hasReaderClick(window: Window): boolean {
+-  return (window.navigator as { userActivation?: { isActive: boolean } }).userActivation?.isActive === true;
+-}
+-
+ /**
+  * Offers the reader `param`'s file, when `window` has a reader's click, as `how` asks: by `open` when the host gives
+  * it. Else `"view"` opens it as a link to it would be: the document's own file in a new tab, which shows a PDF or an
+diff --git a/npm-packages/sandbox/src/frame/components.test.ts b/npm-packages/sandbox/src/frame/components.test.ts
+index efd5de92..3ad446f4 100644
+--- a/npm-packages/sandbox/src/frame/components.test.ts
++++ b/npm-packages/sandbox/src/frame/components.test.ts
+@@ -35,7 +35,7 @@ function setup(observer?: Observer, log: string[] = []) {
+ function context(n: number): MountContext {
+   const fallback = document.createElement("span");
+   fallback.textContent = "fallback";
+-  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined };
++  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined, expand: () => undefined, expanded: false };
+ }
+ 
+ describe("Components", () => {
+@@ -76,13 +76,13 @@ describe("Components", () => {
+     expect(log).toEqual(["mount one 1", "mounted card as 1", "updated 1", "unmounted 1", "destroy one", "mount two 2", "mounted card as 2", "unmounted 2", "destroy two"]);
+   });
+ 
+-  it("gives a component mounted again the renderer's scheme, as the renderer changes it", async () => {
++  it("gives a component mounted again the renderer's scheme and expansion, as the renderer changes them", async () => {
+     const schemes: string[] = [];
+     const load = (): Promise<LoadedComponent> =>
+       Promise.resolve({
+         mount: (_, mounted) => {
+-          schemes.push(`mount ${mounted.scheme}`);
+-          return { update: () => schemes.push(`update ${mounted.scheme}`) };
++          schemes.push(`mount ${mounted.scheme} ${String(mounted.expanded)}`);
++          return { update: () => schemes.push(`update ${mounted.scheme} ${String(mounted.expanded)}`) };
+         },
+       });
+     const components = new Components({ load, report: () => undefined, adopt: () => undefined });
+@@ -91,8 +91,9 @@ describe("Components", () => {
+     const handle = components.mounts.mounts.card?.(document.createElement("div"), live);
+     await components.set([component("card", "two")]);
+     live.scheme = "dark";
++    live.expanded = true;
+     handle?.update?.({ n: 1 }, {});
+-    expect(schemes).toEqual(["mount light", "mount light", "update dark"]);
++    expect(schemes).toEqual(["mount light false", "mount light false", "update dark true"]);
+   });
+ 
+   it("shows the fallback and reports code that doesn't load, and mounts it once it does", async () => {
+diff --git a/npm-packages/sandbox/src/frame/components.ts b/npm-packages/sandbox/src/frame/components.ts
+index 2b139ab6..e1b095d2 100644
+--- a/npm-packages/sandbox/src/frame/components.ts
++++ b/npm-packages/sandbox/src/frame/components.ts
+@@ -35,7 +35,10 @@ interface Instance {
+   mounted?: MountedComponent | undefined;
+ }
+ 
+-/** The context a remount gets: the last params and slots, and the renderer's scheme, fit, type and language as they are now and later. */
++/**
++ * The context a remount gets: the last params and slots, and the renderer's scheme, fit, type, language and expansion
++ * as they are now and later.
++ */
+ function remountContext({ context, latest }: Instance): MountContext {
+   return {
+     ...context,
+@@ -52,6 +55,9 @@ function remountContext({ context, latest }: Instance): MountContext {
+     get lang() {
+       return context.lang;
+     },
++    get expanded() {
++      return context.expanded;
++    },
+   };
+ }
+ 
+diff --git a/npm-packages/sandbox/src/frame/parent-expansion.test.ts b/npm-packages/sandbox/src/frame/parent-expansion.test.ts
+new file mode 100644
+index 00000000..70ab087b
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/parent-expansion.test.ts
+@@ -0,0 +1,31 @@
++import { describe, expect, it } from "vitest";
++import { ParentExpansion } from "./parent-expansion.ts";
++
++describe("ParentExpansion", () => {
++  it("passes a component's ask on to the parent, and tells it the parent's answer", () => {
++    const asked: boolean[] = [];
++    const told: boolean[] = [];
++    const expansion = new ParentExpansion((on) => asked.push(on));
++    expansion.ask(true, (on) => told.push(on));
++    expansion.expanded(true);
++    expansion.expanded(false);
++    expect(asked).toEqual([true]);
++    expect(told).toEqual([true, false]);
++  });
++
++  it("tells the component that asked last, and none once it is forgotten", () => {
++    const first: boolean[] = [];
++    const second: boolean[] = [];
++    const tellFirst = (on: boolean) => first.push(on);
++    const tellSecond = (on: boolean) => second.push(on);
++    const expansion = new ParentExpansion(() => undefined);
++    expansion.ask(true, tellFirst);
++    expansion.ask(true, tellSecond);
++    expansion.forget(tellFirst);
++    expansion.expanded(true);
++    expansion.forget(tellSecond);
++    expansion.expanded(false);
++    expect(first).toEqual([]);
++    expect(second).toEqual([true]);
++  });
++});
+diff --git a/npm-packages/sandbox/src/frame/parent-expansion.ts b/npm-packages/sandbox/src/frame/parent-expansion.ts
+new file mode 100644
+index 00000000..d4b61592
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/parent-expansion.ts
+@@ -0,0 +1,35 @@
++// A use frame's components expand through the page around it (spec §7.4, `expand`): the frame is the use's box's
++// inside, so the box that shows over the window is the parent's, and the parent says when it does.
++import type { ExpansionHost } from "@compmd/render";
++
++/**
++ * Passes a component's `expand` on to the parent, and tells the component that asked last what the parent answers
++ * (`expanded`).
++ *
++ * @example
++ * const expansion = new ParentExpansion((on) => parent.expand(on));
++ * createRegion(target, { expansion });
++ * serveParent(port, { expanded: (on) => expansion.expanded(on) });
++ */
++export class ParentExpansion implements ExpansionHost {
++  readonly #askParent: (on: boolean) => void;
++  #told: ((expanded: boolean) => void) | undefined;
++
++  constructor(askParent: (on: boolean) => void) {
++    this.#askParent = askParent;
++  }
++
++  ask(on: boolean, told: (expanded: boolean) => void): void {
++    this.#told = told;
++    this.#askParent(on);
++  }
++
++  forget(told: (expanded: boolean) => void): void {
++    if (this.#told === told) this.#told = undefined;
++  }
++
++  /** The parent's answer: the use's box shows over the window, or is back in its place. */
++  expanded(on: boolean): void {
++    this.#told?.(on);
++  }
++}
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index a98c2dcd..4a48758f 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -25,6 +25,7 @@ import { withSource } from "./source.ts";
+ import { SizeReports } from "./size-reports.ts";
+ import { reportUncaught } from "./uncaught.ts";
+ import { naturalSize, USE_FRAME } from "./use-layout.ts";
++import { ParentExpansion } from "./parent-expansion.ts";
+ 
+ /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
+ const own: Level = document.documentElement.dataset.compmdFrame === "permissive" ? "permissive" : "strict";
+@@ -264,7 +265,7 @@ function start(port: MessagePort): void {
+   const mounts = new Mounts({
+     here: own,
+     inline: loaded.mounts,
+-    frame: (target, node, inputs, component, fallback) => {
++    frame: (target, node, inputs, component, fallback, expand) => {
+       let failed: (message: string, reason: "threw" | "failed") => void = () => undefined;
+       const frame = frameUse(target, {
+         url: strictUrl,
+@@ -283,6 +284,7 @@ function start(port: MessagePort): void {
+         open: (param, how) => {
+           parent.open(param, how);
+         },
++        expand,
+         ping: { every: 1000, timeout: 5000 },
+         observer,
+         moved,
+@@ -326,6 +328,9 @@ function start(port: MessagePort): void {
+         restyle: () => {
+           frame.restyle();
+         },
++        expanded: (on) => {
++          frame.expanded(on);
++        },
+         failed: (listener) => {
+           failed = listener;
+         },
+@@ -352,6 +357,10 @@ function start(port: MessagePort): void {
+   const givenFile = (param: FileParam): FileAnswer => partFiles[fileKeyOf(param)] ?? { unavailable: "missing" };
+   /** Whether a component's uses print their fallback, as the code the parent sent says (spec §7.3, §14). */
+   const printsFallback = (name: string) => components.some((component) => component.name === name && component.print === "fallback");
++  /** A part's components expand the use's box, which is the parent's (spec §7.4). */
++  const expansion = new ParentExpansion((on) => {
++    parent.expand(on);
++  });
+   /** The region a part renders in: with the components of the example its use is in, if it is in one (spec §7.8). */
+   const regionFor = (target: HTMLElement, example: number | undefined): Region =>
+     createRegion(target, {
+@@ -380,6 +389,7 @@ function start(port: MessagePort): void {
+       openFile: (param, how) => {
+         parent.open(param, how);
+       },
++      expansion,
+       ...packs,
+       ...(host ? { host } : {}),
+     });
+@@ -490,6 +500,9 @@ function start(port: MessagePort): void {
+     box: (width) => {
+       sizeNow(width);
+     },
++    expanded: (on) => {
++      expansion.expanded(on);
++    },
+     changed: moved,
+   });
+   // A use frame's theme (a page frame's is `serveFrame`'s): the tokens on its part, and on its own nested frames.
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index d734cbe5..d0ba1b96 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -229,7 +229,7 @@ export class HostRuntime {
+     this.#mounts = new Mounts({
+       here: "host",
+       inline: MountSet.of(watched(trusted, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
+-      frame: (target, node, inputs, component, fallback) => this.#frame(target, node, inputs, component, fallback),
++      frame: (target, node, inputs, component, fallback, expand) => this.#frame(target, node, inputs, component, fallback, expand),
+       report: (component, reason, message) => {
+         this.#fallback(component, reason, message);
+       },
+@@ -505,7 +505,7 @@ export class HostRuntime {
+     return compiler;
+   }
+ 
+-  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element) {
++  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element, expand: (on: boolean) => void) {
+     const level = component.level === "permissive" ? "permissive" : "strict";
+     const trust = this.#trust.get(entryOf(component));
+     const permissive = trust?.level === "permissive" ? trust : undefined;
+@@ -552,6 +552,8 @@ export class HostRuntime {
+       open: (param, how) => {
+         this.offer(param, how);
+       },
++      // The use's box in this page expands, on the reader's click there (spec §7.4).
++      expand,
+       allowOrigin: (origin) => void requests.ask(origin),
+       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
+       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
+@@ -613,6 +615,9 @@ export class HostRuntime {
+       restyle: () => {
+         frame.restyle();
+       },
++      expanded: (on: boolean) => {
++        frame.expanded(on);
++      },
+       failed: (listener: (message: string, reason: "threw" | "failed") => void) => {
+         failed = listener;
+       },
+diff --git a/npm-packages/sandbox/src/host/use-host.test.ts b/npm-packages/sandbox/src/host/use-host.test.ts
+index a4c46556..b3eea4fa 100644
+--- a/npm-packages/sandbox/src/host/use-host.test.ts
++++ b/npm-packages/sandbox/src/host/use-host.test.ts
+@@ -44,6 +44,18 @@ describe("a trusted use's own host", () => {
+     expect(released).toEqual(made);
+   });
+ 
++  it("gives the mount the use's own context, which the renderer keeps up to date", () => {
++    const { hostFor } = hosts();
++    const live = { params: {}, scheme: "light", expanded: false } as unknown as MountContext;
++    let seen: MountContext | undefined;
++    withUseHost((_target, given) => {
++      seen = given;
++    }, hostFor)(box("c"), live);
++    live.scheme = "dark";
++    live.expanded = true;
++    expect([seen?.scheme, seen?.expanded, seen?.host !== undefined]).toEqual(["dark", true, true]);
++  });
++
+   it("goes when the mount throws", () => {
+     const { released, hostFor } = hosts();
+     const failing: Mount = () => {
+diff --git a/npm-packages/sandbox/src/host/use-host.ts b/npm-packages/sandbox/src/host/use-host.ts
+index 67bd45b1..44ca55de 100644
+--- a/npm-packages/sandbox/src/host/use-host.ts
++++ b/npm-packages/sandbox/src/host/use-host.ts
+@@ -53,5 +53,6 @@ function hosted<T extends Handle>(host: UseHost, run: (client: HostClient) => T
+ export function withUseHost(mount: Mount, hostFor: (box: Element) => UseHost): Mount {
+   const nodes = nodesMountOf(mount);
+   if (nodes) return rendersSlots((target, context) => hosted(hostFor(target), (host) => nodes(target, { ...context, host })));
+-  return (target, context) => hosted(hostFor(target), (host) => mount(target, { ...context, host }));
++  // The use's own context, which the renderer keeps up to date (`scheme`, `expanded`, …): a copy would keep it as it was.
++  return (target, context) => hosted(hostFor(target), (host) => mount(target, Object.assign(context, { host })));
+ }
+diff --git a/npm-packages/sandbox/src/mounts.test.ts b/npm-packages/sandbox/src/mounts.test.ts
+index e0e3417e..4570eb56 100644
+--- a/npm-packages/sandbox/src/mounts.test.ts
++++ b/npm-packages/sandbox/src/mounts.test.ts
+@@ -1,7 +1,7 @@
+ // @vitest-environment happy-dom
+ // What a part renders where (docs/running-components-in-the-sandbox.md, decisions 1 and 4, Q2): a component of the
+ // part's level runs there, one of a lower level gets a frame of its own, one of a higher level shows its fallback.
+-import { createRegion, type ExpandedComponent, type ExpandedInput, type Mount } from "@compmd/render";
++import { createRegion, nodesMountOf, type ExpandedComponent, type ExpandedInput, type Mount, type NodesContext } from "@compmd/render";
+ import { describe, expect, it } from "vitest";
+ import { MountSet } from "./mount-set.ts";
+ import { codeFor, Mounts, type FramedUse, type Here } from "./mounts.ts";
+@@ -51,6 +51,8 @@ function setup(here: Here, inline: Record<string, Mount> = {}) {
+         styles: (urls) => sent.push(`${node.name} styles ${urls.join()}`),
+         scheme: (scheme) => sent.push(`${node.name} scheme ${scheme}`),
+         restyle: () => sent.push(`${node.name} restyle`),
++        update: () => sent.push(`${node.name} update`),
++        expanded: (on) => sent.push(`${node.name} expanded ${String(on)}`),
+         failed: (listener) => failures.set(node.name, listener),
+         settled: () => Promise.resolve(),
+       };
+@@ -206,4 +208,37 @@ describe("Mounts: its frames", () => {
+       ["map", "failed", "its frame didn't load its runtime"],
+     ]);
+   });
++
++  it("tells a frame its use's box is over the window, or back, without sending its part again (spec §7.4)", () => {
++    const { mounts, sent } = setup("host");
++    mounts.set([strict]);
++    const node: ExpandedComponent = { type: "componentLeaf", name: "chart", params: [], fallback: [] };
++    const asked: boolean[] = [];
++    const context = { node, inputs: {}, fallback: { text: "", element: document.createElement("p") }, expand: (on: boolean) => asked.push(on), expanded: false } as unknown as NodesContext;
++    const mounted = nodesMountOf(mounts.mounts.chart)?.(document.createElement("div"), context);
++    mounted?.update?.(node, {}, { ...context, expanded: true });
++    mounted?.update?.(node, {}, { ...context, expanded: true });
++    mounted?.update?.(node, {}, { ...context, expanded: false });
++    expect(sent).toEqual(["chart expanded true", "chart update", "chart expanded false"]);
++  });
++
++  it("gives a frame its use's own expand, which the frame's component asks by", () => {
++    const expands: ((on: boolean) => void)[] = [];
++    const mounts = new Mounts({
++      here: "host",
++      inline: MountSet.of({}),
++      frame: (_target, _node, _inputs, _component, _fallback, expand) => {
++        expands.push(expand);
++        return { code: () => undefined, theme: () => undefined, styles: () => undefined, scheme: () => undefined, restyle: () => undefined, expanded: () => undefined, failed: () => undefined, settled: () => Promise.resolve() };
++      },
++      report: () => undefined,
++    });
++    mounts.set([strict]);
++    const asked: boolean[] = [];
++    const node: ExpandedComponent = { type: "componentLeaf", name: "chart", params: [], fallback: [] };
++    const context = { node, inputs: {}, fallback: { text: "", element: document.createElement("p") }, expand: (on: boolean) => asked.push(on), expanded: false } as unknown as NodesContext;
++    nodesMountOf(mounts.mounts.chart)?.(document.createElement("div"), context);
++    expands[0]?.(true);
++    expect(asked).toEqual([true]);
++  });
+ });
+diff --git a/npm-packages/sandbox/src/mounts.ts b/npm-packages/sandbox/src/mounts.ts
+index 3410b7e4..3178b7d2 100644
+--- a/npm-packages/sandbox/src/mounts.ts
++++ b/npm-packages/sandbox/src/mounts.ts
+@@ -17,6 +17,8 @@ const RANK: Record<ComponentCode["level"] | Here, number> = { strict: 0, permiss
+ /** A use in its frame, as the renderer updates it, with the document's code when it changes. */
+ export interface FramedUse extends MountedNodes {
+   code(components: readonly ComponentCode[]): void;
++  /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
++  expanded(on: boolean): void;
+   /** The page's theme tokens (spec §9.4), which a frame's document doesn't inherit. */
+   theme(tokens: Readonly<Record<string, string>>): void;
+   /** The host's stylesheets, in place of those the frame had. */
+@@ -38,8 +40,11 @@ export interface MountsOptions {
+   here: Here;
+   /** The mounts of components of this level: their loaded code, or the host's trusted components. */
+   inline: MountSet;
+-  /** Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. */
+-  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element): FramedUse;
++  /**
++   * Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. The
++   * frame's component asks for the box over the window, or back, by `expand`, the use's own (spec §7.4).
++   */
++  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element, expand: (on: boolean) => void): FramedUse;
+   /**
+    * A component shows its fallback: it can't run here (`not-here`), its frame stopped answering (`threw`), or its frame
+    * never loaded its runtime (`failed`).
+@@ -175,8 +180,10 @@ export class Mounts {
+   }
+ 
+   #framed(component: ComponentCode): Mount {
+-    return rendersSlots((target, { node, inputs, fallback }) => {
+-      const frame = this.#options.frame(target, node, inputs, component, fallback.element);
++    return rendersSlots((target, { node, inputs, fallback, expand, expanded }) => {
++      const frame = this.#options.frame(target, node, inputs, component, fallback.element, expand);
++      /** Whether the frame was last told its box is over the window. */
++      let told = expanded;
+       this.#frames.add(frame);
+       if (Object.keys(this.#tokens).length > 0) frame.theme(this.#tokens);
+       if (this.#scheme) frame.scheme(this.#scheme);
+@@ -187,7 +194,15 @@ export class Mounts {
+         this.#options.report(component.name, reason, message);
+       });
+       return {
+-        update: (next, nextInputs) => frame.update?.(next, nextInputs),
++        // An update for the box over the window or back changes nothing else: the frame is told, its part not sent again.
++        update: (next, nextInputs, context) => {
++          if (context.expanded === told) {
++            frame.update?.(next, nextInputs, context);
++            return;
++          }
++          told = context.expanded;
++          frame.expanded(told);
++        },
+         destroy: () => {
+           this.#frames.delete(frame);
+           frame.destroy?.();
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.test.ts b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+index d6aca52b..fad1da02 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+@@ -317,4 +317,18 @@ describe("the frame's end (serveParent)", () => {
+     expect(await first).toEqual({ refused: "https://tabs.example.org" });
+     expect(await second).toEqual({ unavailable: "missing" });
+   });
++
++  it("asks its parent for the use's box over the window, and takes the answer as a boolean (spec §7.4)", async () => {
++    const { parent, frame, got } = frameChannel();
++    const told: boolean[] = [];
++    const end = serveParent(frame, { level: () => undefined, expanded: (on) => told.push(on) });
++    parent.postMessage({ type: "level", level: "strict" });
++    await settle();
++    end.expand(true);
++    parent.postMessage({ type: "expanded", on: true });
++    parent.postMessage({ type: "expanded", on: "yes" });
++    await settle();
++    expect(got.slice(1)).toEqual([{ type: "expand", on: true }]);
++    expect(told).toEqual([true, false]);
++  });
+ });
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.ts b/npm-packages/sandbox/src/protocol/frame-end.ts
+index 5b2de8f8..37da39f3 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.ts
+@@ -45,6 +45,8 @@ export interface FrameHandlers {
+    * height at `width`, the box's inside.
+    */
+   box?(width: number): void;
++  /** The use's box shows over the page's window, or is back in its place (spec §7.4, `expanded`). */
++  expanded?(on: boolean): void;
+   /**
+    * A message that changes what the frame shows came (`CHANGES`), the sandbox's or `@compmd/render`'s, after its own
+    * handler: the frame settles again.
+@@ -82,6 +84,8 @@ export interface FrameEnd {
+   file(param: FileParam): Promise<FileAnswer>;
+   /** A component offers the reader a file param's file (`open`), as `how` asks: the parent decides whether it may. */
+   open(param: FileParam, how?: FileOffer): void;
++  /** A use's component asks for the use's box over the window, or back (`expand`): the parent decides whether it may. */
++  expand(on: boolean): void;
+   /** How many messages that change what the frame shows it has taken. */
+   readonly seen: number;
+   /** The frame has settled after the first `seen` of them. */
+@@ -203,6 +207,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+       case "box":
+         if (typeof data.width === "number" && data.width >= 0) handlers.box?.(data.width);
+         break;
++      case "expanded":
++        handlers.expanded?.((data as { on: unknown }).on === true);
++        break;
+       case "highlighted": {
+         const answered = blocks.get(data.id);
+         blocks.delete(data.id);
+@@ -275,6 +282,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+     open: (param, how) => {
+       post({ type: "open", param, ...(how === undefined ? {} : { how }) });
+     },
++    expand: (on) => {
++      post({ type: "expand", on });
++    },
+     get seen() {
+       return seen;
+     },
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index 9dda8ffe..856370f2 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -175,7 +175,12 @@ export type ToFrame =
+    * component's natural height at that width, and its natural width, and reports them. A browser pauses a frame's own
+    * observers while it is off screen, and may not give it its new size then, never its messages.
+    */
+-  | { type: "box"; width: number };
++  | { type: "box"; width: number }
++  /**
++   * The use's box shows over the page's window (`on`), or is back in its place, after the frame's `expand` or the
++   * reader's Escape (spec §7.4): the component that asked is told, in `context.expanded`.
++   */
++  | { type: "expanded"; on: boolean };
+ 
+ /**
+  * Why a component shows its fallback: `@compmd/render`'s reasons (its file can't be had among them), code that didn't
+@@ -252,6 +257,11 @@ export type FromFrame =
+    * saving or viewing it as `how` asks, the host's choice without it.
+    */
+   | { type: "open"; param: FileParam; how?: FileOffer }
++  /**
++   * A use's component asks for the use's box to show over the window, or back (`expand`, spec §7.4): the parent acts
++   * only while its own window has a reader's click, and answers with `expanded`.
++   */
++  | { type: "expand"; on: boolean }
+   /**
+    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
+    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
+@@ -259,8 +269,8 @@ export type FromFrame =
+   | { type: "settled"; seen: number };
+ 
+ /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
+-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box"];
+-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "settled"];
++export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded"];
++export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "settled"];
+ 
+ /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
+ export const HIGHLIGHT_MS = 5000;
+@@ -269,7 +279,7 @@ export const HIGHLIGHT_MS = 5000;
+  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
+  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
+  */
+-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box"];
++export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box", "expanded"];
+ 
+ /** Whether `data` is a message that changes what a frame shows. */
+ export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.test.ts b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+index 773e308f..714569ee 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+@@ -504,4 +504,17 @@ describe("the parent's end (connectChild)", () => {
+     await settle();
+     expect(asked).toEqual(["save", "view", undefined, undefined]);
+   });
++
++  it("passes on a frame's `expand` as a boolean, and tells the frame its box's answer (spec §7.4)", async () => {
++    const { parent, frame, got } = parentChannel();
++    const asked: boolean[] = [];
++    const child = connectChild(parent, { level: "strict", binds: () => false, expand: (on) => asked.push(on) });
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    frame.postMessage({ type: "expand", on: true });
++    frame.postMessage({ type: "expand", on: 1 });
++    child.expanded(true);
++    await settle();
++    expect(asked).toEqual([true, false]);
++    expect(got.at(-1)).toEqual({ type: "expanded", on: true });
++  });
+ });
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index a6a0ad51..a8570715 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -53,6 +53,11 @@ export interface ChildOptions {
+    * so the parent acts only for a file param of what it sent the frame, and only on a reader's click; `how` is checked.
+    */
+   open?(param: FileParam, how?: FileOffer): void;
++  /**
++   * The frame's component asks for its use's box over the window, or back (spec §7.4, `expand`). Strict code may have
++   * asked, at any time, so the parent acts only on a reader's click.
++   */
++  expand?(on: boolean): void;
+ }
+ 
+ /**
+@@ -149,6 +154,8 @@ export interface ChildEnd {
+   filesChanged(files: readonly string[], images: readonly string[]): void;
+   /** Tells a use frame its box changed size, with its inside's `width`: it reports its component's natural size again (`size`). */
+   box(width: number): void;
++  /** Tells a use frame its box shows over the window, or is back in its place (spec §7.4, `expanded`). */
++  expanded(on: boolean): void;
+   /**
+    * Resolves once the frame has settled after everything sent it so far (`settled` with that count), once it is
+    * closed or stopped, or after `BUSY_MS`: a frame's code may never say it.
+@@ -367,6 +374,10 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+         if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
+         break;
+       }
++      case "expand":
++        // Strict code may have sent it, at any time: whether it may is checked where the box expands.
++        options.expand?.((data as { on: unknown }).on === true);
++        break;
+       case "settled":
+         // For an older change, the frame isn't settled yet: it will say so again for the latest.
+         if (data.seen === changes) {
+@@ -441,6 +452,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+     box: (width) => {
+       post({ type: "box", width } satisfies ToFrame);
+     },
++    expanded: (on) => {
++      post({ type: "expanded", on } satisfies ToFrame);
++    },
+     settled: () => {
+       // Messages waiting for `ready` count once sent: until then the frame isn't settled.
+       if (closed || (!waiting && settledAfter === changes)) return Promise.resolve();
+diff --git a/npm-packages/sandbox/src/protocol/schema.test.ts b/npm-packages/sandbox/src/protocol/schema.test.ts
+index 80d63bd7..22055de3 100644
+--- a/npm-packages/sandbox/src/protocol/schema.test.ts
++++ b/npm-packages/sandbox/src/protocol/schema.test.ts
+@@ -69,6 +69,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   { type: "file-given", id: 4, answer: { unavailable: "too-large" } },
+   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
+   { type: "box", width: 464 },
++  { type: "expanded", on: true },
+   { type: "ready", sandbox: 3 },
+   { type: "loaded" },
+   { type: "set", input: "region", value: "eu" },
+@@ -101,7 +102,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   { type: "allow-origin", origin: "https://photos.example.com" },
+   { type: "highlight", id: 3, code: "let a", language: "ts" },
+   { type: "file", id: 4, param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: true, accept: ["application/pdf"] } },
+-  { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false } },
++  { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false }, how: "view" },
++  { type: "expand", on: true },
+   { type: "settled", seen: 3 },
+ ];
+ 
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index 4b7e471b..06367aed 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -47,6 +47,8 @@ export interface UseFrameOptions {
+   files?: (params: readonly FileParam[]) => Promise<Record<string, FileAnswer>>;
+   /** The frame's component offers the reader a file param's file (`open`): passed on only for a file param of its node. */
+   open?: (param: FileParam, how?: FileOffer) => void;
++  /** The frame's component asks for the use's box over the window, or back (`expand`), which `expanded` answers. */
++  expand?: (on: boolean) => void;
+   /**
+    * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
+    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
+@@ -86,6 +88,8 @@ export interface UseFrame {
+    * with its files answered anew, and the frame's uses that read them ask again (`files-changed`).
+    */
+   filesChanged(changed: (param: FileParam) => boolean): void;
++  /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
++  expanded(on: boolean): void;
+   destroy(): void;
+ }
+ 
+@@ -214,6 +218,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+             },
+           }
+         : {}),
++      ...(options.expand ? { expand: options.expand } : {}),
+       ...(options.allowOrigin
+         ? {
+             allowOrigin: (origin: string) => {
+@@ -349,6 +354,9 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+         end.filesChanged(keys, []);
+       });
+     },
++    expanded: (on) => {
++      child?.expanded(on);
++    },
+     destroy: () => {
+       loads.stop();
+       drawn();
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 68c1bde6..10e39ffd 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A component expands its own box (§7.4).** The host contract gains `expand(on)` and `expanded`: `expand(true)` shows the component's box over the window, as the box's `expand` control does, and `expand(false)` puts it back, only on a reader's click or key press in the box. While it shows there, `expanded` is `true`, the box has the window's size with nothing scaled, and the component gets an `update` when it changes. So a component with buttons of its own, such as a PDF's card, has its Expand beside them and fills the window with its own layout. Before, only the box's control expanded a box: its toolbar showed over the component's own buttons, its zoom scaled the component's text down to fit the column, and the component, never told, kept its size in the window. Not breaking: a component that never calls `expand` is as before. Conformance: the renderer's and the sandbox's (`npm-packages/render`, `npm-packages/sandbox`), as for `open`; the processor's tree is unchanged.
+ - **Save or view an offered file (§7.4).** `open(param, how)` takes an optional `how`: `"save"` downloads the file under its name; `"view"` opens it as a link to it would be, in the browser's own viewer for a type it shows, such as a PDF. Without `how`, the processor chooses, as before. So a component can have a Download and an Open button, as a PDF's card does. Before, the processor alone chose, and a host saved a file from the document's folder, so an Open button couldn't show a PDF in the browser's viewer. Not breaking: a call without `how` is offered as before. Conformance: the renderer's and the sandbox's (`npm-packages/sandbox`, `file-offer.test.ts`), as for `open`; the processor's tree is unchanged.
+ 
+ ### 1.0-draft.30, 2026-12-07
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index d6155281..00b178e4 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -627,6 +627,8 @@ mount(target: Element, context: {
+   slots: Record<string, SlotItem[] | SlotInstance[]>, // each slot's content, by slot name ("default" too)
+   set(param: string, value: unknown): void, // changes the input bound to an `input` param
+   open(param: string, how?: "save" | "view"): void, // offers the reader the file of a `file` param, on the reader's click (below)
++  expand(on: boolean): void,              // shows the box over the window, or back, on the reader's click (below)
++  expanded: boolean,                      // whether the box shows over the window (below)
+   fallback: { text: string; element: Element }, // the invocation's fallback, as plain text and rendered
+   headingLevel: number,                   // the level the component's top heading should have (section 7.2)
+   scheme: "light" | "dark",               // the colour scheme the component is shown in (below)
+@@ -664,6 +666,7 @@ type SlotInstance = { value: unknown; items: SlotItem[] }   // a template slot:
+ - **Accessible text.** A component that renders non-text content (a chart, a map, a canvas) SHOULD use `fallback.text` as its text alternative, for example `<svg role="img" aria-label="…">`, since the leaf's fallback is the sentence plain renderers show in its place. Only the component knows the role of its content, so the processor doesn't label `target`.
+ - **A file param's file.** For a `file` param (section 7.3), `params` holds the file, never its address: a web platform `File` (its `name`, `type`, `size`, and its contents through `arrayBuffer()` and `text()`), or, for one declared `read: false`, its details, `{name, type, size, modified}`, `modified` an ISO timestamp or `null`. The processor gets the file before `mount`, as it gets an image (section 15): a pack's file and the document's own from the host, one of the host's own schemes from the host, a remote one fetched once the reader allows its origin. For `read: false` it gets the details only, never the contents. Until every file param's file is there, the use shows its fallback, as a component not drawn yet does (below); `update` gets the new file when the param's value changes. A file's type is the media type its host or server gives, or its extension's; `accept` (section 7.3) checks it. A file that can't be had (missing, refused by its server, not of a type `accept` lists, or larger than the processor's cap for a read file, 25 MB unless the host sets another) is W133, and the use shows its fallback; a file the reader hasn't allowed the origin of shows the fallback with a way to allow it, with no warning, as an image does. An optional `file?` param given no value is `null`. A `url` param's value is the address, resolved (section 12.3), given once the reader allows its origin: a component shows it in a frame of its own, which only a permissive or trusted component can open (section 15).
+ - **Offering a file.** `open(param)` offers the reader the file of a `file` param of the use, as the browser offers a download (to save it, or to show it in its own viewer). `how` says which the reader asked for: `"save"`, a download of the file under its name; `"view"`, the file opened as a link to it would be, in the browser's own viewer for a type it shows (a PDF, an image), as a link to a remote file is offered (section 15, rule 4). Without `how`, the processor chooses. The processor saves or opens it from where it is, never from the component's copy, so a file declared `read: false` is offered as any other, with no cap of the processor's. It acts only on a reader's click in the component's box, and only for a `file` param of that use; any other call is ignored. A component that offers files (an attachment) calls it from its button; one with a Download and an Open button calls it with `"save"` and `"view"`.
++- **Expanding the box.** `expand(true)` shows the component's box over the whole window, as the box's `expand` control does (section 9.2), and `expand(false)` puts it back in its place in the page. The processor acts only on a reader's click or key press in the component's box; any other call is ignored. The reader puts it back with the processor's own means too (in a browser, Escape and the back gesture), which a component with its own button doesn't have to offer. While the box shows over the window, `expanded` is `true` and the box has the window's size, the component's inside scaled by nothing; when it changes, the processor sets `expanded` and calls `update` with the same params and slots. A component with an Expand button of its own calls `expand` from it, rather than asking its author for `controls`, and lays itself out for the room it has while `expanded`: a document's preview as tall as the window. On paper the box prints in its place, as a box expanded by its control does.
+ - **Changing an input.** A param declared `input<type>` (section 7.3) is bound to an input by the document (`selected=region`): the component receives the input's current value, and `set("selected", value)` changes the input, checked against its type, after which the processor renders again (section 8.5). `set` on any other param, or during `update`, is refused. Components have no other outputs in version 1.
+ 
+ ```md

@@ -1,0 +1,177 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d224225416ba55b77a5c0eb287346c54b9d4bd67",
+    "head": "048bbbdc462fd02798fc10923601200038c3e150"
+  },
+  "files": [
+    {
+      "path": "conformance/expand/host-objects-F024/context.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/book.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/books.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-F026/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/book.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/host-objects-dyn/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/object_types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/component_examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/examples.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/load.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/settings/data_source.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/validate/scope.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/common.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/common/case_host.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/conformance.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/tests/expand/main.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/host-object-types.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T22:32:03Z"
+}

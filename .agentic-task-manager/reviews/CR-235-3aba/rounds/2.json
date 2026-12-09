@@ -1,0 +1,202 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "00e84cb632b18891e2df6b9f041a5501c4d539cf",
+    "head": "cc587742f91eedf8520856599d831f907fb68291"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/data-table/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/data/books.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/columns.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/table-css.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/berlin.json",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/codes.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/forecast.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/forecast.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/forecast.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/icons.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/weather.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/weather.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/highlight-queue.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/highlight.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/highlight.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/from-frames.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/highlight/highlight.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/highlight/highlight.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T18:26:38Z"
+}

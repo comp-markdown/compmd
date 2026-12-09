@@ -1,0 +1,216 @@
+diff --git a/editors/emacs/compmd-ts-drawing.el b/editors/emacs/compmd-ts-drawing.el
+index 63fa544e..99385dcc 100644
+--- a/editors/emacs/compmd-ts-drawing.el
++++ b/editors/emacs/compmd-ts-drawing.el
+@@ -33,7 +33,6 @@
+ (require 'outline)
+ 
+ (declare-function eglot--VersionedTextDocumentIdentifier "eglot")
+-(defvar eglot--docver)
+ (defvar compmd-ts-drawing-mode)
+ 
+ (defgroup compmd-ts-drawing nil
+@@ -153,7 +152,7 @@ of its own is `default'."
+   "The timer that asks for the plan after a change.")
+ 
+ (defun compmd-ts-drawing--line-start (line)
+-  "The position where LINE, counted from 0, starts."
++  "The position at the beginning of LINE, counted from 0."
+   (save-excursion
+     (goto-char (point-min))
+     (forward-line line)
+@@ -175,6 +174,10 @@ while a scroll's hooks run, its last known end is the one before."
+         (covered compmd-ts-drawing--covered))
+     (and covered (<= (car covered) (car shown)) (<= (cdr shown) (cdr covered)))))
+ 
++(defun compmd-ts-drawing--version ()
++  "The buffer's version, as Eglot last sent it to the server."
++  (plist-get (eglot--VersionedTextDocumentIdentifier) :version))
++
+ (defun compmd-ts-drawing-request ()
+   "Ask for the plan of the lines the windows show, with a margin; draw it.
+ The request waits for Eglot to send the buffer's changes.  A plan for an
+@@ -195,7 +198,8 @@ newer one asks again."
+        :success-fn (lambda (plan)
+                      (when (and plan (buffer-live-p buffer))
+                        (with-current-buffer buffer
+-                         (when (and compmd-ts-drawing-mode (>= (plist-get plan :version) eglot--docver))
++                         (when (and compmd-ts-drawing-mode
++                                    (>= (plist-get plan :version) (compmd-ts-drawing--version)))
+                            (setq compmd-ts-drawing--plan (plist-get plan :marks)
+                                  compmd-ts-drawing--covered lines)
+                            (compmd-ts-drawing--sense)
+@@ -216,7 +220,7 @@ newer one asks again."
+                                      (compmd-ts-drawing-request))))))))
+ 
+ (defun compmd-ts-drawing--after-scroll (window _start)
+-  "Ask for the plan again when WINDOW shows a line the drawn one doesn't cover."
++  "Ask for the plan again when a line in WINDOW is out of the drawn plan's."
+   (with-current-buffer (window-buffer window)
+     (unless (compmd-ts-drawing--covered-p)
+       (compmd-ts-drawing-request))))
+@@ -295,19 +299,19 @@ Its range is from a line's start to a later line's start."
+          (zerop (plist-get end :character))
+          (> (plist-get end :line) (plist-get start :line)))))
+ 
+-(defun compmd-ts-drawing--stood-in-for (marks)
+-  "The lines MARKS hide whole that a `line' above them stands in for.
+-Each is drawn over rather than hidden: Emacs shows no string at a
++(defun compmd-ts-drawing--stood-in-for (plan)
++  "The lines hidden whole by PLAN, with a `line' above in their place.
++Each is drawn over rather than hidden: Emacs displays no string at a
+ position it hides."
+   (let ((hidden (mapcar (lambda (mark) (plist-get (plist-get (plist-get mark :range) :start) :line))
+-                        (seq-filter #'compmd-ts-drawing--hides-lines-p marks))))
++                        (seq-filter #'compmd-ts-drawing--hides-lines-p plan))))
+     (seq-uniq
+      (mapcar (lambda (mark) (plist-get mark :line))
+              (seq-filter (lambda (mark)
+                            (and (equal (plist-get mark :kind) "line")
+                                 (eq (plist-get mark :above) t)
+                                 (memq (plist-get mark :line) hidden)))
+-                         marks)))))
++                         plan)))))
+ 
+ (defun compmd-ts-drawing--overlay (start end &rest properties)
+   "An overlay of the drawing from START to END, with PROPERTIES."
+@@ -379,11 +383,11 @@ position it hides."
+                                      'face (if whole (list '(:extend t) face) face)
+                                      'priority 10))))))
+ 
+-(defun compmd-ts-drawing--draw-prefixes (marks)
+-  "Draw the `prefix' MARKS.
++(defun compmd-ts-drawing--draw-prefixes (plan)
++  "Draw the prefixes of PLAN.
+ Each line has the texts of every mark on it, outermost first."
+   (let ((prefixes (make-hash-table)))
+-    (dolist (mark marks)
++    (dolist (mark plan)
+       (when (equal (plist-get mark :kind) "prefix")
+         (let ((lines (plist-get mark :lines))
+               (text (compmd-ts-drawing--text (plist-get mark :text) (plist-get mark :style))))
+@@ -412,14 +416,14 @@ A mark whose reveal lines hold the cursor's is left out."
+           (compmd-ts-drawing--draw-prefixes shown))))))
+ 
+ (defun compmd-ts-drawing--resized (window)
+-  "Ask for the plan again when WINDOW, which shows the buffer, changed its size.
++  "Ask for the plan again when WINDOW, displaying the buffer, changed its size.
+ The server lays a wide table out for the window's width, and a line of
+ the drawing fills it."
+   (with-current-buffer (window-buffer window)
+     (compmd-ts-drawing-request)))
+ 
+ (defun compmd-ts-drawing--wrapping-changed (_symbol _value _operation where)
+-  "Ask for the plan again when the buffer WHERE starts or stops wrapping lines.
++  "Ask for the plan again when lines in the buffer WHERE start or stop wrapping.
+ A watcher of `truncate-lines', called before it changes, so the plan is
+ asked for once the buffer has been still for a moment."
+   (when (and (bufferp where) (buffer-live-p where))
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index d5a79db2..1614696f 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -213,8 +213,39 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
+   "The text of the heading NODE, for Imenu and outlines."
+   (string-trim (replace-regexp-in-string "\\`#+\\|\n.*" "" (treesit-node-text node t))))
+ 
++(defconst compmd-ts--imenu-settings
++  `(("Heading" ,(regexp-opt '("atx_heading" "setext_heading")) compmd-ts--heading-name)
++    ("Container" "\\`component_container\\'" compmd-ts--container-name))
++  "Imenu's categories: a name, the node types it lists, and what names an entry.")
++
++(defun compmd-ts--imenu-entries (tree name-fn)
++  "The Imenu entries of TREE, a sparse tree, each named by NAME-FN.
++A node with nodes under it is a submenu, its own place first."
++  (let ((node (car tree))
++        (under (mapcan (lambda (child) (compmd-ts--imenu-entries child name-fn)) (cdr tree))))
++    (cond ((null node) under)
++          (under (list (cons (funcall name-fn node) (cons (cons " " (treesit-node-start node)) under))))
++          (t (list (cons (funcall name-fn node) (treesit-node-start node)))))))
++
++(defun compmd-ts--imenu-index ()
++  "The Imenu index of the buffer, from its CompMD tree.
++Not `treesit-simple-imenu': in Emacs 30 that reads the first of the
++buffer's parsers, which an embedded language's can be."
++  (let ((root (treesit-buffer-root-node 'compmd)))
++    (mapcan (pcase-lambda (`(,category ,types ,name-fn))
++              (when-let* ((entries (compmd-ts--imenu-entries (treesit-induce-sparse-tree root types) name-fn)))
++                (list (cons category entries))))
++            compmd-ts--imenu-settings)))
++
++(defun compmd-ts--language-at (_pos)
++  "The language tree-sitter's commands read anywhere: CompMD's.
++Its tree holds the document's headings and containers, as Emacs 31
++reads it by default; Emacs 30 would read the first of the buffer's
++parsers, which an embedded language's can be."
++  'compmd)
++
+ (defun compmd-ts--outline-predicate (node)
+-  "Whether NODE starts an outline entry: a heading or a container."
++  "Whether NODE is the first line of an outline entry: a heading or a container."
+   (member (treesit-node-type node) '("atx_heading" "setext_heading" "component_container")))
+ 
+ ;;; The language server
+@@ -283,7 +314,8 @@ an error when the sum doesn't match, keeping nothing."
+       (delete-file download))))
+ 
+ (defun compmd-ts--lsp-program (&optional interactive _project)
+-  "How Eglot starts the language server: `compmd-lsp' on the path or installed.
++  "The command for Eglot to start the language server with.
++`compmd-lsp' on the path, or the one `compmd-ts-lsp-install' put in place.
+ When there is none and INTERACTIVE, ask whether to download it.  The
+ server is a `compmd-ts-server', which plans the drawing."
+   (let ((found (or (executable-find "compmd-lsp") (compmd-ts--lsp-installed))))
+@@ -341,11 +373,10 @@ The language server serves the preview and opens the browser at it."
+                 '((heading component definition)
+                   (frontmatter param code)
+                   (markdown expression)))
+-    (setq-local treesit-simple-imenu-settings
+-                `(("Heading" ,(regexp-opt '("atx_heading" "setext_heading")) nil compmd-ts--heading-name)
+-                  ("Container" "\\`component_container\\'" nil compmd-ts--container-name)))
+     (setq-local treesit-outline-predicate #'compmd-ts--outline-predicate)
+-    (treesit-major-mode-setup)))
++    (setq-local treesit-language-at-point-function #'compmd-ts--language-at)
++    (treesit-major-mode-setup)
++    (setq-local imenu-create-index-function #'compmd-ts--imenu-index)))
+ 
+ ;;;###autoload
+ (add-to-list 'auto-mode-alist '("\\.comp\\.md\\'" . compmd-ts-mode))
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 2e8b3fb2..364de968 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -68,6 +68,8 @@
+   (unless (fboundp 'markdown-mode)
+     (define-derived-mode markdown-mode text-mode "Markdown"))
+   (setq treesit-extra-load-path (list grammars))
++  ;; Emacs 31 runs Flymake's backends only on trusted content: the check's own documents are.
++  (setq trusted-content :all)
+   ;; A CompMD project, which the mode tells project.el to find by its configuration.
+   (with-temp-file (expand-file-name "compmd.config.json" folder) (insert "{}\n"))
+   ;; A component its project doesn't have (F002), an interpolation, an expression and a definition.
+@@ -78,7 +80,9 @@
+   (find-file document)
+   (compmd-check (eq major-mode 'compmd-ts-mode) "a .comp.md file is in compmd-ts-mode")
+   (compmd-check (treesit-parser-list) "the compmd parser is made")
+-  (compmd-check (equal (project-root (project-current)) (file-name-as-directory folder)) "the project is the configuration's folder")
++  ;; As full paths: project.el abbreviates a root under the home folder (`~/…'), as a CI runner's temporary folder is.
++  (compmd-check (equal (expand-file-name (project-root (project-current))) (file-name-as-directory folder))
++                "the project is the configuration's folder")
+   (font-lock-ensure)
+   (cl-flet ((face-at (text offset face what)
+               (goto-char (point-min))
+@@ -94,6 +98,13 @@
+   (let ((index (imenu--make-index-alist t)))
+     (compmd-check (assoc "Container" index) "Imenu lists the containers")
+     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))
++  (outline-minor-mode)
++  (goto-char (point-min))
++  (outline-next-heading)
++  (compmd-check (looking-at-p "# ") "the outline goes to the heading")
++  (outline-next-heading)
++  (compmd-check (looking-at-p "::: nowhere") "and on to the container")
++  (outline-minor-mode -1)
+ 
+   (setq-default eglot-workspace-configuration '(:compmd (:preview (:browser "true"))))
+   (setq eglot-server-programs `((,compmd-ts-lsp-modes compmd-ts-server ,server "--stdio")))

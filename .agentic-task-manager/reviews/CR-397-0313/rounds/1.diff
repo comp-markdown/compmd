@@ -1,0 +1,540 @@
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index f3ad2f7d..14d84902 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -10,6 +10,7 @@ mod completion;
+ mod component_rename;
+ mod definition;
+ pub(crate) mod drawing;
++mod file_param_completion;
+ pub(crate) mod file_renames;
+ mod folding;
+ mod formatting;
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+index 9b14e3c3..23152ae8 100644
+--- a/crates/lsp/src/features/completion.rs
++++ b/crates/lsp/src/features/completion.rs
+@@ -9,12 +9,14 @@ use lsp_types::{
+     MarkupKind, Range, TextEdit,
+ };
+ 
++use super::file_param_completion::file_param_completions;
+ use super::{RequestContext, import_edit, markdown};
+ use crate::pack_components::PackComponent;
+ 
+ /// The completions of `hint`, in the document `asked` is about; on a component's name, with the components the
+ /// project's packs and the suggested ones export that it can't name yet, and on a code block's language, with the
+-/// languages their code renderers render that none the document names does, each importing its pack.
++/// languages their code renderers render that none the document names does, each importing its pack; and in a file
++/// param's value, with the files under the document's folder it takes.
+ pub(crate) fn completions(hint: &PositionalHint, asked: &RequestContext) -> Vec<CompletionItem> {
+     let range = asked.encoding.range(asked.text, &hint.range);
+     let mut items = hinted(hint, range);
+@@ -47,6 +49,15 @@ pub(crate) fn completions(hint: &PositionalHint, asked: &RequestContext) -> Vec<
+             .filter(|(label, _)| !offered(label))
+             .filter_map(|(label, component)| importing(label, component, hint, asked, range)),
+     );
++    if let Some(Subject::Param {
++        param,
++        value: Some(_),
++        ..
++    }) = &hint.subject
++        && let Some(file) = &param.file
++    {
++        items.extend(file_param_completions(file, range, asked));
++    }
+     items
+ }
+ 
+diff --git a/crates/lsp/src/features/file_param_completion.rs b/crates/lsp/src/features/file_param_completion.rs
+new file mode 100644
+index 00000000..bc2331f6
+--- /dev/null
++++ b/crates/lsp/src/features/file_param_completion.rs
+@@ -0,0 +1,47 @@
++//! Completion of a file param's value ([a component's files], decision 14): the files under the document's folder
++//! that the param's `accept` takes, each written `./` and relative to the document, as a file param's destination is
++//! (spec §7.3).
++//!
++//! [a component's files]: https://github.com/comp-markdown/compmd/blob/main/docs/component-files.md
++
++use std::path::Path;
++
++use compmd::hints::FileHint;
++use lsp_types::{CompletionItem, CompletionItemKind, Range};
++
++use super::RequestContext;
++use super::link_completion::item;
++use crate::file_types::accepts;
++use crate::links::relative_path::relative_path;
++use crate::project_walk::project_walk;
++
++/// How many files a completion offers at most, so a folder of thousands doesn't stall the editor.
++const MOST_FILES: usize = 1000;
++
++/// The files the file param `file` takes, each replacing `range`; none for a document with no folder.
++pub(super) fn file_param_completions(
++    file: &FileHint,
++    range: Range,
++    asked: &RequestContext,
++) -> Vec<CompletionItem> {
++    let Some(folder) = asked.path.parent().filter(|folder| folder.is_dir()) else {
++        return Vec::new();
++    };
++    project_walk(folder)
++        .flatten()
++        .filter(|entry| entry.file_type().is_some_and(|kind| kind.is_file()))
++        .map(ignore::DirEntry::into_path)
++        .filter(|path| path != asked.path && accepts(&file.accept, path))
++        .take(MOST_FILES)
++        .map(|path| written(&path, folder))
++        .map(|path| item(path, CompletionItemKind::FILE, None, range))
++        .collect()
++}
++
++/// `path` as a file param of a document in `folder` writes it: `./songs/intro.gp5`.
++fn written(path: &Path, folder: &Path) -> String {
++    format!("./{}", relative_path(path, folder))
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/file_param_completion/tests.rs b/crates/lsp/src/features/file_param_completion/tests.rs
+new file mode 100644
+index 00000000..bd955114
+--- /dev/null
++++ b/crates/lsp/src/features/file_param_completion/tests.rs
+@@ -0,0 +1,87 @@
++use lsp_types::{CompletionItem, CompletionTextEdit};
++
++use super::super::completion::completions;
++use crate::features::testing::{asking_in_project, caret, project_folder};
++
++/// `tab`, whose `src` takes tabs and `any` any file, and whose `page` is a page.
++const TAB: &str = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, application/vnd.recordare.musicxml+xml]\n  any: file?\n  page: url?\n---\nThe tab.\n```\n\n";
++
++/// The completions at the caret `|` of `marked`, the document `songs/index.comp.md` of a folder with tabs, a score,
++/// notes and files outside it.
++fn completed(name: &str, marked: &str) -> Vec<CompletionItem> {
++    let (text, at) = caret(&format!("{TAB}{marked}"));
++    asking_in_project(
++        &project_folder(name),
++        &[
++            ("songs/intro.gp5", "tab"),
++            ("songs/live/{encore}.gp5", "tab"),
++            ("songs/solo.musicxml", "<score/>"),
++            ("songs/notes.txt", "notes"),
++            ("songs/.draft.gp5", "hidden"),
++            ("songs/node_modules/x/a.gp5", "a package's"),
++            ("elsewhere.gp5", "outside the folder"),
++        ],
++        ("songs/index.comp.md", &text),
++        |asked| {
++            let hint = asked.processor.and_then(|processor| processor.hint_at(at));
++            hint.map(|hint| completions(&hint, asked))
++                .unwrap_or_default()
++        },
++    )
++}
++
++/// Each file completion's text, sorted, and the columns its edit replaces.
++fn files(items: &[CompletionItem]) -> Vec<(String, u32, u32)> {
++    let mut files: Vec<(String, u32, u32)> = items
++        .iter()
++        .filter(|item| item.kind == Some(lsp_types::CompletionItemKind::FILE))
++        .map(|item| {
++            let Some(CompletionTextEdit::Edit(edit)) = &item.text_edit else {
++                panic!("an edit");
++            };
++            (
++                edit.new_text.clone(),
++                edit.range.start.character,
++                edit.range.end.character,
++            )
++        })
++        .collect();
++    files.sort();
++    files
++}
++
++#[test]
++fn a_file_params_value_is_offered_the_files_under_the_documents_folder_it_accepts() {
++    assert_eq!(
++        files(&completed("accepted", ":: tab[] {src=./in|}\n")),
++        [
++            ("./intro.gp5".into(), 14, 18),
++            ("./live/%7Bencore%7D.gp5".into(), 14, 18),
++            ("./solo.musicxml".into(), 14, 18),
++        ],
++        "by extension and by media type, hidden files, packages and the folder's parents left out"
++    );
++}
++
++#[test]
++fn a_file_param_without_accept_is_offered_every_file_but_the_document() {
++    let names: Vec<String> = files(&completed("any", ":: tab[] {any=|}\n"))
++        .into_iter()
++        .map(|(name, ..)| name)
++        .collect();
++    assert_eq!(
++        names,
++        [
++            "./intro.gp5",
++            "./live/%7Bencore%7D.gp5",
++            "./notes.txt",
++            "./solo.musicxml"
++        ]
++    );
++}
++
++#[test]
++fn a_page_or_a_key_is_offered_no_files() {
++    assert_eq!(files(&completed("page", ":: tab[] {page=|}\n")), []);
++    assert_eq!(files(&completed("key", ":: tab[] {sr|c=x}\n")), []);
++}
+diff --git a/crates/lsp/src/file_types.rs b/crates/lsp/src/file_types.rs
+new file mode 100644
+index 00000000..fd029e9c
+--- /dev/null
++++ b/crates/lsp/src/file_types.rs
+@@ -0,0 +1,83 @@
++//! Whether a file param takes a file, by its name (spec §7.3): `accept` matched as the sandbox matches it
++//! (`npm-packages/sandbox/src/file-types.ts`), a media type by the name's extension, since an editor has no server's
++//! `Content-Type`.
++
++use std::path::Path;
++
++/// The media types of the extensions a document's files most often have, the sandbox's table.
++const BY_EXTENSION: [(&str, &str); 22] = [
++    ("csv", "text/csv"),
++    ("gif", "image/gif"),
++    ("gp", "application/x-guitar-pro"),
++    ("gp3", "application/x-guitar-pro"),
++    ("gp4", "application/x-guitar-pro"),
++    ("gp5", "application/x-guitar-pro"),
++    ("gpx", "application/x-guitar-pro"),
++    ("jpeg", "image/jpeg"),
++    ("jpg", "image/jpeg"),
++    ("json", "application/json"),
++    ("md", "text/markdown"),
++    ("mp3", "audio/mpeg"),
++    ("mp4", "video/mp4"),
++    ("musicxml", "application/vnd.recordare.musicxml+xml"),
++    ("pdf", "application/pdf"),
++    ("png", "image/png"),
++    ("svg", "image/svg+xml"),
++    ("txt", "text/plain"),
++    ("webp", "image/webp"),
++    (
++        "xlsx",
++        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++    ),
++    ("xml", "application/xml"),
++    ("zip", "application/zip"),
++];
++
++/// Whether `accept` takes the file at `path`: an extension (`.pdf`) against its name, a media type exactly or by
++/// `type/*` against its extension's; any file when `accept` is empty.
++pub(crate) fn accepts(accept: &[String], path: &Path) -> bool {
++    let extension = path
++        .extension()
++        .map(|extension| extension.to_string_lossy().to_lowercase())
++        .unwrap_or_default();
++    let media_type = BY_EXTENSION
++        .iter()
++        .find(|(known, _)| *known == extension)
++        .map_or("", |(_, media_type)| media_type);
++    accept.is_empty()
++        || accept.iter().any(|entry| {
++            let wanted = entry.trim().to_lowercase();
++            if let Some(dotted) = wanted.strip_prefix('.') {
++                dotted == extension
++            } else if let Some(family) = wanted.strip_suffix('*') {
++                !media_type.is_empty() && media_type.starts_with(family)
++            } else {
++                wanted == media_type
++            }
++        })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn accept(entries: &[&str]) -> Vec<String> {
++        entries.iter().map(|entry| (*entry).to_owned()).collect()
++    }
++
++    #[test]
++    fn an_extension_matches_the_name_and_a_media_type_its_extensions() {
++        let tabs = accept(&[".gp5", "application/vnd.recordare.musicxml+xml"]);
++        assert!(accepts(&tabs, Path::new("songs/Intro.GP5")));
++        assert!(accepts(&tabs, Path::new("songs/intro.musicxml")));
++        assert!(!accepts(&tabs, Path::new("songs/intro.pdf")));
++        let images = accept(&["image/*"]);
++        assert!(accepts(&images, Path::new("map.svg")));
++        assert!(!accepts(&images, Path::new("notes.txt")));
++        assert!(
++            !accepts(&images, Path::new("README")),
++            "no extension, no type"
++        );
++        assert!(accepts(&[], Path::new("README")), "any file");
++    }
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 491567d0..cca7d53e 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -17,6 +17,7 @@ mod encoding;
+ mod error;
+ mod features;
+ mod fetched_packs;
++mod file_types;
+ mod files;
+ mod json_object;
+ mod links;
+@@ -31,6 +32,7 @@ mod preview;
+ mod processor_reads;
+ mod project;
+ mod project_index;
++mod project_walk;
+ mod registry_packs;
+ mod server;
+ mod settings;
+diff --git a/crates/lsp/src/links/relative_path.rs b/crates/lsp/src/links/relative_path.rs
+index 6b1f2f9b..380add8a 100644
+--- a/crates/lsp/src/links/relative_path.rs
++++ b/crates/lsp/src/links/relative_path.rs
+@@ -1,4 +1,4 @@
+-//! A project file as a link from a document writes it ([the language server], *Links and headings*, completion):
++//! A project file as a link or a file param from a document writes it ([the language server], *Links and headings*, completion):
+ //! relative to the document's folder, with `/` between its parts and what a destination can't hold percent-encoded.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+@@ -7,11 +7,13 @@ use std::path::{Component, Path};
+ 
+ use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
+ 
+-/// What a link's destination writes percent-encoded: spaces and what ends or splits it.
++/// What a link's or a file param's destination writes percent-encoded: spaces and what ends or splits it.
+ const IN_A_DESTINATION: &AsciiSet = &CONTROLS
+     .add(b' ')
+     .add(b'(')
+     .add(b')')
++    .add(b'{')
++    .add(b'}')
+     .add(b'<')
+     .add(b'>')
+     .add(b'#')
+@@ -48,5 +50,10 @@ mod tests {
+             relative_path(Path::new("/site/posts/2026/high water.md"), folder),
+             "2026/high%20water.md"
+         );
++        assert_eq!(
++            relative_path(Path::new("/site/posts/{draft}.pdf"), folder),
++            "%7Bdraft%7D.pdf",
++            "a brace would end a param list"
++        );
+     }
+ }
+diff --git a/crates/lsp/src/project_index.rs b/crates/lsp/src/project_index.rs
+index d1dee664..0a703451 100644
+--- a/crates/lsp/src/project_index.rs
++++ b/crates/lsp/src/project_index.rs
+@@ -23,6 +23,7 @@ use crate::links::document_links::{DocumentLink, document_links};
+ use crate::links::headings::{Heading, headings};
+ use crate::links::wiki_links::WikiLinks;
+ use crate::plain_markdown_file::parse_options;
++use crate::project_walk::project_walk;
+ use crate::worker::Output;
+ 
+ /// How many files a root's index reads at most, so a root that is a home folder doesn't stall the editor.
+@@ -205,14 +206,8 @@ impl ProjectIndex {
+ /// The Markdown files under `root` (`.md`, `.comp.md` among them): not in `node_modules`, a hidden folder or what a
+ /// `.gitignore` names, and none larger than [`LARGEST_FILE`]; at most `most`, and whether it stopped there.
+ fn markdown_files(root: &Path, most: usize) -> (Vec<PathBuf>, bool) {
+-    let walker = ignore::WalkBuilder::new(root)
+-        .hidden(true)
+-        .git_ignore(true)
+-        .require_git(false)
+-        .filter_entry(|entry| entry.file_name() != "node_modules")
+-        .build();
+     let mut paths = Vec::new();
+-    for entry in walker.flatten() {
++    for entry in project_walk(root).flatten() {
+         let path = entry.path();
+         let markdown = path
+             .extension()
+diff --git a/crates/lsp/src/project_walk.rs b/crates/lsp/src/project_walk.rs
+new file mode 100644
+index 00000000..1f23fa26
+--- /dev/null
++++ b/crates/lsp/src/project_walk.rs
+@@ -0,0 +1,14 @@
++//! The files under a folder the language server looks at: hidden ones, those a `.gitignore` names and `node_modules`
++//! left out, in a git repository or not.
++
++use std::path::Path;
++
++/// The walk of the files and folders under `root`.
++pub(crate) fn project_walk(root: &Path) -> ignore::Walk {
++    ignore::WalkBuilder::new(root)
++        .hidden(true)
++        .git_ignore(true)
++        .require_git(false)
++        .filter_entry(|entry| entry.file_name() != "node_modules")
++        .build()
++}
+diff --git a/crates/processor/docs/positional-hints.md b/crates/processor/docs/positional-hints.md
+index 671ff917..281ee389 100644
+--- a/crates/processor/docs/positional-hints.md
++++ b/crates/processor/docs/positional-hints.md
+@@ -185,6 +185,8 @@ pub struct ParameterHint {
+     pub default: Option<String>,
+     pub doc: Option<String>,
+     pub breakpoints: bool,
++    /// A `file` param's `accept` (`FileHint`), so an editor offers the files it takes after its `=`.
++    pub file: Option<FileHint>,
+ }
+ ```
+ 
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index a7c460ae..024d603a 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -8,6 +8,7 @@
+ mod defined_function;
+ mod definition;
+ mod expression;
++mod file_hint;
+ mod frontmatter;
+ mod invocation;
+ mod language;
+@@ -17,6 +18,7 @@ mod syntax;
+ pub use definition::DefinitionSite;
+ pub(crate) use definition::at as definition_at;
+ pub use expression::NameHint;
++pub use file_hint::FileHint;
+ pub use signature::SignatureHelp;
+ pub(crate) use signature::at as signature_at;
+ 
+@@ -198,6 +200,9 @@ pub struct ParameterHint {
+     pub doc: Option<String>,
+     /// Whether it may carry a breakpoint, `md:gap=l` (spec §9.3).
+     pub breakpoints: bool,
++    /// What it takes when it is a `file` param; `None` for any other.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub file: Option<FileHint>,
+ }
+ 
+ /// What a value may be: [`Kind`]'s fields, and how a message says it.
+@@ -525,6 +530,7 @@ impl<'r> Place<'r> {
+             default: None,
+             doc: Some("The text alternative for screen readers.".to_string()),
+             breakpoints: false,
++            file: None,
+         });
+         params.push(render_param("output"));
+         params
+@@ -557,6 +563,7 @@ fn universal_param(universal: Universal) -> ParameterHint {
+         default: None,
+         doc: None,
+         breakpoints: universal.takes_breakpoint(),
++        file: None,
+     }
+ }
+ 
+@@ -570,6 +577,7 @@ fn render_param(default: &str) -> ParameterHint {
+         default: Some(default.to_string()),
+         doc: Some("What shows: the drawing (`output`), the code (`source`), or the code, then the drawing (`both`).".to_string()),
+         breakpoints: false,
++        file: None,
+     }
+ }
+ 
+@@ -583,6 +591,7 @@ fn declared(declaration: &Declaration, component: &Component, inputs: &[Input])
+         default: declaration.default.as_ref().map(written),
+         doc: declaration.doc.clone(),
+         breakpoints: component.takes_breakpoints(),
++        file: FileHint::of(declaration),
+     }
+ }
+ 
+diff --git a/crates/processor/src/hints/file_hint.rs b/crates/processor/src/hints/file_hint.rs
+new file mode 100644
+index 00000000..5e6ace43
+--- /dev/null
++++ b/crates/processor/src/hints/file_hint.rs
+@@ -0,0 +1,22 @@
++//! What a `file` param takes (spec §7.3), for an editor that offers the document's files after its `=`.
++
++use serde::Serialize;
++
++use crate::tree::{Declaration, DeclaredType, TypeName};
++
++/// A `file` param's `accept`, as its declaration writes it.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct FileHint {
++    /// The media types (`image/*`, `application/pdf`) and extensions (`.gp5`) the component takes; empty when it takes
++    /// any file.
++    pub accept: Vec<String>,
++}
++
++impl FileHint {
++    /// The hint of `declaration` when it declares a `file` param, else `None`.
++    pub(crate) fn of(declaration: &Declaration) -> Option<Self> {
++        matches!(declaration.declared, DeclaredType::Name(TypeName::File)).then(|| Self {
++            accept: declaration.accept.clone().unwrap_or_default(),
++        })
++    }
++}
+diff --git a/crates/processor/src/hints/tests/params.rs b/crates/processor/src/hints/tests/params.rs
+index 9d3a393c..05ed4889 100644
+--- a/crates/processor/src/hints/tests/params.rs
++++ b/crates/processor/src/hints/tests/params.rs
+@@ -92,6 +92,20 @@ fn a_declared_param_has_its_declaration() {
+     assert_eq!(gap["subject"]["param"]["breakpoints"], true);
+ }
+ 
++#[test]
++fn a_file_param_says_what_it_accepts() {
++    let definition = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, .musicxml]\n  any: file?\n  page: url?\n---\nThe tab.\n```\n\n";
++    let param = |key: &str| {
++        hint(&format!("{definition}:: tab[] {{{key}={CARET}}}\n"))["subject"]["param"].clone()
++    };
++    assert_eq!(
++        param("src")["file"],
++        json!({ "accept": [".gp5", ".musicxml"] })
++    );
++    assert_eq!(param("any")["file"], json!({ "accept": [] }), "any file");
++    assert_eq!(param("page").get("file"), None, "a page isn't a file");
++}
++
+ #[test]
+ fn a_bound_input_offers_the_inputs_it_binds() {
+     let text = format!(
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 11cc4e27..929081ae 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -119,6 +119,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ - `textDocument/completion` from `hint_at`'s completions: component names (with their signature as `detail`), params and their values, slots, frontmatter keys and their values, type names, `md.` paths and fields, functions and methods by the type of the value before the `.` (`compmd::functions::of_type`), each with its documentation from the catalog (`compmd::functions`): its signatures, its description and an example with its result (IN-1, *CEL*). After an extension's namespace (`math.`), its functions; the document's own functions (spec §7.9) where a value starts, and an import's after its namespace (`text.`), each with its fence's signature and `doc`. A function's completion carries the function, so the server takes its kind and documentation from it.
+ - On a ` ```compmd ` example's param list (spec §7.8): `render` (`output`, `source`, `both`) and the common params. The processor's hints give them for a code renderer's block only, since `hints/invocation.rs` builds a hint around a component and an example has none; the processor gains them (noted in CMD-24 from CMD-37).
++- **A file param's value** ([a component's files](component-files.md), decision 14): the files under the document's folder that its `accept` takes, an extension by the file's name and a media type by its extension's (the sandbox's table), each written `./` and relative to the document; hidden files, ignored ones and `node_modules` left out, as the project index leaves them, and at most 1,000. The processor's `ParameterHint` says the param is a file and what it accepts (`file`).
+ - **Auto-import** (IN-1): a component name the document can't name yet, offered from the known packs (decision 7), with `additionalTextEdits` that add the import to the frontmatter's `md.import`, in the frontmatter's own syntax, YAML or TOML. The same for a code block's language: after ` ``` `, the languages the document's code renderers render, then those the known packs' renderers render, each importing its renderer (the processor's `Subject::Language`, on every fence's language, an empty one too). Two packs rendering one language are both offered.
+ - `textDocument/hover`: what `hint_at`'s subject says, as Markdown: a component's origin and signature, with its `doc`, its slots with theirs and its examples as ` ```compmd ` blocks ([component docs](component-docs.md)), a slot's `doc`, a param's type, default and doc, a path step's type and what it is, a function's signatures, description and first example, a frontmatter key's meaning, a type's values, and the diagnostics at the place.
+ - `textDocument/signatureHelp`: inside an expression's call, the function's signatures with the current argument; inside a component's param list, its signature's params, and the component's `doc`. A component's and a slot's completion carry their `doc` as documentation.
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 223c9d09..e54190c4 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -481,6 +481,8 @@ export interface ParameterHint {
+   doc?: string;
+   /** Whether it may carry a breakpoint, `md:gap=l`. */
+   breakpoints: boolean;
++  /** What it takes when it is a `file` param: the media types and extensions of its `accept`, empty for any file. */
++  file?: { accept: string[] };
+ }
+ 
+ /** What a value may be, and how a message says it. */

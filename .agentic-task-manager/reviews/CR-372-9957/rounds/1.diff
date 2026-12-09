@@ -1,0 +1,713 @@
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index c80d1a65..63c4acbe 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.28** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **0.18.0:** `open()` takes, per view, `resolve(destination, kind)`, `@compmd/render`'s resolver, and `files(url, kind)`, the file of a relative image or font by the address it resolved to, for a host showing several documents in one page or a document whose folder isn't where the page is (a review's revision, an app with no server). Both page modes: the host's page renders with it, and a page frame's images, fonts and links, which it names as the document has them, are resolved in the host's page, so a link the reader follows in the frame comes as `link` resolved. The frames' protocol is unchanged.
+ - **0.17.0:** on the spec's draft `1.0-draft.28`. A framed drawing in a box with controls is zoomed and panned from outside its frame (a transform on the frame, which takes its size from the page's observer of its box), so the frame's document is told nothing and keeps its pixel ratio; on paper, a framed drawing wider than its box prints whole, scaled to the box's width by CSS alone. A frame told its box was sized by the author (`fit.sized`) fits its drawing to the box; one not sized keeps the drawing's natural size. The frames' policy allows WebAssembly compiled from bytes (`'wasm-unsafe-eval'`), for the packs that are WebAssembly (graphviz, jq), which reaches only what the frame's scripts reach. A function fence (`compmd function=…`) is highlighted, its name as a function's, its signature as YAML and its body as CEL (`@compmd/textmate` 0.5.0). Breaking: types are named for what their data is: `Observed` is `ObserverEntry`, `Compiled` `CompiledModule` (also from `@compmd/sandbox/build`).
+ - **0.16.0:** on the spec's draft `1.0-draft.27`. A framed component that throws after its `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 with what it threw, its drawing kept, once for each message until it updates: the view's `uncaught` event. A component in the host's page, or in a page frame with others, isn't told apart, and its errors reach only the browser's console. Markdown and CompMD blocks are highlighted by CompMD's own TextMate grammar, as the editors colour them, its frontmatter, params and expressions in their languages (`@compmd/textmate` 0.4.0, a dependency); `@compmd/sandbox/grammar` gives it to a host's own Shiki: `COMPMD`, the grammars it embeds (`EMBEDDED`), GitHub's themes with its interpolation coloured (`githubThemes`, `withInterpolation`), and a definition's inside as written (`asWritten`). Breaking: the protocol's version is 6 (`uncaught`), so a host's page and its frames are upgraded together; `highlightWith` takes one Shiki, which loads each language's grammar as a block needs it, in place of two (`Shikis` is gone), and `@compmd/sandbox/grammar`'s `splitYaml` is gone.
+ - **0.15.0:** on the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before). The basics, `@compmd/basics` (`BASICS`, `basics`), the sandbox's own components, which the processor serves when the host lists the pack as ambient: `foldable`, a section the reader folds and unfolds; `steps`, an ordered list drawn as numbered steps; and `tabs` and `tab`, one tab shown at a time, a code group among them, `selected` binding the chosen label to an input. They run wherever a use of them is, in the host's page and in every frame. Which component calls through `host` (spec §7.4): a host gives `host` as a function of a `Caller` (the component, its pack and version, its level and the use's `element`), and each caller gets the API it returns (`HostSource`). A component's box's language reaches its frame, whose root takes it, and the component gets `context.lang`, with an update when it changes. In host mode, `view.scheme()` also has each use read its box's type again, for a host that switches its theme with a stylesheet, and a document opened again replaces the page, as in frame mode. A view destroyed meanwhile highlights nothing more, and Shiki doesn't tokenize a block once its grammar loads. In frame mode, a registry pack's component draws in a rendered example, and a module given as code is imported once per place in a pack in a frame, so an example's uses share it with the document's. Breaking: the protocol's version is 5 (`lang`), so a host's page and its frames are upgraded together.
+@@ -122,7 +123,11 @@ const sandbox = createSandbox({
+   compiled: cacheStorage(),                   // where compiled code is kept by its source (the default); `null` keeps none
+ });
+ 
+-const view = sandbox.open(container, { components: processed.hostComponents });
++const view = sandbox.open(container, {
++  components: processed.hostComponents,
++  resolve: (to) => new URL(to, documentUrl).href, // the document's relative links, images and fonts' files, against its own address
++  files: (url, kind) => app.readFile(url),        // or the file of a relative image or font itself, by that address; undefined loads it
++});
+ view.render(processed.expanded);              // or view.splice(splices, change, { replace, inputs })
+ view.on("set", ({ input, value }) => rerender({ [input]: value }));
+ view.on("link", ({ url }) => confirmAndOpen(url));   // a reader's click; show the URL before opening it (spec §15)
+@@ -237,6 +242,8 @@ The table is in the port's own time zone, summer time included.
+ 
+ **A document's images in frame mode.** The page's frame has no network, so its own Markdown and raw HTML images can't load there. The host's page fetches each image of the trees and splices it sent the frame, a relative `src` against its own address as in host mode, without credentials or a `Referer`, and gives the frame the file, which it shows from a `blob:` URL; the frame's policy stays as it is, so component code in it still loads nothing. Code in the frame could ask for an image too, so the host's page gives only those of the trees it sent. The alt text shows while an image loads, and stays when it can't be had: missing, not an image, or from another origin whose server doesn't allow the host's page to read it (no `Access-Control-Allow-Origin`), which an image element would still have shown. Remote images load without asking the reader, as in host mode.
+ 
++**A document's relative destinations.** The processor writes a document's relative links, images and fonts' files relative to the document (spec §12.3), so without `resolve` they load against the page's URL. A host whose document is elsewhere, at a review's revision, beside another document in one page, or in an app's own storage, gives each view `resolve`, the address each one stands for, as `@compmd/render`'s (a fragment, a URL with a scheme and a pack's own file are never resolved). In host mode the page renders with it; in frame mode the frame names each as the document has it, and the host's page resolves it before it fetches a file or sends a `link`. Where the page can't load an address, `files` gives the file: asked only for the addresses an image or font resolved to, it gives a `Blob` (an image's of an `image/` type) or `undefined`, and the page then loads the address. Remote addresses still pass the image gate.
++
+ **Where the page came from.** An editor or a review tool links what the page shows to the text that made it, as `@compmd/render`'s page does ([where the page came from](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/README.md#where-the-page-came-from)), the same in both modes, from a tree processed with `origins: true`:
+ 
+ - **`view.reveal(offset)`** scrolls the page, as little as it takes, to what the text at `offset` drew, and marks it for 1.5 s with the class `compmd-revealed`, an outline in the theme's accent. An editor calls it when the reader moves the caret.
+diff --git a/npm-packages/sandbox/src/document-folder.test.ts b/npm-packages/sandbox/src/document-folder.test.ts
+new file mode 100644
+index 00000000..b0f3035d
+--- /dev/null
++++ b/npm-packages/sandbox/src/document-folder.test.ts
+@@ -0,0 +1,161 @@
++import type { ExpandedNode, ExpandedRoot, RefusedImage } from "@compmd/render";
++import { describe, expect, it } from "vitest";
++import { DocumentFolder, type DocumentFileSource } from "./document-folder.ts";
++import { ImageGate } from "./image-gate.ts";
++import { hostFonts, hostImages, PageImages } from "./images.ts";
++import { localAnswers } from "./origins.ts";
++
++/** The host's page's base, and where the document's folder is at a past revision. */
++const BASE = "https://docs.example.com/app/";
++const REVISION = "https://docs.example.com/files/rev/a1/docs/";
++
++const atRevision = (destination: string) => new URL(destination, REVISION).href;
++const PNG = new Blob(["png"], { type: "image/png" });
++const WOFF = new Blob(["woff"], { type: "font/woff2" });
++
++/** A source of files that has `map.png` and `serif.woff2` at the revision, recording what it is asked for. */
++function stored() {
++  const asked: string[] = [];
++  const files: DocumentFileSource = (url, kind) => {
++    asked.push(`${kind} ${url}`);
++    if (url === `${REVISION}img/map.png`) return Promise.resolve(PNG);
++    if (url === `${REVISION}fonts/serif.woff2`) return Promise.resolve(WOFF);
++    return Promise.resolve(undefined);
++  };
++  return { files, asked };
++}
++
++const gate = () => new ImageGate({ ask: () => Promise.resolve("deny"), answers: localAnswers(undefined), base: BASE });
++const image = (url: string): ExpandedNode => ({ type: "paragraph", children: [{ type: "image", url, alt: "" }] });
++const typeOf = (file: Blob | RefusedImage | undefined) => (file instanceof Blob ? file.type : undefined);
++
++/** A fetch that answers every URL with an image, recording each one. */
++function fetching() {
++  const fetched: string[] = [];
++  const fetcher = (input: RequestInfo | URL) => {
++    fetched.push(input instanceof Request ? input.url : input.toString());
++    return Promise.resolve(new Response(new Blob(["x"], { type: "image/png" })));
++  };
++  return { fetcher, fetched };
++}
++
++describe("DocumentFolder", () => {
++  it("resolves a relative destination by the host's resolver, and leaves fragments, URLs and packs' files as written", () => {
++    const folder = new DocumentFolder({ resolve: atRevision }, "/compmd/packs/");
++    expect(folder.address("img/map.png", "image")).toBe(`${REVISION}img/map.png`);
++    expect(folder.address("../README.md", "link")).toBe("https://docs.example.com/files/rev/a1/README.md");
++    expect(folder.address("#tides", "link")).toBe("#tides");
++    expect(folder.address("https://cdn.example.com/a.png", "image")).toBe("https://cdn.example.com/a.png");
++    expect(folder.address("/compmd/packs/@acme/kit@1.0.0/star.svg", "image")).toBe("/compmd/packs/@acme/kit@1.0.0/star.svg");
++  });
++
++  it("leaves every destination as written, and gives a page no resolver, without a resolver or files", () => {
++    const folder = new DocumentFolder();
++    expect(folder.resolver).toBeUndefined();
++    expect(folder.address("img/map.png", "image")).toBe("img/map.png");
++  });
++
++  it("asks the host for a file only by an address an image or font resolved to, of that kind", async () => {
++    const { files, asked } = stored();
++    const folder = new DocumentFolder({ resolve: atRevision, files });
++    expect(await folder.file(`${REVISION}img/map.png`, "image")).toBeUndefined();
++    folder.address("img/map.png", "image");
++    folder.address("fonts/serif.woff2", "font");
++    folder.address("guide.md", "link");
++    expect(await folder.file(`${REVISION}img/map.png`, "image")).toBe(PNG);
++    expect(await folder.file(`${REVISION}img/map.png`, "font")).toBeUndefined();
++    expect(await folder.file(`${REVISION}guide.md`, "image")).toBeUndefined();
++    expect(asked).toEqual([`image ${REVISION}img/map.png`]);
++  });
++
++  it("asks for files by the destination as written when the host gives files without a resolver", async () => {
++    const asked: string[] = [];
++    const folder = new DocumentFolder({ files: (url) => (asked.push(url), Promise.resolve(PNG)) });
++    expect(folder.resolver?.("img/map.png", "image")).toBe("img/map.png");
++    expect(await folder.file("img/map.png", "image")).toBe(PNG);
++    expect(asked).toEqual(["img/map.png"]);
++  });
++
++  it("gives no file when the host's source fails", async () => {
++    const folder = new DocumentFolder({ files: () => Promise.reject(new Error("gone")) });
++    folder.address("img/map.png", "image");
++    expect(await folder.file("img/map.png", "image")).toBeUndefined();
++  });
++});
++
++describe("a page frame's relative images and fonts (frame mode)", () => {
++  const tree = (...children: ExpandedNode[]): ExpandedRoot => ({
++    type: "root",
++    children,
++    fonts: [{ family: "serif", fallback: "heading", files: [{ url: "fonts/serif.woff2", weight: "normal", style: "normal" }] }],
++  });
++
++  it("gives the file the host gives of an image's resolved address, and fetches nothing for it", async () => {
++    const { files } = stored();
++    const { fetcher, fetched } = fetching();
++    const images = new PageImages(fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ resolve: atRevision, files }));
++    images.rendered(tree(image("img/map.png")));
++    expect(await images.file("img/map.png")).toBe(PNG);
++    expect(fetched).toEqual([]);
++  });
++
++  it("fetches an image's resolved address when the host gives no file of it", async () => {
++    const { files } = stored();
++    const { fetcher, fetched } = fetching();
++    const images = new PageImages(fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ resolve: atRevision, files }));
++    images.rendered(tree(image("img/other.png")));
++    expect(typeOf(await images.file("img/other.png"))).toBe("image/png");
++    expect(fetched).toEqual([`${REVISION}img/other.png`]);
++  });
++
++  it("shows no file the host gives that isn't an image", async () => {
++    const images = new PageImages(fetching().fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ files: () => Promise.resolve(new Blob(["<p>"], { type: "text/html" })) }));
++    images.rendered(tree(image("img/map.png")));
++    expect(await images.file("img/map.png")).toBeUndefined();
++  });
++
++  it("gives a font's file from the host, or fetched from its resolved address on the page's origin", async () => {
++    const { files } = stored();
++    const { fetcher, fetched } = fetching();
++    const given = new PageImages(fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ resolve: atRevision, files }));
++    given.rendered(tree());
++    expect(await given.file("fonts/serif.woff2")).toBe(WOFF);
++    const resolvedOnly = new PageImages(fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ resolve: atRevision }));
++    resolvedOnly.rendered(tree());
++    expect(await resolvedOnly.file("fonts/serif.woff2")).toBeDefined();
++    expect(fetched).toEqual([`${REVISION}fonts/serif.woff2`]);
++  });
++
++  it("fetches no font whose resolved address is on another origin", async () => {
++    const { fetcher, fetched } = fetching();
++    const images = new PageImages(fetcher, BASE, { schemes: [] }, gate(), undefined, new DocumentFolder({ resolve: (to) => `https://fonts.example.net/${to}` }));
++    images.rendered(tree());
++    expect(await images.file("fonts/serif.woff2")).toBeUndefined();
++    expect(fetched).toEqual([]);
++  });
++});
++
++describe("the host's page's relative images and fonts (host mode)", () => {
++  it("shows an image from a blob: URL of the file the host gives of its resolved address, else from the address", async () => {
++    const { files } = stored();
++    const folder = new DocumentFolder({ resolve: atRevision, files });
++    const source = hostImages([], undefined, gate(), undefined, folder);
++    const given = folder.resolver?.("img/map.png", "image") ?? "";
++    expect(await source(given)).toMatch(/^blob:/);
++    const other = folder.resolver?.("img/other.png", "image") ?? "";
++    expect(await source(other)).toBe(`${REVISION}img/other.png`);
++  });
++
++  it("loads a font from a blob: URL of the file the host gives, made once, else from its address", async () => {
++    const { files, asked } = stored();
++    const folder = new DocumentFolder({ resolve: atRevision, files });
++    const source = hostFonts(undefined, folder);
++    const given = folder.resolver?.("fonts/serif.woff2", "font") ?? "";
++    const first = await source(given);
++    expect(first).toMatch(/^blob:/);
++    expect(await source(given)).toBe(first);
++    expect(asked).toEqual([`font ${REVISION}fonts/serif.woff2`]);
++    const other = folder.resolver?.("fonts/sans.woff2", "font") ?? "";
++    expect(await source(other)).toBe(`${REVISION}fonts/sans.woff2`);
++  });
++});
+diff --git a/npm-packages/sandbox/src/document-folder.ts b/npm-packages/sandbox/src/document-folder.ts
+new file mode 100644
+index 00000000..89a1560d
+--- /dev/null
++++ b/npm-packages/sandbox/src/document-folder.ts
+@@ -0,0 +1,85 @@
++// A view's document's relative links, images and fonts' files, as its host resolves them (`@compmd/render`'s
++// `resolve`): against the document's own base, a review's revision or the host's own route, rather than the page's
++// URL. The host may also give a relative image's or font's file itself, by the address it resolved to, where the page
++// can't load that address: an app with no server, a document at a past revision. Both page modes go through it: the
++// host's page renders with its resolver, and a page frame's links and its asks for files, which name a destination as
++// the document has it, are resolved in the host's page, so the frame never sees the addresses.
++
++import { resolveDestination, type DestinationKind, type DestinationResolver } from "@compmd/render";
++
++/** What a file is for: an image's, or a font's. */
++export type FileKind = Exclude<DestinationKind, "link">;
++
++/**
++ * The file of the document's relative image or font, by the address its destination resolved to (the destination as
++ * written without a resolver); `undefined` when the host has none, and the page loads the address.
++ */
++export type DocumentFileSource = (url: string, kind: FileKind) => Promise<Blob | undefined>;
++
++/** A view's resolver and its source of files, both optional. */
++export interface DocumentFolderOptions {
++  /** The address each relative destination of the document stands for, as `@compmd/render`'s `resolve`. */
++  resolve?: DestinationResolver | undefined;
++  /** The file of a relative image or font the host gives itself, by its address. */
++  files?: DocumentFileSource | undefined;
++}
++
++/**
++ * A view's document's relative destinations: the addresses they resolve to, and the files the host gives of them.
++ *
++ * @example
++ * const folder = new DocumentFolder({ resolve: (to) => `/files/docs/${to}`, files: (url) => stored.get(url) });
++ * folder.address("img/map.png", "image"); // "/files/docs/img/map.png"
++ * await folder.file("/files/docs/img/map.png", "image"); // the Blob `files` gave, or undefined
++ */
++export class DocumentFolder {
++  readonly #resolve: DestinationResolver | undefined;
++  readonly #files: DocumentFileSource | undefined;
++  /** Where the host serves the packs' files: a pack's own image or link is under it, never the document's own. */
++  readonly #packs: string | undefined;
++  /** The addresses images and fonts' files resolved to, with what each is for: `files` is asked for these alone. */
++  readonly #addresses = new Map<string, FileKind>();
++
++  constructor({ resolve, files }: DocumentFolderOptions = {}, packs?: string) {
++    this.#resolve = resolve;
++    this.#files = files;
++    this.#packs = packs;
++  }
++
++  /**
++   * The resolver a page renders with (`@compmd/render`'s `resolve`), which keeps the addresses it gives for `file`;
++   * `undefined` when the host gave neither a resolver nor files, and destinations stay as written.
++   */
++  get resolver(): DestinationResolver | undefined {
++    if (this.#resolve === undefined && this.#files === undefined) return undefined;
++    return (destination, kind) => this.#resolved(destination, kind);
++  }
++
++  /**
++   * `destination`, as the document has it, as the page loads or opens it: a relative one resolved, except under the
++   * packs' files (a pack's own, which its page resolved already); any other as written.
++   */
++  address(destination: string, kind: DestinationKind): string {
++    if (this.#packs !== undefined && destination.startsWith(this.#packs)) return destination;
++    return resolveDestination(destination, kind, this.resolver);
++  }
++
++  /**
++   * The file the host gives of the image or font at `url`, an address a relative destination resolved to;
++   * `undefined` for any other address, when it gives none, or when it fails.
++   */
++  async file(url: string, kind: FileKind): Promise<Blob | undefined> {
++    if (this.#files === undefined || this.#addresses.get(url) !== kind) return undefined;
++    try {
++      return await this.#files(url, kind);
++    } catch {
++      return undefined;
++    }
++  }
++
++  #resolved(destination: string, kind: DestinationKind): string {
++    const url = this.#resolve === undefined ? destination : this.#resolve(destination, kind);
++    if (kind !== "link" && this.#files !== undefined) this.#addresses.set(url, kind);
++    return url;
++  }
++}
+diff --git a/npm-packages/sandbox/src/images.ts b/npm-packages/sandbox/src/images.ts
+index 2883ea88..87082d43 100644
+--- a/npm-packages/sandbox/src/images.ts
++++ b/npm-packages/sandbox/src/images.ts
+@@ -5,6 +5,7 @@
+ // The files of the document's own fonts (spec §9.4) come the same way, from the host's page's origin only.
+ 
+ import { imageSources, urlScheme, type ExpandedRoot, type FontSource, type ImageSource, type RefusedImage, type Splice } from "@compmd/render";
++import { DocumentFolder } from "./document-folder.ts";
+ import { packFileOf } from "./found.ts";
+ import { ImageGate } from "./image-gate.ts";
+ import { remoteOrigin } from "./remote-origin.ts";
+@@ -54,6 +55,7 @@ export class PageImages {
+   readonly #own: OwnImages;
+   readonly #gate: ImageGate;
+   readonly #packs: PackFiles | undefined;
++  readonly #folder: DocumentFolder;
+   /** The images' `src`, as the frame asks for them. */
+   readonly #sources: SentNodes<string>;
+   /** The files of the fonts of the document's own, which the frame asks for as it asks for images (spec §9.4). */
+@@ -64,15 +66,17 @@ export class PageImages {
+   /**
+    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
+    * it (spec §15); an image of one of the host's own schemes comes from `own.file`, never fetched; a pack's image, by
+-   * its URL under `packs.at`, from `packs.files` when the host holds it (a registry pack's), else fetched.
++   * its URL under `packs.at`, from `packs.files` when the host holds it (a registry pack's), else fetched. A relative
++   * `src` of the document's own is resolved by `folder` first, and its file is the one `folder` gives, when it does.
+    */
+-  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackFiles) {
++  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackFiles, folder: DocumentFolder = new DocumentFolder()) {
+     // Called on its own: the page's `fetch` throws when called on another object.
+     this.#fetch = (input, init) => fetcher(input, init);
+     this.#base = base;
+     this.#own = own;
+     this.#gate = gate;
+     this.#packs = packs;
++    this.#folder = folder;
+     // A pack's image by the URL the frame asks for, which the frame makes from `packs.at` too (spec §12.3).
+     const packFile = packs && packFileOf(packs.at);
+     this.#sources = new SentNodes((nodes) => imageSources(nodes, own.schemes, packFile));
+@@ -103,8 +107,11 @@ export class PageImages {
+       if (isOwn(src, this.#own.schemes)) return imageOnly(await this.#own.file?.(src));
+       const held = heldFile(src, this.#packs);
+       if (held) return imageOnly(held);
++      const address = this.#folder.address(src, "image");
++      const given = await this.#folder.file(address, "image");
++      if (given) return imageOnly(given);
+       // The URL fetched is the one decided on.
+-      const url = new URL(src, this.#base);
++      const url = new URL(address, this.#base);
+       const decision = await this.#gate.decide(url.href);
+       if ("refused" in decision) return decision;
+       return imageOnly(await this.#fetched(url));
+@@ -120,22 +127,26 @@ export class PageImages {
+    * stands until they give a new one (`ImageGate.askAgain`).
+    */
+   async allowOrigin(origin: string, now: () => number = Date.now): Promise<void> {
+-    if (!this.#sources.some((src) => remoteOrigin(src, this.#base) === origin)) return;
++    if (!this.#sources.some((src) => remoteOrigin(this.#folder.address(src, "image"), this.#base) === origin)) return;
+     const refused = this.#refusedAt.get(origin);
+     if (refused !== undefined && now() - refused < ASK_AGAIN_MS) return;
+     if (!(await this.#gate.askAgain(origin))) this.#refusedAt.set(origin, now());
+   }
+ 
+   /**
+-   * A font's file: a registry pack's the host holds, or fetched, never from another origin than the host's page, since
+-   * a font is never remote (spec §9.4).
++   * A font's file: a registry pack's the host holds, the one the host gives of a relative one's address, or fetched,
++   * never from another origin than the host's page, since a font is never remote (spec §9.4).
+    */
+   async #fontFile(src: string): Promise<Blob | undefined> {
+     const held = heldFile(src, this.#packs);
+     if (held) return held;
+-    if (new URL(src, this.#base).origin !== new URL(this.#base).origin) return undefined;
++    const address = this.#folder.address(src, "font");
++    const given = await this.#folder.file(address, "font");
++    if (given) return given;
++    const url = new URL(address, this.#base);
++    if (url.origin !== new URL(this.#base).origin) return undefined;
+     try {
+-      return await this.#fetched(new URL(src, this.#base));
++      return await this.#fetched(url);
+     } catch {
+       return undefined;
+     }
+@@ -151,32 +162,36 @@ export class PageImages {
+ const imageOnly = (file: Blob | undefined): Blob | undefined => (file?.type.startsWith("image/") ? file : undefined);
+ 
+ /**
+- * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.files`) from a `blob:` URL of
+- * it, made once; any other from its `src`, as the host's page loads it.
++ * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.files`), or the file the host
++ * gives of a relative one's address (`folder`), from a `blob:` URL of it, made once; any other from its `src`, as the
++ * host's page loads it.
+  *
+  * @example
+  * createPage(container, { fonts: hostFonts({ at: "/packs/", files: (place) => held.get(place) }) });
+  */
+-export function hostFonts(packs: PackFiles | undefined): FontSource {
++export function hostFonts(packs: PackFiles | undefined, folder: DocumentFolder = new DocumentFolder()): FontSource {
+   const shown = new Map<string, string>();
+-  return (src) => {
+-    const held = heldFile(src, packs);
+-    if (!held) return Promise.resolve(src);
+-    let url = shown.get(src);
+-    if (url === undefined) shown.set(src, (url = URL.createObjectURL(held)));
+-    return Promise.resolve(url);
++  return async (src) => {
++    const known = shown.get(src);
++    if (known !== undefined) return known;
++    const file = heldFile(src, packs) ?? (await folder.file(src, "font"));
++    if (!file) return src;
++    const url = URL.createObjectURL(file);
++    shown.set(src, url);
++    return url;
+   };
+ }
+ 
+ /**
+  * Host mode's images: one of the host's own schemes from a `blob:` URL of the file `file` gives, asked for once while
+  * it has one, or from its `src` without `file`; a registry pack's image the host holds (`packs.files`) from a `blob:`
+- * URL of it; any other from its `src`, as the host's page loads it, once `gate` lets it (spec §15).
++ * URL of it; the file the host gives of a relative one's address (`folder`) from a `blob:` URL of it; any other from
++ * its `src`, as the host's page loads it, once `gate` lets it (spec §15).
+  *
+  * @example
+  * createPage(container, { ownSchemes: ["app"], images: hostImages(["app"], (src) => attachment(src), gate) });
+  */
+-export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackFiles): ImageSource {
++export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackFiles, folder: DocumentFolder = new DocumentFolder()): ImageSource {
+   const shown = new Map<string, Promise<string | undefined>>();
+   /** `src` from a `blob:` URL of the file `get` gives, asked for once while it has one. */
+   const fromBlob = (src: string, get: () => Promise<Blob | undefined>): Promise<string | undefined> => {
+@@ -200,6 +215,8 @@ export function hostImages(schemes: readonly string[], file: ((src: string) => P
+   return async (src) => {
+     const held = imageOnly(heldFile(src, packs));
+     if (held) return fromBlob(src, () => Promise.resolve(held));
++    const given = await fromBlob(src, async () => imageOnly(await folder.file(src, "image")));
++    if (given) return given;
+     if (!isOwn(src, schemes)) {
+       const decision = await gate.decide(src);
+       return "refused" in decision ? decision : src;
+diff --git a/npm-packages/sandbox/src/index.ts b/npm-packages/sandbox/src/index.ts
+index 1b2c5a14..75bb545c 100644
+--- a/npm-packages/sandbox/src/index.ts
++++ b/npm-packages/sandbox/src/index.ts
+@@ -1,7 +1,8 @@
+ // @compmd/sandbox: CompMD components in a browser at the spec's trust levels
+ // (docs/running-components-in-the-sandbox.md), in four layers: the protocol (`@compmd/sandbox/protocol`), the frame
+ // runtime (in the frame documents), the host runtime, and defaults.
+-export { createSandbox, type Sandbox, type SandboxOptions, type View, type ViewEvents, type ViewSpliceOptions } from "./sandbox.ts";
++export { createSandbox, type Sandbox, type SandboxOptions, type View, type ViewEvents, type ViewOptions, type ViewSpliceOptions } from "./sandbox.ts";
++export type { DocumentFileSource, DocumentFolderOptions, FileKind } from "./document-folder.ts";
+ export { diagnosticOf, type SandboxDiagnostic } from "./protocol/messages.ts";
+ export { HostRuntime, type HostEvents, type HostRuntimeOptions, type ModuleSource } from "./host/runtime.ts";
+ export type { RefusedStyle } from "./refused-styles.ts";
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index 34bfa226..7f1b43e6 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -3,6 +3,7 @@
+ 
+ import { applySplices, createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+ import { connectFrame, type FrameConnection } from "@compmd/render/frame";
++import type { DocumentFolder } from "./document-folder.ts";
+ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+ import { frameUrl } from "./frame-url.ts";
+ import { packFileOf } from "./found.ts";
+@@ -56,7 +57,9 @@ export interface PageEnd {
+ export type Emit = <T extends keyof ViewEvents>(type: T, event: ViewEvents[T]) => void;
+ 
+ /** Host mode: the page in the host's page, with the runtime's components. */
+-export function hostPage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, observer: Observer, emit: Emit): PageEnd {
++export function hostPage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, folder: DocumentFolder, observer: Observer, emit: Emit): PageEnd {
++  const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
++  const resolve = folder.resolver;
+   const page: Page = createPage(container, {
+     components: runtime.mounts,
+     examples: runtime.examples,
+@@ -68,10 +71,12 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+     // A pack's own files, which its definitions link to and show (spec §12.3), where the bundle serves the pack.
+     ...(options.packs === undefined ? {} : { packFile: packFileOf(options.packs) }),
+     printsFallback: (name) => runtime.printsFallback(name),
++    // The document's relative destinations as the host resolves them, for this view's document.
++    ...(resolve === undefined ? {} : { resolve }),
+     // Images of the host's own schemes from the host's files; remote ones once the reader allows their origin (spec §15).
+-    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
++    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, packs, folder),
+     // The document's own fonts as the page loads them, a registry pack's the host holds from its file (spec §9.4).
+-    fonts: hostFonts(options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
++    fonts: hostFonts(packs, folder),
+     allowOrigin: (origin) => void runtime.gate.allow(origin),
+     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
+     ...(runtime.host ? { host: runtime.host } : {}),
+@@ -166,14 +171,15 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+ }
+ 
+ /** Frame mode: the page in one strict frame, which renders it through `@compmd/render`'s frame protocol. */
+-export function framePage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, observer: Observer, emit: Emit): PageEnd {
++export function framePage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, folder: DocumentFolder, observer: Observer, emit: Emit): PageEnd {
+   const iframe = sandboxedFrame(document, "The rendered page");
+   iframe.className = "compmd-page-frame";
+   iframe.style.cssText = "border: 0; width: 100%; height: 100%; display: block;";
+   /** The inputs the page may set. */
+   const inputs = new PageInputs();
+   const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
+-  const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs);
++  // The frame names a relative image, font or link as the document has it: the host's page resolves it.
++  const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs, folder);
+   /** The code blocks of the trees and splices sent, which alone the frame gets tokens for. */
+   const blocks = sentBlocks();
+   const { port1, port2 } = new MessageChannel();
+@@ -201,8 +207,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+   child.on("set", (event) => {
+     emit("set", event);
+   });
+-  child.on("link", (event) => {
+-    emit("link", event);
++  child.on("link", ({ url }) => {
++    emit("link", { url: folder.address(url, "link") });
+   });
+   child.on("error", ({ reason, component, message, use }) => {
+     emit("error", errorEvent(component ?? "", reason, message, use));
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index 4a98fb98..e8a4666a 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -6,6 +6,7 @@
+ import type { HostComponent } from "@compmd/processor";
+ import { schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
+ import type { SpliceOptions } from "@compmd/render/frame";
++import { DocumentFolder, type DocumentFolderOptions } from "./document-folder.ts";
+ import { found, type Where } from "./found.ts";
+ import { HostRuntime, type HostRuntimeOptions, type ModuleSource } from "./host/runtime.ts";
+ import { Log, reportedBy, type Observation, type ObservedEvent } from "./observation.ts";
+@@ -215,9 +216,29 @@ export interface View {
+   destroy(): void;
+ }
+ 
++/**
++ * A view's document: its components, and where its relative links, images and fonts' files are, in both page modes.
++ * Without `resolve`, they stay as written and the page's URL is their base.
++ */
++export interface ViewOptions extends DocumentFolderOptions {
++  components: readonly HostComponent[];
++}
++
+ export interface Sandbox {
+-  /** Opens a document in `container`, which the page fills, with its components. */
+-  open(container: HTMLElement, options: { components: readonly HostComponent[] }): View;
++  /**
++   * Opens a document in `container`, which the page fills, with its components. `resolve` gives the address each of
++   * its relative destinations stands for (`@compmd/render`'s `resolve`), so a link the reader follows comes as `link`
++   * resolved; `files` gives the file of a relative image or font by that address, where the page can't load it, such as
++   * an app with no server.
++   *
++   * @example
++   * const view = sandbox.open(container, {
++   *   components: processed.hostComponents,
++   *   resolve: (to) => new URL(to, `https://example.com/rev/${revision}/docs/notes.comp.md`).href,
++   *   files: (url) => app.readFile(url),
++   * });
++   */
++  open(container: HTMLElement, options: ViewOptions): View;
+ }
+ 
+ type Listeners = { [T in keyof ViewEvents]: ((event: ViewEvents[T]) => void)[] };
+@@ -239,7 +260,8 @@ const shapeOf = (components: readonly HostComponent[]): string =>
+ export function createSandbox(given: SandboxOptions): Sandbox {
+   const options: FoundOptions = found(given);
+   return {
+-    open(container, { components }) {
++    open(container, { components, resolve, files }) {
++      const folder = new DocumentFolder({ resolve, files }, options.packs);
+       const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+       /** What the page shows changed or moved: it isn't settled until it settles again. */
+       let changed: () => void = () => undefined;
+@@ -265,7 +287,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+             emit("exampleSet", { example, input, value });
+           },
+           link: (url) => {
+-            emit("link", { url });
++            emit("link", { url: folder.address(url, "link") });
+           },
+           error: (component, reason, message, use) => {
+             emit("error", errorEvent(component, reason, message, use));
+@@ -281,7 +303,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+           },
+         },
+       );
+-      const page = options.page === "host" ? hostPage(container, runtime, options, observer, emit) : framePage(container, runtime, options, observer, emit);
++      const page = options.page === "host" ? hostPage(container, runtime, options, folder, observer, emit) : framePage(container, runtime, options, folder, observer, emit);
+       // The frames take the page's colour scheme: when the view opens, when the reader's preference changes, when
+       // printing starts and ends, at each render, and when the host says it switched its own. A page in the host's
+       // page reads its own for its components, so a view with no frame reads nothing here: reading it makes the
+diff --git a/npm-packages/sandbox/test/relative-destinations.test.ts b/npm-packages/sandbox/test/relative-destinations.test.ts
+new file mode 100644
+index 00000000..ff32b2c2
+--- /dev/null
++++ b/npm-packages/sandbox/test/relative-destinations.test.ts
+@@ -0,0 +1,120 @@
++// A document's relative images, links and fonts' files as the view's host resolves them (`open`'s `resolve`), and the
++// files it gives itself (`files`), in both page modes, in Chrome and WebKit. The document here sits in `/test/fixtures/`
++// for the resolver, not where the test page is, and the host gives the files under `stored/` itself: nothing serves
++// them.
++
++import type { HostComponent } from "@compmd/processor";
++import type { ExpandedNode, ExpandedRoot } from "@compmd/render";
++import { afterEach, describe, expect, it } from "vitest";
++import { page } from "vitest/browser";
++import { createSandbox, type DocumentFileSource, type View, type ViewEvents } from "../src/index.ts";
++import { frames, leaf, probeCode } from "./harness.ts";
++
++const views: View[] = [];
++const areas: HTMLElement[] = [];
++afterEach(() => {
++  for (const view of views.splice(0)) view.destroy();
++  for (const area of areas.splice(0)) area.remove();
++});
++
++/** Where the document is, for its relative destinations. */
++const FOLDER = new URL("/test/fixtures/", location.href).href;
++const resolve = (destination: string) => new URL(destination, FOLDER).href;
++
++/** The font the fixtures serve, which `stored/` gives again: its bytes, fetched once. */
++const FONT = "packs/@acme/look@1.0.0/fonts/main.woff2";
++const PIN = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="crimson"/></svg>'], { type: "image/svg+xml" });
++
++/** The host's own files, under `stored/`, by their resolved address, recording what it is asked for. */
++async function stored() {
++  const font = new Blob([await (await fetch(resolve(FONT))).blob()], { type: "font/woff2" });
++  const asked: string[] = [];
++  const files: DocumentFileSource = (url, kind) => {
++    asked.push(`${kind} ${url.slice(FOLDER.length)}`);
++    if (url === resolve("stored/pin.svg")) return Promise.resolve(PIN);
++    if (url === resolve("stored/main.woff2")) return Promise.resolve(font);
++    return Promise.resolve(undefined);
++  };
++  return { files, asked };
++}
++
++/** What a page shows of its images: each loaded one's alt text and whether it is a `blob:` URL, and the alt texts left. */
++const shown = (root: ParentNode) => ({
++  images: [...root.querySelectorAll("img")].filter((image) => image.complete && image.naturalWidth > 0).map((image) => ({ alt: image.alt, blob: image.src.startsWith("blob:") })),
++  alt: [...root.querySelectorAll(".compmd-image-alt")].map((alt) => alt.textContent),
++});
++
++/** A strict component in the page's frame that reports its images once two have loaded, and whether the font has. */
++const looking: HostComponent = {
++  name: "probe",
++  language: "js",
++  code: probeCode(`async () => {
++    const shown = ${shown.toString()};
++    const fontLoaded = () => [...document.fonts].some((face) => face.status === "loaded");
++    for (let tries = 0; tries < 150 && (shown(document).images.length < 2 || !fontLoaded()); tries++) await new Promise((done) => setTimeout(done, 20));
++    return { ...shown(document), font: fontLoaded() };
++  }`),
++  trust: { level: "strict" },
++};
++
++const image = (url: string, alt: string): ExpandedNode => ({ type: "image", url, alt });
++const link = (url: string, text: string): ExpandedNode => ({ type: "link", url, title: null, children: [{ type: "text", value: text }] });
++
++/** A document with a relative image the fixtures serve, one the host gives, a relative link, and a font the host gives. */
++const tree = (...more: ExpandedNode[]): ExpandedRoot => ({
++  type: "root",
++  children: [
++    { type: "paragraph", children: [image("square.svg", "Served"), image("stored/pin.svg", "Given"), link("guide.comp.md", "Guide")] },
++    // A face loads only once something is set in it.
++    { type: "componentContainer", name: "box", params: [{ key: "font-family", breakpoint: null, value: "serif" }], children: [{ type: "paragraph", children: [{ type: "text", value: "The harbour at dusk." }] }, ...more], slots: [] },
++  ],
++  inputs: { result: { type: "string", value: "" } },
++  fonts: [{ family: "serif", fallback: "heading", files: [{ url: "stored/main.woff2", weight: "normal", style: "normal" }] }],
++});
++
++async function open(mode: "frame" | "host") {
++  const area = document.body.appendChild(document.createElement("div"));
++  area.style.height = "300px";
++  areas.push(area);
++  const { files, asked } = await stored();
++  const view = createSandbox({ base: frames, page: mode }).open(area, { components: [looking], resolve, files });
++  views.push(view);
++  const values: unknown[] = [];
++  const links: ViewEvents["link"][] = [];
++  view.on("set", ({ value }) => values.push(JSON.parse(value as string)));
++  view.on("link", (event) => links.push(event));
++  return { area, view, values, links, asked };
++}
++
++describe("a document's relative destinations, resolved by its view's host", () => {
++  it("shows its images and loads its font from the resolved addresses or the host's files, and sends a link resolved (frame mode)", async () => {
++    const { area, view, values, links, asked } = await open("frame");
++    view.render(tree(leaf("probe")));
++    await expect.poll(() => values.length, { timeout: 10_000 }).toBeGreaterThan(0);
++    expect(values[0]).toEqual({
++      images: [
++        { alt: "Served", blob: true },
++        { alt: "Given", blob: true },
++      ],
++      alt: [],
++      font: true,
++    });
++    expect(asked).toEqual(expect.arrayContaining(["image stored/pin.svg", "font stored/main.woff2"]));
++    const frame = page.frameLocator(page.elementLocator(area.querySelector("iframe")!));
++    await frame.getByText("Guide").click();
++    await expect.poll(() => links, { timeout: 5000 }).toEqual([{ url: resolve("guide.comp.md") }]);
++  });
++
++  it("shows its images and loads its font from the resolved addresses or the host's files, and links to the resolved address (host mode)", async () => {
++    const { area, view, asked } = await open("host");
++    view.render(tree());
++    await expect.poll(() => shown(area).images, { timeout: 10_000 }).toEqual([
++      { alt: "Served", blob: false },
++      { alt: "Given", blob: true },
++    ]);
++    expect(area.querySelector("img")?.getAttribute("src")).toBe(resolve("square.svg"));
++    expect(area.querySelector("a")?.getAttribute("href")).toBe(resolve("guide.comp.md"));
++    await expect.poll(() => [...document.fonts].some((face) => face.family.replace(/"/g, "").endsWith("-serif") && face.status === "loaded"), { timeout: 10_000 }).toBe(true);
++    expect(asked).toEqual(expect.arrayContaining(["image stored/pin.svg", "font stored/main.woff2"]));
++  });
++});

@@ -1,0 +1,322 @@
+diff --git a/npm-packages/create-pack/src/create.test.ts b/npm-packages/create-pack/src/create.test.ts
+index 4c069717..405ad016 100644
+--- a/npm-packages/create-pack/src/create.test.ts
++++ b/npm-packages/create-pack/src/create.test.ts
+@@ -26,6 +26,8 @@ describe("createPack", () => {
+     expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\ndoc: |\n  What `badge` shows");
+     expect(document).toContain("params:\n  value:\n    type: string\n    doc: What it shows.\nexamples:\n  - |\n    :: badge[What a reader without it sees] {value=\"Hello\"}\n```");
+     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('- from: "@kit/badge@0"');
++    // Its demo named and published, for sites and the pack index (the registry companion).
++    expect(JSON.parse(await readFile(join(folder, "package.json"), "utf8"))).toMatchObject({ compmd: { document: "./index.comp.md", demo: "./demo.comp.md" }, files: expect.arrayContaining(["demo.comp.md"]) as string[] });
+     expect(await readFile(join(folder, "tsconfig.json"), "utf8")).toContain('"extends": "@compmd/pack/tsconfig.json"');
+     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));
+     expect(all.join("\n")).not.toMatch(/__(pack|component|language|version:[^_]*)__/);
+diff --git a/npm-packages/create-pack/template/common/package.json b/npm-packages/create-pack/template/common/package.json
+index 7f66c5a5..5785527d 100644
+--- a/npm-packages/create-pack/template/common/package.json
++++ b/npm-packages/create-pack/template/common/package.json
+@@ -5,8 +5,8 @@
+   "keywords": ["compmd", "compmd-pack"],
+   "license": "MIT",
+   "type": "module",
+-  "compmd": "./index.comp.md",
+-  "files": ["dist", "index.comp.md", "README.md"],
++  "compmd": { "document": "./index.comp.md", "demo": "./demo.comp.md" },
++  "files": ["dist", "index.comp.md", "demo.comp.md", "README.md"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 1c9663d9..a39a125b 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -47,7 +47,7 @@ A pack's scripts run it in the pack's folder:
+ 
+ **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own.
+ 
+-**What it checks.** That the document's `export.version` is `package.json`'s (F022 otherwise); that every file its documents name is there, and published by `files` (read as npm reads it, globs and folders, or the whole folder without it): what they import, their data files, their fonts' files, and the images and links in their definitions; that none of them leaves the pack; that each module is one file, with no chunk beside it; that the pack is under the 10 MB a host takes by default; and that a library pack's version is its library's. Each problem says what to fix, and the build fails.
++**What it checks.** That the document's `export.version` is `package.json`'s (F022 otherwise); that every file its documents name is there, and published by `files` (read as npm reads it, globs and folders, or the whole folder without it): what they import, their data files, their fonts' files, and the images and links in their definitions; that none of them leaves the pack; that each module is one file, with no chunk beside it; that the pack is under the 10 MB a host takes by default; that a library pack's version is its library's; and, from `package.json`'s `compmd` object (the registry companion), that its `category` is one the companion names, its `demo` a published CompMD document of the pack that processes with the pack, and its `preview` a published PNG, WebP or JPEG file of at most 200 KB. Each problem says what to fix, and the build fails.
+ 
+ **A pack of an npm package.** A pack `npm create @compmd/pack -- --from <package>` wrote has a `compmd.wrap.json` ([wrapping an npm package](https://github.com/comp-markdown/compmd/blob/main/docs/wrapping-an-npm-package.md)). Its build writes the signature fence between the document's `compmd-pack:generated` comments first, from the package's TypeScript types (its own props only, never React's or the DOM's), kept to the props `params` lists, with `overrides` over them, and says what changed: a param added, one gone, one whose type changed, and a prop the package has that isn't a param. A param that went fails the build while the demo or the overrides still name it. Without the comments the fence is the author's: the build leaves it, and says where the types differ. A Svelte package's sources are compiled with the Svelte the frames provide, their CSS injected by the module. Then each module is checked for what a strict frame refuses: a URL of another origin, a worker, code made from text, WebGL. `@compmd/pack/wrap` has the parts, for tools.
+ 
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index 5e282905..04863071 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -137,6 +137,18 @@ describe("a pack's examples", () => {
+     expect(warnings.some((warning) => /^index\.comp\.md:\d+:5: W101 /.test(warning)), warnings.join("\n")).toBe(true);
+   });
+ 
++  it("processes the demo the pack names, with the pack, an error in it failing the check at its place", async () => {
++    const demo = (use: string) => `---\nmd:\n  import:\n    - from: "@kit/charts@0"\n      names: [note]\n---\n\n${use}\n`;
++    await write(dir, {
++      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...PACK["package.json"].files, "demo.comp.md"] },
++      "index.comp.md": withExamples("  - |\n    :: note[A note]\n"),
++      "demo.comp.md": demo(":: note[A note]"),
++    });
++    expect(await problems()).toEqual([]);
++    await write(dir, { "demo.comp.md": demo(":: note[A note] {size=2}") });
++    expect(await problems()).toEqual(["demo.comp.md:8:18: F008 `note` has no param `size`, so it is ignored"]);
++  });
++
+   it("finds a pack the host can't load as one problem", async () => {
+     await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
+     const found = await problems();
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 7b4af6a5..381a286f 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -9,6 +9,7 @@ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vi
+ import { documentFindings } from "./document-check.ts";
+ import { languageProblems, renderedLanguages } from "./languages.ts";
+ import type { Pack } from "./pack.ts";
++import { demoOf, showcaseProblems } from "./showcase.ts";
+ 
+ /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
+ async function everyFile(dir: string): Promise<string[]> {
+@@ -90,6 +91,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
+     }
+     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
++    problems.push(...showcaseProblems(dir, manifest, published));
+     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
+     if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
+     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
+@@ -116,5 +118,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
+   // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
+   // pack with the problems above can't be processed so.
+   if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
++  // Then its demo, as a site or the pack index shows it: processed with the pack.
++  const demo = pack.kind === "components" ? demoOf(manifest) : undefined;
++  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, demo)).errors);
+   return problems;
+ }
+diff --git a/npm-packages/pack/src/document-check.ts b/npm-packages/pack/src/document-check.ts
+index 6944dddd..d8b3ee8c 100644
+--- a/npm-packages/pack/src/document-check.ts
++++ b/npm-packages/pack/src/document-check.ts
+@@ -3,8 +3,11 @@
+ // document report is found before the pack is published (docs/component-docs.md, decision 3).
+ 
+ import { readFileSync } from "node:fs";
++import { readFile } from "node:fs/promises";
++import { join } from "node:path";
+ import { initSync, process as processDocument, type Diagnostic } from "@compmd/processor";
+ import { loadApp } from "@compmd/vite";
++import { reachOf } from "@compmd/vite/pack-folder";
+ import { pageConfig } from "./dev.ts";
+ import type { Pack } from "./pack.ts";
+ 
+@@ -22,31 +25,45 @@ function loadProcessor(): void {
+   loaded = true;
+ }
+ 
++/**
++ * A document of the pack at `path` in `dir` that the pack's own document doesn't reach (its demo), with what it reads:
++ * the documents it imports and its data files, by their paths in the pack. A file that isn't there is left out, and
++ * processing reports it.
++ */
++async function readerFiles(dir: string, path: string): Promise<Record<string, string>> {
++  const read = (file: string) => readFile(join(dir, ...file.split("/")), "utf8").catch(() => undefined);
++  const reach = await reachOf(path, read);
++  const texts = await Promise.all([path, ...reach.imports, ...reach.data].map(async (file) => [file, await read(file)] as const));
++  return Object.fromEntries(texts.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));
++}
++
+ /** `diagnostic` as a line of the build's output: where it is in the pack, its code and its message. */
+ const lineOf = ({ code, message, file, range }: Diagnostic, document: string): string =>
+   `${file ?? document}:${String(range.start.line)}:${String(range.start.column)}: ${code} ${message}`;
+ 
+ /**
+- * Processes `pack`'s document as the processed one, with the host its test page has: the pack as a folder pack, and the
+- * packs installed beside it, which it may import. A components pack only; a library pack has no document.
++ * Processes `pack`'s document, or another document of the pack at `path` (its demo), as the processed one, with the
++ * host its test page has: the pack as a folder pack, and the packs installed beside it, which it may import. A
++ * components pack only; a library pack has no document.
+  *
+  * @example
+  * const { errors } = await documentFindings(await readPack("compmd-packs/card"));
+  * // ["index.comp.md:22:23: F014 unknown interpolation path `md.doc.missing`; …"]
+  */
+-export async function documentFindings(pack: Pack): Promise<DocumentFindings> {
++export async function documentFindings(pack: Pack, path?: string): Promise<DocumentFindings> {
+   if (pack.kind !== "components") return { errors: [], warnings: [] };
+   // A pack the host can't load, or whose document is in error where it is imported, is that one error.
+   const app = await loadApp(pack.dir, await pageConfig(pack), { analysis: false }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+   if (app instanceof Error) return { errors: [app.message], warnings: [] };
+   const own = app.packs.find((found) => found.folder === "./");
+   loadProcessor();
++  const document = path ?? pack.document;
+   const { diagnostics } = processDocument({
+     ...app.request,
+-    path: pack.document,
+-    files: own?.files ?? {},
++    path: document,
++    files: { ...(own?.files ?? {}), ...(path === undefined ? {} : await readerFiles(pack.dir, path)) },
+     now: new Date(0).toISOString(),
+   });
+-  const lines = (severity: Diagnostic["severity"]) => diagnostics.filter((diagnostic) => diagnostic.severity === severity).map((diagnostic) => lineOf(diagnostic, pack.document));
++  const lines = (severity: Diagnostic["severity"]) => diagnostics.filter((diagnostic) => diagnostic.severity === severity).map((diagnostic) => lineOf(diagnostic, document));
+   return { errors: lines("error"), warnings: lines("warning") };
+ }
+diff --git a/npm-packages/pack/src/pack.ts b/npm-packages/pack/src/pack.ts
+index 7994e95f..e990da69 100644
+--- a/npm-packages/pack/src/pack.ts
++++ b/npm-packages/pack/src/pack.ts
+@@ -14,8 +14,11 @@ export { PackError };
+ export interface Manifest {
+   name: string;
+   version: string;
+-  /** The pack's document, or an object: its `document`, `languages` and `category`, or a library pack's `library` (spec §6.4). */
+-  compmd?: string | { document?: string; languages?: unknown; category?: unknown; library?: string };
++  /**
++   * The pack's document, or an object: its `document`, `languages`, `category`, `demo` and `preview`, or a library
++   * pack's `library` (spec §6.4, the registry companion).
++   */
++  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; library?: string };
+   files?: string[];
+   peerDependencies?: Record<string, string>;
+ }
+diff --git a/npm-packages/pack/src/showcase.test.ts b/npm-packages/pack/src/showcase.test.ts
+new file mode 100644
+index 00000000..6861a61d
+--- /dev/null
++++ b/npm-packages/pack/src/showcase.test.ts
+@@ -0,0 +1,46 @@
++// A pack's demo and picture (the registry companion): what the publish check finds wrong with them.
++import { rm } from "node:fs/promises";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import { folder, write } from "../test/folders.ts";
++import { demoOf, MAX_PREVIEW_SIZE, showcaseProblems } from "./showcase.ts";
++
++let dir: string;
++
++beforeEach(async () => {
++  dir = await folder();
++  await write(dir, { "demo.comp.md": "# Demo\n", "preview.png": "png", "notes.md": "# Notes\n", "chart.gif": "gif", "big.png": "x".repeat(MAX_PREVIEW_SIZE + 1) });
++});
++
++afterEach(async () => {
++  await rm(dir, { recursive: true, force: true });
++});
++
++const manifest = (compmd: object) => ({ name: "@kit/charts", version: "0.1.0", compmd });
++const ALL = new Set(["demo.comp.md", "preview.png", "notes.md", "chart.gif", "big.png"]);
++
++describe("showcaseProblems", () => {
++  it("finds nothing wrong with a demo and a picture that are published files of the pack", () => {
++    expect(showcaseProblems(dir, manifest({ demo: "./demo.comp.md", preview: "preview.png" }), ALL)).toEqual([]);
++    expect(showcaseProblems(dir, manifest({ document: "index.comp.md" }), ALL)).toEqual([]);
++  });
++
++  it("finds a path that isn't there, isn't published, or isn't a path", () => {
++    expect(showcaseProblems(dir, manifest({ demo: "missing.comp.md" }), ALL)).toEqual(["package.json's `compmd.demo` is missing.comp.md, which isn't there: add it, or fix the path"]);
++    expect(showcaseProblems(dir, manifest({ preview: "preview.png" }), new Set())).toEqual(["package.json's `compmd.preview` is preview.png, which package.json's `files` doesn't publish"]);
++    expect(showcaseProblems(dir, manifest({ demo: 3 }), ALL)).toEqual(["package.json's `compmd.demo` is 3: give a path in the pack"]);
++  });
++
++  it("finds a demo that isn't a CompMD document, and a picture of another type or too large", () => {
++    expect(showcaseProblems(dir, manifest({ demo: "notes.md" }), ALL)).toEqual(["package.json's `compmd.demo` is notes.md: a demo is a CompMD document, `.comp.md`"]);
++    expect(showcaseProblems(dir, manifest({ preview: "chart.gif" }), ALL)).toEqual(["package.json's `compmd.preview` is chart.gif: a picture is a PNG, WebP or JPEG file"]);
++    expect(showcaseProblems(dir, manifest({ preview: "big.png" }), ALL)).toEqual(["package.json's `compmd.preview`, big.png, is larger than 200 KB: tools show none"]);
++  });
++});
++
++describe("demoOf", () => {
++  it("is the demo's path in the pack when it names a CompMD document", () => {
++    expect(demoOf(manifest({ demo: "./demo.comp.md" }))).toBe("demo.comp.md");
++    expect(demoOf(manifest({ demo: "notes.md" }))).toBeUndefined();
++    expect(demoOf({ name: "@kit/charts", version: "0.1.0", compmd: "index.comp.md" })).toBeUndefined();
++  });
++});
+diff --git a/npm-packages/pack/src/showcase.ts b/npm-packages/pack/src/showcase.ts
+new file mode 100644
+index 00000000..966fc87f
+--- /dev/null
++++ b/npm-packages/pack/src/showcase.ts
+@@ -0,0 +1,59 @@
++// A pack's demo and picture, which its `compmd` object may name (the registry companion, *A registry pack*): what a
++// site, a playground or the pack index shows of the pack. The publish check finds one that breaks its rules.
++
++import { existsSync, statSync } from "node:fs";
++import { join } from "node:path";
++import type { Manifest } from "./pack.ts";
++
++/** The largest picture the companion allows, in bytes: 200 KB. */
++export const MAX_PREVIEW_SIZE = 200_000;
++
++/** The picture's file types the companion allows, by extension. */
++const PREVIEW_TYPE = /\.(png|webp|jpe?g)$/i;
++
++/** What `manifest` names: its demo's path and its picture's, when it names them. */
++export function showcaseOf(manifest: Manifest): { demo?: unknown; preview?: unknown } {
++  const field = manifest.compmd;
++  if (typeof field !== "object") return {};
++  return { demo: field.demo, preview: field.preview };
++}
++
++/**
++ * What is wrong with the demo and the picture the pack in `dir` names, each saying what to fix: a path that isn't a
++ * file of the pack, or that npm doesn't publish (`published`), a demo that isn't a CompMD document, and a picture of
++ * another type or larger than the companion allows. Whether the demo processes is the document check's.
++ *
++ * @example
++ * showcaseProblems("compmd-packs/chart", { compmd: { preview: "chart.gif" } }, new Set());
++ * // ["package.json's `compmd.preview` is chart.gif: a picture is a PNG, WebP or JPEG file"]
++ */
++export function showcaseProblems(dir: string, manifest: Manifest, published: ReadonlySet<string>): string[] {
++  const { demo, preview } = showcaseOf(manifest);
++  const problems: string[] = [];
++  /** The published file of the pack `path` names, by its path in the pack; or, when it names none, why. */
++  const fileOf = (key: string, path: unknown): { file: string } | { problem: string } => {
++    if (typeof path !== "string" || path === "") return { problem: `package.json's \`compmd.${key}\` is ${JSON.stringify(path)}: give a path in the pack` };
++    const file = path.replace(/^\.\//, "");
++    if (!existsSync(join(dir, ...file.split("/")))) return { problem: `package.json's \`compmd.${key}\` is ${path}, which isn't there: add it, or fix the path` };
++    if (!published.has(file)) return { problem: `package.json's \`compmd.${key}\` is ${path}, which package.json's \`files\` doesn't publish` };
++    return { file };
++  };
++  if (demo !== undefined) {
++    const found = fileOf("demo", demo);
++    if ("problem" in found) problems.push(found.problem);
++    else if (!found.file.endsWith(".comp.md")) problems.push(`package.json's \`compmd.demo\` is ${found.file}: a demo is a CompMD document, \`.comp.md\``);
++  }
++  if (preview !== undefined) {
++    const found = fileOf("preview", preview);
++    if ("problem" in found) problems.push(found.problem);
++    else if (!PREVIEW_TYPE.test(found.file)) problems.push(`package.json's \`compmd.preview\` is ${found.file}: a picture is a PNG, WebP or JPEG file`);
++    else if (statSync(join(dir, ...found.file.split("/"))).size > MAX_PREVIEW_SIZE) problems.push(`package.json's \`compmd.preview\`, ${found.file}, is larger than 200 KB: tools show none`);
++  }
++  return problems;
++}
++
++/** The demo's path in the pack, when it names a CompMD document. */
++export function demoOf(manifest: Manifest): string | undefined {
++  const { demo } = showcaseOf(manifest);
++  return typeof demo === "string" && demo.endsWith(".comp.md") ? demo.replace(/^\.\//, "") : undefined;
++}
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index aa2b6278..8a997f16 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **A pack's demo and picture (companion, *A registry pack*).** A pack's `compmd` object may name its `demo`, a CompMD document of the pack that shows its components, with the files it reads beside it, and its `preview`, an image of what its components draw (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for sites, playgrounds, editors and indexes that show packs; a tool that finds a picture breaking those rules shows none. Neither changes how a document renders. Before, a tool had no way to find another author's demo or picture. Not breaking.
++
+ - **A pack's category (companion, *A registry pack*).** A pack's `compmd` object may give its `category`, one of `text`, `layout`, `media`, `data`, `diagrams`, `music`, `embeds` and `other`, for registries, sites and editors that list packs; a tool that finds another value lists the pack under `other`. It never changes how a document renders. Before, a tool listing packs had nothing to group them by. Not breaking.
+ 
+ - **`@compmd/` packs a processor builds in besides `@compmd/core` (§6.4, §7.4).** A processor serves the `@compmd/` packs it builds in: `@compmd/core` always, and others only when its host lists them as ambient, such as a sandbox's own components (`@compmd/basics` in this repository's processor); importing one the host doesn't list is F026, and importing one it lists chooses its names over another ambient pack's, as for any ambient pack. Such a pack's components are ones the host implements, trusted, since their code ships with the processor. Before, no `@compmd/` pack but `@compmd/core` could reach a document. Not breaking. Also, as §7.4 already said, a component the host implements gets the defaults of the params its use doesn't give, as any host-language component does; a processor that left them out now fills them. Conformance: `expand/built-in-basics`, `resolve/built-in-listed`, `resolve/built-in-not-given-F026`, and `expand/code-renderer` and `expand/code-renderer-render`, whose host-implemented renderer now has its declared `theme` default.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 40718ac8..9e51779e 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -20,6 +20,8 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
+   - its `keywords` SHOULD include `compmd-pack`, which a registry's search indexes, so a search for `keywords:compmd-pack` lists packs. Only packs use this keyword; packages that help build packs use `compmd`.
+ - **Its content languages** MAY be listed, for editors and highlighters, when its code renderers read a language that isn't Markdown (spec §7.7): `"compmd": { "document": "index.comp.md", "languages": [{ "id": "mermaid", "textmate": "grammars/mermaid.tmLanguage.json", "treeSitter": "grammars/mermaid.wasm", "aliases": ["mmd"], "extensions": [".mmd"] }] }`. Each entry's `id` is a language one of its renderers `renders`; `textmate` and `treeSitter` are the paths of grammar files in the pack, a TextMate grammar (JSON) and a tree-sitter grammar (WebAssembly); `aliases`, `languageId` (an editor's name for it) and `extensions` are the names other tools know it by. All but `id` are optional. A grammar is data: a tool that uses it runs it where it would run the pack's code. The entries never change how a document renders, and a processor ignores them.
+ - **Its category** MAY be given, for registries, sites and editors that list packs: `"compmd": { "document": "index.comp.md", "category": "data" }`, one of `text`, `layout`, `media`, `data`, `diagrams`, `music`, `embeds` and `other`. It never changes how a document renders, and a processor ignores it. A tool that finds another value lists the pack under `other`.
++- **Its demo** MAY be named, for sites, playgrounds and editors that show packs: `"compmd": { "document": "index.comp.md", "demo": "demo.comp.md" }`. It is a CompMD document of the pack that shows its components, each use with its source, importing the pack by its name as any document does. The files it reads (data, documents it imports) are files of the pack beside it. It never changes how a document renders, and a processor ignores it.
++- **Its picture** MAY be named, for lists of packs: `"compmd": { "document": "index.comp.md", "preview": "preview.png" }`. It is an image file of the pack, PNG, WebP or JPEG, of at most 200 KB, shown at an aspect ratio of 16:9, of what its components draw. A tool that finds another kind of file, or a larger one, shows none.
+ - **Each built module SHOULD be one file**, with no relative imports, so it loads where it is passed as text (spec §6.4). Its imports are only its binding's runtime and the libraries its pack names in `peerDependencies` (spec §7.6); every other library it uses is bundled in. A pack whose modules import files of their own is still a pack, but a host that can't load them renders those components' fallbacks with W121.
+ - **Its `dependencies` are never installed** by a host. What its components use is bundled into their modules, and the packs it imports are its document's `md.import`, which the host resolves (section 3). `dependencies` MAY still list what its build used.
+ - **Its `files`** SHOULD leave out what a host never reads (sources, tests), so its tarball is small. A host reads only `package.json`, the pack's documents and the files they import.

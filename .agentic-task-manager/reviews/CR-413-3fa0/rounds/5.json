@@ -1,0 +1,52 @@
+{
+  "number": 5,
+  "kind": {
+    "kind": "range",
+    "base": "96f55b09e34eb792a55751bbe467e6f57c2b4e69",
+    "head": "56d6bacd76f9a20bf124e8c3e9771cdcf0e7b8da"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/before-after/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/src/before-after.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/src/before-after.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/before-after/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/embeds.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/music-playback.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T10:34:52Z"
+}

@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "acf77a4b3f6fa0989badf60095850afc3798ffc6",
+    "head": "54bd71ce67941947d1b218c4bf88cb0b51d90e18"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/index-listing.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/index-listing.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/versions.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T05:05:09Z"
+}

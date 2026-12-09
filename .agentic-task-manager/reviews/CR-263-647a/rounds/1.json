@@ -1,0 +1,112 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5e800cc50f0ae23bc1155446746dfb1cc05c821d",
+    "head": "0143f7e34a6d9ff9d5b8c801e59b080df09d3c86"
+  },
+  "files": [
+    {
+      "path": "docs/pack-index.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/.gitignore",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/compmd.config.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/index.html",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/App.svelte",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/PackList.svelte",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/PackPage.svelte",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/demo.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/src/main.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/docs/components.md",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/eslint.config.js",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/listed-pack.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/scripts/prerender.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/src/Header.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/src/pack-index.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T10:54:41Z"
+}

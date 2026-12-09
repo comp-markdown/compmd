@@ -1,0 +1,70 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "commits",
+    "base": "af21aec233296eb289e1561f1a0c38c6af83872e",
+    "head": "80ad755b0dbe84ce348230c255bb2110618acc5f",
+    "commits": [
+      "80ad755b0dbe84ce348230c255bb2110618acc5f"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/data-table/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/data-table.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/paper-table.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/per-page-menu.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/per-page-menu.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/table-css.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/src/table-fold.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T09:35:10Z"
+}

@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "116bdc3b18e578e0293b9a23fd355f8c7488b3d5",
+    "head": "ea7e0fdf22ec584f21dd2ee3446acb4dd74b3a95"
+  },
+  "files": [
+    {
+      "path": "website/playground/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/App.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/listed-pack.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/listed-pack.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/npm.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T07:51:18Z"
+}

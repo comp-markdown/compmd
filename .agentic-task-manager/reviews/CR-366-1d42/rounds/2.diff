@@ -1,0 +1,872 @@
+diff --git a/compmd-packs/music/.gitignore b/compmd-packs/music-abc/.gitignore
+similarity index 100%
+rename from compmd-packs/music/.gitignore
+rename to compmd-packs/music-abc/.gitignore
+diff --git a/compmd-packs/music/LICENSE b/compmd-packs/music-abc/LICENSE
+similarity index 100%
+rename from compmd-packs/music/LICENSE
+rename to compmd-packs/music-abc/LICENSE
+diff --git a/compmd-packs/music/README.md b/compmd-packs/music-abc/README.md
+similarity index 61%
+rename from compmd-packs/music/README.md
+rename to compmd-packs/music-abc/README.md
+index 2ab2d447..29e00cc4 100644
+--- a/compmd-packs/music/README.md
++++ b/compmd-packs/music-abc/README.md
+@@ -1,6 +1,6 @@
+-# @comp-markdown/music
++# @comp-markdown/music-abc
+ 
+-A [CompMD](https://compmd.dev/) pack that draws sheet music from [ABC notation](https://abcnotation.com/) in any document that imports it, with no support from the host, and plays it in the page: ` ```abc ` blocks, and tunes computed from the document's data. It bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 and a piano, as one module, which runs in the host's strict sandbox and fetches nothing.
++A [CompMD](https://compmd.dev/) pack that draws sheet music from [ABC notation](https://abcnotation.com/) in any document that imports it, with no support from the host, and plays it in the page: ` ```music-abc ` blocks, and tunes computed from the document's data. It bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 and a piano, as one module, which runs in the host's strict sandbox and fetches nothing.
+ 
+ ## Use it in a document
+ 
+@@ -8,11 +8,11 @@ A [CompMD](https://compmd.dev/) pack that draws sheet music from [ABC notation](
+ ---
+ md:
+   import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
+ ---
+ 
+-```abc {alt="A scale of C major, up one octave"}
++```music-abc {alt="A scale of C major, up one octave"}
+ X:1
+ T:C major
+ M:4/4
+@@ -22,7 +22,7 @@ CDEF|GABc|]
+ ```
+ ````
+ 
+-- **A block** of ` ```abc ` is drawn as sheet music; its `alt` is the score's text alternative. A reader without the pack sees the ABC.
++- **A block** of ` ```music-abc ` is drawn as sheet music; its `alt` is the score's text alternative. A reader without the pack sees the ABC.
+ - **A leaf** takes the tune as its `code` param, for a tune made from data or inputs: a code block is never interpolated.
+ - **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click.
+ - **Colours and size** follow the page: notes and staves in the page's text colour, in light and dark, the score as wide as its box.
+@@ -35,7 +35,7 @@ abcjs's synthesizer fetches each note's sound from a sound font on the web, whic
+ 
+ ## Size
+ 
+-`dist/music.js` is 1.42 MB minified (measured 2026-12-07): abcjs and the piano, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
++`dist/music-abc.js` is 1.42 MB minified (measured 2026-12-07): abcjs and the piano, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+ 
+ ## Licences
+ 
+@@ -46,15 +46,15 @@ The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from np
+ From the repository (`pnpm install` at its root first):
+ 
+ ```sh
+-pnpm --dir compmd-packs/music dev     # the test page, demo.comp.md in host mode, each tune in a strict frame, with a light and dark switch
+-pnpm --dir compmd-packs/music test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
+-pnpm --dir compmd-packs/music lint    # the type check
++pnpm --dir compmd-packs/music-abc dev     # the test page, demo.comp.md in host mode, each tune in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/music-abc test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/music-abc lint    # the type check
+ ```
+ 
+-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/music.ts`, on `draw`), the player (`src/player.ts`), the keyboard made from the sound font (`src/notes.ts`), its signature, `demo.comp.md` and its tests. Its browser test (`test/`) presses play in the strict sandbox's frames, in Chrome and WebKit.
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/music-abc.ts`, on `draw`), the player (`src/player.ts`), the keyboard made from the sound font (`src/notes.ts`), its signature, `demo.comp.md` and its tests. Its browser test (`test/`) presses play in the strict sandbox's frames, in Chrome and WebKit.
+ 
+ ## Releases
+ 
+-The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-v<version>` and publishes it from CI (`RELEASING.md`).
++The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/music/THIRD-PARTY-NOTICES.md b/compmd-packs/music-abc/THIRD-PARTY-NOTICES.md
+similarity index 85%
+rename from compmd-packs/music/THIRD-PARTY-NOTICES.md
+rename to compmd-packs/music-abc/THIRD-PARTY-NOTICES.md
+index 9ef82038..746d6f96 100644
+--- a/compmd-packs/music/THIRD-PARTY-NOTICES.md
++++ b/compmd-packs/music-abc/THIRD-PARTY-NOTICES.md
+@@ -1,6 +1,6 @@
+-# The music pack's notices
++# The music-abc pack's notices
+ 
+-The pack's module (`dist/music.js`) bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT), which
++The pack's module (`dist/music-abc.js`) bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT), which
+ `dist/LICENSES.md` lists, and the sound font below.
+ 
+ ## The sound font
+diff --git a/compmd-packs/music-abc/demo.comp.md b/compmd-packs/music-abc/demo.comp.md
+new file mode 100644
+index 00000000..60868ee6
+--- /dev/null
++++ b/compmd-packs/music-abc/demo.comp.md
+@@ -0,0 +1,96 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
++---
++
++Each example of `music-abc` shows its source, then what it draws. Press a tune's play button to hear it.
++
++# A tune
++
++A `music-abc` code block draws its tune, written in ABC notation; `alt` is what a screen reader reads, and what shows where it can't draw. `T:` is its title, `M:` its metre, `L:` the length of a plain note, `Q:` its tempo and `K:` its key.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
++---
++
++```music-abc {alt="Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C"}
++X:1
++T:Ah! vous dirai-je, maman
++C:Traditional
++M:2/4
++L:1/8
++Q:1/4=96
++K:C
++CC GG|AA G2|FF EE|DD C2|
++GG FF|EE D2|GG FF|EE D2|
++CC GG|AA G2|FF EE|DD C2|]
++```
++````
++
++# With chords
++
++A chord in quotes over a note is written above the staff, and played under the tune.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
++---
++
++```music-abc {alt="Amazing Grace in G, with its chords"}
++X:2
++T:Amazing Grace
++C:Traditional
++M:3/4
++L:1/4
++Q:1/4=80
++K:G
++D|"G"G2 B/G/|"G"B2 A|"C"G2 E|"G"D2 D|
++"G"G2 B/G/|"G"B2 A|"D"d3-|"D"d2 B|
++"G"d2 B/d/|"G"B2 A|"C"G2 E|"G"D2 D|
++"G"G2 B/G/|"D"B2 A|"G"G3-|"G"G2|]
++```
++````
++
++# A tune from the document's data
++
++As a leaf, its `code` computed: here a practice scale from the frontmatter.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
++practice:
++  title: G major, up and down
++  notes: GABc defg | gfed cBAG
++---
++
++:: music-abc[A G major scale, up one octave and down] {code=("X:1\nT:" + md.doc.practice.title + "\nM:4/4\nL:1/8\nK:G\n" + md.doc.practice.notes + " |]")}
++````
++
++# A block with no tune
++
++Its ABC shows instead, and the host reports what abcjs found.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/music-abc@0"
++      names: [music-abc]
++---
++
++```music-abc {alt="A block with no tune in it"}
++This is a note about a tune, not the tune.
++```
++````
+diff --git a/compmd-packs/music/eslint.config.js b/compmd-packs/music-abc/eslint.config.js
+similarity index 100%
+rename from compmd-packs/music/eslint.config.js
+rename to compmd-packs/music-abc/eslint.config.js
+diff --git a/compmd-packs/music-abc/index.comp.md b/compmd-packs/music-abc/index.comp.md
+new file mode 100644
+index 00000000..bc67e0c1
+--- /dev/null
++++ b/compmd-packs/music-abc/index.comp.md
+@@ -0,0 +1,34 @@
++---
++md:
++  import:
++    - from: ./dist/music-abc.js
++      names: [music-abc]
++  export:
++    pack: "@comp-markdown/music-abc"
++    version: "0.1.0"
++    names: [music-abc]
++---
++
++# @comp-markdown/music-abc
++
++`music-abc` draws every ` ```music-abc ` block, a tune in ABC notation, of a document that imports it as sheet music, with abcjs 6.7.3; a reader without it sees the ABC. Its play button plays the tune in the page, offline, on a piano the pack ships: nothing is fetched. Written as a leaf, its `code` is a param, for a tune made from data.
++
++The notes and staves take the page's text colour, and the score its box's width. On paper the score prints and its button doesn't. A block abcjs finds no tune in shows its ABC, and the host reports what abcjs found.
++
++```compmd component=music-abc signature
++keywords: [sheet music, abc, notation, tune, score, play]
++doc: |
++  Draws every ` ```music-abc ` block of the document, a tune in ABC notation, as sheet music, with a button that plays it offline; a reader without
++  it sees the ABC. Written as a leaf, its `code` is a param, for a tune made from data.
++renders: [music-abc]
++examples:
++  - |
++    ```music-abc {alt="A scale of C major, up one octave"}
++    X:1
++    T:C major
++    M:4/4
++    L:1/4
++    K:C
++    CDEF|GABc|
++    ```
++```
+diff --git a/compmd-packs/music/package.json b/compmd-packs/music-abc/package.json
+similarity index 77%
+rename from compmd-packs/music/package.json
+rename to compmd-packs/music-abc/package.json
+index a9961ae1..e3df4aaa 100644
+--- a/compmd-packs/music/package.json
++++ b/compmd-packs/music-abc/package.json
+@@ -1,14 +1,14 @@
+ {
+-  "name": "@comp-markdown/music",
++  "name": "@comp-markdown/music-abc",
+   "version": "0.1.0",
+-  "description": "A CompMD pack that draws sheet music from ```abc blocks with abcjs, and plays it offline on a piano it ships, in the host's strict sandbox.",
++  "description": "A CompMD pack that draws sheet music in ABC notation from ```music-abc blocks with abcjs, and plays it offline on a piano it ships, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "music", "abc", "sheet-music"],
+   "homepage": "https://compmd.dev/",
+   "bugs": "https://github.com/comp-markdown/compmd/issues",
+   "repository": {
+     "type": "git",
+     "url": "git+https://github.com/comp-markdown/compmd.git",
+-    "directory": "compmd-packs/music"
++    "directory": "compmd-packs/music-abc"
+   },
+   "author": "Hakan Serce",
+   "license": "Apache-2.0",
+@@ -17,7 +17,7 @@
+     "document": "./index.comp.md",
+     "category": "music",
+     "demo": "./demo.comp.md",
+-    "languages": [{ "id": "abc", "extensions": [".abc"] }]
++    "languages": [{ "id": "music-abc", "extensions": [".abc"] }]
+   },
+   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "THIRD-PARTY-NOTICES.md"],
+   "scripts": {
+diff --git a/compmd-packs/music/scripts/piano.ts b/compmd-packs/music-abc/scripts/piano.ts
+similarity index 100%
+rename from compmd-packs/music/scripts/piano.ts
+rename to compmd-packs/music-abc/scripts/piano.ts
+diff --git a/compmd-packs/music/src/abcjs-sounds-cache.d.ts b/compmd-packs/music-abc/src/abcjs-sounds-cache.d.ts
+similarity index 100%
+rename from compmd-packs/music/src/abcjs-sounds-cache.d.ts
+rename to compmd-packs/music-abc/src/abcjs-sounds-cache.d.ts
+diff --git a/compmd-packs/music/src/music.test.ts b/compmd-packs/music-abc/src/music-abc.test.ts
+similarity index 94%
+rename from compmd-packs/music/src/music.test.ts
+rename to compmd-packs/music-abc/src/music-abc.test.ts
+index c491796c..00795207 100644
+--- a/compmd-packs/music/src/music.test.ts
++++ b/compmd-packs/music-abc/src/music-abc.test.ts
+@@ -2,14 +2,14 @@
+ // no tune. Playing needs Web Audio, which the browser tests have.
+ import { mountForTest } from "@compmd/pack/testing";
+ import { describe, expect, it } from "vitest";
+-import component, { inkOf } from "./music.ts";
++import component, { inkOf } from "./music-abc.ts";
+ 
+ const TUNE = "X:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nCDEF|GABc|]";
+ 
+ /** The component drawing `code` in `scheme`. */
+ const drawing = (code: string, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { code }, fallback: "A scale of C", scheme });
+ 
+-describe("music", () => {
++describe("music-abc", () => {
+   it("draws the tune as sheet music, labelled with the fallback text, with its title", async () => {
+     const shown = drawing(TUNE);
+     await shown.settled();
+@@ -37,7 +37,7 @@ describe("music", () => {
+     await shown.settled();
+     const button = shown.target.querySelector("button");
+     expect(button?.textContent).toBe("▶ Play");
+-    expect(button?.className).toBe("music-play");
++    expect(button?.className).toBe("music-abc-play");
+     expect(button?.getAttribute("aria-pressed")).toBe("false");
+     shown.destroy();
+   });
+diff --git a/compmd-packs/music/src/music.ts b/compmd-packs/music-abc/src/music-abc.ts
+similarity index 91%
+rename from compmd-packs/music/src/music.ts
+rename to compmd-packs/music-abc/src/music-abc.ts
+index 1df3059d..f545613f 100644
+--- a/compmd-packs/music/src/music.ts
++++ b/compmd-packs/music-abc/src/music-abc.ts
+@@ -1,5 +1,6 @@
+-// `music`: draws a ```abc block, its text the `code` param, as sheet music with abcjs, and plays it when the reader
+-// presses its play button, offline, on the piano the pack ships. A reader without the pack sees the ABC.
++// `music-abc`: draws a ```music-abc block, a tune in ABC notation, its text the `code` param, as sheet music with
++// abcjs, and plays it when the reader presses its play button, offline, on the piano the pack ships. A reader without
++// the pack sees the ABC.
+ import { renderAbc, type TuneObject } from "abcjs";
+ import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
+ import { play, type Performance } from "./player.ts";
+@@ -16,7 +17,7 @@ export function inkOf(scheme: Scheme): string {
+ }
+ 
+ /** The play button's class, which paper hides: a score prints, its button doesn't. */
+-const PLAY = "music-play";
++const PLAY = "music-abc-play";
+ 
+ /** The pack's stylesheet: the button hidden on paper. */
+ const CSS = `@media print { .${PLAY} { display: none; } }`;
+@@ -81,7 +82,7 @@ export default draw<Params>(
+   ({ code }, { scheme, fallback, signal }) => {
+     const document = globalThis.document;
+     const drawing = document.createElement("div");
+-    drawing.className = "music";
++    drawing.className = "music-abc";
+     const score = drawing.appendChild(document.createElement("div"));
+     score.setAttribute("role", "img");
+     score.setAttribute("aria-label", fallback);
+diff --git a/compmd-packs/music/src/notes.test.ts b/compmd-packs/music-abc/src/notes.test.ts
+similarity index 100%
+rename from compmd-packs/music/src/notes.test.ts
+rename to compmd-packs/music-abc/src/notes.test.ts
+diff --git a/compmd-packs/music/src/notes.ts b/compmd-packs/music-abc/src/notes.ts
+similarity index 100%
+rename from compmd-packs/music/src/notes.ts
+rename to compmd-packs/music-abc/src/notes.ts
+diff --git a/compmd-packs/music/src/piano.ts b/compmd-packs/music-abc/src/piano.ts
+similarity index 100%
+rename from compmd-packs/music/src/piano.ts
+rename to compmd-packs/music-abc/src/piano.ts
+diff --git a/compmd-packs/music/src/player.ts b/compmd-packs/music-abc/src/player.ts
+similarity index 100%
+rename from compmd-packs/music/src/player.ts
+rename to compmd-packs/music-abc/src/player.ts
+diff --git a/compmd-packs/music/test/page.test.ts b/compmd-packs/music-abc/test/page.test.ts
+similarity index 96%
+rename from compmd-packs/music/test/page.test.ts
+rename to compmd-packs/music-abc/test/page.test.ts
+index 1b9f1748..227a2f82 100644
+--- a/compmd-packs/music/test/page.test.ts
++++ b/compmd-packs/music-abc/test/page.test.ts
+@@ -20,7 +20,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ 
+ const LABELS = ["Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C", "Amazing Grace in G, with its chords", "A G major scale, up one octave and down"];
+ 
+-/** `inkOf` in `src/music.ts`: the notes' colour in each scheme. */
++/** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
+ const INK = { light: "#1f2328", dark: "#e6edf3" };
+ 
+ let server: ViteDevServer;
+@@ -115,13 +115,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { page } = await lightPage();
+     const frame = await frameWith(page, "pre >> text=This is a note about a tune");
+     expect(await frame.locator("pre", { hasText: "This is a note about a tune" }).count()).toBe(1);
+-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 music shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 music-abc shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
+   }, 60_000);
+ 
+   it("prints the score without its button", async () => {
+     const { page } = await lightPage();
+     const frame = await frameWith(page, score(LABELS[0] ?? ""));
+-    const button = frame.locator(".music-play").first();
++    const button = frame.locator(".music-abc-play").first();
+     expect(await button.isVisible()).toBe(true);
+     await page.emulateMedia({ media: "print" });
+     await expect.poll(() => button.isVisible(), { timeout: 10_000 }).toBe(false);
+diff --git a/compmd-packs/music/tsconfig.json b/compmd-packs/music-abc/tsconfig.json
+similarity index 100%
+rename from compmd-packs/music/tsconfig.json
+rename to compmd-packs/music-abc/tsconfig.json
+diff --git a/compmd-packs/music/demo.comp.md b/compmd-packs/music/demo.comp.md
+deleted file mode 100644
+index b19a66ce..00000000
+--- a/compmd-packs/music/demo.comp.md
++++ /dev/null
+@@ -1,96 +0,0 @@
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
+----
+-
+-Each example of `music` shows its source, then what it draws. Press a tune's play button to hear it.
+-
+-# A tune
+-
+-An `abc` code block draws its tune; `alt` is what a screen reader reads, and what shows where it can't draw. `T:` is its title, `M:` its metre, `L:` the length of a plain note, `Q:` its tempo and `K:` its key.
+-
+-````compmd {render=both}
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
+----
+-
+-```abc {alt="Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C"}
+-X:1
+-T:Ah! vous dirai-je, maman
+-C:Traditional
+-M:2/4
+-L:1/8
+-Q:1/4=96
+-K:C
+-CC GG|AA G2|FF EE|DD C2|
+-GG FF|EE D2|GG FF|EE D2|
+-CC GG|AA G2|FF EE|DD C2|]
+-```
+-````
+-
+-# With chords
+-
+-A chord in quotes over a note is written above the staff, and played under the tune.
+-
+-````compmd {render=both}
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
+----
+-
+-```abc {alt="Amazing Grace in G, with its chords"}
+-X:2
+-T:Amazing Grace
+-C:Traditional
+-M:3/4
+-L:1/4
+-Q:1/4=80
+-K:G
+-D|"G"G2 B/G/|"G"B2 A|"C"G2 E|"G"D2 D|
+-"G"G2 B/G/|"G"B2 A|"D"d3-|"D"d2 B|
+-"G"d2 B/d/|"G"B2 A|"C"G2 E|"G"D2 D|
+-"G"G2 B/G/|"D"B2 A|"G"G3-|"G"G2|]
+-```
+-````
+-
+-# A tune from the document's data
+-
+-As a leaf, its `code` computed: here a practice scale from the frontmatter.
+-
+-````compmd {render=both}
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
+-practice:
+-  title: G major, up and down
+-  notes: GABc defg | gfed cBAG
+----
+-
+-:: music[A G major scale, up one octave and down] {code=("X:1\nT:" + md.doc.practice.title + "\nM:4/4\nL:1/8\nK:G\n" + md.doc.practice.notes + " |]")}
+-````
+-
+-# A block with no tune
+-
+-Its ABC shows instead, and the host reports what abcjs found.
+-
+-````compmd {render=both}
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/music@0"
+-      names: [music]
+----
+-
+-```abc {alt="A block with no tune in it"}
+-This is a note about a tune, not the tune.
+-```
+-````
+diff --git a/compmd-packs/music/index.comp.md b/compmd-packs/music/index.comp.md
+deleted file mode 100644
+index c9dcb782..00000000
+--- a/compmd-packs/music/index.comp.md
++++ /dev/null
+@@ -1,34 +0,0 @@
+----
+-md:
+-  import:
+-    - from: ./dist/music.js
+-      names: [music]
+-  export:
+-    pack: "@comp-markdown/music"
+-    version: "0.1.0"
+-    names: [music]
+----
+-
+-# @comp-markdown/music
+-
+-`music` draws every ` ```abc ` block of a document that imports it as sheet music, with abcjs 6.7.3; a reader without it sees the ABC. Its play button plays the tune in the page, offline, on a piano the pack ships: nothing is fetched. Written as a leaf, its `code` is a param, for a tune made from data.
+-
+-The notes and staves take the page's text colour, and the score its box's width. On paper the score prints and its button doesn't. A block abcjs finds no tune in shows its ABC, and the host reports what abcjs found.
+-
+-```compmd component=music signature
+-keywords: [sheet music, abc, notation, tune, score, play]
+-doc: |
+-  Draws every ` ```abc ` block of the document as sheet music, with a button that plays it offline; a reader without
+-  it sees the ABC. Written as a leaf, its `code` is a param, for a tune made from data.
+-renders: [abc]
+-examples:
+-  - |
+-    ```abc {alt="A scale of C major, up one octave"}
+-    X:1
+-    T:C major
+-    M:4/4
+-    L:1/4
+-    K:C
+-    CDEF|GABc|
+-    ```
+-```
+diff --git a/compmd-packs/qr-code/README.md b/compmd-packs/qr-code/README.md
+index fa1d860e..eed154bb 100644
+--- a/compmd-packs/qr-code/README.md
++++ b/compmd-packs/qr-code/README.md
+@@ -34,6 +34,7 @@ A phone does more with some text than show it. Each of these components writes i
+ | `qr-contact` | offers to save the contact (vCard 3.0) | `name`, and `organization`, `title`, `phone`, `email`, `url`, `address`, `note` |
+ | `qr-phone` | calls the number | `number` |
+ | `qr-sms` | starts a text message, its text written in | `number`, `message` |
++| `qr-email` | starts an e-mail, its subject and text written in | `to`, `subject`, `body` |
+ | `qr-event` | offers to add the event to its calendar | `title`, `start`, `end` (a day, or a day and a time), `location`, `description` |
+ | `qr-place` | opens the place in its maps (not every phone's camera does: a maps address in `qr-code` reaches every one) | `latitude`, `longitude` |
+ 
+@@ -68,4 +69,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms. `cargo make release-packs` tags it `qr-code-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.2.0:** `qr-email`, a code that starts an e-mail, its subject and text percent-encoded with `md.encodeUriComponent`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/qr-code/demo.comp.md b/compmd-packs/qr-code/demo.comp.md
+index f67a2941..46c68ab3 100644
+--- a/compmd-packs/qr-code/demo.comp.md
++++ b/compmd-packs/qr-code/demo.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   import:
+     - from: "@comp-markdown/qr-code@0"
+-      names: [qr-code, qr-wifi, qr-contact, qr-event]
++      names: [qr-code, qr-wifi, qr-contact, qr-email, qr-event]
+ ---
+ 
+ Each example of `qr-code` shows its source, then what it draws.
+@@ -73,6 +73,21 @@ md:
+ :: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
+ ````
+ 
++# An e-mail
++
++`qr-email` starts an e-mail to the club, its subject written in.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-email]
++---
++
++:: qr-email[Write to the club: crew@example.org] {to="crew@example.org" subject="Joining the club" caption=value}
++````
++
+ # An event
+ 
+ `qr-event` adds the regatta to the reader's calendar.
+diff --git a/compmd-packs/qr-code/index.comp.md b/compmd-packs/qr-code/index.comp.md
+index d2a7d1a2..865d1966 100644
+--- a/compmd-packs/qr-code/index.comp.md
++++ b/compmd-packs/qr-code/index.comp.md
+@@ -5,8 +5,8 @@ md:
+       names: [qr-code]
+   export:
+     pack: "@comp-markdown/qr-code"
+-    version: "0.1.0"
+-    names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-event, qr-place]
++    version: "0.2.0"
++    names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-email, qr-event, qr-place]
+ ---
+ 
+ # @comp-markdown/qr-code
+@@ -42,7 +42,7 @@ examples:
+ 
+ ## A code for each kind of content
+ 
+-A phone does more with some text than show it: it joins a Wi-Fi network, saves a contact, starts a call or a message, adds an event, opens a map. Each needs its text in an exact form, which these components write from plain params, escaping what needs it, so a writer never joins strings by hand. Each is `qr-code` underneath: the same size, `level` and `caption`. Their fallback should say what the code holds, for a reader who can't scan it.
++A phone does more with some text than show it: it joins a Wi-Fi network, saves a contact, starts a call, a message or an e-mail, adds an event, opens a map. Each needs its text in an exact form, which these components write from plain params, escaping what needs it, so a writer never joins strings by hand. Each is `qr-code` underneath: the same size, `level` and `caption`. Their fallback should say what the code holds, for a reader who can't scan it.
+ 
+ ```compmd component=qr-wifi {width=12rem max-width=100%}
+ doc: A QR code that joins a Wi-Fi network. Its fallback should name the network and its password, for a reader who can't scan it.
+@@ -163,6 +163,33 @@ examples:
+ :: qr-code[{{md.fallback}}] {value=("SMSTO:" + number.replace(" ", "") + ":" + (message != null ? message : "")) level=(level) caption=(caption) readable=(number + (message != null ? " · " + message : "")) width=100% height=100%}
+ ```
+ 
++```compmd component=qr-email {width=12rem max-width=100%}
++doc: A QR code that starts an e-mail, its subject and text written in. Its fallback should give the address.
++keywords: [qr, email, mail, mailto]
++params:
++  to:
++    type: string
++    doc: The address to write to.
++  subject:
++    type: string?
++  body:
++    type: string?
++    doc: The e-mail's text, which the reader can still change before sending.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged and still read, as `qr-code`'s.
++  caption:
++    type: none | label | value
++    default: none
++    doc: Fine print under the code; `value` shows the address and the subject.
++examples:
++  - |
++    :: qr-email[Write to the club: crew@example.org] {to="crew@example.org" subject="Joining the club"}
++---
++:: qr-code[{{md.fallback}}] {value=("mailto:" + to + (subject != null || body != null ? "?" : "") + (subject != null ? "subject=" + md.encodeUriComponent(subject) : "") + (subject != null && body != null ? "&" : "") + (body != null ? "body=" + md.encodeUriComponent(body) : "")) level=(level) caption=(caption) readable=(to + (subject != null ? " · " + subject : "")) width=100% height=100%}
++```
++
+ ```compmd component=qr-event {width=12rem max-width=100%}
+ doc: A QR code of an event, which a phone offers to add to its calendar. Its fallback should give what, when and where.
+ keywords: [qr, event, calendar, ical, date]
+diff --git a/compmd-packs/qr-code/package.json b/compmd-packs/qr-code/package.json
+index 09caad24..3ac9abc4 100644
+--- a/compmd-packs/qr-code/package.json
++++ b/compmd-packs/qr-code/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/qr-code",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "A CompMD pack: qr-code, a link on paper. A QR code of any text or address, drawn as SVG by qrcode, sharp in print, in the host's strict sandbox; its fallback is the link.",
+   "keywords": ["compmd", "compmd-pack", "qr-code", "qrcode", "print"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/qr-code/test/kinds.test.ts b/compmd-packs/qr-code/test/kinds.test.ts
+index 0f18889d..21789d8d 100644
+--- a/compmd-packs/qr-code/test/kinds.test.ts
++++ b/compmd-packs/qr-code/test/kinds.test.ts
+@@ -67,6 +67,14 @@ describe("a code for each kind", () => {
+     expect(codeOf(':: qr-sms[Text us] {number="60123"}').value).toBe("SMSTO:60123:");
+   });
+ 
++  it("starts an e-mail, its subject and text percent-encoded", () => {
++    const code = codeOf(':: qr-email[Write to the club] {to="crew@example.org" subject="Rowing & sailing? #2" body=("Hello,\\nI\'d like to join: Zoë")}');
++    expect(code.value).toBe("mailto:crew@example.org?subject=Rowing%20%26%20sailing%3F%20%232&body=Hello%2C%0AI'd%20like%20to%20join%3A%20Zo%C3%AB");
++    expect(code.readable).toBe("crew@example.org · Rowing & sailing? #2");
++    expect(codeOf(':: qr-email[Write to us] {to="crew@example.org"}').value).toBe("mailto:crew@example.org");
++    expect(codeOf(':: qr-email[Write to us] {to="crew@example.org" body="Hi"}').value).toBe("mailto:crew@example.org?body=Hi");
++  });
++
+   it("adds an event, timed or of whole days, its text escaped", () => {
+     const timed = codeOf(':: qr-event[The regatta] {title="The regatta, day one" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay"}');
+     expect(timed.value).toBe("BEGIN:VEVENT\nSUMMARY:The regatta\\, day one\nDTSTART:20270614T100000\nDTEND:20270614T160000\nLOCATION:North quay\nEND:VEVENT");
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 770d5c0e..ca8d13fe 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["music"]
++["music-abc"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index ee1a3d88..7a9acab2 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -11,8 +11,8 @@
+   "jq": "0.1.0",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
+-  "music": "0.1.0",
+-  "qr-code": "0.1.0",
++  "music-abc": "0.1.0",
++  "qr-code": "0.2.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+   "timeline": "0.3.1",
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 3f9f4a4b..62b589e4 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -286,7 +286,7 @@ impl<'a> Checker<'a> {
+             return Ok(ty);
+         }
+         match ty {
+-            Type::Optional(value) => Ok(value.cel().clone()),
++            Type::Optional(value) => Ok(value.bound().clone()),
+             Type::Dyn => Ok(Type::Dyn),
+             other => Err(Error::type_error(
+                 expr.at(),
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index 0ec0b60a..30f0708c 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -161,7 +161,7 @@ impl Returns {
+                 _ => Type::Dyn,
+             },
+             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
+-            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
++            Self::Unwrapped(i) => unwrapped(arg(i)).bound().clone(),
+             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
+             Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
+         }
+diff --git a/crates/processor/src/cel/tests/profile/optionals.rs b/crates/processor/src/cel/tests/profile/optionals.rs
+index 29975d76..98189382 100644
+--- a/crates/processor/src/cel/tests/profile/optionals.rs
++++ b/crates/processor/src/cel/tests/profile/optionals.rs
+@@ -2,8 +2,42 @@
+ //! macros, and the errors that are left.
+ 
+ use super::{Failed, Refused, V, check};
++use crate::cel::{Program, Scope, Type};
++use crate::md::Signatures;
++use crate::tree::DeclaredType;
+ use serde_json::{Value as Json, json};
+ 
++/// The type `source` checks as, with `d` an optional `date`, as a host's optional date field is, and `ods` a list of
++/// them.
++fn type_of(source: &str) -> String {
++    let date = Type::declared(&DeclaredType::named("date"));
++    let scope = Scope::default()
++        .with("md", Type::of_json(&json!({})))
++        .with("d", Type::optional(date.clone()))
++        .with("ods", Type::list(Type::optional(date)));
++    match Program::parse(source).and_then(|program| program.check(&scope, &Signatures)) {
++        Ok(ty) => ty.to_string(),
++        Err(error) => panic!("{source}: {error}"),
++    }
++}
++
++#[test]
++fn an_optional_s_value_has_its_own_type_a_date_included() {
++    for (source, expected) in [
++        ("d.value()", "date"),
++        ("d.orValue(md.today())", "date"),
++        ("ods.map(x, x.value())", "list(date)"),
++        ("ods.map(x, x.value()).sort()[0]", "date"),
++        ("d.value() < md.today()", "bool"),
++        ("md.date(d.value(), 'long')", "string"),
++        ("[?d][0]", "date"),
++        // `optional.none()`'s value, of no type yet, is `dyn`.
++        ("optional.none().value()", "dyn"),
++    ] {
++        assert_eq!(type_of(source), expected, "{source}");
++    }
++}
++
+ #[test]
+ fn an_optional_is_made_and_read() {
+     check(&[
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 9389e91a..6a6cdd7a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -151,6 +151,17 @@ impl Type {
+         }
+     }
+ 
++    /// The type a value of this one is read as: `dyn` for an unbound type (`optional.none()`'s value); every other
++    /// type, a `date` included, is its own. An optional's value is read by it, so `value()` on an `optional(date)` is a
++    /// `date`.
++    #[must_use]
++    pub fn bound(&self) -> &Self {
++        match self {
++            Self::Unbound => &Self::Dyn,
++            other => other,
++        }
++    }
++
+     /// The type that values of all these types have: see [`Type::join`]. `dyn` when there are none.
+     pub(crate) fn joined(types: impl IntoIterator<Item = Self>) -> Self {
+         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)
+diff --git a/docs/code-renderers.md b/docs/code-renderers.md
+index 4ce9143d..3c56bf14 100644
+--- a/docs/code-renderers.md
++++ b/docs/code-renderers.md
+@@ -31,7 +31,7 @@ A component author already chooses between a container (it takes Markdown) and a
+ |---|---|---|
+ | Params only, on one line | a leaf | `:: stars[4 of 5] {value=4}`, `:: chart[Sales] {rows=(md.data.sales)}` |
+ | Markdown, which plain renderers should show as Markdown | a container | `::: card`, `::: tabs`, `::: callout` |
+-| Source in a language that exists outside CompMD, which plain renderers should show as source | a code block | ` ```mermaid `, ` ```dot ` (Graphviz), ` ```abc ` (music), ` ```vega-lite ` (a chart as JSON), ` ```geojson ` (a map; GitHub draws it) |
++| Source in a language that exists outside CompMD, which plain renderers should show as source | a code block | ` ```mermaid `, ` ```dot ` (Graphviz), ` ```music-abc ` (music in ABC notation), ` ```vega-lite ` (a chart as JSON), ` ```geojson ` (a map; GitHub draws it) |
+ | Source computed from data or inputs | the same component as a leaf, its source as a param | `:: mermaid[Our process] {source=(md.data.steps.map(s, s.name).join(" --> "))}`, since a code block is never interpolated (§8.1) |
+ 
+ The test for a code block: would a reader of the plain Markdown want to see that source, and does a tool outside CompMD already know the language? If not, it's a leaf or a container.
+diff --git a/docs/first-components.md b/docs/first-components.md
+index d94900dd..2ec4e14b 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -53,7 +53,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+        "../app": { "trust": "trusted", "ambient": true },
+        "@comp-markdown/card": { "ambient": true },
+        "@comp-markdown/chart": { "ambient": true },
+-       "@comp-markdown/music": { "ambient": true },
++       "@comp-markdown/music-abc": { "ambient": true },
+        "@comp-markdown/embed-youtube": { "trust": "permissive", "ambient": true, "network": ["https://www.youtube-nocookie.com"] }
+      }
+    }
+@@ -97,7 +97,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, with Graphviz in it under EPL-2.0; 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+ | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
+ | 15 | `jq` | a code renderer for ```` ```jq ```` | `jq-wasm` (MIT, real jq 1.8, 330 to 500 KB) | strict | A query over JSON with `render=both`: the query, then its output; with an input the reader changes, a playground in the page. [jq](#jq). |
+-| 16 | `music` | a code renderer for ```` ```abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
++| 16 | `music-abc` | a code renderer for ```` ```music-abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
+ | 17 | `chord` | a leaf | `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT) | strict | A guitar or ukulele chord diagram from its name (`Am7`) or a fingering; transposed with `chord-symbol` (MIT). |
+ | 18 | `chord-sheet` | a code renderer for ```` ```chordpro ```` | its own parser | strict | Lyrics with chords over them, in ChordPro (`[C]` inline chords, the main directives), transposable. Its own parser, since the complete one, `chordsheetjs`, is GPL-2.0. |
+ | 19 | `guitar-tab` | a leaf over a Guitar Pro file, or a code renderer for ```` ```alphatex ```` | `@coderline/alphatab` (MPL-2.0, 311 KB, its music font 313 KB) | strict, drawing only | Tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex. Playing them waits for G6. |
+@@ -309,7 +309,7 @@ From CR-19's comments, in round 2 and, for c30, round 3:
+ | Comment | Where it is |
+ |---|---|
+ | c1: components that need the network | Decision 5, replacing "only what runs in a strict frame"; the weather widget (12) and the embeds (21) |
+-| c2, c18: music, guitar chords, Guitar Pro, playing | `music` (16), `chord` (17), `chord-sheet` (18), `guitar-tab` (19); [Music](#music); G6, G7, G9 |
++| c2, c18: music, guitar chords, Guitar Pro, playing | `music-abc` (16), `chord` (17), `chord-sheet` (18), `guitar-tab` (19); [Music](#music); G6, G7, G9 |
+ | c3: weather, calendar, sticky note, gallery, rating | `weather` (12), `calendar` (11), `sticky-note` (7), `gallery` (4), `rating` (9) |
+ | c4: a rich chart with an ergonomic API | Decision 7 and [Charts](#charts): the params, then the library |
+ | c5: a jq renderer | `jq` (15) and [jq](#jq) |
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 24480357..c74cd5b8 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -496,7 +496,7 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
+-  compmd-packs/music:
++  compmd-packs/music-abc:
+     devDependencies:
+       '@compmd/pack':
+         specifier: workspace:*
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 05a44f74..783975d8 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -25,7 +25,7 @@ packages:
+   - compmd-packs/jq
+   - compmd-packs/link-card
+   - compmd-packs/mermaid
+-  - compmd-packs/music
++  - compmd-packs/music-abc
+   - compmd-packs/qr-code
+   - compmd-packs/rating
+   - compmd-packs/sticky-note

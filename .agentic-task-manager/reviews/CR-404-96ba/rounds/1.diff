@@ -1,0 +1,157 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index 7b94db51..a2bef4ce 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -174,54 +174,54 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const natural = await shownWidth();
+ 
+     try {
+-    await box.hover();
+-    await button(`Zoom in on ${WIDE}`).click();
+-    await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
+-    expect(await frameWindow()).toEqual(before);
++      await box.hover();
++      await button(`Zoom in on ${WIDE}`).click();
++      await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
++      expect(await frameWindow()).toEqual(before);
+ 
+-    // A wheel over the frame scrolls the box's view, which the frame's document chains to.
+-    await view.evaluate((element) => (element.scrollLeft = 0));
+-    const at = (await frameElement.boundingBox()) as { x: number; y: number; height: number };
+-    const middle = { x: at.x + 100, y: at.y + at.height / 2 };
+-    await page.mouse.move(middle.x, middle.y);
+-    await page.mouse.wheel(200, 0);
+-    await expect.poll(scrollLeft).toBeGreaterThan(0);
+-    // A wheel scrolls smoothly in WebKit on Linux: the view is read once it has come to rest.
+-    await expect
+-      .poll(async () => {
+-        const first = await scrollLeft();
+-        await page.waitForTimeout(100);
+-        return (await scrollLeft()) === first;
+-      })
+-      .toBe(true);
++      // A wheel over the frame scrolls the box's view, which the frame's document chains to.
++      await view.evaluate((element) => (element.scrollLeft = 0));
++      const at = (await frameElement.boundingBox()) as { x: number; y: number; height: number };
++      const middle = { x: at.x + 100, y: at.y + at.height / 2 };
++      await page.mouse.move(middle.x, middle.y);
++      await page.mouse.wheel(200, 0);
++      await expect.poll(scrollLeft).toBeGreaterThan(0);
++      // A wheel scrolls smoothly in WebKit on Linux: the view is read once it has come to rest.
++      await expect
++        .poll(async () => {
++          const first = await scrollLeft();
++          await page.waitForTimeout(100);
++          return (await scrollLeft()) === first;
++        })
++        .toBe(true);
+ 
+-    // The hand tool's layer is over the frame, and dragging it pans the view. Zoomed once from fit, the view scrolls a
+-    // quarter of its width: the drag starts at its left edge.
+-    await button(`Pan ${WIDE} by dragging`).click();
+-    await view.evaluate((element) => (element.scrollLeft = 0));
+-    const left = await scrollLeft();
+-    const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+-    const start = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+-    // The page may be in a shadow root, which a point in the document finds only the host of.
+-    expect(await view.evaluate((element, { x, y }) => (element.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y)?.className, start)).toBe("compmd-hand");
+-    await page.mouse.move(start.x + 150, start.y);
+-    await page.mouse.down();
+-    await page.mouse.move(start.x, start.y, { steps: 5 });
+-    await page.mouse.up();
+-    await expect.poll(scrollLeft).toBeCloseTo(left + 150, 0);
++      // The hand tool's layer is over the frame, and dragging it pans the view. Zoomed once from fit, the view scrolls
++      // a quarter of its width: the drag starts at its left edge.
++      await button(`Pan ${WIDE} by dragging`).click();
++      await view.evaluate((element) => (element.scrollLeft = 0));
++      const left = await scrollLeft();
++      const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
++      const start = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
++      // The page may be in a shadow root, which a point in the document finds only the host of.
++      expect(await view.evaluate((element, { x, y }) => (element.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y)?.className, start)).toBe("compmd-hand");
++      await page.mouse.move(start.x + 150, start.y);
++      await page.mouse.down();
++      await page.mouse.move(start.x, start.y, { steps: 5 });
++      await page.mouse.up();
++      await expect.poll(scrollLeft).toBeCloseTo(left + 150, 0);
+ 
+-    // Expanded over the window, the diagram fits it, in the same document.
+-    await button(`Expand ${WIDE}`).click();
+-    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
+-    await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
+-    // Escape turns the hand tool off, then closes the box. The pointer leaves the toolbar first: a tooltip it shows
+-    // would take the first Escape.
+-    const expanded = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+-    await page.mouse.move(expanded.x + expanded.width / 2, expanded.y + expanded.height / 2);
+-    await page.keyboard.press("Escape");
+-    await page.keyboard.press("Escape");
+-    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
+-    expect(await frameWindow()).toEqual({ ...before, marked: true });
++      // Expanded over the window, the diagram fits it, in the same document.
++      await button(`Expand ${WIDE}`).click();
++      await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
++      await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
++      // Escape turns the hand tool off, then closes the box. The pointer leaves the toolbar first: a tooltip it shows
++      // would take the first Escape.
++      const expanded = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
++      await page.mouse.move(expanded.x + expanded.width / 2, expanded.y + expanded.height / 2);
++      await page.keyboard.press("Escape");
++      await page.keyboard.press("Escape");
++      await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
++      expect(await frameWindow()).toEqual({ ...before, marked: true });
+     } finally {
+       await resetWide();
+     }
+@@ -233,30 +233,30 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { frame, frameElement, box, button, shownWidth } = await wide();
+     const natural = await shownWidth();
+     try {
+-    if (zoomed) {
+-      await box.hover();
+-      await button(`Zoom in on ${WIDE}`).click();
+-      await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
+-    }
+-    const screen = await shownWidth();
++      if (zoomed) {
++        await box.hover();
++        await button(`Zoom in on ${WIDE}`).click();
++        await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
++      }
++      const screen = await shownWidth();
+ 
+-    // On paper the toolbar is gone, so the box is found from the frame.
+-    await page.emulateMedia({ media: "print" });
+-    const shown = () =>
+-      frameElement.evaluate((element) => {
+-        const view = element.closest(".compmd-view") as HTMLElement;
+-        return { frame: element.getBoundingClientRect(), column: view.clientWidth, box: view.getBoundingClientRect().height };
+-      });
+-    await expect.poll(async () => (await shown()).frame.width).toBeLessThanOrEqual((await shown()).column + 0.5);
+-    const printed = await shown();
+-    expect(printed.frame.width).toBeCloseTo(printed.column, 0);
+-    // The frame's document is as wide as the diagram: nothing of it is cut off.
+-    expect(await frame.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(Math.floor(natural));
+-    // The box is as tall as the diagram it shows, scaled.
+-    expect(printed.box).toBeCloseTo(printed.frame.height, 0);
++      // On paper the toolbar is gone, so the box is found from the frame.
++      await page.emulateMedia({ media: "print" });
++      const shown = () =>
++        frameElement.evaluate((element) => {
++          const view = element.closest(".compmd-view") as HTMLElement;
++          return { frame: element.getBoundingClientRect(), column: view.clientWidth, box: view.getBoundingClientRect().height };
++        });
++      await expect.poll(async () => (await shown()).frame.width).toBeLessThanOrEqual((await shown()).column + 0.5);
++      const printed = await shown();
++      expect(printed.frame.width).toBeCloseTo(printed.column, 0);
++      // The frame's document is as wide as the diagram: nothing of it is cut off.
++      expect(await frame.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(Math.floor(natural));
++      // The box is as tall as the diagram it shows, scaled.
++      expect(printed.box).toBeCloseTo(printed.frame.height, 0);
+ 
+-    await page.emulateMedia({ media: "screen" });
+-    await expect.poll(shownWidth).toBeCloseTo(screen, 0);
++      await page.emulateMedia({ media: "screen" });
++      await expect.poll(shownWidth).toBeCloseTo(screen, 0);
+     } finally {
+       await resetWide();
+     }

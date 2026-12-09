@@ -1,0 +1,35 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "commits",
+    "base": "c93ab223819a01d2c43729cbbd9d59faad8fc673",
+    "head": "ec4f3c8cdf8858c7b152bbcb6dda3ca4d1071a0e",
+    "commits": [
+      "ec4f3c8cdf8858c7b152bbcb6dda3ca4d1071a0e"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/graphviz/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/grammars/THIRD-PARTY-NOTICES.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/grammars/dot.tmLanguage.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/package.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T09:39:54Z"
+}

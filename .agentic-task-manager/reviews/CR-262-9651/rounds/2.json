@@ -1,0 +1,17 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "fb1ec33e736614467614ff940c2783fb5f4b4bb6",
+    "head": "b31daa28060d2368bd60fe8f151081e2574b8929"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/src/server/tests/suggested.rs",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T09:16:57Z"
+}

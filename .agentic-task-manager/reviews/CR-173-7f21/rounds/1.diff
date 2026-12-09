@@ -1,0 +1,1263 @@
+diff --git a/grammars/compmd-grammars/.github/workflows/ci.yml b/grammars/compmd-grammars/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..ba2dd19
+--- /dev/null
++++ b/grammars/compmd-grammars/.github/workflows/ci.yml
+@@ -0,0 +1,58 @@
++# CI: the generated parsers are what their grammars generate, the injection queries what syntax/injections.json says,
++# Lezer's copy of syntax/ is current, and every test passes: each grammar's corpus, the bindings', the Lezer grammar's,
++# the shared test set on tree-sitter and Lezer, and the spec's examples and the conformance set of comp-markdown/compmd
++# at the release tests/compmd-version names.
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++    branches: [main]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: ci-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  ci:
++    runs-on: ubuntu-24.04
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - name: Versions (package.json's devEngines, tests/compmd-version)
++        id: versions
++        run: |
++          echo "pnpm=$(jq -r .devEngines.packageManager.version package.json)" >> "$GITHUB_OUTPUT"
++          echo "node=$(jq -r .devEngines.runtime.version package.json)" >> "$GITHUB_OUTPUT"
++          echo "compmd=$(cat tests/compmd-version)" >> "$GITHUB_OUTPUT"
++      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
++        with:
++          version: ${{ steps.versions.outputs.pnpm }}
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: ${{ steps.versions.outputs.node }}
++          cache: pnpm
++      - run: pnpm install --frozen-lockfile
++      # Tree-sitter grammars commit their generated parsers, which editors build from.
++      - name: The generated parsers and injection queries are committed
++        run: |
++          pnpm --dir tree-sitter run generate
++          git diff --exit-code
++      - run: pnpm --dir tree-sitter test
++      - run: cargo test --manifest-path tree-sitter/Cargo.toml
++      - run: pnpm --dir tree-sitter run build:wasm
++      # The Lezer grammar's copy of syntax/ is checked by its test; the shared tests import its build.
++      - run: pnpm --dir lezer lint
++      - run: pnpm --dir lezer test
++      - run: pnpm --dir lezer build
++      - run: pnpm --dir tests test
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          repository: comp-markdown/compmd
++          ref: ${{ steps.versions.outputs.compmd }}
++          path: compmd
++      - run: pnpm --dir tests run parse ../compmd
+diff --git a/grammars/compmd-grammars/README.md b/grammars/compmd-grammars/README.md
+new file mode 100644
+index 0000000..804b334
+--- /dev/null
++++ b/grammars/compmd-grammars/README.md
+@@ -0,0 +1,33 @@
++# CompMD's grammars
++
++The grammars editors read [CompMD](https://compmd.dev) with, and what they share, so every editor reads the same text
++the same way ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md)).
++
++| Folder | What it holds |
++|---|---|
++| [`syntax/`](syntax) | What the grammars share: the syntax's pieces as regular expressions (`patterns.js`), the token names with each grammar's name for them (`tokens.json`) and where other languages are injected (`injections.json`) |
++| [`tree-sitter/`](tree-sitter) | `tree-sitter-compmd`: the tree-sitter grammar, for Neovim, Helix, Zed and Emacs |
++| [`lezer/`](lezer) | `@compmd/lezer`: the Lezer grammar, an `@lezer/markdown` extension for CodeMirror; its copy of `syntax/` (`src/syntax.ts`) is generated |
++| [`tests/`](tests) | The test set the grammars share: documents with each span's token (`cases/`), and every document of the spec and its conformance set, which must parse |
++
++The TextMate grammar, `@compmd/textmate` for VS Code and Shiki, comes here next.
++
++## Tests
++
++```sh
++pnpm install
++pnpm --dir tree-sitter test             # the grammars' own tests
++pnpm --dir tree-sitter run build:wasm
++pnpm --dir lezer test                   # the Lezer grammar's, and its copy of syntax/ is current
++pnpm --dir lezer build
++pnpm --dir tests test                   # the shared test set, on tree-sitter and Lezer
++pnpm --dir tests run parse <compmd>     # the spec's examples and the conformance set of a comp-markdown/compmd checkout
++```
++
++CI runs them all, with comp-markdown/compmd at the release [`tests/compmd-version`](tests/compmd-version) names. `parse`
++also checks that the grammars mark the same lines as malformed component lines. A change to `syntax/` is followed by
++`pnpm --dir lezer run generate`.
++
++## License
++
++MIT
+diff --git a/grammars/compmd-grammars/lezer/README.md b/grammars/compmd-grammars/lezer/README.md
+new file mode 100644
+index 0000000..f0f71f1
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/README.md
+@@ -0,0 +1,69 @@
++# @compmd/lezer
++
++CompMD's grammar for CodeMirror: an [`@lezer/markdown`](https://github.com/lezer-parser/markdown) extension that adds
++[CompMD](https://compmd.dev)'s syntax ([spec](https://compmd.dev/spec/) v1) to CommonMark and GFM, with highlighting tags.
++
++```ts
++import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
++import { compmd } from "@compmd/lezer";
++
++const language = markdown({ base: markdownLanguage, extensions: [compmd] });
++```
++
++## What it parses
++
++| Construct | Nodes | Spec |
++|---|---|---|
++| Frontmatter at the document's start, YAML between `---` lines or TOML between `+++` lines, never Markdown; its `md` key | `Frontmatter`, `FrontmatterKey` | §2.1 |
++| A container's opener, closer and continuation lines | `ComponentOpen`, `ComponentClose`, `ComponentContinuation` | §3 |
++| Leaves and slots | `ComponentLeaf`, `ComponentSlot` | §3, §4 |
++| A line starting with `::` that matches no form | `ComponentMalformed` | §10 (F016) |
++| Inline components, `:name[fallback]{…}` | `InlineComponent` | §3.2 |
++| Params: keys, breakpoints, strings with their escapes, expressions with their parentheses, JSON, bare values, `.class`, `#id`; a list that isn't closed, invalid to the line's end | `ParamList`, `ParamKey`, `ParamOperator`, `ParamString`, `ParamEscape`, … `ParamInvalid` | §3.1, §5 |
++| Component definitions and signature fences: the info string in the param syntax, the signature, the `---` line, and the body parsed as CompMD again | `ComponentDefinition`, `DefinitionInfo`, `DefinitionSignature`, `DefinitionSeparator`, `DefinitionBody` | §7.1, §7.2 |
++| A fallback `[…]`, its inside parsed as inline Markdown | `ComponentFallback` | §4.4 |
++| Interpolation, `{{path}}`, in text, fallbacks and quoted params | `Interpolation`, `InterpolationExpression` | §8.1 |
++| Wiki links, `[[Target]]` and `[[Target\|label]]`, always | `WikiLink`, `WikiLinkTarget`, `WikiLinkLabel` | §2.3 |
++| Math: inline by Pandoc's rule, display on `$$` lines | `InlineMath`, `MathBlock` | §2.3 |
++
++A component line is one block whose children are the line's parts; a container's content between its opener and its
++closer stays ordinary Markdown. Nothing inside a component line or an inline component is parsed as Markdown, except
++its fallback. `COMPMD_NODES` names the nodes that are CompMD's own, for an editor that draws Markdown in place and
++leaves these as their source.
++
++## What it shares with CompMD's other grammars
++
++It lives in [`compmd-grammars`](../README.md), beside the tree-sitter grammar, and reads the same text the same way:
++
++- **The syntax's pieces** (a name, the line forms, a bare value, an escape, an interpolation, the frontmatter's key) are
++  `syntax/patterns.js`'s, and **each node's highlighting tag** is its token's in `syntax/tokens.json` (`NODE_TOKENS`
++  names each node's token, `TOKEN_TAGS` each token's tag), so a component's name has the same colour group as in every
++  other editor. The package is published on its own, so it carries a copy of both, `src/syntax.ts`, which
++  `pnpm run generate` writes and `pnpm test` checks.
++- **The shared test set** (`tests/`) runs on it as on tree-sitter: each span's tag, and the spec's documents and the
++  conformance set, on which both grammars mark the same lines as malformed.
++
++## Limits
++
++- **Interpolation in a link's destination** (`[x]({{s.url}})`) isn't parsed.
++- **CEL's triple-quoted, raw and bytes literals** inside an expression param aren't told apart from other strings.
++- **`$$` inside a paragraph** isn't display math.
++- **A definition's body inside a list item or a block quote** isn't parsed again: its lines aren't the document's as
++  they are.
++- **A fenced code block's info string** is read in the param syntax only for a definition; other fences' stay
++  @lezer/markdown's.
++
++## Development
++
++From the repository's root (`pnpm install` there):
++
++```sh
++pnpm --dir lezer run generate    # src/syntax.ts, after a change to syntax/
++pnpm --dir lezer test            # Vitest, and src/syntax.ts is current
++pnpm --dir lezer lint            # tsc
++pnpm --dir lezer build           # dist/
++```
++
++## License
++
++MIT
+diff --git a/grammars/compmd-grammars/lezer/generate.js b/grammars/compmd-grammars/lezer/generate.js
+new file mode 100644
+index 0000000..a71121d
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/generate.js
+@@ -0,0 +1,43 @@
++// Writes `src/syntax.ts` from the syntax every grammar shares (`../syntax/`): each token's Lezer tag (`tokens.json`)
++// and the syntax's pieces (`patterns.js`). The package is published on its own, so it carries a copy, committed as
++// tree-sitter's generated parsers are; `--check` fails when the copy is out of date.
++//
++//   node generate.js            write it
++//   node generate.js --check    check it
++
++import fs from "node:fs";
++import { createRequire } from "node:module";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const here = path.dirname(fileURLToPath(import.meta.url));
++const syntax = path.join(here, "..", "syntax");
++const target = path.join(here, "src", "syntax.ts");
++
++const { tokens } = JSON.parse(fs.readFileSync(path.join(syntax, "tokens.json"), "utf8"));
++const patterns = createRequire(import.meta.url)(path.join(syntax, "patterns.js"));
++
++const tags = Object.fromEntries(Object.entries(tokens).map(([name, token]) => [name, token.lezer]));
++
++const text = `// Generated by \`node generate.js\` from compmd-grammars' \`syntax/\`: edit \`syntax/tokens.json\` or \`syntax/patterns.js\`,
++// then generate again.
++
++/** Each token's Lezer highlighting tag, by the token's name (\`syntax/tokens.json\`). */
++export const TOKEN_TAGS = ${JSON.stringify(tags, null, 2)} as const;
++
++/** A token's name. */
++export type Token = keyof typeof TOKEN_TAGS;
++
++/** The syntax's pieces as regular-expression sources (\`syntax/patterns.js\`). */
++export const PATTERNS = ${JSON.stringify(patterns, null, 2)} as const;
++`;
++
++if (process.argv.includes("--check")) {
++  const current = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : "";
++  if (current !== text) {
++    console.error("src/syntax.ts is out of date: run `node generate.js`");
++    process.exitCode = 1;
++  }
++} else {
++  fs.writeFileSync(target, text);
++}
+diff --git a/grammars/compmd-grammars/lezer/src/component-line.ts b/grammars/compmd-grammars/lezer/src/component-line.ts
+new file mode 100644
+index 0000000..8cab422
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/component-line.ts
+@@ -0,0 +1,181 @@
++// Component lines (spec §3): a container's opener `::: name {…}`, its closer `::: /name`, a continuation `::: + …`, a
++// slot `:: #name`, and a leaf `:: name[fallback] {…}`. Each is a single-line block whose children are its parts; a
++// container's content between opener and closer stays ordinary Markdown. The forms are `syntax/patterns.js`'s.
++
++import type { BlockContext, Element, Line } from "@lezer/markdown";
++import type { ElementContext } from "./context.ts";
++import { fallbackElement, invalidParamsElement, paramListElement, spanElements } from "./component-parts.ts";
++import { fallbackEnd } from "./fallback.ts";
++import type { ComponentLine } from "./nodes.ts";
++import { scanParamBody, scanParamList } from "./params.ts";
++import { PATTERNS } from "./syntax.ts";
++
++/** A line form's pattern, at the line's start. */
++const form = (source: string): RegExp => new RegExp(`^${source}`);
++
++const CONTINUATION = form(PATTERNS.lines.continuation);
++const CLOSER = form(PATTERNS.lines.containerCloser);
++const OPENER = form(PATTERNS.lines.containerOpener);
++const SLOT = form(PATTERNS.lines.slot);
++const LEAF = form(PATTERNS.lines.leaf);
++
++/** A form's marks without what must follow them: a line with them that matches no form is malformed, not text. */
++const CONTAINER_MARKS = form(`:::${PATTERNS.space}+`);
++const CLOSER_MARKS = form(`:::${PATTERNS.space}+/`);
++const SLOT_MARKS = form(`::${PATTERNS.space}+#`);
++
++/** A parsed component line: its node type and its children. */
++interface Parsed {
++  readonly type: ComponentLine;
++  readonly children: readonly Element[];
++}
++
++const MALFORMED: Parsed = { type: "ComponentMalformed", children: [] };
++
++/** Where each group of a form's match ends, as offsets into the line. */
++function groupEnds(match: RegExpExecArray): number[] {
++  let at = 0;
++  return match.slice(1).map((group) => (at += group?.length ?? 0));
++}
++
++/** Builds the parts of one line, `rest` (the line from its `::`), which starts at document position `start`. */
++class LineReader {
++  constructor(
++    private readonly cx: ElementContext,
++    readonly rest: string,
++    private readonly start: number,
++  ) {}
++
++  part(type: string, from: number, to: number): Element {
++    return this.cx.elt(type, this.start + from, this.start + to);
++  }
++
++  /** Whether only white space follows `from`. */
++  endsAt(from: number): boolean {
++    return this.rest.slice(from).trim() === "";
++  }
++
++  /** The offset after white space from `from`. */
++  skipSpace(from: number): number {
++    return from + (/^[ \t]*/.exec(this.rest.slice(from))?.[0].length ?? 0);
++  }
++
++  /**
++   * The param list at `from` as elements, and the offset after it; a list that isn't closed is invalid to the line's
++   * end, so the line keeps its form (spec §5). `undefined` without a `{` there.
++   */
++  params(from: number): { elements: Element[]; end: number } | undefined {
++    if (this.rest[from] !== "{") return undefined;
++    const list = scanParamList(this.rest, from);
++    if (list) return { elements: [paramListElement(this.cx, list, this.rest, from, this.start)], end: list.end };
++    const end = this.rest.trimEnd().length;
++    return { elements: [invalidParamsElement(this.cx, from, end, this.start)], end };
++  }
++
++  paramBody(from: number): { elements: Element[]; end: number } {
++    const body = scanParamBody(this.rest, from);
++    return { elements: spanElements(this.cx, body, this.rest, this.start), end: body.end };
++  }
++
++  fallback(from: number, to: number): Element {
++    return fallbackElement(this.cx, this.rest, from, to, this.start);
++  }
++}
++
++function continuation(line: LineReader): Parsed | undefined {
++  const match = CONTINUATION.exec(line.rest);
++  if (!match) return undefined;
++  const [marker, , plus] = groupEnds(match) as [number, number, number];
++  const body = line.paramBody(plus);
++  if (!line.endsAt(body.end)) return undefined;
++  return {
++    type: "ComponentContinuation",
++    children: [line.part("ComponentMark", 0, marker), line.part("ComponentMark", plus - 1, plus), ...body.elements],
++  };
++}
++
++function closer(line: LineReader): Parsed | undefined {
++  const match = CLOSER.exec(line.rest);
++  if (!match) return CLOSER_MARKS.test(line.rest) ? MALFORMED : undefined;
++  const [marker, , slash, name] = groupEnds(match) as [number, number, number, number];
++  if (!line.endsAt(name)) return MALFORMED;
++  return {
++    type: "ComponentClose",
++    children: [line.part("ComponentMark", 0, marker), line.part("ComponentMark", slash - 1, slash), line.part("ComponentName", slash, name)],
++  };
++}
++
++function opener(line: LineReader): Parsed | undefined {
++  if (!CONTAINER_MARKS.test(line.rest)) return undefined;
++  const match = OPENER.exec(line.rest);
++  if (!match) return MALFORMED;
++  const [marker, space, name] = groupEnds(match) as [number, number, number];
++  const params = line.params(line.skipSpace(name));
++  if (!line.endsAt(params?.end ?? name)) return MALFORMED;
++  return {
++    type: "ComponentOpen",
++    children: [line.part("ComponentMark", 0, marker), line.part("ComponentName", space, name), ...(params?.elements ?? [])],
++  };
++}
++
++function slot(line: LineReader): Parsed | undefined {
++  const match = SLOT.exec(line.rest);
++  if (!match) return SLOT_MARKS.test(line.rest) ? MALFORMED : undefined;
++  const [marker, , hash, name] = groupEnds(match) as [number, number, number, number];
++  if (!line.endsAt(name)) return MALFORMED;
++  return {
++    type: "ComponentSlot",
++    children: [line.part("ComponentMark", 0, marker), line.part("ComponentMark", hash - 1, hash), line.part("ComponentSlotName", hash, name)],
++  };
++}
++
++function leaf(line: LineReader): Parsed | undefined {
++  const match = LEAF.exec(line.rest);
++  if (!match) return undefined;
++  const [marker, space, name] = groupEnds(match) as [number, number, number];
++  const children = [line.part("ComponentMark", 0, marker), line.part("ComponentName", space, name)];
++  let end = name;
++  if (line.rest[end] === "[") {
++    const closed = fallbackEnd(line.rest, end);
++    if (closed === undefined) return undefined;
++    children.push(line.fallback(end, closed));
++    end = closed;
++  }
++  const params = line.params(line.skipSpace(end));
++  if (params) {
++    children.push(...params.elements);
++    end = params.end;
++  }
++  return line.endsAt(end) ? { type: "ComponentLeaf", children } : undefined;
++}
++
++/** The forms in the order they are tried: the longest marks first. */
++const FORMS = [continuation, closer, opener, slot, leaf];
++
++/** Parses one line that starts with `::` (`rest`), at document position `start`; a line matching no form is malformed (F016). */
++export function parseComponentLine(cx: ElementContext, rest: string, start: number): Parsed {
++  const line = new LineReader(cx, rest, start);
++  for (const tryForm of FORMS) {
++    const parsed = tryForm(line);
++    if (parsed) return parsed;
++  }
++  return MALFORMED;
++}
++
++/** Whether `line` starts a component line: `::` at its start, indented less than code. */
++export function startsComponentLine(line: Line): boolean {
++  return line.indent < line.baseIndent + 4 && line.text.startsWith("::", line.pos);
++}
++
++/** The block parser: one component line, one block. */
++export function parseComponentLineBlock(cx: BlockContext, line: Line): boolean {
++  if (!startsComponentLine(line)) return false;
++  const start = cx.lineStart + line.pos;
++  const { type, children } = parseComponentLine(cx, line.text.slice(line.pos), start);
++  cx.addElement(cx.elt(type, start, cx.lineStart + line.text.trimEnd().length, children));
++  cx.nextLine();
++  return true;
++}
++
++/** Ends a paragraph at a component line, so it is never a paragraph's lazy continuation. */
++export const endLeafAtComponentLine = (_cx: BlockContext, line: Line): boolean => startsComponentLine(line);
+diff --git a/grammars/compmd-grammars/lezer/src/definition.ts b/grammars/compmd-grammars/lezer/src/definition.ts
+new file mode 100644
+index 0000000..40474ce
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/definition.ts
+@@ -0,0 +1,135 @@
++// A component definition (spec §7.2) and a signature fence (§7.1): a fenced code block whose info string is `compmd`
++// with a `component=` attribute. Its info string is read in the param syntax, the component's name as a name; its
++// signature is the lines before the first `---` line, and a definition's body, after it, is CompMD again, parsed by
++// the same parser. Any other fence stays @lezer/markdown's.
++
++import type { BlockContext, Element, Line } from "@lezer/markdown";
++import { paramListElement, spanElements } from "./component-parts.ts";
++import { scanParamBody, scanParamList, type Scanned, type Span } from "./params.ts";
++
++/** A fence's opening line: its fence, then `compmd` and the rest of the info string. */
++const OPENING = /^(`{3,}|~{3,})([ \t]*)compmd(?=[ \t]|$)/;
++const LANGUAGE = "compmd";
++
++/** A part of the info string after its language: attributes, or a param list `{…}` from `from`. */
++interface InfoPart {
++  readonly list: boolean;
++  readonly from: number;
++  readonly scanned: Scanned;
++}
++
++/** A content line: where its text starts and ends, its text, and whether it is the document's line as it is. */
++interface ContentLine {
++  readonly from: number;
++  readonly to: number;
++  readonly text: string;
++  readonly whole: boolean;
++}
++
++/** The info string's attributes and param lists from `from`, until text that is neither. */
++function scanInfo(text: string, from: number): InfoPart[] {
++  const parts: InfoPart[] = [];
++  let at = from;
++  for (;;) {
++    while (text[at] === " " || text[at] === "\t") at++;
++    const list = text[at] === "{";
++    const scanned = list ? scanParamList(text, at) : scanParamBody(text, at, "{");
++    if (!scanned || scanned.end === at) return parts;
++    parts.push({ list, from: at, scanned });
++    at = scanned.end;
++  }
++}
++
++/** Whether `span` is the value of a `component` attribute, among `spans`. */
++function isComponentName(text: string, spans: readonly Span[], index: number): boolean {
++  const key = spans[index - 2];
++  return spans[index]!.type === "ParamBare" && key?.type === "ParamKey" && text.slice(key.from, key.to) === "component";
++}
++
++/** Whether the info string names a component. */
++function namesComponent(text: string, parts: readonly InfoPart[]): boolean {
++  return parts.some((part) => !part.list && part.scanned.spans.some((_, i) => isComponentName(text, part.scanned.spans, i)));
++}
++
++/** The info string's elements, `text` starting at document position `base`; the component's name is a `ComponentName`. */
++function infoElements(cx: BlockContext, text: string, parts: readonly InfoPart[], base: number): Element[] {
++  return parts.flatMap(({ list, from, scanned }) => {
++    if (list) return [paramListElement(cx, scanned, text, from, base)];
++    const elements = spanElements(cx, scanned, text, base);
++    return elements.map((element, i) =>
++      isComponentName(text, scanned.spans, i) ? cx.elt("ComponentName", element.from, element.to) : element,
++    );
++  });
++}
++
++/** Whether `line` closes a fence opened by `fence`: the same character, at least as many, then only white space. */
++function closes(line: Line, fence: string): boolean {
++  const run = /^(`+|~+)[ \t]*$/.exec(line.text.slice(line.pos));
++  return line.indent < line.baseIndent + 4 && !!run && run[1]![0] === fence[0] && run[1]!.length >= fence.length;
++}
++
++/** `lines` as one element of `type`; a body's CompMD is parsed again when its lines are the document's as they are. */
++function linesElement(cx: BlockContext, type: string, lines: readonly ContentLine[], nested: boolean): Element[] {
++  if (lines.length === 0) return [];
++  const from = lines[0]!.from;
++  const to = lines[lines.length - 1]!.to;
++  const parsed = nested && lines.every((line) => line.whole);
++  const children = parsed ? [cx.elt(cx.parser.parse(lines.map((line) => line.text).join("\n")), from)] : [];
++  return [cx.elt(type, from, to, children)];
++}
++
++/** The block parser: a definition or a signature fence, to its closing fence or the end of its container. */
++export function parseDefinition(cx: BlockContext, line: Line): boolean {
++  if (line.indent >= line.baseIndent + 4) return false;
++  const text = line.text.slice(line.pos);
++  const opening = OPENING.exec(text);
++  if (!opening) return false;
++  const fence = opening[1]!;
++  const languageFrom = opening[0].length - LANGUAGE.length;
++  if (fence[0] === "`" && text.includes("`", fence.length)) return false;
++  const parts = scanInfo(text, opening[0].length);
++  if (!namesComponent(text, parts)) return false;
++
++  const start = cx.lineStart + line.pos;
++  const opened = [
++    cx.elt("CodeMark", start, start + fence.length),
++    cx.elt("CodeInfo", start + languageFrom, start + opening[0].length),
++    cx.elt("DefinitionInfo", start + opening[0].length, start + text.trimEnd().length, infoElements(cx, text, parts, start)),
++  ];
++  const signature: ContentLine[] = [];
++  const body: ContentLine[] = [];
++  let separator: Element | undefined;
++  let closing: Element | undefined;
++  let end = start + text.trimEnd().length;
++  while (cx.nextLine()) {
++    if (closes(line, fence)) {
++      const from = cx.lineStart + line.pos;
++      end = from + line.text.slice(line.pos).trimEnd().length;
++      closing = cx.elt("CodeMark", from, end);
++      cx.nextLine();
++      break;
++    }
++    const content = {
++      from: cx.lineStart + line.basePos,
++      to: cx.lineStart + line.text.length,
++      text: line.text.slice(line.basePos),
++      whole: line.basePos === 0,
++    };
++    if (!separator && content.text.trimEnd() === "---") separator = cx.elt("DefinitionSeparator", content.from, content.from + 3);
++    else (separator ? body : signature).push(content);
++  }
++  if (!closing) {
++    const last = separator ? body : signature;
++    while (last.length && last[last.length - 1]!.text.trim() === "") last.pop();
++    end = last[last.length - 1]?.to ?? separator?.to ?? end;
++  }
++  const children = [
++    ...opened,
++    ...linesElement(cx, "DefinitionSignature", signature, false),
++    ...(separator ? [separator] : []),
++    ...linesElement(cx, "DefinitionBody", body, true),
++    ...(closing ? [closing] : []),
++  ];
++  cx.addElement(cx.elt("ComponentDefinition", start, end, children));
++  return true;
++}
+diff --git a/grammars/compmd-grammars/lezer/src/frontmatter.ts b/grammars/compmd-grammars/lezer/src/frontmatter.ts
+new file mode 100644
+index 0000000..f44d643
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/frontmatter.ts
+@@ -0,0 +1,43 @@
++// Frontmatter (spec §2.1): a block at the document's start between `---` lines (YAML) or `+++` lines (TOML). Its
++// lines are never Markdown, so `---` doesn't become a rule or a setext heading. The `md` key, everything CompMD
++// reads, is found by `syntax/patterns.js`'s `frontmatterKey`.
++
++import type { BlockContext, Element, Line } from "@lezer/markdown";
++import { PATTERNS } from "./syntax.ts";
++
++/** Each delimiter line, with the pattern of its format's `md` key at a line's start. */
++const FORMATS: Readonly<Record<string, RegExp>> = {
++  "---": new RegExp(PATTERNS.frontmatterKey.yaml),
++  "+++": new RegExp(PATTERNS.frontmatterKey.toml),
++};
++
++const KEY = "md";
++
++/** The `FrontmatterKey` on the line `text`, which starts at document position `start`, if it has one. */
++function keyOn(cx: BlockContext, key: RegExp, text: string, start: number): Element | undefined {
++  const match = key.exec(text);
++  if (!match) return undefined;
++  const from = start + match[0].lastIndexOf(KEY);
++  return cx.elt("FrontmatterKey", from, from + KEY.length);
++}
++
++/** The block parser: from a first line `---` or `+++` to the next such line. Without a closing line, it isn't frontmatter. */
++export function parseFrontmatter(cx: BlockContext, line: Line): boolean {
++  const key = FORMATS[line.text];
++  if (cx.lineStart !== 0 || !key) return false;
++  const delimiter = line.text;
++  const keys: Element[] = [];
++  while (cx.nextLine()) {
++    if (line.text === delimiter) {
++      const end = cx.lineStart + delimiter.length;
++      cx.addElement(
++        cx.elt("Frontmatter", 0, end, [cx.elt("FrontmatterMark", 0, 3), ...keys, cx.elt("FrontmatterMark", end - 3, end)]),
++      );
++      cx.nextLine();
++      return true;
++    }
++    const found = keyOn(cx, key, line.text, cx.lineStart);
++    if (found) keys.push(found);
++  }
++  return false;
++}
+diff --git a/grammars/compmd-grammars/lezer/src/highlighting.ts b/grammars/compmd-grammars/lezer/src/highlighting.ts
+new file mode 100644
+index 0000000..506cee4
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/highlighting.ts
+@@ -0,0 +1,71 @@
++// Highlighting tags for the grammar's nodes. A node that is one of CompMD's shared tokens takes the token's tag
++// (`syntax/tokens.json`, through `syntax.ts`), so a name has the same colour group as in every other editor; the rest
++// are the grammar's own.
++
++import { styleTags, Tag, tags as t } from "@lezer/highlight";
++import { TOKEN_TAGS, type Token } from "./syntax.ts";
++
++/** The token each of the grammar's nodes stands for. */
++export const NODE_TOKENS: Readonly<Record<string, Token>> = {
++  ComponentMark: "component-marker",
++  ComponentName: "component-name",
++  ComponentSlotName: "slot-name",
++  ComponentFallbackMark: "fallback-bracket",
++  ParamBrace: "param-brace",
++  ParamKey: "param-key",
++  ParamBreakpoint: "breakpoint",
++  ParamOperator: "param-operator",
++  ParamClassMark: "param-class",
++  ParamClassName: "param-class",
++  ParamIdMark: "param-id",
++  ParamIdName: "param-id",
++  ParamString: "param-string",
++  ParamEscape: "string-escape",
++  ParamBare: "param-bare",
++  ParamExpressionMark: "expression-paren",
++  InterpolationMark: "interpolation-brace",
++  InterpolationExpression: "interpolation-path",
++  WikiLinkTarget: "wiki-link-target",
++  WikiLinkLabel: "wiki-link-label",
++  InlineMath: "math",
++  MathBlock: "math",
++  FrontmatterKey: "frontmatter-key",
++  DefinitionSeparator: "definition-separator",
++};
++
++/** The nodes that are no token of their own: what is inside them is another language's, or a mark. */
++const OWN_TAGS: Readonly<Record<string, Tag>> = {
++  "WikiLinkMark InlineMathMark MathBlockMark FrontmatterMark": t.processingInstruction,
++  ParamExpression: t.special(t.variableName),
++  ParamJson: t.literal,
++  "ComponentMalformed ParamInvalid": t.invalid,
++  Frontmatter: t.meta,
++};
++
++const MODIFIERS: Readonly<Record<string, (tag: Tag) => Tag>> = {
++  special: t.special,
++  definition: t.definition,
++  constant: t.constant,
++  function: t.function,
++  standard: t.standard,
++  local: t.local,
++};
++
++/**
++ * The tag a token's tag name stands for: a `@lezer/highlight` tag (`tagName`), or one modified (`special(string)`).
++ *
++ * @throws when the name isn't one: `tokens.json` names a tag `@lezer/highlight` doesn't have.
++ */
++export function tagNamed(name: string): Tag {
++  const modified = /^(\w+)\((\w+)\)$/.exec(name);
++  const modifier = modified ? MODIFIERS[modified[1]!] : undefined;
++  const base: unknown = (t as Record<string, unknown>)[modified ? modified[2]! : name];
++  if (!(base instanceof Tag) || (modified && !modifier)) throw new Error(`no Lezer tag ${name}`);
++  return modifier ? modifier(base) : base;
++}
++
++/** The `styleTags` prop for the grammar's nodes. */
++export const compmdHighlighting = styleTags({
++  ...Object.fromEntries(Object.entries(NODE_TOKENS).map(([node, token]) => [node, tagNamed(TOKEN_TAGS[token])])),
++  ...OWN_TAGS,
++});
+diff --git a/grammars/compmd-grammars/lezer/src/interpolation.ts b/grammars/compmd-grammars/lezer/src/interpolation.ts
+new file mode 100644
+index 0000000..d0011e8
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/interpolation.ts
+@@ -0,0 +1,50 @@
++// Interpolation, `{{path}}` (spec §8.1): in text, in a fallback and in a quoted param string. The form is
++// `syntax/patterns.js`'s.
++
++import type { Element, InlineContext } from "@lezer/markdown";
++import type { ElementContext } from "./context.ts";
++import { PATTERNS } from "./syntax.ts";
++
++const BRACE = 123;
++
++/**
++ * An interpolation's form: `{{`, a path of CEL identifiers with white space around it allowed, `}}`. Anything else
++ * stays text (W106).
++ */
++const INTERPOLATION = new RegExp(`^${PATTERNS.interpolation}`);
++
++/** The interpolation at the start of `text`: its length, and where its path is. */
++function interpolationAt(text: string): { length: number; path: [number, number] } | undefined {
++  const match = INTERPOLATION.exec(text);
++  if (!match) return undefined;
++  const [, open, before, path] = match as unknown as [string, string, string, string];
++  const pathStart = open.length + before.length;
++  return { length: match[0].length, path: [pathStart, pathStart + path.length] };
++}
++
++/** The `Interpolation` element for the interpolation at `from`. */
++function interpolationElement(cx: ElementContext, from: number, found: { length: number; path: [number, number] }): Element {
++  const to = from + found.length;
++  return cx.elt("Interpolation", from, to, [
++    cx.elt("InterpolationMark", from, from + 2),
++    cx.elt("InterpolationExpression", from + found.path[0], from + found.path[1]),
++    cx.elt("InterpolationMark", to - 2, to),
++  ]);
++}
++
++/** The interpolations in a quoted param string `text`, which starts at document position `base`. `\{{` isn't one. */
++export function interpolationsIn(cx: ElementContext, text: string, base: number): Element[] {
++  const found: Element[] = [];
++  for (const match of text.matchAll(/(?<!\\)\{\{/g)) {
++    const interpolation = interpolationAt(text.slice(match.index));
++    if (interpolation) found.push(interpolationElement(cx, base + match.index, interpolation));
++  }
++  return found;
++}
++
++/** The inline parser: `{{path}}` in text and fallbacks. An escaped `\{{` is left to Markdown's escapes. */
++export function parseInterpolation(cx: InlineContext, next: number, pos: number): number {
++  if (next !== BRACE || cx.char(pos + 1) !== BRACE) return -1;
++  const interpolation = interpolationAt(cx.slice(pos, cx.end));
++  return interpolation ? cx.addElement(interpolationElement(cx, pos, interpolation)) : -1;
++}
+diff --git a/grammars/compmd-grammars/lezer/src/params.ts b/grammars/compmd-grammars/lezer/src/params.ts
+new file mode 100644
+index 0000000..158aa94
+--- /dev/null
++++ b/grammars/compmd-grammars/lezer/src/params.ts
+@@ -0,0 +1,186 @@
++// A CompMD param list (spec §3.1, §5.1), scanned into spans. Each value finds its own end from its first character,
++// so a broken quote or bracket damages only its own line (spec §5). The pieces every grammar shares (a name, a bare
++// value, an escape) are `syntax/patterns.js`'s.
++
++import { PATTERNS } from "./syntax.ts";
++
++/** The kind of a span inside a param list. */
++export type ParamPart =
++  | "ParamKey"
++  | "ParamBreakpoint"
++  | "ParamOperator"
++  | "ParamString"
++  | "ParamEscape"
++  | "ParamExpression"
++  | "ParamExpressionMark"
++  | "ParamJson"
++  | "ParamBare"
++  | "ParamClass"
++  | "ParamClassMark"
++  | "ParamClassName"
++  | "ParamId"
++  | "ParamIdMark"
++  | "ParamIdName";
++
++/** One span of a param list, as offsets into the scanned text, with the spans inside it. */
++export interface Span {
++  readonly type: ParamPart;
++  readonly from: number;
++  readonly to: number;
++  readonly parts?: readonly Span[];
++}
++
++/** Spans found, and the offset where scanning stopped. */
++export interface Scanned {
++  readonly spans: readonly Span[];
++  readonly end: number;
++}
++
++/** A component's, slot's or param key's name (spec §3.1). */
++const NAME = new RegExp(`^${PATTERNS.name}`);
++
++const BARE_VALUE = new RegExp(`^${PATTERNS.bareValue}`);
++const ESCAPE = new RegExp(PATTERNS.stringEscape, "g");
++
++const isSpace = (char: string | undefined): boolean => char === " " || char === "\t";
++
++/** After the `"` that closes a string starting at `from`, or the text's end. */
++function stringEnd(text: string, from: number): number {
++  for (let at = from + 1; at < text.length; at++) {
++    if (text[at] === "\\") at++;
++    else if (text[at] === '"') return at + 1;
++  }
++  return text.length;
++}
++
++/**
++ * After the bracket matching the one at `from`, counting only outside strings, or the text's end. An expression's
++ * strings are CEL's (`"…"`, `'…'`), a JSON value's are `"…"`. CEL's triple-quoted, raw and bytes literals are not
++ * told apart (see the README's limits).
++ */
++function bracketedEnd(text: string, from: number, open: string, close: string, quotes: string): number {
++  let depth = 0;
++  for (let at = from; at < text.length; at++) {
++    const char = text[at]!;
++    if (quotes.includes(char)) {
++      for (at++; at < text.length && text[at] !== char; at++) if (text[at] === "\\") at++;
++    } else if (char === open) depth++;
++    else if (char === close && --depth === 0) return at + 1;
++  }
++  return text.length;
++}
++
++/** A quoted string from `from`, with its escapes. */
++function stringSpan(text: string, from: number): Span {
++  const to = stringEnd(text, from);
++  const parts = [...text.slice(from, to).matchAll(ESCAPE)].map(
++    (match): Span => ({ type: "ParamEscape", from: from + match.index, to: from + match.index + match[0].length }),
++  );
++  return { type: "ParamString", from, to, parts };
++}
++
++/** An expression `(…)` from `from`, with its parentheses when it is closed. */
++function expressionSpan(text: string, from: number): Span {
++  const to = bracketedEnd(text, from, "(", ")", "\"'");
++  const open: Span = { type: "ParamExpressionMark", from, to: from + 1 };
++  const closed = to - from > 1 && text[to - 1] === ")";
++  const parts = closed ? [open, { type: "ParamExpressionMark", from: to - 1, to } as const] : [open];
++  return { type: "ParamExpression", from, to, parts };
++}
++
++function valueSpan(text: string, from: number): Span {
++  switch (text[from]) {
++    case '"':
++      return stringSpan(text, from);
++    case "(":
++      return expressionSpan(text, from);
++    case "[":
++      return { type: "ParamJson", from, to: bracketedEnd(text, from, "[", "]", '"') };
++    case "{":
++      return { type: "ParamJson", from, to: bracketedEnd(text, from, "{", "}", '"') };
++    default:
++      return { type: "ParamBare", from, to: from + (BARE_VALUE.exec(text.slice(from))?.[0].length ?? 0) };
++  }
++}
++
++/** A class `.name` or an id `#name` at `from`, its mark and its name each a span of their own. */
++function shorthandAt(text: string, from: number): Scanned | undefined {
++  const name = NAME.exec(text.slice(from + 1));
++  if (!name) return undefined;
++  const to = from + 1 + name[0].length;
++  const [type, mark, named] =
++    text[from] === "." ? (["ParamClass", "ParamClassMark", "ParamClassName"] as const) : (["ParamId", "ParamIdMark", "ParamIdName"] as const);
++  const parts: Span[] = [
++    { type: mark, from, to: from + 1 },
++    { type: named, from: from + 1, to },
++  ];
++  return { spans: [{ type, from, to, parts }], end: to };
++}
++
++/** A key at `from`, with its breakpoint and the `:` after it when written `bp:key`. */
++function keyAt(text: string, from: number): Scanned | undefined {
++  const first = NAME.exec(text.slice(from));
++  if (!first) return undefined;
++  const afterFirst = from + first[0].length;
++  const key = text[afterFirst] === ":" ? NAME.exec(text.slice(afterFirst + 1)) : null;
++  if (!key) return { spans: [{ type: "ParamKey", from, to: afterFirst }], end: afterFirst };
++  const end = afterFirst + 1 + key[0].length;
++  return {
++    spans: [
++      { type: "ParamBreakpoint", from, to: afterFirst },
++      { type: "ParamOperator", from: afterFirst, to: afterFirst + 1 },
++      { type: "ParamKey", from: afterFirst + 1, to: end },
++    ],
++    end,
++  };
++}
++
++/** One param at `from`: `key=value`, `bp:key=value`, `.class`, `#id` or a lone `key`. */
++function paramAt(text: string, from: number): Scanned | undefined {
++  if (text[from] === "." || text[from] === "#") return shorthandAt(text, from);
++  const key = keyAt(text, from);
++  if (!key || text[key.end] !== "=") return key;
++  const operator: Span = { type: "ParamOperator", from: key.end, to: key.end + 1 };
++  const valueAt = key.end + 1;
++  if (valueAt >= text.length || isSpace(text[valueAt]) || text[valueAt] === "}") {
++    return { spans: [...key.spans, operator], end: valueAt };
++  }
++  const value = valueSpan(text, valueAt);
++  return { spans: [...key.spans, operator, value], end: value.to };
++}
++
++/**
++ * The params of a param body (no braces) from `from`, up to `stop` (a `}`) or the text's end.
++ *
++ * @returns the spans, and where the body ended: at `stop`, the text's end, or the first thing that isn't a param.
++ *
++ * @example
++ * scanParamBody('md:gap=l title="A"', 0); // spans ParamBreakpoint, ParamOperator, ParamKey, ParamOperator, ParamBare, …
++ */
++export function scanParamBody(text: string, from: number, stop?: string): Scanned {
++  const spans: Span[] = [];
++  let at = from;
++  for (;;) {
++    while (isSpace(text[at])) at++;
++    if (at >= text.length || text[at] === stop) return { spans, end: at };
++    const param = paramAt(text, at);
++    if (!param) return { spans, end: at };
++    spans.push(...param.spans);
++    at = param.end;
++  }
++}
++
++/**
++ * A param list `{…}` whose `{` is at `from`.
++ *
++ * @returns its spans and the offset after its `}`, or `undefined` when there is no `{` at `from` or the list isn't
++ * closed.
++ *
++ * @example
++ * scanParamList('{title="A" .wide}', 0); // spans ParamKey, ParamOperator, ParamString, ParamClass; end 17
++ */
++export function scanParamList(text: string, from: number): Scanned | undefined {
++  if (text[from] !== "{") return undefined;
++  const body = scanParamBody(text, from + 1, "}");
++  return text[body.end] === "}" ? { spans: body.spans, end: body.end + 1 } : undefined;
++}
+diff --git a/grammars/compmd-grammars/syntax/tokens.json b/grammars/compmd-grammars/syntax/tokens.json
+new file mode 100644
+index 0000000..e5b94a7
+--- /dev/null
++++ b/grammars/compmd-grammars/syntax/tokens.json
+@@ -0,0 +1,152 @@
++{
++  "$comment": "What a span of CompMD's own syntax is, written once for every grammar and the language server: each token's tree-sitter capture, TextMate scope, Lezer highlighting tag (a @lezer/highlight tag's name, a modifier written around it: special(string)) and semantic token type (LSP's standard types; null where a grammar's colour is enough). Markdown's own spans keep their grammars' names. The test set (tests/) names these tokens.",
++  "tokens": {
++    "component-marker": {
++      "description": "A component line's marker and its form's sign: `:::`, `::`, an inline component's `:`, a closer's `/`, a continuation's `+`, a slot's `#`",
++      "capture": "@punctuation.special",
++      "scope": "punctuation.definition.component.compmd",
++      "lezer": "processingInstruction",
++      "semantic": "operator"
++    },
++    "component-name": {
++      "description": "A component's name, where it is used, closed or defined (`component=card`)",
++      "capture": "@tag",
++      "scope": "entity.name.tag.compmd",
++      "lezer": "tagName",
++      "semantic": "type"
++    },
++    "slot-name": {
++      "description": "A slot's name on its slot line",
++      "capture": "@label",
++      "scope": "entity.name.label.slot.compmd",
++      "lezer": "labelName",
++      "semantic": "parameter"
++    },
++    "fallback-bracket": {
++      "description": "The brackets around a fallback",
++      "capture": "@punctuation.bracket",
++      "scope": "punctuation.section.fallback.compmd",
++      "lezer": "squareBracket",
++      "semantic": null
++    },
++    "param-brace": {
++      "description": "The braces around a param list",
++      "capture": "@punctuation.bracket",
++      "scope": "punctuation.section.params.compmd",
++      "lezer": "brace",
++      "semantic": null
++    },
++    "param-key": {
++      "description": "A param's key, and a flag",
++      "capture": "@attribute",
++      "scope": "entity.other.attribute-name.compmd",
++      "lezer": "attributeName",
++      "semantic": "property"
++    },
++    "breakpoint": {
++      "description": "A breakpoint before a param's key (`md:` of `md:gap`)",
++      "capture": "@attribute.builtin",
++      "scope": "entity.other.attribute-name.breakpoint.compmd",
++      "lezer": "modifier",
++      "semantic": "modifier"
++    },
++    "param-class": {
++      "description": "A class param, `.wide`, with its dot",
++      "capture": "@attribute",
++      "scope": "entity.other.attribute-name.class.compmd",
++      "lezer": "attributeName",
++      "semantic": "property"
++    },
++    "param-id": {
++      "description": "An id param, `#intro`, with its `#`",
++      "capture": "@attribute",
++      "scope": "entity.other.attribute-name.id.compmd",
++      "lezer": "attributeName",
++      "semantic": "property"
++    },
++    "param-operator": {
++      "description": "The `=` between a param's key and its value, and the `:` after a breakpoint",
++      "capture": "@operator",
++      "scope": "punctuation.separator.key-value.compmd",
++      "lezer": "operator",
++      "semantic": null
++    },
++    "param-string": {
++      "description": "A quoted param value, with its quotes",
++      "capture": "@string",
++      "scope": "string.quoted.double.compmd",
++      "lezer": "string",
++      "semantic": "string"
++    },
++    "string-escape": {
++      "description": "A backslash escape in a quoted param value",
++      "capture": "@string.escape",
++      "scope": "constant.character.escape.compmd",
++      "lezer": "escape",
++      "semantic": "string"
++    },
++    "param-bare": {
++      "description": "A bare param value, typed by the component's signature",
++      "capture": "@string.special",
++      "scope": "string.unquoted.compmd",
++      "lezer": "special(string)",
++      "semantic": "string"
++    },
++    "expression-paren": {
++      "description": "The parentheses around an expression param; the CEL inside is its own language",
++      "capture": "@punctuation.special",
++      "scope": "punctuation.section.expression.compmd",
++      "lezer": "processingInstruction",
++      "semantic": "operator"
++    },
++    "interpolation-brace": {
++      "description": "An interpolation's `{{` and `}}`",
++      "capture": "@punctuation.special",
++      "scope": "punctuation.section.interpolation.compmd",
++      "lezer": "processingInstruction",
++      "semantic": "operator"
++    },
++    "interpolation-path": {
++      "description": "An interpolation's path, `md.doc.title`",
++      "capture": "@variable",
++      "scope": "variable.other.interpolation.compmd",
++      "lezer": "variableName",
++      "semantic": "variable"
++    },
++    "definition-separator": {
++      "description": "The `---` line between a component definition's signature and its body",
++      "capture": "@punctuation.delimiter",
++      "scope": "punctuation.separator.definition.compmd",
++      "lezer": "separator",
++      "semantic": null
++    },
++    "wiki-link-target": {
++      "description": "A wiki link's target, `Home` of `[[Home|start]]`",
++      "capture": "@markup.link.url",
++      "scope": "markup.underline.link.wiki.compmd",
++      "lezer": "url",
++      "semantic": null
++    },
++    "wiki-link-label": {
++      "description": "A wiki link's label, `start` of `[[Home|start]]`",
++      "capture": "@markup.link.label",
++      "scope": "string.other.link.wiki.compmd",
++      "lezer": "link",
++      "semantic": null
++    },
++    "math": {
++      "description": "Math, `$x^2$`, with its dollars; the TeX inside is its own language",
++      "capture": "@markup.math",
++      "scope": "markup.math.compmd",
++      "lezer": "monospace",
++      "semantic": null
++    },
++    "frontmatter-key": {
++      "description": "The frontmatter's `md` key, everything CompMD reads",
++      "capture": "@keyword.directive",
++      "scope": "keyword.other.md.compmd",
++      "lezer": "keyword",
++      "semantic": "namespace"
++    }
++  }
++}
+diff --git a/grammars/compmd-grammars/tests/lezer.js b/grammars/compmd-grammars/tests/lezer.js
+new file mode 100644
+index 0000000..0fa28ba
+--- /dev/null
++++ b/grammars/compmd-grammars/tests/lezer.js
+@@ -0,0 +1,53 @@
++// The shared test set, on the Lezer grammar: each case's document is parsed as CodeMirror parses it (CommonMark, GFM
++// and `@compmd/lezer`), and each span it names must have its token's tag (syntax/tokens.json).
++//
++//   node lezer.js    (after `pnpm --dir ../lezer build`)
++
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import { compmd, tagNamed } from "@compmd/lezer";
++import { getStyleTags } from "@lezer/highlight";
++import { GFM, parser as markdown } from "@lezer/markdown";
++import { readCases, spansOf } from "./cases.js";
++
++const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
++const { tokens } = JSON.parse(fs.readFileSync(path.join(root, "syntax", "tokens.json"), "utf8"));
++const parser = markdown.configure([GFM, compmd]);
++
++/** The tags of the innermost node that spans exactly `[start, end)` and has tags, or null. */
++function tagsOf(tree, start, end) {
++  let found = null;
++  tree.iterate({
++    from: start,
++    to: end,
++    enter: (node) => {
++      if (node.from > start || node.to < end) return false;
++      if (node.from === start && node.to === end) found = getStyleTags(node)?.tags ?? found;
++      return undefined;
++    },
++  });
++  return found;
++}
++
++const failures = [];
++let checked = 0;
++for (const testCase of readCases()) {
++  const tree = parser.parse(testCase.document);
++  for (const span of spansOf(testCase)) {
++    const name = tokens[span.token]?.lezer;
++    if (name === undefined) {
++      failures.push(`${testCase.name}: no token ${span.token} in syntax/tokens.json`);
++      continue;
++    }
++    checked++;
++    const actual = tagsOf(tree, span.start, span.end);
++    if (!actual?.includes(tagNamed(name))) {
++      failures.push(`${testCase.name}: ${JSON.stringify(span.text)} is ${actual ? "another tag" : "not tagged"}, not ${name} (${span.token})`);
++    }
++  }
++}
++
++for (const failure of failures) console.error(`✗ ${failure}`);
++console.log(`${checked - failures.length} of ${checked} spans as their tokens say${failures.length ? `; ${failures.length} failures` : ""}`);
++process.exitCode = failures.length ? 1 : 0;
+diff --git a/grammars/compmd-grammars/tests/parse.js b/grammars/compmd-grammars/tests/parse.js
+new file mode 100644
+index 0000000..356a076
+--- /dev/null
++++ b/grammars/compmd-grammars/tests/parse.js
+@@ -0,0 +1,111 @@
++// Every document of the spec and its conformance set must parse: the spec's examples (its ```md fences) and each
++// conformance case's input, from a checkout of comp-markdown/compmd (at a release's tag in CI), with no node a
++// grammar couldn't parse. A document that is wrong on purpose (a malformed line, a missing closer) still parses:
++// the grammar marks it, and the processor reports it. The grammars must also agree on which lines those are: the
++// lines Lezer marks malformed are the lines tree-sitter does.
++//
++//   node parse.js <the compmd checkout>    (after building both grammars)
++
++import fs from "node:fs";
++import path from "node:path";
++import { compmd } from "@compmd/lezer";
++import { GFM, parser as markdown } from "@lezer/markdown";
++import { errorsIn, loadGrammars, parseLayers } from "./tree-sitter/highlighter.js";
++
++const checkout = process.argv[2];
++if (!checkout) {
++  console.error("usage: node parse.js <a checkout of comp-markdown/compmd>");
++  process.exit(2);
++}
++
++/** The spec's examples: the text of each fence whose language is `md`, with the line it starts on. */
++function specExamples(file) {
++  const lines = fs.readFileSync(file, "utf8").split("\n");
++  const examples = [];
++  for (let i = 0; i < lines.length; i++) {
++    const opener = /^(`{3,}|~{3,})md\s*$/.exec(lines[i]);
++    if (!opener) continue;
++    const fence = opener[1];
++    const body = [];
++    let j = i + 1;
++    while (j < lines.length && !(lines[j].startsWith(fence[0].repeat(fence.length)) && lines[j].trim() === lines[j].trim().replace(/[^`~]/g, ""))) {
++      body.push(lines[j]);
++      j++;
++    }
++    examples.push({ name: `${path.basename(file)}:${i + 2}`, text: `${body.join("\n")}\n` });
++    i = j;
++  }
++  return examples;
++}
++
++/** Each conformance case's input. */
++function conformanceInputs(folder) {
++  const inputs = [];
++  const visit = (directory) => {
++    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
++      const file = path.join(directory, entry.name);
++      if (entry.isDirectory()) visit(file);
++      else if (entry.name === "input.comp.md") {
++        inputs.push({ name: path.relative(checkout, file), text: fs.readFileSync(file, "utf8") });
++      }
++    }
++  };
++  visit(folder);
++  return inputs.sort((a, b) => a.name.localeCompare(b.name));
++}
++
++/** The line (from 1) each offset of `text` is on. */
++const lineOf = (text, offset) => text.slice(0, offset).split("\n").length;
++
++/** The lines tree-sitter marks as malformed component lines, in every tree of the document. */
++function treeSitterMalformed(layers) {
++  const lines = new Set();
++  for (const { tree } of layers) {
++    for (const node of tree.rootNode.descendantsOfType("malformed_component_line")) lines.add(node.startPosition.row + 1);
++  }
++  return lines;
++}
++
++const lezer = markdown.configure([GFM, compmd]);
++
++/** The lines Lezer marks as malformed component lines, a definition's body included. */
++function lezerMalformed(text) {
++  const lines = new Set();
++  lezer.parse(text).iterate({
++    enter: (node) => {
++      if (node.name === "ComponentMalformed") lines.add(lineOf(text, node.from));
++    },
++  });
++  return lines;
++}
++
++/** The lines one set has and the other hasn't, each named by the grammar that has it. */
++function disagreements(treeSitter, lezerLines) {
++  return [
++    ...[...treeSitter].filter((line) => !lezerLines.has(line)).map((line) => `line ${line}: only tree-sitter marks it malformed`),
++    ...[...lezerLines].filter((line) => !treeSitter.has(line)).map((line) => `line ${line}: only Lezer marks it malformed`),
++  ];
++}
++
++const documents = [
++  ...specExamples(path.join(checkout, "spec", "compmd-spec-v1.md")),
++  ...conformanceInputs(path.join(checkout, "conformance")),
++];
++
++const grammars = await loadGrammars();
++let failed = 0;
++for (const document of documents) {
++  const layers = parseLayers(grammars, document.text);
++  const problems = [
++    ...errorsIn(layers).map(({ grammar, node }) => {
++      const at = `${node.startPosition.row + 1}:${node.startPosition.column + 1}`;
++      return `${at}: ${grammar} can't parse ${JSON.stringify(node.text.slice(0, 60))}`;
++    }),
++    ...disagreements(treeSitterMalformed(layers), lezerMalformed(document.text)),
++  ];
++  if (problems.length === 0) continue;
++  failed++;
++  for (const problem of problems) console.error(`✗ ${document.name}, ${problem}`);
++}
++console.log(`${documents.length - failed} of ${documents.length} documents parse, both grammars agreeing on their malformed lines`);
++process.exitCode = failed ? 1 : 0;

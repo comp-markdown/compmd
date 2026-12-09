@@ -1,0 +1,92 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "1d5f18bacbe9a3faa1500a0c71c075c7cbfdb401",
+    "head": "da1317b01cd8e18be8d8671054f71353e05ac494"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chord-sheet/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/capo.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/capo.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/chord-menu.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/chord-sheet.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/chord-sheet.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/sheet.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-reader.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-reader.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-transposition.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song-transposition.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/src/song.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T17:33:58Z"
+}

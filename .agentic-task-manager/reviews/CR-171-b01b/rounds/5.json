@@ -1,0 +1,15 @@
+{
+  "number": 5,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "docs/editor-rendering.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T00:33:01Z"
+}

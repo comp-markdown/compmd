@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "da363dad2aabfa8254e3b470df87e27f21d9096a",
+    "head": "aa90a949f06bae6162cad97674d1c4cb1cadecf3"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/interactive.el",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T18:31:42Z"
+}

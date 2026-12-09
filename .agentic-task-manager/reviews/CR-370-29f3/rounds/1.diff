@@ -1,0 +1,1520 @@
+diff --git a/compmd-packs/chord/.gitignore b/compmd-packs/chord/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/chord/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/chord/LICENSE b/compmd-packs/chord/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/chord/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/chord/README.md b/compmd-packs/chord/README.md
+new file mode 100644
+index 00000000..da2d6860
+--- /dev/null
++++ b/compmd-packs/chord/README.md
+@@ -0,0 +1,50 @@
++# @comp-markdown/chord
++
++A [CompMD](https://compmd.dev/) pack that draws guitar and ukulele chord diagrams in any document that imports it, with no support from the host: from a chord's name as people write it (`Am7`, `A-7`, `F#dim`, `C/E`), or from a fingering in frets. It bundles [svguitar](https://github.com/omnibrain/svguitar) 2.11.0, which draws the diagram as SVG, [chords-db](https://github.com/tombatossals/chords-db) 0.5.1's voicings and [chord-symbol](https://github.com/no-chris/chord-symbol) 4.0.0, which reads and transposes the names, as one module, which runs in the host's strict sandbox and fetches nothing.
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++:: chord[A minor seventh: x02010] {name=Am7}
++```
++
++- **`name`** draws chords-db's most usual voicing of the chord; `voicing=2` and on are others, up the neck. chord-symbol reads the name by its notes, so `Am7`, `Amin7` and `A-7` are the same chord.
++- **`transpose`** moves a named chord by semitones, for a capo or another key; the title names the chord it moves to.
++- **`frets`** draws a fingering as written, from the lowest string: `x32010`, or `x 10 12 12 11 10` once a fret has two digits. `name` titles it.
++- **`instrument`** is `guitar` (standard tuning, the default) or `ukulele` (G C E A).
++- **The text in `[…]`** is the diagram's text alternative, and what a reader without the pack sees: write the chord and its frets.
++- **Colours and size** follow the page: the diagram in the page's text colour, in light and dark, 8rem wide unless a use says otherwise. It prints as drawn.
++- **A name it can't read**, or a chord chords-db has no voicing of, shows its fallback, and the host reports why as W118.
++
++## Size
++
++`dist/chord.js` is 683 KB minified (measured 2026-12-07): chords-db's guitar and ukulele voicings (450 KB of JSON), svguitar with svg.js and Rough.js, and chord-symbol with the lodash functions it uses, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: svguitar, chords-db, chord-symbol and lodash, all MIT.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/chord dev     # the test page, demo.comp.md in host mode, each diagram in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/chord test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/chord lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord.ts`, on `draw`), the lookup of a name in chords-db (`src/chord-book.ts`), the fingering's reader (`src/fingering.ts`), the voicing as svguitar draws it (`src/diagram.ts`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version. `cargo make release-packs` tags it `chord-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/chord/demo.comp.md b/compmd-packs/chord/demo.comp.md
+new file mode 100644
+index 00000000..dcda9db3
+--- /dev/null
++++ b/compmd-packs/chord/demo.comp.md
+@@ -0,0 +1,97 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++Each example of `chord` shows its source, then what it draws.
++
++# By name
++
++A chord's name, as you'd write it over the lyrics, draws its most usual voicing.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++::: row {gap=m}
++:: chord[G: 320003] {name=G}
++:: chord[E minor: 022000] {name=Em}
++:: chord[C: x32010] {name=C}
++:: chord[D: xx0232] {name=D}
++::: /row
++````
++
++# Up the neck, and transposed
++
++`voicing` picks another of chords-db's voicings; `transpose` moves the chord, for a capo or another key.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++::: row {gap=m}
++:: chord[A minor seventh at the fifth fret] {name=Am7 voicing=2}
++:: chord[G, two semitones up: A] {name=G transpose=2}
++:: chord[F sharp diminished] {name=F#dim}
++::: /row
++````
++
++# On a ukulele
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++::: row {gap=m}
++:: chord[C on a ukulele: 0003] {name=C instrument=ukulele}
++:: chord[A minor on a ukulele: 2000] {name=Am instrument=ukulele}
++:: chord[F on a ukulele: 2010] {name=F instrument=ukulele}
++::: /row
++````
++
++# Your own fingering
++
++`frets` draws a fingering as written, from the lowest string; `name` titles it.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++::: row {gap=m}
++:: chord[G with the third on top: 320033] {name=G frets=320033}
++:: chord[A at the fifth fret: 577655] {name=A frets="5 7 7 6 5 5"}
++::: /row
++````
++
++# A name it can't read
++
++Its fallback shows instead, and the host reports why.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chord@0"
++      names: [chord]
++---
++
++:: chord[The harbour chord, which isn't one] {name=Harbour}
++````
+diff --git a/compmd-packs/chord/eslint.config.js b/compmd-packs/chord/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/chord/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/chord/index.comp.md b/compmd-packs/chord/index.comp.md
+new file mode 100644
+index 00000000..517b4f12
+--- /dev/null
++++ b/compmd-packs/chord/index.comp.md
+@@ -0,0 +1,56 @@
++---
++md:
++  import:
++    - from: ./dist/chord.js
++      names: [chord]
++  export:
++    pack: "@comp-markdown/chord"
++    version: "0.1.0"
++    names: [chord]
++---
++
++# @comp-markdown/chord
++
++`chord` draws a guitar or ukulele chord diagram from a chord's name, as people write it (`Am7`, `A-7`, `F#dim`, `C/E`), with chords-db's voicings, or from a fingering you give in frets. `transpose` moves a named chord, for a song in another key or a capo.
++
++```md
++:: chord[A minor seventh: x02010] {name=Am7}
++
++:: chord[D on a ukulele, a tone up: E] {name=D instrument=ukulele transpose=2}
++
++:: chord[An open G with the third on top: 320033] {name=G frets=320033}
++```
++
++The text in `[…]` is what a reader without the component sees, and the diagram's text alternative: write the chord and its frets. The diagram is drawn in the page's text colour, 8rem wide unless a use says otherwise; it prints as drawn.
++
++```compmd component=chord signature {width=8rem max-width=100%}
++keywords: [chord, guitar, ukulele, fingering, chord diagram, music]
++doc: |
++  A guitar or ukulele chord diagram from a chord's name (`Am7`), with chords-db's voicings, or from a fingering in
++  frets. The text in `[…]` is its text alternative, and what a reader without the component sees: write the chord
++  and its frets.
++params:
++  name:
++    type: string?
++    doc: The chord's name, as people write it (`Am7`, `A-7`, `F#dim`, `C/E`); the diagram's title.
++  frets:
++    type: string?
++    doc: |
++      A fingering, drawn in place of chords-db's: a fret for each string from the lowest, `x` for one not played,
++      `0` for an open one (`x32010`); separated by spaces once a fret has two digits (`x 10 12 12 11 10`).
++  instrument:
++    type: guitar | ukulele
++    default: guitar
++    doc: A guitar in standard tuning, or a ukulele tuned G C E A.
++  transpose:
++    type: number
++    default: 0
++    doc: Semitones to move the named chord, up when positive; its title names the chord it moves to.
++  voicing:
++    type: number
++    default: 1
++    doc: Which of chords-db's voicings of the named chord, from 1, the most usual, up the neck.
++examples:
++  - |
++    :: chord[A minor seventh: x02010] {name=Am7}
++```
+diff --git a/compmd-packs/chord/package.json b/compmd-packs/chord/package.json
+new file mode 100644
+index 00000000..940de98e
+--- /dev/null
++++ b/compmd-packs/chord/package.json
+@@ -0,0 +1,40 @@
++{
++  "name": "@comp-markdown/chord",
++  "version": "0.1.0",
++  "description": "A CompMD pack: chord, a guitar or ukulele chord diagram from a chord's name (Am7) or a fingering, drawn by svguitar from chords-db's voicings, transposable, in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "chord", "guitar", "ukulele", "music"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/chord"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "music",
++    "demo": "./demo.comp.md"
++  },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md"],  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@tombatossals/chords-db": "0.5.1",
++    "@types/node": "26.6.5",
++    "chord-symbol": "4.0.0",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "svguitar": "2.11.0",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/chord/src/chord-book.test.ts b/compmd-packs/chord/src/chord-book.test.ts
+new file mode 100644
+index 00000000..bae05700
+--- /dev/null
++++ b/compmd-packs/chord/src/chord-book.test.ts
+@@ -0,0 +1,40 @@
++import { describe, expect, it } from "vitest";
++import { chordNamed } from "./chord-book.ts";
++
++describe("chordNamed", () => {
++  it("finds a chord however its quality is spelled", () => {
++    const am7 = chordNamed("Am7", "guitar", 0);
++    expect(am7.title).toBe("Am7");
++    expect(am7.voicings[0]?.frets).toEqual([-1, 0, 2, 0, 1, 0]);
++    expect(chordNamed("Amin7", "guitar", 0).voicings).toEqual(am7.voicings);
++    expect(chordNamed("A-7", "guitar", 0).voicings).toEqual(am7.voicings);
++  });
++
++  it("finds a major and a minor chord, and one on a sharp or flat root", () => {
++    expect(chordNamed("C", "guitar", 0).voicings[0]?.frets).toEqual([-1, 3, 2, 0, 1, 0]);
++    expect(chordNamed("Em", "guitar", 0).voicings[0]?.frets).toEqual([0, 2, 2, 0, 0, 0]);
++    expect(chordNamed("F#m", "guitar", 0).voicings).toEqual(chordNamed("Gbm", "guitar", 0).voicings);
++    expect(chordNamed("Db", "ukulele", 0).voicings).toEqual(chordNamed("C#", "ukulele", 0).voicings);
++  });
++
++  it("finds a slash chord by its bass", () => {
++    expect(chordNamed("C/E", "guitar", 0).voicings[0]?.frets[0]).toBe(0);
++    expect(chordNamed("D/F#", "guitar", 0).title).toBe("D/F#");
++  });
++
++  it("transposes, naming the chord it moves to", () => {
++    const a = chordNamed("G", "ukulele", 2);
++    expect(a.title).toBe("A");
++    expect(a.voicings).toEqual(chordNamed("A", "ukulele", 0).voicings);
++    expect(chordNamed("Am", "guitar", -2).voicings).toEqual(chordNamed("Gm", "guitar", 0).voicings);
++  });
++
++  it("draws the ukulele's own voicings", () => {
++    expect(chordNamed("C", "ukulele", 0).voicings[0]?.frets).toEqual([0, 0, 0, 3]);
++  });
++
++  it("fails on a name it can't read, and on a chord chords-db hasn't", () => {
++    expect(() => chordNamed("Harbour", "guitar", 0)).toThrow(/isn't a chord name/);
++    expect(() => chordNamed("C/F#", "guitar", 0)).toThrow(/chords-db has no guitar voicing of C\/F#/);
++  });
++});
+diff --git a/compmd-packs/chord/src/chord-book.ts b/compmd-packs/chord/src/chord-book.ts
+new file mode 100644
+index 00000000..4ef6c26b
+--- /dev/null
++++ b/compmd-packs/chord/src/chord-book.ts
+@@ -0,0 +1,90 @@
++// chords-db's voicings, found by a chord's name as people write it (`Am7`, `A-7`, `Amin7`, `C/E`), read by
++// chord-symbol, which knows a chord by its notes rather than its spelling, and transposed by it.
++import guitar from "@tombatossals/chords-db/lib/guitar.json" with { type: "json" };
++import ukulele from "@tombatossals/chords-db/lib/ukulele.json" with { type: "json" };
++import { chordParserFactory, chordRendererFactory, type Chord } from "chord-symbol";
++import type { Instrument, Voicing } from "./voicing.ts";
++
++/** A chords-db file: its chords by key, each with its suffix (`minor`, `m7`, `/E`) and its voicings. */
++interface ChordBookFile {
++  readonly suffixes: readonly string[];
++  readonly chords: Readonly<Record<string, readonly { key: string; suffix: string; positions: readonly Voicing[] }[]>>;
++}
++
++/** A chord found by its name: its name as the diagram titles it, and its voicings, the most usual first. */
++export interface NamedChord {
++  readonly title: string;
++  readonly voicings: readonly Voicing[];
++}
++
++const PITCHES: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
++
++/** The pitch class of a note in English names (`C#`, `Eb`, `B`), 0 for C. */
++function pitchOf(note: string): number {
++  const natural = PITCHES[note.charAt(0)] ?? 0;
++  const accidentals = note.slice(1);
++  const shift = (accidentals.match(/#/g)?.length ?? 0) - (accidentals.match(/b/g)?.length ?? 0);
++  return (natural + shift + 12) % 12;
++}
++
++/** What tells chords apart, whatever their root: their intervals from the root, and their bass's when it isn't the root. */
++const shapeOf = (chord: Chord): string => {
++  const { semitones, rootNote, bassNote } = chord.normalized;
++  const bass = bassNote ? `/${String((pitchOf(bassNote) - pitchOf(rootNote) + 12) % 12)}` : "";
++  return [...new Set(semitones)].sort((a, b) => a - b).join(",") + bass;
++};
++
++const parse = chordParserFactory({ notationSystems: ["english"] });
++const parsed = (symbol: string): Chord | undefined => {
++  const chord = parse(symbol);
++  return "error" in chord ? undefined : chord;
++};
++
++/** A chords-db suffix as a chord symbol's descriptor, over a root of C: `minor` is `m`, `/E` is `/E`. */
++const DESCRIPTORS: Readonly<Record<string, string>> = { major: "", minor: "m", alt: "7alt" };
++
++/** A chords-db book indexed by root pitch class and shape. */
++class ChordBook {
++  readonly #voicings = new Map<string, readonly Voicing[]>();
++
++  constructor(file: ChordBookFile) {
++    for (const chords of Object.values(file.chords)) {
++      for (const { key, suffix, positions } of chords) {
++        // A slash suffix names its bass absolutely (`/E`), so it is read over its own key.
++        const chord = parsed(`${key}${DESCRIPTORS[suffix] ?? suffix}`);
++        const at = chord && `${String(pitchOf(key))}:${shapeOf(chord)}`;
++        if (at !== undefined && !this.#voicings.has(at)) this.#voicings.set(at, positions);
++      }
++    }
++  }
++
++  voicingsOf(chord: Chord): readonly Voicing[] | undefined {
++    return this.#voicings.get(`${String(pitchOf(chord.normalized.rootNote))}:${shapeOf(chord)}`);
++  }
++}
++
++const BOOKS: Record<Instrument, ChordBook | undefined> = { guitar: undefined, ukulele: undefined };
++const FILES: Readonly<Record<Instrument, ChordBookFile>> = { guitar, ukulele };
++
++/**
++ * The chord `name`, moved `transpose` semitones (up when positive), on `instrument`: its name as written for the
++ * diagram's title, and chords-db's voicings of it.
++ *
++ * @example
++ * chordNamed("Am7", "guitar", 0).voicings[0]; // { frets: [-1, 0, 2, 0, 1, 0], … }
++ * chordNamed("G", "ukulele", 2).title; // "A"
++ * @throws Error when chord-symbol can't read `name`, or chords-db has no voicing of the chord on `instrument`.
++ */
++export function chordNamed(name: string, instrument: Instrument, transpose: number): NamedChord {
++  const chord = parsed(name.trim());
++  if (chord === undefined) throw new Error(`"${name}" isn't a chord name chord-symbol can read: write it as a root and a quality, such as Am7 or F#dim`);
++  const render = chordRendererFactory({ useShortNamings: true, transposeValue: transpose, printer: "raw" });
++  // chord-symbol types its renderer's result as text, which the `raw` printer's isn't: it is the chord, moved.
++  const moved = transpose === 0 ? chord : (render(chord) as unknown as Chord | null);
++  if (moved === null) throw new Error(`"${name}" can't be transposed by ${String(transpose)}`);
++  const title = (chordRendererFactory({ useShortNamings: true, transposeValue: transpose })(chord) as string | null) ?? name;
++  const book = (BOOKS[instrument] ??= new ChordBook(FILES[instrument]));
++  const voicings = book.voicingsOf(moved);
++  if (voicings === undefined || voicings.length === 0) throw new Error(`chords-db has no ${instrument} voicing of ${title}: give its fingering in frets`);
++  return { title, voicings };
++}
+diff --git a/compmd-packs/chord/src/chord.test.ts b/compmd-packs/chord/src/chord.test.ts
+new file mode 100644
+index 00000000..19445881
+--- /dev/null
++++ b/compmd-packs/chord/src/chord.test.ts
+@@ -0,0 +1,56 @@
++// The component with svguitar itself: what it draws from a name and from a fingering, in which colour, and how it
++// fails on what it can't draw.
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import component, { inkOf, type Params } from "./chord.ts";
++
++const PARAMS: Params = { instrument: "guitar", transpose: 0, voicing: 1 };
++
++/** The component drawing `params` in `scheme`. */
++const drawing = (params: Partial<Params>, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { ...PARAMS, ...params }, fallback: "The chord", scheme });
++
++describe("chord", () => {
++  it("draws a named chord, titled, labelled with the fallback text", async () => {
++    const shown = drawing({ name: "Am7" });
++    await shown.settled();
++    const diagram = shown.target.querySelector("[role=img]");
++    expect(diagram?.getAttribute("aria-label")).toBe("The chord");
++    expect(diagram?.querySelector("svg")?.textContent).toContain("Am7");
++    expect(shown.failures).toEqual([]);
++    shown.destroy();
++  });
++
++  it("draws a fingering, on a ukulele too", async () => {
++    const shown = drawing({ name: "C", frets: "0003", instrument: "ukulele" });
++    await shown.settled();
++    expect(shown.target.querySelector("svg")).not.toBeNull();
++    expect(shown.failures).toEqual([]);
++    shown.destroy();
++  });
++
++  it("draws in the page's colour, and again in the other scheme's when it changes", async () => {
++    const shown = drawing({ name: "G" }, "dark");
++    await shown.settled();
++    const svg = () => shown.target.querySelector("svg")?.outerHTML ?? "";
++    expect(svg()).toContain(inkOf("dark"));
++    shown.setScheme("light");
++    await shown.settled();
++    expect(svg()).toContain(inkOf("light"));
++    expect(svg()).not.toContain(inkOf("dark"));
++    shown.destroy();
++  });
++
++  it("fails on what it can't draw, showing the fallback", async () => {
++    for (const [params, failure] of [
++      [{}, "chord draws a chord from its name or its frets: give one of them"],
++      [{ name: "Am", voicing: 9 }, "chords-db has 4 guitar voicings of Am: voicing is 1 to 4"],
++      [{ frets: "x32010", transpose: 2 }, "transpose moves a chord named by name; a fingering is drawn as written"],
++    ] as const) {
++      const shown = drawing(params);
++      await shown.settled();
++      expect(shown.failures).toEqual([failure]);
++      expect(shown.target.textContent).toBe("The chord");
++      shown.destroy();
++    }
++  });
++});
+diff --git a/compmd-packs/chord/src/chord.ts b/compmd-packs/chord/src/chord.ts
+new file mode 100644
+index 00000000..dd7d75fe
+--- /dev/null
++++ b/compmd-packs/chord/src/chord.ts
+@@ -0,0 +1,74 @@
++// `chord`: a guitar or ukulele chord diagram, from a chord's name (looked up in chords-db, transposed by chord-symbol)
++// or from a fingering, drawn as SVG by svguitar in the page's colours. A reader without the pack sees the fallback.
++import { draw, type Scheme } from "@compmd/pack/component";
++import { SVGuitarChord } from "svguitar";
++import { chordNamed } from "./chord-book.ts";
++import { type Diagram, diagramOf } from "./diagram.ts";
++import { fingeringOf } from "./fingering.ts";
++import { type Instrument, STRINGS } from "./voicing.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The chord's name (`Am7`), its diagram's title. */
++  name?: string;
++  /** A fingering in frets from the lowest string (`x32010`), drawn in place of chords-db's. */
++  frets?: string;
++  instrument: Instrument;
++  /** Semitones to move the named chord, up when positive. */
++  transpose: number;
++  /** Which of chords-db's voicings of the named chord, from 1, the most usual. */
++  voicing: number;
++}
++
++/** The diagram's lines, dots and text in `scheme`: the page's text colour, close to it. */
++export function inkOf(scheme: Scheme): string {
++  return scheme === "dark" ? "#e6edf3" : "#1f2328";
++}
++
++/** A finger's number, written in its dot: the page's background colour, close to it. */
++const paperOf = (scheme: Scheme): string => (scheme === "dark" ? "#0d1117" : "#ffffff");
++
++/**
++ * The diagram the params ask for.
++ *
++ * @throws Error when neither `name` nor `frets` is given, `transpose` is asked of a fingering, the name or the
++ *   fingering can't be read, or chords-db hasn't the voicing asked for.
++ */
++export function diagramFor({ name, frets, instrument, transpose, voicing }: Params): Diagram {
++  if (frets !== undefined) {
++    if (transpose !== 0) throw new Error("transpose moves a chord named by name; a fingering is drawn as written");
++    return diagramOf(fingeringOf(frets, instrument), name ?? "");
++  }
++  if (name === undefined) throw new Error("chord draws a chord from its name or its frets: give one of them");
++  const chord = chordNamed(name, instrument, transpose);
++  const chosen = chord.voicings[voicing - 1];
++  if (chosen === undefined) throw new Error(`chords-db has ${String(chord.voicings.length)} ${instrument} voicings of ${chord.title}: voicing is 1 to ${String(chord.voicings.length)}`);
++  return diagramOf(chosen, chord.title);
++}
++
++export default draw<Params>((params, { scheme, fallback }) => {
++  const diagram = diagramFor(params);
++  const drawing = globalThis.document.createElement("div");
++  drawing.className = "chord";
++  drawing.setAttribute("role", "img");
++  drawing.setAttribute("aria-label", fallback);
++  const ink = inkOf(scheme);
++  new SVGuitarChord(drawing)
++    .configure({
++      strings: STRINGS[params.instrument],
++      frets: diagram.frets,
++      position: diagram.position,
++      fontFamily: "inherit",
++      color: ink,
++      titleColor: ink,
++      stringColor: ink,
++      fretColor: ink,
++      fretLabelColor: ink,
++      fingerColor: ink,
++      fingerTextColor: paperOf(scheme),
++      backgroundColor: "none",
++    })
++    .chord(diagram.chord)
++    .draw();
++  return drawing;
++});
+diff --git a/compmd-packs/chord/src/diagram.test.ts b/compmd-packs/chord/src/diagram.test.ts
+new file mode 100644
+index 00000000..7cc46630
+--- /dev/null
++++ b/compmd-packs/chord/src/diagram.test.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from "vitest";
++import { diagramOf } from "./diagram.ts";
++
++describe("diagramOf", () => {
++  it("turns the strings round, the highest first, with x, open strings and fingers", () => {
++    const { chord, position, frets } = diagramOf({ frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], baseFret: 1, barres: [] }, "C");
++    expect(chord.fingers).toEqual([
++      [6, "x"],
++      [5, 3, "3"],
++      [4, 2, "2"],
++      [3, 0],
++      [2, 1, "1"],
++      [1, 0],
++    ]);
++    expect(chord.title).toBe("C");
++    expect([position, frets]).toEqual([1, 4]);
++  });
++
++  it("draws a barre as a bar, the dots it holds left out", () => {
++    const { chord, position } = diagramOf({ frets: [1, 1, 3, 3, 3, 1], fingers: [1, 1, 2, 3, 4, 1], baseFret: 3, barres: [1] }, "C");
++    expect(chord.barres).toEqual([{ fromString: 6, toString: 1, fret: 1 }]);
++    expect(chord.fingers).toEqual([
++      [4, 3, "2"],
++      [3, 3, "3"],
++      [2, 3, "4"],
++    ]);
++    expect(position).toBe(3);
++  });
++
++  it("shows more frets for a wide fingering", () => {
++    expect(diagramOf({ frets: [1, 5, 0, 0, 0, 0], baseFret: 1, barres: [] }, "").frets).toBe(5);
++  });
++});
+diff --git a/compmd-packs/chord/src/diagram.ts b/compmd-packs/chord/src/diagram.ts
+new file mode 100644
+index 00000000..4e67bd39
+--- /dev/null
++++ b/compmd-packs/chord/src/diagram.ts
+@@ -0,0 +1,43 @@
++// A voicing as svguitar draws it. svguitar numbers strings from the highest (1) and counts frets from the diagram's
++// first, as chords-db does, so a voicing's frets carry over and its strings turn round.
++import type { Barre, Chord, Finger } from "svguitar";
++import { FRETS_SHOWN, type Voicing } from "./voicing.ts";
++
++/** What svguitar draws for a voicing: the chord, the fret its diagram starts at, and how many frets it shows. */
++export interface Diagram {
++  readonly chord: Chord;
++  readonly position: number;
++  readonly frets: number;
++}
++
++/** Each barre of `voicing`: a fret one finger holds from the lowest string at it to the highest. */
++function barresOf(voicing: Voicing, strings: number): Barre[] {
++  return voicing.barres.flatMap((fret) => {
++    const at = voicing.frets.flatMap((played, index) => (played === fret ? [index] : []));
++    const lowest = at[0];
++    const highest = at.at(-1);
++    return lowest === undefined || highest === undefined || lowest === highest ? [] : [{ fromString: strings - lowest, toString: strings - highest, fret }];
++  });
++}
++
++/**
++ * `voicing` as svguitar draws it, titled `title`: a dot for each fretted string, its finger in it when known, a bar
++ * for each barre, `o` over an open string and `x` over one not played.
++ *
++ * @example
++ * diagramOf({ frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0], baseFret: 1, barres: [] }, "C").chord.fingers[0]; // [6, "x"]
++ */
++export function diagramOf(voicing: Voicing, title: string): Diagram {
++  const strings = voicing.frets.length;
++  const barres = barresOf(voicing, strings);
++  const underBarre = (string: number, fret: number) => barres.some((barre) => barre.fret === fret && string <= barre.fromString && string >= barre.toString);
++  const fingers: Finger[] = voicing.frets.flatMap((fret, index): Finger[] => {
++    const string = strings - index;
++    if (fret < 0) return [[string, "x"]];
++    if (fret === 0) return [[string, 0]];
++    if (underBarre(string, fret)) return [];
++    const finger = voicing.fingers?.[index] ?? 0;
++    return [finger > 0 ? [string, fret, String(finger)] : [string, fret]];
++  });
++  return { chord: { fingers, barres, title }, position: voicing.baseFret, frets: Math.max(FRETS_SHOWN, ...voicing.frets) };
++}
+diff --git a/compmd-packs/chord/src/fingering.test.ts b/compmd-packs/chord/src/fingering.test.ts
+new file mode 100644
+index 00000000..c6d82e45
+--- /dev/null
++++ b/compmd-packs/chord/src/fingering.test.ts
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from "vitest";
++import { fingeringOf } from "./fingering.ts";
++
++describe("fingeringOf", () => {
++  it("reads a fret a character, x for a string not played", () => {
++    expect(fingeringOf("x32010", "guitar")).toEqual({ frets: [-1, 3, 2, 0, 1, 0], baseFret: 1, barres: [] });
++    expect(fingeringOf("2010", "ukulele")).toEqual({ frets: [2, 0, 1, 0], baseFret: 1, barres: [] });
++  });
++
++  it("reads separated frets, counted from the first one used when high up the neck", () => {
++    expect(fingeringOf("x 10 12 12 11 10", "guitar")).toEqual({ frets: [-1, 1, 3, 3, 2, 1], baseFret: 10, barres: [] });
++    expect(fingeringOf("5-7-7-6-5-5", "guitar")).toEqual({ frets: [1, 3, 3, 2, 1, 1], baseFret: 5, barres: [] });
++  });
++
++  it("fails on a token that isn't a fret, and on a fret too few", () => {
++    expect(() => fingeringOf("x3201o", "guitar")).toThrow(/"o" is neither a fret nor x/);
++    expect(() => fingeringOf("x3201", "guitar")).toThrow(/has 5 frets: a guitar's fingering has one for each of its 6 strings/);
++  });
++});
+diff --git a/compmd-packs/chord/src/fingering.ts b/compmd-packs/chord/src/fingering.ts
+new file mode 100644
+index 00000000..de9a4cbe
+--- /dev/null
++++ b/compmd-packs/chord/src/fingering.ts
+@@ -0,0 +1,35 @@
++// A fingering as a writer gives it: a fret for each string from the lowest, `x` for one not played, `0` for an open
++// one. One character each (`x32010`), or separated by spaces, commas or hyphens once a fret has two digits
++// (`x 10 12 12 11 10`).
++import { FRETS_SHOWN, type Instrument, STRINGS, type Voicing } from "./voicing.ts";
++
++const SEPARATOR = /[\s,-]+/;
++
++/** The fret `token` stands for: `-1` for `x`. */
++function fretOf(token: string, fingering: string): number {
++  if (/^[xX]$/.test(token)) return -1;
++  if (!/^\d{1,2}$/.test(token)) throw new Error(`"${fingering}" isn't a fingering: "${token}" is neither a fret nor x`);
++  return Number(token);
++}
++
++/**
++ * `fingering` on `instrument`, its frets counted from the first fret it uses when they don't all fit the first
++ * frets a diagram shows.
++ *
++ * @example
++ * fingeringOf("x32010", "guitar"); // { frets: [-1, 3, 2, 0, 1, 0], baseFret: 1, barres: [] }
++ * fingeringOf("x 10 12 12 11 10", "guitar"); // { frets: [-1, 1, 3, 3, 2, 1], baseFret: 10, barres: [] }
++ * @throws Error when a token is neither a fret nor `x`, or there isn't one for each string.
++ */
++export function fingeringOf(fingering: string, instrument: Instrument): Voicing {
++  const text = fingering.trim();
++  const tokens = SEPARATOR.test(text) ? text.split(SEPARATOR) : (text.match(/./gu) ?? []);
++  const frets = tokens.map((token) => fretOf(token, text));
++  const strings = STRINGS[instrument];
++  if (frets.length !== strings) throw new Error(`"${text}" has ${String(frets.length)} frets: a ${instrument}'s fingering has one for each of its ${String(strings)} strings, from the lowest`);
++  const fretted = frets.filter((fret) => fret > 0);
++  const highest = Math.max(0, ...fretted);
++  if (highest <= FRETS_SHOWN) return { frets, baseFret: 1, barres: [] };
++  const baseFret = Math.min(...fretted);
++  return { frets: frets.map((fret) => (fret > 0 ? fret - baseFret + 1 : fret)), baseFret, barres: [] };
++}
+diff --git a/compmd-packs/chord/src/voicing.ts b/compmd-packs/chord/src/voicing.ts
+new file mode 100644
+index 00000000..798bb732
+--- /dev/null
++++ b/compmd-packs/chord/src/voicing.ts
+@@ -0,0 +1,22 @@
++// One way to play a chord on an instrument, as chords-db writes it: a fret for each string from the lowest, counted
++// from `baseFret` (1 is the first fret, `0` the open string, `-1` a string not played).
++
++/**
++ * Frets from the lowest string, relative to `baseFret`: `0` open, `-1` not played. `fingers` has the finger on each
++ * (1 to 4, `0` none), when known; `barres` the relative frets one finger holds across strings.
++ */
++export interface Voicing {
++  readonly frets: readonly number[];
++  readonly fingers?: readonly number[];
++  readonly baseFret: number;
++  readonly barres: readonly number[];
++}
++
++/** The instruments the pack draws, as chords-db names them. */
++export type Instrument = "guitar" | "ukulele";
++
++/** How many strings `instrument` has. */
++export const STRINGS: Readonly<Record<Instrument, number>> = { guitar: 6, ukulele: 4 };
++
++/** The frets a diagram shows at least: chords-db's `fretsOnChord`. */
++export const FRETS_SHOWN = 4;
+diff --git a/compmd-packs/chord/test/page.test.ts b/compmd-packs/chord/test/page.test.ts
+new file mode 100644
+index 00000000..e283ab5e
+--- /dev/null
++++ b/compmd-packs/chord/test/page.test.ts
+@@ -0,0 +1,113 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every diagram draws with nothing
++// refused, named, transposed, on a ukulele and from a fingering; a name it can't read shows its fallback and is
++// reported as W118; and the diagrams take the page's colour scheme.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4256;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++/** Each diagram's label, and the title it draws. */
++const DIAGRAMS: [string, string][] = [
++  ["E minor: 022000", "Em"],
++  ["A minor seventh at the fifth fret", "Am7"],
++  ["G, two semitones up: A", "A"],
++  ["F on a ukulele: 2010", "F"],
++  ["A at the fifth fret: 577655", "A"],
++];
++
++/** `inkOf` in `src/chord.ts`: the diagram's colour in each scheme. */
++const INK = { light: "#1f2328", dark: "#e6edf3" };
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The diagram labelled `label`. */
++const diagram = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++/** The frame whose content matches `selector`, once there is one; on a timeout, the page's diagnostics say why. */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  let found: Frame | undefined;
++  try {
++    await expect
++      .poll(
++        async () => {
++          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++          return found !== undefined;
++        },
++        { timeout: 30_000 },
++      )
++      .toBe(true);
++  } catch (error) {
++    const diagnostics = await page.evaluate(reported).catch(() => []);
++    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`, { cause: error });
++  }
++  return found as Frame;
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
++  const lightPage = () => (lightOnce ??= open("light"));
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** The page in `scheme` once every diagram is drawn, with what the browser says went wrong in it. */
++  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
++    const page = await browser.newPage({ colorScheme: scheme });
++    const problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const [label] of DIAGRAMS) await frameWith(page, diagram(label));
++    return { page, problems };
++  }
++
++  /** The colour of the first diagram's title. */
++  const titleInk = async (page: Page) => {
++    const label = DIAGRAMS[0]?.[0] ?? "";
++    return (await frameWith(page, diagram(label))).locator(`${diagram(label)} text`).first().getAttribute("fill");
++  };
++
++  it("draws every diagram, titled, with nothing refused", async () => {
++    const { page, problems } = await lightPage();
++    for (const [label, title] of DIAGRAMS) expect(await (await frameWith(page, diagram(label))).locator(diagram(label)).textContent()).toContain(title);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("shows the fallback of a name it can't read, and reports it as W118", async () => {
++    const { page } = await lightPage();
++    await frameWith(page, "text=The harbour chord, which isn't one");
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord shows its fallback in frame \d+: "Harbour" isn't a chord name/)]);
++  }, 60_000);
++
++  it("draws in the page's colour, in dark on a dark page and back when switched", async () => {
++    expect(await titleInk((await lightPage()).page)).toBe(INK.light);
++    const dark = await open("dark");
++    expect(await titleInk(dark.page)).toBe(INK.dark);
++    await dark.page.getByLabel("Colour scheme").selectOption("light");
++    await expect.poll(() => titleInk(dark.page), { timeout: 30_000 }).toBe(INK.light);
++    await dark.page.close();
++  }, 60_000);
++});
+diff --git a/compmd-packs/chord/tsconfig.json b/compmd-packs/chord/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/chord/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index ca8d13fe..7148dcdf 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["music-abc"]
++["chord", "music-abc"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 7a9acab2..eec45a04 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -3,6 +3,7 @@
+   "calendar": "0.1.0",
+   "card": "0.3.0",
+   "chart": "0.2.0",
++  "chord": "0.1.0",
+   "columns": "0.3.0",
+   "data-table": "0.1.0",
+   "figure": "0.4.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 2ec4e14b..0a458b57 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -191,6 +191,9 @@ the calendar waits for the spec to give it one (the task before CMD-322).
+ - **The reader starts it.** A browser keeps audio suspended until the reader acts, and the gesture counts in the frame
+   it happens in, so the play button is the component's own, in its frame; `sandbox="allow-scripts"` is enough, and no
+   `allow="autoplay"` is needed.
++- **Chords by name.** chord-symbol reads a name by its notes, so `chord` finds chords-db's voicings by the chord's
++  intervals and bass rather than its spelling (`Am7`, `Amin7` and `A-7` are one chord), and transposes it before the
++  lookup. Built (CMD-328): 683 KB, most of it chords-db's two books of voicings.
+ - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
+   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
+ 
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index c74cd5b8..0135241f 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -275,6 +275,39 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/chord:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@tombatossals/chords-db':
++        specifier: 0.5.1
++        version: 0.5.1
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      chord-symbol:
++        specifier: 4.0.0
++        version: 4.0.0
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      svguitar:
++        specifier: 2.11.0
++        version: 2.11.0
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/columns:
+     devDependencies:
+       '@compmd/pack':
+@@ -2245,9 +2278,18 @@ packages:
+       svelte: ^5.46.4
+       vite: ^8.0.0-beta.7 || ^8.0.0
+ 
++  '@svgdotjs/svg.js@3.2.5':
++    resolution: {integrity: sha512-/VNHWYhNu+BS7ktbYoVGrCmsXDh+chFMaONMwGNdIBcFHrWqk2jY8fNyr3DLdtQUIalvkPfM554ZSFa3dm3nxQ==}
++
++  '@swc/helpers@0.5.24':
++    resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
++
+   '@tauri-apps/api@2.12.4':
+     resolution: {integrity: sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==}
+ 
++  '@tombatossals/chords-db@0.5.1':
++    resolution: {integrity: sha512-5kLLtwOxmnFfpVTYfYiw1Q22NJ8msb5JeyDLre09XnUFx2l6KSeqPtJQPsVPOak4BUenlsv/j2H65KBVhB6qgQ==}
++
+   '@types/chai@5.2.3':
+     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
+ 
+@@ -2550,6 +2592,9 @@ packages:
+     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
+     engines: {node: 18 || 20 || >=22}
+ 
++  base64-js@1.5.1:
++    resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
++
+   binary-search-bounds@2.0.5:
+     resolution: {integrity: sha512-H0ea4Fd3lS1+sTEB2TgcLoK21lLhwEJzlQv3IN47pJS976Gx4zoWe0ak3q+uYh60ppQxg9F16Ri4tS1sfD4+jA==}
+ 
+@@ -2557,6 +2602,9 @@ packages:
+     resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+     engines: {node: 20 || >=22}
+ 
++  brotli@1.3.3:
++    resolution: {integrity: sha512-oTKjJdShmDuGW94SyyaoQvAjf30dZaHnjJ8uAF+u2/vGJkJbJPJAT1gDiOJP5v1Zb6f9KEyW/1HpuaWIXtGHPg==}
++
+   buffer-image-size@0.6.4:
+     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
+     engines: {node: '>=4.0'}
+@@ -2589,6 +2637,9 @@ packages:
+     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
+     engines: {node: '>= 14.16.0'}
+ 
++  chord-symbol@4.0.0:
++    resolution: {integrity: sha512-GeECWgVsAAC85G1qpvZo9eLkhfN/9cfX1gD7IXiYFary+JvMIhef3w/Wrm9O6tmjdP5nNeIb3pKDYuA1z25SLg==}
++
+   clear-cut@2.0.2:
+     resolution: {integrity: sha512-WVgn/gSejQ+0aoR8ucbKIdo6icduPZW6AbWwyUmAUgxy63rUYjwa5rj/HeoNPhf0/XPrl82X8bO/hwBkSmsFtg==}
+ 
+@@ -2599,6 +2650,10 @@ packages:
+   cliui@6.0.0:
+     resolution: {integrity: sha512-t6wbgtoCXvAzst7QgXxJYqPt0usEfbgQdftEPbLL/cvv6HPE5VgvqCuAIDR0NgU52ds6rFwqrgakNLrHEjCbrQ==}
+ 
++  clone@2.1.2:
++    resolution: {integrity: sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==}
++    engines: {node: '>=0.8'}
++
+   clsx@2.1.1:
+     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
+     engines: {node: '>=6'}
+@@ -3003,6 +3058,9 @@ packages:
+   devlop@1.1.0:
+     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
+ 
++  dfa@1.2.0:
++    resolution: {integrity: sha512-ED3jP8saaweFTjeGX8HQPjeC1YYyZs98jGNZx6IiBvxW7JG5v492kamAQB3m2wop07CvU/RQmzcKr6bgcC5D/Q==}
++
+   dijkstrajs@1.0.3:
+     resolution: {integrity: sha512-qiSlmBq9+BCdCA/L46dw8Uy93mloxsPSbwnm5yrKn2vMPiy8KyAskTF6zuV/j5BMsmOGZDPs7KjU+mjb670kfA==}
+ 
+@@ -3161,6 +3219,9 @@ packages:
+   flatted@3.4.4:
+     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
+ 
++  fontkit@2.0.4:
++    resolution: {integrity: sha512-syetQadaUEDNdxdugga9CpEYVaQIxOwk7GlwZWWZ19//qW4zE5bknOKeMBDYAASwnpaSHKJITRLMF9m1fp3s6g==}
++
+   fsevents@2.3.3:
+     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
+     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
+@@ -3215,6 +3276,11 @@ packages:
+     resolution: {integrity: sha512-wCBiZ77u1tuWde6G/nfOtLaCTYcFDU5yCzARzK10y+rLhzYoL7a7yEemcopcc2Mzow7gZOIjnV2ym1NYmdiJOQ==}
+     engines: {node: '>= 4'}
+ 
++  image-size@2.3.0:
++    resolution: {integrity: sha512-OirTT5/ya5cES3zMK1MHMIZMI+ibRSbLLoggn6dKJxdGI257GjXjmTz2+a5DzCSXrItGJuJb9H4pWYVMtUQ5JQ==}
++    engines: {node: '>=22'}
++    hasBin: true
++
+   immediate@3.0.6:
+     resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
+ 
+@@ -3403,6 +3469,9 @@ packages:
+   lodash-es@4.18.1:
+     resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
+ 
++  lodash@4.18.1:
++    resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
++
+   loose-envify@1.4.0:
+     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
+     hasBin: true
+@@ -3667,6 +3736,9 @@ packages:
+   pagedjs@0.4.3:
+     resolution: {integrity: sha512-YtAN9JAjsQw1142gxEjEAwXvOF5nYQuDwnQ67RW2HZDkMLI+b4RsBE37lULZa9gAr6kDAOGBOhXI4wGMoY3raw==}
+ 
++  pako@0.2.9:
++    resolution: {integrity: sha512-NUcwaKxUxWrZLpDG+z/xZaCgQITkA/Dv4V/T6bw7VON6l1Xz/VnrBqrYjZQ12TamKHzITTfOEIYUj48y2KXImA==}
++
+   path-data-parser@0.1.0:
+     resolution: {integrity: sha512-NOnmBpt5Y2RWbuv0LMzsayp3lVylAHLPUTut412ZA3l+C4uw4ZVkQbjShYCQ8TCpUMdPapr4YjUqLYD6v68j+w==}
+ 
+@@ -3805,6 +3877,9 @@ packages:
+   require-main-filename@2.0.0:
+     resolution: {integrity: sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==}
+ 
++  restructure@3.0.2:
++    resolution: {integrity: sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==}
++
+   robust-predicates@3.0.3:
+     resolution: {integrity: sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==}
+ 
+@@ -3826,6 +3901,10 @@ packages:
+   safer-buffer@2.1.2:
+     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+ 
++  sax@1.6.1:
++    resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
++    engines: {node: '>=11.0.0'}
++
+   scheduler@0.28.0:
+     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
+ 
+@@ -3902,6 +3981,14 @@ packages:
+     resolution: {integrity: sha512-1YiPCAXT0Ct6g1vOMmSLa0Nsc3QRMvtDF32ihgglGVrugIuIK38RyDiFNXVDhtQ81TJjSO57NdMw6DyYLqSGDQ==}
+     engines: {node: '>=18'}
+ 
++  svgdom@0.1.29:
++    resolution: {integrity: sha512-BpwpgRfvntIF3Pdn8Pe5pUvZXxaKz9GVSYfs7g3CfjHdvmVkYYqJjZeLV+2oJCXzkaPITDuVD7ZAUV+BkJedtw==}
++    engines: {node: '>=22.13.0'}
++
++  svguitar@2.11.0:
++    resolution: {integrity: sha512-q2ej/84X9JNG/hLEA2FBQmiSd2lgo99Rkgor3s9xzxNoWC7lLx5JB23gSgfXaGpKyrAIeNiGAeVzxyiKtohaWw==}
++    engines: {node: '>=10.0.0'}
++
+   temml@0.14.0:
+     resolution: {integrity: sha512-tz1LW/5IZpThK8c7ZpdTSH/n56eAj+ThirLieErtKxYC3EKCIiB4sKdRUehAgH+fQmvIKqMfP3gqTLBdLpy9zw==}
+     engines: {node: '>=18.13.0'}
+@@ -3916,6 +4003,9 @@ packages:
+   three@0.183.2:
+     resolution: {integrity: sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ==}
+ 
++  tiny-inflate@1.0.3:
++    resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
++
+   tinybench@6.2.2:
+     resolution: {integrity: sha512-nIZ2N2dFpjBsg2hgitKu7mA+FvsIJuGJOwysRngmVRRmWgR/UyPjwJj8c/fT/dhm8EkHnF5EOogRf+0Z2qrimA==}
+     engines: {node: '>=20.0.0'}
+@@ -3977,6 +4067,12 @@ packages:
+   undici-types@8.9.0:
+     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+ 
++  unicode-properties@1.4.1:
++    resolution: {integrity: sha512-CLjCCLQ6UuMxWnbIylkisbRj31qxHPAurvena/0iwSVbQ2G1VY5/HjV0IRabOEbDHlzZlRdCrD4NhB0JtU40Pg==}
++
++  unicode-trie@2.0.0:
++    resolution: {integrity: sha512-x7bc76x0bm4prf1VLg79uhAzKw8DVboClSN5VxJuQ+LKDOVEW9CdH+VY7SP+vX7xCYQqzzgQpFqz15zeLvAtZQ==}
++
+   unist-util-is@6.0.1:
+     resolution: {integrity: sha512-LsiILbtBETkDz8I9p1dQ0uyRUWuaQzd/cuEeS1hoRSyW5E5XGmTzlwY1OrNzzakGowI9Dr/I8HVaw4hTtnxy8g==}
+ 
+@@ -4572,8 +4668,14 @@ snapshots:
+       vite: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
+       vitefu: 1.1.3(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  '@svgdotjs/svg.js@3.2.5': {}
++
++  '@swc/helpers@0.5.24': {}
++
+   '@tauri-apps/api@2.12.4': {}
+ 
++  '@tombatossals/chords-db@0.5.1': {}
++
+   '@types/chai@5.2.3':
+     dependencies:
+       '@types/deep-eql': 4.0.2
+@@ -4990,12 +5092,18 @@ snapshots:
+ 
+   balanced-match@4.0.4: {}
+ 
++  base64-js@1.5.1: {}
++
+   binary-search-bounds@2.0.5: {}
+ 
+   brace-expansion@5.0.12:
+     dependencies:
+       balanced-match: 4.0.4
+ 
++  brotli@1.3.3:
++    dependencies:
++      base64-js: 1.5.1
++
+   buffer-image-size@0.6.4:
+     dependencies:
+       '@types/node': 26.6.5
+@@ -5030,6 +5138,10 @@ snapshots:
+     dependencies:
+       readdirp: 4.1.2
+ 
++  chord-symbol@4.0.0:
++    dependencies:
++      lodash: 4.18.1
++
+   clear-cut@2.0.2: {}
+ 
+   cli-width@4.1.0: {}
+@@ -5040,6 +5152,8 @@ snapshots:
+       strip-ansi: 6.0.1
+       wrap-ansi: 6.2.0
+ 
++  clone@2.1.2: {}
++
+   clsx@2.1.1: {}
+ 
+   color-convert@2.0.1:
+@@ -5479,6 +5593,8 @@ snapshots:
+     dependencies:
+       dequal: 2.0.3
+ 
++  dfa@1.2.0: {}
++
+   dijkstrajs@1.0.3: {}
+ 
+   dompurify@3.4.17:
+@@ -5656,6 +5772,18 @@ snapshots:
+ 
+   flatted@3.4.4: {}
+ 
++  fontkit@2.0.4:
++    dependencies:
++      '@swc/helpers': 0.5.24
++      brotli: 1.3.3
++      clone: 2.1.2
++      dfa: 1.2.0
++      fast-deep-equal: 3.1.3
++      restructure: 3.0.2
++      tiny-inflate: 1.0.3
++      unicode-properties: 1.4.1
++      unicode-trie: 2.0.0
++
+   fsevents@2.3.3:
+     optional: true
+ 
+@@ -5722,6 +5850,8 @@ snapshots:
+ 
+   ignore@7.0.14: {}
+ 
++  image-size@2.3.0: {}
++
+   immediate@3.0.6: {}
+ 
+   import-meta-resolve@4.2.0: {}
+@@ -5899,6 +6029,8 @@ snapshots:
+ 
+   lodash-es@4.18.1: {}
+ 
++  lodash@4.18.1: {}
++
+   loose-envify@1.4.0:
+     dependencies:
+       js-tokens: 4.0.0
+@@ -6055,6 +6187,8 @@ snapshots:
+       css-tree: 1.1.3
+       event-emitter: 0.3.7
+ 
++  pako@0.2.9: {}
++
+   path-data-parser@0.1.0: {}
+ 
+   path-exists@4.0.0: {}
+@@ -6162,6 +6296,8 @@ snapshots:
+ 
+   require-main-filename@2.0.0: {}
+ 
++  restructure@3.0.2: {}
++
+   robust-predicates@3.0.3: {}
+ 
+   rolldown@1.2.15:
+@@ -6200,6 +6336,8 @@ snapshots:
+ 
+   safer-buffer@2.1.2: {}
+ 
++  sax@1.6.1: {}
++
+   scheduler@0.28.0: {}
+ 
+   semver@7.8.5: {}
+@@ -6299,6 +6437,18 @@ snapshots:
+     transitivePeerDependencies:
+       - '@typescript-eslint/types'
+ 
++  svgdom@0.1.29:
++    dependencies:
++      fontkit: 2.0.4
++      image-size: 2.3.0
++      sax: 1.6.1
++
++  svguitar@2.11.0:
++    dependencies:
++      '@svgdotjs/svg.js': 3.2.5
++      roughjs: 4.6.6
++      svgdom: 0.1.29
++
+   temml@0.14.0: {}
+ 
+   thenify-all@1.6.0:
+@@ -6311,6 +6461,8 @@ snapshots:
+ 
+   three@0.183.2: {}
+ 
++  tiny-inflate@1.0.3: {}
++
+   tinybench@6.2.2: {}
+ 
+   tinyexec@1.3.1: {}
+@@ -6357,6 +6509,16 @@ snapshots:
+ 
+   undici-types@8.9.0: {}
+ 
++  unicode-properties@1.4.1:
++    dependencies:
++      base64-js: 1.5.1
++      unicode-trie: 2.0.0
++
++  unicode-trie@2.0.0:
++    dependencies:
++      pako: 0.2.9
++      tiny-inflate: 1.0.3
++
+   unist-util-is@6.0.1:
+     dependencies:
+       '@types/unist': 3.0.3
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 783975d8..99ee400f 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -16,6 +16,7 @@ packages:
+   - compmd-packs/badge
+   - compmd-packs/calendar
+   - compmd-packs/card
++  - compmd-packs/chord
+   - compmd-packs/chart
+   - compmd-packs/columns
+   - compmd-packs/data-table

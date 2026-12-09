@@ -1,0 +1,429 @@
+diff --git a/docs/running-components-in-the-sandbox.md b/docs/running-components-in-the-sandbox.md
+index 635a60a..c6c8722 100644
+--- a/docs/running-components-in-the-sandbox.md
++++ b/docs/running-components-in-the-sandbox.md
+@@ -21,7 +21,7 @@
+       - (Revised 2026-11-24 with CMD-271. The first text failed every such load, which broke Q6's moved widgets. A middle one restarted every frame, which would have had the page frame keep and replay the whole tree: only use frames ever greeted a second load.)
+     - **The host's page limits where a frame can go (S1).** A self-navigation can still carry data out in its URL before the parent sees the `load`, and only the host's own policy stops that. So the host's page MUST have `frame-src` naming the origin that serves the frame documents ([hosting](hosting.md)), and `runCheck` probes for it: a frame that navigates itself must not reach another origin.
+     - **A permissive frame runs its own pack's code (S2).** `ComponentCode` carries its pack. A permissive frame gets its own pack's permissive code and strict code only. Another pack's permissive component in its slot is `not-here` and shows its fallback, as Q2 says, so the network and `host` one pack is given reach no other code (spec §15).
+-    - **Requests are matched by id (S3, B8).** Compile and image requests each carry a number of their own, and an answer settles only the request with its number. A request superseded by a newer one for the same thing is rejected, and only a matched answer is cached. Each waits at most 30 s of the parent's awake time, counted as pings are. Then it is rejected and the use shows its fallback. `host` calls are already matched by id and have no timeout, since the host may be waiting on the reader.
++    - **Compile requests are matched by id (S3, B8).** Each compile carries a number of its own, and an answer settles only the request with its number, so a document's component and an example's of one name each get their own code, and only a matched answer is cached. Each waits at most 30 s of the parent's awake time, counted as pings are. Then it fails and the component's uses show their fallbacks. Image requests stay matched by their URL, since the same URL wants the same file and only the host's page answers. `host` calls are already matched by id and have no timeout, since the host may be waiting on the reader. (Revised 2026-11-24 with CMD-273: ids on images, and a newer request rejecting an older one, fixed nothing that ids on compiles don't.)
+     - **A page frame sets only bound inputs (S16).** In frame mode the parent takes `set` only for an input that is an own key of the document's inputs and that some use in the trees it sent binds, as host mode checks a use frame's `set` against its use.
+     - **`link` is checked in the parent (S17).** The parent checks a frame's `link` with `safeUrl`, against the host's schemes, before passing it on. Its URL and its timing come from the frame's code, so neither is a reader's click until the host has shown the URL to the reader (spec §15 rule 4).
+     - **A frame starts only sandboxed (S18).** The frame runtime refuses to start unless its origin is opaque (`self.origin === "null"`), whatever headers served it. Where the host can set headers, it MUST serve the frame documents with `Content-Security-Policy: sandbox allow-scripts`. The runtime's check is what holds where it can't, such as GitHub Pages.
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index b89cd43..8cf89c9 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -9,7 +9,7 @@
+ 3. **The protocol is a layer of its own, with no DOM.** The message types, with their version, and each end's rules as plain state machines over `@compmd/render`'s `Port`: a frame takes `code` only after `level`; a parent gives `host` only to children it was told to; `set` is checked against the use's node. It is tested in Node, apart from the browser, and its messages are published as a JSON Schema (`npm-packages/sandbox/protocol.schema.json`), so a frame runtime or host runtime written elsewhere, a host's own or a sandbox outside a browser, can check itself against it.
+ 4. **Two runtimes implement it,** the frame runtime (one end in each frame) and the host runtime (the other end, in the host's page and in every frame that has children). The browser's part, making frames, adding the policy, the ping timer, is theirs, not the protocol's.
+ 5. **A frame's port is for one load** (2026-11-24, [sandbox, decision 10](running-components-in-the-sandbox.md#proposed-decisions)). A parent posts `hello` only after a load it started. A `load` it didn't start, the frame navigating itself or its element moved, gets nothing. For a U, the parent gives the frame its `src` again and says `hello` after that load, and three such loads within 10 s fail the frame. P and C are greeted once, and a second load fails them at once. A frame whose `ready` names another version is removed too, and reported with the reason `version`.
+-6. **Requests carry ids** (2026-11-24). `compile` and `image` each carry an `id`, the parent's or the frame's own count, and their answers repeat it. An answer settles only the request with its `id`, and one with no request waiting is dropped. A newer request for the same thing rejects the older. A request not answered within 30 s of the asker's awake time is rejected, and its use shows its fallback. `highlight` already works this way, with its `timeout`.
++6. **Compile requests carry ids** (2026-11-24, revised with CMD-273). `compile` carries an `id`, H's own count, which `compiled` and `failed` repeat. An answer settles only the request with its `id`, and one with no request waiting is dropped, so two components of one name, a document's and an example's (spec §7.8), each get their own code, cached under their own source. A compile not answered within 30 s of H's awake time fails, and its component's uses show their fallbacks; C isn't pinged, and this stands for it. `image` stays matched by its URL: the same URL wants the same file, and only H answers it. `highlight` already carries an `id`, with its `timeout`.
+ 7. **What a frame sends is checked before it is passed on** (2026-11-24): `set` only for an own key of the inputs that a use the parent sent the frame binds, the page frame included; `link` only when `safeUrl` takes it, against the host's schemes, and never as a reader's click on its own; `code` for a permissive frame only its own pack's permissive code and strict code.
+ 8. **`@compmd/render`'s protocol stays as it is,** for a page's tree: `render`, `splices`, `theme`, `ready`, `set`, `error`, `rendered`, from its version 3, where the page came from: `reveal`, `rects`, `point`, `pointed`; and from its version 4, where each line is and when the page has drawn: `lines`, `layout` and `drawn`. The sandbox's messages travel on the same port, with their own version, as the playground's do today.
+ 
+@@ -49,7 +49,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `ping {n}` | answer, or be stopped | P, U; C isn't pinged, since each `compile` times out instead (decision 6) |
+ | `compile {id, name, language, runtime, code}` | compile this; `id` is H's own count (decision 6) | C |
+ | `observe {on}` | record what passes in you and report it, asking your own frames too; or stop ([observing](#observing)) | P, U |
+-| `fetched {id, url, image?, refused?}` | the answer to `image` with the same `id`: the image's file as a `Blob`, or none when H can't or won't give it, or `refused` with its origin when the reader hasn't allowed that origin (spec §15) | P, from H |
++| `fetched {url, image?, refused?}` | the answer to `image` for the same `url`: the image's file as a `Blob`, or none when H can't or won't give it, or `refused` with its origin when the reader hasn't allowed that origin (spec §15) | P, from H |
+ | `images-allowed {origin}` | the reader allowed `origin`: the frame's images refused for it ask again | P, from H |
+ | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
+ | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
+@@ -72,7 +72,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `pong {n}` | the answer to `ping`: a whole number above the last answered and at most the last sent | P, U |
+ | `compiled {id, name, code, css?}`, `failed {id, name, message}` | the result of the `compile` with the same `id`; only it is cached | C |
+ | `observed {events}` | what the frame recorded since its last report, its own frames' reports in it; only after `observe {on}` | P, U |
+-| `image {id, url}` | the page needs an image by its `src`, which it can't fetch, `id` the frame's own count: H fetches it, only if it is an image of the trees and splices H sent P, and answers with `fetched` | P |
++| `image {url}` | the page needs an image by its `src`, which it can't fetch: H fetches it, only if it is an image of the trees and splices H sent P, and answers with `fetched` | P |
+ | `allow-origin {origin}` | the reader asks, by the button beside a refused image, to see the images of `origin`: H asks them with its own question, only about an origin of images it sent P (spec §15) | P |
+ | `highlight {id, code, language}` | a code block's tokens, by its text and fence language, `id` the frame's own count: the frame loads no highlighter. The parent answers with `highlighted` only for a block of the trees, splices or part it sent the frame; a permissive U asks H for its strict children's, as its own. H highlights one block a task, for all its frames together. Without an answer within `timeout`, the block keeps its text | P, U |
+ 
+@@ -121,7 +121,7 @@ For a host that waits until its page stops moving ([sandbox README, *When the pa
+ | to send H a `pointed` or `rects` of its own | H takes from them only a source and boxes that are numbers; a made-up click can move an editor's caret, nothing more |
+ | to navigate its own frame, with data in the URL | the host's page's `frame-src` keeps it to the frames' origin; its parent says nothing to what loads; a U is given its own document again, and failed after three within 10 s, and a P or C is failed (decision 5) |
+ | to send a `link` with a `javascript:` URL, or one no reader clicked | the parent passes on only what `safeUrl` takes, and H shows the reader the URL before anything opens |
+-| to answer a request it wasn't asked, or answer one with another's result | an answer settles only the request with its `id` (decision 6) |
++| for C, to answer a compile it wasn't asked, or answer one with another's result | an answer settles only the compile with its `id` (decision 6) |
+ | to send H `lines` of its own, or `layout` again and again | H takes only whole line numbers and rects that are numbers, and asks for lines at most once an animation frame however often `layout` comes; made-up places move a gutter's numbers, nothing more |
+ 
+ ## The sequences, drawn
+@@ -210,7 +210,7 @@ sequenceDiagram
+ ## Checks, by end
+ 
+ - **A frame:** it starts only with an opaque origin (`self.origin === "null"`), so a frame document embedded without `sandbox` runs nothing; its port comes in a window message from its parent; it adds the `level` policy before it loads any code; it runs code and renders parts only from its port; it answers `ping`.
+-- **A parent:** it says `hello` only after a load it started; it gives a U that loaded anything else its `src` again, failing it after three within 10 s, and fails a P or C that loads again (decision 5); it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code, a permissive frame only its own pack's permissive code; it checks each `set` against the uses it sent, as an own key; it matches each answer to its request by `id`, and rejects a request after 30 s; it passes on a `link` only when `safeUrl` takes it; it pings its children; it takes `observed` only after it asked, and checks each event.
++- **A parent:** it says `hello` only after a load it started; it gives a U that loaded anything else its `src` again, failing it after three within 10 s, and fails a P or C that loads again (decision 5); it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code, a permissive frame only its own pack's permissive code; it checks each `set` against the uses it sent, as an own key; H matches each compile's answer to its request by `id`, and fails a compile after 30 s; it passes on a `link` only when `safeUrl` takes it; it pings its children; it takes `observed` only after it asked, and checks each event.
+ - **H:** it gives `host` only to permissive frames of packs the configuration gives `host`; it never acts on `link` without showing the reader its URL first; it asks P for clicks (`point`) only once its host listens for `pointed`, and passes on only a well-formed source and boxes; it fetches for `image` only the images of the trees and splices it sent P, without credentials or a `Referer`, and answers only with a file that is an image; it highlights for `highlight` only a block of the trees, splices and parts it sent the frame (a permissive U checks its own children's the same way).
+ 
+ ## Versions
+@@ -218,7 +218,7 @@ sequenceDiagram
+ The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
+ 
+ - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
+-- **Version 4** (2026-11-24, decisions 5 to 7) gives `compile`, `compiled`, `failed`, `image` and `fetched` an `id`, and `code`'s components their `pack`.
++- **Version 4** (2026-11-24, decisions 6 and 7) gives `compile`, `compiled` and `failed` an `id`, and `code`'s components their `pack`.
+ - **Version 3** made a use frame's `size` its component's natural size, and added `box {width}`, with which the parent says the width of the box's inside when the frame loads and when the box changes size ([sizing a component in its box](sizing-components.md)). The parent says it because a browser pauses a frame's own observers while it is off screen, and may not give it its new size then; a message always arrives.
+ 
+ ## From the playground's messages
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index e9c8f65..5d81dee 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.18** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once.
++- **0.11.0:** an image's origin is that of the URL the page loads, its `src` read against the page's base, so `//tracker.example/p.png` is asked about; one on the page's own origin isn't, relative or not. `ImageGate` takes the `base` (the host's page's `document.baseURI` by default; outside a page it must be given). A frame's `allow-origin` keeps the reader's stored answer until they give a new one (`ImageGate.askAgain`). Breaking: `packImages` is `packFiles`, and gives a registry pack's fonts' files as well as its images, in the page and in its frames, so a font such a pack exports loads instead of showing its fallback; `@compmd/registry`'s `resolvePacks` gives it as `files`. A use whose component isn't drawn yet shows its fallback, never a gap (spec §7.4): in a frame, until its code has loaded; in host mode, in the host's page until its frame says its component has mounted (`rendered`), then the drawing in its place, so the text around an inline use moves once. A frame that navigates itself gets nothing more: a use frame is given its own document again, and fails after three such loads in 10 s; the page and compile frames fail at once; `runCheck` checks the page's `frame-src`. A permissive pack's frame runs only its own pack's code (`HostComponent.pack`). A document's component and an example's of one name each compile to their own code, and a compile that never answers fails after 30 s. Breaking: the frames speak the sandbox protocol's version 4 (`compile`, `compiled` and `failed` carry an `id`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.10.0:** the spec's draft `1.0-draft.18`. A framed use is laid out as in the page: its frame sits over a box the page sizes, which takes the component's natural size, so a use with a `width` and a border no longer scrolls ([sizing a component in its box](https://github.com/comp-markdown/compmd/blob/main/docs/sizing-components.md)). A frame's root takes its box's type, and a document's own fonts reach the frames: a page frame gets their files from the host's page, as it gets images, and a use frame those its box's type names; the frames' policies allow fonts as `blob:`. A pack's links and images reach its files in both page modes and in every frame, from where the bundle serves the packs, and the images of a pack fetched from a registry while the document is open show from `blob:` URLs (`packImages`, which `@compmd/registry`'s `resolvePacks` gives as `images`). `refusedStyle`, in `HostEvents` and as a view's event, reports an inline style the host's page refused while trusted components were mounted there, naming the component whose box holds it, since the spec now promises that inline styles apply in a component's box. Breaking: the frames speak the sandbox protocol's version 3 (a use's `size` is its component's natural size; `box`, `type-style`, and the level's `packs`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.9.0:** the spec's draft `1.0-draft.17`. The host's own code highlighter, `highlight`, in both page modes, so a page shows its editor's colours; without it, Shiki, now made once in the host's page for the page and all its frames, which ask it for each block's tokens, only of what it sent them, one block a task ([the host's code highlighter](https://github.com/comp-markdown/compmd/blob/main/docs/host-highlighter.md)): in WebKit, ten frames block the page 0.4 s instead of 2.8 s. A host may allow every origin for documents it publishes itself (`origins: { configured: "any" }`, and `"any"` in `allowOrigins` and `loadData`), so no image or data asks the reader. Breaking: the frames speak the sandbox protocol's version 2 (`highlight`, `highlighted`), so a host's page and the frame documents it serves are upgraded together; the frames load no highlighter and their policies no longer allow `'wasm-unsafe-eval'`; a host's page in frame mode loads `highlight.js` from where the frames are served, which `cspFor` allows.
+ - **0.8.0:** printing (`view.print()`, a component's `print: fallback`); a host's own URL schemes (`ownSchemes`, `ownImages`); a document's remote images asked about with its data's answers (`origins`, `ImageGate`); examples' own components and inputs (`exampleSet`); compiled code kept by its source (`CompiledCache`). A code block's lines through `view.lines()`, and `view.lineHeights()` to size them. Code highlighted with one Shiki for the views of a page, a block at a time, those on screen first, with Oniguruma where the page compiles WebAssembly and outside Chromium (the frames' policies allow it, and `shikiHighlight({ webAssembly: true })` asks for it), and `settled()` waits for it. Many views in one page share one stylesheet and read the colour scheme only when a frame or component needs it. Breaking: `shikiHighlight` gives tokens, which the renderer draws; the frames speak `@compmd/render`'s frame protocol version 5, so a host's page and the frame documents it serves are upgraded together.
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index 06bd30f..09de463 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -237,16 +237,17 @@
+       "additionalProperties": false
+     },
+     "compile": {
+-      "description": "A source for the compile frame to compile.",
++      "description": "A source for the compile frame to compile, `id` the parent's own count, which the answer repeats.",
+       "type": "object",
+       "properties": {
+         "type": { "const": "compile" },
++        "id": { "type": "integer", "minimum": 1 },
+         "name": { "type": "string" },
+         "language": { "enum": ["jsx", "tsx", "svelte", "js", "ts"] },
+         "runtime": { "type": "string" },
+         "code": { "type": "string" }
+       },
+-      "required": ["type", "name", "language", "code"],
++      "required": ["type", "id", "name", "language", "code"],
+       "additionalProperties": false
+     },
+     "ready": {
+@@ -319,17 +320,17 @@
+       "additionalProperties": false
+     },
+     "compiled": {
+-      "description": "A compile's result: the module's text, and a Svelte component's CSS.",
++      "description": "The result of the compile of the same `id`: the module's text, and a Svelte component's CSS.",
+       "type": "object",
+-      "properties": { "type": { "const": "compiled" }, "name": { "type": "string" }, "code": { "type": "string" }, "css": { "type": "string" } },
+-      "required": ["type", "name", "code"],
++      "properties": { "type": { "const": "compiled" }, "id": { "type": "integer", "minimum": 1 }, "name": { "type": "string" }, "code": { "type": "string" }, "css": { "type": "string" } },
++      "required": ["type", "id", "name", "code"],
+       "additionalProperties": false
+     },
+     "failed": {
+-      "description": "A source that didn't compile, with the compiler's message.",
++      "description": "The source of the compile of the same `id` didn't compile, with the compiler's message.",
+       "type": "object",
+-      "properties": { "type": { "const": "failed" }, "name": { "type": "string" }, "message": { "type": "string" } },
+-      "required": ["type", "name", "message"],
++      "properties": { "type": { "const": "failed" }, "id": { "type": "integer", "minimum": 1 }, "name": { "type": "string" }, "message": { "type": "string" } },
++      "required": ["type", "id", "name", "message"],
+       "additionalProperties": false
+     },
+     "observe": {
+diff --git a/npm-packages/sandbox/src/protocol/compiler.test.ts b/npm-packages/sandbox/src/protocol/compiler.test.ts
+index 2b6b955..eb96282 100644
+--- a/npm-packages/sandbox/src/protocol/compiler.test.ts
++++ b/npm-packages/sandbox/src/protocol/compiler.test.ts
+@@ -1,7 +1,9 @@
+ // The compile frame's parent end (docs/sandbox-protocol.md), `connectCompiler`, against the frame's end.
+ 
+-import { describe, expect, it } from "vitest";
++import { describe, expect, it, vi } from "vitest";
++import { COMPILE_MS } from "./compiler.ts";
+ import { connectCompiler, serveParent } from "./index.ts";
++import { SANDBOX_VERSION, type Port } from "./messages.ts";
+ 
+ describe("the compile frame's parent end (connectCompiler)", () => {
+   it("compiles once the frame is ready, and says what didn't compile", async () => {
+@@ -16,6 +18,61 @@ describe("the compile frame's parent end (connectCompiler)", () => {
+     compiler.close();
+   });
+ 
++  it("gives two components of one name, a document's and an example's, each its own code (S3)", async () => {
++    const { port1: parent, port2: frame } = new MessageChannel();
++    const compiler = connectCompiler(parent);
++    // The frame answers the second request first, as a compile that takes longer would.
++    serveParent(frame, {
++      level: () => undefined,
++      compile: ({ code }) =>
++        new Promise((resolve) => {
++          setTimeout(() => {
++            resolve({ code: code.toUpperCase() });
++          }, code === "first" ? 50 : 0);
++        }),
++    });
++    const [first, second] = await Promise.all([compiler.compile({ name: "card", language: "jsx", code: "first" }), compiler.compile({ name: "card", language: "jsx", code: "second" })]);
++    expect([first.code, second.code]).toEqual(["FIRST", "SECOND"]);
++    compiler.close();
++  });
++
++  it("drops an answer to no request it made", async () => {
++    const { port1: parent, port2: frame } = new MessageChannel();
++    const compiler = connectCompiler(parent);
++    frame.onmessage = ({ data }: MessageEvent<{ type: string; id?: number; code?: string }>) => {
++      if (data.type !== "compile" || data.id === undefined) return;
++      // An answer with a made-up id first, then the real one.
++      frame.postMessage({ type: "compiled", id: data.id + 100, name: "card", code: "not this" });
++      frame.postMessage({ type: "compiled", id: data.id, name: "card", code: "this" });
++    };
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    await expect(compiler.compile({ name: "card", language: "jsx", code: "x" })).resolves.toEqual({ code: "this" });
++    compiler.close();
++    frame.close();
++  });
++
++  it("fails a compile the frame never answers, after its timeout", async () => {
++    vi.useFakeTimers();
++    try {
++      // A port the test answers itself, at once: the frame says `ready`, then never answers.
++      let listener: (event: { data: unknown }) => void = () => undefined;
++      const port: Port = {
++        postMessage: () => undefined,
++        addEventListener: (_type, added) => (listener = added),
++        removeEventListener: () => undefined,
++      };
++      const compiler = connectCompiler(port);
++      listener({ data: { type: "ready", sandbox: SANDBOX_VERSION } });
++      const never = compiler.compile({ name: "card", language: "jsx", code: "x" });
++      const failed = expect(never).rejects.toThrow(`didn't answer for \`card\` within ${String(COMPILE_MS / 1000)} s`);
++      await vi.advanceTimersByTimeAsync(COMPILE_MS + 1000);
++      await failed;
++      compiler.close();
++    } finally {
++      vi.useRealTimers();
++    }
++  });
++
+   it("fails every request when the frame is of another version, saying so (B8)", async () => {
+     const { port1: parent, port2: frame } = new MessageChannel();
+     const compiler = connectCompiler(parent, { ready: { timeout: 60_000, url: "https://frames.example/strict.html" } });
+diff --git a/npm-packages/sandbox/src/protocol/compiler.ts b/npm-packages/sandbox/src/protocol/compiler.ts
+index 878b9b2..dc1ddcd 100644
+--- a/npm-packages/sandbox/src/protocol/compiler.ts
++++ b/npm-packages/sandbox/src/protocol/compiler.ts
+@@ -26,32 +26,52 @@ export interface Compiler {
+   close(): void;
+ }
+ 
++/**
++ * How long a compile may take once sent, in ms of this thread's awake time: then it fails, and its component's uses
++ * show their fallbacks, instead of waiting for a compile frame that stopped answering (docs/sandbox-protocol.md,
++ * decision 6). The compile frame isn't pinged: this stands for it.
++ */
++export const COMPILE_MS = 30_000;
++
+ interface Pending {
+   resolve(compiled: { code: string; css?: string }): void;
+   reject(error: Error): void;
++  /** Stops its timeout, once it is answered. */
++  cancel(): void;
+ }
+ 
+ /**
+- * Connects to the compile frame on `port`. Requests wait for its `ready`; a newer request for a name answers in place
+- * of an older one still waiting, which then never settles. With `options.ready`, a frame that never says it fails
+- * every request, those waiting and those after.
++ * Connects to the compile frame on `port`. Requests wait for its `ready`, and each is matched to its answer by an id of
++ * its own, so two components of one name, a document's and an example's (spec §7.8), each get their own code. Each
++ * fails after `COMPILE_MS` without an answer. With `options.ready`, a frame that never says `ready` fails every
++ * request, those waiting and those after.
+  *
+  * @example
+  * const compiler = connectCompiler(port, { ready: { timeout: 5000, url: strictUrl } });
+  * const { code } = await compiler.compile({ name: "chart", language: "jsx", code: source });
+  */
+ export function connectCompiler(port: Port, options: CompilerOptions = {}): Compiler {
+-  const pending = new Map<string, Pending>();
+-  let waiting: CompileRequest[] | undefined = [];
++  const pending = new Map<number, Pending>();
++  let lastId = 0;
++  let waiting: { id: number; request: CompileRequest }[] | undefined = [];
+   /** Why every request fails, once the frame didn't load. */
+   let unloaded: Error | undefined;
+-  const send = (request: CompileRequest) => {
+-    port.postMessage({ type: "compile", ...request } satisfies ToFrame);
++  const send = (id: number, request: CompileRequest) => {
++    const asked = pending.get(id);
++    if (!asked) return;
++    asked.cancel = afterAwake(COMPILE_MS, () => {
++      pending.delete(id);
++      asked.reject(new Error(`the compile frame didn't answer for \`${request.name}\` within ${String(COMPILE_MS / 1000)} s`));
++    });
++    port.postMessage({ type: "compile", id, ...request } satisfies ToFrame);
+   };
+   const fail = (error: Error) => {
+     unloaded = error;
+     waiting = undefined;
+-    for (const answer of pending.values()) answer.reject(error);
++    for (const answer of pending.values()) {
++      answer.cancel();
++      answer.reject(error);
++    }
+     pending.clear();
+   };
+   const { ready } = options;
+@@ -71,14 +91,18 @@ export function connectCompiler(port: Port, options: CompilerOptions = {}): Comp
+         return;
+       }
+       port.postMessage({ type: "level", level: "strict" } satisfies ToFrame);
+-      for (const request of waiting) send(request);
++      const queued = waiting;
+       waiting = undefined;
++      for (const { id, request } of queued) send(id, request);
+     }
+     if (data.type !== "compiled" && data.type !== "failed") return;
+-    const answer = pending.get(data.name);
+-    pending.delete(data.name);
+-    if (data.type === "failed") answer?.reject(new Error(data.message));
+-    else answer?.resolve({ code: data.code, ...(data.css === undefined ? {} : { css: data.css }) });
++    // Only the request of its own id: an answer to none, or to one that timed out, is dropped.
++    const answer = pending.get(data.id);
++    if (!answer) return;
++    pending.delete(data.id);
++    answer.cancel();
++    if (data.type === "failed") answer.reject(new Error(data.message));
++    else answer.resolve({ code: data.code, ...(data.css === undefined ? {} : { css: data.css }) });
+   };
+   port.addEventListener("message", listener);
+   port.start?.();
+@@ -89,13 +113,15 @@ export function connectCompiler(port: Port, options: CompilerOptions = {}): Comp
+           reject(unloaded);
+           return;
+         }
+-        pending.set(request.name, { resolve, reject });
+-        if (waiting) waiting.push(request);
+-        else send(request);
++        const id = ++lastId;
++        pending.set(id, { resolve, reject, cancel: () => undefined });
++        if (waiting) waiting.push({ id, request });
++        else send(id, request);
+       }),
+     fail,
+     close: () => {
+       cancelUnloaded();
++      for (const answer of pending.values()) answer.cancel();
+       port.removeEventListener("message", listener);
+     },
+   };
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.ts b/npm-packages/sandbox/src/protocol/frame-end.ts
+index c859857..b2e571a 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.ts
+@@ -143,14 +143,14 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+         break;
+       }
+       case "compile": {
+-        const { name, language, runtime, code } = data;
++        const { id, name, language, runtime, code } = data;
+         const request: CompileRequest = { name, language, code, ...(runtime === undefined ? {} : { runtime }) };
+         handlers.compile?.(request).then(
+           (compiled) => {
+-            post({ type: "compiled", name: request.name, ...compiled });
++            post({ type: "compiled", id, name: request.name, ...compiled });
+           },
+           (error: unknown) => {
+-            post({ type: "failed", name: request.name, message: messageOf(error) });
++            post({ type: "failed", id, name: request.name, message: messageOf(error) });
+           },
+         );
+         break;
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index d716e1a..e0a67b2 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -6,9 +6,10 @@ import type { CodeLines, ExpandedInput, ExpandedUse, TypeStyle } from "@compmd/r
+ /**
+  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
+  * `highlighted`, and the level's `timeout`; 3 made a use frame's `size` its component's natural size, and added `box`
+- * (docs/sizing-components.md).
++ * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
++ * (docs/sandbox-protocol.md, decisions 6 and 7).
+  */
+-export const SANDBOX_VERSION = 3;
++export const SANDBOX_VERSION = 4;
+ 
+ /** What the parent first posts to the frame's window, with the frame's port. */
+ export const HELLO = "compmd-sandbox";
+@@ -125,7 +126,8 @@ export type ToFrame =
+   | { type: "type-style"; style: TypeStyle; fonts?: FrameFont[] }
+   | { type: "host" }
+   | { type: "ping"; n: number }
+-  | ({ type: "compile" } & CompileRequest)
++  /** `id` is the parent's own count, which the answer repeats: two components of one name are two requests. */
++  | ({ type: "compile"; id: number } & CompileRequest)
+   /** Record what passes in the frame, and report it, or stop (docs/devtools.md, decision 6). */
+   | { type: "observe"; on: boolean }
+   /**
+@@ -180,8 +182,9 @@ export type FromFrame =
+    */
+   | { type: "size"; width: number; height: number }
+   | { type: "pong"; n: number }
+-  | { type: "compiled"; name: string; code: string; css?: string }
+-  | { type: "failed"; name: string; message: string }
++  /** The answer to the `compile` of the same `id`. */
++  | { type: "compiled"; id: number; name: string; code: string; css?: string }
++  | { type: "failed"; id: number; name: string; message: string }
+   /** What the frame's observer recorded since its last report, once its parent asked: `Observed` events, unchecked. */
+   | { type: "observed"; events: unknown[] }
+   /** A page frame asks for an image of its page, by its `src`: it has no network. */
+diff --git a/npm-packages/sandbox/src/protocol/schema.test.ts b/npm-packages/sandbox/src/protocol/schema.test.ts
+index 10e80c0..32d9e99 100644
+--- a/npm-packages/sandbox/src/protocol/schema.test.ts
++++ b/npm-packages/sandbox/src/protocol/schema.test.ts
+@@ -46,7 +46,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   },
+   { type: "host" },
+   { type: "ping", n: 1 },
+-  { type: "compile", name: "chart", language: "jsx", code: "export default () => null" },
++  { type: "compile", id: 1, name: "chart", language: "jsx", code: "export default () => null" },
+   { type: "observe", on: true },
+   { type: "fetched", url: "./logo.png", image: new Blob([], { type: "image/png" }) },
+   { type: "images-allowed", origin: "https://photos.example.com" },
+@@ -61,8 +61,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   { type: "rendered", ms: 2.5 },
+   { type: "size", width: 320, height: 200 },
+   { type: "pong", n: 1 },
+-  { type: "compiled", name: "card", code: "", css: "p{}" },
+-  { type: "failed", name: "card", message: "unexpected token" },
++  { type: "compiled", id: 1, name: "card", code: "", css: "p{}" },
++  { type: "failed", id: 2, name: "card", message: "unexpected token" },
+   {
+     type: "observed",
+     events: [
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index b556e0c..15c4621 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -107,6 +107,22 @@ describe("render and splice", () => {
+     });
+   }
+ 
++  for (const mode of MODES) {
++    it(`compiles a document's component and an example's of the same name each to its own code (${mode} mode, S3)`, async () => {
++      // TypeScript, so both go through the compile frame at once, as a pair of requests of one name.
++      const compiled = (prefix: string): HostComponent => ({ ...label(prefix), language: "ts", code: labelCode(prefix).replace("mount(target, { params, set })", "mount(target: HTMLElement, { params, set }: any)") });
++      const { view, events, until, values } = open(mode, [compiled("the document's "), { ...compiled("the example's "), example: 1 }]);
++      view.render({
++        type: "root",
++        children: [use("label"), { type: "code", lang: "compmd", meta: null, value: ":: label[x]", render: "output", document: { type: "root", children: [use("label")], inputs: RESULT, example: 1 } }],
++        inputs: RESULT,
++      });
++      await until(() => values().length > 0 && events.exampleSet.length > 0);
++      expect(values()).toEqual(["the document's label"]);
++      expect(events.exampleSet.map(({ value }) => JSON.parse(value as string) as unknown)).toEqual(["the example's label"]);
++    });
++  }
++
+   for (const mode of MODES) {
+     it(`reports an example's input as the example's, never the document's (${mode} mode)`, async () => {
+       const { view, events, until } = open(mode, [{ ...label("in the example: "), example: 1 }]);

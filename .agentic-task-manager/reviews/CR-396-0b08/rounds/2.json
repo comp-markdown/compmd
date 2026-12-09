@@ -1,0 +1,17 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "7c1e364686cfa5b0a45ea666a4f1d33a2d949017",
+    "head": "9b716645ee487b32d579e9c5fd294632293bf54f"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/guitar-tab/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T23:55:19Z"
+}

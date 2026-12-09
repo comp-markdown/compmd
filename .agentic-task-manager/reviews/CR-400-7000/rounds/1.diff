@@ -1,0 +1,441 @@
+diff --git a/compmd-packs/chord-sheet/README.md b/compmd-packs/chord-sheet/README.md
+index 1f9c9417..aadbefc1 100644
+--- a/compmd-packs/chord-sheet/README.md
++++ b/compmd-packs/chord-sheet/README.md
+@@ -53,4 +53,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version. `cargo make release-packs` tags it `chord-sheet-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/chord-sheet/index.comp.md b/compmd-packs/chord-sheet/index.comp.md
+index ed9c873c..4d014155 100644
+--- a/compmd-packs/chord-sheet/index.comp.md
++++ b/compmd-packs/chord-sheet/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [chord-sheet]
+   export:
+     pack: "@comp-markdown/chord-sheet"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [chord-sheet]
+ ---
+ 
+diff --git a/compmd-packs/chord-sheet/package.json b/compmd-packs/chord-sheet/package.json
+index 83a51441..f4b29964 100644
+--- a/compmd-packs/chord-sheet/package.json
++++ b/compmd-packs/chord-sheet/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/chord-sheet",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack that draws ```chordpro blocks, a song's lyrics in ChordPro, with its chords over the words, transposable, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "chordpro", "chords", "lyrics", "music"],
+   "homepage": "https://compmd.dev/",
+@@ -17,9 +17,10 @@
+     "document": "./index.comp.md",
+     "category": "music",
+     "demo": "./demo.comp.md",
++    "preview": "./preview.png",
+     "languages": [{ "id": "chordpro", "extensions": [".cho", ".chordpro", ".chopro", ".crd"] }]
+   },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md"],
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/chord-sheet/preview.png b/compmd-packs/chord-sheet/preview.png
+new file mode 100644
+index 00000000..b2b4fb82
+Binary files /dev/null and b/compmd-packs/chord-sheet/preview.png differ
+diff --git a/compmd-packs/chord/README.md b/compmd-packs/chord/README.md
+index 4d99e70c..b5a6e2f3 100644
+--- a/compmd-packs/chord/README.md
++++ b/compmd-packs/chord/README.md
+@@ -49,4 +49,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version. `cargo make release-packs` tags it `chord-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/chord/index.comp.md b/compmd-packs/chord/index.comp.md
+index 517b4f12..47d39897 100644
+--- a/compmd-packs/chord/index.comp.md
++++ b/compmd-packs/chord/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [chord]
+   export:
+     pack: "@comp-markdown/chord"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [chord]
+ ---
+ 
+diff --git a/compmd-packs/chord/package.json b/compmd-packs/chord/package.json
+index 940de98e..d61fece8 100644
+--- a/compmd-packs/chord/package.json
++++ b/compmd-packs/chord/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/chord",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack: chord, a guitar or ukulele chord diagram from a chord's name (Am7) or a fingering, drawn by svguitar from chords-db's voicings, transposable, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "chord", "guitar", "ukulele", "music"],
+   "homepage": "https://compmd.dev/",
+@@ -16,9 +16,11 @@
+   "compmd": {
+     "document": "./index.comp.md",
+     "category": "music",
+-    "demo": "./demo.comp.md"
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png"
+   },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md"],  "scripts": {
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
++  "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+     "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
+diff --git a/compmd-packs/chord/preview.png b/compmd-packs/chord/preview.png
+new file mode 100644
+index 00000000..6cc0774a
+Binary files /dev/null and b/compmd-packs/chord/preview.png differ
+diff --git a/compmd-packs/guitar-tab/README.md b/compmd-packs/guitar-tab/README.md
+index 98bb984f..fc9e274c 100644
+--- a/compmd-packs/guitar-tab/README.md
++++ b/compmd-packs/guitar-tab/README.md
+@@ -56,4 +56,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version; a new alphaTab is a new version of the pack. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/guitar-tab/index.comp.md b/compmd-packs/guitar-tab/index.comp.md
+index 75c5810e..236dd447 100644
+--- a/compmd-packs/guitar-tab/index.comp.md
++++ b/compmd-packs/guitar-tab/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [guitar-tab]
+   export:
+     pack: "@comp-markdown/guitar-tab"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [guitar-tab, alphatex]
+ ---
+ 
+diff --git a/compmd-packs/guitar-tab/package.json b/compmd-packs/guitar-tab/package.json
+index 0ac24006..43b263b9 100644
+--- a/compmd-packs/guitar-tab/package.json
++++ b/compmd-packs/guitar-tab/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/guitar-tab",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack that draws guitar tabs and scores from Guitar Pro files, MusicXML or ```alphatex blocks with alphaTab, in the host's strict sandbox.",
+   "keywords": [
+     "compmd",
+@@ -26,6 +26,7 @@
+     "document": "./index.comp.md",
+     "category": "music",
+     "demo": "./demo.comp.md",
++    "preview": "./preview.png",
+     "languages": [
+       {
+         "id": "alphatex",
+@@ -41,6 +42,7 @@
+     "index.comp.md",
+     "README.md",
+     "demo.comp.md",
++    "preview.png",
+     "songs",
+     "THIRD-PARTY-NOTICES.md"
+   ],
+diff --git a/compmd-packs/guitar-tab/preview.png b/compmd-packs/guitar-tab/preview.png
+new file mode 100644
+index 00000000..0ff0cb06
+Binary files /dev/null and b/compmd-packs/guitar-tab/preview.png differ
+diff --git a/compmd-packs/jq/README.md b/compmd-packs/jq/README.md
+index a4e07b0d..ab4c2379 100644
+--- a/compmd-packs/jq/README.md
++++ b/compmd-packs/jq/README.md
+@@ -48,4 +48,5 @@ pnpm --dir compmd-packs/jq lint    # the type check
+ 
+ The pack has its own version, for its component's params; a new jq is a new version of the pack.
+ 
++- **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/jq/index.comp.md b/compmd-packs/jq/index.comp.md
+index 51c384bc..6316fa5f 100644
+--- a/compmd-packs/jq/index.comp.md
++++ b/compmd-packs/jq/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [jq]
+   export:
+     pack: "@comp-markdown/jq"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [jq]
+ ---
+ 
+diff --git a/compmd-packs/jq/package.json b/compmd-packs/jq/package.json
+index a24155de..25180666 100644
+--- a/compmd-packs/jq/package.json
++++ b/compmd-packs/jq/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/jq",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack: jq, a query over JSON. Each ```jq block runs over the document's data with jq 1.8 (jq-wasm, bundled in, nothing fetched), in the host's strict sandbox, and shows what it outputs.",
+   "keywords": ["compmd", "compmd-pack", "jq", "json", "query"],
+   "homepage": "https://compmd.dev/",
+@@ -17,9 +17,10 @@
+     "document": "./index.comp.md",
+     "category": "data",
+     "demo": "./demo.comp.md",
++    "preview": "./preview.png",
+     "languages": [{ "id": "jq", "extensions": [".jq"] }]
+   },
+-  "files": ["dist", "data", "index.comp.md", "README.md", "demo.comp.md"],
++  "files": ["dist", "data", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/jq/preview.png b/compmd-packs/jq/preview.png
+new file mode 100644
+index 00000000..3627edb2
+Binary files /dev/null and b/compmd-packs/jq/preview.png differ
+diff --git a/compmd-packs/music-abc/README.md b/compmd-packs/music-abc/README.md
+index 29e00cc4..fd7f39f2 100644
+--- a/compmd-packs/music-abc/README.md
++++ b/compmd-packs/music-abc/README.md
+@@ -57,4 +57,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/music-abc/index.comp.md b/compmd-packs/music-abc/index.comp.md
+index bc67e0c1..4e145ad6 100644
+--- a/compmd-packs/music-abc/index.comp.md
++++ b/compmd-packs/music-abc/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [music-abc]
+   export:
+     pack: "@comp-markdown/music-abc"
+-    version: "0.1.0"
++    version: "0.1.1"
+     names: [music-abc]
+ ---
+ 
+diff --git a/compmd-packs/music-abc/package.json b/compmd-packs/music-abc/package.json
+index e3df4aaa..c1080da4 100644
+--- a/compmd-packs/music-abc/package.json
++++ b/compmd-packs/music-abc/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/music-abc",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "description": "A CompMD pack that draws sheet music in ABC notation from ```music-abc blocks with abcjs, and plays it offline on a piano it ships, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "music", "abc", "sheet-music"],
+   "homepage": "https://compmd.dev/",
+@@ -17,9 +17,10 @@
+     "document": "./index.comp.md",
+     "category": "music",
+     "demo": "./demo.comp.md",
++    "preview": "./preview.png",
+     "languages": [{ "id": "music-abc", "extensions": [".abc"] }]
+   },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "THIRD-PARTY-NOTICES.md"],
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/music-abc/preview.png b/compmd-packs/music-abc/preview.png
+new file mode 100644
+index 00000000..f39dbd87
+Binary files /dev/null and b/compmd-packs/music-abc/preview.png differ
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index e1f5bc2d..e41941fb 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -3,18 +3,18 @@
+   "calendar": "0.1.0",
+   "card": "0.3.0",
+   "chart": "0.2.0",
+-  "chord": "0.1.0",
+-  "chord-sheet": "0.1.0",
++  "chord": "0.1.1",
++  "chord-sheet": "0.1.1",
+   "columns": "0.3.0",
+   "data-table": "0.2.0",
+   "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
+-  "guitar-tab": "0.1.0",
+-  "jq": "0.1.0",
++  "guitar-tab": "0.1.1",
++  "jq": "0.1.1",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
+-  "music-abc": "0.1.0",
++  "music-abc": "0.1.1",
+   "qr-code": "0.2.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index 5f154abd..b00dd6b4 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -97,11 +97,11 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+         its tarball matches its integrity and is within the size cap, and its document processes without an F
+         diagnostic. The comment shows what the entry would say: its components, their params, its category;
+       - its licence is an SPDX licence;
+-      - its picture, when named, is an image within the limits (decision 11), and its demo, when named, processes
+-        without an F diagnostic with the pack;
++      - it names a picture, an image within the limits (decision 11), and its demo, when named, processes without an F
++        diagnostic with the pack;
+       - its name isn't close to a listed pack's, by spelling (an edit distance of one or two) or by scope (`@comp-markdown`
+         and `@compmd` are CompMD's): such a name is flagged for the maintainer, not refused.
+-    - **The maintainer then checks** what a workflow can't: that the README and the picture describe the pack truthfully
++    - **The maintainer then checks** what a workflow can't: that the picture is appropriate, that the README and the picture describe the pack truthfully
+       and don't pass it off as another's, and that nothing in it is plainly malicious; and merges, or asks for changes.
+ 
+ 11. **A pack names its demo** in the registry companion's `compmd` object, `"demo": "demo.comp.md"`. A demo is a
+@@ -110,12 +110,23 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+     pack has one or where it is, so the builder couldn't find another author's; the field names it, as `compmd.document`
+     names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it.
+ 
+-    **A pack may name a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
++    **A pack names a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
+     Code's `icon`, Grafana's `screenshots` and Raycast's `metadata/` ship theirs in the package): an image file of the
+     pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9. It is versioned with the pack, so it shows the version it
+     describes and changes when the author publishes, without coming back to the index; the reviewer sees it at listing,
+-    with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
+-    fails is left out, with a line in the report. A pack of several components may name one for each too,
++    with the rest. The builder copies it into the entry (an image, not code), checking its type and size.
++
++    **Without an appropriate picture a pack isn't eligible for this index** (decided by the user, 2026-12-08, after five
++    of CompMD's own packs were listed with none): every listed pack, CompMD's and anyone else's. The registry companion
++    keeps `compmd.preview` optional, as it is for npm and for any other index; the requirement is this index's.
++    - `compmd-pack build` (and so `test` and `dev`) warns when a pack names no picture, saying the index won't list it,
++      and still builds.
++    - The gate is the index's repository: a listing pull request fails its check when the pack's newest version names
++      no picture or names one outside the limits (decision 10), and the build on `main` fails while a listed pack has
++      none. A later version that names none, or one that fails, gets no entry, with a line in the report: the index
++      goes on showing the version before it.
++    - *Appropriate* is the maintainer's to judge at listing: a picture of the pack's own components, drawn, as
++      `take-previews.ts` takes CompMD's. A pack of several components may name one for each too,
+     `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
+     component's card, under the same rules. A pack whose components are kinds of one may share that one's card,
+     `"cards": {"qr-code": ["qr-wifi", "qr-event"]}` (decided by the user, 2026-12-07, CMD-624): a list of components
+diff --git a/npm-packages/pack/README.md b/npm-packages/pack/README.md
+index 2d8e82fd..32f3a476 100644
+--- a/npm-packages/pack/README.md
++++ b/npm-packages/pack/README.md
+@@ -12,6 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
+ `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
+ 
+ **Versions:**
++- **0.18.0:** `compmd-pack build`, `test` and `dev` warn when `package.json`'s `compmd` names no `preview`: the pack index lists no pack without a picture.
+ - **0.17.0:** a drawing wider than its column keeps its size: in a box the author didn't size (the renderer's `fit.sized`), `fitBox` never shrinks a drawing below its natural width (`naturalWidth`: an SVG's `max-width` or `width`, an image's own), and `draw`'s box scrolls it. `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
+ - **0.16.0:** `@compmd/pack/test-page`'s `problemsOn(page)`, every error the browser logs on a page and its frames and every error nothing caught, for a pack's browser tests, where the test page's Console can't see a frame's; its `reported` lists what a component threw after it drew (W118). The test page has an icon of its own, so the browser asks for no `favicon.ico`. On the sandbox's 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). `compmd-pack dev` serves the Developer Tools' preview (`@compmd/devtools`, now a dependency), in host mode: the CompMD Inspector behind a tab, its Console listing the diagnostics and failures, **Host style** to see the demo in the host styles, data from the web once the reader allows its origin; saving the demo shows the change, and saving a data file opens it again. `@compmd/pack/test-page`'s `reported`, what the test page's Console says went wrong, for a pack's browser tests. `compmd-pack build` and `check` check `package.json`'s `compmd` object (the registry companion): its `category` one the companion names; its `demo` a published CompMD document of the pack, processed with the pack and the files it publishes, F028 left to the reader; its `preview` a published PNG, WebP or JPEG file of at most 200 KB (`MAX_PREVIEW_SIZE`). A component's box's language: `context.lang`, `draw()`'s render gets `lang` and draws again when it changes, and `mountForTest` takes `lang` and gives `setLang`. `DrawingSheet` is exported from `@compmd/pack/component`, for a plain component whose library writes `<style>` elements. On the sandbox's 0.15.0.
+diff --git a/npm-packages/pack/src/check.test.ts b/npm-packages/pack/src/check.test.ts
+index 4379528f..e0147405 100644
+--- a/npm-packages/pack/src/check.test.ts
++++ b/npm-packages/pack/src/check.test.ts
+@@ -110,15 +110,15 @@ describe("a pack's fonts", () => {
+   it("warns of a font file with no licence beside it, once for its folder's files", async () => {
+     await write(dir, { "index.comp.md": withFont(), "fonts/serif.woff2": "wOF2", "fonts/serif-bold.woff2": "wOF2", "package.json": { ...PACK["package.json"], files: [...PACK["package.json"].files, "fonts"] } });
+     expect(await problems()).toEqual([]);
+-    // The component has no signature fence: the document's own warning comes first.
+-    const unchecked = "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked";
++    // The pack names no picture, and its component has no signature fence: those warnings come first.
++    const unchecked = ["package.json's `compmd` names no `preview`: the pack index lists no pack without a picture of it (a PNG, WebP or JPEG of its components, drawn)", "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked"];
+     expect(await packWarnings(await readPack(dir))).toEqual([
+-      unchecked,
++      ...unchecked,
+       "fonts/serif.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
+       "fonts/serif-bold.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
+     ]);
+     await write(dir, { "fonts/OFL.txt": "SIL Open Font License" });
+-    expect(await packWarnings(await readPack(dir))).toEqual([unchecked]);
++    expect(await packWarnings(await readPack(dir))).toEqual(unchecked);
+   });
+ });
+ 
+diff --git a/npm-packages/pack/src/check.ts b/npm-packages/pack/src/check.ts
+index 04c35fd6..8efbe766 100644
+--- a/npm-packages/pack/src/check.ts
++++ b/npm-packages/pack/src/check.ts
+@@ -10,7 +10,7 @@ import { documentFindings } from "./document-check.ts";
+ import { languageProblems, renderedLanguages } from "./languages.ts";
+ import type { Pack } from "./pack.ts";
+ import { sharedCardProblems } from "./shared-cards.ts";
+-import { demoOf, showcaseProblems } from "./showcase.ts";
++import { demoOf, missingPreview, showcaseProblems } from "./showcase.ts";
+ 
+ /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
+ async function everyFile(dir: string): Promise<string[]> {
+@@ -60,8 +60,9 @@ const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
+  * await packWarnings(pack); // ["fonts/harbour.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/"]
+  */
+ export async function packWarnings(pack: Pack): Promise<string[]> {
+-  if (pack.kind !== "components") return [];
+-  const warnings: string[] = (await documentFindings(pack)).warnings;
++  const preview = missingPreview(pack.manifest);
++  if (pack.kind !== "components") return preview === undefined ? [] : [preview];
++  const warnings: string[] = [...(preview === undefined ? [] : [preview]), ...(await documentFindings(pack)).warnings];
+   for (const path of (await reachFrom(pack.dir, pack.document)).fonts) {
+     const folder = posix.dirname(path);
+     const at = join(pack.dir, ...folder.split("/"));
+diff --git a/npm-packages/pack/src/showcase.test.ts b/npm-packages/pack/src/showcase.test.ts
+index fe84ee4b..45c3945e 100644
+--- a/npm-packages/pack/src/showcase.test.ts
++++ b/npm-packages/pack/src/showcase.test.ts
+@@ -2,7 +2,7 @@
+ import { rm } from "node:fs/promises";
+ import { afterEach, beforeEach, describe, expect, it } from "vitest";
+ import { folder, write } from "../test/folders.ts";
+-import { demoOf, MAX_PREVIEW_SIZE, showcaseProblems } from "./showcase.ts";
++import { demoOf, MAX_PREVIEW_SIZE, missingPreview, showcaseProblems } from "./showcase.ts";
+ 
+ let dir: string;
+ 
+@@ -48,6 +48,14 @@ describe("showcaseProblems", () => {
+   });
+ });
+ 
++describe("missingPreview", () => {
++  it("warns about a pack that names no picture, which the pack index won't list", () => {
++    expect(missingPreview(manifest({ preview: "./preview.png" }))).toBeUndefined();
++    expect(missingPreview(manifest({ demo: "./demo.comp.md" }))).toMatch(/names no `preview`: the pack index lists no pack without a picture/);
++    expect(missingPreview({ name: "@kit/charts", version: "0.1.0", compmd: "index.comp.md" })).toBeDefined();
++  });
++});
++
+ describe("demoOf", () => {
+   it("is the demo's path in the pack when it names a CompMD document", () => {
+     expect(demoOf(manifest({ demo: "./demo.comp.md" }))).toBe("demo.comp.md");
+diff --git a/npm-packages/pack/src/showcase.ts b/npm-packages/pack/src/showcase.ts
+index e99b9e0e..71accba4 100644
+--- a/npm-packages/pack/src/showcase.ts
++++ b/npm-packages/pack/src/showcase.ts
+@@ -68,6 +68,12 @@ export function showcaseProblems(dir: string, manifest: Manifest, published: Rea
+   return problems;
+ }
+ 
++/** The warning for a pack whose `manifest` names no picture, which the pack index won't list; or none. */
++export function missingPreview(manifest: Manifest): string | undefined {
++  if (showcaseOf(manifest).preview !== undefined) return undefined;
++  return "package.json's `compmd` names no `preview`: the pack index lists no pack without a picture of it (a PNG, WebP or JPEG of its components, drawn)";
++}
++
+ /** The demo's path in the pack, when it names a CompMD document. */
+ export function demoOf(manifest: Manifest): string | undefined {
+   const { demo } = showcaseOf(manifest);

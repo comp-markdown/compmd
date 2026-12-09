@@ -1,0 +1,1335 @@
+diff --git a/compmd-packs/guitar-tab/.gitignore b/compmd-packs/guitar-tab/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/guitar-tab/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/guitar-tab/LICENSE b/compmd-packs/guitar-tab/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/guitar-tab/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/guitar-tab/README.md b/compmd-packs/guitar-tab/README.md
+new file mode 100644
+index 00000000..98bb984f
+--- /dev/null
++++ b/compmd-packs/guitar-tab/README.md
+@@ -0,0 +1,59 @@
++# @comp-markdown/guitar-tab
++
++A [CompMD](https://compmd.dev/) pack that draws guitar tabs and scores in any document that imports it, with no support from the host: from a Guitar Pro file (versions 3 to 8) or a MusicXML file in the document's folder, and from ` ```alphatex ` blocks. It bundles [alphaTab](https://www.alphatab.net/) 1.9.0 and its music font, Bravura, as one module, which runs in the host's strict sandbox and fetches nothing.
++
++## Use it in a document
++
++````md
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab@0"
++      names: [guitar-tab, alphatex]
++---
++
++:: guitar-tab[Greensleeves, the first phrase, in A minor] {src=./songs/greensleeves.gp}
++
++```alphatex {alt="An open E minor chord, then the six open strings"}
++\title "Warm-up"
++.
++(0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
++```
++````
++
++- **A leaf** of `guitar-tab` draws its `src`, a file next to the document: `.gp` (Guitar Pro 7 and 8), `.gpx` (6), `.gp3` to `.gp5`, or MusicXML (`.musicxml`, `.xml`). Its fallback text is the score's text alternative, and what a reader without the pack sees.
++- **A block** of ` ```alphatex ` is drawn as a tab, through `guitar-tab`; its `alt` is the score's text alternative. A reader without the pack sees the alphaTex.
++- **Colours and size** follow the page: the notes, the tab and the staves in the page's text colour, in light and dark, the score as wide as its box and laid out again when the box's width changes.
++- **A file or a block alphaTab can't read** shows the use's fallback text, and the host reports what alphaTab said as W118 (an editor shows it on the use); the score draws again once it is fixed.
++- **Drawing only:** nothing plays. alphaTab's player needs a worker and an audio worklet, which a strict frame doesn't allow.
++- **The "♪ alphaTab.net" mark** alphaTab draws under each score stays: alphaTab's licence asks for it.
++
++## How it runs in a strict frame
++
++alphaTab usually draws in a worker and loads its font by URL; a strict frame allows neither. The pack turns alphaTab's workers off and draws in the frame itself, and imports alphaTab's core, which leaves out the code that starts its worker. Bravura comes in the module, and the frame gives it to alphaTab as a `blob:` URL, which a strict frame's fonts may use.
++
++## Size
++
++`dist/guitar-tab.js` is 1.67 MB minified (measured 2026-12-07): alphaTab and Bravura, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
++
++## Licences
++
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: alphaTab (MPL-2.0), unmodified. Bravura is under the SIL Open Font License 1.1; `THIRD-PARTY-NOTICES.md` holds its copyright and licence, and says where alphaTab's source is and where the demo's songs come from.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/guitar-tab dev     # the test page, demo.comp.md in host mode, each score in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/guitar-tab test    # the build, alphaTab's settings in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/guitar-tab lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/guitar-tab.ts`), its signatures, `demo.comp.md`, the demo's songs and its tests. `node scripts/songs.ts` writes `songs/greensleeves.gp` from alphaTex, with alphaTab's exporter.
++
++## Releases
++
++The pack has its own version; a new alphaTab is a new version of the pack. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/guitar-tab/THIRD-PARTY-NOTICES.md b/compmd-packs/guitar-tab/THIRD-PARTY-NOTICES.md
+new file mode 100644
+index 00000000..ff3cb55e
+--- /dev/null
++++ b/compmd-packs/guitar-tab/THIRD-PARTY-NOTICES.md
+@@ -0,0 +1,114 @@
++# The guitar-tab pack's notices
++
++The pack's module (`dist/guitar-tab.js`) bundles [alphaTab](https://github.com/CoderLine/alphaTab) 1.9.0 (MPL-2.0),
++unmodified, which `dist/LICENSES.md` lists with its licence; its source is at
++[CoderLine/alphaTab](https://github.com/CoderLine/alphaTab/tree/v1.9.0) and in the npm package
++`@coderline/alphatab@1.9.0`. alphaTab's licence asks that the "♪ alphaTab.net" mark it draws under each score stay
++visible; the pack doesn't hide it. The module also holds the music font below.
++
++## The music font
++
++The module holds Bravura, unmodified (`Bravura.woff2`, as `@coderline/alphatab@1.9.0` ships it in `dist/font/`), which
++alphaTab draws the notes with. Its copyright and licence, as released:
++
++```text
++Copyright © 2015, Steinberg Media Technologies GmbH (http://www.steinberg.net/),
++with Reserved Font Name "Bravura".
++
++This Font Software is licensed under the SIL Open Font License, Version 1.1.
++This license is copied below, and is also available with a FAQ at:
++http://scripts.sil.org/OFL
++
++
++-----------------------------------------------------------
++SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
++-----------------------------------------------------------
++
++PREAMBLE
++The goals of the Open Font License (OFL) are to stimulate worldwide
++development of collaborative font projects, to support the font creation
++efforts of academic and linguistic communities, and to provide a free and
++open framework in which fonts may be shared and improved in partnership
++with others.
++
++The OFL allows the licensed fonts to be used, studied, modified and
++redistributed freely as long as they are not sold by themselves. The
++fonts, including any derivative works, can be bundled, embedded, 
++redistributed and/or sold with any software provided that any reserved
++names are not used by derivative works. The fonts and derivatives,
++however, cannot be released under any other type of license. The
++requirement for fonts to remain under this license does not apply
++to any document created using the fonts or their derivatives.
++
++DEFINITIONS
++"Font Software" refers to the set of files released by the Copyright
++Holder(s) under this license and clearly marked as such. This may
++include source files, build scripts and documentation.
++
++"Reserved Font Name" refers to any names specified as such after the
++copyright statement(s).
++
++"Original Version" refers to the collection of Font Software components as
++distributed by the Copyright Holder(s).
++
++"Modified Version" refers to any derivative made by adding to, deleting,
++or substituting -- in part or in whole -- any of the components of the
++Original Version, by changing formats or by porting the Font Software to a
++new environment.
++
++"Author" refers to any designer, engineer, programmer, technical
++writer or other person who contributed to the Font Software.
++
++PERMISSION & CONDITIONS
++Permission is hereby granted, free of charge, to any person obtaining
++a copy of the Font Software, to use, study, copy, merge, embed, modify,
++redistribute, and sell modified and unmodified copies of the Font
++Software, subject to the following conditions:
++
++1) Neither the Font Software nor any of its individual components,
++in Original or Modified Versions, may be sold by itself.
++
++2) Original or Modified Versions of the Font Software may be bundled,
++redistributed and/or sold with any software, provided that each copy
++contains the above copyright notice and this license. These can be
++included either as stand-alone text files, human-readable headers or
++in the appropriate machine-readable metadata fields within text or
++binary files as long as those fields can be easily viewed by the user.
++
++3) No Modified Version of the Font Software may use the Reserved Font
++Name(s) unless explicit written permission is granted by the corresponding
++Copyright Holder. This restriction only applies to the primary font name as
++presented to the users.
++
++4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
++Software shall not be used to promote, endorse or advertise any
++Modified Version, except to acknowledge the contribution(s) of the
++Copyright Holder(s) and the Author(s) or with their explicit written
++permission.
++
++5) The Font Software, modified or unmodified, in part or in whole,
++must be distributed entirely under this license, and must not be
++distributed under any other license. The requirement for fonts to
++remain under this license does not apply to any document created
++using the Font Software.
++
++TERMINATION
++This license becomes null and void if any of the above conditions are
++not met.
++
++DISCLAIMER
++THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
++OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
++COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
++DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
++OTHER DEALINGS IN THE FONT SOFTWARE.
++```
++
++## The demo's songs
++
++`songs/greensleeves.gp` is written by `scripts/songs.ts` from alphaTex in this repository, through alphaTab's own
++exporter; *Greensleeves* is a traditional tune, in the public domain. `songs/pentatonic.musicxml` is written by hand.
+diff --git a/compmd-packs/guitar-tab/demo.comp.md b/compmd-packs/guitar-tab/demo.comp.md
+new file mode 100644
+index 00000000..4f9b5914
+--- /dev/null
++++ b/compmd-packs/guitar-tab/demo.comp.md
+@@ -0,0 +1,32 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/guitar-tab"
++      names: [guitar-tab, alphatex]
++---
++
++# Guitar club, week 3
++
++Warm up with the E minor chord, then each open string, top to bottom:
++
++```alphatex {alt="An open E minor chord, then the six open strings, low E to high E"}
++\title "Warm-up"
++.
++(0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
++```
++
++This week's tune is the first phrase of Greensleeves, on the top four strings. Take it slowly; the dotted notes are where it sways.
++
++:: guitar-tab[Greensleeves, the first phrase, in A minor] {src=./songs/greensleeves.gp}
++
++Between tunes, run the A minor pentatonic scale, up and back down:
++
++:: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml}
++
++A block with a mistake shows its text alternative instead:
++
++```alphatex {alt="A tab with a mistake"}
++\title "Unfinished
++.
++3.3.4 |
++```
+diff --git a/compmd-packs/guitar-tab/eslint.config.js b/compmd-packs/guitar-tab/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/guitar-tab/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/guitar-tab/index.comp.md b/compmd-packs/guitar-tab/index.comp.md
+new file mode 100644
+index 00000000..75c5810e
+--- /dev/null
++++ b/compmd-packs/guitar-tab/index.comp.md
+@@ -0,0 +1,51 @@
++---
++md:
++  import:
++    - from: ./dist/guitar-tab.js
++      names: [guitar-tab]
++  export:
++    pack: "@comp-markdown/guitar-tab"
++    version: "0.1.0"
++    names: [guitar-tab, alphatex]
++---
++
++# @comp-markdown/guitar-tab
++
++`guitar-tab` draws a guitar tab or a score from a Guitar Pro file (`.gp3` to `.gp`, versions 3 to 8) or a MusicXML file in the document's folder, with alphaTab 1.9.0. `alphatex` draws every ` ```alphatex ` block of a document that imports it, a tab written in alphaTex; a reader without the pack sees the alphaTex. Both draw only: nothing plays yet.
++
++The notes take the page's text colour, and the score its box's width, laid out again when the width changes. The music font comes with the pack, so nothing is fetched. A file alphaTab can't read, or alphaTex with a mistake, shows the fallback, and the host reports what alphaTab said.
++
++```compmd component=guitar-tab signature
++keywords: [guitar, tab, tablature, score, sheet music, guitar pro, musicxml]
++doc: |
++  A guitar tab or a score from a Guitar Pro file (versions 3 to 8) or a MusicXML file, drawn with alphaTab. Its fallback
++  should say what the piece is, for a reader without the pack.
++params:
++  src:
++    type: file?
++    accept: [.gp, .gp3, .gp4, .gp5, .gpx, .musicxml, .xml, application/vnd.recordare.musicxml+xml]
++    doc: The file, in the document's folder.
++  tex:
++    type: string?
++    doc: The tab in alphaTex, which `alphatex` gives; write a ` ```alphatex ` block instead.
++examples:
++  - |
++    :: guitar-tab[Greensleeves, the first phrase] {src=./songs/greensleeves.gp}
++```
++
++```compmd component=alphatex
++keywords: [guitar, tab, tablature, alphatex, score]
++doc: |
++  Draws every ` ```alphatex ` block of the document, a tab written in alphaTex, with alphaTab; a reader without it sees
++  the alphaTex.
++renders: [alphatex]
++examples:
++  - |
++    ```alphatex {alt="An open E minor chord, then the open strings"}
++    \title "Warm-up"
++    .
++    (0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
++    ```
++---
++:: guitar-tab[{{md.fallback}}] {tex=(code)}
++```
+diff --git a/compmd-packs/guitar-tab/package.json b/compmd-packs/guitar-tab/package.json
+new file mode 100644
+index 00000000..0ac24006
+--- /dev/null
++++ b/compmd-packs/guitar-tab/package.json
+@@ -0,0 +1,65 @@
++{
++  "name": "@comp-markdown/guitar-tab",
++  "version": "0.1.0",
++  "description": "A CompMD pack that draws guitar tabs and scores from Guitar Pro files, MusicXML or ```alphatex blocks with alphaTab, in the host's strict sandbox.",
++  "keywords": [
++    "compmd",
++    "compmd-pack",
++    "music",
++    "guitar",
++    "tab",
++    "guitar-pro",
++    "musicxml",
++    "alphatex"
++  ],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/guitar-tab"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "music",
++    "demo": "./demo.comp.md",
++    "languages": [
++      {
++        "id": "alphatex",
++        "extensions": [
++          ".atex",
++          ".alphatex"
++        ]
++      }
++    ]
++  },
++  "files": [
++    "dist",
++    "index.comp.md",
++    "README.md",
++    "demo.comp.md",
++    "songs",
++    "THIRD-PARTY-NOTICES.md"
++  ],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@coderline/alphatab": "1.9.0",
++    "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/guitar-tab/scripts/songs.ts b/compmd-packs/guitar-tab/scripts/songs.ts
+new file mode 100644
+index 00000000..51618aa2
+--- /dev/null
++++ b/compmd-packs/guitar-tab/scripts/songs.ts
+@@ -0,0 +1,32 @@
++// Writes the demo's Guitar Pro file, `songs/greensleeves.gp`: the first phrase of Greensleeves (traditional), written
++// here in alphaTex and saved as Guitar Pro 7 by alphaTab, so the pack ships no one else's file.
++//
++//   node scripts/songs.ts
++import { writeFile } from "node:fs/promises";
++import { join } from "node:path";
++import { exporter, importer, Settings } from "@coderline/alphatab";
++
++/** The first phrase, in A minor and 3/4, on the top four strings: `fret.string.duration`, `{d}` dotted. */
++export const GREENSLEEVES = String.raw`\title "Greensleeves"
++\subtitle "Traditional, the first phrase"
++\tempo 90
++.
++\ts 3 4
++r.2 2.3.4 |
++1.2.2 3.2.4 |
++0.1.4{d} 1.1.8 0.1.4 |
++3.2.2 0.2.4 |
++0.3.4{d} 2.3.8 0.2.4 |
++1.2.2 2.3.4 |
++2.3.4{d} 1.3.8 2.3.4 |
++0.2.2 1.3.4 |
++2.4.2 2.3.4`;
++
++const OUTPUT = join(import.meta.dirname, "../songs/greensleeves.gp");
++
++const settings = new Settings();
++const reader = new importer.AlphaTexImporter();
++reader.initFromString(GREENSLEEVES, settings);
++const bytes = new exporter.Gp7Exporter().export(reader.readScore(), settings);
++await writeFile(OUTPUT, bytes);
++console.log(`Wrote ${OUTPUT}: ${String(bytes.length)} bytes`);
+diff --git a/compmd-packs/guitar-tab/songs/greensleeves.gp b/compmd-packs/guitar-tab/songs/greensleeves.gp
+new file mode 100644
+index 00000000..23b0dd09
+Binary files /dev/null and b/compmd-packs/guitar-tab/songs/greensleeves.gp differ
+diff --git a/compmd-packs/guitar-tab/songs/pentatonic.musicxml b/compmd-packs/guitar-tab/songs/pentatonic.musicxml
+new file mode 100644
+index 00000000..cd26f15b
+--- /dev/null
++++ b/compmd-packs/guitar-tab/songs/pentatonic.musicxml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
++<score-partwise version="4.0">
++  <work><work-title>A minor pentatonic, up and down</work-title></work>
++  <part-list>
++    <score-part id="P1"><part-name>Guitar</part-name></score-part>
++  </part-list>
++  <part id="P1">
++    <measure number="1">
++      <attributes>
++        <divisions>1</divisions>
++        <key><fifths>0</fifths><mode>minor</mode></key>
++        <time><beats>4</beats><beat-type>4</beat-type></time>
++        <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>
++      </attributes>
++      <note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++    </measure>
++    <measure number="2">
++      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++    </measure>
++    <measure number="3">
++      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
++      <note><pitch><step>A</step><octave>3</octave></pitch><duration>2</duration><type>half</type></note>
++      <barline location="right"><bar-style>light-heavy</bar-style></barline>
++    </measure>
++  </part>
++</score-partwise>
+diff --git a/compmd-packs/guitar-tab/src/guitar-tab.test.ts b/compmd-packs/guitar-tab/src/guitar-tab.test.ts
+new file mode 100644
+index 00000000..be18608f
+--- /dev/null
++++ b/compmd-packs/guitar-tab/src/guitar-tab.test.ts
+@@ -0,0 +1,25 @@
++// The component's settings for alphaTab. The component itself is the browser test's (`test/page.test.ts`): alphaTab
++// refuses to start outside a browser, happy-dom among them.
++import { FontFileFormat } from "@coderline/alphatab/core";
++import { describe, expect, it } from "vitest";
++import { bytesOf, inkOf, linesOf, settingsOf } from "./guitar-tab.ts";
++
++describe("guitar-tab's settings", () => {
++  it("draws the notes in the page's text colour, the lines lighter, in each scheme", () => {
++    expect(inkOf("light")).not.toBe(inkOf("dark"));
++    expect(linesOf("light")).not.toBe(linesOf("dark"));
++    const { display } = settingsOf("dark", "blob:font");
++    expect(display?.resources).toMatchObject({ mainGlyphColor: inkOf("dark"), staffLineColor: linesOf("dark"), secondaryGlyphColor: `${inkOf("dark")}66` });
++  });
++
++  it("runs alphaTab with no worker, no player and no logging, its font from the URL it is given", () => {
++    const { core, player } = settingsOf("light", "blob:font");
++    expect(core).toMatchObject({ useWorkers: false, enableLazyLoading: false, logLevel: "none" });
++    expect(core?.smuflFontSources).toEqual(new Map([[FontFileFormat.Woff2, "blob:font"]]));
++    expect(player?.playerMode).toBe("disabled");
++  });
++
++  it("reads a base64 data: URL's bytes", () => {
++    expect([...bytesOf("data:font/woff2;base64,d09GMg==")]).toEqual([0x77, 0x4f, 0x46, 0x32]);
++  });
++});
+diff --git a/compmd-packs/guitar-tab/src/guitar-tab.ts b/compmd-packs/guitar-tab/src/guitar-tab.ts
+new file mode 100644
+index 00000000..4a70707d
+--- /dev/null
++++ b/compmd-packs/guitar-tab/src/guitar-tab.ts
+@@ -0,0 +1,112 @@
++// `guitar-tab`: draws a guitar tab or a score with alphaTab, from a Guitar Pro (3 to 8) or MusicXML file, its `src`, or
++// from alphaTex, its `tex`, which the pack's ```alphatex renderer gives. alphaTab runs in the frame with its workers off,
++// which a strict frame doesn't allow, and its music font, Bravura, from the pack as a `blob:` URL, which it does. It
++// lays the score out at its box's width, and again when the width changes. Drawing only: playing needs a worker.
++// alphaTab's core, without its main entry, which only says how to start its worker and its audio worklet.
++import { AlphaTabApi, FontFileFormat, type json } from "@coderline/alphatab/core";
++import bravura from "@coderline/alphatab/font/Bravura.woff2?inline";
++import { component, type Scheme } from "@compmd/pack/component";
++
++/** The params, as the signatures in `index.comp.md` declare them. */
++export interface Params {
++  /** A Guitar Pro or MusicXML file. */
++  src?: File | null;
++  /** alphaTex: the ```alphatex block's text. */
++  tex?: string | null;
++}
++
++/** The notes' and the tab's colour in `scheme`: the page's text colour, close to it, rather than alphaTab's black. */
++export function inkOf(scheme: Scheme): string {
++  return scheme === "dark" ? "#e6edf3" : "#1f2328";
++}
++
++/** The staff lines' colour in `scheme`: lighter than the notes, as alphaTab draws them. */
++export function linesOf(scheme: Scheme): string {
++  return scheme === "dark" ? "#7d8590" : "#a5a5a5";
++}
++
++/** The bytes of `dataUrl`, a base64 `data:` URL. */
++export function bytesOf(dataUrl: string): Uint8Array<ArrayBuffer> {
++  return Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (char) => char.charCodeAt(0));
++}
++
++/** Bravura as a `blob:` URL, made once per frame: a strict frame loads fonts from `blob:`, not `data:`. */
++let font: string | undefined;
++const fontUrl = () => (font ??= URL.createObjectURL(new Blob([bytesOf(bravura)], { type: "font/woff2" })));
++
++/**
++ * alphaTab's settings in `scheme`: no workers, no player, every part drawn at once, Bravura from the pack, and no
++ * logging, since what goes wrong reaches the host through `context.fail`.
++ */
++export function settingsOf(scheme: Scheme, fontSource: string): json.SettingsJson {
++  const ink = inkOf(scheme);
++  return {
++    core: { useWorkers: false, enableLazyLoading: false, logLevel: "none", smuflFontSources: new Map([[FontFileFormat.Woff2, fontSource]]) },
++    player: { playerMode: "disabled" },
++    display: {
++      resources: { mainGlyphColor: ink, scoreInfoColor: ink, barSeparatorColor: ink, barNumberColor: linesOf(scheme), staffLineColor: linesOf(scheme), secondaryGlyphColor: `${ink}66` },
++    },
++  };
++}
++
++/** What alphaTab draws from `params`: the file's bytes, or the alphaTex. */
++async function scoreOf({ src, tex }: Params): Promise<Uint8Array | string> {
++  if (src) return new Uint8Array(await src.arrayBuffer());
++  if (tex !== undefined && tex !== null && tex.trim() !== "") return tex;
++  throw new Error("guitar-tab needs `src`, a Guitar Pro or MusicXML file, or alphaTex");
++}
++
++const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
++
++/** Draws `data` with `api`: settled once alphaTab has drawn it, or refused it with its error. */
++function drawWith(api: AlphaTabApi, data: Uint8Array | string): Promise<void> {
++  let stops: (() => void)[] = [];
++  return new Promise<void>((resolve, reject) => {
++    stops = [api.renderFinished.on(() => { resolve(); }), api.error.on(reject)];
++    if (typeof data === "string") api.tex(data);
++    else if (!api.load(data)) reject(new Error("it isn't a file alphaTab reads"));
++  }).finally(() => {
++    for (const stop of stops) stop();
++  });
++}
++
++export default component<Params>((target, context) => {
++  const document = target.ownerDocument;
++  const score = document.createElement("div");
++  score.className = "guitar-tab";
++  score.setAttribute("role", "img");
++  score.setAttribute("aria-label", context.fallback.text);
++  target.replaceChildren(score);
++  let scheme = context.scheme;
++  let api = new AlphaTabApi(score, settingsOf(scheme, fontUrl()));
++  /** The latest draw, so an older one that ends later is ignored. */
++  let latest = 0;
++
++  const show = (params: Params) => {
++    const draw = ++latest;
++    const drawn = scoreOf(params).then((data) => (draw === latest ? drawWith(api, data) : undefined));
++    context.busy(drawn);
++    drawn.catch((error: unknown) => {
++      if (draw === latest) context.fail(`alphaTab couldn't draw this: ${messageOf(error)}`);
++    });
++  };
++
++  show(context.params);
++  return {
++    update: (params) => {
++      score.setAttribute("aria-label", context.fallback.text);
++      if (context.scheme !== scheme) {
++        scheme = context.scheme;
++        api.destroy();
++        api = new AlphaTabApi(score, settingsOf(scheme, fontUrl()));
++      }
++      // A failure left the fallback in the box: the score goes back into it.
++      if (score.parentNode !== target) target.replaceChildren(score);
++      show(params);
++    },
++    destroy: () => {
++      latest += 1;
++      api.destroy();
++    },
++  };
++});
+diff --git a/compmd-packs/guitar-tab/src/inline-font.d.ts b/compmd-packs/guitar-tab/src/inline-font.d.ts
+new file mode 100644
+index 00000000..9de2d68f
+--- /dev/null
++++ b/compmd-packs/guitar-tab/src/inline-font.d.ts
+@@ -0,0 +1,5 @@
++// Vite's `?inline`: the build writes the file into the module as a base64 `data:` URL.
++declare module "*.woff2?inline" {
++  const dataUrl: string;
++  export default dataUrl;
++}
+diff --git a/compmd-packs/guitar-tab/test/page.test.ts b/compmd-packs/guitar-tab/test/page.test.ts
+new file mode 100644
+index 00000000..d34c4ccc
+--- /dev/null
++++ b/compmd-packs/guitar-tab/test/page.test.ts
+@@ -0,0 +1,116 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The alphaTex block, the Guitar Pro
++// file and the MusicXML file each draw, the files given by the host's page, with nothing refused (no worker, the font
++// from a `blob:` URL); the block with a mistake shows its alphaTex and is reported as W118; and the notes take the
++// page's colour scheme.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4258;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const LABELS = {
++  warmUp: "An open E minor chord, then the six open strings, low E to high E",
++  greensleeves: "Greensleeves, the first phrase, in A minor",
++  pentatonic: "The A minor pentatonic scale, up one octave and back",
++};
++
++/** `inkOf` in `src/guitar-tab.ts`: the notes' colour in each scheme. */
++const INK = { light: "#1f2328", dark: "#e6edf3" };
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The score labelled `label`, once alphaTab has drawn into it. */
++const score = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++/**
++ * The frame whose content matches `selector`, once there is one. On a timeout the error names `selector`, the page's
++ * diagnostics and `log`, what the page said meanwhile, since a frame that never draws says nothing else.
++ */
++async function frameWith(page: Page, selector: string, log: readonly string[] = []): Promise<Frame> {
++  let found: Frame | undefined;
++  try {
++    await expect
++      .poll(
++        async () => {
++          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++          return found !== undefined;
++        },
++        { timeout: 30_000 },
++      )
++      .toBe(true);
++  } catch (error) {
++    const diagnostics = await page.evaluate(reported).catch(() => []);
++    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`, { cause: error });
++  }
++  return found as Frame;
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
++  const lightPage = () => (lightOnce ??= open("light"));
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** The page in `scheme` once every score is drawn, with what the browser says went wrong in it. */
++  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
++    const page = await browser.newPage({ colorScheme: scheme });
++    const problems = problemsOn(page);
++    const log: string[] = [];
++    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
++    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const label of Object.values(LABELS)) await frameWith(page, score(label), log);
++    return { page, problems };
++  }
++
++  /** The text alphaTab drew in the score labelled `label`, its spaces (non-breaking ones among them) plain. */
++  const textOf = async (page: Page, label: string) => ((await (await frameWith(page, score(label))).locator(score(label)).first().textContent()) ?? "").replace(/\s+/g, " ");
++
++  it("draws the alphaTex block, the Guitar Pro file and the MusicXML file, with nothing refused", async () => {
++    const { page, problems } = await lightPage();
++    expect(await textOf(page, LABELS.warmUp)).toContain("Warm-up");
++    expect(await textOf(page, LABELS.greensleeves)).toContain("Greensleeves");
++    expect(await textOf(page, LABELS.pentatonic)).toContain("A minor pentatonic");
++    expect(problems).toEqual([]);
++  }, 90_000);
++
++  it("shows the text alternative of a block with a mistake, and reports what alphaTab found as W118", async () => {
++    const { page } = await lightPage();
++    const frame = await frameWith(page, "text=A tab with a mistake");
++    expect(await frame.locator("svg").count()).toBe(0);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 guitar-tab shows its fallback in frame \d+: alphaTab couldn't draw this: /)]);
++  }, 60_000);
++
++  it("draws in the page's colour, in dark on a dark page", async () => {
++    const fills = async (page: Page) => (await frameWith(page, score(LABELS.warmUp))).locator(`${score(LABELS.warmUp)} [fill]`).evaluateAll((elements) => elements.map((element) => element.getAttribute("fill")?.toLowerCase()));
++    expect(await fills((await lightPage()).page)).toContain(INK.light);
++    const dark = await open("dark");
++    expect(await fills(dark.page)).toContain(INK.dark);
++    await dark.page.close();
++  }, 90_000);
++});
+diff --git a/compmd-packs/guitar-tab/tsconfig.json b/compmd-packs/guitar-tab/tsconfig.json
+new file mode 100644
+index 00000000..12bc29a1
+--- /dev/null
++++ b/compmd-packs/guitar-tab/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test", "scripts"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index fe51488c..9683a041 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-[]
++["guitar-tab"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index f77b55f4..e1f5bc2d 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -10,6 +10,7 @@
+   "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
++  "guitar-tab": "0.1.0",
+   "jq": "0.1.0",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
+diff --git a/conformance/README.md b/conformance/README.md
+index bbe70e8d..8026dd11 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,7 +16,7 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017); function fences and function signatures (`functionDefinition`) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones); functions imported from a file and a pack, by namespace and renamed with `as` (F021, F023) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129, W130, W131 (also on a box that holds no image, or a component's); functions checked when defined (F009, F013, F024, F037), a cycle of calls (F039), a variable named as a namespace (W132), and `file` and `url` params declared or given wrong (F009 for a default or a scheme they don't take, F037 for `input<file>`, W127 for `accept` and `read`) |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), `file` and `url` params (the document's own file, the caller's passed through a definition, a pack's own with `pack`, `accept` and `read: false` in the tree, W134 for a file that isn't there), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), a box's `controls` (a rendered code block's and an image box's by default, a linked image's box too; none for a plain image or a box with a caption), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), `file` and `url` params (the document's own file, the caller's passed through a definition, a pack's own with `pack`, `accept` and `read: false` in the tree, W134 for a file that isn't there), template slots, `md.fallback` in a definition that renders code blocks (the block's `alt`, else its code), layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), a box's `controls` (a rendered code block's and an image box's by default, a linked image's box too; none for a plain image or a box with a caption), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ | `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, CEL's common extensions at their edges (an empty list, a `NaN`, a negative range, `slice` outside the list, a pattern that matches nothing), `md.encodeUriComponent`, a removed `md.` function refused, an extension's namespace called where a variable has its name, and a host's objects as variables (their `timestamp`, `duration` and `int` fields computed with, and refused where their type doesn't take an operator) |
+ 
+diff --git a/conformance/expand/code-renderer-md-fallback/case.json b/conformance/expand/code-renderer-md-fallback/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/code-renderer-md-fallback/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/code-renderer-md-fallback/diagnostics.json b/conformance/expand/code-renderer-md-fallback/diagnostics.json
+new file mode 100644
+index 00000000..3f1be546
+--- /dev/null
++++ b/conformance/expand/code-renderer-md-fallback/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "W101",
++    "line": 19,
++    "column": 1
++  }
++]
+diff --git a/conformance/expand/code-renderer-md-fallback/expanded.json b/conformance/expand/code-renderer-md-fallback/expanded.json
+new file mode 100644
+index 00000000..ded49264
+--- /dev/null
++++ b/conformance/expand/code-renderer-md-fallback/expanded.json
+@@ -0,0 +1,52 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        { "type": "inlineCode", "value": "md.fallback" },
++        { "type": "text", "value": " in a definition that renders code blocks is the block's " },
++        { "type": "inlineCode", "value": "alt" },
++        { "type": "text", "value": ", its interpolations filled in, else its code." }
++      ]
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [{ "key": "controls", "breakpoint": null, "value": ["zoom", "expand"] }],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [{ "type": "image", "alt": "Boats at the quay", "url": "sketch.png", "title": null }]
++        },
++        {
++          "type": "paragraph",
++          "children": [
++            { "type": "text", "value": "Boats at the quay: " },
++            { "type": "strong", "children": [{ "type": "text", "value": "boats" }] }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [{ "key": "controls", "breakpoint": null, "value": ["zoom", "expand"] }],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [{ "type": "image", "alt": "gulls", "url": "sketch.png", "title": null }]
++        },
++        {
++          "type": "paragraph",
++          "children": [
++            { "type": "text", "value": "gulls: " },
++            { "type": "strong", "children": [{ "type": "text", "value": "gulls" }] }
++          ]
++        }
++      ],
++      "slots": []
++    }
++  ]
++}
+diff --git a/conformance/expand/code-renderer-md-fallback/input.comp.md b/conformance/expand/code-renderer-md-fallback/input.comp.md
+new file mode 100644
+index 00000000..d3293132
+--- /dev/null
++++ b/conformance/expand/code-renderer-md-fallback/input.comp.md
+@@ -0,0 +1,21 @@
++---
++place: the quay
++---
++
++```compmd component=sketch
++renders: sketch
++---
++![{{md.fallback}}](sketch.png)
++
++{{md.fallback}}: **{{code}}**
++```
++
++`md.fallback` in a definition that renders code blocks is the block's `alt`, its interpolations filled in, else its code.
++
++```sketch {alt="Boats at {{md.doc.place}}"}
++boats
++```
++
++```sketch
++gulls
++```
+diff --git a/crates/processor/src/expand/components/compmd.rs b/crates/processor/src/expand/components/compmd.rs
+index 9f6db411..513d6a1d 100644
+--- a/crates/processor/src/expand/components/compmd.rs
++++ b/crates/processor/src/expand/components/compmd.rs
+@@ -6,7 +6,7 @@ use super::{Invocation, Kind};
+ use crate::breakpoint::BREAKPOINTS;
+ use crate::cel::{Value, Values};
+ use crate::context::key;
+-use crate::expand::env::{Env, Slots, with_md};
++use crate::expand::env::{Env, FallbackContent, Slots, with_md};
+ use crate::expand::params::{boxed, key_of};
+ use crate::expand::{Expander, controls, origins};
+ use crate::expanded::{self, Container, Content, Leaf};
+@@ -263,7 +263,7 @@ impl<'r> Expander<'r> {
+             slots: Some(Rc::new(Slots {
+                 default: invocation.default_content(signature),
+                 named: invocation.named_slots(),
+-                fallback: invocation.fallback_text(),
++                fallback: self.fallback_content(invocation, env),
+                 env: env.clone(),
+                 templates,
+             })),
+@@ -275,6 +275,23 @@ impl<'r> Expander<'r> {
+     }
+ }
+ 
++impl<'r> Expander<'r> {
++    /// What `md.fallback` places for `invocation` (spec §7.2): a leaf's or an inline invocation's fallback; for a code
++    /// block, its `alt`, else its code, as text (spec §7.7).
++    fn fallback_content(
++        &mut self,
++        invocation: &Invocation<'r>,
++        env: &Env<'r>,
++    ) -> FallbackContent<'r> {
++        match invocation.kind {
++            Kind::Code(code) => {
++                FallbackContent::Text(self.alt(code, env).unwrap_or_else(|| code.value.clone()))
++            }
++            _ => FallbackContent::Written(invocation.fallback_text()),
++        }
++    }
++}
++
+ /// `md.slots` (spec §7.2): for the default slot and each slot `signature` declares, by its name with `-` written
+ /// `_`, whether the caller gave it content.
+ fn given_slots(invocation: &Invocation<'_>, signature: Option<&Signature>) -> Value {
+diff --git a/crates/processor/src/expand/env.rs b/crates/processor/src/expand/env.rs
+index b5e58c90..a402c456 100644
+--- a/crates/processor/src/expand/env.rs
++++ b/crates/processor/src/expand/env.rs
+@@ -39,14 +39,22 @@ pub(super) struct Slots<'r> {
+     pub(super) default: Vec<&'r [Node]>,
+     /// The named slots.
+     pub(super) named: &'r [Slot],
+-    /// A leaf's or an inline invocation's fallback, which `md.fallback` places (spec §7.2); empty for a container.
+-    pub(super) fallback: &'r [Node],
++    /// What `md.fallback` places (spec §7.2).
++    pub(super) fallback: FallbackContent<'r>,
+     /// The caller's environment, which slot content is expanded in.
+     pub(super) env: Env<'r>,
+     /// The template slots: each one's elements and the name each is bound to (spec §7.5).
+     pub(super) templates: Vec<Template>,
+ }
+ 
++/// What `md.fallback` places in a definition's body (spec §7.2).
++pub(super) enum FallbackContent<'r> {
++    /// A leaf's or an inline invocation's fallback, expanded in the caller's environment; empty for a container.
++    Written(&'r [Node]),
++    /// A rendered code block's `alt`, its interpolations filled in, else its code (spec §7.7).
++    Text(String),
++}
++
+ /// A template slot of an invocation.
+ pub(super) struct Template {
+     pub(super) slot: String,
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index e6946ed0..a937d8be 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -3,7 +3,7 @@
+ 
+ use super::Expander;
+ use super::destinations::{self, Destination};
+-use super::env::Env;
++use super::env::{Env, FallbackContent, Slots};
+ use super::origins;
+ use crate::cel::Value;
+ use crate::diagnostic::{Code, Location};
+@@ -104,7 +104,7 @@ impl<'r> Expander<'r> {
+         let Some(slots) = env.slots.clone() else {
+             return;
+         };
+-        let children = self.inline(slots.fallback, &slots.env);
++        let children = self.fallback_nodes(&slots);
+         if block {
+             let paragraph = Content::Paragraph(tree::Parent {
+                 children,
+@@ -117,6 +117,16 @@ impl<'r> Expander<'r> {
+         }
+     }
+ 
++    /// What `md.fallback` places, expanded: a written fallback in the caller's environment, or a text as it is.
++    fn fallback_nodes(&mut self, slots: &Slots<'r>) -> Vec<expanded::Node> {
++        match &slots.fallback {
++            FallbackContent::Written(nodes) => self.inline(nodes, &slots.env),
++            FallbackContent::Text(text) => {
++                vec![self.made(Content::Text(super::literal(text)), None)]
++            }
++        }
++    }
++
+     /// A slot placed by `{{md.slot}}` or `{{md.slot.<name>}}`: its content, expanded in the caller's environment; a
+     /// template slot once per element (spec §7.5). Inline, a slot that is one paragraph gives its text.
+     fn slot(&mut self, name: &str, block: bool, env: &Env<'r>, out: &mut Vec<expanded::Node>) {
+@@ -305,7 +315,7 @@ impl<'r> Expander<'r> {
+                 {
+                     places.next();
+                     if let Some(slots) = env.slots.clone() {
+-                        let children = self.inline(slots.fallback, &slots.env);
++                        let children = self.fallback_nodes(&slots);
+                         alt.push_str(&plain_text(&children));
+                     }
+                 }
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 367690fd..b8a090cc 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -456,6 +456,36 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/guitar-tab:
++    devDependencies:
++      '@coderline/alphatab':
++        specifier: 1.9.0
++        version: 1.9.0
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/jq:
+     devDependencies:
+       '@compmd/pack':
+@@ -1894,6 +1924,18 @@ packages:
+   '@chevrotain/utils@13.2.0':
+     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
+ 
++  '@coderline/alphatab@1.9.0':
++    resolution: {integrity: sha512-pG/Um03DdiTW7i9KR+rPTRRnzIW5oJBWs67altBXtCkxGvUG1RuvkgRTZO3GIaOD2vATjcw+5OevMZl9I2/T+Q==}
++    engines: {node: '>=6.0.0'}
++    peerDependencies:
++      '@coderline/alphatab-vite': ^1.9.0
++      '@coderline/alphatab-webpack': ^1.9.0
++    peerDependenciesMeta:
++      '@coderline/alphatab-vite':
++        optional: true
++      '@coderline/alphatab-webpack':
++        optional: true
++
+   '@compmd/textmate@0.5.0':
+     resolution: {integrity: sha512-6c1cC/FuQhGJYk1lYAMuwsF+vxHCz4LykXDv1jvPhELEdi/20lREWR/fcLA8eyZ5w1oLB08TJP+cZMoawAjjRQ==}
+ 
+@@ -4362,6 +4404,8 @@ snapshots:
+ 
+   '@chevrotain/utils@13.2.0': {}
+ 
++  '@coderline/alphatab@1.9.0': {}
++
+   '@compmd/textmate@0.5.0': {}
+ 
+   '@dagrejs/dagre@2.0.4':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 28e69960..a93834bf 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -24,6 +24,7 @@ packages:
+   - compmd-packs/figure
+   - compmd-packs/gallery
+   - compmd-packs/graphviz
++  - compmd-packs/guitar-tab
+   - compmd-packs/jq
+   - compmd-packs/link-card
+   - compmd-packs/mermaid
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 7ee67275..450d62c3 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -7,6 +7,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ ### Unreleased
+ 
+ - **A component's files (§7.3, §7.4, §8.6, §10.2, §12.1, §12.3, §15).** Two new declaration types, `file` and `url`, take a destination: a relative path, an `https:` or `http:` URL, or a URL of the host's own scheme. The processor resolves it as a relative path in a definition's body is resolved (the definition's own, or the caller's when it came from the caller) and marks it in the expanded tree: the param gains `destination`, with `pack: true` for a pack's file, and a file's `accept` and `read: false`. It never reads the file. Rendering gives a host-language component a `file` param's file, never its address: a `File`, or, for `read: false`, its details (`name`, `type`, `size`, `modified`), fetched as an image is, a remote one once the reader allows its origin; a read file is capped at 25 MB unless the host sets another. The use shows its fallback until its files are there. The long form's `accept` lists the media types and extensions a component takes, and `read: false` says it only shows a file and offers it. The host contract gains `open(param)`, which offers the reader a file param's file on their click. A strict sandbox gets only its own use's files. A `url` param's address is given once the reader allows its origin, for a component that shows it in a frame of its own. A default, or a scheme they don't take, is F009; `input<file>` and `input<url>` are F037; `accept` or `read` on another type, or of the wrong kind, is W127. New: W133, a file that can't be had when rendering (the use shows its fallback); W134, a relative `file` destination naming no file, from a processor that has the document's files. Before, a component written in code couldn't draw from a file the document links, since a strict sandbox fetches nothing and data imports read only data: a Guitar Pro tab, a PDF or an attachment had no way in. Not breaking: `file` and `url` were F037 before, so no valid document declares them. Conformance: `expand/file-params`, `validate/file-params-F009-F037-W127`; W133 is the renderer's.
++- **`md.fallback` for a rendered code block (§7.2, §7.7, §8.1).** In the body of a `compmd` definition that renders a code block, `md.fallback` is the block's `alt`, its interpolations filled in, else the block's code, as text. So a code renderer written over a leaf, `:: score[{{md.fallback}}] {tex=(code)}`, gives that leaf the block's text alternative. Before, the spec didn't say, and `md.fallback` was empty there: the leaf had no fallback text and its drawing no accessible name. Not breaking: a body that placed `md.fallback` got nothing before. Conformance: `expand/code-renderer-md-fallback`.
+ 
+ ### 1.0-draft.29, 2026-12-07
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 167f5de7..f4780759 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -536,7 +536,7 @@ slots: [default, footer]
+ 
+ **What a body knows of its invocation.** Besides its params and slots (section 8.1):
+ 
+-- **`md.fallback`** is a leaf's or an inline invocation's fallback: its rendered content where it is interpolated in text, and its plain text in an image's alt text. A badge's body is `{{md.fallback}}`, and a figure's `![{{md.fallback}}]({{src}})` above `{{md.fallback}}` makes one sentence the caption and the image's alt. A container has no fallback of its own (its slots are), so `md.fallback` in the body of a definition that declares slots is F014.
++- **`md.fallback`** is a leaf's or an inline invocation's fallback: its rendered content where it is interpolated in text, and its plain text in an image's alt text. A badge's body is `{{md.fallback}}`, and a figure's `![{{md.fallback}}]({{src}})` above `{{md.fallback}}` makes one sentence the caption and the image's alt. A container has no fallback of its own (its slots are), so `md.fallback` in the body of a definition that declares slots is F014. For a code block a definition renders (section 7.7), it is the block's `alt`, else the block's code, as text.
+ - **`md.slots.<name>`** is `true` when the caller gave that slot content, `false` otherwise, `md.slots.default` for the default slot, in the definition's expressions: its fence's params and the expressions in its body. `::: if {when=(md.slots.middle)}` leaves out the box of a slot not given, and a fence's `grid-template-columns=(md.slots.middle ? "1fr 1fr 1fr" : "1fr 1fr")` counts the columns. It isn't a path for interpolation.
+ 
+ **Headings in a body are relative** by default: `#` is one level below the heading the invocation is under, `##` two levels below, and so on, up to level 6; with no heading above the invocation, `#` is level 1. So `card`'s title is an h3 under `## What changed` and an h2 under the document's `#` title, and the outline stays correct wherever `card` is used. Slot content isn't shifted: the caller wrote its levels. A definition whose headings must keep their written level (a title page) declares `headings: absolute` in its signature (section 7.3). The parse tree keeps the written levels; the expanded tree has the computed ones (section 12.3).
+@@ -772,7 +772,7 @@ graph LR; Draft --> Review --> Published
+ - **The block's text** is the `code` param. The block's info string gives the other params, as a param list after the language (section 3); giving `code` there too is F017. The component can't tell the two forms apart, and the host contract is the same (section 7.4). It isn't told the block's language: the names in a list are names of one language.
+ - **Resolution** is by the block's language (section 6.3). A block whose language no code renderer renders stays a code block, with no diagnostic, since most code blocks are just code.
+ - **A box.** A rendered block has an outer box, as a leaf does, so the common params apply (section 9.2).
+-- **The text alternative** is `alt`, which every rendered block accepts, as every component accepts `class` and `id`; it is the component's `fallback.text`. A rendered block without `alt` is W101, as a leaf without fallback text is.
++- **The text alternative** is `alt`, which every rendered block accepts, as every component accepts `class` and `id`; it is the component's `fallback.text`. A rendered block without `alt` is W101, as a leaf without fallback text is. In the body of a `compmd` definition that renders the block, `md.fallback` is the `alt`, else the block's code, as text (section 7.2), so `:: score[{{md.fallback}}] {tex=(code)}` gives the leaf it calls the block's text alternative.
+ - **The fallback** is the code block itself (section 4.5).
+ - **What shows** is `render`, which every rendered block accepts, as it accepts `alt`: `render=output`, what the component draws (the default); `render=source`, the code block alone; `render=both`, the code block, then what the component draws, in the block's one box, to which the common params apply. A bare value only: `render=(…)` is F009, since what shows is decided as the document is written, and so is a value that isn't one of the three.
+   - With `source`, the component isn't run and the block needs no `alt` (no W101); its other params are still checked against the signature, so switching it to `output` brings no new diagnostics.
+@@ -864,7 +864,7 @@ A file of functions is a `.comp.md` document holding only function fences, named
+ | `md.loop.<field>` | inside `each`           | iteration info (section 8.3)                 |
+ | `md.slot`         | `compmd` definition bodies | the default slot's rendered content          |
+ | `md.slot.<name>`  | `compmd` definition bodies | that named slot's rendered content, or empty |
+-| `md.fallback`     | `compmd` definition bodies of leaves and inline components | the invocation's fallback, rendered; its plain text in an image's alt (section 7.2) |
++| `md.fallback`     | `compmd` definition bodies of leaves and inline components | the invocation's fallback, rendered; its plain text in an image's alt; a rendered code block's `alt`, else its code, as text (sections 7.2, 7.7) |
+ 
+ In a definition's expressions, `md.slots.<name>` is whether the caller gave that slot content (section 7.2).
+ 

@@ -1,0 +1,127 @@
+diff --git a/compmd-packs/graphviz/README.md b/compmd-packs/graphviz/README.md
+index 51894d1a..3b2f184e 100644
+--- a/compmd-packs/graphviz/README.md
++++ b/compmd-packs/graphviz/README.md
+@@ -30,13 +30,15 @@ digraph {
+ - **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its box shrinks to fit it.
+ - **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
+ 
++The pack ships DOT's grammars, so an editor or a highlighter that reads a pack's content languages (`compmd.languages` in `package.json`) colours a ```` ```dot ```` block as DOT: a TextMate grammar (`grammars/dot.tmLanguage.json`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-dot.wasm`) for Neovim, Helix and Zed. They also name the language as editors know it: `gv` and `graphviz`, and the files `.dot` and `.gv`.
++
+ ## Size
+ 
+ `dist/graphviz.js` is 1.36 MB minified (measured 2026-12-05): Graphviz's WebAssembly, inlined, with its JavaScript, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+ 
+ ## Licences
+ 
+-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `@viz-js/viz` (MIT). That module holds two programs compiled to WebAssembly: Graphviz, under the Eclipse Public License 2.0, and Expat, under the MIT License. `THIRD-PARTY-NOTICES.md` says where each comes from and where Graphviz's source is, with their licences in `LICENSE-graphviz.txt` and `LICENSE-expat.txt`.
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `@viz-js/viz` (MIT). That module holds two programs compiled to WebAssembly: Graphviz, under the Eclipse Public License 2.0, and Expat, under the MIT License. `THIRD-PARTY-NOTICES.md` says where each comes from and where Graphviz's source is, with their licences in `LICENSE-graphviz.txt` and `LICENSE-expat.txt`. Its grammars are MIT: `grammars/THIRD-PARTY-NOTICES.md` says where each comes from, with its licence.
+ 
+ ## Try it
+ 
+@@ -54,4 +56,4 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version, for its component's params and forms; a new Graphviz is a new version of the pack. `cargo make release-packs` tags it `graphviz-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
+-- **0.1.0:** the first version.
++- **0.1.0:** the first version, with DOT's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`.
+diff --git a/compmd-packs/graphviz/grammars/THIRD-PARTY-NOTICES.md b/compmd-packs/graphviz/grammars/THIRD-PARTY-NOTICES.md
+new file mode 100644
+index 00000000..3a0968cf
+--- /dev/null
++++ b/compmd-packs/graphviz/grammars/THIRD-PARTY-NOTICES.md
+@@ -0,0 +1,61 @@
++# The DOT grammars' notices
++
++The pack ships two grammars of Graphviz's DOT language for editors and highlighters (`compmd.languages` in
++`package.json`), under the MIT License.
++
++## dot.tmLanguage.json
++
++The TextMate grammar of [vscode-graphviz](https://github.com/joaompinto/vscode-graphviz) (`syntaxes/dot.tmLanguage` at
++commit `e001e27f7831fb34cb9a8de9c456485bbc509ec3`), converted from its property list to JSON, its rules unmodified.
++
++```
++The MIT License (MIT)
++
++Copyright (c) 2016 João Pinto
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
++
++## tree-sitter-dot.wasm
++
++[tree-sitter-dot](https://github.com/rydesun/tree-sitter-dot) at commit `80327abbba6f47530edeb0df9f11bd5d5c93c14d`, its
++generated parser built to WebAssembly by `tree-sitter build --wasm` (tree-sitter-cli 0.27.2).
++
++```
++The MIT License (MIT)
++
++Copyright (c) 2021 rydesun
++
++Permission is hereby granted, free of charge, to any person obtaining a copy of
++this software and associated documentation files (the "Software"), to deal in
++the Software without restriction, including without limitation the rights to
++use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software is furnished to do so,
++subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
++FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
++COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
++IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
++CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
++```
+diff --git a/compmd-packs/graphviz/grammars/dot.tmLanguage.json b/compmd-packs/graphviz/grammars/dot.tmLanguage.json
+new file mode 100644
+index 00000000..8a01fecb
+--- /dev/null
++++ b/compmd-packs/graphviz/grammars/dot.tmLanguage.json
+@@ -0,0 +1 @@
++{"fileTypes":["dot","DOT"],"firstLineMatch":"digraph.*","keyEquivalent":"^~G","uuid":"1A53D54E-6B1D-11D9-A006-000D93589AF6","patterns":[{"comment":"named digraph declaration: \"digraph NAME {\"","match":" ?(digraph)[ \\t]+([A-Za-z0-9]+) ?(\\{)","captures":{"1":{"name":"storage.type.dot"},"2":{"name":"variable.other.dot"},"4":{"name":"punctuation.section.dot"}}},{"comment":"edge definition: <- -> --","match":"(<|-)(>|-)","name":"keyword.operator.dot"},{"match":"\\b(node|edge|graph|digraph|subgraph|strict)\\b","name":"storage.type.dot"},{"match":"\\b(bottomlabel|color|comment|distortion|fillcolor|fixedsize|fontcolor|fontname|fontsize|group|height|label|layer|orientation|peripheries|regular|shape|shapefile|sides|skew|style|toplabel|URL|width|z)\\b","name":"support.constant.attribute.node.dot"},{"match":"\\b(arrowhead|arrowsize|arrowtail|color|comment|constraint|decorate|dir|fontcolor|fontname|fontsize|headlabel|headport|headURL|label|labelangle|labeldistance|labelfloat|labelcolor|labelfontname|labelfontsize|layer|lhead|ltail|minlen|samehead|sametail|splines|style|taillabel|tailport|tailURL|weight)\\b","name":"support.constant.attribute.edge.dot"},{"match":"\\b(bgcolor|center|clusterrank|color|comment|compound|concentrate|fillcolor|fontname|fontpath|fontsize|label|labeljust|labelloc|layers|margin|mclimit|nodesep|nslimit|nslimit1|ordering|orientation|page|pagedir|quantum|rank|rankdir|ranksep|ratio|remincross|rotate|samplepoints|searchsize|size|style|URL)\\b","name":"support.constant.attribute.graph.dot"},{"match":"\\b(box|polygon|ellipse|oval|circle|point|egg|triangle|plaintext|plain|diamond|trapezium|parallelogram|house|pentagon|hexagon|septagon|octagon|doublecircle|doubleoctagon|tripleoctagon|invtriangle|invtrapezium|invhouse|Mdiamond|Msquare|Mcircle|rect|rectangle|square|star|none|underline|cylinder|note|tab|folder|box3d|component|promoter|cds|terminator|utr|primersite|restrictionsite|fivepoverhang|threepoverhang|noverhang|assembly|signature|insulator|ribosite|rnastab|proteasesite|proteinstab|rpromoter|rarrow|larrow|lpromoter)\\b","name":"variable.other.dot"},{"begin":"\"","endCaptures":{"0":{"name":"punctuation.definition.string.end.dot"}},"end":"\"","patterns":[{"match":"\\\\.","name":"constant.character.escape.dot"}],"name":"string.quoted.double.dot","beginCaptures":{"0":{"name":"punctuation.definition.string.begin.dot"}}},{"begin":"(^[ \\t]+)?(?=\/\/)","end":"(?!\\G)","patterns":[{"begin":"\/\/","end":"\\n","name":"comment.line.double-slash.dot","beginCaptures":{"0":{"name":"punctuation.definition.comment.dot"}}}],"beginCaptures":{"1":{"name":"punctuation.whitespace.comment.leading.dot"}}},{"begin":"(^[ \\t]*)(?=#)","end":"(?!\\G)","patterns":[{"begin":"#","end":"\\n","name":"comment.line.number-sign.dot","beginCaptures":{"0":{"name":"punctuation.definition.comment.dot"}}}],"beginCaptures":{"1":{"name":"punctuation.whitespace.comment.leading.dot"}}},{"begin":"\/\\*","end":"\\*\/","name":"comment.block.dot","captures":{"0":{"name":"punctuation.definition.comment.dot"}}}],"name":"Graphviz (DOT)","scopeName":"source.dot"}
+\ No newline at end of file
+diff --git a/compmd-packs/graphviz/package.json b/compmd-packs/graphviz/package.json
+index 01801742..c549bd38 100644
+--- a/compmd-packs/graphviz/package.json
++++ b/compmd-packs/graphviz/package.json
+@@ -17,9 +17,18 @@
+     "document": "./index.comp.md",
+     "category": "diagrams",
+     "demo": "./demo.comp.md",
+-    "preview": "./preview.png"
++    "preview": "./preview.png",
++    "languages": [
++      {
++        "id": "dot",
++        "textmate": "grammars/dot.tmLanguage.json",
++        "treeSitter": "grammars/tree-sitter-dot.wasm",
++        "aliases": ["gv", "graphviz"],
++        "extensions": [".dot", ".gv"]
++      }
++    ]
+   },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
++  "files": ["dist", "grammars", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",

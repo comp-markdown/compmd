@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "dd022e4ae4c6ce08c15f2e283f7167a10272a6c1",
+    "head": "568616eb987c609a75e77f8919c2e2b2d1ddb5a5"
+  },
+  "files": [
+    {
+      "path": "guides/authors/01-a-first-document.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/19-a-blog.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/20-writing-in-an-editor.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/21-the-syntax-at-a-glance.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/20-the-syntax-at-a-glance.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/22-the-diagnostics-and-their-fixes.md",
+      "status": {
+        "renamed": {
+          "from": "guides/authors/21-the-diagnostics-and-their-fixes.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/authors/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/01-introduction.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/03-how-it-fits-together.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/18-other-hosts.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/19-a-tauri-app.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/20-the-rust-crates.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/21-editors-and-the-language-server.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/22-the-configurations-reference.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/21-the-configurations-reference.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/23-the-diagnostics.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/22-the-diagnostics.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/24-a-glossary.md",
+      "status": {
+        "renamed": {
+          "from": "guides/developers/23-a-glossary.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "guides/developers/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/test/part-5.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T01:24:27Z"
+}

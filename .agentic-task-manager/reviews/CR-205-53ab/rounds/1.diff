@@ -1,0 +1,1145 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 712488bf..c65b0392 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -489,6 +489,8 @@ dependencies = [
+  "indexmap",
+  "jsonschema",
+  "proptest",
++ "regex",
++ "regex-syntax",
+  "semver",
+  "serde",
+  "serde_json",
+diff --git a/Cargo.toml b/Cargo.toml
+index 001fe7f3..7cab1982 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -81,6 +81,11 @@ syn = { version = "2.0.119", default-features = false, features = ["parsing", "p
+ percent-encoding = "2.3.2"
+ # Property tests for algebraic code (docs/code/rust.md).
+ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
++# CEL's `matches` and `captures` (spec §8.2): RE2's syntax, run in time linear in the text. `regex-syntax` reads a
++# pattern so the processor can take RE2's syntax exactly. Only the Unicode data RE2 has: case folding, general
++# categories and scripts (its `\d`, `\s`, `\w` and `\b` are ASCII).
++regex = { version = "1.13.1", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-script"] }
++regex-syntax = { version = "0.8.11", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-script"] }
+ semver = "1.0.28"
+ serde = "1.0.228"
+ serde_json = "1.0.145"
+diff --git a/conformance/expand/patterns/case.json b/conformance/expand/patterns/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/patterns/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/patterns/diagnostics.json b/conformance/expand/patterns/diagnostics.json
+new file mode 100644
+index 00000000..c6049ed7
+--- /dev/null
++++ b/conformance/expand/patterns/diagnostics.json
+@@ -0,0 +1,12 @@
++[
++  {
++    "code": "F024",
++    "line": 8,
++    "column": 53
++  },
++  {
++    "code": "F024",
++    "line": 10,
++    "column": 49
++  }
++]
+diff --git a/conformance/expand/patterns/expanded.json b/conformance/expand/patterns/expanded.json
+new file mode 100644
+index 00000000..3da19c60
+--- /dev/null
++++ b/conformance/expand/patterns/expanded.json
+@@ -0,0 +1,32 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "minor, 2026, none."
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "a literal"
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "RE2's"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/patterns/input.comp.md b/conformance/expand/patterns/input.comp.md
+new file mode 100644
+index 00000000..0c48f7a3
+--- /dev/null
++++ b/conformance/expand/patterns/input.comp.md
+@@ -0,0 +1,10 @@
++---
++version: v2.14
++released: 2026-10-21
++---
++
++:value[minor]{of=(md.doc.version.matches(r"^v\d+\.\d+$") ? "minor" : "other")}, :value[2026]{of=(md.doc.released.captures(r"(\d+)-(\d+)-(\d+)").optMap(g, g[0]).orValue(""))}, :value[none]{of=(md.doc.version.captures(r"(\d+)").hasValue() ? "found" : "none")}.
++
++:value[a literal]{of=(string(md.doc.version.matches(md.doc.released)))}
++
++:value[RE2's]{of=(string(md.doc.version.matches(r"(?x)v")))}
+diff --git a/crates/processor/Cargo.toml b/crates/processor/Cargo.toml
+index c9a6c6d2..08c320c1 100644
+--- a/crates/processor/Cargo.toml
++++ b/crates/processor/Cargo.toml
+@@ -27,6 +27,9 @@ icu.workspace = true
+ icu_experimental.workspace = true
+ indexmap.workspace = true
+ markdown.workspace = true
++# CEL's `matches` and `captures`, RE2 patterns.
++regex.workspace = true
++regex-syntax.workspace = true
+ # Import version ranges (`@1`, `@^1.4.2`) matched against a registry's releases.
+ semver = { workspace = true, features = ["serde"] }
+ serde = { workspace = true, features = ["derive"] }
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index d94b3442..a79d0afe 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -15,6 +15,7 @@ pub(crate) mod library;
+ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
++mod patterns;
+ mod selections;
+ mod strings;
+ #[cfg(test)]
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index b581355b..5e554a4c 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -6,6 +6,7 @@ use super::functions::{Function, LEFT_OUT};
+ use super::library::{self, INT_HINT};
+ use super::ops::BinaryOp;
+ use super::optionals::OptionalFunction;
++use super::patterns;
+ use super::types::Type;
+ use super::{Error, FunctionTypes, Scope};
+ use crate::nearest::nearest;
+@@ -347,8 +348,10 @@ impl<'a> Checker<'a> {
+                 format!("{name}() isn't in the CompMD CEL profile"),
+             ));
+         }
+-        library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
+-            .map_err(|message| Error::type_error(at, message))
++        let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
++            .map_err(|message| Error::type_error(at, message))?;
++        patterns::check(name, args)?;
++        Ok(result)
+     }
+ 
+     fn md_call(&mut self, name: &str, args: &'a [Expr], at: usize) -> Result<Type, Error> {
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 6ea30b00..846c2cf9 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -8,7 +8,7 @@
+ 
+ use super::library::text;
+ use super::value::Value;
+-use super::{Functions, getters, optionals, strings, time};
++use super::{Functions, getters, optionals, patterns, strings, time};
+ use compmd_macros::library;
+ 
+ /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
+@@ -285,6 +285,26 @@ pub(crate) enum Function {
+     #[overload(fn(self: String) -> String = strings::trim)]
+     Trim,
+ 
++    /// Whether a part of the string matches the pattern, in RE2's syntax and written as a string literal.
++    ///
++    /// ```cel
++    /// "v1.2".matches(r"^v\d+\.\d+$") // true
++    /// "release 1.2".matches(r"\d") // true
++    /// ```
++    #[overload(fn(self: String, pattern: String) -> Bool = patterns::matches)]
++    Matches,
++
++    /// The groups of the pattern, in RE2's syntax and written as a string literal, when the whole string matches
++    /// it: `""` for a group that took no part. None when it doesn't match.
++    ///
++    /// ```cel
++    /// "2026-10".captures(r"(\d+)-(\d+)").value() // ["2026", "10"]
++    /// "v2".captures(r"v(\d+)(\.\d+)?").value() // ["2", ""]
++    /// "October".captures(r"(\d+)").hasValue() // false
++    /// ```
++    #[overload(fn(self: String, pattern: String) -> OptionalStrings = patterns::captures, size = patterns::captures_size)]
++    Captures,
++
+     /// The strings of the list joined, with the separator given.
+     ///
+     /// ```cel
+@@ -329,9 +349,8 @@ pub(crate) enum Function {
+ }
+ 
+ /// CEL functions the profile leaves out, named as such when used.
+-pub(crate) const LEFT_OUT: [&str; 8] = [
+-    "matches", "uint", "bytes", "type", "dyn", "format", "quote", "reverse",
+-];
++pub(crate) const LEFT_OUT: [&str; 7] =
++    ["uint", "bytes", "type", "dyn", "format", "quote", "reverse"];
+ 
+ fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+     let n = match args.first() {
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index a82e75bf..62135d27 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -96,6 +96,8 @@ pub(crate) enum Returns {
+     Duration,
+     /// `list(string)`.
+     Strings,
++    /// `optional(list(string))`: the groups of a pattern, when it matches.
++    OptionalStrings,
+     /// The type of the argument at this index, such as a sorted list's.
+     Same(usize),
+     /// The values' type of the map at this index, such as a plural form's.
+@@ -122,6 +124,7 @@ impl Returns {
+             Self::Timestamp => Type::Timestamp,
+             Self::Duration => Type::Duration,
+             Self::Strings => Type::list(Type::String),
++            Self::OptionalStrings => Type::optional(Type::list(Type::String)),
+             Self::Same(i) => arg(i),
+             Self::Values(i) => match arg(i) {
+                 Type::Map(_, value) => (*value).clone(),
+@@ -252,6 +255,7 @@ impl<Call> Overload<Call> {
+             Returns::Timestamp => "timestamp",
+             Returns::Duration => "duration",
+             Returns::Strings => "list(string)",
++            Returns::OptionalStrings => "optional(list(string))",
+             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
+             Returns::Groups(_) => "map",
+diff --git a/crates/processor/src/cel/patterns.rs b/crates/processor/src/cel/patterns.rs
+new file mode 100644
+index 00000000..441592c5
+--- /dev/null
++++ b/crates/processor/src/cel/patterns.rs
+@@ -0,0 +1,119 @@
++//! CEL's `matches` and the profile's `captures` (spec §8.2): a pattern in RE2's syntax, a string literal checked and
++//! compiled with the expression, and matched in time linear in the text.
++
++mod re2;
++
++use super::ast::{Expr, Literal};
++use super::library::text;
++use super::value::Value;
++use super::{Error, Functions};
++use regex::{Regex, RegexBuilder};
++use std::cell::RefCell;
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// The functions whose argument is a pattern, and whether the whole text must match it.
++const TAKING_A_PATTERN: [(&str, Whole); 2] = [("matches", false), ("captures", true)];
++
++/// Whether a pattern matches only the whole text.
++type Whole = bool;
++
++/// How many compiled patterns are kept; once there are more, they are compiled again as they are used.
++const KEPT: usize = 64;
++
++thread_local! {
++    static COMPILED: RefCell<HashMap<(String, Whole), Rc<Regex>>> = RefCell::default();
++}
++
++/// Checks the pattern of a call of the function `name`, when it takes one: a string literal in RE2's syntax.
++/// Compiling it there keeps it for the evaluation.
++///
++/// # Errors
++///
++/// A type error at the pattern when it isn't a string literal, or isn't RE2's.
++pub(super) fn check(name: &str, args: &[Expr]) -> Result<(), Error> {
++    let Some((_, whole)) = TAKING_A_PATTERN.iter().find(|(taking, _)| *taking == name) else {
++        return Ok(());
++    };
++    match args.first() {
++        Some(Expr::Literal(Literal::String(pattern), at)) => compiled(pattern, *whole)
++            .map(drop)
++            .map_err(|message| Error::type_error(*at, message)),
++        // The function's overloads take one argument, so there is one.
++        other => Err(Error::type_error(
++            other.map_or(0, Expr::start),
++            format!(
++                "{name}()'s pattern must be a string literal, which is checked with the expression"
++            ),
++        )),
++    }
++}
++
++/// Whether a part of the text matches the pattern.
++pub(crate) fn matches(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    Ok(Value::Bool(
++        compiled(text(args, 1), false)?.is_match(text(args, 0)),
++    ))
++}
++
++/// The pattern's groups when the whole text matches it, `""` for a group that took no part; none when it doesn't.
++pub(crate) fn captures(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    Ok(Value::optional(groups(args)?.map(|groups| {
++        Value::list(groups.into_iter().map(Value::string).collect())
++    })))
++}
++
++/// The characters of the groups `captures` gives.
++pub(crate) fn captures_size(args: &[Value]) -> usize {
++    groups(args).ok().flatten().map_or(0, |groups| {
++        groups.iter().map(|group| group.chars().count()).sum()
++    })
++}
++
++fn groups(args: &[Value]) -> Result<Option<Vec<&str>>, String> {
++    let found = compiled(text(args, 1), true)?.captures(text(args, 0));
++    Ok(found.map(|found| {
++        found
++            .iter()
++            .skip(1)
++            .map(|group| group.map_or("", |group| group.as_str()))
++            .collect()
++    }))
++}
++
++/// `pattern` compiled, matching only the whole text when `whole` is.
++fn compiled(pattern: &str, whole: Whole) -> Result<Rc<Regex>, String> {
++    let key = (pattern.to_string(), whole);
++    if let Some(regex) = COMPILED.with_borrow(|kept| kept.get(&key).cloned()) {
++        return Ok(regex);
++    }
++    let not_re2 = |reason: String| format!("'{pattern}' isn't an RE2 pattern: {reason}");
++    let syntax = re2::engine_syntax(pattern).map_err(not_re2)?;
++    let syntax = if whole {
++        format!(r"\A(?:{syntax})\z")
++    } else {
++        syntax
++    };
++    let regex = RegexBuilder::new(&syntax)
++        .octal(true)
++        .build()
++        .map_err(|error| not_re2(reason(&error)))?;
++    let regex = Rc::new(regex);
++    COMPILED.with_borrow_mut(|kept| {
++        if kept.len() >= KEPT {
++            kept.clear();
++        }
++        kept.insert(key, Rc::clone(&regex));
++    });
++    Ok(regex)
++}
++
++/// The reason the engine gives for refusing a pattern: the last line of its message, without its pattern.
++fn reason(error: &regex::Error) -> String {
++    let message = error.to_string();
++    let last = message.lines().last().unwrap_or_default();
++    last.trim_start_matches("error: ").to_string()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/cel/patterns/re2.rs b/crates/processor/src/cel/patterns/re2.rs
+new file mode 100644
+index 00000000..20e027c5
+--- /dev/null
++++ b/crates/processor/src/cel/patterns/re2.rs
+@@ -0,0 +1,390 @@
++//! RE2's syntax (spec §8.2) in the engine's: a pattern as RE2 reads it, written for the `regex` crate, which runs in
++//! time linear in the text as RE2 does. The two read a few things differently, which are written out here: RE2's
++//! `\d`, `\s`, `\w` and `\b` are ASCII; `\Q…\E` quotes; `\p{^…}` negates; a `{` that starts no repetition is a
++//! character; and in a class, `[`, `&`, `~` and a `-` that makes no range are characters. What only the engine reads
++//! (`\u0041`, `\<`, `(?x)`, `\p{sc=Greek}`, `a**`) isn't RE2's, and is refused.
++
++use regex_syntax::ast::{
++    self, Assertion, AssertionKind, Ast, ClassPerl, ClassPerlKind, ClassSet, ClassSetItem,
++    ClassUnicode, ClassUnicodeKind, Flag, Flags, FlagsItemKind, GroupKind, HexLiteralKind, Literal,
++    LiteralKind, RepetitionKind, RepetitionRange,
++};
++use std::ops::Range;
++
++/// The most a counted repetition repeats, as in RE2.
++const MOST_REPEATED: u32 = 1000;
++
++/// `pattern`, in RE2's syntax, written in the engine's.
++///
++/// # Errors
++///
++/// Why `pattern` isn't an RE2 pattern: what is malformed, or what only the engine reads.
++pub(super) fn engine_syntax(pattern: &str) -> Result<String, String> {
++    let written = escaped(pattern);
++    let ast = ast::parse::ParserBuilder::new()
++        .octal(true)
++        .build()
++        .parse(&written)
++        .map_err(|error| error.kind().to_string())?;
++    let mut edits = Vec::new();
++    walk(&ast, &written, &mut edits)?;
++    Ok(edited(&written, edits))
++}
++
++/// `pattern` with what RE2 reads as characters, and the engine doesn't, escaped, and `\p{^…}` written `\P{…}`.
++fn escaped(pattern: &str) -> String {
++    let chars: Vec<char> = pattern.chars().collect();
++    let mut out = String::with_capacity(pattern.len());
++    let mut i = 0;
++    while let Some(&c) = chars.get(i) {
++        i = match c {
++            '\\' if chars.get(i + 1) == Some(&'Q') => quoted(&chars, i + 2, &mut out),
++            '\\' => escape(&chars, i, &mut out),
++            '[' => class(&chars, i, &mut out),
++            '{' => {
++                let length = repetition(&chars[i..]);
++                if length == 0 {
++                    out.push_str(r"\{");
++                    i + 1
++                } else {
++                    out.extend(&chars[i..i + length]);
++                    i + length
++                }
++            }
++            '}' => {
++                out.push_str(r"\}");
++                i + 1
++            }
++            c => {
++                out.push(c);
++                i + 1
++            }
++        };
++    }
++    out
++}
++
++/// Writes the text quoted from `chars[start]` up to `\E`, or to the end, as characters; gives where it ends.
++fn quoted(chars: &[char], start: usize, out: &mut String) -> usize {
++    let end = (start..chars.len())
++        .find(|&i| chars[i] == '\\' && chars.get(i + 1) == Some(&'E'))
++        .unwrap_or(chars.len());
++    let text: String = chars[start..end].iter().collect();
++    out.push_str(&regex_syntax::escape(&text));
++    (end + 2).min(chars.len())
++}
++
++/// Writes the escape at `chars[i]`, a `\`; gives where it ends. A braced one, `\p{Greek}` or `\x{41}`, is written
++/// whole.
++fn escape(chars: &[char], i: usize, out: &mut String) -> usize {
++    match (chars.get(i + 1), chars.get(i + 2)) {
++        (Some(&letter @ ('p' | 'P' | 'x')), Some('{')) => {
++            let end = (i + 3..chars.len())
++                .find(|&end| chars[end] == '}')
++                .map_or(chars.len(), |end| end + 1);
++            let negated = letter != 'x' && chars.get(i + 3) == Some(&'^');
++            out.push('\\');
++            out.push(match letter {
++                'p' if negated => 'P',
++                'P' if negated => 'p',
++                letter => letter,
++            });
++            out.push('{');
++            out.extend(&chars[i + 3 + usize::from(negated)..end]);
++            end
++        }
++        (Some(&c), _) => {
++            out.push('\\');
++            out.push(c);
++            i + 2
++        }
++        (None, _) => {
++            out.push('\\');
++            i + 1
++        }
++    }
++}
++
++/// The length of the counted repetition `{n}`, `{n,}` or `{n,m}` at the start of `chars`, or 0 when it starts none.
++fn repetition(chars: &[char]) -> usize {
++    let digits = |from: usize| {
++        chars[from.min(chars.len())..]
++            .iter()
++            .take_while(|c| c.is_ascii_digit())
++            .count()
++    };
++    let least = digits(1);
++    if least == 0 {
++        return 0;
++    }
++    let mut end = 1 + least;
++    if chars.get(end) == Some(&',') {
++        end += 1 + digits(end + 1);
++    }
++    if chars.get(end) == Some(&'}') {
++        end + 1
++    } else {
++        0
++    }
++}
++
++/// Writes the class at `chars[start]`, a `[`, each of its characters as RE2 reads it; gives where it ends.
++fn class(chars: &[char], start: usize, out: &mut String) -> usize {
++    out.push('[');
++    let mut i = start + 1;
++    if chars.get(i) == Some(&'^') {
++        out.push('^');
++        i += 1;
++    }
++    let mut first = true;
++    while let Some(&c) = chars.get(i) {
++        if c == ']' && !first {
++            out.push(']');
++            return i + 1;
++        }
++        first = false;
++        let (end, single) = class_item(chars, i, out);
++        i = end;
++        // A `-` between two characters makes a range; anywhere else it is a character.
++        if single && chars.get(i) == Some(&'-') && chars.get(i + 1).is_some_and(|&c| c != ']') {
++            out.push('-');
++            i = class_item(chars, i + 1, out).0;
++        }
++    }
++    i
++}
++
++/// Writes the item of a class at `chars[i]`: a character, an escape or a `[:name:]`. Gives where it ends, and whether
++/// it is a single character, which can start a range.
++fn class_item(chars: &[char], i: usize, out: &mut String) -> (usize, bool) {
++    match chars[i] {
++        '[' if chars.get(i + 1) == Some(&':') => {
++            let end = (i + 2..chars.len().saturating_sub(1))
++                .find(|&end| chars[end] == ':' && chars[end + 1] == ']');
++            if let Some(end) = end {
++                out.extend(&chars[i..end + 2]);
++                return (end + 2, false);
++            }
++            out.push_str(r"\[");
++            (i + 1, true)
++        }
++        '\\' => {
++            let end = escape(chars, i, out);
++            let single = !matches!(
++                chars.get(i + 1),
++                Some('d' | 'D' | 's' | 'S' | 'w' | 'W' | 'p' | 'P')
++            );
++            (end, single)
++        }
++        c @ ('[' | '&' | '~' | '-') => {
++            out.push('\\');
++            out.push(c);
++            (i + 1, true)
++        }
++        c => {
++            out.push(c);
++            (i + 1, true)
++        }
++    }
++}
++
++/// A part of the written pattern to write otherwise.
++type Edit = (Range<usize>, String);
++
++/// Checks that `ast`, read from `written`, is RE2's, and gathers what to write otherwise for the engine to read it as
++/// RE2 does.
++fn walk(ast: &Ast, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
++    match ast {
++        Ast::Empty(_) | Ast::Dot(_) => Ok(()),
++        Ast::Literal(literal) => literal_is_re2s(literal, written),
++        Ast::ClassUnicode(class) => unicode_is_re2s(class, written),
++        Ast::Flags(set) => flags(&set.flags, written),
++        Ast::Assertion(assertion) => {
++            let boundary = assertion_written(assertion, written)?;
++            if let Some(boundary) = boundary {
++                edits.push((span(&assertion.span), boundary));
++            }
++            Ok(())
++        }
++        Ast::ClassPerl(perl) => {
++            edits.push((span(&perl.span), format!("[{}]", perl_written(perl))));
++            Ok(())
++        }
++        Ast::ClassBracketed(class) => class_set(&class.kind, written, edits),
++        Ast::Repetition(repetition) => {
++            if matches!(*repetition.ast, Ast::Repetition(_)) {
++                return Err(format!(
++                    "'{}' repeats a repetition",
++                    &written[span(&repetition.span)]
++                ));
++            }
++            if let RepetitionKind::Range(range) = &repetition.op.kind {
++                let (RepetitionRange::Exactly(most)
++                | RepetitionRange::AtLeast(most)
++                | RepetitionRange::Bounded(_, most)) = *range;
++                if most > MOST_REPEATED {
++                    return Err(format!(
++                        "'{}' repeats more than {MOST_REPEATED} times",
++                        &written[span(&repetition.op.span)]
++                    ));
++                }
++            }
++            walk(&repetition.ast, written, edits)
++        }
++        Ast::Group(group) => {
++            if let GroupKind::NonCapturing(group_flags) = &group.kind {
++                flags(group_flags, written)?;
++            }
++            walk(&group.ast, written, edits)
++        }
++        Ast::Alternation(alternation) => all(&alternation.asts, written, edits),
++        Ast::Concat(concat) => all(&concat.asts, written, edits),
++    }
++}
++
++fn all(asts: &[Ast], written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
++    asts.iter().try_for_each(|ast| walk(ast, written, edits))
++}
++
++fn class_set(set: &ClassSet, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
++    // `&&`, `--` and `~~` are escaped, so a class is never an operation on classes.
++    let ClassSet::Item(item) = set else {
++        return Ok(());
++    };
++    class_set_item(item, written, edits)
++}
++
++fn class_set_item(item: &ClassSetItem, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
++    match item {
++        ClassSetItem::Literal(literal) => literal_is_re2s(literal, written),
++        ClassSetItem::Range(range) => {
++            literal_is_re2s(&range.start, written)?;
++            literal_is_re2s(&range.end, written)
++        }
++        ClassSetItem::Unicode(class) => unicode_is_re2s(class, written),
++        ClassSetItem::Perl(perl) => {
++            let ranges = perl_written(perl);
++            let written = if perl.negated {
++                format!("[{ranges}]")
++            } else {
++                ranges.to_string()
++            };
++            edits.push((span(&perl.span), written));
++            Ok(())
++        }
++        ClassSetItem::Bracketed(class) => class_set(&class.kind, written, edits),
++        ClassSetItem::Union(union) => union
++            .items
++            .iter()
++            .try_for_each(|item| class_set_item(item, written, edits)),
++        ClassSetItem::Empty(_) | ClassSetItem::Ascii(_) => Ok(()),
++    }
++}
++
++/// RE2's ASCII class for `\d`, `\s` or `\w`, or its negation, as the inside of a class.
++fn perl_written(perl: &ClassPerl) -> &'static str {
++    match (&perl.kind, perl.negated) {
++        (ClassPerlKind::Digit, false) => "0-9",
++        (ClassPerlKind::Digit, true) => "^0-9",
++        (ClassPerlKind::Space, false) => r"\t\n\f\r ",
++        (ClassPerlKind::Space, true) => r"^\t\n\f\r ",
++        (ClassPerlKind::Word, false) => "0-9A-Za-z_",
++        (ClassPerlKind::Word, true) => "^0-9A-Za-z_",
++    }
++}
++
++/// Checks an assertion, and gives RE2's ASCII word boundary for `\b` and `\B`.
++fn assertion_written(assertion: &Assertion, written: &str) -> Result<Option<String>, String> {
++    match assertion.kind {
++        AssertionKind::WordBoundary => Ok(Some(r"(?-u:\b)".to_string())),
++        AssertionKind::NotWordBoundary => Ok(Some(r"(?-u:\B)".to_string())),
++        AssertionKind::StartLine
++        | AssertionKind::EndLine
++        | AssertionKind::StartText
++        | AssertionKind::EndText => Ok(None),
++        _ => Err(not_re2s(&written[span(&assertion.span)])),
++    }
++}
++
++fn flags(flags: &Flags, written: &str) -> Result<(), String> {
++    flags.items.iter().try_for_each(|item| match item.kind {
++        FlagsItemKind::Flag(Flag::Unicode | Flag::IgnoreWhitespace | Flag::CRLF) => Err(format!(
++            "the flag '{}' isn't RE2's",
++            &written[span(&item.span)]
++        )),
++        _ => Ok(()),
++    })
++}
++
++fn literal_is_re2s(literal: &Literal, written: &str) -> Result<(), String> {
++    let text = &written[span(&literal.span)];
++    match literal.kind {
++        LiteralKind::HexFixed(HexLiteralKind::UnicodeShort | HexLiteralKind::UnicodeLong)
++        | LiteralKind::HexBrace(HexLiteralKind::UnicodeShort | HexLiteralKind::UnicodeLong) => {
++            Err(not_re2s(text))
++        }
++        // `\1` to `\7` alone would be a backreference.
++        LiteralKind::Octal if text.len() == 2 && literal.c != '\0' => Err(format!(
++            "'{text}' is a backreference, which RE2 doesn't have"
++        )),
++        _ => Ok(()),
++    }
++}
++
++/// Checks a `\p` class: RE2's are a general category by its abbreviation (`\pL`, `\p{Lu}`), a script (`\p{Greek}`) or
++/// `\p{Any}`.
++fn unicode_is_re2s(class: &ClassUnicode, written: &str) -> Result<(), String> {
++    let name = match &class.kind {
++        ClassUnicodeKind::OneLetter(letter) => letter.to_string(),
++        ClassUnicodeKind::Named(name) => name.clone(),
++        ClassUnicodeKind::NamedValue { .. } => {
++            return Err(not_re2s(&written[span(&class.span)]));
++        }
++    };
++    let is = |property: &str| {
++        regex_syntax::Parser::new()
++            .parse(&format!(r"\p{{{property}={name}}}"))
++            .is_ok()
++    };
++    let category = name.len() <= 2 && is_capitalized(&name) && is("gc");
++    let script = name.split('_').all(is_capitalized) && is("sc");
++    if name == "Any" || category || script {
++        Ok(())
++    } else {
++        Err(format!(
++            "'{}' is neither a general category, written as its abbreviation, nor a script",
++            &written[span(&class.span)]
++        ))
++    }
++}
++
++/// Whether `word` is a capital letter followed by letters, as a script's name and a category's abbreviation are.
++fn is_capitalized(word: &str) -> bool {
++    let mut chars = word.chars();
++    chars.next().is_some_and(|c| c.is_ascii_uppercase()) && chars.all(|c| c.is_ascii_alphabetic())
++}
++
++fn not_re2s(text: &str) -> String {
++    format!("'{text}' isn't RE2's")
++}
++
++fn span(span: &ast::Span) -> Range<usize> {
++    span.start.offset..span.end.offset
++}
++
++/// `written` with each edit made.
++fn edited(written: &str, mut edits: Vec<Edit>) -> String {
++    edits.sort_by_key(|(range, _)| range.start);
++    let mut out = String::with_capacity(written.len());
++    let mut from = 0;
++    for (range, text) in edits {
++        out.push_str(&written[from..range.start]);
++        out.push_str(&text);
++        from = range.end;
++    }
++    out.push_str(&written[from..]);
++    out
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/cel/patterns/re2/tests.rs b/crates/processor/src/cel/patterns/re2/tests.rs
+new file mode 100644
+index 00000000..23ef989c
+--- /dev/null
++++ b/crates/processor/src/cel/patterns/re2/tests.rs
+@@ -0,0 +1,111 @@
++//! RE2's syntax in the engine's: what is written otherwise, and what is refused.
++
++use super::engine_syntax;
++
++fn written(pattern: &str) -> String {
++    engine_syntax(pattern).unwrap_or_else(|reason| panic!("{pattern}: {reason}"))
++}
++
++fn refused(pattern: &str) -> String {
++    engine_syntax(pattern).expect_err(pattern)
++}
++
++#[test]
++fn what_both_read_alike_is_kept() {
++    for pattern in [
++        r"^v(\d)?$",
++        "a|b*?",
++        r"(?i)x(?s:.)(?-m)y",
++        r"(?P<year>a)(?<month>b)",
++        "[[:alpha:]][^]a][]b]",
++        r"\pL\p{Lu}\p{Greek}\PN\p{Any}\p{Old_Italic}",
++        r"\x41\x{263a}\101\0\a\f\t\n\r\v\A\z",
++        r"\.\-\_\%",
++        "a{2}b{2,}c{2,5}",
++        "[a-z]",
++    ] {
++        let kept = written(pattern);
++        assert_eq!(
++            kept.replace(r"[0-9]", r"\d"),
++            pattern,
++            "{pattern} is kept, but for its classes"
++        );
++    }
++}
++
++#[test]
++fn perl_classes_and_word_boundaries_are_ascii() {
++    assert_eq!(written(r"\d\D"), "[0-9][^0-9]");
++    assert_eq!(written(r"\s\S"), r"[\t\n\f\r ][^\t\n\f\r ]");
++    assert_eq!(written(r"\w\W"), "[0-9A-Za-z_][^0-9A-Za-z_]");
++    assert_eq!(written(r"[\d.][\W]"), "[0-9.][[^0-9A-Za-z_]]");
++    assert_eq!(written(r"\bx\B"), r"(?-u:\b)x(?-u:\B)");
++    // RE2 has no `\b{start}`: its braces are characters.
++    assert_eq!(written(r"\b{start}"), r"(?-u:\b)\{start\}");
++}
++
++#[test]
++fn what_re2_reads_as_characters_is_escaped() {
++    assert_eq!(written(r"\Qa.b\E+"), r"a\.b+");
++    assert_eq!(written(r"\Q(*"), r"\(\*", "to the end without \\E");
++    assert_eq!(written("a{,3}"), r"a\{,3\}");
++    assert_eq!(written("{x}a{"), r"\{x\}a\{");
++    assert_eq!(written("a{2"), r"a\{2");
++    assert_eq!(written(r"\p{^Greek}\P{^L}"), r"\P{Greek}\p{L}");
++    assert_eq!(written("[a&&b~~c]"), r"[a\&\&b\~\~c]");
++    assert_eq!(written("[a[b]"), r"[a\[b]");
++    assert_eq!(written("[--a]"), r"[\--a]", "a range from '-'");
++    assert_eq!(written("[a-]"), r"[a\-]");
++    assert_eq!(written("[!--]"), r"[!-\-]", "a range to '-'");
++    assert_eq!(written("[[:x]"), r"[\[:x]", "no class name");
++    assert_eq!(written(r"[\d-z]"), r"[0-9\-z]");
++}
++
++#[test]
++fn what_only_the_engine_reads_is_refused() {
++    for (pattern, reason) in [
++        (r"\u0041", r"'\u0041' isn't RE2's"),
++        (r"\U00000041", r"'\U00000041' isn't RE2's"),
++        (r"\u{41}", r"'\u{41}' isn't RE2's"),
++        (r"\<a\>", r"'\<' isn't RE2's"),
++        ("(?x)a b", "the flag 'x' isn't RE2's"),
++        ("(?u:a)", "the flag 'u' isn't RE2's"),
++        ("(?R)a", "the flag 'R' isn't RE2's"),
++        (r"\p{sc=Greek}", r"'\p{sc=Greek}' isn't RE2's"),
++        (
++            r"\p{greek}",
++            r"'\p{greek}' is neither a general category, written as its abbreviation, nor a script",
++        ),
++        (
++            r"\p{Alphabetic}",
++            r"'\p{Alphabetic}' is neither a general category, written as its abbreviation, nor a script",
++        ),
++        (
++            r"[\p{Uppercase_Letter}]",
++            r"'\p{Uppercase_Letter}' is neither a general category, written as its abbreviation, nor a script",
++        ),
++        ("a**", "'a**' repeats a repetition"),
++        ("a{2}{3}", "'a{2}{3}' repeats a repetition"),
++        ("a{1001}", "'{1001}' repeats more than 1000 times"),
++        ("a{2,1001}", "'{2,1001}' repeats more than 1000 times"),
++        (r"(a)\1", r"'\1' is a backreference, which RE2 doesn't have"),
++        (r"[\u0041]", r"'\u0041' isn't RE2's"),
++        (
++            r"[\1-\7]",
++            r"'\1' is a backreference, which RE2 doesn't have",
++        ),
++    ] {
++        assert_eq!(refused(pattern), reason, "{pattern}");
++    }
++}
++
++#[test]
++fn what_isnt_a_pattern_is_refused() {
++    assert_eq!(refused("(a"), "unclosed group");
++    assert_eq!(refused("[a"), "unclosed character class");
++    assert_eq!(refused(r"\C"), "unrecognized escape sequence");
++    assert_eq!(
++        refused("\\"),
++        "incomplete escape sequence, reached end of pattern prematurely"
++    );
++}
+diff --git a/crates/processor/src/cel/patterns/tests.rs b/crates/processor/src/cel/patterns/tests.rs
+new file mode 100644
+index 00000000..73afdb1c
+--- /dev/null
++++ b/crates/processor/src/cel/patterns/tests.rs
+@@ -0,0 +1,89 @@
++//! Patterns match as RE2's do, and are compiled once.
++
++use super::{KEPT, compiled};
++use std::rc::Rc;
++
++fn is_match(pattern: &str, text: &str) -> bool {
++    compiled(pattern, false)
++        .unwrap_or_else(|reason| panic!("{pattern}: {reason}"))
++        .is_match(text)
++}
++
++#[test]
++fn a_pattern_matches_as_re2_s_does() {
++    for (pattern, text, matched) in [
++        // ASCII classes and boundaries, where the engine's own are Unicode.
++        (r"^\d+$", "٣", false),
++        (r"^\d+$", "2026", true),
++        (r"^\w+$", "café", false),
++        (r"^\s$", "\u{a0}", false),
++        (r"^\s$", "\u{b}", false),
++        (r"a\b", "aé", true),
++        (r"\bcat\b", "a cat!", true),
++        (r"^\D$", "٣", true),
++        // Characters that start nothing.
++        (r"^a{,3}$", "a{,3}", true),
++        (r"^a{,3}$", "aa", false),
++        (r"^{$", "{", true),
++        (r"^[a&&b]+$", "&ab", true),
++        (r"^[--/]+$", ".", true),
++        (r"^\Q1+1\E$", "1+1", true),
++        (r"^\101$", "A", true),
++        (r"^\p{^Greek}$", "a", true),
++        (r"^\p{^Greek}$", "λ", false),
++        // Unicode where RE2 reads it so.
++        (r"^\pL+$", "café", true),
++        (r"^.$", "é", true),
++        (r"(?i)^straße$", "STRAßE", true),
++    ] {
++        assert_eq!(is_match(pattern, text), matched, "{pattern} on {text:?}");
++    }
++}
++
++#[test]
++fn a_pattern_for_the_whole_text_is_anchored_around_its_alternatives() {
++    let whole = compiled("a|b", true).expect("a pattern");
++    assert!(whole.is_match("b"));
++    assert!(!whole.is_match("ab"));
++}
++
++#[test]
++fn a_pattern_is_compiled_once_and_so_many_are_kept() {
++    let first = compiled("kept", false).expect("a pattern");
++    assert!(Rc::ptr_eq(
++        &first,
++        &compiled("kept", false).expect("a pattern")
++    ));
++    assert!(!Rc::ptr_eq(
++        &first,
++        &compiled("kept", true).expect("a pattern")
++    ));
++    for n in 0..=KEPT {
++        compiled(&format!("p{n}"), false).expect("a pattern");
++    }
++    assert!(
++        !Rc::ptr_eq(&first, &compiled("kept", false).expect("a pattern")),
++        "compiled again"
++    );
++}
++
++#[test]
++fn a_pattern_that_isnt_re2_s_says_why() {
++    assert_eq!(
++        compiled("(?x)a", false).expect_err("refused"),
++        "'(?x)a' isn't an RE2 pattern: the flag 'x' isn't RE2's"
++    );
++    assert_eq!(
++        compiled(r"\p{Nothing}", false).expect_err("refused"),
++        r"'\p{Nothing}' isn't an RE2 pattern: '\p{Nothing}' is neither a general category, written as its abbreviation, nor a script"
++    );
++    assert_eq!(
++        compiled("[z-a]", false).expect_err("refused"),
++        "'[z-a]' isn't an RE2 pattern: invalid character class range, the start must be <= the end"
++    );
++    // The engine's own limit, as RE2 has one.
++    assert_eq!(
++        compiled("((a{1000}){1000}){1000}", false).expect_err("refused"),
++        "'((a{1000}){1000}){1000}' isn't an RE2 pattern: Compiled regex exceeds size limit of 10485760 bytes."
++    );
++}
+diff --git a/crates/processor/src/cel/tests/errors/functions.rs b/crates/processor/src/cel/tests/errors/functions.rs
+index 9cd9cf58..3cbd6dc3 100644
+--- a/crates/processor/src/cel/tests/errors/functions.rs
++++ b/crates/processor/src/cel/tests/errors/functions.rs
+@@ -187,8 +187,19 @@ fn functions_take_the_arguments_they_are_declared_with() {
+         says(5, "unknown function 'frobnicate'")
+     );
+     assert_eq!(
+-        refused("'a'.matches('a')"),
+-        says(5, "matches() isn't in the CompMD CEL profile")
++        refused("'a'.quote()"),
++        says(5, "quote() isn't in the CompMD CEL profile")
++    );
++    assert_eq!(
++        refused("'a'.matches('a' + 'b')"),
++        says(
++            13,
++            "matches()'s pattern must be a string literal, which is checked with the expression"
++        )
++    );
++    assert_eq!(
++        refused("'a'.captures(r'(\\d')"),
++        says(14, r"'(\d' isn't an RE2 pattern: unclosed group")
+     );
+     assert_eq!(
+         refused("md.today(1)"),
+diff --git a/crates/processor/src/cel/tests/profile.rs b/crates/processor/src/cel/tests/profile.rs
+index 3f8c4d95..d955759b 100644
+--- a/crates/processor/src/cel/tests/profile.rs
++++ b/crates/processor/src/cel/tests/profile.rs
+@@ -1,6 +1,7 @@
+ //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
+ 
+ mod optionals;
++mod patterns;
+ 
+ use crate::cel::{Program, Scope, Type, Value, Values};
+ use crate::host::Time;
+@@ -200,7 +201,6 @@ fn the_strings_extension() {
+ #[test]
+ fn what_the_profile_leaves_out_is_refused() {
+     check(&[
+-        ("\"abc\".matches(\"a.c\")", Refused(7)),
+         ("\"abc\".reverse()", Refused(7)),
+         ("strings.quote(\"a\")", Refused(1)),
+         ("\"%s\".format([\"a\"])", Refused(6)),
+diff --git a/crates/processor/src/cel/tests/profile/patterns.rs b/crates/processor/src/cel/tests/profile/patterns.rs
+new file mode 100644
+index 00000000..3145cea0
+--- /dev/null
++++ b/crates/processor/src/cel/tests/profile/patterns.rs
+@@ -0,0 +1,57 @@
++//! `matches` and `captures` in the profile (spec §8.2): an RE2 pattern, a string literal checked with the expression.
++
++use super::{Failed, Refused, V, check};
++use serde_json::json;
++
++#[test]
++fn matches_finds_the_pattern_in_a_part_of_the_text() {
++    check(&[
++        (r#""release 1.2".matches(r"\d+\.\d+")"#, V(json!(true))),
++        (r#""release 1.2".matches(r"^\d")"#, V(json!(false))),
++        (r#"md.doc.title.matches("(?i)^release$")"#, V(json!(true))),
++        (
++            r#"md.data.sales.filter(s, s.region.matches("^e")).size()"#,
++            V(json!(2)),
++        ),
++    ]);
++}
++
++#[test]
++fn captures_gives_the_groups_when_the_whole_text_matches() {
++    check(&[
++        (
++            r#""2026-10".captures(r"(\d+)-(\d+)")"#,
++            V(json!(["2026", "10"])),
++        ),
++        (
++            r#""2026-10-21".captures(r"(\d+)-(\d+)").hasValue()"#,
++            V(json!(false)),
++        ),
++        (
++            r#""v2".captures(r"v(\d+)(\.\d+)?").value()"#,
++            V(json!(["2", ""])),
++        ),
++        (r#""a".captures("a|b").value()"#, V(json!([]))),
++        (
++            r#"md.doc.released.captures(r"(\d+)-.*").optMap(g, int(g[0])).orValue(0)"#,
++            V(json!(2026)),
++        ),
++    ]);
++}
++
++#[test]
++fn the_pattern_is_a_string_literal_in_re2_s_syntax() {
++    check(&[
++        (r#""a".matches(md.doc.title)"#, Refused(13)),
++        (r#""a".matches("[")"#, Refused(13)),
++        (r#""a".captures(r"\x{41}\U00000041")"#, Refused(14)),
++        (r#""a".matches(r"(?x)a")"#, Refused(13)),
++        // The receiver's type is checked first.
++        ("1.matches(\"a\")", Refused(3)),
++    ]);
++}
++
++#[test]
++fn a_receiver_the_checker_cant_type_is_checked_when_evaluated() {
++    check(&[(r#"[1, "a"][0].matches("a")"#, Failed(13))]);
++}
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index a2ca9467..5c29bc20 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -230,6 +230,8 @@ fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
+         "split",
+         "substring",
+         "trim",
++        "matches",
++        "captures",
+     ];
+     assert_eq!(names_of(&Type::String), strings);
+     assert_eq!(names_of(&Type::Date), strings, "a date is a string");
+diff --git a/guides/authors/20-the-syntax-at-a-glance.md b/guides/authors/20-the-syntax-at-a-glance.md
+index e9d3b806..3d88773b 100644
+--- a/guides/authors/20-the-syntax-at-a-glance.md
++++ b/guides/authors/20-the-syntax-at-a-glance.md
+@@ -106,7 +106,7 @@ A slot line starts at the container's own level, never indented under a list ite
+ 
+ `{{…}}` takes a path only: names joined by dots, a param named with `-` written with `_`. It works in text, headings, table cells, link addresses and quoted params, never in code. A list, or a record without a `name`, can't be inserted (`F024`).
+ 
+-**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`.
++**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`.
+ 
+ | CompMD's functions | |
+ | --- | --- |
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 9f2d823e..703a0427 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Patterns: `matches` and `captures` (§8.2).** The profile takes CEL's `text.matches(pattern)` and adds `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups when the whole text matches it. A pattern is in RE2's syntax, which runs in time linear in the text, with `\d`, `\s`, `\w` and `\b` ASCII and without `\C`; it MUST be a string literal, checked and compiled with the expression, and one that isn't RE2's is F024. Before, §8.2 left `matches` out because regular expression dialects differ and some can be made slow; naming RE2 settles both. Not breaking: `matches` and `captures` were F024 before. Conformance: `expand/patterns`.
+ - **Optional values (§8.2).** The profile takes CEL's optional types: `optional.of` and `optional.none`, `x.?field`, `list[?i]` and `map[?key]`, the methods `hasValue`, `value`, `orValue` and `or`, and the macros `optMap` and `optFlatMap`; the checker types them `optional(T)`. A field, an element or a key that isn't there is then none rather than F024 (`md.doc.?subtitle.orValue("")`), and a select or an index on an optional reads its value and stays optional. Before, a reading that might find nothing had to be guarded with `has()` or a size, and an expression couldn't say "no value". Not breaking: `.?`, `[?` and the `optional` namespace were syntax errors or unknown names before. Conformance: `expand/optional-values`.
+ - **What a registry still learns, and what any registry pack can do (companion §3, §4).** §4 says that npm publishes each version's download count, so even when the host fetches, a pack's publisher can tell a version was fetched somewhere, once per host or cache; a host that wants to tell less MAY accept from a registry only imports pinned to an exact version with its `integrity`. §3 says that any published pack a document imports runs at its configured trust, strict by default, and so can do what a sandbox can't stop, such as a frame WebKit can't stop; a host that doesn't want that MAY allow only the packs its configuration lists. Not breaking: nothing a document or a host does changes.
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 0403737d..bf800ba2 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -868,9 +868,10 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+ - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`.
+ - **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
++- **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+ - **The CompMD functions** in the tables below.
+ 
+-It excludes protocol buffer messages, `matches` (regular expression dialects differ between implementations, and some can be made slow), and every other extension.
++It excludes protocol buffer messages and every other extension.
+ 
+ | Function                    | Example                                         | Result                |
+ | --------------------------- | ----------------------------------------------- | --------------------- |
+@@ -1863,7 +1864,7 @@ In a plain renderer, this shows the title and badge text, the release sentence,
+ - [x] **Base syntax (decided, section 2.3):** CommonMark, GFM as GitHub renders it (with footnotes), alerts and math in compmd/1; wiki links opt-in through `md.syntax`; diagrams are code blocks; processors add no syntax; raw HTML parsed as CommonMark says and rendered safely.
+ - [x] **Processing, tree and conformance (decided, sections 11–13):** five stages with parsing independent of imports and data; an mdast-based tree; an expanded tree that is a renderer's whole input (input-bound params carry their value and input, the root lists the inputs); every block component is one box, a `compmd` component's styled by params on its definition fence and overridden by the caller's as a later CSS cascade layer, with `display=contents` for a component without one; parser and processor classes with optional features; conformance tested on trees, layout meaning defined by CSS.
+ - [x] **The `md.` namespace (decided, section 8.1):** every variable and function CompMD provides is under `md.`; there is no `$` sigil.
+-- [x] **Expressions (decided, sections 8.1, 8.2, 8.5):** numbers are CEL `double`s, with mixed `int` and `double` arithmetic and CEL's integer division kept; a `date` is an ISO date string, times are CEL timestamps, with `md.addDays`, `md.daysBetween`, `md.startOf` and `md.dateOf`; an exact function list (CEL standard, the strings extension, CompMD's formatting, date and list functions; no `matches`); locale data from an unpinned recent CLDR, `md.plural` with CLDR categories; how `{{ }}` writes values that aren't strings, a map with a `name` as its name; a 100,000-node expansion every processor renders (F034 beyond).
++- [x] **Expressions (decided, sections 8.1, 8.2, 8.5):** numbers are CEL `double`s, with mixed `int` and `double` arithmetic and CEL's integer division kept; a `date` is an ISO date string, times are CEL timestamps, with `md.addDays`, `md.daysBetween`, `md.startOf` and `md.dateOf`; an exact function list (CEL standard, the strings extension, CompMD's formatting, date and list functions; `matches` and `captures` with RE2 patterns written as literals); locale data from an unpinned recent CLDR, `md.plural` with CLDR categories; how `{{ }}` writes values that aren't strings, a map with a `name` as its name; a 100,000-node expansion every processor renders (F034 beyond).
+ - [x] **Host-language components (decided, sections 7, 7.4, 7.6):** one host contract (params, slots as lists of items rendered up front, `update` and `destroy`, an outer box the processor owns), bindings for React and Svelte 5 in version 1, `runtime=<framework>@<major>` after the source language; a component changes an input only through a param of type `input<…>`; a signature fence in a processor's pack marks a component the processor implements (no `native` language).
+ - [x] **Code renderers (decided, sections 2.3, 6.3, 7.3, 7.7, 12.3):** a leaf whose signature `renders` a language, or names of one, renders the code blocks of that language, the block's text its `code` param; one component for both forms, so the host contract is unchanged; params on the info string, read only for rendered blocks; `alt` as the text alternative; resolution by language, F023 for two renderers at one level; the code block is the fallback; no inline form; `component=` only on definition languages.
+ - [x] **Template slots (decided, section 7.5):** a slot rendered once per element of an array param, binding a name the author picks (a `name` param); host components get `{value, items}` instances; one level; no `expression` type. `each` is declared the same way.

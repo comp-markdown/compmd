@@ -1,0 +1,835 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 0055d7be..6652f2b2 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -6,7 +6,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+-- Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
++- Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index 1cf1371a..f5b4bf7a 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -7,6 +7,7 @@ mod diagnostic_fixes;
+ mod frontmatter;
+ mod frontmatter_keys;
+ mod frontmatter_syntax;
++mod language_imports;
+ pub(crate) mod open_preview;
+ mod organize_frontmatter;
+ mod organize_imports;
+@@ -44,6 +45,7 @@ pub(crate) fn code_actions(
+     let mut actions = diagnostic_fixes::fixes(range, asked);
+     actions.extend(registry_fix::fixes(range, asked));
+     actions.extend(pack_imports::imports(range, asked));
++    actions.extend(language_imports::imports(range, asked));
+     actions.extend(organize_imports::organize(asked));
+     actions.extend(organize_frontmatter::organize(asked));
+     actions.extend(frontmatter_keys::offered(range, asked));
+diff --git a/crates/lsp/src/features/code_actions/language_imports.rs b/crates/lsp/src/features/code_actions/language_imports.rs
+new file mode 100644
+index 00000000..1d4bbec2
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/language_imports.rs
+@@ -0,0 +1,98 @@
++//! The action on a fenced code block whose language no code renderer the document names renders, but one a known
++//! pack exports does ([the language server], IN-1): *Import `<pack>` to render this block*. No diagnostic comes with
++//! it: such a block is valid CompMD and shows as code. When the site can't load the pack, the import's warning then
++//! offers its registry (Q4).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
++
++use compmd::diagnostic::{Location, Range as SourceRange};
++use compmd::hints::Subject;
++use compmd::tree::{Code, Node};
++use lsp_types::{CodeAction, CodeActionKind, Range};
++
++use super::{Asked, editing};
++use crate::features::import_edit::adding_import;
++
++/// The imports that render the code block `range` starts in, one for each pack component rendering its language.
++pub(super) fn imports(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    let Some(language) = unrendered(range, asked) else {
++        return Vec::new();
++    };
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    asked
++        .pack_components
++        .iter()
++        .filter(|component| component.languages().contains(&language))
++        .filter_map(|component| {
++            let edit = adding_import(
++                asked.text,
++                processor.tree(),
++                &component.from,
++                &component.name,
++            )?;
++            Some(CodeAction {
++                title: format!("Import `{}` to render this block", component.from),
++                kind: Some(CodeActionKind::QUICKFIX),
++                edit: Some(editing(asked, vec![edit])),
++                ..CodeAction::default()
++            })
++        })
++        .collect()
++}
++
++/// The language of the code block `range` starts in, when it has one and no code renderer the document names
++/// renders it.
++fn unrendered(range: Range, asked: &Asked) -> Option<String> {
++    let processor = asked.processor?;
++    let line = usize::try_from(range.start.line).ok()? + 1;
++    let code = holding(&processor.tree().children, line)?;
++    let start = code.position?.start;
++    let opening = asked.text.split('\n').nth(start.line - 1)?;
++    let column = language_column(opening, start.column);
++    let at = asked.encoding.range(
++        asked.text,
++        &SourceRange {
++            start: Location::new(start.line, column),
++            end: None,
++        },
++    );
++    let hint = processor.hint_at(asked.offset(at.start))?;
++    match hint.subject? {
++        Subject::Language {
++            language,
++            renderer: None,
++            ..
++        } if !language.is_empty() => Some(language),
++        _ => None,
++    }
++}
++
++/// The column, from 1, of the language on a code block's opening line `line` whose fence starts at `fence`: past
++/// the fence and the white space after it.
++fn language_column(line: &str, fence: usize) -> usize {
++    let rest = line.chars().skip(fence - 1);
++    let marks = rest.clone().take_while(|c| matches!(c, '`' | '~')).count();
++    let spaces = rest.skip(marks).take_while(|c| c.is_whitespace()).count();
++    fence + marks + spaces
++}
++
++/// The fenced code block among `nodes`, or inside them, whose lines hold `line` (from 1).
++fn holding(nodes: &[Node], line: usize) -> Option<&Code> {
++    nodes.iter().find_map(|node| {
++        if let Node::Code(code) = node
++            && code
++                .position
++                .is_some_and(|at| at.start.line <= line && line <= at.end.line)
++        {
++            return Some(code);
++        }
++        let slots = match node {
++            Node::ComponentContainer(container) => container.slots.as_slice(),
++            _ => &[],
++        };
++        holding(node.children(), line)
++            .or_else(|| slots.iter().find_map(|slot| holding(&slot.children, line)))
++    })
++}
+diff --git a/crates/lsp/src/features/code_actions/tests.rs b/crates/lsp/src/features/code_actions/tests.rs
+index 603ae7fd..f2f507d1 100644
+--- a/crates/lsp/src/features/code_actions/tests.rs
++++ b/crates/lsp/src/features/code_actions/tests.rs
+@@ -146,6 +146,77 @@ fn a_pack_that_exports_no_such_name_offers_nothing() {
+     assert_eq!(quick_fixes(one_line, caret_at(4, 5), &notes()), []);
+ }
+ 
++/// Pack components rendering `mermaid`: two packs, and one rendering `dot`.
++fn diagrams() -> Vec<PackComponent> {
++    let rendering = |name: &str, from: &str, languages: &[&str]| {
++        let mut signature = compmd::tree::Signature::default();
++        signature.renders = Some(languages.iter().map(ToString::to_string).collect());
++        PackComponent {
++            name: name.into(),
++            from: from.into(),
++            signature: Some(signature),
++            ..PackComponent::default()
++        }
++    };
++    vec![
++        rendering("mermaid", "@comp-markdown/mermaid@0.3", &["mermaid"]),
++        rendering("diagram", "@kit/diagrams@1", &["mermaid"]),
++        rendering("graph", "@kit/graphs@1", &["dot"]),
++    ]
++}
++
++#[test]
++fn a_code_block_a_pack_renders_offers_its_import_anywhere_in_it() {
++    let text = "# A\n\n::: box\n```mermaid\ngraph TD\n```\n::: /box\n";
++    let titles = |range| -> Vec<String> {
++        quick_fixes(text, range, &diagrams())
++            .into_iter()
++            .map(|action| action.title)
++            .collect()
++    };
++    let both = [
++        "Import `@comp-markdown/mermaid@0.3` to render this block",
++        "Import `@kit/diagrams@1` to render this block",
++    ];
++    assert_eq!(titles(caret_at(3, 5)), both, "on its language");
++    assert_eq!(titles(caret_at(4, 2)), both, "in its code");
++    assert_eq!(titles(caret_at(0, 1)), Vec::<String>::new(), "outside it");
++    let [import, _] = quick_fixes(text, caret_at(4, 2), &diagrams())
++        .try_into()
++        .expect("two");
++    assert_eq!(import.diagnostics, None, "no diagnostic: it shows as code");
++    assert!(
++        applied(text, &import).starts_with(
++            "---\nmd:\n  import:\n    - from: \"@comp-markdown/mermaid@0.3\"\n      names: [mermaid]\n---\n\n# A"
++        ),
++        "{}",
++        applied(text, &import)
++    );
++    let toml = "+++\ntitle = \"A\"\n+++\n\n```dot\na -> b\n```\n";
++    let [graph] = quick_fixes(toml, caret_at(5, 1), &diagrams())
++        .try_into()
++        .expect("one");
++    assert!(
++        applied(toml, &graph)
++            .contains("[[md.import]]\nfrom = \"@kit/graphs@1\"\nnames = [\"graph\"]\n+++")
++    );
++}
++
++#[test]
++fn a_rendered_unknown_or_unnamed_language_offers_no_import() {
++    let shout = "```compmd component=shout\nrenders: [mermaid]\n---\n{{code}}\n```\n\n";
++    let rendered = format!("{shout}```mermaid\ngraph TD\n```\n");
++    assert_eq!(quick_fixes(&rendered, caret_at(7, 1), &diagrams()), []);
++    assert_eq!(
++        quick_fixes("```sh\nls\n```\n", caret_at(1, 1), &diagrams()),
++        []
++    );
++    assert_eq!(
++        quick_fixes("```\nls\n```\n", caret_at(1, 1), &diagrams()),
++        []
++    );
++}
++
+ #[test]
+ fn only_the_kinds_asked_for_are_offered() {
+     let text = "# A\n\n::: gird\nText.\n:::\n";
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+index a0466a0a..9f4f1904 100644
+--- a/crates/lsp/src/features/completion.rs
++++ b/crates/lsp/src/features/completion.rs
+@@ -10,56 +10,88 @@ use lsp_types::{
+ };
+ 
+ use super::{Asked, import_edit, markdown};
++use crate::pack_components::PackComponent;
+ 
+ /// The completions of `hint`, in the document `asked` is about; on a component's name, with the components the
+-/// project's packs and the suggested ones export that it can't name yet, each importing its pack.
++/// project's packs and the suggested ones export that it can't name yet, and on a code block's language, with the
++/// languages their code renderers render that none the document names does, each importing its pack.
+ pub(crate) fn completions(hint: &PositionalHint, asked: &Asked) -> Vec<CompletionItem> {
+     let range = asked.encoding.range(asked.text, &hint.range);
+     let mut items = hinted(hint, range);
+-    if matches!(hint.subject, Some(Subject::Component { .. })) {
+-        items.extend(imports(hint, asked, range));
+-    }
+-    items
+-}
+-
+-/// The components of the project's packs the document can't name yet, each with the edit that imports it.
+-fn imports(hint: &PositionalHint, asked: &Asked, range: Range) -> Vec<CompletionItem> {
+-    let Some(processor) = asked.processor else {
+-        return Vec::new();
+-    };
+-    let named = |name: &str| {
++    let offered = |label: &str| {
+         hint.completions
+             .iter()
+-            .any(|completion| completion.label == name)
++            .any(|completion| completion.label == label)
+     };
+-    asked
+-        .pack_components
+-        .iter()
+-        .filter(|component| !named(&component.name))
+-        .filter_map(|component| {
+-            let edit = import_edit::adding_import(
+-                asked.text,
+-                processor.tree(),
+-                &component.from,
+-                &component.name,
+-            )?;
+-            Some(CompletionItem {
+-                label: component.name.clone(),
+-                kind: Some(CompletionItemKind::CLASS),
+-                detail: Some(format!("imports it from `{}`", component.from)),
+-                documentation: Some(Documentation::MarkupContent(MarkupContent {
+-                    kind: MarkupKind::Markdown,
+-                    value: markdown::pack_component(component),
+-                })),
+-                text_edit: Some(CompletionTextEdit::Edit(TextEdit {
+-                    range,
+-                    new_text: component.name.clone(),
+-                })),
+-                additional_text_edits: Some(vec![edit]),
+-                ..CompletionItem::default()
++    let imported: Vec<(&str, &PackComponent)> = match hint.subject {
++        Some(Subject::Component { .. }) => asked
++            .pack_components
++            .iter()
++            .map(|component| (component.name.as_str(), component))
++            .collect(),
++        Some(Subject::Language { .. }) => asked
++            .pack_components
++            .iter()
++            .flat_map(|component| {
++                component
++                    .languages()
++                    .iter()
++                    .map(move |language| (language.as_str(), component))
+             })
+-        })
+-        .collect()
++            .collect(),
++        _ => Vec::new(),
++    };
++    items.extend(
++        imported
++            .into_iter()
++            .filter(|(label, _)| !offered(label))
++            .filter_map(|(label, component)| importing(label, component, hint, asked, range)),
++    );
++    items
++}
++
++/// The completion writing `label` at `range`, which imports `component` from its pack; `None` when the document's
++/// frontmatter can't take the import.
++fn importing(
++    label: &str,
++    component: &PackComponent,
++    hint: &PositionalHint,
++    asked: &Asked,
++    range: Range,
++) -> Option<CompletionItem> {
++    let processor = asked.processor?;
++    let edit = import_edit::adding_import(
++        asked.text,
++        processor.tree(),
++        &component.from,
++        &component.name,
++    )?;
++    let (kind, detail) = if matches!(hint.subject, Some(Subject::Language { .. })) {
++        (
++            CompletionItemKind::VALUE,
++            format!("imports `{}` from `{}`", component.name, component.from),
++        )
++    } else {
++        (
++            CompletionItemKind::CLASS,
++            format!("imports it from `{}`", component.from),
++        )
++    };
++    Some(CompletionItem {
++        label: label.to_owned(),
++        kind: Some(kind),
++        detail: Some(detail),
++        documentation: Some(Documentation::MarkupContent(MarkupContent {
++            kind: MarkupKind::Markdown,
++            value: markdown::pack_component(component),
++        })),
++        text_edit: Some(CompletionTextEdit::Edit(TextEdit {
++            range,
++            new_text: label.to_owned(),
++        })),
++        additional_text_edits: Some(vec![edit]),
++        ..CompletionItem::default()
++    })
+ }
+ 
+ /// The hint's own completions, each replacing `range`.
+@@ -96,6 +128,7 @@ fn described(
+ ) -> (CompletionItemKind, Option<String>) {
+     match subject {
+         Some(Subject::Component { .. }) => (CompletionItemKind::CLASS, None),
++        Some(Subject::Language { .. }) => (CompletionItemKind::VALUE, None),
+         Some(Subject::Params { params, .. }) => {
+             let param = params.iter().find(|param| param.name == completion.label);
+             (CompletionItemKind::PROPERTY, param.map(markdown::param))
+diff --git a/crates/lsp/src/features/completion/tests.rs b/crates/lsp/src/features/completion/tests.rs
+index 515377b0..ee96e86c 100644
+--- a/crates/lsp/src/features/completion/tests.rs
++++ b/crates/lsp/src/features/completion/tests.rs
+@@ -109,6 +109,80 @@ fn a_packs_component_is_offered_with_its_import_unless_the_document_names_it() {
+     );
+ }
+ 
++/// A pack component that renders `languages`.
++fn renderer(name: &str, from: &str, languages: &[&str]) -> PackComponent {
++    let mut signature = compmd::tree::Signature::default();
++    signature.renders = Some(languages.iter().map(ToString::to_string).collect());
++    PackComponent {
++        name: name.into(),
++        from: from.into(),
++        signature: Some(signature),
++        ..PackComponent::default()
++    }
++}
++
++/// The first additional edit's text of the item labelled `label`, and how many items have that label.
++fn import_of(items: &[CompletionItem], label: &str) -> (String, usize) {
++    let labelled: Vec<&CompletionItem> = items.iter().filter(|item| item.label == label).collect();
++    let text = labelled
++        .first()
++        .and_then(|item| item.additional_text_edits.as_ref())
++        .map(|edits| edits[0].new_text.clone())
++        .unwrap_or_default();
++    (text, labelled.len())
++}
++
++#[test]
++fn a_fences_language_offers_the_languages_packs_render_with_their_import() {
++    let packs = [
++        renderer("mermaid", "@comp-markdown/mermaid@0.3", &["mermaid"]),
++        renderer("diagram", "@kit/diagrams@1", &["mermaid", "dot"]),
++    ];
++    let items = completed_with("```mer|\ngraph TD\n```\n", &packs);
++    let (yaml, both) = import_of(&items, "mermaid");
++    assert_eq!(both, 2, "two packs render it: both offered");
++    assert!(
++        yaml.starts_with("---\nmd:\n  import:\n    - from: \"@comp-markdown/mermaid@0.3\"\n      names: [mermaid]"),
++        "{yaml}"
++    );
++    let mermaid = items
++        .iter()
++        .find(|item| item.label == "mermaid")
++        .expect("offered");
++    assert_eq!(mermaid.kind, Some(CompletionItemKind::VALUE));
++    assert_eq!(
++        mermaid.detail.as_deref(),
++        Some("imports `mermaid` from `@comp-markdown/mermaid@0.3`")
++    );
++    assert_eq!(import_of(&items, "dot").1, 1);
++    let empty = completed_with("```|\n", &packs);
++    assert_eq!(
++        import_of(&empty, "dot").1,
++        1,
++        "before a language is written"
++    );
++    let toml = completed_with("+++\ntitle = \"A\"\n+++\n\n```|\n", &packs);
++    assert!(
++        import_of(&toml, "dot")
++            .0
++            .starts_with("[[md.import]]\nfrom = \"@kit/diagrams@1\""),
++        "{toml:?}"
++    );
++    let in_yaml = completed_with("---\ntitle: A\n---\n\n```|\n", &packs);
++    assert!(import_of(&in_yaml, "dot").0.starts_with("md:\n  import:\n"));
++}
++
++#[test]
++fn a_language_the_document_renders_is_offered_once_without_an_import() {
++    let shout = "```compmd component=shout\nrenders: [yell]\n---\n{{code}}\n```\n\n";
++    let packs = [renderer("loud", "@kit/loud@1", &["yell"])];
++    let items = completed_with(&format!("{shout}```ye|\nhi\n```\n"), &packs);
++    let yell: Vec<&CompletionItem> = items.iter().filter(|item| item.label == "yell").collect();
++    assert_eq!(yell.len(), 1);
++    assert_eq!(yell[0].additional_text_edits, None);
++    assert_eq!(yell[0].detail.as_deref(), Some("drawn by `shout`"));
++}
++
+ #[test]
+ fn params_with_their_documentation_and_values() {
+     let border = item("::: box {|}\n::: /box\n", "border");
+diff --git a/crates/lsp/src/features/hover.rs b/crates/lsp/src/features/hover.rs
+index 14af9d60..dcb69ba9 100644
+--- a/crates/lsp/src/features/hover.rs
++++ b/crates/lsp/src/features/hover.rs
+@@ -42,6 +42,17 @@ fn about(subject: &Subject) -> String {
+             name,
+             component: None,
+         } => format!("**`{name}`** stands for no component here"),
++        Subject::Language {
++            renderer: Some(renderer),
++            component: Some(component),
++            ..
++        } => markdown::component(renderer, component),
++        Subject::Language { language, .. } if language.is_empty() => {
++            "A code block's language selects the code renderer that draws it".to_owned()
++        }
++        Subject::Language { language, .. } => {
++            format!("No renderer here renders `{language}`: the block shows as code")
++        }
+         Subject::Params { component, params } => {
+             let lines: Vec<String> = params
+                 .iter()
+diff --git a/crates/lsp/src/features/hover/tests.rs b/crates/lsp/src/features/hover/tests.rs
+index 129c10db..228a3945 100644
+--- a/crates/lsp/src/features/hover/tests.rs
++++ b/crates/lsp/src/features/hover/tests.rs
+@@ -19,6 +19,21 @@ fn text_at(marked: &str) -> String {
+     hovered(marked).map(|(text, _)| text).unwrap_or_default()
+ }
+ 
++#[test]
++fn a_fences_language_is_its_renderer_or_shows_as_code() {
++    let shout = "```compmd component=shout\nrenders: [yell]\n---\n{{code}}\n```\n\n";
++    let rendered = text_at(&format!("{shout}```ye|ll\nhi\n```\n"));
++    assert!(rendered.starts_with("**`shout`**"), "{rendered}");
++    assert_eq!(
++        text_at("```s|h\nls\n```\n"),
++        "No renderer here renders `sh`: the block shows as code"
++    );
++    assert_eq!(
++        text_at("```|\nls\n```\n"),
++        "A code block's language selects the code renderer that draws it"
++    );
++}
++
+ #[test]
+ fn a_components_name_its_params_and_its_slots() {
+     let (component, range) =
+diff --git a/crates/lsp/src/pack_components.rs b/crates/lsp/src/pack_components.rs
+index f6f72168..504970b2 100644
+--- a/crates/lsp/src/pack_components.rs
++++ b/crates/lsp/src/pack_components.rs
+@@ -31,6 +31,16 @@ pub(crate) struct PackComponent {
+     pub(crate) signature: Option<Signature>,
+ }
+ 
++impl PackComponent {
++    /// The languages whose code blocks it renders (spec §7.7): none when it is no code renderer.
++    pub(crate) fn languages(&self) -> &[String] {
++        self.signature
++            .as_ref()
++            .and_then(|signature| signature.renders.as_deref())
++            .unwrap_or_default()
++    }
++}
++
+ /// The components the packs of the project at `root` export, then those of `suggested`, the packs suggested from
+ /// registries, which the project's hide; none when the project can't be read.
+ pub(crate) fn pack_components(root: &Path, suggested: Box<dyn Packs>) -> Vec<PackComponent> {
+diff --git a/crates/processor/docs/positional-hints.md b/crates/processor/docs/positional-hints.md
+index 977604f0..99b65aaa 100644
+--- a/crates/processor/docs/positional-hints.md
++++ b/crates/processor/docs/positional-hints.md
+@@ -38,6 +38,18 @@ Subject::Component { name, component: ComponentHint }
+ 
+ The component part is `compmd::components::Listed`, already built for the Components tab, with where it is defined added.
+ 
++### On a code block's language
++
++````md
++```mer|maid
++````
++
++Every fenced code block's language has a hint, an empty one too (the caret right after ` ``` `). On a language a code renderer renders (spec §7.7), the renderer's name and component, shown as a component's; otherwise "**`sh`** is drawn by no renderer here: it shows as code". The completions are the languages the document's code renderers render; a language server adds those of the known packs' renderers, each importing its pack.
++
++```rust
++Subject::Language { language, renderer: Option<String>, component: Option<ComponentHint> }
++```
++
+ ### On a param's key
+ 
+ ```md
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 90508631..27a066a1 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -9,6 +9,7 @@ mod definition;
+ mod expression;
+ mod frontmatter;
+ mod invocation;
++mod language;
+ mod signature;
+ 
+ pub use definition::Defined;
+@@ -60,6 +61,18 @@ pub enum Subject {
+         #[serde(skip_serializing_if = "Option::is_none")]
+         component: Option<ComponentHint>,
+     },
++    /// A fenced code block's language (spec §7.7), empty where none is written yet.
++    Language {
++        /// The language as written.
++        language: String,
++        /// The code renderer it selects, by the name the document gives it; `None` when none renders it, or when two
++        /// do (F023).
++        #[serde(skip_serializing_if = "Option::is_none")]
++        renderer: Option<String>,
++        /// That renderer's component.
++        #[serde(skip_serializing_if = "Option::is_none")]
++        component: Option<ComponentHint>,
++    },
+     /// A param list between params, or a key that isn't one of the component's: the params it takes, without those
+     /// already written.
+     Params {
+diff --git a/crates/processor/src/hints/definition.rs b/crates/processor/src/hints/definition.rs
+index 3a8481cb..db2db2f2 100644
+--- a/crates/processor/src/hints/definition.rs
++++ b/crates/processor/src/hints/definition.rs
+@@ -1,5 +1,5 @@
+-//! Where what a place names is defined, for an editor's "go to definition": a component's name to its definition
+-//! fence, or to the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to
++//! Where what a place names is defined, for an editor's "go to definition": a component's name, or a code block's
++//! language, to its definition fence, or to the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to
+ //! its data import.
+ 
+ use super::{Place, Subject, found};
+@@ -28,6 +28,10 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
+         Subject::Component {
+             component: Some(component),
+             ..
++        }
++        | Subject::Language {
++            component: Some(component),
++            ..
+         } => Some(Defined {
+             file: component.file,
+             range: component.defined,
+diff --git a/crates/processor/src/hints/invocation.rs b/crates/processor/src/hints/invocation.rs
+index e09bd095..fc4e75a5 100644
+--- a/crates/processor/src/hints/invocation.rs
++++ b/crates/processor/src/hints/invocation.rs
+@@ -26,41 +26,25 @@ pub(super) fn hint(place: &Place) -> Option<Found> {
+     found.or_else(|| inline(place))
+ }
+ 
+-/// The hint on the opening line of a code block a code renderer renders (spec §7.7): its language stands for the
+-/// renderer, and the param list after it is the renderer's, as a leaf's is.
++/// The hint on a fenced code block's opening line (spec §7.7): on its language, the language's hint; in the param
++/// list after a language a code renderer renders, the renderer's params, as a leaf's are.
+ pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
+     let start = code.position?.start;
+     if place.line != start.line {
+         return None;
+     }
+-    let language = code.lang.as_deref()?;
++    let language = code.lang.as_deref().unwrap_or("");
++    let at = place.document.lines().language_at(start).column - 1;
++    let end = at + language.chars().count();
++    if (at..=end).contains(&place.at) {
++        return Some(super::language::hint(place, language, at, end));
++    }
+     if language == EXAMPLE {
+         return example(place, &place.document.lines().language_at(start));
+     }
+     let Some(Renderer::Component(name, _)) = place.document.renderers.get(language) else {
+         return None;
+     };
+-    let at = place.document.lines().language_at(start).column - 1;
+-    let end = at + language.chars().count();
+-    if (at..=end).contains(&place.at) {
+-        let languages = place
+-            .document
+-            .renderers
+-            .iter()
+-            .filter_map(|(language, renderer)| {
+-                let Renderer::Component(name, _) = renderer else {
+-                    return None;
+-                };
+-                Some(Completion::new(
+-                    language,
+-                    Some(format!("drawn by `{name}`")),
+-                ))
+-            });
+-        return Some(Found {
+-            completions: languages.collect(),
+-            ..component(place, name, at, end)
+-        });
+-    }
+     let brace = end + place.text[end..].iter().position(|c| *c == '{')?;
+     if place.at <= brace {
+         return None;
+diff --git a/crates/processor/src/hints/language.rs b/crates/processor/src/hints/language.rs
+new file mode 100644
+index 00000000..c6a60314
+--- /dev/null
++++ b/crates/processor/src/hints/language.rs
+@@ -0,0 +1,42 @@
++//! The hint on a fenced code block's language (spec §7.7): the code renderer it selects, if any, and the languages
++//! the document's code renderers render. Every fence's language has one, an empty one too, so an editor can offer
++//! the languages before one is written.
++
++use super::{Completion, Found, Place, Subject};
++use crate::resolve::Renderer;
++
++/// The hint on `language`, at code points `start..end` of the place's line.
++pub(super) fn hint(place: &Place, language: &str, start: usize, end: usize) -> Found {
++    let renderer = match place.document.renderers.get(language) {
++        Some(Renderer::Component(name, _)) => Some(name.as_str()),
++        _ => None,
++    };
++    Found {
++        start,
++        end,
++        subject: Subject::Language {
++            language: language.to_string(),
++            renderer: renderer.map(ToString::to_string),
++            component: renderer.and_then(|name| place.component_hint(name)),
++        },
++        completions: rendered(place),
++    }
++}
++
++/// The languages the document's code renderers render, each with the renderer's name.
++fn rendered(place: &Place) -> Vec<Completion> {
++    place
++        .document
++        .renderers
++        .iter()
++        .filter_map(|(language, renderer)| {
++            let Renderer::Component(name, _) = renderer else {
++                return None;
++            };
++            Some(Completion::new(
++                language,
++                Some(format!("drawn by `{name}`")),
++            ))
++        })
++        .collect()
++}
+diff --git a/crates/processor/src/hints/tests/names.rs b/crates/processor/src/hints/tests/names.rs
+index 77bc3c86..b5ad32f8 100644
+--- a/crates/processor/src/hints/tests/names.rs
++++ b/crates/processor/src/hints/tests/names.rs
+@@ -33,7 +33,9 @@ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
+     let shout = "```compmd component=shout\nrenders: [shout, yell]\nparams:\n  loud: boolean = false\n---\n{{code}}\n```\n\n";
+     let language = hint(&format!("{shout}  ```ye{CARET}ll {{loud}}\nhi\n```\n"));
+     assert_eq!(language["range"], range(9, 6, 10));
+-    assert_eq!(language["subject"]["name"], "shout");
++    assert_eq!(language["subject"]["kind"], "language");
++    assert_eq!(language["subject"]["language"], "yell");
++    assert_eq!(language["subject"]["renderer"], "shout");
+     assert_eq!(language["subject"]["component"]["kind"], "compmd");
+     assert_eq!(texts(&language), ["shout", "yell"]);
+     let key = hint(&format!("{shout}```shout {{lo{CARET}ud}}\nhi\n```\n"));
+@@ -61,6 +63,27 @@ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
+     assert_eq!(none.get("subject"), None, "no list");
+ }
+ 
++#[test]
++fn every_fences_language_has_its_hint_an_empty_one_too() {
++    let shout = "```compmd component=shout\nrenders: [shout]\n---\n{{code}}\n```\n\n";
++    let plain = hint(&format!("{shout}```s{CARET}h\nhi\n```\n"));
++    assert_eq!(
++        plain["subject"],
++        json!({ "kind": "language", "language": "sh" }),
++        "no renderer"
++    );
++    assert_eq!(texts(&plain), ["shout"]);
++    let empty = hint(&format!("{shout}```{CARET}\nhi\n```\n"));
++    assert_eq!(empty["range"], range(7, 4, 4));
++    assert_eq!(empty["subject"]["language"], "");
++    assert_eq!(texts(&empty), ["shout"]);
++    let tilde = hint(&format!("~~~ ye{CARET}ll\nhi\n~~~\n"));
++    assert_eq!(tilde["subject"]["language"], "yell");
++    assert_eq!(tilde["range"], range(1, 5, 9));
++    let fence = hint(&format!("`{CARET}``sh\nhi\n```\n"));
++    assert_eq!(fence, Value::Null, "in the fence");
++}
++
+ #[test]
+ fn an_examples_params_are_render_the_common_params_class_and_id() {
+     let render = hint(&format!("```compmd {{ren{CARET}der=both}}\n# A\n```\n"));
+@@ -84,13 +107,14 @@ fn an_examples_params_are_render_the_common_params_class_and_id() {
+     );
+     let value = hint(&format!("```compmd {{render=b{CARET}}}\n# A\n```\n"));
+     assert_eq!(texts(&value), ["output", "source", "both"]);
++    let language = hint(&format!("```comp{CARET}md {{render=both}}\n# A\n```\n"));
+     assert_eq!(
+-        hint(&format!("```comp{CARET}md {{render=both}}\n# A\n```\n")),
+-        Value::Null,
++        language["subject"],
++        json!({ "kind": "language", "language": "compmd" }),
+         "the language"
+     );
+     assert_eq!(
+-        hint(&format!("```compmd{CARET}\n# A\n```\n")),
++        hint(&format!("```compmd {CARET}\n# A\n```\n")),
+         Value::Null,
+         "no list"
+     );
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 771c4a41..cf5f4277 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -48,7 +48,7 @@
+ 
+ 6. **Registry packs through a registry client in Rust, as `hosting.md` already plans (H1, option c).** The resolver's loop, ranges matched as the processor matches them, the policy before any download, the integrity checks and the tar reader move into `compmd-host`, which `@compmd/registry` then uses as WebAssembly. The server is that client's first user. It takes an HTTP client (a small blocking one, `ureq`) and a cache: a folder in the user's cache directory (`~/.cache/compmd/packs` and its platform equivalents), keyed by a release's pack, version and integrity, as `PackCache` is. The server fetches the way the configuration says (`fetch: "host"` or `"direct"`): either way, from the writer's own machine.
+ 
+-7. **What the editor offers beyond the document's configuration: the known packs, set by the writer.** Completion and auto-import can offer a pack the document doesn't import yet, from a list of **known packs**:
++7. **What the editor offers beyond the document's configuration: the known packs, set by the writer.** Completion and auto-import can offer a pack the document doesn't import yet, for a component's name or a code block's language (the code renderer a known pack exports that renders it, spec §7.7), from a list of **known packs**:
+    - the installed and folder packs (no network);
+    - the packs of the **suggested scopes**: `@comp-markdown` by default, CompMD's own packs, with others the writer adds. The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports. A scope is searched once a session, however many documents suggest it; a scope the configuration names no registry for is searched on npm;
+    - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine.
+@@ -116,7 +116,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ - `textDocument/completion` from `hint_at`'s completions: component names (with their signature as `detail`), params and their values, slots, frontmatter keys and their values, type names, `md.` paths and fields, functions and methods by the type of the value before the `.` (`compmd::functions::of_type`), each with its documentation from the catalog (`compmd::functions`): its signatures, its description and an example with its result (IN-1, *CEL*).
+ - On a ` ```compmd ` example's param list (spec §7.8): `render` (`output`, `source`, `both`) and the common params. The processor's hints give them for a code renderer's block only, since `hints/invocation.rs` builds a hint around a component and an example has none; the processor gains them (noted in CMD-24 from CMD-37).
+-- **Auto-import** (IN-1): a component name the document can't name yet, offered from the known packs (decision 7), with `additionalTextEdits` that add the import to the frontmatter's `md.import`, in the frontmatter's own syntax, YAML or TOML.
++- **Auto-import** (IN-1): a component name the document can't name yet, offered from the known packs (decision 7), with `additionalTextEdits` that add the import to the frontmatter's `md.import`, in the frontmatter's own syntax, YAML or TOML. The same for a code block's language: after ` ``` `, the languages the document's code renderers render, then those the known packs' renderers render, each importing its renderer (the processor's `Subject::Language`, on every fence's language, an empty one too). Two packs rendering one language are both offered.
+ - `textDocument/hover`: what `hint_at`'s subject says, as Markdown: a component's origin and signature, a param's type, default and doc, a path step's type and what it is, a function's signatures, description and first example, a frontmatter key's meaning, a type's values, and the diagnostics at the place.
+ - `textDocument/signatureHelp`: inside an expression's call, the function's signatures with the current argument; inside a component's param list, its signature's params.
+ - `textDocument/definition`: an import's `from` to its file or pack document; a component's name to its definition fence, or to the file or pack that exports it; an interpolation's `md.data.<name>` to its data import.
+@@ -132,7 +132,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ - **Templates** are completions with snippets (`insertTextFormat: Snippet`), at the start of a line: a container with its signature's required params as tab stops and the rest in a choice, a `row` of columns, a leaf, an inline component, a slot of the container the line is in, a component definition (`compmd`, or a host language's fence with its `signature` block), an `each` and an `if`. From the signatures the document can name, never a fixed list.
+ - **Code actions** (`textDocument/codeAction`), each of a kind an editor groups:
+-  - `quickfix`: a diagnostic's `fix`; import a known pack for an unknown name; add the registry of a pack the site can't load to `compmd.config.json` (decision 4, Q4).
++  - `quickfix`: a diagnostic's `fix`; import a known pack for an unknown name; *Import `<pack>` to render this block*, anywhere in a code block whose language no renderer the document names renders but a known pack's does (no diagnostic: such a block is valid and shows as code); add the registry of a pack the site can't load to `compmd.config.json` (decision 4, Q4).
+   - `source.organizeImports`: `md.import` sorted by source, names merged and sorted, unused names dropped, in the frontmatter's syntax.
+   - `source.organizeFrontmatter.compmd`: the frontmatter's keys in a canonical order (the author's keys first, then `md`'s in the spec's order).
+   - `source.addFrontmatterKey.compmd`: each common key a document lacks (Q7), offered on its own, empty (`""`, `[]`; `md.lang` its default, `en`) and inserted where it goes. A kind apart from organizing, so that organizing on save adds nothing.
+diff --git a/npm-packages/devtools/src/hint.test.ts b/npm-packages/devtools/src/hint.test.ts
+index 7d11c750..908c0bf3 100644
+--- a/npm-packages/devtools/src/hint.test.ts
++++ b/npm-packages/devtools/src/hint.test.ts
+@@ -71,6 +71,17 @@ describe("lineOf", () => {
+     expect(written(lineOf(hintOf({ kind: "component", name: "nope" })))).toEqual(["**nope** stands for no component here"]);
+   });
+ 
++  it("names a fence's language by its renderer, or says it shows as code", () => {
++    const shout = { kind: "compmd", provided: false };
++    expect(written(lineOf(hintOf({ kind: "language", language: "yell", renderer: "shout", component: shout })))[0]).toBe("**shout**, a CompMD component defined in this document");
++    const completions = [{ label: "yell", text: "yell", detail: "drawn by `shout`" }];
++    const plain = lineOf(hintOf({ kind: "language", language: "sh" }, completions));
++    expect(written(plain)).toEqual(["**sh** is drawn by no renderer here: it shows as code"]);
++    expect(plain?.values).toEqual(completions);
++    expect(plain?.current).toBe("sh");
++    expect(written(lineOf(hintOf({ kind: "language", language: "" })))).toEqual(["a code block's language"]);
++  });
++
+   it("lists the params a list takes, and a container's slots", () => {
+     expect(written(lineOf(hintOf({ kind: "params", component: "box", params: [border, { ...border, name: "gap" }] })))).toEqual(["`box` takes `border`, `gap`"]);
+     expect(written(lineOf(hintOf({ kind: "slot", component: "card", slot: "footer", slots: ["default", "footer"] })))).toEqual(["slot **footer** of `card`", "`card` has slots `default`, `footer`"]);
+diff --git a/npm-packages/devtools/src/hint.ts b/npm-packages/devtools/src/hint.ts
+index ce4cfa9e..bd89b341 100644
+--- a/npm-packages/devtools/src/hint.ts
++++ b/npm-packages/devtools/src/hint.ts
+@@ -90,6 +90,9 @@ export function lineOf(hint: PositionalHint): HintLine | undefined {
+   switch (subject.kind) {
+     case "component":
+       return line(componentParts(subject.name, subject.component));
++    case "language":
++      if (subject.renderer !== undefined) return line(componentParts(subject.renderer, subject.component));
++      return line([subject.language === "" ? [{ text: "a code block's language" }] : [named(subject.language), { text: " is drawn by no renderer here: it shows as code" }]], hint.completions, subject.language);
+     case "params":
+       return line([[code(subject.component), { text: " takes " }, ...listed(subject.params.map((param) => param.name))]]);
+     case "param":
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index b1c45aac..613c1bc8 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -367,6 +367,8 @@ export interface PositionalHint {
+ /** What the text at a place is. */
+ export type HintSubject =
+   | { kind: "component"; name: string; component?: ComponentHint }
++  /** A fenced code block's language, empty where none is written yet, with the code renderer it selects, if any. */
++  | { kind: "language"; language: string; renderer?: string; component?: ComponentHint }
+   | { kind: "params"; component: string; params: ParameterHint[] }
+   | { kind: "param"; component: string; param: ParameterHint; value?: string }
+   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }

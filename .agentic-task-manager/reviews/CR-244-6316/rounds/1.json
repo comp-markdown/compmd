@@ -1,0 +1,107 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d0a7683de1803afdb816db1ebba7f9e9a04ea262",
+    "head": "36ab8f1aa257431ac82bd8700859ffd77f01fde4"
+  },
+  "files": [
+    {
+      "path": "conformance/pure/locale-given/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/locale-not-a-tag/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/locale-read-date/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/pure/locale-read-number/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/docs/pure-expressions.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/library.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md/locale.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md/reading.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md/reading/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "docs/typed-values-in-cel.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/08-dates-numbers-and-lists.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/authors/23-the-syntax-at-a-glance.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/wasm/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T01:12:49Z"
+}

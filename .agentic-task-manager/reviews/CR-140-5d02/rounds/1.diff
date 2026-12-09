@@ -1,0 +1,418 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index b6d9b15..a369eb3 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -45,7 +45,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
+-Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too. Each function is written once, with its doc, its examples and its overloads (`compmd-macros`' `#[library]`), and each example is a test.
++Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too. Each function is written once, with its doc, its examples and its overloads (`compmd-macros`' `#[library]`), and each example is a test. `functions::of_type(&ty)` gives the functions a value of a type (`compmd::cel::Type`) is called with, `value.f(…)`: a string's `contains`, `startsWith`, …, a list's `size`, `map`, `filter`, …, a timestamp's getters; the hints offer them after a `.`.
+ 
+ ```rust
+ use compmd::{Ambient, ParseOptions, Processor, TextEdit};
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+index e25f8e9..aca08ef 100644
+--- a/crates/processor/src/functions.rs
++++ b/crates/processor/src/functions.rs
+@@ -10,12 +10,15 @@
+ //! assert_eq!(currency.examples[0].result, serde_json::json!("$120.00"));
+ //! ```
+ 
++mod by_type;
+ #[cfg(test)]
+ pub(crate) mod examples;
+ mod macros;
+ #[cfg(test)]
+ mod tests;
+ 
++pub use by_type::of_type;
++
+ use crate::cel::functions::Function as CelFunction;
+ use crate::cel::library::{self, Library};
+ use crate::md::MdFunction;
+diff --git a/crates/processor/src/functions/by_type.rs b/crates/processor/src/functions/by_type.rs
+new file mode 100644
+index 0000000..658efeb
+--- /dev/null
++++ b/crates/processor/src/functions/by_type.rs
+@@ -0,0 +1,45 @@
++//! The functions a value of a type is called with, `value.f(…)` (spec §8.2): what an editor offers after `x.`.
++
++use super::{Function, Kind, macros, of_library};
++use crate::cel::Type;
++use crate::cel::functions::Function as CelFunction;
++use crate::cel::library::Library;
++
++/// The functions a value of type `ty` is called with as `value.f(…)`: CEL's methods whose receiver takes it, then
++/// the comprehensions, for a list, a map or a record. A `date` takes what a `string` takes, and `dyn`, whose type is
++/// known only when evaluated, takes them all; a number, a `bool` or `null` takes none.
++///
++/// ```
++/// use compmd::cel::Type;
++///
++/// let names = |ty: Type| -> Vec<String> {
++///     compmd::functions::of_type(&ty).into_iter().map(|f| f.name).collect()
++/// };
++/// assert!(names(Type::String).contains(&"startsWith".to_string()));
++/// assert!(names(Type::list(Type::Int)).contains(&"map".to_string()));
++/// assert!(names(Type::Int).is_empty());
++/// ```
++#[must_use]
++pub fn of_type(ty: &Type) -> Vec<Function> {
++    let methods = CelFunction::ALL
++        .iter()
++        .copied()
++        .filter(|function| {
++            function.definition().overloads.iter().any(|overload| {
++                overload
++                    .receiver
++                    .is_some_and(|receiver| receiver.takes_type(ty))
++            })
++        })
++        .map(|function| of_library(function, Kind::Cel));
++    let ranged = matches!(
++        ty.cel(),
++        Type::List(_) | Type::Map(..) | Type::Record(_) | Type::Dyn
++    );
++    let comprehensions = if ranged {
++        macros::comprehensions()
++    } else {
++        Vec::new()
++    };
++    methods.chain(comprehensions).collect()
++}
+diff --git a/crates/processor/src/functions/macros.rs b/crates/processor/src/functions/macros.rs
+index 93ae1fd..8350edb 100644
+--- a/crates/processor/src/functions/macros.rs
++++ b/crates/processor/src/functions/macros.rs
+@@ -7,9 +7,12 @@ use serde_json::{Map, Value as Json};
+ 
+ /// Every macro: `has`, then the comprehensions.
+ pub(super) fn all() -> Vec<Function> {
+-    std::iter::once(has())
+-        .chain(Macro::ALL.iter().copied().map(comprehension))
+-        .collect()
++    std::iter::once(has()).chain(comprehensions()).collect()
++}
++
++/// The comprehensions, which a list or a map is called with: `list.map(x, …)`.
++pub(super) fn comprehensions() -> Vec<Function> {
++    Macro::ALL.iter().copied().map(comprehension).collect()
+ }
+ 
+ /// The macro written `name`.
+@@ -86,7 +89,8 @@ fn comprehension(found: Macro) -> Function {
+         kind: Kind::Macro,
+         signatures: vec![signature(
+             found.name(),
+-            Some("list".to_string()),
++            // A map's comprehension ranges over its keys (spec §8.2).
++            Some("list | map".to_string()),
+             vec![param("x", "name"), param(body, ty)],
+             result,
+         )],
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index 139618b..265f888 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -175,6 +175,85 @@ fn a_function_or_a_macro_is_found_by_its_name() {
+     assert_eq!(written("nothing"), None);
+ }
+ 
++/// The names `of_type` gives for `ty`.
++fn names_of(ty: &crate::cel::Type) -> Vec<String> {
++    super::of_type(ty)
++        .into_iter()
++        .map(|function| function.name)
++        .collect()
++}
++
++/// The code spans in the parentheses after `after` in spec §8.2: the getters it lists.
++fn spec_list_after(section: &str, after: &str) -> Vec<String> {
++    let rest = section.split(after).nth(1).expect(after);
++    let listed = rest
++        .split_once('(')
++        .and_then(|(_, rest)| rest.split_once(')'));
++    spans(listed.expect("a list in parentheses").0)
++}
++
++#[test]
++fn a_timestamp_and_a_duration_take_the_getters_the_spec_lists() {
++    use crate::cel::Type;
++    let section = spec_section();
++    let timestamp = spec_list_after(&section, "A timestamp's getters");
++    let duration = spec_list_after(&section, "A duration's");
++    assert_eq!(
++        timestamp.len(),
++        10,
++        "the spec's timestamp getters were read"
++    );
++    assert_eq!(names_of(&Type::Timestamp), timestamp);
++    assert_eq!(names_of(&Type::Duration), duration);
++}
++
++#[test]
++fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
++    use crate::cel::Type;
++    let comprehensions = ["all", "exists", "exists_one", "filter", "map"];
++    let strings = [
++        "size",
++        "contains",
++        "startsWith",
++        "endsWith",
++        "charAt",
++        "indexOf",
++        "lastIndexOf",
++        "lowerAscii",
++        "upperAscii",
++        "replace",
++        "split",
++        "substring",
++        "trim",
++    ];
++    assert_eq!(names_of(&Type::String), strings);
++    assert_eq!(names_of(&Type::Date), strings, "a date is a string");
++    let list = |extra: &[&str]| -> Vec<String> {
++        ["size"]
++            .iter()
++            .chain(extra)
++            .chain(&comprehensions)
++            .map(ToString::to_string)
++            .collect()
++    };
++    assert_eq!(names_of(&Type::list(Type::String)), list(&["join"]));
++    assert_eq!(names_of(&Type::list(Type::Int)), list(&[]));
++    assert_eq!(names_of(&Type::map(Type::String, Type::Int)), list(&[]));
++    for none in [Type::Int, Type::Double, Type::Bool, Type::Null] {
++        assert_eq!(names_of(&none), Vec::<String>::new(), "{none}");
++    }
++    let every = names_of(&Type::Dyn);
++    let catalog: Vec<String> = all().into_iter().map(|function| function.name).collect();
++    for name in &every {
++        assert!(catalog.contains(name), "{name} is in the catalog");
++        assert!(
++            !crate::cel::functions::LEFT_OUT.contains(&name.as_str()),
++            "{name} is in the profile"
++        );
++    }
++    assert!(every.contains(&"join".to_string()) && every.contains(&"getHours".to_string()));
++}
++
+ #[test]
+ fn the_catalog_is_json() {
+     let json = serde_json::to_value(all()).expect("JSON");
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index b55a842..2c67ce2 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -371,8 +371,13 @@ fn path(
+             .map(|(name, ty)| format!("{name}: {ty}"))
+             .collect(),
+     };
+-    let siblings: Vec<(String, Type)> = if step == 0 {
+-        scope
++    let parent = if step == 0 {
++        None
++    } else {
++        resolve(&scope, &segments[..step])
++    };
++    let siblings: Vec<(String, Type)> = match &parent {
++        None if step == 0 => scope
+             .names()
+             .map(|name| {
+                 (
+@@ -380,14 +385,9 @@ fn path(
+                     scope.get(name).cloned().unwrap_or(Type::Dyn),
+                 )
+             })
+-            .collect()
+-    } else {
+-        resolve(&scope, &segments[..step])
+-            .map(|parent| match parent {
+-                Type::List(_) => Vec::new(),
+-                parent => fields(&parent),
+-            })
+-            .unwrap_or_default()
++            .collect(),
++        Some(Type::List(_)) | None => Vec::new(),
++        Some(parent) => fields(parent),
+     };
+     let mut completions: Vec<Completion> = siblings
+         .iter()
+@@ -399,6 +399,13 @@ fn path(
+                 .iter()
+                 .map(|name| function_completion(name, "md.", false)),
+         );
++    } else if let Some(parent) = &parent {
++        // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
++        completions.extend(
++            crate::functions::of_type(parent)
++                .into_iter()
++                .map(|function| Completion::new(&function.name.clone(), signature(function, true))),
++        );
+     }
+     Found {
+         start: step_start,
+@@ -412,22 +419,27 @@ fn path(
+ }
+ 
+ /// The completion of the function `name`, written after `prefix` (`md.`, or nothing), with its signature as its
+-/// detail: the first that is called on a value when `method`, as `s.trim()`, else its first.
++/// detail.
+ fn function_completion(name: &str, prefix: &str, method: bool) -> Completion {
+-    let detail = crate::functions::named(&format!("{prefix}{name}")).and_then(|function| {
+-        let signatures = function.signatures;
+-        let matching = signatures
+-            .iter()
+-            .position(|signature| signature.receiver.is_some() == method)
+-            .unwrap_or_default();
+-        signatures
+-            .into_iter()
+-            .nth(matching)
+-            .map(|signature| signature.written)
+-    });
++    let detail = crate::functions::named(&format!("{prefix}{name}"))
++        .and_then(|function| signature(function, method));
+     Completion::new(name, detail)
+ }
+ 
++/// A function's signature as written: the first that is called on a value when `method`, as `s.trim()`, else its
++/// first.
++fn signature(function: crate::functions::Function, method: bool) -> Option<String> {
++    let signatures = function.signatures;
++    let matching = signatures
++        .iter()
++        .position(|signature| signature.receiver.is_some() == method)
++        .unwrap_or_default();
++    signatures
++        .into_iter()
++        .nth(matching)
++        .map(|signature| signature.written)
++}
++
+ /// What the path `segments` names, in words.
+ fn about(
+     place: &Place,
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index 8bdbdbb..4ffe4ed 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -26,7 +26,19 @@ fn each_step_of_a_path_names_what_it_is() {
+         name["fields"],
+         json!(["pages: double", "read: bool", "title: string"])
+     );
+-    assert_eq!(texts(&data), ["books"]);
++    assert_eq!(
++        texts(&data),
++        [
++            "books",
++            "size",
++            "all",
++            "exists",
++            "exists_one",
++            "filter",
++            "map"
++        ],
++        "a record's fields, then what a map is called with"
++    );
+     let md = books(&format!("{{{{m{CARET}d.doc.title}}}}\n"));
+     assert_eq!(md["subject"]["path"], "md");
+     assert!(
+@@ -42,7 +54,7 @@ fn each_step_of_a_path_names_what_it_is() {
+         ),
+         (&json!("the frontmatter's `title`"), &json!("string"))
+     );
+-    assert_eq!(texts(&title), ["shelf", "title"]);
++    assert_eq!(texts(&title)[..2], ["shelf", "title"]);
+     let field = books(&format!("{{{{md.doc.shelf.na{CARET}me}}}}\n"));
+     assert_eq!(
+         field["subject"]["name"]["about"],
+@@ -99,6 +111,43 @@ fn after_md_the_names_and_the_functions_are_offered() {
+     );
+ }
+ 
++#[test]
++fn after_a_dot_a_value_offers_what_its_type_is_called_with() {
++    let after = |frontmatter: &str, path: &str| {
++        hint(&format!(
++            "---\n{frontmatter}\n---\n\n{{{{{path}.{CARET}}}}}\n"
++        ))
++    };
++    let title = after("title: Notes", "md.doc.title");
++    let names = texts(&title);
++    for name in ["contains", "startsWith", "lowerAscii", "split", "size"] {
++        assert!(names.contains(&name), "{name} in {names:?}");
++    }
++    assert!(!names.contains(&"join") && !names.contains(&"map"));
++    let detail = title["completions"]
++        .as_array()
++        .and_then(|all| {
++            all.iter()
++                .find(|completion| completion["label"] == "startsWith")
++        })
++        .map(|completion| completion["detail"].clone());
++    assert_eq!(
++        detail,
++        Some(json!("string.startsWith(prefix: string) → bool"))
++    );
++    let list = after("tags: [a, b]", "md.doc.tags");
++    let tags = texts(&list);
++    for name in ["join", "map", "filter", "size"] {
++        assert!(tags.contains(&name), "{name} in {tags:?}");
++    }
++    assert!(!tags.contains(&"contains"));
++    assert_eq!(
++        texts(&after("count: 3", "md.doc.count")),
++        Vec::<&str>::new(),
++        "a number is called with nothing"
++    );
++}
++
+ #[test]
+ fn a_template_binds_its_name_and_md_loop() {
+     let body = format!(
+@@ -106,7 +155,7 @@ fn a_template_binds_its_name_and_md_loop() {
+     );
+     let json = books(&body);
+     assert_eq!(json["subject"]["name"]["type"], "string");
+-    assert_eq!(texts(&json), ["pages", "read", "title"]);
++    assert_eq!(texts(&json)[..3], ["pages", "read", "title"]);
+     let bound = books(&body.replacen("b.ti‸tle", "b‸.title", 1));
+     assert_eq!(
+         bound["subject"]["name"]["about"],
+@@ -174,7 +223,7 @@ fn an_expression_names_its_paths_and_functions() {
+     );
+     assert_eq!(
+         subject["function"]["signatures"][0]["written"],
+-        "list.exists(x: name, predicate: bool) → bool"
++        "list | map.exists(x: name, predicate: bool) → bool"
+     );
+     assert_eq!(subject["function"]["kind"], "macro");
+     assert_eq!(exists["range"], range(13, 29, 35));
+@@ -257,7 +306,11 @@ fn paths_through_fields_maps_and_lists() {
+         field["subject"]["name"]["about"],
+         "the field `title` of `md.data.books`'s records"
+     );
+-    assert_eq!(texts(&field), Vec::<&str>::new(), "a list has no fields");
++    assert_eq!(
++        texts(&field),
++        ["size", "all", "exists", "exists_one", "filter", "map"],
++        "a list has no fields; of a list of records, no `join`"
++    );
+     let tags = hint(&format!(
+         "---\ntags: [a, b]\n---\n\n{{{{md.doc.ta{CARET}gs}}}}\n"
+     ));
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index c99d404..c871cc3 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -53,7 +53,7 @@ assert_eq!(json["children"][0]["children"][0]["value"], "Ana, Kenji");
+ 
+ Each state gives what its stage made: `tree()` after parsing (the parse tree, spec §12.1), `inputs()` after loading, and after expanding `expanded()` (the expanded tree), `host_components()` (each host-language component with its code, for a renderer), `failed()` (whether strict mode failed), `cache_keys()` (each data import's final URL or path, which a host keys its cached copies by), `frontmatter()`, `components()`, `rendered_blocks()` (each code block a code renderer renders, with its language and where its text is) and `hint_at(offset)` for editors. Every tree serializes, with serde, to the spec's JSON. From the expanded state, `reload(context, fetch, data)` renders again for other inputs or data without the first three stages, and `edit(&TextEdit)` takes an edit of the text and redoes only the blocks it touches, with `splice()` saying what changed. [The README](../../crates/processor/README.md) lists them all.
+ 
+-`compmd::functions::all()` needs no document: it lists the functions an expression can call (spec §8.2), each with its signatures, params named and typed, a description and examples with their results, for an editor's completion and hover. The WebAssembly package gives it as `functions()`.
++`compmd::functions::all()` needs no document: it lists the functions an expression can call (spec §8.2), each with its signatures, params named and typed, a description and examples with their results, for an editor's completion and hover. The WebAssembly package gives it as `functions()`. `compmd::functions::of_type(&ty)` gives those a value of a type is called with, as `value.f(…)`, for completion after a `.`.
+ 
+ ## What the host gives
+ 

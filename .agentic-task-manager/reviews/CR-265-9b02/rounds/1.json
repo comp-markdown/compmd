@@ -1,0 +1,47 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "a2413ddee02af3ed736ef7f5c512af4eaea757fd",
+    "head": "c9e2b5ef35d227b4ca5878b932c846ee670f8f7a"
+  },
+  "files": [
+    {
+      "path": "crates/processor/src/host.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/declaration_error.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/field_type.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/object_types.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/host/objects.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/reserved.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/26-the-diagnostics.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T17:04:10Z"
+}

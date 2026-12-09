@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "52a24a7b0c126f9b298c9078ff53e8a18a774dcb",
+    "head": "d149c897a30b325643ac63843d3d8acb5ef532d9"
+  },
+  "files": [
+    {
+      "path": "docs/vite-per-page-config.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T14:48:20Z"
+}

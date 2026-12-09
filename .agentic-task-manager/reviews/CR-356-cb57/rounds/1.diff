@@ -1,0 +1,1062 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index a74d351b..a133e892 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -193,6 +193,43 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await page.close();
+   }, 60_000);
+ 
++  // On paper (docs/box-controls.md, decision 9) a drawing prints whole, fitted to the column, however it was zoomed:
++  // the frame keeps the diagram's natural width, scaled from outside, as zooming is. A page of its own, since it zooms.
++  it.each([false, true])("prints a diagram wider than its column whole, fitted to the column, zoomed in first: %s", async (zoomed) => {
++    const { page } = await open("light");
++    const label = LABELS[5] ?? "";
++    const frame = await frameWith(page, drawing(label));
++    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
++    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
++    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
++    const natural = await shownWidth();
++    if (zoomed) {
++      await box.hover();
++      await box.getByRole("button", { name: `Zoom in on ${label}`, exact: true }).click();
++      await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
++    }
++    const screen = await shownWidth();
++
++    // On paper the toolbar is gone, so the box is found from the frame.
++    await page.emulateMedia({ media: "print" });
++    const shown = () =>
++      frameElement.evaluate((element) => {
++        const view = element.closest(".compmd-view") as HTMLElement;
++        return { frame: element.getBoundingClientRect(), column: view.clientWidth, box: view.getBoundingClientRect().height };
++      });
++    await expect.poll(async () => (await shown()).frame.width).toBeLessThanOrEqual((await shown()).column + 0.5);
++    const printed = await shown();
++    expect(printed.frame.width).toBeCloseTo(printed.column, 0);
++    // The frame's document is as wide as the diagram: nothing of it is cut off.
++    expect(await frame.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(Math.floor(natural));
++    // The box is as tall as the diagram it shows, scaled.
++    expect(printed.box).toBeCloseTo(printed.frame.height, 0);
++
++    await page.emulateMedia({ media: "screen" });
++    await expect.poll(shownWidth).toBeCloseTo(screen, 0);
++    await page.close();
++  }, 60_000);
++
+   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
+     const { page } = await lightPage();
+     const label = "Draft, then review, then published, in a short box";
+diff --git a/docs/box-controls.md b/docs/box-controls.md
+index bca83f02..c0dd8e0e 100644
+--- a/docs/box-controls.md
++++ b/docs/box-controls.md
+@@ -48,7 +48,9 @@ holds them.
+    scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
+    zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
+    The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
+-   a moment while the controls measure it; on paper, where no observer runs, it falls back to the sizer's percentages.
++   a moment while the controls measure it. On paper, where no observer and no script runs, CSS alone fits it (CMD-602):
++   the sizer is a size container, the frame laid out at the drawing's natural width and scaled down to the sizer's
++   (`min(1, 100cqi / natural width)`, as `transform` scales it on screen), and the sizer as tall as the drawing scaled.
+    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
+      it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
+      (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging
+diff --git a/guides/authors/04-values-and-expressions.md b/guides/authors/04-values-and-expressions.md
+index 00a0063f..3fb69520 100644
+--- a/guides/authors/04-values-and-expressions.md
++++ b/guides/authors/04-values-and-expressions.md
+@@ -195,7 +195,7 @@ fees: {small: 25, large: 40}
+ plots: {small: 12, large: 8}
+ md:
+   import:
+-    - from: ./garden-functions.comp.md
++    - from: ./parts/garden-functions.comp.md
+       functions: [plots, initials]
+ ---
+ 
+@@ -222,7 +222,7 @@ There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25
+ 
+ **Functions from a file** are imported as components are (chapter 16), with `functions` in place of `names`. The file exports them, and holds nothing else:
+ 
+-````md snippet=functions/garden-functions.comp.md
++````md snippet=functions/parts/garden-functions.comp.md
+ ---
+ md:
+   export:
+diff --git a/guides/authors/examples/functions/garden.comp.md b/guides/authors/examples/functions/garden.comp.md
+index c3478350..a67468b4 100644
+--- a/guides/authors/examples/functions/garden.comp.md
++++ b/guides/authors/examples/functions/garden.comp.md
+@@ -5,7 +5,7 @@ fees: {small: 25, large: 40}
+ plots: {small: 12, large: 8}
+ md:
+   import:
+-    - from: ./garden-functions.comp.md
++    - from: ./parts/garden-functions.comp.md
+       functions: [plots, initials]
+ ---
+ 
+diff --git a/guides/authors/examples/functions/garden-functions.comp.md b/guides/authors/examples/functions/parts/garden-functions.comp.md
+similarity index 100%
+rename from guides/authors/examples/functions/garden-functions.comp.md
+rename to guides/authors/examples/functions/parts/garden-functions.comp.md
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 744e335c..7f9d9bf1 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -87,6 +87,24 @@ describe("cardsOf", () => {
+   it("searches by the component's keywords and its pack's, not compmd's own", () => {
+     expect(cardsOf(TIMELINE)[0]?.keywords).toEqual(["history", "dates"]);
+   });
++
++  it("gives a pack's functions one card after its components, named by their namespace, in the pack's group", () => {
++    const text: Entry = {
++      name: "@kit/text-tools",
++      version: "1.0.0",
++      category: "text",
++      description: "Text, tidied.",
++      keywords: ["compmd", "writing"],
++      components: [{ name: "pull-quote", kind: "compmd", signature: signature("A quote set apart.") }],
++      functions: [{ name: "slug", signature: { params: [], returns: "string", doc: "A title as an address's last part." } }],
++      preview: "preview.png",
++    };
++    expect(cardsOf(text, { week: 5, month: 20 })).toEqual([
++      expect.objectContaining({ name: "pull-quote" }),
++      { name: "textTools", functions: ["slug"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "text", picture: "packs/@kit/text-tools/1.0.0/preview.png", parts: [], keywords: ["writing"], weeklyDownloads: 5 },
++    ]);
++    expect(groupCards(cardsOf(text), "SLUG").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["textTools"]);
++  });
+ });
+ 
+ describe("cardsOfListed", () => {
+@@ -111,6 +129,11 @@ describe("cardsOfListed", () => {
+     ]);
+   });
+ 
++  it("gives a pack's functions one card, a pack of functions alone too", () => {
++    const text: ListedPack = { name: "@kit/text-tools", category: "nothing known", summary: "Text, tidied.", components: [], componentSummaries: [], functions: ["slug", "initials"], versions: ["1.0.0"] };
++    expect(cardsOfListed(text)).toEqual([{ name: "textTools", functions: ["slug", "initials"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "other", parts: [], keywords: [] }]);
++  });
++
+   it("gives none for a packs.json written before summaries, or a pack with no version", () => {
+     expect(cardsOfListed({ name: "@kit/old", components: ["old"], versions: ["1.0.0"] })).toEqual([]);
+     expect(cardsOfListed({ ...listed, versions: [] })).toEqual([]);
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index c0ece36f..38f0e04b 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -34,6 +34,7 @@ export {
+   type ListedGroup,
+   type Listing,
+ } from "./pack-index.ts";
++export { namespaceOf, writtenCall, writtenType, type EntryFunction, type FunctionParam, type FunctionSummary, type FunctionType } from "./pack-functions.ts";
+ export { releaseKey, type ReleaseId } from "./release-id.ts";
+ export { registryProxy, type ProxyOptions } from "./proxy.ts";
+ export { isPackName, NpmRegistry, type NpmRegistryOptions, type Registry, type VersionInfo, type Versions } from "./registry.ts";
+diff --git a/npm-packages/registry/src/pack-functions.test.ts b/npm-packages/registry/src/pack-functions.test.ts
+new file mode 100644
+index 00000000..25717d46
+--- /dev/null
++++ b/npm-packages/registry/src/pack-functions.test.ts
+@@ -0,0 +1,34 @@
++import { describe, expect, it } from "vitest";
++import { namespaceOf, writtenCall, writtenType, type EntryFunction } from "./pack-functions.ts";
++
++const wifiEscape: EntryFunction = {
++  name: "wifiEscape",
++  signature: {
++    params: [
++      { name: "text", type: "string", optional: false, default: null, doc: null },
++      { name: "marks", type: { list: "string" }, optional: true, default: null, doc: null },
++    ],
++    returns: "string",
++    doc: "Escapes the characters a Wi-Fi QR code's fields escape.",
++  },
++};
++
++describe("a pack's functions", () => {
++  it("are called after the pack's name, after its scope, in lower camel case", () => {
++    expect(namespaceOf("@comp-markdown/qr-code")).toBe("qrCode");
++    expect(namespaceOf("@acme/text.tools_v2")).toBe("textToolsV2");
++    expect(namespaceOf("@acme/a-2b")).toBe("a-2b");
++    expect(namespaceOf("@acme/charts")).toBe("charts");
++  });
++
++  it("write their types as a header does", () => {
++    expect(writtenType({ map: { list: "number" } })).toBe("map<list<number>>");
++    expect(writtenType({ enum: ["small", "large"] })).toBe("small | large");
++    expect(writtenType({ input: "date" })).toBe("input<date>");
++  });
++
++  it("are written as a reader calls them, with their types", () => {
++    expect(writtenCall("qrCode", wifiEscape)).toBe("qrCode.wifiEscape(text: string, marks: list<string>?) → string");
++    expect(writtenCall("text", { name: "same", signature: { params: [], returns: null, doc: null } })).toBe("text.same() → dyn");
++  });
++});
+diff --git a/npm-packages/registry/src/pack-functions.ts b/npm-packages/registry/src/pack-functions.ts
+new file mode 100644
+index 00000000..0de70a0c
+--- /dev/null
++++ b/npm-packages/registry/src/pack-functions.ts
+@@ -0,0 +1,64 @@
++// A pack's functions (spec §7.9), as the index gives them (the registry companion, sections 6.3 and 6.4) and as a
++// reader calls them: after the pack's namespace, `qrCode.wifiEscape(text: string) → string`.
++
++/** A function's param or result type, as the parse tree writes it (spec §12.1). */
++export type FunctionType = string | { enum: string[] } | { input: FunctionType } | { list: FunctionType } | { map: FunctionType };
++
++/** A function's declared param, as the parse tree writes it. */
++export interface FunctionParam {
++  name: string;
++  type: FunctionType;
++  optional: boolean;
++  default: { kind: string; value: unknown } | null;
++  doc: string | null;
++}
++
++/** A function an entry describes (section 6.4): its header as the parse tree writes it. */
++export interface EntryFunction {
++  name: string;
++  signature: {
++    params: FunctionParam[];
++    /** `null` when its header names none: it returns `dyn`. */
++    returns: FunctionType | null;
++    doc: string | null;
++  };
++}
++
++/** A function as `packs.json` summarises it (section 6.3). */
++export interface FunctionSummary {
++  name: string;
++  /** The first line of its `doc`. */
++  summary?: string;
++}
++
++/**
++ * The namespace a pack's functions are called with (spec §7.9): its name after its scope, in lower camel case, each
++ * `-`, `.` or `_` and the letter after it that letter in capitals.
++ *
++ * @example
++ * namespaceOf("@comp-markdown/qr-code"); // "qrCode"
++ */
++export function namespaceOf(pack: string): string {
++  const name = pack.slice(pack.indexOf("/") + 1);
++  return name.replace(/[-._](\p{L})/gu, (_, letter: string) => letter.toUpperCase());
++}
++
++/** A type as a function's header writes it: `string`, `list<number>`, `a | b`. */
++export function writtenType(type: FunctionType): string {
++  if (typeof type === "string") return type;
++  if ("enum" in type) return type.enum.join(" | ");
++  if ("input" in type) return `input<${writtenType(type.input)}>`;
++  if ("list" in type) return `list<${writtenType(type.list)}>`;
++  return `map<${writtenType(type.map)}>`;
++}
++
++/**
++ * A function as a reader calls it, with its types: its namespace, its params and what it returns.
++ *
++ * @example
++ * writtenCall("qrCode", wifiEscape); // "qrCode.wifiEscape(text: string) → string"
++ */
++export function writtenCall(namespace: string, { name, signature }: EntryFunction): string {
++  const params = signature.params.map((param) => `${param.name}: ${writtenType(param.type)}${param.optional ? "?" : ""}`);
++  return `${namespace}.${name}(${params.join(", ")}) → ${signature.returns === null ? "dyn" : writtenType(signature.returns)}`;
++}
+diff --git a/npm-packages/registry/src/pack-index.test.ts b/npm-packages/registry/src/pack-index.test.ts
+index 9922e0f6..96b1cd74 100644
+--- a/npm-packages/registry/src/pack-index.test.ts
++++ b/npm-packages/registry/src/pack-index.test.ts
+@@ -59,6 +59,8 @@ describe("a pack index", () => {
+     expect(importOf("@acme/chart", "1.2.0")).toBe("@acme/chart@1");
+     expect(importOf("@acme/odd", "0.3.1")).toBe("@acme/odd@0.3");
+     expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
++    expect(importYaml("@acme/qr-code", "0.2.0", ["qr-wifi"], ["wifiEscape"])).toBe('md:\n  import:\n    - from: "@acme/qr-code@0.2"\n      names: [qr-wifi]\n      functions: [wifiEscape]');
++    expect(importYaml("@acme/text", "1.0.0", [], ["slug"])).toBe('md:\n  import:\n    - from: "@acme/text@1"\n      functions: [slug]');
+   });
+ 
+   it("groups packs by category, the known ones first, then any other by name, then `other`, kept by every word of a filter", () => {
+@@ -76,5 +78,7 @@ describe("a pack index", () => {
+     expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
+     expect(groupListed(all, "Maps")).toEqual([{ category: "maps", packs: [odd] }]);
+     expect(groupListed(all, "nothing")).toEqual([]);
++    const qr: ListedPack = { name: "@acme/qr-code", category: "text", components: [], functions: ["wifiEscape"], versions: ["0.1.0"] };
++    expect(groupListed([chart, qr], "wifiescape")).toEqual([{ category: "text", packs: [qr] }]);
+   });
+ });
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index b53c6052..f6f17b8d 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -3,6 +3,7 @@
+ // Tools' Packs read it in the reader's browser.
+ 
+ import { categoryHeading, compareCategories, isCategory } from "./category.ts";
++import { namespaceOf, type EntryFunction, type FunctionSummary } from "./pack-functions.ts";
+ 
+ /** CompMD's pack index, its root (the registry companion, section 6.1). */
+ export const PACK_INDEX = "https://index.compmd.dev/v1/";
+@@ -19,6 +20,10 @@ export interface ListedPack {
+   components: string[];
+   /** Its newest version's components as a list of components shows them; absent in a `packs.json` written before it. */
+   componentSummaries?: ComponentSummary[];
++  /** Its newest version's function names; absent when it exports none. */
++  functions?: string[];
++  /** Its newest version's functions as a list shows them; absent when it exports none. */
++  functionSummaries?: FunctionSummary[];
+   /** Its newest version's picture, a path under the root. */
+   preview?: string;
+   /** Its versions, newest first. */
+@@ -94,6 +99,8 @@ export interface Entry {
+   keywords?: string[];
+   category?: string;
+   components: EntryComponent[];
++  /** The functions its document exports (spec §7.9); absent when it exports none. */
++  functions?: EntryFunction[];
+   readme?: string;
+   demo?: { path: string; files: string[] };
+   preview?: string;
+@@ -101,9 +108,14 @@ export interface Entry {
+   previews?: Record<string, string>;
+ }
+ 
+-/** A component as the list of components shows it: a card of its own, whatever pack gives it (decided in CR-284). */
++/**
++ * A component as the list of components shows it: a card of its own, whatever pack gives it (decided in CR-284). A
++ * pack's functions have one card together, named by their namespace (docs/expression-functions.md, decision 7).
++ */
+ export interface ComponentCard {
+   name: string;
++  /** On the card of a pack's functions alone: their names, which a search finds it by. */
++  functions?: string[];
+   /** The first line of its signature's `doc`. */
+   summary?: string;
+   /** The pack that gives it, and the version shown. */
+@@ -132,7 +144,11 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
+ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
+   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
+-  return entry.components
++  const functions = functionsCard(
++    { name: entry.name, version: entry.version, category: entry.category, summary: entry.description, picture: entry.preview === undefined ? undefined : under(entry.preview), keywords: packKeywords, downloads },
++    (entry.functions ?? []).map(({ name }) => name),
++  );
++  const components = entry.components
+     .filter((component) => listingOf(component).parent === undefined)
+     .map((component) => {
+       const listing = listingOf(component);
+@@ -150,16 +166,50 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+         ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
+       };
+     });
++  return [...components, ...functions];
++}
++
++/** What a card of a pack's functions shows of its pack. */
++interface FunctionsPack {
++  name: string;
++  version: string;
++  category: string | undefined;
++  summary: string | undefined;
++  /** A path under the index's root. */
++  picture: string | undefined;
++  keywords: string[];
++  downloads: Downloads | undefined;
++}
++
++/** The card of a pack's `functions`, named by their namespace, in its pack's group, with its picture; none for none. */
++function functionsCard(pack: FunctionsPack, functions: readonly string[]): ComponentCard[] {
++  if (functions.length === 0) return [];
++  return [
++    {
++      name: namespaceOf(pack.name),
++      functions: [...functions],
++      ...(pack.summary ? { summary: pack.summary } : {}),
++      pack: pack.name,
++      version: pack.version,
++      group: isCategory(pack.category) ? pack.category : "other",
++      ...(pack.picture === undefined ? {} : { picture: pack.picture }),
++      parts: [],
++      keywords: pack.keywords,
++      ...(pack.downloads === undefined ? {} : { weeklyDownloads: pack.downloads.week }),
++    },
++  ];
+ }
+ 
+ /**
+  * The cards of `listed`'s components, from its `componentSummaries` in `packs.json`, with no entry read: each its own
+- * picture, else the pack's; its own category, else the pack's. None when the list has no summaries.
++ * picture, else the pack's; its own category, else the pack's. Then the card of its functions, from its `functions`.
++ * None when the list has no summaries.
+  */
+ export function cardsOfListed(listed: ListedPack): ComponentCard[] {
+   const version = listed.versions[0];
+-  if (version === undefined) return [];
+-  return (listed.componentSummaries ?? []).map((component) => {
++  if (version === undefined || listed.componentSummaries === undefined) return [];
++  const functions = functionsCard({ name: listed.name, version, category: listed.category, summary: listed.summary, picture: listed.preview, keywords: [], downloads: listed.downloads }, listed.functions ?? []);
++  const components = listed.componentSummaries.map((component) => {
+     const picture = component.preview ?? listed.preview;
+     return {
+       name: component.name,
+@@ -173,6 +223,7 @@ export function cardsOfListed(listed: ListedPack): ComponentCard[] {
+       ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
+     };
+   });
++  return [...components, ...functions];
+ }
+ 
+ /** A group's cards, as a list shows them. */
+@@ -183,7 +234,7 @@ export interface CardSection {
+ 
+ /**
+  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
+- * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
++ * kept when each of `filter`'s words is in its name, summary, pack, group, parts, functions or keywords, ignoring case.
+  */
+ export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
+   const kept = filterCards(cards, filter);
+@@ -204,11 +255,11 @@ export function sortCards(cards: readonly ComponentCard[], filter: string, order
+   return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
+ }
+ 
+-/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts or keywords, ignoring case. */
++/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, functions or keywords, ignoring case. */
+ function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+   return cards.filter((card) => {
+-    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
++    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+ }
+@@ -277,14 +328,16 @@ export function importOf(name: string, version: string): string {
+ }
+ 
+ /**
+- * The frontmatter's `md` key that imports `components` of `name` at `version`, for a writer to copy.
++ * The frontmatter's `md` key that imports `components` and `functions` of `name` at `version`, for a writer to copy;
++ * each key only when it takes something, as an import needs one of them (spec §6.1).
+  *
+  * @example
+  * importYaml("@comp-markdown/chart", "1.2.0", ["chart"]);
+  * // 'md:\n  import:\n    - from: "@comp-markdown/chart@1"\n      names: [chart]'
+  */
+-export function importYaml(name: string, version: string, components: readonly string[]): string {
+-  return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
++export function importYaml(name: string, version: string, components: readonly string[], functions: readonly string[] = []): string {
++  const taken = [components.length > 0 ? `\n      names: [${components.join(", ")}]` : "", functions.length > 0 ? `\n      functions: [${functions.join(", ")}]` : ""];
++  return `md:\n  import:\n    - from: "${importOf(name, version)}"${taken.join("")}`;
+ }
+ 
+ /** The category a list shows `listed` under: its own, or `other` for a value that isn't a category or none (the companion). */
+@@ -298,13 +351,13 @@ export interface ListedGroup {
+ 
+ /**
+  * The packs a filter keeps, by category, the known ones in their order, then any other by name, then `other`; a
+- * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components or
+- * category, ignoring case.
++ * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components,
++ * functions or category, ignoring case.
+  */
+ export function groupListed(packs: readonly ListedPack[], filter: string): ListedGroup[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+   const kept = packs.filter((pack) => {
+-    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components].join(" ").toLowerCase();
++    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components, ...(pack.functions ?? [])].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+   const categories = [...new Set(kept.map(listedCategory))].sort(compareCategories);
+diff --git a/npm-packages/sandbox/src/basics/rules.ts b/npm-packages/sandbox/src/adopt-rules.ts
+similarity index 89%
+rename from npm-packages/sandbox/src/basics/rules.ts
+rename to npm-packages/sandbox/src/adopt-rules.ts
+index 1657caa2..4aa560da 100644
+--- a/npm-packages/sandbox/src/basics/rules.ts
++++ b/npm-packages/sandbox/src/adopt-rules.ts
+@@ -4,7 +4,7 @@ import { styleRootOf, type StyleRoot } from "@compmd/render";
+ const adopted = new WeakMap<StyleRoot, Set<string>>();
+ 
+ /**
+- * Gives the document or shadow root `node` is styled in the basics' `rules`, once: a constructed stylesheet, which a
++ * Gives the document or shadow root `node` is styled in `rules` (the basics', a sizer's), once: a constructed stylesheet, which a
+  * sandbox's CSP allows, or a `<style>` element where constructed stylesheets aren't supported. Kept for the root's
+  * life, so a use more or less never restyles the page.
+  */
+diff --git a/npm-packages/sandbox/src/basics/foldable.ts b/npm-packages/sandbox/src/basics/foldable.ts
+index d70bf6a3..1c79718c 100644
+--- a/npm-packages/sandbox/src/basics/foldable.ts
++++ b/npm-packages/sandbox/src/basics/foldable.ts
+@@ -6,7 +6,7 @@
+ // Not HTML's `<details>`: a browser lays out nothing of a closed one, so no print rule could show its content.
+ 
+ import type { Mount, Params, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotElements } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/basics/steps.ts b/npm-packages/sandbox/src/basics/steps.ts
+index 55f485be..2775686b 100644
+--- a/npm-packages/sandbox/src/basics/steps.ts
++++ b/npm-packages/sandbox/src/basics/steps.ts
+@@ -3,7 +3,7 @@
+ // is. Its fallback is its slot, so a reader without the pack sees the same numbered list.
+ 
+ import type { Mount, Params, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotElements } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/basics/tabs.ts b/npm-packages/sandbox/src/basics/tabs.ts
+index 0e33357f..66719da4 100644
+--- a/npm-packages/sandbox/src/basics/tabs.ts
++++ b/npm-packages/sandbox/src/basics/tabs.ts
+@@ -5,7 +5,7 @@
+ // under its label.
+ 
+ import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
+-import { adoptRules } from "./rules.ts";
++import { adoptRules } from "../adopt-rules.ts";
+ import { slotItems } from "./slot-items.ts";
+ 
+ const RULES = `
+diff --git a/npm-packages/sandbox/src/frame-placement.ts b/npm-packages/sandbox/src/frame-placement.ts
+index 8e606f69..c60a2365 100644
+--- a/npm-packages/sandbox/src/frame-placement.ts
++++ b/npm-packages/sandbox/src/frame-placement.ts
+@@ -1,24 +1,31 @@
+-// A use frame's place over its sizer (docs/sizing-components.md, *The mechanism*; docs/box-controls.md, decision 4).
+-// The frame covers the sizer and adds nothing to its size. It takes the sizer's size from the page's observer of the
+-// sizer, not from CSS percentages: a renderer that lays the box out at another size for a moment, to measure it, as a
+-// box's controls do, would otherwise resize the frame's document each time, and a browser that draws the frame in a
+-// process of its own draws it at that size. In a box whose controls zoom it, the frame cancels the inside's `zoom`
+-// and is scaled by a transform instead, so its document keeps its size and its pixel ratio: a browser zooms a frame's
+-// document with its element, and WebKit narrows its viewport too.
++// A use frame's place over its sizer (docs/sizing-components.md, *The mechanism*; docs/box-controls.md, decisions 4
++// and 9). The frame covers the sizer and adds nothing to its size. It takes the sizer's size from the page's observer of
++// the sizer, not from CSS percentages: a renderer that lays the box out at another size for a moment, to measure it, as
++// a box's controls do, would otherwise resize the frame's document each time, and a browser that draws the frame in a
++// process of its own draws it at that size. In a box whose controls zoom it, the frame cancels the inside's `zoom` and
++// is scaled by a transform instead, so its document keeps its size and its pixel ratio: a browser zooms a frame's
++// document with its element, and WebKit narrows its viewport too. On paper, where no observer runs, it is the sizer's
++// size over the sizer's paper scale, scaled by it: a component wider than its box prints whole, at the box's width.
+ import { VIEW_SCALE } from "@compmd/render";
++import { adoptRules } from "./adopt-rules.ts";
++import { PAPER_SCALE } from "./sizer.ts";
+ 
+-/** The view's scale where a box's controls zoom the frame, and 1 elsewhere. */
+-const SCALE = `var(${VIEW_SCALE}, 1)`;
++const FRAME = "compmd-frame";
+ 
+-/** The frame's style but its size: over the sizer from its top left corner, its zoom always 1, scaled up to the sizer. */
+-const FRAME_STYLE = `position: absolute; left: 0; top: 0; zoom: calc(1 / ${SCALE}); transform: scale(${SCALE}); transform-origin: 0 0; border: 0; display: block;`;
++/** What the frame is scaled by: on paper the sizer's paper scale, else the view's scale, 1 where nothing zooms it. */
++const SCALE = `var(${PAPER_SCALE}, var(${VIEW_SCALE}, 1))`;
+ 
+ /**
+- * The frame's size until the observer gives it the sizer's, and on paper, where no observer runs as the browser lays
+- * the page out: the sizer's, in the frame's own pixels.
++ * The frame's style but its size: over the sizer from its top left corner, its zoom cancelling the inside's (1 on
++ * paper), scaled up to the sizer.
+  */
++const FRAME_STYLE = `position: absolute; left: 0; top: 0; zoom: calc(1 / var(${VIEW_SCALE}, 1)); transform: scale(${SCALE}); transform-origin: 0 0; border: 0; display: block;`;
++
++/** The frame's size until the observer gives it the sizer's, and on paper: the sizer's, in the frame's own pixels. */
+ const SIZER_SIZE = `calc(100% / ${SCALE})`;
+ 
++const PAPER_RULES = `@media print { .${FRAME} { width: ${SIZER_SIZE} !important; height: ${SIZER_SIZE} !important; } }`;
++
+ export interface FramePlacement {
+   /** Stops following the sizer; the frame keeps its style. */
+   stop(): void;
+@@ -35,29 +42,22 @@ export interface FramePlacement {
+  * placement.stop();
+  */
+ export function placeFrame(iframe: HTMLIFrameElement, sizer: HTMLElement, resized: (width: number) => void): FramePlacement {
+-  iframe.style.cssText = FRAME_STYLE;
+-  const paper = sizer.ownerDocument.defaultView?.matchMedia("print");
+-  let size: { width: number; height: number } | undefined;
+-  const apply = () => {
+-    const pixels = paper?.matches ? undefined : size;
+-    iframe.style.width = pixels ? `${String(pixels.width)}px` : SIZER_SIZE;
+-    iframe.style.height = pixels ? `${String(pixels.height)}px` : SIZER_SIZE;
+-  };
+-  apply();
++  iframe.classList.add(FRAME);
++  iframe.style.cssText = `${FRAME_STYLE} width: ${SIZER_SIZE}; height: ${SIZER_SIZE};`;
++  adoptRules(sizer, PAPER_RULES);
+   // The page's observer of the sizer is never paused, unlike the frame's own off screen, and it runs once layout is
+   // done, never for a size the page had only while it measured.
+   const sizes = new ResizeObserver(([entry]) => {
+     if (!entry) return;
+-    size = { width: entry.contentRect.width, height: entry.contentRect.height };
+-    apply();
+-    resized(size.width);
++    const { width, height } = entry.contentRect;
++    iframe.style.width = `${String(width)}px`;
++    iframe.style.height = `${String(height)}px`;
++    resized(width);
+   });
+   sizes.observe(sizer);
+-  paper?.addEventListener("change", apply);
+   return {
+     stop: () => {
+       sizes.disconnect();
+-      paper?.removeEventListener("change", apply);
+     },
+   };
+ }
+diff --git a/npm-packages/sandbox/src/sizer.ts b/npm-packages/sandbox/src/sizer.ts
+index 202e7f16..57b2c540 100644
+--- a/npm-packages/sandbox/src/sizer.ts
++++ b/npm-packages/sandbox/src/sizer.ts
+@@ -1,11 +1,34 @@
+ // A framed use's sizer (docs/sizing-components.md, *The mechanism*): it fills the box's one cell and holds an invisible
+ // block of the component's natural size, so the box sizes as if it held the component, and the frame is placed over it.
++// On paper (docs/box-controls.md, decision 9), where no script runs as the browser lays the page out, a component wider
++// than its box is scaled down to the box's width by CSS alone: the sizer is a size container, `PAPER_SCALE` is its
++// width over the natural width, never above 1, and the block takes the scaled height, so the box does.
++import { adoptRules } from "./adopt-rules.ts";
++
++/** On paper, the scale of a frame in a sizer: the sizer's width over the component's natural width, at most 1. */
++export const PAPER_SCALE = "--compmd-paper-scale";
++
++const SIZER = "compmd-sizer";
++const NATURAL = "compmd-natural";
++const NATURAL_WIDTH = "--compmd-natural-width";
++const NATURAL_HEIGHT = "--compmd-natural-height";
++
++/**
++ * The rules on paper. The sizer is a size container, its width from where it is as before: its box's, else, where the
++ * box's width comes from its content, the natural width. The scale stays a token until a frame in the sizer uses it,
++ * so `100cqi` is the sizer's width; with no natural size yet, it is 1. A browser that can't divide a length by one
++ * prints as before, the frame the sizer's width.
++ */
++const PAPER_RULES = `@media print { @supports (scale: calc(2px / 1px)) {
++  .${SIZER} { container-type: inline-size; contain-intrinsic-inline-size: var(${NATURAL_WIDTH}, none); ${PAPER_SCALE}: min(1, 100cqi / var(${NATURAL_WIDTH}, 100cqi)); }
++  .${SIZER} > .${NATURAL} { height: calc(var(${NATURAL_HEIGHT}, 1px) * var(${PAPER_SCALE})) !important; }
++} }`;
+ 
+ export interface Sizer {
+   /** Fills the box's cell; the frame goes in it, over all of it. */
+   sizer: HTMLElement;
+-  /** The invisible block the component's natural size, which the frame reports. */
+-  natural: HTMLElement;
++  /** Takes the component's natural size, which the frame reports, in CSS pixels. */
++  takeNaturalSize: (width: number, height: number) => void;
+   /** Takes the sizer out of the box, and the box's cell back to the renderer's. */
+   remove(): void;
+ }
+@@ -15,8 +38,9 @@ export interface Sizer {
+  * it makes the box's whole inside; `span`s in an inline box.
+  *
+  * @example
+- * const { sizer, natural } = sizerIn(box, false);
++ * const { sizer, takeNaturalSize } = sizerIn(box, false);
+  * sizer.append(iframe);
++ * takeNaturalSize(640, 360);
+  */
+ export function sizerIn(box: Element, inline: boolean): Sizer {
+   const document = box.ownerDocument;
+@@ -24,15 +48,25 @@ export function sizerIn(box: Element, inline: boolean): Sizer {
+   const { style } = box as Partial<ElementCSSInlineStyle>;
+   const tag = inline ? "span" : "div";
+   const sizer = document.createElement(tag);
+-  sizer.className = "compmd-sizer";
++  sizer.className = SIZER;
+   sizer.style.cssText = "display: block; position: relative; min-width: 0; min-height: 0; overflow: hidden;";
+   const natural = sizer.appendChild(document.createElement(tag));
++  natural.className = NATURAL;
+   natural.style.cssText = "display: block; visibility: hidden; width: 1px; height: 1px;";
+   style?.setProperty("grid-template-rows", "minmax(0, 1fr)");
+   box.append(sizer);
++  adoptRules(sizer, PAPER_RULES);
+   return {
+     sizer,
+-    natural,
++    // Never without area: WebKit may stop rendering a frame with none, and its observers with it.
++    takeNaturalSize: (width, height) => {
++      const across = `${String(Math.max(1, width))}px`;
++      const down = `${String(Math.max(1, height))}px`;
++      natural.style.width = across;
++      natural.style.height = down;
++      sizer.style.setProperty(NATURAL_WIDTH, across);
++      sizer.style.setProperty(NATURAL_HEIGHT, down);
++    },
+     remove: () => {
+       sizer.remove();
+       style?.removeProperty("grid-template-rows");
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index d5f03f28..d6c622b2 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -84,9 +84,8 @@ const UNASKED_WITHIN = 10_000;
+ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   const document = target.ownerDocument;
+   const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
+-  iframe.className = "compmd-frame";
+   const placed = sizerIn(target, options.node.type === "componentInline");
+-  const { sizer, natural } = placed;
++  const { sizer, takeNaturalSize } = placed;
+   const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
+   let node = options.node;
+   let inputs = options.inputs;
+@@ -169,11 +168,9 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+         observer.threw(id, iframe.title, message);
+       });
+     }
+-    // The component's natural size, which the box takes as if it held the component; never without area: WebKit may
+-    // stop rendering a frame with none, and its observers with it.
++    // The component's natural size, which the box takes as if it held the component.
+     end.on("size", ({ width, height }) => {
+-      natural.style.width = `${String(Math.max(1, width))}px`;
+-      natural.style.height = `${String(Math.max(1, height))}px`;
++      takeNaturalSize(width, height);
+     });
+     // The component mounted in the frame: its drawing takes the fallback's place.
+     end.on("rendered", drawn);
+diff --git a/npm-packages/wasm/src/parse-tree.ts b/npm-packages/wasm/src/parse-tree.ts
+index dedf7916..36c6ae22 100644
+--- a/npm-packages/wasm/src/parse-tree.ts
++++ b/npm-packages/wasm/src/parse-tree.ts
+@@ -112,6 +112,31 @@ export interface SignatureFence {
+   position?: Position;
+ }
+ 
++/** A function's param or result type: a signature's type, `int`, `timestamp`, `duration`, a list or a map (spec §7.9). */
++export type FunctionType = DeclaredType | { list: FunctionType } | { map: FunctionType };
++
++/** A function's declared param: a signature's declaration whose type may be one of CEL's. */
++export interface FunctionDeclaration extends Omit<Declaration, "type"> {
++  type: FunctionType;
++}
++
++/** A function fence's header: its params, what it returns, and what it does, Markdown. */
++export interface FunctionHeader {
++  params: FunctionDeclaration[];
++  /** `null` when the header names none: it returns `dyn`. */
++  returns: FunctionType | null;
++  doc: string | null;
++}
++
++/** A function fence (spec §7.9); a function signature's `body` is `null`. */
++export interface FunctionDefinition {
++  type: "functionDefinition";
++  name: string;
++  signature: FunctionHeader;
++  body: string | null;
++  position?: Position;
++}
++
+ /** The frontmatter, YAML (`---`) or TOML (`+++`): its text, and what it says, as JSON, when CompMD processing applies. */
+ export interface Yaml {
+   type: "yaml" | "toml";
+@@ -139,6 +164,7 @@ export type ParseNode =
+   | ParseLeaf
+   | Definition
+   | SignatureFence
++  | FunctionDefinition
+   | Interpolation
+   | Yaml
+   | MdastParseNode;
+diff --git a/website/build/previews.ts b/website/build/previews.ts
+index a69d16ff..d1215436 100644
+--- a/website/build/previews.ts
++++ b/website/build/previews.ts
+@@ -40,7 +40,13 @@ export async function addPreviews(page: Page, origin: string): Promise<void> {
+       const { pathname, search } = new URL(href);
+       await playground.goto(new URL(`${pathname}${search}`, origin).href, { waitUntil: "load" });
+       const rendered = playground.frameLocator("iframe[title='The rendered page']").locator("#page");
+-      await rendered.locator("> *").first().waitFor({ timeout: 15000 });
++      await rendered
++        .locator("> *")
++        .first()
++        .waitFor({ timeout: 15000 })
++        .catch((error: unknown) => {
++          throw new Error(`the example at ${href} didn't render`, { cause: error });
++        });
+       // Drawn: no use still pending (a pack still on its way from the registry).
+       await rendered.locator('[aria-busy="true"]').first().waitFor({ state: "detached", timeout: 30000 });
+       // Then whatever a drawn component still loads (a font, an image), for as long as it takes to start and finish:
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 364fe77f..293b437c 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -2,7 +2,7 @@
+      index's `packs.json` alone, its component summaries (the companion, section 6.3; a pack listed before them, its
+      newest entry), a card per component it gives, grouped by the component's own
+      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
+-     one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
++     one's card, and a pack's functions have one card, named by their namespace. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
+      npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
+      the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+      with no styles of its own. -->
+@@ -83,8 +83,9 @@
+           {:else}
+             <span class="no-picture" aria-hidden="true">{card.name}</span>
+           {/if}
+-          <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
++          <strong><a href="?pack={card.pack}#{card.functions ? 'functions' : `component-${card.name}`}">{card.name}</a></strong>
+           {#if card.summary}<br />{card.summary}{/if}
++          {#if card.functions}<br />Functions: {#each card.functions as name, at (name)}{at > 0 ? ", " : ""}<code>{name}</code>{/each}.{/if}
+           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
+           <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
+         </li>
+diff --git a/website/components/src/PackPage.svelte b/website/components/src/PackPage.svelte
+index 9a8a2c17..a1d84709 100644
+--- a/website/components/src/PackPage.svelte
++++ b/website/components/src/PackPage.svelte
+@@ -1,9 +1,10 @@
+-<!-- A pack's page (docs/pack-index.md, decision 17): its entry's components with their params and docs, its README, how
++<!-- A pack's page (docs/pack-index.md, decision 17): its entry's components with their params and docs, its functions
++     as they are called (docs/expression-functions.md, decision 7), its README, how
+      to import it, its demo drawn live (`demo.ts`), and Try it in the playground. Text from an entry is the pack author's,
+      so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
+ <script lang="ts">
+   import { init, plainHtml } from "@compmd/processor";
+-  import { importYaml, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "@compmd/registry";
++  import { importYaml, namespaceOf, newestVersion, readDemo, readEntry, writtenCall, writtenType, type DeclaredParam, type Entry, type FunctionParam } from "@compmd/registry";
+   import { drawDemo, type DrawnDemo } from "./demo.ts";
+ 
+   interface Props {
+@@ -63,17 +64,18 @@
+   };
+ 
+   /** A declared default, as written, or none. */
+-  const defaultOf = ({ default: given }: DeclaredParam): string => {
++  const defaultOf = ({ default: given }: DeclaredParam | FunctionParam): string => {
+     if (!given) return "";
+     return typeof given.value === "string" ? given.value : JSON.stringify(given.value);
+   };
+ 
+-  /** The frontmatter that imports every component of `shown`. */
++  /** The frontmatter that imports every component and function of `shown`. */
+   const importText = (shown: Entry): string =>
+     importYaml(
+       shown.name,
+       shown.version,
+       shown.components.map((component) => component.name),
++      (shown.functions ?? []).map((defined) => defined.name),
+     );
+ </script>
+ 
+@@ -110,7 +112,7 @@
+     <div class="demo" {@attach demoIn}></div>
+   {/if}
+ 
+-  <h2>Its components</h2>
++  {#if entry.components.length > 0}<h2>Its components</h2>{/if}
+   {#each entry.components as component (component.name)}
+     <section class="component" aria-labelledby="component-{component.name}">
+       <h3 id="component-{component.name}"><code>{component.name}</code></h3>
+@@ -138,6 +140,33 @@
+     </section>
+   {/each}
+ 
++  {#if entry.functions?.length}
++    <h2 id="functions">Its functions</h2>
++    {#each entry.functions as defined (defined.name)}
++      <section class="function" aria-labelledby="function-{defined.name}">
++        <h3 id="function-{defined.name}"><code>{writtenCall(namespaceOf(entry.name), defined)}</code></h3>
++        {#if defined.signature.doc}
++          <div class="doc">{@html plainHtml(defined.signature.doc)}</div>
++        {/if}
++        {#if defined.signature.params.some((param) => param.doc)}
++          <table>
++            <thead><tr><th>Param</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead>
++            <tbody>
++              {#each defined.signature.params as param (param.name)}
++                <tr>
++                  <td><code>{param.name}</code></td>
++                  <td><code>{writtenType(param.type)}{param.optional ? "?" : ""}</code></td>
++                  <td>{#if defaultOf(param)}<code>{defaultOf(param)}</code>{/if}</td>
++                  <td>{#if param.doc}{@html plainHtml(param.doc)}{/if}</td>
++                </tr>
++              {/each}
++            </tbody>
++          </table>
++        {/if}
++      </section>
++    {/each}
++  {/if}
++
+   {#if entry.readme}
+     <h2>Its README</h2>
+     <div class="readme">{@html plainHtml(entry.readme)}</div>
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index caaf8a1b..b37974c3 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -78,6 +78,27 @@ function indexFiles(): Record<string, Buffer | string> {
+     preview: "preview.png",
+     previews: { box: "previews/box.png" },
+   };
++  // A pack of functions alone.
++  const text = {
++    format: 1,
++    name: "@kit/text-tools",
++    version: "1.0.0",
++    category: "text",
++    components: [],
++    functions: [
++      {
++        name: "slug",
++        signature: {
++          params: [
++            { name: "title", type: "string", optional: false, default: null, doc: "The **title** to make a slug of." },
++            { name: "parts", type: { list: "string" }, optional: true, default: null, doc: null },
++          ],
++          returns: "string",
++          doc: "A title as an address's last part.\n\nLower case, words joined by `-`.",
++        },
++      },
++    ],
++  };
+   const picture = readFileSync(join(MERMAID, "preview.png"));
+   // Core's and Mermaid's cards come from their component summaries; @kit/notes is listed as before them, so its come
+   // from its entry.
+@@ -102,12 +123,14 @@ function indexFiles(): Record<string, Buffer | string> {
+           downloads: { week: 1250, month: 5000 },
+         },
+         { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
++        { name: "@kit/text-tools", category: "text", components: [], componentSummaries: [], functions: ["slug"], functionSummaries: [{ name: "slug", summary: "A title as an address's last part." }], versions: ["1.0.0"] },
+       ],
+     }),
+     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
+     [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
+     [`packs/${NAME}/${version}/preview.png`]: picture,
+     "packs/@kit/notes/1.0.0.json": JSON.stringify(notes),
++    "packs/@kit/text-tools/1.0.0.json": JSON.stringify(text),
+     "packs/@compmd/core/0.15.0.json": JSON.stringify(core),
+     "packs/@compmd/core/0.15.0/preview.png": picture,
+     "packs/@compmd/core/0.15.0/previews/box.png": picture,
+@@ -184,9 +207,9 @@ afterAll(async () => {
+ describe("the page's look", () => {
+   it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
+     const page = await opened("");
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
+-    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(6);
++    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(7);
+     await page.close();
+   });
+ });
+@@ -194,10 +217,10 @@ describe("the page's look", () => {
+ describe("the list of components", () => {
+   it("is a card per component, by its category, else its pack's, the known ones first, and filters them", async () => {
+     const page = await opened("");
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams", "Margin notes"]);
+     expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
+-    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note"]);
++    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note", "textTools"]);
+     expect(await page.locator("#group-margin-notes + ul .card strong").allTextContents()).toEqual(["aside"]);
+     const card = page.locator(".card", { hasText: NAME });
+     expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
+@@ -214,27 +237,38 @@ describe("the list of components", () => {
+ 
+   it("shows each card's pack's weekly downloads, and sorts by them or by name in one list", async () => {
+     const page = await opened("");
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator(".card", { hasText: NAME }).textContent()).toContain("1,250 downloads a week");
+     await page.getByLabel("Sort").selectOption("downloads");
+     await expect.poll(() => page.locator("article h2").count()).toBe(0);
+-    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs"]);
++    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs", "textTools"]);
+     await page.getByLabel("Sort").selectOption("name");
+-    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs"]);
++    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs", "textTools"]);
+     await page.close();
+   });
+ 
+   it("names on a card the components meaningful only inside it, which have none of their own", async () => {
+     const page = await opened("");
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator(".card", { hasText: "Panels a reader switches between." }).textContent()).toContain("With tab.");
+     expect(await page.locator(".card", { hasText: "One panel." }).count()).toBe(0);
+     await page.close();
+   });
+ 
++  it("gives a pack's functions one card, named by their namespace, found by a function's name, opening the page's functions", async () => {
++    const page = await opened("");
++    const card = page.locator(".card", { hasText: "@kit/text-tools" });
++    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
++    expect(await card.textContent()).toContain("Functions: slug.");
++    expect(await card.locator("a").getAttribute("href")).toBe("?pack=@kit/text-tools#functions");
++    await page.locator("input[type=search]").fill("slug");
++    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["textTools"]);
++    await page.close();
++  });
++
+   it("shows a component's own picture, else its pack's, else its name", async () => {
+     const page = await opened("");
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
+     expect(await page.locator(".card", { hasText: "A part shown when true." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
+     expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
+@@ -243,14 +277,14 @@ describe("the list of components", () => {
+ 
+   it("reads a pack's cards from packs.json alone when it summarises its components, with no entry read", async () => {
+     const page = await opened("", { missing: ["packs/@compmd/core/0.15.0.json", `packs/${NAME}/${version}.json`] });
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+     expect(await page.locator("[role=status]").count()).toBe(0);
+     await page.close();
+   });
+ 
+   it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
+     const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
+-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(4);
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+     expect(await page.locator("[role=status]").textContent()).toContain("@kit/notes");
+     await page.close();
+   });
+@@ -285,7 +319,22 @@ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
+     expect(await page.locator(".readme h1").textContent()).toBe("The Mermaid pack");
+     expect(await page.getByRole("link", { name: "Try it in the playground" }).getAttribute("href")).toBe(`../playground/?pack=${NAME}&version=${version}`);
+     const frame = await frameWith(page, '[role="img"][aria-label="Draft, then review, then published"] svg');
+-    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);    await page.close();
++    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);
++    expect(await page.locator("#functions").count()).toBe(0);
++    await page.close();
++  });
++});
++
++describe("a pack of functions' page", () => {
++  it("shows each function as it is called, with its doc and its params', and imports the functions alone", async () => {
++    const page = await opened("?pack=@kit/text-tools");
++    await expect.poll(() => page.locator("#functions").textContent(), { timeout: 10_000 }).toBe("Its functions");
++    expect(await page.locator(".function h3").textContent()).toBe("textTools.slug(title: string, parts: list<string>?) → string");
++    expect(await page.locator(".function .doc p").allTextContents()).toEqual(["A title as an address's last part.", "Lower case, words joined by -."]);
++    expect(await page.locator(".function table").textContent()).toContain("The title to make a slug of.");
++    expect(await page.locator("pre.import").textContent()).toBe('md:\n  import:\n    - from: "@kit/text-tools@1"\n      functions: [slug]');
++    expect(await page.getByRole("heading", { name: "Its components" }).count()).toBe(0);
++    await page.close();
+   });
+ });
+ 
+diff --git a/website/playground/src/documents.test.ts b/website/playground/src/documents.test.ts
+index 34f066e9..44a8aaab 100644
+--- a/website/playground/src/documents.test.ts
++++ b/website/playground/src/documents.test.ts
+@@ -49,11 +49,11 @@ describe("EXAMPLES", () => {
+   it("go from the syntax to the diagnostics, each with an id of its own", () => {
+     expect(EXAMPLES.map((example) => example.id)).toEqual([
+       ...["tour", "book-club", "definitions", "changelog", "dashboard", "inputs", "kyoto", "basics", "complete", "diagrams", "npm", "remote", "diagnostics", "notes"],
+-      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
++      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "functions", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
+       ...["markdown", "placing", "showing", "signatures", "slots", "template-slots", "values"].map((name) => `guides/authors/${name}`),
+       ...["check-docs", "devtools", "live-editor", "orders", "other-hosts", "packs-from-npm", "quick-start", "styled-page", "two-modes"].map((name) => `guides/developers/${name}`),
+     ]);
+-    expect(exampleIndex("guides/developers/quick-start")).toBe(38);
++    expect(exampleIndex("guides/developers/quick-start")).toBe(39);
+     expect(exampleIndex("kyoto")).toBe(6);
+     expect(exampleIndex("nothing")).toBe(0);
+     expect(exampleIndex(null)).toBe(0);

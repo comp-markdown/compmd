@@ -1,0 +1,32 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "d1028777a6edd842ddc9c491bafe623fc4a57c37",
+    "head": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/check.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/interactive.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T05:24:04Z"
+}

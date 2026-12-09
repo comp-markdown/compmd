@@ -1,0 +1,117 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "798f025b1a740c2303817df48d262297a64881ca",
+    "head": "33d15fe6c83b048a76da582b72727bba6280d249"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/calendar/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/data/season.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar-css.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/events.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/events.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/months.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/months.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T20:59:36Z"
+}

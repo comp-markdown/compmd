@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "4acd819edee798aee42401005d23015e247481a1",
+    "head": "3b3b5b73bb0aa9285348a5af2d8dda400b98bfeb"
+  },
+  "files": [
+    {
+      "path": "npm-packages/blog/src/blog-watch.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/test/reload.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T06:04:15Z"
+}

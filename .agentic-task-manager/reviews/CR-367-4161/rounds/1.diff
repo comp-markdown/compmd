@@ -1,0 +1,15 @@
+diff --git a/editors/vscode/package.json b/editors/vscode/package.json
+index e441882b..5578fc50 100644
+--- a/editors/vscode/package.json
++++ b/editors/vscode/package.json
+@@ -2,8 +2,8 @@
+   "name": "compmd",
+   "displayName": "CompMD",
+   "description": "CompMD, Markdown with components: highlighting, the language server, a pack's own grammars for its blocks, and the preview in the browser.",
+-  "version": "0.1.1",
+-  "compmdLsp": "0.16.1",
++  "version": "0.1.2",
++  "compmdLsp": "0.17.0",
+   "publisher": "comp-markdown",
+   "icon": "icon.png",
+   "license": "Apache-2.0",

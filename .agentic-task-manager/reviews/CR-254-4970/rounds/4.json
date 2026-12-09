@@ -1,0 +1,15 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "docs/pack-index.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T06:17:53Z"
+}

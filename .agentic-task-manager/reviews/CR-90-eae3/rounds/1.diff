@@ -1,0 +1,437 @@
+diff --git a/compmd-packs/wireframe/src/dom.ts b/compmd-packs/wireframe/src/dom.ts
+index 2f5ca00..0716c8b 100644
+--- a/compmd-packs/wireframe/src/dom.ts
++++ b/compmd-packs/wireframe/src/dom.ts
+@@ -1,5 +1,6 @@
+ // What every part's drawing uses: making elements, and reading a part's text, attributes and flags.
+ 
++import { lookup } from "./lookup.ts";
+ import type { Part } from "./parse.ts";
+ 
+ /** What a part's drawing is given: its document, and a way to draw its children. */
+@@ -31,7 +32,7 @@ export function textOf(part: Part, index = 0): string | undefined {
+ 
+ /** Its attribute `name` as text, or undefined. */
+ export function attribute(part: Part, name: string): string | undefined {
+-  const value = part.attributes[name];
++  const value = lookup(part.attributes, name);
+   if (value === undefined) return undefined;
+   if (value.kind === "string" || value.kind === "word") return value.text;
+   if (value.kind === "number") return `${String(value.value)}${value.unit}`;
+@@ -40,7 +41,7 @@ export function attribute(part: Part, name: string): string | undefined {
+ 
+ /** Its attribute `name` as a number, or undefined. */
+ export function numberOf(part: Part, name: string): number | undefined {
+-  const value = part.attributes[name];
++  const value = lookup(part.attributes, name);
+   return value?.kind === "number" ? value.value : undefined;
+ }
+ 
+diff --git a/compmd-packs/wireframe/src/draw.ts b/compmd-packs/wireframe/src/draw.ts
+index f342c73..a9570d0 100644
+--- a/compmd-packs/wireframe/src/draw.ts
++++ b/compmd-packs/wireframe/src/draw.ts
+@@ -4,6 +4,7 @@
+ import * as containers from "./containers.ts";
+ import * as controls from "./controls.ts";
+ import { attribute, childrenOf, element, textOf, type DrawPart, type Drawing } from "./dom.ts";
++import { lookup } from "./lookup.ts";
+ import type { Part, Wireframe } from "./parse.ts";
+ 
+ /** The parts the pack draws (decision 4), each by its function; the others are drawn as a named box. */
+@@ -75,7 +76,7 @@ export function draw(wireframe: Wireframe, document: Document): HTMLElement {
+   const drawing: Drawing = {
+     document,
+     part: (part) => {
+-      const drawn = (DRAW[part.name] ?? named)(part, drawing);
++      const drawn = (lookup(DRAW, part.name) ?? named)(part, drawing);
+       const id = attribute(part, "id");
+       if (id !== undefined) targets.set(id, drawn);
+       return drawn;
+diff --git a/compmd-packs/wireframe/src/lookup.ts b/compmd-packs/wireframe/src/lookup.ts
+new file mode 100644
+index 0000000..4435fe3
+--- /dev/null
++++ b/compmd-packs/wireframe/src/lookup.ts
+@@ -0,0 +1,7 @@
++// A table keyed by a name a wireframe writes (audit S13), looked up among its own keys only: a part or an attribute
++// named `constructor`, `__proto__` or `toString` never finds what every object inherits.
++
++/** `table[name]` when `name` is one of `table`'s own keys; `undefined` otherwise. */
++export function lookup<T>(table: Readonly<Record<string, T>>, name: string): T | undefined {
++  return Object.hasOwn(table, name) ? table[name] : undefined;
++}
+diff --git a/compmd-packs/wireframe/src/parse.test.ts b/compmd-packs/wireframe/src/parse.test.ts
+index ffe3047..da20e5c 100644
+--- a/compmd-packs/wireframe/src/parse.test.ts
++++ b/compmd-packs/wireframe/src/parse.test.ts
+@@ -130,6 +130,12 @@ describe("parse, on what isn't valid", () => {
+     expect(errors[0]!.message).toBe("line 2, column 1: a tab in the indentation: indent with 2 or 4 spaces");
+   });
+ 
++  it("knows no part or attribute named after what every object inherits", () => {
++    expect(errorsOf('window:\n  constructor "x"\n')).toEqual(["line 2, column 3: no part `constructor`"]);
++    expect(errorsOf('window:\n  valueOf "x"\n')).toEqual(["line 2, column 3: no part `valueOf`"]);
++    expect(errorsOf('window:\n  button "Go" toString=x\n')).toEqual(["line 2, column 15: `button` has no attribute `toString`"]);
++  });
++
+   it("checks the indentation", () => {
+     expect(errorsOf('window:\n   text "x"\n')).toEqual(["line 2, column 1: the first indented line sets the indentation, 2 or 4 spaces, not 3"]);
+     expect(errorsOf('window:\n  panel:\n     text "x"\n')).toEqual(["line 3, column 1: indented by 5 spaces: this source indents by 2"]);
+diff --git a/compmd-packs/wireframe/src/parse.ts b/compmd-packs/wireframe/src/parse.ts
+index 30e7bbb..60187e8 100644
+--- a/compmd-packs/wireframe/src/parse.ts
++++ b/compmd-packs/wireframe/src/parse.ts
+@@ -3,6 +3,7 @@
+ 
+ import { suggestion, WireframeError } from "./errors.ts";
+ import { readLine, type PartLine, type Value } from "./lines.ts";
++import { lookup } from "./lookup.ts";
+ import { ANNOTATION, PARTS, type PartRules, type Rule } from "./parts.ts";
+ 
+ /** A part of the outline. */
+@@ -65,9 +66,9 @@ function partOf(line: PartLine, rules: PartRules, errors: WireframeError[]): Par
+       else if (kind === "width" && arg.value.kind !== "number") error(arg.column, `\`${line.name}\`'s width is a number, \`240\` or \`30%\``);
+       else part.positionals.push(arg.value);
+     } else if (arg.kind === "attribute") {
+-      const rule = attributes[arg.name];
++      const rule = lookup(attributes, arg.name);
+       if (rule === undefined) error(arg.column, `\`${line.name}\` has no attribute \`${arg.name}\`${suggestion(arg.name, Object.keys(attributes))}`);
+-      else if (arg.name in part.attributes) error(arg.column, `\`${arg.name}\` is given twice`);
++      else if (Object.hasOwn(part.attributes, arg.name)) error(arg.column, `\`${arg.name}\` is given twice`);
+       else if (!fits(rule, arg.value)) error(arg.column, `\`${arg.name}\` is ${wanted(rule)}, not \`${written(arg.value)}\``);
+       else part.attributes[arg.name] = arg.value;
+     } else {
+@@ -81,7 +82,7 @@ function partOf(line: PartLine, rules: PartRules, errors: WireframeError[]): Par
+   }
+   const min = rules.positionals?.min ?? 0;
+   if (part.positionals.length < min) error(line.column, `\`${line.name}\` needs its ${min === 2 ? "two strings" : "text, a quoted string"}`);
+-  for (const name of rules.required ?? []) if (!(name in part.attributes) && !line.args.some((arg) => arg.kind === "attribute" && arg.name === name)) error(line.column, `\`${line.name}\` needs \`${name}=\``);
++  for (const name of rules.required ?? []) if (!Object.hasOwn(part.attributes, name) &&!line.args.some((arg) => arg.kind === "attribute" && arg.name === name)) error(line.column, `\`${line.name}\` needs \`${name}=\``);
+   const range = part.attributes.range;
+   if (range?.kind === "range" && range.to <= range.from) error(line.column, "`range` is from the smaller number to the larger one");
+   if (line.opens && rules.children === undefined) error(line.column, `\`${line.name}\` takes no children: remove the \`:\``);
+@@ -90,8 +91,8 @@ function partOf(line: PartLine, rules: PartRules, errors: WireframeError[]): Par
+ 
+ /** Checks `child` may be in `parent`, as both their rules say. */
+ function placeChild(parent: Part, child: Part, errors: WireframeError[]): void {
+-  const allowed = PARTS[parent.name]?.children;
+-  const parents = PARTS[child.name]?.parents;
++  const allowed = lookup(PARTS, parent.name)?.children;
++  const parents = lookup(PARTS, child.name)?.parents;
+   const at = (problem: string) => errors.push(new WireframeError(child.line, child.column, problem));
+   if (allowed !== undefined && allowed !== "any" && !allowed.includes(child.name)) at(`\`${parent.name}\` takes only ${allowed.map((name) => `\`${name}\``).join(" and ")}, not \`${child.name}\``);
+   else if (parents !== undefined && !parents.includes(parent.name)) at(`\`${child.name}\` is only in ${parents.map((name) => `a \`${name}\``).join(" or ")}`);
+@@ -170,7 +171,7 @@ export function parse(source: string): Parsed {
+     }
+     const depth = unit === undefined ? 0 : line.indent / unit;
+     const top = depth === 0;
+-    const rules = top && line.name === "annotation" ? ANNOTATION : PARTS[line.name];
++    const rules = top && line.name === "annotation" ? ANNOTATION : lookup(PARTS, line.name);
+     if (!top && line.name === "annotation") {
+       errors.push(new WireframeError(line.line, line.column, "an annotation goes at the top level, after the window, not inside it"));
+       continue;
+diff --git a/npm-packages/blog/src/highlight.test.ts b/npm-packages/blog/src/highlight.test.ts
+new file mode 100644
+index 0000000..976f581
+--- /dev/null
++++ b/npm-packages/blog/src/highlight.test.ts
+@@ -0,0 +1,9 @@
++import { describe, expect, it } from "vitest";
++import { highlighter } from "./highlight.ts";
++
++describe("the build's highlighter", () => {
++  it("loads no language named after what every object inherits: a post's fence in `constructor` stays plain", async () => {
++    const highlight = await highlighter();
++    await expect(highlight.load(["constructor", "toString", "__proto__", "ts"])).resolves.toBeUndefined();
++  });
++});
+diff --git a/npm-packages/blog/src/highlight.ts b/npm-packages/blog/src/highlight.ts
+index 3eecd4b..8d2d77d 100644
+--- a/npm-packages/blog/src/highlight.ts
++++ b/npm-packages/blog/src/highlight.ts
+@@ -24,8 +24,11 @@ export interface Highlight {
+   load(languages: Iterable<string>): Promise<void>;
+ }
+ 
+-/** Shiki's name of a fence language it has: its own names and aliases (`ts`, `sh`). */
+-const known = (language: string): BundledLanguage | undefined => (language in bundledLanguages ? (language as BundledLanguage) : undefined);
++/**
++ * Shiki's name of a fence language it has: its own names and aliases (`ts`, `sh`). The language is the post's word, so
++ * only Shiki's own keys count, never what every object inherits (`constructor`, audit S13).
++ */
++const known = (language: string): BundledLanguage | undefined => (Object.hasOwn(bundledLanguages, language) ? (language as BundledLanguage) : undefined);
+ 
+ /** Shiki's `<pre>` for `code`: its class and style, and its `<code>`'s content. */
+ function parts(shiki: Highlighter, code: string, lang: string): { style: string; lines: string } {
+diff --git a/npm-packages/render/src/code.test.ts b/npm-packages/render/src/code.test.ts
+index 40a7e93..8ca930e 100644
+--- a/npm-packages/render/src/code.test.ts
++++ b/npm-packages/render/src/code.test.ts
+@@ -172,4 +172,10 @@ describe("a code block that shows as code", () => {
+     createPage(area).render({ type: "root", children: [block("let a;")] });
+     expect(area.querySelector("pre")?.outerHTML).toBe('<pre><code class="language-js"><span class="compmd-line">let a;</span></code></pre>');
+   });
++
++  it("shows its code in a language named after what every object inherits, which no host callback draws", () => {
++    const page = createPage(area, { code: { mermaid: () => undefined } });
++    page.render({ type: "root", children: [block("one", "constructor"), block("two", "__proto__"), block("three", "toString")] });
++    expect([...area.querySelectorAll("pre code")].map((code) => code.textContent)).toEqual(["one", "two", "three"]);
++  });
+ });
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index cc5e3ed..89bf37a 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -12,11 +12,18 @@ import { PaperFallback } from "./paper.ts";
+ import { createView, destroyAll, Matcher, patch, shapeOf, type Pass, type Surface, type View } from "./render.ts";
+ import { fitImage, isImageBox } from "./image-box.ts";
+ import { stretches, stretchFirstLink } from "./stretch-link.ts";
++import { lookup } from "./lookup.ts";
+ import { BOX_PARAMS, fills, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
+ import { contentOf, isComponent, rendererOf, textOf, type ExpandedCode, type ExpandedComponent, type ExpandedInstance, type ExpandedNode, type MarkdownNode } from "./tree.ts";
+ 
+-/** The input components, by name, with the kind of control each is (spec §8.7). */
+-export const INPUTS: Record<string, string> = { "date-input": "date", "number-input": "number", "text-input": "text", "select-input": "select", "toggle-input": "checkbox" };
++/** The input components, by name, with the kind of control each is (spec §8.7); a `Map`, as the names are a document's. */
++export const INPUTS: ReadonlyMap<string, string> = new Map([
++  ["date-input", "date"],
++  ["number-input", "number"],
++  ["text-input", "text"],
++  ["select-input", "select"],
++  ["toggle-input", "checkbox"],
++]);
+ 
+ /**
+  * A code block a code renderer draws (spec §7.7): the renderer's component in its box, the block's text among its
+@@ -53,7 +60,7 @@ export class RenderedCodeView implements View {
+       this.#both.append(this.#code.dom, outputTag(surface.document));
+       applyBox(this.#both, renderer.params, pass.parent, surface.stylesheet);
+     } else if (!both) fallback.appendChild(this.#code.dom);
+-    const mount = surface.components[renderer.name];
++    const mount = lookup(surface.components, renderer.name);
+     // The component layer appends the box to its target; the region places it, so it starts in a fragment.
+     this.#handle = mountComponent(this.#both ?? surface.document.createDocumentFragment(), this.#drawn(renderer), {
+       ...fromSurface(surface),
+@@ -210,7 +217,7 @@ export class InputView implements View {
+     this.dom.classList.add("compmd-box", "compmd-input");
+     this.#label = this.dom.appendChild(surface.document.createElement("span"));
+     this.#label.className = "compmd-input-label";
+-    this.#kind = INPUTS[node.name] ?? "text";
++    this.#kind = INPUTS.get(node.name) ?? "text";
+     if (this.#kind === "select") this.#control = surface.document.createElement("select");
+     else {
+       const input = surface.document.createElement("input");
+@@ -301,7 +308,7 @@ export class ComponentView implements View {
+     this.key = key;
+     this.#node = node;
+     this.#inputs = pass.inputs;
+-    const mount = surface.components[node.name];
++    const mount = lookup(surface.components, node.name);
+     this.#ownSlots = nodesMountOf(mount) !== undefined;
+     const headingLevel = Math.min(6, pass.heading.level + 1);
+     this.#fallbackElement = surface.document.createElement(node.fallback ? "span" : "div");
+diff --git a/npm-packages/render/src/frame.test.ts b/npm-packages/render/src/frame.test.ts
+index 9a2795d..677ae3f 100644
+--- a/npm-packages/render/src/frame.test.ts
++++ b/npm-packages/render/src/frame.test.ts
+@@ -119,6 +119,28 @@ describe("the host and frame protocol", () => {
+     container.remove();
+   });
+ 
++  it("ignores a frame's message of a type every object inherits, and one that isn't an object, at either end", async () => {
++    const [host, frame] = channel();
++    const container = document.body.appendChild(document.createElement("main"));
++    const served = serveFrame(frame, { container });
++    const connection = connectFrame(host);
++    const errors: unknown[] = [];
++    const listening = (event: ErrorEvent) => errors.push(event.error);
++    window.addEventListener("error", listening);
++    connection.render(tree("kept"));
++    await settle();
++    for (const data of [{ type: "constructor" }, { type: "__proto__" }, { type: "toString" }, null, "text", 7]) {
++      frame.postMessage(data);
++      host.postMessage(data);
++    }
++    await settle();
++    window.removeEventListener("error", listening);
++    expect(errors).toEqual([]);
++    expect(container.textContent).toBe("kept");
++    served.close();
++    container.remove();
++  });
++
+   it("sizes the frame's code lines by their line in the text, taking only lines and heights that are numbers", async () => {
+     const [host, frame] = channel();
+     const container = document.body.appendChild(document.createElement("main"));
+diff --git a/npm-packages/render/src/frame.ts b/npm-packages/render/src/frame.ts
+index 9520712..6f18a32 100644
+--- a/npm-packages/render/src/frame.ts
++++ b/npm-packages/render/src/frame.ts
+@@ -3,6 +3,7 @@
+ // own channel to the frame (a sandbox's bootstrap) hands one over, and any bridge fits behind a small adapter.
+ import type { Mount, RenderError } from "./contract.ts";
+ import type { Line, Rect } from "./lines.ts";
++import { lookup } from "./lookup.ts";
+ import { createPage, type Page, type PageOptions } from "./page.ts";
+ import { reveal, type Source } from "./source.ts";
+ import type { Change } from "./stable.ts";
+@@ -174,6 +175,7 @@ export function serveFrame(port: Port, options: FrameOptions): { page: Page; clo
+   };
+   options.container.addEventListener("click", pointed, { capture: true });
+   const listener = ({ data }: { data: unknown }) => {
++    if (typeof data !== "object" || data === null) return;
+     const message = data as HostMessage;
+     const started = performance.now();
+     switch (message.type) {
+@@ -333,9 +335,12 @@ export function connectFrame(port: Port): FrameConnection {
+   const askedLines = new Map<number, (answer: Answer) => void>();
+   let lastAsked = 0;
+   const notify = (message: FrameMessage) => {
+-    for (const listen of listeners[message.type] as ((message: FrameMessage) => void)[] | undefined ?? []) listen(message);
++    // The type is the frame's word: only one of the listeners' own keys finds any (`constructor` finds none).
++    const listening = lookup(listeners as Readonly<Record<string, ((message: FrameMessage) => void)[]>>, message.type);
++    for (const listen of listening ?? []) listen(message);
+   };
+   const listener = ({ data }: { data: unknown }) => {
++    if (typeof data !== "object" || data === null) return;
+     const message = data as FrameMessage;
+     if (message.type === "ready" && message.version === PROTOCOL_VERSION && waiting) {
+       for (const queued of waiting) port.postMessage(queued);
+diff --git a/npm-packages/render/src/html.test.ts b/npm-packages/render/src/html.test.ts
+index e518b7c..801615c 100644
+--- a/npm-packages/render/src/html.test.ts
++++ b/npm-packages/render/src/html.test.ts
+@@ -38,6 +38,12 @@ describe("withHtml", () => {
+     expect(withHtml([html("</sub>"), html("<!-- note -->")])).toEqual([text("</sub>")]);
+   });
+ 
++  it("shows a tag named after what every object inherits as text, never as an allowed one", () => {
++    expect(withHtml([html("<constructor x>")])).toEqual([text("<constructor x>")]);
++    expect(withHtml([html("<toString>"), text("a"), html("</toString>")])).toEqual([text("<toString>"), text("a"), text("</toString>")]);
++    expect(withHtml([html("<__proto__>")])).toEqual([text("<__proto__>")]);
++  });
++
+   it("returns a list without HTML as it is", () => {
+     const nodes = [text("a")];
+     expect(withHtml(nodes)).toBe(nodes);
+diff --git a/npm-packages/render/src/html.ts b/npm-packages/render/src/html.ts
+index 4047e3b..f84eebf 100644
+--- a/npm-packages/render/src/html.ts
++++ b/npm-packages/render/src/html.ts
+@@ -11,16 +11,17 @@ export interface HtmlElementNode extends MarkdownNode {
+   children: ExpandedNode[];
+ }
+ 
+-const ALLOWED: Record<string, readonly string[]> = {
+-  details: ["open"],
+-  summary: [],
+-  sub: [],
+-  sup: [],
+-  kbd: [],
+-  br: [],
+-  img: ["src", "alt"],
+-  a: ["href"],
+-};
++/** The allowed tags and their attributes; a `Map`, so a tag a document writes (`<constructor>`) is never a property. */
++const ALLOWED = new Map<string, readonly string[]>([
++  ["details", ["open"]],
++  ["summary", []],
++  ["sub", []],
++  ["sup", []],
++  ["kbd", []],
++  ["br", []],
++  ["img", ["src", "alt"]],
++  ["a", ["href"]],
++]);
+ const VOID = new Set(["br", "img"]);
+ const URL_ATTRIBUTES = new Set(["href", "src"]);
+ 
+@@ -84,7 +85,7 @@ const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s"'>/=]+(?:\
+ const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+ 
+ function attributesOf(source: string, tag: string, schemes: readonly string[]): Record<string, string> {
+-  const allowed = ALLOWED[tag] ?? [];
++  const allowed = ALLOWED.get(tag) ?? [];
+   const attributes: Record<string, string> = {};
+   for (const match of source.matchAll(ATTRIBUTE)) {
+     const name = (match[1] ?? "").toLowerCase();
+@@ -105,7 +106,7 @@ function tokensOf(html: string, schemes: readonly string[]): Token[] {
+     at = match.index + match[0].length;
+     const tag = match[2]?.toLowerCase();
+     if (tag === undefined) continue; // a comment
+-    if (!(tag in ALLOWED)) tokens.push({ kind: "text", value: match[0] });
++    if (!ALLOWED.has(tag)) tokens.push({ kind: "text", value: match[0] });
+     else if (match[1] === "/") tokens.push({ kind: "close", tag, source: match[0] });
+     else tokens.push({ kind: "open", tag, attributes: attributesOf(match[3] ?? "", tag, schemes) });
+   }
+diff --git a/npm-packages/render/src/lookup.ts b/npm-packages/render/src/lookup.ts
+new file mode 100644
+index 0000000..eb39f64
+--- /dev/null
++++ b/npm-packages/render/src/lookup.ts
+@@ -0,0 +1,13 @@
++// A table keyed by a name a document or a frame writes (audit S13), looked up among its own keys only: a name such as
++// `constructor`, `__proto__` or `toString` never finds what every object inherits.
++
++/**
++ * `table[name]` when `name` is one of `table`'s own keys; `undefined` otherwise, and for a name every object inherits.
++ *
++ * @example
++ * lookup({ mermaid: draw }, "mermaid"); // draw
++ * lookup({ mermaid: draw }, "constructor"); // undefined
++ */
++export function lookup<T>(table: Readonly<Record<string, T>> | undefined, name: string): T | undefined {
++  return table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined;
++}
+diff --git a/npm-packages/render/src/markdown-views.ts b/npm-packages/render/src/markdown-views.ts
+index 115bb2e..d55337c 100644
+--- a/npm-packages/render/src/markdown-views.ts
++++ b/npm-packages/render/src/markdown-views.ts
+@@ -5,6 +5,7 @@ import { drawCodeLines } from "./code-lines.ts";
+ import { dropHighlight, highlightCode } from "./highlight-queue.ts";
+ import type { ImageSource } from "./images.ts";
+ import { safeUrl } from "./html.ts";
++import { lookup } from "./lookup.ts";
+ import { destroyAll, patch, pendingTag, shapeOf, type Pass, type Surface, type View } from "./render.ts";
+ import { textOf, type ExpandedNode, type MarkdownNode } from "./tree.ts";
+ 
+@@ -386,7 +387,7 @@ export class CallbackView implements View {
+     this.#source = source;
+     this.dom.replaceChildren();
+     try {
+-      if (node.type === "code") this.#surface.code[textOf(node.lang)]?.(source, this.dom);
++      if (node.type === "code") lookup(this.#surface.code, textOf(node.lang))?.(source, this.dom);
+       else this.#surface.math?.(source, { display: node.type === "math" }, this.dom);
+     } catch {
+       this.dom.replaceChildren(this.#surface.document.createTextNode(source));
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index a21f6ca..23cbec3 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -4,6 +4,7 @@
+ // The views themselves are in `markdown-views.ts` and `component-views.ts`.
+ import type { Busy } from "./busy.ts";
+ import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
++import { lookup } from "./lookup.ts";
+ import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import { ExampleView } from "./example-view.ts";
+@@ -229,7 +230,7 @@ export function createView(surface: Surface, node: ExpandedNode, pass: Pass): Vi
+   const key = pass.keyOf(node);
+   if (isComponent(node)) {
+     if (node.name === "box") return new BoxView(surface, node, pass, key);
+-    if (node.name in INPUTS) return new InputView(surface, node, pass, key);
++    if (INPUTS.has(node.name)) return new InputView(surface, node, pass, key);
+     return new ComponentView(surface, node, pass, key);
+   }
+   if (node.type === "text") return textView(surface, node, key);
+@@ -237,7 +238,7 @@ export function createView(surface: Surface, node: ExpandedNode, pass: Pass): Vi
+   if (node.type === "code" && (node as ExpandedCode).document) return new ExampleView(surface, node, pass, key);
+   const renderer = rendererOf(node);
+   if (renderer) return new RenderedCodeView(surface, node, renderer, pass, key);
+-  if ((node.type === "code" && typeof node.lang === "string" && surface.code[node.lang]) || ((node.type === "math" || node.type === "inlineMath") && surface.math)) {
++  if ((node.type === "code" && typeof node.lang === "string" && lookup(surface.code, node.lang)) || ((node.type === "math" || node.type === "inlineMath") && surface.math)) {
+     return new CallbackView(surface, node, key);
+   }
+   if (node.type === "code") return new CodeBlockView(surface, node, key);

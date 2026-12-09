@@ -1,0 +1,138 @@
+diff --git a/crates/lsp/src/features/templates/snippet.rs b/crates/lsp/src/features/templates/snippet.rs
+index a33db04b..c4fd22af 100644
+--- a/crates/lsp/src/features/templates/snippet.rs
++++ b/crates/lsp/src/features/templates/snippet.rs
+@@ -1,5 +1,6 @@
+-//! A component's params as a snippet: each required param with a value its type takes first as a tab stop, and the
+-//! others offered in a choice, from its signature.
++//! A component's params as a snippet: each required param with a value its type takes first as a tab stop, from its
++//! signature. The others are left to the param completion inside the braces: a snippet's choice can't offer none of
++//! them (VS Code takes a choice with an empty option as literal text).
+ 
+ use compmd::tree::{Declaration, DeclaredType, Signature, TypeName};
+ 
+@@ -21,26 +22,41 @@ impl Stops {
+ fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
+     let stop = stops.take();
+     match declared {
+-        DeclaredType::Enum { members } => format!("${{{stop}|{}|}}", members.join(",")),
++        DeclaredType::Enum { members } => {
++            let options: Vec<String> = members.iter().map(|member| option(member)).collect();
++            format!("${{{stop}|{}|}}", options.join(","))
++        }
+         DeclaredType::Name(TypeName::Boolean) => format!("${{{stop}|true,false|}}"),
+         DeclaredType::Name(TypeName::Number) => format!("${{{stop}:0}}"),
+         DeclaredType::Name(TypeName::String) => format!("\"${{{stop}:{name}}}\""),
+         DeclaredType::Name(TypeName::Array) => format!("(${{{stop}:[]}})"),
+-        DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{}}}})"),
++        DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{\\}}}})"),
+         DeclaredType::Name(TypeName::Space) => format!("${{{stop}|m,s,l,none|}}"),
+         _ => format!("${{{stop}:{name}}}"),
+     }
+ }
+ 
++/// `member` as a choice's option, its `\`, `,` and `|` escaped.
++pub(super) fn option(member: &str) -> String {
++    member
++        .chars()
++        .flat_map(|c| {
++            matches!(c, '\\' | ',' | '|')
++                .then_some('\\')
++                .into_iter()
++                .chain([c])
++        })
++        .collect()
++}
++
+ /// Whether a use must give the param: neither optional nor defaulted.
+ fn required(param: &Declaration) -> bool {
+     !param.optional && param.default.is_none()
+ }
+ 
+-/// The params of `signature` as written inside a param list: the required ones with their values, then a choice of
+-/// the others' keys, empty first; empty when it has neither.
++/// The required params of `signature` with their values, as written inside a param list; empty when it has none.
+ pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
+-    let mut written: Vec<String> = signature
++    let written: Vec<String> = signature
+         .params
+         .iter()
+         // A code renderer's `code` is its block's text, never written as a param.
+@@ -53,15 +69,6 @@ pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
+             )
+         })
+         .collect();
+-    let others: Vec<String> = signature
+-        .params
+-        .iter()
+-        .filter(|param| !required(param))
+-        .map(|param| format!("{}=", param.name))
+-        .collect();
+-    if !others.is_empty() {
+-        written.push(format!("${{{}|,{}|}}", stops.take(), others.join(",")));
+-    }
+     written.join(" ")
+ }
+ 
+diff --git a/crates/lsp/src/features/templates/tests.rs b/crates/lsp/src/features/templates/tests.rs
+index 7432630b..aeb49a62 100644
+--- a/crates/lsp/src/features/templates/tests.rs
++++ b/crates/lsp/src/features/templates/tests.rs
+@@ -43,15 +43,42 @@ const CARD: &str = "```compmd component=card\nparams:\n  title: string\n  tone:
+ const BADGE: &str = "```compmd component=badge\nparams:\n  count: number\n---\n{{count}}\n```\n\n";
+ 
+ #[test]
+-fn a_container_with_its_required_params_as_stops_and_the_others_in_a_choice() {
++fn a_container_with_its_required_params_as_stops() {
+     let (text, start, end) = inserted(&format!("{CARD}ca§\n"), "::: card");
+     assert_eq!(
+         text,
+-        "::: card {title=\"${1:title}\" tone=${2|info,warn|} ${3|,wide=|}}\n${4}\n\n:: #footer\n::: /card$0"
++        "::: card {title=\"${1:title}\" tone=${2|info,warn|}}\n${3}\n\n:: #footer\n::: /card$0"
+     );
+     assert_eq!((start, end), (0, 2));
+ }
+ 
++#[test]
++fn an_object_s_braces_escaped_in_its_placeholder() {
++    let chart = "```compmd component=chart\nparams:\n  data: object\n---\nA chart.\n```\n\n";
++    assert_eq!(
++        inserted(&format!("{chart}§\n"), ":: chart").0,
++        ":: chart[${1}] {data=(${2:{\\}})}$0"
++    );
++}
++
++#[test]
++fn a_choice_s_options_escaped() {
++    assert_eq!(snippet::option("a|b,c\\d"), "a\\|b\\,c\\\\d");
++}
++
++/// VS Code takes a choice with an empty option (`${1|,a|}`) as literal text.
++#[test]
++fn no_choice_with_an_empty_option() {
++    for item in offered(&format!("{CARD}{BADGE}::§\n")) {
++        let Some(CompletionTextEdit::Edit(edit)) = item.text_edit else {
++            panic!("an edit");
++        };
++        for empty in ["|,", ",,", ",|}"] {
++            assert!(!edit.new_text.contains(empty), "{}", edit.new_text);
++        }
++    }
++}
++
+ #[test]
+ fn a_leaf_and_an_inline_use_of_a_component_without_a_body() {
+     assert_eq!(
+diff --git a/docs/language-server.md b/docs/language-server.md
+index ae491497..8441eb52 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -133,7 +133,7 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ ### Templates, code actions, refactorings (IN-1)
+ 
+-- **Templates** are completions with snippets (`insertTextFormat: Snippet`), at the start of a line: a container with its signature's required params as tab stops and the rest in a choice, a `row` of columns, a leaf, an inline component, a slot of the container the line is in, a component definition (`compmd`, or a host language's fence with its `signature` block), an `each` and an `if`. From the signatures the document can name, never a fixed list.
++- **Templates** are completions with snippets (`insertTextFormat: Snippet`), at the start of a line: a container with its signature's required params as tab stops (the rest are offered by the param completion inside its braces: a snippet's choice can't offer none of them, and VS Code takes a choice with an empty option as literal text), a `row` of columns, a leaf, an inline component, a slot of the container the line is in, a component definition (`compmd`, or a host language's fence with its `signature` block), an `each` and an `if`. From the signatures the document can name, never a fixed list.
+ - **Code actions** (`textDocument/codeAction`), each of a kind an editor groups:
+   - `quickfix`: a diagnostic's `fix`; import a known pack for an unknown name; *Import `<pack>` to render this block*, anywhere in a code block whose language no renderer the document names renders but a known pack's does (no diagnostic: such a block is valid and shows as code); add the registry of a pack the site can't load to `compmd.config.json` (decision 4, Q4).
+   - `source.organizeImports`: `md.import` sorted by source, names merged and sorted, unused names dropped, in the frontmatter's syntax.

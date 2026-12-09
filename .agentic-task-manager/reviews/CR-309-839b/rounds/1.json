@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "4514ddd805fe5a4f384629f41c81c6689b9099ef",
+    "head": "f913e6cd0e781e63bfa31d0969811319a5d0a580"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/src/features/templates/snippet.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/features/templates/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/language-server.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T08:21:10Z"
+}

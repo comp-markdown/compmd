@@ -1,0 +1,45 @@
+diff --git a/.gitmodules b/.gitmodules
+index 658fafeb..7e37949c 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -4,3 +4,6 @@
+ [submodule "grammars/compmd-grammars"]
+ 	path = grammars/compmd-grammars
+ 	url = https://github.com/comp-markdown/compmd-grammars.git
++[submodule "compmd-index"]
++	path = compmd-index
++	url = https://github.com/comp-markdown/index.git
+diff --git a/AGENTS.md b/AGENTS.md
+index 8819bb52..237f9261 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -12,6 +12,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
+ - `crates/`: the Rust crates; `npm-packages/`: the npm packages (`wasm/` and `host-js/` are a crate as well); `compmd-packs/`: CompMD's own packs; `tools/`: the repository's own tools.
+ - `crates/markdown-rs/`: a git submodule, the fork `comp-markdown/markdown-rs` (branch `compmd`), the processor's parser.
+ - `grammars/compmd-grammars/`: a git submodule, `comp-markdown/compmd-grammars`: the editors' tree-sitter and TextMate grammars and what they share. Push it before a commit here that points to it.
++- `compmd-index/`: a git submodule, `comp-markdown/index`: the pack index's listing and builder ([docs/pack-index.md](docs/pack-index.md)). Push it before a commit here that points to it.
+ - `.agentic-task-manager/`: the task list and the code reviews (atm). It is public, like the rest of the repository.
+ 
+ ## The spec comes first
+diff --git a/README.md b/README.md
+index 437a5284..2dae31b6 100644
+--- a/README.md
++++ b/README.md
+@@ -48,6 +48,10 @@ A git submodule, a repository of its own (clone with `--recurse-submodules`), as
+ |---|---|
+ | [compmd-grammars/](https://github.com/comp-markdown/compmd-grammars) | `tree-sitter-compmd`, the tree-sitter grammar for Neovim, Helix, Zed and Emacs; `@compmd/textmate`, the TextMate grammar for VS Code and Shiki; `@compmd/lezer`, the Lezer grammar for CodeMirror, an app or a page that edits CompMD; and the syntax and tests they share |
+ 
++### `compmd-index/`: the pack index
++
++A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-markdown/index) (clone with `--recurse-submodules`): the listing of packs, added by pull request, and the builder that writes [index.compmd.dev](https://index.compmd.dev/) from npm, run by GitHub Actions ([the pack index](docs/pack-index.md)). Its format is the spec's companion [*The CompMD pack index*](spec/compmd-index-v1.md).
++
+ ### `npm-packages/`: the npm packages
+ 
+ `wasm/` and `host-js/` are a Rust crate and an npm package both: each compiles a crate of `crates/` to WebAssembly and publishes it with its JavaScript.
+diff --git a/compmd-index b/compmd-index
+new file mode 160000
+index 00000000..4e7bab67
+--- /dev/null
++++ b/compmd-index
+@@ -0,0 +1 @@
++Subproject commit 4e7bab671b12b6bb3db089099770755efbd659fe

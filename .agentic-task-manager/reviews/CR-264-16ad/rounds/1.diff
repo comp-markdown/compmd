@@ -1,0 +1,666 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index 957d3233..b0c1c69a 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,16 +16,16 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, and a signature's examples, whose diagnostics are at their places in the signature: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (the `host-objects` feature: reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128, F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+-| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, and a bounded evaluation |
++| `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, and a host's objects as variables (the `host-objects` feature) |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding; and pure expressions, compiled and evaluated outside any document.
+ 
+-**A pure expression's case** is `pure/<case>/case.json` alone (§13.2): `expression`, `variables` (each name with its type, `{"value": "number"}`), and either `refused` (`{code, line, column}` in the expression) or `evaluations` (`[{values, result}]`, or `error` in place of `result` for one that fails).
++**A pure expression's case** is `pure/<case>/case.json` alone (§13.2): `expression`, `variables` (each name with its type, `{"value": "number"}`), with `types` and `objects` when a variable is a host's object (as `context.json` has them, below), and either `refused` (`{code, line, column}` in the expression) or `evaluations` (`[{values, result}]`, or `error` in place of `result` for one that fails).
+ 
+ **The tree schema.** [`compmd-tree.schema.json`](compmd-tree.schema.json) (JSON Schema 2020-12) defines the parse tree (`#/$defs/parseRoot`) and the expanded tree (`#/$defs/expandedRoot`) of §12.4. Every `parse.json` and `expanded.json` here fits it, and a runner SHOULD check that it does.
+ 
+-A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3; or to `null`, for a `@compmd/` pack the processor builds in, §6.4) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed), `definitionExamples` (`true` when the host asks for the examples of the document's own definitions, §12.3) and `componentExamples` (`true` when it asks for the examples of the components the document uses, §12.3). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
++A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3; or to `null`, for a `@compmd/` pack the processor builds in, §6.4) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed), `definitionExamples` (`true` when the host asks for the examples of the document's own definitions, §12.3) and `componentExamples` (`true` when it asks for the examples of the components the document uses, §12.3). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources. `types` and `objects` are a host's objects (§8.6): its declarations, and each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`.
+ 
+ Licensed [MIT](https://opensource.org/license/mit).
+diff --git a/conformance/expand/host-objects-F024/book.json b/conformance/expand/host-objects-F024/book.json
+new file mode 100644
+index 00000000..32d36eb3
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/book.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-17" }
+diff --git a/conformance/expand/host-objects-F024/broken.json b/conformance/expand/host-objects-F024/broken.json
+new file mode 100644
+index 00000000..714385a0
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/broken.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-9" }
+diff --git a/conformance/expand/host-objects-F024/case.json b/conformance/expand/host-objects-F024/case.json
+new file mode 100644
+index 00000000..61fce9d7
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/case.json
+@@ -0,0 +1 @@
++{"requires":["processor","host-objects"]}
+diff --git a/conformance/expand/host-objects-F024/context.json b/conformance/expand/host-objects-F024/context.json
+new file mode 100644
+index 00000000..99222c16
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/context.json
+@@ -0,0 +1,19 @@
++{
++  "host": { "book": "book.json", "broken": "broken.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "book-17": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" } },
++      "book-9": { "title": "Lost", "author": { "$readError": "the library is offline" } }
++    },
++    "Author": {
++      "author-3": { "name": "Frank" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-F024/diagnostics.json b/conformance/expand/host-objects-F024/diagnostics.json
+new file mode 100644
+index 00000000..72936787
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  { "code": "F024", "line": 10, "column": 28 },
++  { "code": "F024", "line": 12, "column": 3 },
++  { "code": "F024", "line": 14, "column": 15 },
++  { "code": "F024", "line": 16, "column": 30 },
++  { "code": "F024", "line": 18, "column": 55 }
++]
+diff --git a/conformance/expand/host-objects-F024/expanded.json b/conformance/expand/host-objects-F024/expanded.json
+new file mode 100644
+index 00000000..64d56ae5
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/expanded.json
+@@ -0,0 +1,10 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "{{md.data.book.author}}" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Lost x" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-F024/input.comp.md b/conformance/expand/host-objects-F024/input.comp.md
+new file mode 100644
+index 00000000..b78b15b9
+--- /dev/null
++++ b/conformance/expand/host-objects-F024/input.comp.md
+@@ -0,0 +1,18 @@
++---
++md:
++  data:
++    - from: host:book
++      as: book
++    - from: host:broken
++      as: broken
++---
++
++:value[x]{of=(md.data.book.autor)}
++
++{{md.data.book.author}}
++
++:value[x]{of=(md.data.book == "book-17" ? "a" : "b")}
++
++:value[x]{of=(md.data.broken.author.name)}
++
++{{md.data.broken.title}} :value[x]{of=(md.data.broken.author.name)}
+diff --git a/conformance/expand/host-objects-W128-F026/bad.json b/conformance/expand/host-objects-W128-F026/bad.json
+new file mode 100644
+index 00000000..898b3971
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/bad.json
+@@ -0,0 +1 @@
++{ "$object": "Magazine", "id": "m1" }
+diff --git a/conformance/expand/host-objects-W128-F026/books.json b/conformance/expand/host-objects-W128-F026/books.json
+new file mode 100644
+index 00000000..ec785b56
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/books.json
+@@ -0,0 +1 @@
++[{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b2" }, { "$object": "Book", "id": "b3" }]
+diff --git a/conformance/expand/host-objects-W128-F026/case.json b/conformance/expand/host-objects-W128-F026/case.json
+new file mode 100644
+index 00000000..61fce9d7
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/case.json
+@@ -0,0 +1 @@
++{"requires":["processor","host-objects"]}
+diff --git a/conformance/expand/host-objects-W128-F026/context.json b/conformance/expand/host-objects-W128-F026/context.json
+new file mode 100644
+index 00000000..9e27ed87
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/context.json
+@@ -0,0 +1,15 @@
++{
++  "host": { "books": "books.json", "bad": "bad.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "b1": { "title": "Dune", "rating": "great" },
++      "b2": { "title": "Emma", "rating": "fine" },
++      "b3": { "title": 7, "rating": 3 }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-W128-F026/diagnostics.json b/conformance/expand/host-objects-W128-F026/diagnostics.json
+new file mode 100644
+index 00000000..239435be
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/diagnostics.json
+@@ -0,0 +1,5 @@
++[
++  { "code": "W128", "line": 4, "column": 13 },
++  { "code": "W128", "line": 4, "column": 13 },
++  { "code": "F026", "line": 6, "column": 13 }
++]
+diff --git a/conformance/expand/host-objects-W128-F026/expanded.json b/conformance/expand/host-objects-W128-F026/expanded.json
+new file mode 100644
+index 00000000..8b473608
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/expanded.json
+@@ -0,0 +1,7 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune []; Emma [];  [3]" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "[]" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-W128-F026/input.comp.md b/conformance/expand/host-objects-W128-F026/input.comp.md
+new file mode 100644
+index 00000000..1d757f3d
+--- /dev/null
++++ b/conformance/expand/host-objects-W128-F026/input.comp.md
+@@ -0,0 +1,14 @@
++---
++md:
++  data:
++    - from: host:books
++      as: books
++    - from: host:bad
++      as: bad
++---
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.rating}}]
++::: /each
++
++[{{md.data.bad}}]
+diff --git a/conformance/expand/host-objects-identity/case.json b/conformance/expand/host-objects-identity/case.json
+new file mode 100644
+index 00000000..61fce9d7
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/case.json
+@@ -0,0 +1 @@
++{"requires":["processor","host-objects"]}
+diff --git a/conformance/expand/host-objects-identity/context.json b/conformance/expand/host-objects-identity/context.json
+new file mode 100644
+index 00000000..0ae5660e
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/context.json
+@@ -0,0 +1,16 @@
++{
++  "host": { "tasks": "tasks.json", "task": "task.json", "none": "none.json" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "parent", "label": "Parent", "type": "Task" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "name": "Garden", "parent": { "$object": "Task", "id": "t2" } },
++      "t2": { "name": "Shed", "parent": { "$object": "Task", "id": "t1" } },
++      "t3": { "name": "Fence" },
++      "t4": { "name": "Gate" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-identity/expanded.json b/conformance/expand/host-objects-identity/expanded.json
+new file mode 100644
+index 00000000..4bb7dd8c
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/expanded.json
+@@ -0,0 +1,14 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "The task's parent's parent is Garden. Its siblings: Garden. Siblings of a top-level task: 0. An unset parent equals itself: false. Around the cycle: true, true. No record: false []."
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/host-objects-identity/input.comp.md b/conformance/expand/host-objects-identity/input.comp.md
+new file mode 100644
+index 00000000..e2b82fc0
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/input.comp.md
+@@ -0,0 +1,12 @@
++---
++md:
++  data:
++    - from: host:tasks
++      as: tasks
++    - from: host:task
++      as: task
++    - from: host:none
++      as: none
++---
++
++The task's parent's parent is :value[x]{of=(md.data.task.parent.parent.name)}. Its siblings: :value[x]{of=(md.list(md.data.tasks.filter(t, t.parent == md.data.task.parent).map(t, t.name)))}. Siblings of a top-level task: :value[x]{of=(string(size(md.data.tasks.filter(t, t.parent == md.data.tasks[2].parent))))}. An unset parent equals itself: :value[x]{of=(string(md.data.tasks[2].parent == md.data.tasks[2].parent))}. Around the cycle: :value[x]{of=(string(md.data.task.parent.parent == md.data.task))}, :value[x]{of=(string(md.data.task in md.data.tasks))}. No record: :value[x]{of=(string(has(md.data.none.name)))} [{{md.data.none.name}}].
+diff --git a/conformance/expand/host-objects-identity/none.json b/conformance/expand/host-objects-identity/none.json
+new file mode 100644
+index 00000000..9355c89e
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/none.json
+@@ -0,0 +1 @@
++{ "$object": "Task" }
+diff --git a/conformance/expand/host-objects-identity/task.json b/conformance/expand/host-objects-identity/task.json
+new file mode 100644
+index 00000000..95138d44
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/task.json
+@@ -0,0 +1 @@
++{ "$object": "Task", "id": "t1" }
+diff --git a/conformance/expand/host-objects-identity/tasks.json b/conformance/expand/host-objects-identity/tasks.json
+new file mode 100644
+index 00000000..c204bc3d
+--- /dev/null
++++ b/conformance/expand/host-objects-identity/tasks.json
+@@ -0,0 +1,6 @@
++[
++  { "$object": "Task", "id": "t1" },
++  { "$object": "Task", "id": "t2" },
++  { "$object": "Task", "id": "t3" },
++  { "$object": "Task", "id": "t4" }
++]
+diff --git a/conformance/expand/host-objects-reads/author.json b/conformance/expand/host-objects-reads/author.json
+new file mode 100644
+index 00000000..cfd546d1
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/author.json
+@@ -0,0 +1 @@
++{ "$object": "Author", "id": "author-3" }
+diff --git a/conformance/expand/host-objects-reads/books.json b/conformance/expand/host-objects-reads/books.json
+new file mode 100644
+index 00000000..99f3593c
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/books.json
+@@ -0,0 +1 @@
++[{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b4" }, { "$object": "Book", "id": "b3" }]
+diff --git a/conformance/expand/host-objects-reads/case.json b/conformance/expand/host-objects-reads/case.json
+new file mode 100644
+index 00000000..61fce9d7
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/case.json
+@@ -0,0 +1 @@
++{"requires":["processor","host-objects"]}
+diff --git a/conformance/expand/host-objects-reads/context.json b/conformance/expand/host-objects-reads/context.json
+new file mode 100644
+index 00000000..0ecdea0f
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/context.json
+@@ -0,0 +1,34 @@
++{
++  "host": { "books": "books.json", "other": "other.json", "author": "author.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "country", "label": "Country", "type": "Country" },
++      { "id": "books", "label": "Books", "type": "list<Book>" } ] },
++    { "id": "Country", "label": "Country", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "b1": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" }, "rating": 4.5 },
++      "b2": { "title": "Children of Dune", "author": { "$object": "Author", "id": "author-3" } },
++      "b3": { "title": "Anonymous verses" },
++      "b4": { "title": "The Dispossessed", "author": { "$object": "Author", "id": "author-5" }, "rating": 4 }
++    },
++    "Author": {
++      "author-3": {
++        "name": "Frank",
++        "country": { "$object": "Country", "id": "usa" },
++        "books": [{ "$object": "Book", "id": "b1" }, { "$object": "Book", "id": "b2" }]
++      },
++      "author-5": { "name": "Ursula", "books": [{ "$object": "Book", "id": "b4" }] }
++    },
++    "Country": {
++      "usa": { "name": "USA" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-reads/expanded.json b/conformance/expand/host-objects-reads/expanded.json
+new file mode 100644
+index 00000000..3f2c4150
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/expanded.json
+@@ -0,0 +1,13 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [Frank]; The Dispossessed [Ursula]; Anonymous verses []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [USA]; The Dispossessed []; Anonymous verses []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true/true; The Dispossessed true/false; Anonymous verses false/false" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true; The Dispossessed false; Anonymous verses false" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune 4.5 [4.5]; The Dispossessed 4 [4]; Anonymous verses 0 []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune Frank [Frank]; The Dispossessed Ursula [Ursula]; Anonymous verses none []" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and Children of Dune, true, 2, true." }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and The Dispossessed, 1." }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-reads/input.comp.md b/conformance/expand/host-objects-reads/input.comp.md
+new file mode 100644
+index 00000000..28959156
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/input.comp.md
+@@ -0,0 +1,38 @@
++---
++md:
++  data:
++    - from: host:books
++      as: books
++    - from: host:other
++      as: other
++    - from: host:author
++      as: author
++---
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.author.name}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} [{{b.author.country.name}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(has(b.author)) + "/" + string(has(b.author.country)))}
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(b.author == md.data.other.author))}
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(string(b.rating.orValue(0.0)))} [{{b.rating}}]
++::: /each
++
++::: each {in=(md.data.books) as=b join=inline sep="; "}
++{{b.title}} :value[x]{of=(b.?author.optMap(a, a.name).orValue("none"))} [:value[x]{of=(b.?author.optMap(a, a.name))}]
++::: /each
++
++:value[x]{of=(md.list(md.data.author.books.map(x, x.title)))}, :value[x]{of=(string(md.data.author.books.exists(x, has(x.rating) && x.rating.value() > 4.0)))}, :value[x]{of=(string(size(md.data.author.books.filter(x, has(x.author)))))}, :value[x]{of=(string(md.data.books[0] in md.data.author.books))}.
++
++:value[x]{of=(md.list(md.data.books.map(b, {"title": b.title, ?"rating": b.rating}).filter(r, "rating" in r).map(r, r.title)))}, :value[x]{of=(string(size([?md.data.books[2].rating, ?md.data.books[0].rating])))}.
+diff --git a/conformance/expand/host-objects-reads/other.json b/conformance/expand/host-objects-reads/other.json
+new file mode 100644
+index 00000000..6ffb8633
+--- /dev/null
++++ b/conformance/expand/host-objects-reads/other.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "b2" }
+diff --git a/conformance/pure/host-objects-unknown-field/case.json b/conformance/pure/host-objects-unknown-field/case.json
+new file mode 100644
+index 00000000..159603ab
+--- /dev/null
++++ b/conformance/pure/host-objects-unknown-field/case.json
+@@ -0,0 +1,12 @@
++{
++  "requires": ["processor", "host-objects"],
++  "expression": "row.autor",
++  "variables": { "row": "Book" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "string" } ] }
++  ],
++  "objects": {},
++  "refused": { "code": "F024", "line": 1, "column": 5 }
++}
+diff --git a/conformance/pure/host-objects/case.json b/conformance/pure/host-objects/case.json
+new file mode 100644
+index 00000000..e5bde384
+--- /dev/null
++++ b/conformance/pure/host-objects/case.json
+@@ -0,0 +1,30 @@
++{
++  "requires": ["processor", "host-objects"],
++  "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
++  "variables": { "row": "Task" },
++  "types": [
++    { "id": "Task", "label": "Task", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "project", "label": "Project", "type": "Project" },
++      { "id": "start", "label": "Start", "type": "date", "default": "2026-01-01" },
++      { "id": "due_date", "label": "Due date", "type": "date?" } ] },
++    { "id": "Project", "label": "Project", "fields": [
++      { "id": "owner", "label": "Owner", "type": "User" } ] },
++    { "id": "User", "label": "User", "fields": [
++      { "id": "name", "label": "Name", "type": "string" } ] }
++  ],
++  "objects": {
++    "Task": {
++      "t1": { "name": "Paint", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-10-21" },
++      "t2": { "name": "Sand", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-09-01" },
++      "t3": { "name": "Sweep" }
++    },
++    "Project": { "p1": { "owner": { "$object": "User", "id": "u1" } } },
++    "User": { "u1": { "name": "Ana" } }
++  },
++  "evaluations": [
++    { "values": { "row": { "$object": "Task", "id": "t1" } }, "result": "Ana true" },
++    { "values": { "row": { "$object": "Task", "id": "t2" } }, "result": "Ana false" },
++    { "values": { "row": { "$object": "Task", "id": "t3" } }, "result": " true" }
++  ]
++}
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index fad6cb0a..01b0984f 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -323,13 +323,16 @@ fn run_pure(case: &Value) -> Vec<String> {
+         .collect()
+ }
+ 
+-/// Every pure expression's case (spec §13.2), under `pure/`.
++/// Every pure expression's case (spec §13.2), under `pure/`, that needs no feature beyond the claimed ones.
+ #[test]
+ fn pure_cases_pass() {
+     let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
+         .expect("the pure cases")
+         .flatten()
+         .map(|entry| entry.path())
++        .filter(|folder| {
++            read_json(&folder.join("case.json")).is_some_and(|case| needs_only(&case, &FEATURES))
++        })
+         .collect();
+     folders.sort();
+     let failures: Vec<String> = folders
+diff --git a/docs/host-object-types.md b/docs/host-object-types.md
+index 89ee03d9..e6af6ef5 100644
+--- a/docs/host-object-types.md
++++ b/docs/host-object-types.md
+@@ -1,6 +1,6 @@
+ # Host object types in the CEL profile
+ 
+-**Status: approved** (CMD-490, from the inbox's IN-9; CR-261, 2026-12-01). Built in CMD-514.
++**Status: approved** (CMD-490, from the inbox's IN-9; CR-261, 2026-12-01). Built in CMD-514 (the spec) to CMD-519.
+ 
+ A host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another; a task whose `parent` is a task, sometimes in a cycle. Today a host gives CEL such data only as maps (`Data::data` returns JSON, which `load` turns into `Value::Map`s before anything is evaluated), and no way of writing a missing link works:
+ 
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index fdda5ada..16198ac0 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,12 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. The checker types an object by its type (an unknown field is F024 with the nearest one); an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Host objects are an optional feature a processor claims (§13.1). Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
++
++- **Optional entries, and showing an optional (§8.1, §8.2, §8.4).** A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`, left out when the optional is none. Interpolation and `:value` show an optional's value, or nothing when it is none. Before, an optional entry was a syntax error, and no `{{…}}` path could end at an optional, while an optional given to `:value` was F024. Not breaking: no document that rendered changes. Conformance: `expand/host-objects-reads`.
++
+ ### 1.0-draft.25, 2026-12-01
+ 
+ - **The pack index (companion §6, new; §1).** A new section of the companion says what a pack index is: JSON files under one root that describe registry packs, an entry for each version generated from its files (its `package.json`, its document's components and signatures, its README, demo and picture), never changed after but to mark it withdrawn, with `packs.json` and `names.json` for tools that list packs or look a component's name up, and a JSON Schema for each file. A builder SHOULD run no pack code; listing grants no trust; a client suggests a pack for a name nothing gives and never imports it without the writer. Before, a tool had nothing to list packs from but a registry's search. Not breaking: no document or host changes.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 5a719fa3..1346df89 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -837,6 +837,8 @@ Everything CompMD provides, variables and functions, is under the `md.` namespac
+   | timestamp   | RFC 3339 in UTC: `2026-10-21T10:00:00Z`                            |
+   | map with a string `name` | its `name`: a record that stands for something (a person, a linked record) reads as its name, `{{md.doc.author}}` as `Ursula K. Le Guin` |
+   | list, other map | not written: F024. Use `each`, or `:value` with `join`         |
++  | optional    | its value, written by this table, or nothing when it is none (section 8.2) |
++  | a host's object | not written: F024. Show one of its fields (section 8.6)         |
+ - In link and image URLs, characters not allowed in a URL are percent-encoded; `/`, `?` and `#` are kept. Interpolation never produces a URL's scheme: when an interpolation comes before the URL's first `:`, `/`, `?` or `#` as written (`{{md.doc.site}}/about`, `java{{md.input.s}}`), the result MUST be a relative URL or use `https:`, `http:` or `mailto:`. Otherwise the link's text is rendered without the link, with W109. A scheme written before the interpolation (`app:notes/{{id}}`) is the author's, and is checked as any written URL is (section 15).
+ - In quoted params, the value as text inside the string.
+ - A heading's anchor is made from its expanded text (section 12.3).
+@@ -881,6 +883,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ | `array`                     | `list`                                             |                                                      |
+ | `object`                    | `map(string, dyn)`                                 |                                                      |
+ | `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border`, `radius`, `shadow`, `angle` | `string` | only `==`, `!=` and string concatenation are allowed; grammars in section 9.4 |
++| a host's object type        | that type, by its identifier, with its fields      | declared by the host, never by a document (*Host objects*, section 8.6) |
+ 
+ **Numbers.** Every number from frontmatter, data, params and inputs is a CEL `double`. Integer literals, `size()`, `md.loop` fields, `md.daysBetween` and list indexes are `int`, as in CEL. The profile adds arithmetic and comparison between `int` and `double`, which gives a `double`: `p.price * 12` and `md.input.rate * 100 > 5` need no conversion. Everything else follows CEL: dividing two `int`s truncates (`size(rows) / 2` with 3 rows is `1`; write `double(size(rows)) / 2`), and a list index must be an `int` (`rows[int(md.input.page)]`). `string()` writes a `double` as interpolation does (section 8.1): `string(1e21)` is `"1e+21"`. Map keys of different number types match by value, as in CEL: `{1: "a"}[1u]` and `{1: "a"}[1.0]` are `"a"`, so `md.groupBy` on a field of whole numbers from data gives `int` keys.
+ 
+@@ -890,11 +893,11 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ 
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+ - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`; and `format`, locale-free, with the verbs `%s` (a value as interpolation writes it, section 8.1), `%d` (an `int`), `%f` and `%.Nf` (a number with 6 or `N` decimals, rounded half to even), and `%%`: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`. The list holds one value for each verb; any other verb, or a value of another type, is F024.
+-- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
++- **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024. A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`: the entry is left out when the optional is none and holds its value otherwise, so `{"title": b.title, ?"rating": b.rating}` has no `rating` key for an unrated book. Interpolation and `:value` show an optional's value, or nothing when it is none (sections 8.1, 8.4).
+ - **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+ - **The CompMD functions** in the tables below.
+ 
+-It excludes protocol buffer messages and every other extension.
++It excludes protocol buffer messages and every other extension. A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
+ 
+ | Function                    | Example                                         | Result                |
+ | --------------------------- | ----------------------------------------------- | --------------------- |
+@@ -943,7 +946,7 @@ It excludes protocol buffer messages and every other extension.
+ 
+ **Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+ 
+-**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
++**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, or one of the host's object types with an object as its value (*Host objects*, section 8.6, whose rules hold for it as for a document), and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
+ 
+ ### 8.3 Control flow
+ 
+@@ -1030,7 +1033,7 @@ When a component must decide where each record's template goes (grouping, a cale
+ 
+ | Param | Type       | Meaning                    |
+ | ----- | ---------- | -------------------------- |
+-| `of`  | `string`   | required; rendered as text. Numbers and dates go through `string()` or a formatting function: `of=(string(size(rows)))` |
++| `of`  | `string`   | required; rendered as text. Numbers and dates go through `string()` or a formatting function: `of=(string(size(rows)))`. An `optional(string)` is taken too, and renders its value, or nothing when it is none |
+ 
+ ```md
+ The annual plan is :value[$120/year]{of=(md.currency(md.doc.price * 10, "USD") + "/year")},
+@@ -1145,6 +1148,38 @@ md:
+ - A processor that doesn't provide the source reports F026 and uses `fallback`, or `null` (an `each` over it renders its `empty` slot). A processor MAY report W113 for each `host:` source, for portable documents.
+ - Access is the host's: the document carries no credentials. When the host's data changes, the processor renders again (section 8.5). Changing host data is not a data import; it belongs in a host-language component.
+ 
++**Host objects.** A host's data is often a graph of linked records: a book whose `author` is another record, a task whose `parent` is a task. A host MAY declare **object types** and give a `host:` source as an **object** of one, or a list of them. An object is known by its type and its **id**, the host's own string for the record; the processor reads its fields from the host as expressions read them. A document declares no object type, and the host adds no variable: such a source has the host's type, and everything linked from it is reachable from there. A `schema` on it is ignored, the host's type winning.
++
++```yaml
++md:
++  data:
++    - from: "host:current-book"
++      as: book
++```
++
++`{{md.data.book.author.name}}` reads the book's author's name, asking the host for `author`, then for `name`.
++
++- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is `string`, `number`, `boolean`, `date`, a grammar type (section 9.4), `list<T>`, `map<T>` (string keys), or an object type's identifier, its own type's included; a `?` makes it optional. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it.
++
++  ```json
++  [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "Author" },
++      { "id": "rating", "label": "Rating", "type": "number?" } ] },
++    { "id": "Author", "label": "Author", "fields": [
++      { "id": "name", "label": "Name", "type": "string" },
++      { "id": "books", "label": "Books", "type": "list<Book>" } ] }
++  ]
++  ```
++- **Values.** An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026.
++- **Checking.** An object is typed by its type (section 8.2). `x.f`, `has(x.f)` and `x.?f` on a field the type lacks are F024, where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. `==` and `!=` take two values of one object type, and nothing else. An object isn't a map: `in`, `size()` and the macros don't take one, while a field that is a `list<Book>` is a list they take. `each` binds its `as` name to each object of a list as a macro does. An object is never shown or passed whole: `{{md.data.book}}`, an object in `:value`, or an object anywhere in a component's param value is F024, `` `Book` can't be shown; show one of its fields ``. A document gives a component records as JSON, built with `map` and optional entries: `md.data.books.map(b, {"title": b.title, ?"rating": b.rating})`.
++- **Unset fields.** No read is an error for being unset. A field of an object type reads as that type's empty object, so `book.author.country.name` reads through unset links. An optional field reads as `optional(T)`, none when unset, and `.?` on one doesn't nest. Any other field reads as its `default`, or else as its type's zero value: `""`, `0.0`, `false`, `[]`, `{}`.
++- **`has()` and `.?`.** `has(x.f)` is whether the record has a value for `f`; on the empty object every field is unset. `x.?f` is the field when set, and none otherwise.
++- **Identity.** Two objects are equal when they have one type and one id, however deep each was read; comparing them asks the host nothing and ends on any cycle. The empty object equals nothing, itself included, so two tasks with no parent have `a.parent == b.parent` false. Objects of different types reached through `dyn` are unequal. `in` on a list of objects uses the same rule.
++- **Reads.** A field is read from the host the first time an expression reads it, and kept for the rest of that processing, so one processing sees one value of each field (section 8.5); the next processing reads again. A read the host fails is an error, never "unset": the expression is F024, where the field is written, with the host's message, `` the host couldn't read `Book.author` of `book-17`: … ``, and a second read of that field in the processing fails the same way. A field read costs one step of an evaluation's bound (section 8.2), and the first, which asks the host, also the size of what it gives. A value that doesn't fit its field's type reads as the field's `default` or zero value, or as none when it is optional, with one W128 for each type and field, counting the values that didn't fit: `` 12 values of `Book.rating` aren't numbers ``.
++- A field's type names one object type: a link that may point at a record of any of several types is given as one field for each.
++
+ **Values in `from`.** A `from` string MAY interpolate inputs and frontmatter, so the reader's choices pick what is loaded:
+ 
+ ```yaml
+@@ -1503,7 +1538,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | F021 | Imported name, or font, not exported by its source                                                                                    | the `names` or `fonts` entry                                         |
+ | F022 | `export.pack` or `export.version` disagrees with the registry manifest                                                                | the `export` key                                                     |
+ | F023 | Name provided by two wildcard imports, by a wildcard import and `@compmd/core`, or by two ambient packs, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3) | the use, naming both sources                                         |
+-| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text                               | the column inside the expression, or the interpolation               |
++| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text; for a host's objects (section 8.6), a field its type lacks, an object shown or passed whole, or a field the host failed to read | the column inside the expression, or the interpolation               |
+ | F025 | each iteration does not match the shape its join mode requires                                                                        | the each opener, naming the first offending line                     |
+ | F026 | Data or import source missing, unreachable, unparseable or not provided (`host:`), a relative path leaving its root (a font's file's too, section 9.4), a bad CSV header, a pack the processor's configuration doesn't allow or that exceeds its size cap, or a release whose `package.json` isn't the imported pack's name and version (section 6.4); never for a source the host says is pending (sections 6.4, 8.6) | the data entry or the import's `from`, and the position inside the data file when available |
+ | F027 | Data record violates its schema                                                                                                       | the record and field                                                 |
+@@ -1545,6 +1580,7 @@ Every diagnostic MUST name its code, the line and column where it was detected,
+ | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
+ | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
+ | W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
++| W128 | Values a host gave for a field of its object type that don't fit the field's type (section 8.6); they read as the field's default, or none; one for each type and field, with their count | the data entry whose source the first such value was read through   |
+ 
+ ### 10.3 Recovery rules (lenient mode)
+ 
+@@ -1722,6 +1758,7 @@ Optional features are claimed separately, each with its own test cases:
+ | a host language    | running components defined in that language (`js`, `ts`, `jsx`, `tsx`, `svelte`), one per claim; a component that throws while rendering is W118 |
+ | component analysis | checking each host-language component against its signature fence (W104, section 7.1) |
+ | remote data        | loading `https://` data (section 8.6)                                           |
++| host objects       | a host's object types, in `host:` sources and pure expressions (section 8.6)    |
+ | interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
+ | origins            | `origin` on every expanded node, for editors (section 12.3)                     |
+ 
+@@ -1747,7 +1784,8 @@ conformance/<area>/<case>/
+ 
+ - Trees are compared without their `position` and `closePosition` fields, unless `case.json` sets `"positions": true`, and without `origin`, unless the case requires `origins`. Diagnostics are always compared by code and position; messages are not compared, and order doesn't matter. A diagnostic in another document of the case (an import, a pack) names it in `file`, relative to the case folder, or as `@scope/pack@version/path` for a pack (section 10.4).
+ - `context.json` maps remote URLs to local files, so remote-data cases run without a network.
+-- A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
++- A case with a host's objects (section 8.6) gives in `context.json` the host's `types`, its declarations, and its `objects`, each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`; a runner gives them to the processor as the host's.
++- A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3, or of the case's `types`, which it holds with `objects` as `context.json` does) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
+ - A case for interactive inputs MAY list several contexts in order, each with its expected expanded tree; each must equal a fresh render with that context (section 8.5).
+ - Every example in this spec is also a case.
+ - Every MUST in this spec belongs to exactly one class or feature, and every diagnostic code and every section has at least one case. A case for a host language may expect W118, found when rendering: a processor that claims the language runs the component to report it. A test runner reports what is not covered.

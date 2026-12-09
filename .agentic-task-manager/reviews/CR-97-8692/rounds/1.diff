@@ -1,0 +1,534 @@
+diff --git a/crates/processor/src/load.rs b/crates/processor/src/load.rs
+index 8771fb3..a19f346 100644
+--- a/crates/processor/src/load.rs
++++ b/crates/processor/src/load.rs
+@@ -19,8 +19,8 @@ use crate::expanded::Inputs;
+ use crate::host::{CacheKey, Data, Fetch, Needed, Pending};
+ use crate::resolve::{DocumentId, Origin, Resolved, Store};
+ use crate::settings::DataImport;
++use crate::settings::DataSource;
+ use crate::validate::Validated;
+-use crate::validate::data::origin;
+ use format::{Format, Parsed};
+ use from::Target;
+ use indexmap::IndexMap;
+@@ -71,7 +71,9 @@ pub(crate) fn sources(
+         let (list, source) = match from::target(resolved, id, import, &input) {
+             Ok(Target::Remote(url)) if !refused => (&mut needed.remote, url),
+             Ok(Target::Remote(url))
+-                if origin(&url).is_some_and(|origin| !allowed_origins.allows(origin)) =>
++                if DataSource::Remote
++                    .origin(&url)
++                    .is_some_and(|origin| !allowed_origins.allows(origin)) =>
+             {
+                 (&mut needed.disallowed, url)
+             }
+diff --git a/crates/processor/src/load/from.rs b/crates/processor/src/load/from.rs
+index 6643945..5b7a1ed 100644
+--- a/crates/processor/src/load/from.rs
++++ b/crates/processor/src/load/from.rs
+@@ -3,8 +3,8 @@
+ 
+ use crate::cel::{Key, Value};
+ use crate::parse::params::string_parts;
+-use crate::resolve::{DocumentId, Origin, Resolved};
+-use crate::settings::DataImport;
++use crate::resolve::{Document, DocumentId, Origin, Resolved};
++use crate::settings::{DataImport, DataSource};
+ use crate::tree::StringPart;
+ use compmd_pack::{FilePath, Place};
+ use std::fmt::Write as _;
+@@ -46,28 +46,24 @@ pub(super) fn target(
+             }
+         }
+     }
+-    if let Some(source) = from.strip_prefix("host:") {
+-        return Ok(Target::Host(source.to_string()));
++    match import.source {
++        DataSource::Host => Ok(Target::Host(
++            from.strip_prefix("host:").unwrap_or(&from).to_string(),
++        )),
++        DataSource::Remote if from.starts_with("https://") => Ok(Target::Remote(from)),
++        DataSource::Remote => Err(format!("`{from}` isn't an `https:` URL")),
++        DataSource::Pack => pack_file(document, &from),
++        DataSource::File => document
++            .origin
++            .join(&from)
++            .map(Target::File)
++            .ok_or_else(|| format!("`{from}` leaves its folder")),
+     }
+-    if from.contains("://") {
+-        return if from.starts_with("https://") {
+-            Ok(Target::Remote(from))
+-        } else {
+-            Err(format!("`{from}` isn't an `https:` URL"))
+-        };
+-    }
+-    if from.starts_with('@') {
+-        return pack_file(resolved, &from);
+-    }
+-    document
+-        .origin
+-        .join(&from)
+-        .map(Target::File)
+-        .ok_or_else(|| format!("`{from}` leaves its folder"))
+ }
+ 
+-/// A file inside an imported pack, `@scope/pack/path`, in the release that was imported.
+-fn pack_file(resolved: &Resolved, from: &str) -> Result<Target, String> {
++/// A file inside a pack `document` imports, `@scope/pack/path`, in the release its import took (audit B3): never a
++/// pack only another document imports, nor another document's release of it.
++fn pack_file(document: &Document, from: &str) -> Result<Target, String> {
+     let mut segments = from.splitn(3, '/');
+     let pack = format!(
+         "{}/{}",
+@@ -75,15 +71,10 @@ fn pack_file(resolved: &Resolved, from: &str) -> Result<Target, String> {
+         segments.next().unwrap_or_default()
+     );
+     let path = segments.next().unwrap_or_default();
+-    let release = resolved
+-        .documents
++    let release = document
++        .packs
+         .iter()
+-        .find_map(|document| match &document.origin {
+-            Origin::Pack(place) if place.release.pack == pack.as_str() => {
+-                Some(place.release.clone())
+-            }
+-            _ => None,
+-        })
++        .find_map(|(name, release)| (*name == pack.as_str()).then(|| release.clone()))
+         .ok_or_else(|| format!("`{pack}` isn't imported, so `{from}` can't be loaded"))?;
+     let path = FilePath::new(path).map_err(|_| format!("`{from}` leaves its pack"))?;
+     Ok(Target::File(Origin::Pack(Place::new(release, path))))
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 857b90b..f65ed50 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -31,7 +31,7 @@ use crate::policy::{Policy, Trust};
+ use crate::reserved::Keyword;
+ use crate::settings::Settings;
+ use crate::tree::{Moved, Node, Param, Point, Position, Print, Root, Shift, Signature};
+-use compmd_pack::{Integrity, PackName, Place};
++use compmd_pack::{Integrity, PackName, Place, ReleaseId};
+ use serde::Serialize;
+ use std::collections::{BTreeMap, HashMap, HashSet};
+ use std::rc::Rc;
+@@ -121,6 +121,9 @@ pub(crate) struct Document {
+     /// Whether the processor provides it (`@compmd/core`, an ambient pack), so that a signature fence alone in it
+     /// is a component the processor implements.
+     pub(crate) provided: bool,
++    /// The release each pack it imports took, by the pack's name, the ambient packs' among them: what a data `from`
++    /// of `@scope/pack/file` in it reads (spec §8.6).
++    pub(crate) packs: BTreeMap<PackName, ReleaseId>,
+     pub(crate) settings: Settings,
+ }
+ 
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 23a1cdd..48f4cfc 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -24,7 +24,7 @@ use crate::policy::Policy;
+ use crate::reserved;
+ use crate::settings::{self, Import};
+ use crate::tree::start_of as location;
+-use compmd_pack::PackName;
++use compmd_pack::{PackName, ReleaseId};
+ use std::collections::{BTreeMap, HashMap, HashSet};
+ 
+ /// Why an import loads nothing: the diagnostic it gets, where, and what it says. Its names are dropped.
+@@ -166,6 +166,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             font_exports: BTreeMap::new(),
+             renderers: BTreeMap::new(),
+             provided,
++            packs: self.ambient_releases(),
+         });
+         self.loaded.insert(origin.clone(), id);
+         self.loading.push(origin);
+@@ -198,6 +199,27 @@ impl<'h, 'p> Loader<'h, 'p> {
+         &self.documents[id.0]
+     }
+ 
++    /// The release of each ambient pack loaded, by its name: every document has them as if it imported them.
++    fn ambient_releases(&self) -> BTreeMap<PackName, ReleaseId> {
++        self.ambient
++            .iter()
++            .filter_map(|ambient| match &self.document(*ambient).origin {
++                Origin::Pack(place) => Some((place.release.pack.clone(), place.release.clone())),
++                Origin::File(_) => None,
++            })
++            .collect()
++    }
++
++    /// Records that the document `id` imports the pack whose document is `target`, at that document's release.
++    fn record_pack(&mut self, id: DocumentId, target: DocumentId) {
++        if let Origin::Pack(place) = &self.document(target).origin {
++            let release = place.release.clone();
++            self.documents[id.0]
++                .packs
++                .insert(release.pack.clone(), release);
++        }
++    }
++
+     fn report(&mut self, id: DocumentId, code: Code, at: Location, message: impl Into<String>) {
+         self.report_fixed(id, code, at, message, None);
+     }
+@@ -250,7 +272,13 @@ impl<'h, 'p> Loader<'h, 'p> {
+                 self.import_fonts(id, import, None, fonts);
+                 return;
+             }
+-            Ok(Source::Pack(spec)) => self.pack(id, &spec, import),
++            Ok(Source::Pack(spec)) => {
++                let loaded = self.pack(id, &spec, import);
++                if let Ok(target) = loaded {
++                    self.record_pack(id, target);
++                }
++                loaded
++            }
+         };
+         match loaded {
+             Ok(target) => {
+diff --git a/crates/processor/src/settings.rs b/crates/processor/src/settings.rs
+index 8dbb274..c5a686b 100644
+--- a/crates/processor/src/settings.rs
++++ b/crates/processor/src/settings.rs
+@@ -1,8 +1,11 @@
+ //! A document's settings, the keys under `md` (spec §2.1), read with where each key and value is written, for the
+ //! diagnostics of stages 2 and 3. Entries that don't have the shape the spec gives them are left out.
+ 
++mod data_source;
+ mod fonts;
+ 
++pub(crate) use data_source::DataSource;
++
+ pub(crate) use fonts::{FontDeclaration, FontFileEntry};
+ 
+ use crate::diagnostic::Location;
+@@ -64,6 +67,8 @@ pub(crate) struct Export {
+ pub(crate) struct DataImport {
+     /// `from` as written.
+     pub(crate) from: Located<String>,
++    /// The kind of source `from` names, told from how it is written.
++    pub(crate) source: DataSource,
+     /// Where the text of `from` starts, past a quote.
+     pub(crate) text_at: Location,
+     /// The name it gets under `md.data`.
+@@ -297,8 +302,10 @@ impl Reader<'_> {
+                     .collect()
+             });
+         let text = |key: &str| entry.get(key).and_then(Value::as_str);
++        let from = self.text(entry, pointer, "from")?;
+         Some(DataImport {
+-            from: self.text(entry, pointer, "from")?,
++            source: DataSource::of(&from.value),
++            from,
+             text_at: self.content_at(&format!("{pointer}/from")),
+             name: text("as")?.to_string(),
+             schema,
+diff --git a/crates/processor/src/settings/data_source.rs b/crates/processor/src/settings/data_source.rs
+new file mode 100644
+index 0000000..8fc983d
+--- /dev/null
++++ b/crates/processor/src/settings/data_source.rs
+@@ -0,0 +1,135 @@
++//! Where a data import's `from` reads (spec §8.6), told once from how it is written (audit I6, A6): validating checks
++//! what it may interpolate and where it may fetch from by it, and loading fills its interpolations in. A value an
++//! interpolation gives is percent-encoded as one segment (`load/from.rs`), so it can never make one kind another.
++
++/// The kind of source a `from` names.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum DataSource {
++    /// A file of the root folder, by a relative path: `./sales.csv`.
++    File,
++    /// A file inside an imported pack: `@acme/kit/icons.json`.
++    Pack,
++    /// A URL: `https://api.example.com/x.json`.
++    Remote,
++    /// A source the host provides: `host:tasks`.
++    Host,
++}
++
++impl DataSource {
++    /// The kind `from`, as written, names.
++    pub(crate) fn of(from: &str) -> Self {
++        if from.starts_with("host:") {
++            Self::Host
++        } else if from.contains("://") {
++            Self::Remote
++        } else if from.starts_with('@') {
++            Self::Pack
++        } else {
++            Self::File
++        }
++    }
++
++    /// What comes first in `from`, which must be written as is: a URL's scheme and host, a `host:` source's prefix, a
++    /// pack's name, a relative path's `./` or `../`. Its length in code points; for a path of no known form, all of it.
++    pub(crate) fn literal_prefix(self, from: &[char]) -> usize {
++        let text: String = from.iter().collect();
++        match self {
++            Self::Remote => {
++                let host_start = text
++                    .find("://")
++                    .map_or(0, |scheme_end| text[..scheme_end + 3].chars().count());
++                let host_len = from[host_start..]
++                    .iter()
++                    .take_while(|c| !matches!(c, '/' | '?' | '#'))
++                    .count();
++                host_start + host_len
++            }
++            Self::Host => "host:".len(),
++            Self::Pack => {
++                let second_slash = from.iter().enumerate().filter(|(_, c)| **c == '/').nth(1);
++                second_slash.map_or(from.len(), |(index, _)| index + 1)
++            }
++            Self::File => ["./", "../"]
++                .into_iter()
++                .find(|prefix| text.starts_with(prefix))
++                .map_or(from.len(), str::len),
++        }
++    }
++
++    /// A remote `from`'s origin, its scheme and host, when they are written as is; none for another kind.
++    pub(crate) fn origin(self, from: &str) -> Option<&str> {
++        if self != Self::Remote {
++            return None;
++        }
++        let scheme_end = from.find("://")?;
++        let host_end = from[scheme_end + 3..]
++            .find(['/', '?', '#'])
++            .map_or(from.len(), |end| scheme_end + 3 + end);
++        let origin = &from[..host_end];
++        (!origin.contains("{{")).then_some(origin)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn prefix(from: &str) -> usize {
++        DataSource::of(from).literal_prefix(&from.chars().collect::<Vec<_>>())
++    }
++
++    #[test]
++    fn a_from_is_one_kind_of_source() {
++        assert_eq!(DataSource::of("./sales.csv"), DataSource::File);
++        assert_eq!(DataSource::of("sales.csv"), DataSource::File);
++        assert_eq!(DataSource::of("@acme/kit/icons.json"), DataSource::Pack);
++        assert_eq!(
++            DataSource::of("https://api.example.com/x"),
++            DataSource::Remote
++        );
++        assert_eq!(
++            DataSource::of("http://api.example.com/x"),
++            DataSource::Remote
++        );
++        assert_eq!(DataSource::of("host:tasks"), DataSource::Host);
++        assert_eq!(
++            DataSource::of("host:a://b"),
++            DataSource::Host,
++            "a host source first"
++        );
++    }
++
++    #[test]
++    fn the_start_of_a_from_is_literal() {
++        assert_eq!(prefix("https://api.example.com/x?{{a}}"), 23);
++        assert_eq!(prefix("https://{{a}}.example.com/x"), 25);
++        assert_eq!(prefix("./data-{{a}}.csv"), 2);
++        assert_eq!(prefix("../x.csv"), 3);
++        assert_eq!(prefix("host:tasks?p={{a}}"), 5);
++        assert_eq!(prefix("@acme/kit/{{a}}.json"), 10);
++        assert_eq!(prefix("@acme"), 5);
++        assert_eq!(prefix("{{a}}"), 5);
++    }
++
++    #[test]
++    fn origins_are_scheme_and_host() {
++        fn origin(from: &str) -> Option<&str> {
++            DataSource::of(from).origin(from)
++        }
++        assert_eq!(
++            origin("https://api.example.com/x"),
++            Some("https://api.example.com")
++        );
++        assert_eq!(
++            origin("https://api.example.com"),
++            Some("https://api.example.com")
++        );
++        assert_eq!(origin("https://{{a}}.example.com/x"), None);
++        assert_eq!(origin("./x.csv"), None);
++        assert_eq!(
++            origin("host:a://b"),
++            None,
++            "a host source fetches nothing itself"
++        );
++    }
++}
+diff --git a/crates/processor/src/validate/data.rs b/crates/processor/src/validate/data.rs
+index 6eb4d2c..d140692 100644
+--- a/crates/processor/src/validate/data.rs
++++ b/crates/processor/src/validate/data.rs
+@@ -8,41 +8,6 @@ use crate::AllowedOrigins;
+ use crate::diagnostic::{Code, Location};
+ use crate::parse::params::interpolations;
+ 
+-/// What comes first in a `from`, which must be written as is: a URL's scheme and host, a relative path's `./`, a
+-/// `host:` source's prefix, a pack's name. Its length in code points; for a `from` of no known form, all of it.
+-fn literal_prefix(from: &[char]) -> usize {
+-    let text: String = from.iter().collect();
+-    if let Some(scheme_end) = text.find("://") {
+-        let host_start = text[..scheme_end + 3].chars().count();
+-        let host_len = from[host_start..]
+-            .iter()
+-            .take_while(|c| !matches!(c, '/' | '?' | '#'))
+-            .count();
+-        return host_start + host_len;
+-    }
+-    let prefix = ["./", "../", "host:"]
+-        .into_iter()
+-        .find(|prefix| text.starts_with(prefix));
+-    if let Some(prefix) = prefix {
+-        return prefix.len();
+-    }
+-    if text.starts_with('@') {
+-        let slashes = from.iter().enumerate().filter(|(_, c)| **c == '/').nth(1);
+-        return slashes.map_or(from.len(), |(index, _)| index + 1);
+-    }
+-    from.len()
+-}
+-
+-/// A remote `from`'s origin, its scheme and host, when they are written as is.
+-pub(crate) fn origin(from: &str) -> Option<&str> {
+-    let scheme_end = from.find("://")?;
+-    let host_end = from[scheme_end + 3..]
+-        .find(['/', '?', '#'])
+-        .map_or(from.len(), |end| scheme_end + 3 + end);
+-    let origin = &from[..host_end];
+-    (!origin.contains("{{")).then_some(origin)
+-}
+-
+ impl Checker<'_, '_> {
+     pub(super) fn data(&mut self, allowed_origins: &AllowedOrigins) {
+         let resolved = self.resolved;
+@@ -50,14 +15,18 @@ impl Checker<'_, '_> {
+         let scope = Scope::body(resolved, self.id);
+         for (index, import) in settings.data.iter().enumerate() {
+             let chars: Vec<char> = import.from.value.chars().collect();
+-            let literal = literal_prefix(&chars);
++            let literal = import.source.literal_prefix(&chars);
+             let mut loadable = true;
+             for (at_char, path) in interpolations(&chars) {
+                 let at = Location::new(import.text_at.line, import.text_at.column + at_char);
+                 loadable &= self.data_path(&path, at_char < literal, at, &scope);
+             }
+             let from = &import.from.value;
+-            if let Some(origin) = origin(from).filter(|origin| !allowed_origins.allows(origin)) {
++            if let Some(origin) = import
++                .source
++                .origin(from)
++                .filter(|origin| !allowed_origins.allows(origin))
++            {
+                 self.report(
+                     Code::F028,
+                     import.from.at,
+@@ -97,38 +66,3 @@ impl Checker<'_, '_> {
+         false
+     }
+ }
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-
+-    fn prefix(from: &str) -> usize {
+-        literal_prefix(&from.chars().collect::<Vec<_>>())
+-    }
+-
+-    #[test]
+-    fn the_start_of_a_from_is_literal() {
+-        assert_eq!(prefix("https://api.example.com/x?{{a}}"), 23);
+-        assert_eq!(prefix("https://{{a}}.example.com/x"), 25);
+-        assert_eq!(prefix("./data-{{a}}.csv"), 2);
+-        assert_eq!(prefix("../x.csv"), 3);
+-        assert_eq!(prefix("host:tasks?p={{a}}"), 5);
+-        assert_eq!(prefix("@acme/kit/{{a}}.json"), 10);
+-        assert_eq!(prefix("@acme"), 5);
+-        assert_eq!(prefix("{{a}}"), 5);
+-    }
+-
+-    #[test]
+-    fn origins_are_scheme_and_host() {
+-        assert_eq!(
+-            origin("https://api.example.com/x"),
+-            Some("https://api.example.com")
+-        );
+-        assert_eq!(
+-            origin("https://api.example.com"),
+-            Some("https://api.example.com")
+-        );
+-        assert_eq!(origin("https://{{a}}.example.com/x"), None);
+-        assert_eq!(origin("./x.csv"), None);
+-    }
+-}
+diff --git a/crates/processor/tests/host/packs.rs b/crates/processor/tests/host/packs.rs
+index 5f5bc22..99f8796 100644
+--- a/crates/processor/tests/host/packs.rs
++++ b/crates/processor/tests/host/packs.rs
+@@ -17,6 +17,55 @@ fn a_document_imports_a_pack_the_host_gives_and_uses_its_components() {
+     assert_eq!(shown(&processed), "A card.");
+ }
+ 
++/// A release of `@acme/kit` at `version` holding `icons.json`, whose `name` is `name`.
++fn kit(version: &str, name: &str) -> LoadedRelease {
++    let mut kit = release(
++        "@acme/kit",
++        version,
++        "---\nmd:\n  export:\n    names: \"*\"\n---\n",
++        json!({}),
++    );
++    kit.files.insert(
++        "icons.json".to_string(),
++        json!({ "name": name }).to_string(),
++    );
++    kit
++}
++
++#[test]
++fn a_document_reads_a_packs_file_only_through_its_own_import_of_the_pack() {
++    // `@acme/board` imports the kit; the document imports the board, not the kit.
++    let board = "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      names: \"*\"\n  export:\n    names: \"*\"\n---\n\n```compmd component=board\n---\nA board.\n```\n";
++    let host = Host::default().with("@acme/kit", kit("1.0.0", "v1")).with(
++        "@acme/board",
++        release("@acme/board", "1.0.0", board, json!({})),
++    );
++    let text = "---\nmd:\n  import:\n    - from: \"@acme/board@1\"\n      names: \"*\"\n  data:\n    - from: \"@acme/kit/icons.json\"\n      as: icons\n---\n\n:: board[B]\n";
++    let processed = host.process(text);
++    assert!(
++        diagnostics(&processed)
++            .iter()
++            .any(|diagnostic| diagnostic.contains("`@acme/kit` isn't imported")),
++        "{:?}",
++        diagnostics(&processed)
++    );
++}
++
++#[test]
++fn each_document_reads_a_packs_file_in_the_release_its_own_import_took() {
++    // The document imports kit 2; `@acme/old`, which it imports too, imports kit 1, and shows its own icons' name.
++    let old = "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      names: \"*\"\n  data:\n    - from: \"@acme/kit/icons.json\"\n      as: icons\n  export:\n    names: \"*\"\n---\n\n```compmd component=old\n---\nold {{md.data.icons.name}}\n```\n";
++    let host = Host::default()
++        .with("@acme/kit", kit("1.0.0", "v1"))
++        .with("@acme/kit", kit("2.0.0", "v2"))
++        .with("@acme/old", release("@acme/old", "1.0.0", old, json!({})));
++    let text = "---\nmd:\n  import:\n    - from: \"@acme/old@1\"\n      names: \"*\"\n    - from: \"@acme/kit@2\"\n      names: \"*\"\n  data:\n    - from: \"@acme/kit/icons.json\"\n      as: icons\n---\n\nmain {{md.data.icons.name}}\n\n:: old[O]\n";
++    let processed = host.process(text);
++    let shown = shown(&processed);
++    assert!(shown.contains("main v2"), "{shown}");
++    assert!(shown.contains("old v1"), "{shown}");
++}
++
+ #[test]
+ fn an_ambient_packs_components_are_given_only_to_a_document_that_uses_them() {
+     // Two components in one pack every document gets without importing it (spec §6.3).

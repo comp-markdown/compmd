@@ -1,0 +1,17 @@
+{
+  "number": 6,
+  "kind": {
+    "kind": "range",
+    "base": "56d6bacd76f9a20bf124e8c3e9771cdcf0e7b8da",
+    "head": "91e7f2a766e024b1958f696948223ace551ebb23"
+  },
+  "files": [
+    {
+      "path": "docs/music-playback.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T10:40:48Z"
+}

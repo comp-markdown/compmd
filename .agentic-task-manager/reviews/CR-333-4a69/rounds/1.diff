@@ -1,0 +1,746 @@
+diff --git a/compmd-packs/qr-code/.gitignore b/compmd-packs/qr-code/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/qr-code/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/qr-code/LICENSE b/compmd-packs/qr-code/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/qr-code/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/qr-code/README.md b/compmd-packs/qr-code/README.md
+new file mode 100644
+index 00000000..81a8ae47
+--- /dev/null
++++ b/compmd-packs/qr-code/README.md
+@@ -0,0 +1,50 @@
++# @comp-markdown/qr-code
++
++A [CompMD](https://compmd.dev/) pack: `qr-code`, a link on paper. A QR code of an address or any text, for a newsletter, a poster or a slide, which a phone's camera follows. It is drawn as SVG by [`qrcode`](https://github.com/soldair/node-qrcode) 1.5.4, so it prints sharp at any size, and runs in the host's strict sandbox, with nothing fetched.
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++---
++
++:: qr-code[[compmd.dev](https://compmd.dev/)] {value="https://compmd.dev/"}
++```
++
++- **`value`** is what the code holds: an address, or any text (a contact card, a Wi-Fi network), computed from the document's data if you like: `{value=("https://example.com/events/" + md.doc.event)}`.
++- **Its fallback is the link itself**: what a reader without the pack, a plain Markdown reader and a screen reader get. Write the link there, as above.
++- **Its size** is 12rem by default, square; `width` sizes it (`width=7rem`), and in a box with a `height` it is as large as fits, placed by `object-position`.
++- **Dark on white** in either colour scheme, with the empty margin around it that scanners need: many scanners don't read a code inverted.
++- **`level`**, `L`, `M` (the default), `Q` or `H`, is how much of the code may be damaged or covered and still read, about 7, 15, 25 or 30%; a higher level makes a denser code.
++- **A value too long for a code**, more than about 2,000 characters at `M`, shows the fallback, and the host reports why as W118.
++- **On paper** it prints as itself, as it is for.
++
++## Size
++
++`dist/qr-code.js` is 27 KB minified (measured 2026-12-05): the component with `qrcode`'s encoder and `dijkstrajs`, which it uses to pack the text. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `qrcode` (MIT) and `dijkstrajs` (MIT).
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/qr-code dev     # the test page, demo.comp.md in host mode, each code in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/qr-code test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/qr-code lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/qr-code.ts`, on `draw`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version, for its component's params and forms. `cargo make release-packs` tags it `qr-code-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/qr-code/demo.comp.md b/compmd-packs/qr-code/demo.comp.md
+new file mode 100644
+index 00000000..bab58c0d
+--- /dev/null
++++ b/compmd-packs/qr-code/demo.comp.md
+@@ -0,0 +1,75 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++---
++
++Each example of `qr-code` shows its source, then what it draws.
++
++# A link on paper
++
++The code a phone's camera follows, with the link itself as its fallback: what a reader without the pack, or a screen reader, gets.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++---
++
++:: qr-code[[compmd.dev](https://compmd.dev/)] {value="https://compmd.dev/"}
++````
++
++# On a poster
++
++Beside what it is for, smaller, in a row.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++---
++
++::: row {gap=m align-items=center}
++:: qr-code[[The harbour festival's programme](https://example.com/festival)] {value="https://example.com/festival" width=7rem}
++
++**The harbour festival**, 14 June. Scan for the programme, the ferry times and the map.
++::: /row
++````
++
++# From the document's data
++
++Its `value` computed: here a contact card, which a phone offers to save.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++club: Harbour Rowing Club
++phone: "+44 1632 960123"
++---
++
++:: qr-code[The club's contact card] {value=("BEGIN:VCARD\nVERSION:3.0\nFN:" + md.doc.club + "\nTEL:" + md.doc.phone + "\nEND:VCARD") level=Q}
++````
++
++# More than a code can hold
++
++Its fallback shows instead, and the host reports why.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/qr-code@0"
++      names: [qr-code]
++long: "Every word of the club's rules, far more than a QR code holds. Every word of the club's rules, far more than a QR code holds."
++---
++
++:: qr-code[The club's rules] {value=(md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long + md.doc.long) level=H}
++````
+diff --git a/compmd-packs/qr-code/eslint.config.js b/compmd-packs/qr-code/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/qr-code/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/qr-code/index.comp.md b/compmd-packs/qr-code/index.comp.md
+new file mode 100644
+index 00000000..1cb0bb50
+--- /dev/null
++++ b/compmd-packs/qr-code/index.comp.md
+@@ -0,0 +1,34 @@
++---
++md:
++  import:
++    - from: ./dist/qr-code.js
++      names: [qr-code]
++  export:
++    pack: "@comp-markdown/qr-code"
++    version: "0.1.0"
++    names: [qr-code]
++---
++
++# @comp-markdown/qr-code
++
++`qr-code` draws a QR code of its `value`, an address or any text: a link on paper, for a newsletter, a poster or a slide, which a phone's camera follows. Its fallback is the link itself, what a reader without the pack and a screen reader get, so write the link there: `:: qr-code[[compmd.dev](https://compmd.dev/)] {value="https://compmd.dev/"}`.
++
++It is 12rem wide by default, and square; `width` sizes it, and in a box with a `height` it is as large as fits, placed by `object-position`. It is dark on white in either colour scheme, as scanners read it, with the empty margin around it they need. `level` is how much of it may be damaged or covered and still read. A `value` too long for a QR code shows the fallback, and the host reports it.
++
++```compmd component=qr-code signature {width=12rem max-width=100%}
++doc: |
++  A QR code of `value`, an address or any text: a link on paper. Its fallback is the link itself, what a reader
++  without the pack and a screen reader get.
++keywords: [qr, barcode, link, print]
++params:
++  value:
++    type: string
++    doc: What the code holds, an address or any text; at most about 2,000 characters at the default `level`.
++  level:
++    type: L | M | Q | H
++    default: M
++    doc: How much of the code may be damaged or covered and still read, about 7, 15, 25 or 30%; a higher level makes a denser code.
++examples:
++  - |
++    :: qr-code[[compmd.dev](https://compmd.dev/)] {value="https://compmd.dev/"}
++```
+diff --git a/compmd-packs/qr-code/package.json b/compmd-packs/qr-code/package.json
+new file mode 100644
+index 00000000..cc382b4c
+--- /dev/null
++++ b/compmd-packs/qr-code/package.json
+@@ -0,0 +1,36 @@
++{
++  "name": "@comp-markdown/qr-code",
++  "version": "0.1.0",
++  "description": "A CompMD pack: qr-code, a link on paper. A QR code of any text or address, drawn as SVG by qrcode, sharp in print, in the host's strict sandbox; its fallback is the link.",
++  "keywords": ["compmd", "compmd-pack", "qr-code", "qrcode", "print"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/qr-code"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "@types/qrcode": "1.5.6",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "qrcode": "1.5.4",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/qr-code/preview.png b/compmd-packs/qr-code/preview.png
+new file mode 100644
+index 00000000..b6ffec28
+Binary files /dev/null and b/compmd-packs/qr-code/preview.png differ
+diff --git a/compmd-packs/qr-code/src/qr-code.test.ts b/compmd-packs/qr-code/src/qr-code.test.ts
+new file mode 100644
+index 00000000..45c3f52c
+--- /dev/null
++++ b/compmd-packs/qr-code/src/qr-code.test.ts
+@@ -0,0 +1,65 @@
++// The component with `qrcode` itself, which runs here as it does in a frame: the code it draws, labelled by the
++// fallback, dark on light in either scheme, denser at a higher level, and how it fails on a value it can't hold. The
++// browser tests draw it in the strict sandbox.
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import component, { MODULES, QUIET_ZONE, qrSvg, type Level } from "./qr-code.ts";
++
++/** The component drawing `value` at `level`, in `scheme`. */
++const drawing = (value: string, level: Level = "M", scheme: "light" | "dark" = "light") =>
++  mountForTest(component, { params: { value, level }, fallback: "compmd.dev", scheme });
++
++/** The number of modules across a code, its quiet zone included, from its SVG's `viewBox`. */
++const modulesAcross = (svg: string) => Number(/viewBox="0 0 (\d+) \1"/.exec(svg)?.[1]);
++
++describe("qrSvg", () => {
++  it("draws a square code with its quiet zone, dark modules on light", async () => {
++    const svg = await qrSvg("https://compmd.dev/", "M");
++    // A version 2 code is 25 modules across, and the quiet zone adds four on each side.
++    expect(modulesAcross(svg)).toBe(25 + 2 * QUIET_ZONE);
++    expect(svg).toContain(`fill="${MODULES.light}"`);
++    expect(svg).toContain(`stroke="${MODULES.dark}"`);
++  });
++
++  it("draws a denser code at a higher level", async () => {
++    const text = "https://example.com/festival/programme";
++    expect(modulesAcross(await qrSvg(text, "H"))).toBeGreaterThan(modulesAcross(await qrSvg(text, "L")));
++  });
++
++  it("refuses an empty value, and one longer than a code holds", async () => {
++    await expect(qrSvg("", "M")).rejects.toThrow("a QR code needs a `value`");
++    await expect(qrSvg("x".repeat(3_000), "H")).rejects.toThrow(/too big/);
++  });
++});
++
++describe("qr-code", () => {
++  it("draws the code as an image labelled with the fallback text", async () => {
++    const shown = drawing("https://compmd.dev/");
++    await shown.settled();
++    const image = shown.target.querySelector("[role=img]");
++    expect(image?.getAttribute("aria-label")).toBe("compmd.dev");
++    expect(image?.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 33 33");
++    shown.destroy();
++  });
++
++  it("draws the same code, dark on light, in the dark scheme", async () => {
++    const light = drawing("https://compmd.dev/");
++    const dark = drawing("https://compmd.dev/", "M", "dark");
++    await light.settled();
++    await dark.settled();
++    expect(dark.target.querySelector("svg")?.innerHTML).toBe(light.target.querySelector("svg")?.innerHTML);
++    light.destroy();
++    dark.destroy();
++  });
++
++  it("fails on a value it can't hold, shows the fallback, and draws once it can", async () => {
++    const shown = drawing("x".repeat(3_000), "H");
++    await shown.settled();
++    expect(shown.failures).toEqual([expect.stringMatching(/too big/)]);
++    expect(shown.target.textContent).toBe("compmd.dev");
++    shown.update({ value: "https://compmd.dev/", level: "H" });
++    await shown.settled();
++    expect(shown.target.querySelector("svg")).not.toBeNull();
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/qr-code/src/qr-code.ts b/compmd-packs/qr-code/src/qr-code.ts
+new file mode 100644
+index 00000000..97fd8e62
+--- /dev/null
++++ b/compmd-packs/qr-code/src/qr-code.ts
+@@ -0,0 +1,35 @@
++// `qr-code`: a link on paper. A QR code of `value`, an address or any text, drawn as SVG by `qrcode`, so it prints
++// sharp at any size; a reader without the pack, or a screen reader, gets the leaf's fallback, the link itself.
++import { draw } from "@compmd/pack/component";
++import QRCode from "qrcode";
++
++/** How much of the code may be damaged or covered and still read: about 7, 15, 25 and 30%. */
++export type Level = "L" | "M" | "Q" | "H";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** What the code holds: an address, or any text. */
++  value: string;
++  level: Level;
++}
++
++/**
++ * The modules' colours: dark on light in either colour scheme, since scanners read a code by that contrast, and many
++ * don't read one inverted. The light includes the quiet zone around it, which scanners need too.
++ */
++export const MODULES = { dark: "#000000", light: "#ffffff" } as const;
++
++/** The modules of empty space around the code, as the QR standard asks. */
++export const QUIET_ZONE = 4;
++
++/**
++ * The SVG of `value`'s QR code at `level`: square, with its quiet zone, its modules sharp edged.
++ *
++ * @throws Error when `value` is empty, or holds more than a QR code can.
++ */
++export async function qrSvg(value: string, level: Level): Promise<string> {
++  if (value === "") throw new Error("a QR code needs a `value`: the address or text it holds");
++  return QRCode.toString(value, { type: "svg", errorCorrectionLevel: level, margin: QUIET_ZONE, color: MODULES });
++}
++
++export default draw<Params>(({ value, level }) => qrSvg(value, level), { role: "img" });
+diff --git a/compmd-packs/qr-code/test/page.test.ts b/compmd-packs/qr-code/test/page.test.ts
+new file mode 100644
+index 00000000..a620d0b4
+--- /dev/null
++++ b/compmd-packs/qr-code/test/page.test.ts
+@@ -0,0 +1,104 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each code in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every code of the demo draws, dark
++// on light also on a dark page, at its box's size; the one too long for a code shows its fallback and is reported as
++// W118; and on paper each prints as itself.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4249;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const LABELS = ["compmd.dev", "The harbour festival's programme", "The club's contact card"];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The frame whose content matches `selector`, once there is one. */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  let found: Frame | undefined;
++  await expect
++    .poll(
++      async () => {
++        for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++        return found !== undefined;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(true);
++  return found as Frame;
++}
++
++/** The code labelled `label`. */
++const code = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** The page in `scheme` once every code is drawn, with what the browser says went wrong in it. */
++  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
++    const page = await browser.newPage({ colorScheme: scheme });
++    const problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const label of LABELS) await frameWith(page, code(label));
++    return { page, problems };
++  }
++
++  /** The width and height the code labelled `label` shows at. */
++  const sizeOf = async (page: Page, label: string) =>
++    (await frameWith(page, code(label))).locator(code(label)).evaluate((svg) => {
++      const { width, height } = svg.getBoundingClientRect();
++      return [Math.round(width), Math.round(height)];
++    });
++
++  it("draws every code, square, at its box's size, with nothing refused, and reports the one too long", async () => {
++    const { page, problems } = await open("light");
++    const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
++    const [width = 0, height = 0] = await sizeOf(page, LABELS[0] ?? "");
++    expect(Math.abs(width - 12 * rem)).toBeLessThanOrEqual(1);
++    expect(height).toBe(width);
++    const [small = 0] = await sizeOf(page, LABELS[1] ?? "");
++    expect(Math.abs(small - 7 * rem)).toBeLessThanOrEqual(1);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 qr-code shows its fallback in frame \d+: .*too big/)]);
++    expect(problems).toEqual([]);
++    await page.close();
++  }, 60_000);
++
++  it("draws dark on light on a dark page too", async () => {
++    const { page } = await open("dark");
++    const background = (await frameWith(page, code(LABELS[0] ?? ""))).locator(`${code(LABELS[0] ?? "")} path`).first();
++    expect(await background.getAttribute("fill")).toBe("#ffffff");
++    await page.close();
++  }, 60_000);
++
++  it("prints each code as itself, not its fallback", async () => {
++    const { page } = await open("light");
++    await page.emulateMedia({ media: "print" });
++    const frame = await frameWith(page, code(LABELS[0] ?? ""));
++    expect(await frame.locator(code(LABELS[0] ?? "")).isVisible()).toBe(true);
++    await page.close();
++  }, 60_000);
++});
+diff --git a/compmd-packs/qr-code/tsconfig.json b/compmd-packs/qr-code/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/qr-code/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index d1953d56..366cd978 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -10,6 +10,7 @@
+   "graphviz": "0.1.0",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
++  "qr-code": "0.1.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",
+   "timeline": "0.3.1",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 58db4d5d..2e4d8e0b 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -466,6 +466,36 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/qr-code:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      '@types/qrcode':
++        specifier: 1.5.6
++        version: 1.5.6
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      qrcode:
++        specifier: 1.5.4
++        version: 1.5.4
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/rating:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 81baac91..9ba0fcde 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -24,6 +24,7 @@ packages:
+   - compmd-packs/graphviz
+   - compmd-packs/link-card
+   - compmd-packs/mermaid
++  - compmd-packs/qr-code
+   - compmd-packs/rating
+   - compmd-packs/sticky-note
+   - compmd-packs/timeline

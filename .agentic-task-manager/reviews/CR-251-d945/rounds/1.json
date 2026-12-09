@@ -1,0 +1,87 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5907a8541cfb4cc0dadc7e34c48777112cbb117e",
+    "head": "a095b558949c20bf3682a61fb799f01e47c939d5"
+  },
+  "files": [
+    {
+      "path": "conformance/expand/built-in-basics-steps/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-steps/context.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-steps/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/built-in-basics-steps/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/basics.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/resolve/built_in.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/25-the-configurations-reference.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/basics/steps.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/basics.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/basics/basics.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T04:58:54Z"
+}

@@ -1,0 +1,244 @@
+diff --git a/compmd-packs/before-after/README.md b/compmd-packs/before-after/README.md
+index 69156429..421279db 100644
+--- a/compmd-packs/before-after/README.md
++++ b/compmd-packs/before-after/README.md
+@@ -16,7 +16,7 @@ md:
+ ```
+ 
+ - **`before` and `after`** are image files, written as a link's address: in the document's folder, or on another site, which loads only once the reader allows it, as an image does. The before image gives the box its shape; the after image is drawn over it at the same size, so the two should be of one scene and shape.
+-- **The divider** starts halfway, or where `start` says, in percent of the width from the left (`start=20`). A reader drags it, clicks where it should go, or focuses it and presses the arrow keys.
++- **The divider** starts halfway, or where `start` says, in percent of the width from the left (`start=20`). A reader drags it from anywhere on the picture, clicks where it should go, or focuses it and presses the arrow keys. A round grip with two small arrows on the divider says it slides.
+ - **Its fallback** is what a screen reader reads and what a reader without the pack gets: say what changed.
+ - **A file that can't be had** (missing, or not an image) shows the fallback, and the host reports it.
+ - **On paper** the two images print side by side, without the divider.
+diff --git a/compmd-packs/before-after/src/before-after.test.ts b/compmd-packs/before-after/src/before-after.test.ts
+index 62b2a3a7..02bdb38f 100644
+--- a/compmd-packs/before-after/src/before-after.test.ts
++++ b/compmd-packs/before-after/src/before-after.test.ts
+@@ -3,7 +3,7 @@
+ // the strict sandbox, with real images.
+ import { mountForTest } from "@compmd/pack/testing";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import component, { clamped, CLASSES, clipAt } from "./before-after.ts";
++import component, { clamped, CLASSES, clipAt, percentAt } from "./before-after.ts";
+ 
+ const image = (name: string) => new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], name, { type: "image/svg+xml" });
+ 
+@@ -25,6 +25,13 @@ describe("clamped and clipAt", () => {
+   });
+ });
+ 
++describe("percentAt", () => {
++  it("puts the divider under the pointer, held at the edges, halfway on a picture with no width", () => {
++    const box = { left: 100, width: 200 };
++    expect([percentAt(150, box), percentAt(300, box), percentAt(40, box), percentAt(380, box), percentAt(150, { left: 0, width: 0 })]).toEqual([25, 100, 0, 100, 50]);
++  });
++});
++
+ describe("before-after", () => {
+   it("lays the after image over the before image, clipped at the start, in a group labelled by the fallback", async () => {
+     const shown = drawing(30);
+@@ -40,7 +47,7 @@ describe("before-after", () => {
+     shown.destroy();
+   });
+ 
+-  it("moves the divider with the range: a pointer on it, or the arrow keys", async () => {
++  it("moves the divider with the range, which the arrow keys move and a screen reader names", async () => {
+     const shown = drawing();
+     await shown.settled();
+     const handle = shown.target.querySelector<HTMLInputElement>(`.${CLASSES.handle}`);
+@@ -53,6 +60,39 @@ describe("before-after", () => {
+     shown.destroy();
+   });
+ 
++  it("drags the divider from anywhere on the picture, following the pointer while it is pressed", async () => {
++    const shown = drawing();
++    await shown.settled();
++    const root = shown.target.querySelector<HTMLElement>(`.${CLASSES.root}`);
++    if (root === null) throw new Error("no picture");
++    vi.spyOn(root, "getBoundingClientRect").mockReturnValue({ left: 0, width: 400 } as DOMRect);
++    const captured = new Set<number>();
++    root.setPointerCapture = (id) => captured.add(id);
++    root.hasPointerCapture = (id) => captured.has(id);
++    const pointer = (type: string, clientX: number) => root.dispatchEvent(new PointerEvent(type, { clientX, pointerId: 1, button: 0, bubbles: true, cancelable: true }));
++    const at = () => shown.target.querySelector<HTMLElement>(`.${CLASSES.divider}`)?.style.left;
++    pointer("pointermove", 40);
++    expect(at()).toBe("50%");
++    pointer("pointerdown", 100);
++    expect(at()).toBe("25%");
++    pointer("pointermove", 300);
++    expect([at(), shown.target.querySelector<HTMLImageElement>(`.${CLASSES.after}`)?.style.clipPath]).toEqual(["75%", "inset(0 0 0 75%)"]);
++    expect(globalThis.document.activeElement?.className).toBe(CLASSES.handle);
++    captured.clear();
++    pointer("pointermove", 200);
++    expect(at()).toBe("75%");
++    shown.destroy();
++  });
++
++  it("shows a grip with two arrows on the divider, which a screen reader skips", async () => {
++    const shown = drawing();
++    await shown.settled();
++    const grip = shown.target.querySelector(`.${CLASSES.divider} .${CLASSES.grip}`);
++    expect(grip?.querySelectorAll("polyline").length).toBe(2);
++    expect(grip?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
++    shown.destroy();
++  });
++
+   it("revokes its images' URLs when the drawing goes", async () => {
+     const revoked = vi.spyOn(URL, "revokeObjectURL");
+     const shown = drawing();
+diff --git a/compmd-packs/before-after/src/before-after.ts b/compmd-packs/before-after/src/before-after.ts
+index 317253e6..5bdd3867 100644
+--- a/compmd-packs/before-after/src/before-after.ts
++++ b/compmd-packs/before-after/src/before-after.ts
+@@ -1,5 +1,6 @@
+-// `before-after`: two images of one scene, one over the other, and a divider the reader drags (or moves with the arrow
+-// keys) to show more of either: the "before" on the divider's left, the "after" on its right. The images are file
++// `before-after`: two images of one scene, one over the other, and a divider the reader drags from anywhere on the
++// picture (or moves with the arrow keys) to show more of either: the "before" on the divider's left, the "after" on its
++// right, a round grip with two arrows on the divider saying it slides. The images are file
+ // params, which reach the strict frame as files (docs/component-files.md, *Images in a component written in code*),
+ // shown from `blob:` URLs, which its policy allows. On paper, the two side by side.
+ import { draw, DrawingSheet } from "@compmd/pack/component";
+@@ -15,10 +16,14 @@ export interface Params {
+ }
+ 
+ /** The classes the pack's stylesheet styles. */
+-export const CLASSES = { root: "before-after", after: "before-after-after", divider: "before-after-divider", handle: "before-after-handle" } as const;
++export const CLASSES = { root: "before-after", after: "before-after-after", divider: "before-after-divider", grip: "before-after-grip", handle: "before-after-handle" } as const;
+ 
+-/** The pack's stylesheet: on paper, the two images side by side, with no divider or handle. */
+-const CSS = `@media print {
++/**
++ * The pack's stylesheet: the grip ringed while the range has the keyboard's focus; on paper, the two images side by
++ * side, with no divider or handle.
++ */
++const CSS = `.${CLASSES.root}:has(.${CLASSES.handle}:focus-visible) .${CLASSES.grip} { outline: 2px solid #0969da; outline-offset: 2px; }
++@media print {
+   .${CLASSES.root} { display: flex !important; gap: 0.5em; }
+   .${CLASSES.root} > img { position: static !important; width: 50% !important; height: auto !important; clip-path: none !important; }
+   .${CLASSES.divider}, .${CLASSES.handle} { display: none !important; }
+@@ -39,6 +44,19 @@ export function clipAt(percent: number): string {
+   return `inset(0 0 0 ${String(clamped(percent))}%)`;
+ }
+ 
++/**
++ * Where a pointer at `clientX` puts the divider over a picture whose box is `box`: percent of its width from the left.
++ *
++ * @example
++ * percentAt(150, { left: 100, width: 200 }); // 25
++ */
++export function percentAt(clientX: number, box: { left: number; width: number }): number {
++  return box.width > 0 ? clamped(((clientX - box.left) / box.width) * 100) : 50;
++}
++
++/** Two small arrows, left and right, in a round grip: subtle, white with a shadow, as the divider is. */
++const GRIP = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="#1f2328" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 4 12 9 18"/><polyline points="15 6 20 12 15 18"/></svg>`;
++
+ /** An `img` of `file`, from a `blob:` URL revoked when `signal` aborts, once it has decoded. */
+ async function imageOf(file: File, alt: string, signal: AbortSignal): Promise<HTMLImageElement> {
+   const url = URL.createObjectURL(file);
+@@ -65,15 +83,22 @@ export default draw<Params>(async ({ before, after, start }, { fallback, signal
+   root.setAttribute("role", "group");
+   root.setAttribute("aria-label", fallback);
+   // The before image gives the box its shape; the after image lies over it, the same size.
+-  root.style.cssText = "position: relative; width: 100%; line-height: 0; overflow: hidden; touch-action: pan-y;";
++  // A sideways drag is the divider's; an up or down one still scrolls the page.
++  root.style.cssText = "position: relative; width: 100%; line-height: 0; overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none;";
+   first.style.cssText = "display: block; width: 100%; height: auto;";
+   second.className = CLASSES.after;
+   second.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;";
++  for (const image of [first, second]) image.draggable = false;
+   const divider = document.createElement("div");
+   divider.className = CLASSES.divider;
+   divider.style.cssText = "position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); pointer-events: none;";
+-  // A range over the whole picture, unseen: a pointer anywhere on it moves the divider, the arrow keys too, and a
+-  // screen reader names it.
++  const grip = document.createElement("div");
++  grip.className = CLASSES.grip;
++  grip.style.cssText = "position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 2rem; height: 2rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.85); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);";
++  grip.innerHTML = GRIP;
++  divider.append(grip);
++  // A range over the whole picture, unseen: the arrow keys move the divider and a screen reader names it. The pointer
++  // is the picture's own (below), since a range drags only from its thumb.
+   const handle = document.createElement("input");
+   handle.type = "range";
+   handle.className = CLASSES.handle;
+@@ -81,7 +106,7 @@ export default draw<Params>(async ({ before, after, start }, { fallback, signal
+   handle.max = "100";
+   handle.step = "1";
+   handle.setAttribute("aria-label", "Divider: the image before on its left, after on its right");
+-  handle.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; appearance: none; -webkit-appearance: none;";
++  handle.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; appearance: none; -webkit-appearance: none;";
+   const moveTo = (percent: number) => {
+     const at = clamped(percent);
+     handle.value = String(at);
+@@ -91,6 +116,21 @@ export default draw<Params>(async ({ before, after, start }, { fallback, signal
+   handle.addEventListener("input", () => {
+     moveTo(Number(handle.value));
+   });
++  // A press anywhere on the picture puts the divider there, and the divider follows the pointer until it is released,
++  // even off the picture (the pointer is captured). The range takes the focus, so the arrow keys go on from there.
++  const follow = (event: PointerEvent) => {
++    moveTo(percentAt(event.clientX, root.getBoundingClientRect()));
++  };
++  root.addEventListener("pointerdown", (event) => {
++    if (event.button !== 0) return;
++    event.preventDefault();
++    root.setPointerCapture(event.pointerId);
++    handle.focus({ preventScroll: true });
++    follow(event);
++  });
++  root.addEventListener("pointermove", (event) => {
++    if (root.hasPointerCapture(event.pointerId)) follow(event);
++  });
+   moveTo(start);
+   root.append(first, second, divider, handle);
+   if (sheet === undefined) {
+diff --git a/compmd-packs/before-after/test/page.test.ts b/compmd-packs/before-after/test/page.test.ts
+index 4b8ee3fa..e9ef2003 100644
+--- a/compmd-packs/before-after/test/page.test.ts
++++ b/compmd-packs/before-after/test/page.test.ts
+@@ -95,6 +95,42 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     }
+   });
+ 
++  it("drags the divider from anywhere on the picture to its edge, with its grip showing", async () => {
++    const frame = await frameWith(page, comparison(LABELS.halfway));
++    const picture = frame.locator(comparison(LABELS.halfway));
++    const handle = frame.locator(`${comparison(LABELS.halfway)} input[type=range]`);
++    try {
++      expect(await frame.locator(`${comparison(LABELS.halfway)} .before-after-grip`).isVisible()).toBe(true);
++      const box = await picture.boundingBox();
++      if (box === null) throw new Error("the picture isn't laid out");
++      const y = box.y + box.height / 2;
++      // Where the divider is, in percent: within a pixel of where the pointer is, which the page rounds.
++      const divider = async () => Number(/([\d.]+)%\)$/.exec(await clipOf(LABELS.halfway))?.[1]);
++      // Chrome passes input to a frame of another origin on, so each check waits for the last move to land.
++      const near = (percent: number) => async () => Math.abs((await divider()) - percent) < 0.5;
++      await page.mouse.move(box.x + box.width * 0.1, y);
++      await page.mouse.down();
++      await expect.poll(near(10)).toBe(true);
++      await page.mouse.move(box.x + box.width * 0.4, y, { steps: 4 });
++      await expect.poll(near(40)).toBe(true);
++      // To the right edge, still pressed. (Past it the pointer leaves the frame, which Chrome stops telling of moves, so
++      // the divider stays where the pointer left, as near the edge as the reader's last move inside.)
++      // Two pixels in: Chrome rounds a pointer to whole pixels, and the frame's last one is its edge.
++      await page.mouse.move(box.x + box.width - 2, y, { steps: 4 });
++      await expect.poll(async () => (await divider()) > 99.5).toBe(true);
++      await page.mouse.up();
++      // Released, the pointer no longer moves it. The range has the focus from the press: a key after the move takes the
++      // divider one step left of where the move left it (the range's value, whole percent): 99 if it stayed, 49 had the
++      // move taken it.
++      await page.mouse.move(box.x + box.width * 0.5, y, { steps: 2 });
++      await page.keyboard.press("ArrowLeft");
++      await expect.poll(near(99)).toBe(true);
++    } finally {
++      await handle.fill("50");
++      await handle.dispatchEvent("input");
++    }
++  });
++
+   it("shows the fallback, in the page, for the file that isn't there", async () => {
+     // A use whose files can't all be had never mounts: its fallback stays in the page, with no frame.
+     await expect.poll(() => page.getByText("The pier, before and after", { exact: true }).isVisible(), { timeout: 4_000 }).toBe(true);

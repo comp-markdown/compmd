@@ -1,0 +1,478 @@
+diff --git a/crates/processor/docs/positional-hints.md b/crates/processor/docs/positional-hints.md
+index dce21bb..977604f 100644
+--- a/crates/processor/docs/positional-hints.md
++++ b/crates/processor/docs/positional-hints.md
+@@ -154,7 +154,7 @@ pub enum Subject {
+     /// A step of a path, in an interpolation or an expression (second phase).
+     Path { path: String, name: NameHint },
+     /// A function in an expression (second phase); `None` for a name that is no function.
+-    Function { name: String, hint: Option<FunctionHint> },
++    Function { name: String, function: Option<functions::Function> },
+     /// A key in the frontmatter, or a value CompMD reads (third phase).
+     Frontmatter { path: Vec<String>, about: Option<String> },
+     /// A type name in an input's or a schema field's declaration (third phase).
+@@ -178,7 +178,8 @@ pub struct ParameterHint {
+ 
+ - `ComponentHint` has what the Components tab's `Listed` has, but its uses, with the file that defines the component and where in it, so "go to definition" is one field.
+ - `KindHint` is `Kind`'s public fields as data, plus `description: Kind::describe()`, so no client words a kind itself. For a bound input (`input<number>`), its tokens are the inputs it can bind.
+-- `NameHint` holds a path step's type, what it is in words ("data from `./books.csv`") and a record's fields; `FunctionHint` each way to call a function and one line on what it gives. That line sits beside the function's overloads (`Library::doc`), and a test checks that spec §8.2 names every function.
++- `NameHint` holds a path step's type, what it is in words ("data from `./books.csv`") and a record's fields.
++- A function's hint is the catalog's entry for it (`compmd::functions`): its signatures with named params, its description and its examples. A function's completion has its signature as its detail. The catalog is written beside the functions' overloads (`compmd-macros`' `#[library]`), and a test checks that spec §8.2 names every function.
+ - The frontmatter's keys are tables beside the code that reads them (`MD_KEYS`), or in the hints for the keys of imports, exports, data imports and declarations; a test checks that the spec's sections name every key.
+ - `compmd::hints` is `src/hints.rs` and holds only the hint code: the types above and the lookup, the component lines in `hints/invocation.rs`, paths and expressions in `hints/expression.rs`, the frontmatter in `hints/frontmatter.rs`. The components, expressions, frontmatter and vocabulary stay in their own modules; the hints read them, with the resolved state and `values`, and change nothing.
+ 
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index 832d245..139618b 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -1,6 +1,6 @@
+ //! The catalog against the spec: every function the spec's tables (§8.2) list is in it with the spec's names and
+-//! examples, and every `md.` function in it is in the tables. Each example's result is checked by its own test
+-//! (`examples`).
++//! examples, every `md.` function in it is in the tables, and §8.2 names every function. Each example's result is
++//! checked by its own test (`examples`).
+ 
+ use super::examples::same;
+ use super::{Function, Kind, all};
+@@ -23,19 +23,23 @@ fn spans(cell: &str) -> Vec<String> {
+         .collect()
+ }
+ 
+-/// The rows of spec §8.2's two tables of `md.` functions.
+-fn spec_rows() -> Vec<Row> {
++/// Spec §8.2's text.
++fn spec_section() -> String {
+     let spec = std::fs::read_to_string(concat!(
+         env!("CARGO_MANIFEST_DIR"),
+         "/../../spec/compmd-spec-v1.md"
+     ))
+     .expect("the spec, beside the crate");
+-    let section = spec
+-        .split("### 8.2 Expressions")
++    spec.split("### 8.2 Expressions")
+         .nth(1)
+         .and_then(|rest| rest.split("### 8.3").next())
+-        .expect("section 8.2");
+-    section
++        .expect("section 8.2")
++        .to_string()
++}
++
++/// The rows of spec §8.2's two tables of `md.` functions.
++fn spec_rows() -> Vec<Row> {
++    spec_section()
+         .lines()
+         .filter(|line| line.starts_with("| `md."))
+         .map(|line| {
+@@ -131,6 +135,46 @@ fn the_catalog_has_every_function_of_the_specs_tables_with_its_names_and_example
+     }
+ }
+ 
++#[test]
++fn the_spec_names_every_function() {
++    let section = spec_section();
++    let missing: Vec<String> = all()
++        .into_iter()
++        .map(|function| function.name)
++        .filter(|name| {
++            !section.contains(&format!("`{name}`")) && !section.contains(&format!("`{name}("))
++        })
++        .collect();
++    assert!(missing.is_empty(), "spec §8.2 doesn't name {missing:?}");
++}
++
++#[test]
++fn a_function_or_a_macro_is_found_by_its_name() {
++    let written = |name: &str| {
++        super::named(name).map(|function| {
++            function
++                .signatures
++                .into_iter()
++                .map(|signature| signature.written)
++                .collect::<Vec<_>>()
++        })
++    };
++    assert_eq!(
++        written("indexOf"),
++        Some(vec![
++            "string.indexOf(substring: string) → int".to_string(),
++            "string.indexOf(substring: string, start: int) → int".to_string()
++        ])
++    );
++    assert_eq!(
++        written("md.sum"),
++        Some(vec!["md.sum(list: list(number)) → double".to_string()])
++    );
++    assert!(written("map").is_some() && written("has").is_some());
++    assert_eq!(written("md.nothing"), None);
++    assert_eq!(written("nothing"), None);
++}
++
+ #[test]
+ fn the_catalog_is_json() {
+     let json = serde_json::to_value(all()).expect("JSON");
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 5cba10c..0c6b543 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -9,7 +9,7 @@ mod expression;
+ mod frontmatter;
+ mod invocation;
+ 
+-pub use expression::{FunctionHint, NameHint};
++pub use expression::NameHint;
+ 
+ use crate::components;
+ use crate::diagnostic::{Diagnostic, Location, Range};
+@@ -91,9 +91,10 @@ pub enum Subject {
+     Function {
+         /// Its name, `md.sortBy` for an `md.` function.
+         name: String,
+-        /// What it is; `None` for a name that is no function.
++        /// The function, as the catalog has it (its signatures, description and examples); `None` for a name that
++        /// is no function.
+         #[serde(skip_serializing_if = "Option::is_none")]
+-        hint: Option<FunctionHint>,
++        function: Option<crate::functions::Function>,
+     },
+     /// A key in the frontmatter, or a value CompMD reads.
+     Frontmatter {
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index f6ed4f9..b55a842 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -27,15 +27,6 @@ pub struct NameHint {
+     pub fields: Vec<String>,
+ }
+ 
+-/// A function of the profile, or an `md.` function.
+-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+-pub struct FunctionHint {
+-    /// Each way to call it: `string.indexOf(string) → int`.
+-    pub signatures: Vec<String>,
+-    /// What it gives.
+-    pub doc: String,
+-}
+-
+ /// What a place sees.
+ pub(super) struct Sees<'r> {
+     scope: Scope<'r>,
+@@ -404,9 +395,9 @@ fn path(
+         .collect();
+     if segments[..step] == ["md"] {
+         completions.extend(
+-            md_names()
++            md::MdFunction::NAMES
+                 .iter()
+-                .map(|name| Completion::new(name, Some("function".to_string()))),
++                .map(|name| function_completion(name, "md.", false)),
+         );
+     }
+     Found {
+@@ -420,9 +411,21 @@ fn path(
+     }
+ }
+ 
+-/// The `md.` functions' names.
+-fn md_names() -> &'static [&'static str] {
+-    md::MdFunction::NAMES
++/// The completion of the function `name`, written after `prefix` (`md.`, or nothing), with its signature as its
++/// detail: the first that is called on a value when `method`, as `s.trim()`, else its first.
++fn function_completion(name: &str, prefix: &str, method: bool) -> Completion {
++    let detail = crate::functions::named(&format!("{prefix}{name}")).and_then(|function| {
++        let signatures = function.signatures;
++        let matching = signatures
++            .iter()
++            .position(|signature| signature.receiver.is_some() == method)
++            .unwrap_or_default();
++        signatures
++            .into_iter()
++            .nth(matching)
++            .map(|signature| signature.written)
++    });
++    Completion::new(name, detail)
+ }
+ 
+ /// What the path `segments` names, in words.
+@@ -498,31 +501,23 @@ fn function(source: &[char], start: usize, end: usize) -> Found {
+         .expect("splitting gives at least one part");
+     let name_start = end - name.chars().count();
+     let md = receiver == ["md"];
+-    let names = if md {
+-        md_names().to_vec()
++    let method = !md && !receiver.is_empty();
++    let (names, prefix) = if md {
++        (md::MdFunction::NAMES.to_vec(), "md.")
+     } else {
+-        cel::function_names(!receiver.is_empty())
++        (cel::function_names(method), "")
+     };
+-    let shown = if md {
+-        format!("md.{name}")
+-    } else {
+-        (*name).to_string()
+-    };
+-    let hint = crate::functions::named(&shown).map(|function| FunctionHint {
+-        signatures: function
+-            .signatures
+-            .into_iter()
+-            .map(|signature| signature.written)
+-            .collect(),
+-        doc: function.description,
+-    });
++    let shown = format!("{prefix}{name}");
+     Found {
+         start: name_start,
+         end,
+-        subject: Subject::Function { name: shown, hint },
++        subject: Subject::Function {
++            function: crate::functions::named(&shown),
++            name: shown,
++        },
+         completions: names
+             .into_iter()
+-            .map(|name| Completion::new(name, None))
++            .map(|name| function_completion(name, prefix, method))
+             .collect(),
+     }
+ }
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index f5ff1fc..8bdbdbb 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -173,11 +173,23 @@ fn an_expression_names_its_paths_and_functions() {
+         (&json!("function"), &json!("exists"))
+     );
+     assert_eq!(
+-        subject["hint"]["signatures"],
+-        json!(["list.exists(x: name, predicate: bool) → bool"])
++        subject["function"]["signatures"][0]["written"],
++        "list.exists(x: name, predicate: bool) → bool"
+     );
++    assert_eq!(subject["function"]["kind"], "macro");
+     assert_eq!(exists["range"], range(13, 29, 35));
+     assert!(texts(&exists).contains(&"filter") && !texts(&exists).contains(&"has"));
++    let detail = |found: &Value, label: &str| {
++        found["completions"]
++            .as_array()
++            .and_then(|all| all.iter().find(|completion| completion["label"] == label))
++            .map(|completion| completion["detail"].clone())
++    };
++    assert_eq!(
++        detail(&exists, "size"),
++        Some(json!("string | list | map.size() → int")),
++        "a method's signature, after a `.`"
++    );
+     let local = books(&format!(
+         "::: if {{when=(md.data.books.exists(b, !b.re{CARET}ad))}}\nYes.\n::: /if\n"
+     ));
+@@ -194,19 +206,32 @@ fn an_expression_names_its_paths_and_functions() {
+     ));
+     assert_eq!(md["subject"]["name"], "md.currency");
+     assert_eq!(
+-        md["subject"]["hint"]["signatures"],
+-        json!(["md.currency(n: number, code: string) → string"])
++        md["subject"]["function"]["signatures"][0]["written"],
++        "md.currency(n: number, code: string) → string"
++    );
++    assert_eq!(
++        md["subject"]["function"]["examples"][0]["result"],
++        "$120.00"
++    );
++    assert_eq!(
++        detail(&md, "sortBy"),
++        Some(json!("md.sortBy(list: list, field: string) → list"))
+     );
+     let size = books(&format!(
+         ":value[x]{{of=(string(si{CARET}ze(md.data.books)))}}\n"
+     ));
+     assert_eq!(
+-        size["subject"]["hint"]["doc"],
++        size["subject"]["function"]["description"],
+         "The length of a string, in characters, a list or a map."
+     );
+     assert!(texts(&size).contains(&"has") && !texts(&size).contains(&"trim"));
++    assert_eq!(
++        detail(&size, "size"),
++        Some(json!("size(value: string | list | map) → int")),
++        "a function's signature, not a method's"
++    );
+     let unknown = books(&format!(":value[x]{{of=(nothin{CARET}g(1))}}\n"));
+-    assert_eq!(unknown["subject"].get("hint"), None);
++    assert_eq!(unknown["subject"].get("function"), None);
+     let text = books(&format!(":value[x]{{of=(\"a b{CARET}\")}}\n"));
+     assert_eq!(
+         text["subject"]["kind"], "param",
+@@ -225,31 +250,6 @@ fn an_expression_names_its_paths_and_functions() {
+     );
+ }
+ 
+-#[test]
+-fn the_spec_lists_every_function() {
+-    let spec = std::fs::read_to_string(concat!(
+-        env!("CARGO_MANIFEST_DIR"),
+-        "/../../spec/compmd-spec-v1.md"
+-    ))
+-    .expect("the spec");
+-    let section = spec
+-        .split("### 8.2 ")
+-        .nth(1)
+-        .and_then(|rest| rest.split("### 8.3 ").next())
+-        .expect("section 8.2");
+-    let named = |name: &str| {
+-        section.contains(&format!("`{name}`")) || section.contains(&format!("`{name}("))
+-    };
+-    let missing: Vec<String> = crate::cel::function_names(true)
+-        .into_iter()
+-        .chain(crate::cel::function_names(false))
+-        .map(ToString::to_string)
+-        .chain(super::md_names().iter().map(|name| format!("md.{name}")))
+-        .filter(|name| !named(name))
+-        .collect();
+-    assert!(missing.is_empty(), "spec §8.2 doesn't name {missing:?}");
+-}
+-
+ #[test]
+ fn paths_through_fields_maps_and_lists() {
+     let field = books(&format!("{{{{md.data.books.ti{CARET}tle}}}}\n"));
+@@ -355,40 +355,3 @@ fn macros_bind_their_names_inside_them_only() {
+     let opening = books(&format!(":value[x]{{of={CARET}(md.today())}}\n"));
+     assert_eq!(opening["subject"]["kind"], "param", "on the `(`");
+ }
+-
+-#[test]
+-fn every_function_is_described() {
+-    let names = crate::cel::function_names(true)
+-        .into_iter()
+-        .chain(crate::cel::function_names(false));
+-    for name in names {
+-        let described = crate::functions::named(name).expect("described");
+-        assert!(
+-            !described.description.is_empty() && !described.signatures.is_empty(),
+-            "{name}"
+-        );
+-    }
+-    for name in super::md_names() {
+-        let described = crate::functions::named(&format!("md.{name}")).expect("described");
+-        assert!(
+-            described.signatures[0]
+-                .written
+-                .starts_with(&format!("md.{name}("))
+-        );
+-    }
+-    assert_eq!(crate::functions::named("md.nothing"), None);
+-    let written: Option<Vec<String>> = crate::functions::named("indexOf").map(|described| {
+-        described
+-            .signatures
+-            .into_iter()
+-            .map(|signature| signature.written)
+-            .collect()
+-    });
+-    assert_eq!(
+-        written,
+-        Some(vec![
+-            "string.indexOf(substring: string) → int".to_string(),
+-            "string.indexOf(substring: string, start: int) → int".to_string()
+-        ])
+-    );
+-}
+diff --git a/npm-packages/devtools/src/hint.test.ts b/npm-packages/devtools/src/hint.test.ts
+index e0c1a03..7d11c75 100644
+--- a/npm-packages/devtools/src/hint.test.ts
++++ b/npm-packages/devtools/src/hint.test.ts
+@@ -1,4 +1,4 @@
+-import type { HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
++import type { ExpressionFunction, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
+ import { describe, expect, it } from "vitest";
+ import { lineOf, runs, type HintLine } from "./hint.ts";
+ 
+@@ -86,8 +86,21 @@ describe("lineOf", () => {
+       "fields `pages: double`",
+     ]);
+     expect(written(lineOf(hintOf({ kind: "path", path: "nope", name: { name: "nope" } })))).toEqual(["**nope**", "nothing here has this name"]);
+-    const hint = { signatures: ["list.exists(x, predicate) → bool"], doc: "true when any element satisfies the predicate" };
+-    expect(written(lineOf(hintOf({ kind: "function", name: "exists", hint })))).toEqual(["**exists**", "`list.exists(x, predicate) → bool`", hint.doc]);
++    const function_: ExpressionFunction = {
++      name: "exists",
++      kind: "macro",
++      signatures: [{ receiver: "list", params: [], result: "bool", written: "list.exists(x: name, predicate: bool) → bool" }],
++      description: "True when any element satisfies the predicate.",
++      examples: [{ expression: "[1, 2, 3].exists(x, x > 2)", result: true }],
++      section: "8.2",
++    };
++    expect(written(lineOf(hintOf({ kind: "function", name: "exists", function: function_ })))).toEqual([
++      "**exists**",
++      "`list.exists(x: name, predicate: bool) → bool`",
++      function_.description,
++      "e.g. `[1, 2, 3].exists(x, x > 2) → true`",
++    ]);
++    expect(written(lineOf(hintOf({ kind: "function", name: "exists", function: { ...function_, examples: [] } })))).toHaveLength(3);
+     expect(written(lineOf(hintOf({ kind: "function", name: "nope" })))).toEqual(["**nope** is no function of the profile"]);
+   });
+ 
+diff --git a/npm-packages/devtools/src/hint.ts b/npm-packages/devtools/src/hint.ts
+index db3bcc7..ce4cfa9 100644
+--- a/npm-packages/devtools/src/hint.ts
++++ b/npm-packages/devtools/src/hint.ts
+@@ -1,7 +1,7 @@
+ // The hint line above the diagnostics: what the processor's positional hint at the caret says, in a few short parts,
+ // with the values it offers as buttons.
+ 
+-import type { Completion, ComponentHint, Declaration, ParameterHint, PositionalHint } from "@compmd/processor";
++import type { Completion, ComponentHint, Declaration, ExpressionFunction, ParameterHint, PositionalHint } from "@compmd/processor";
+ import { paramText } from "./components.ts";
+ 
+ /** A run of the line's text: plain, code, or the name the hint is about. */
+@@ -50,6 +50,14 @@ function origin(component: ComponentHint): string {
+   return `${what} from \`${pack ?? component.file}\``;
+ }
+ 
++/** A function's name, each way to call it, what it gives, and its first example with its result. */
++function functionParts(name: string, function_: ExpressionFunction): Run[][] {
++  const parts: Run[][] = [[named(name)], listed(function_.signatures.map((signature) => signature.written)), runs(function_.description)];
++  const example = function_.examples[0];
++  if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
++  return parts;
++}
++
+ function componentParts(name: string, component: ComponentHint | undefined): Run[][] {
+   if (!component) return [[named(name), { text: " stands for no component here" }]];
+   const parts: Run[][] = [[named(name), { text: ", " }, ...runs(origin(component))]];
+@@ -102,8 +110,8 @@ export function lineOf(hint: PositionalHint): HintLine | undefined {
+       return line(parts);
+     }
+     case "function":
+-      return subject.hint
+-        ? line([[named(subject.name)], listed(subject.hint.signatures), runs(subject.hint.doc)])
++      return subject.function
++        ? line(functionParts(subject.name, subject.function))
+         : line([[named(subject.name), { text: " is no function of the profile" }]]);
+     case "frontmatter":
+       return line(subject.about ? [[named(subject.path.join("."))], runs(subject.about)] : [[named(subject.path.join("."))]]);
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index e0f085f..d23b3d3 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -329,7 +329,7 @@ export type HintSubject =
+   | { kind: "param"; component: string; param: ParameterHint; value?: string }
+   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }
+   | { kind: "path"; path: string; name: NameHint }
+-  | { kind: "function"; name: string; hint?: FunctionHint }
++  | { kind: "function"; name: string; function?: ExpressionFunction }
+   | { kind: "frontmatter"; path: string[]; about?: string }
+   | { kind: "type"; name: string; takes?: KindHint };
+ 
+@@ -382,13 +382,6 @@ export interface NameHint {
+   fields?: string[];
+ }
+ 
+-/** A function of the profile, or an `md.` function. */
+-export interface FunctionHint {
+-  /** Each way to call it: `string.indexOf(string) → int`. */
+-  signatures: string[];
+-  doc: string;
+-}
+-
+ /** What may be written at a hint's range. */
+ export interface Completion {
+   label: string;

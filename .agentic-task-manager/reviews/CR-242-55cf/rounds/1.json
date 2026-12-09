@@ -1,0 +1,226 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "500d93f1e3822eb4e6a42f5317f785165bc6c0e5",
+    "head": "6b72580bfabeeee6fcbe3e93971947d381084e89"
+  },
+  "files": [
+    {
+      "path": "crates/lsp/src/preview.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/lsp/src/preview/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/pack.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/document-css.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/src/main.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/scripts/build.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/Preview.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/devtools.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-style-choice.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-style-choice.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/docs.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/fancy.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/github.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/magazine.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/reference.css",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/devtools/src/document.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/sketch.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/terminal.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/tokens.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/host-styles/unstyled.css",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/vite.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/tsconfig.build.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/dev.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/App.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/styles.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/address.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/diagnostics.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/host-styles.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/npm.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/public/playground/frame.css",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "website/src/framed.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T00:24:41Z"
+}

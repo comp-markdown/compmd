@@ -1,0 +1,22 @@
+{
+  "number": 4,
+  "kind": {
+    "kind": "range",
+    "base": "52bc09c2bc0d8d6018deae12a3e7666e4c1fb1d0",
+    "head": "cb9abf06d8b296448f903be99b0d4979cf7dd224"
+  },
+  "files": [
+    {
+      "path": "website/blog/posts/mdx-and-compmd.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/mdx-and-compmd/games.json",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:53:53Z"
+}

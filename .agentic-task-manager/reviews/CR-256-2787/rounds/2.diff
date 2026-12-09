@@ -1,0 +1,816 @@
+diff --git a/.gitmodules b/.gitmodules
+index 658fafeb..7e37949c 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -4,3 +4,6 @@
+ [submodule "grammars/compmd-grammars"]
+ 	path = grammars/compmd-grammars
+ 	url = https://github.com/comp-markdown/compmd-grammars.git
++[submodule "compmd-index"]
++	path = compmd-index
++	url = https://github.com/comp-markdown/index.git
+diff --git a/AGENTS.md b/AGENTS.md
+index 8819bb52..168b3ab8 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -4,7 +4,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
+ 
+ ## Where things are
+ 
+-- `spec/`: the spec (`compmd-spec-v1.md`) and its companions (`compmd-registry-v1.md`, `compmd-index-v1.md`, with its JSON Schemas in `schemas/index-v1/`). `spec/CHANGELOG.md` records every change to them, under `### Unreleased` until a revision is cut (`cargo make spec-revision`, [docs/releases.md](docs/releases.md)).
++- `spec/`: the spec (`compmd-spec-v1.md`) and its companion (`compmd-registry-v1.md`, with the pack index's JSON Schemas in `schemas/index-v1/`). `spec/CHANGELOG.md` records every change to them, under `### Unreleased` until a revision is cut (`cargo make spec-revision`, [docs/releases.md](docs/releases.md)).
+ - `docs/README.md`: the design documents, each leading with its status and decisions. Read the designs a change touches before changing code.
+ - `docs/code/`: how code is written here: [Rust](docs/code/rust.md), [Svelte](docs/code/svelte.md), [Playwright](docs/code/playwright.md).
+ - `conformance/`: the test cases any implementation runs (spec §13.2).
+@@ -12,6 +12,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
+ - `crates/`: the Rust crates; `npm-packages/`: the npm packages (`wasm/` and `host-js/` are a crate as well); `compmd-packs/`: CompMD's own packs; `tools/`: the repository's own tools.
+ - `crates/markdown-rs/`: a git submodule, the fork `comp-markdown/markdown-rs` (branch `compmd`), the processor's parser.
+ - `grammars/compmd-grammars/`: a git submodule, `comp-markdown/compmd-grammars`: the editors' tree-sitter and TextMate grammars and what they share. Push it before a commit here that points to it.
++- `compmd-index/`: a git submodule, `comp-markdown/index`: the pack index's listing and builder ([docs/pack-index.md](docs/pack-index.md)). Push it before a commit here that points to it.
+ - `.agentic-task-manager/`: the task list and the code reviews (atm). It is public, like the rest of the repository.
+ 
+ ## The spec comes first
+diff --git a/Makefile.toml b/Makefile.toml
+index 50e2a00c..3ccbb0f5 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -43,8 +43,6 @@ args = [
+   "--remap", "^https://github\\.com/comp-markdown/compmd/(blob|tree)/main/ file://${CARGO_MAKE_WORKING_DIRECTORY}/",
+   "--remap", "^https://compmd\\.dev/spec/#registry-(.*) file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-registry-v1.md#$1",
+   "--remap", "^https://compmd\\.dev/spec/#registry$ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-registry-v1.md",
+-  "--remap", "^https://compmd\\.dev/spec/#index-(.*) file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-index-v1.md#$1",
+-  "--remap", "^https://compmd\\.dev/spec/#index$ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-index-v1.md",
+   "--remap", "^https://compmd\\.dev/spec/ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-spec-v1.md",
+   "--files-from", "lychee-inputs.txt",
+ ]
+diff --git a/README.md b/README.md
+index 437a5284..1b0fec84 100644
+--- a/README.md
++++ b/README.md
+@@ -20,9 +20,8 @@ Each top-level folder holds one kind of thing.
+ | File | What it holds |
+ |---|---|
+ | [compmd-spec-v1.md](spec/compmd-spec-v1.md) | The specification, version 1 (draft) |
+-| [compmd-registry-v1.md](spec/compmd-registry-v1.md) | *CompMD packs on a registry*, the spec's companion for pack authors and hosts: what a pack on npm must be, how a host reads one, library packs |
+-| [compmd-index-v1.md](spec/compmd-index-v1.md) | *The CompMD pack index*, the companion for tools that list packs and whoever runs an index: its files, an entry for each version, and what a client does with them; its JSON Schemas in [schemas/index-v1/](spec/schemas/index-v1/) |
+-| [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companions, newest first |
++| [compmd-registry-v1.md](spec/compmd-registry-v1.md) | *CompMD packs on a registry*, the spec's companion for pack authors, hosts and tools that list packs: what a pack on npm must be, how a host reads one, library packs, and the pack index (its JSON Schemas in [schemas/index-v1/](spec/schemas/index-v1/)) |
++| [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companion, newest first |
+ | [llms.txt](spec/llms.txt) | The AI authoring guide: what an AI agent reads before writing CompMD (measured below) |
+ | [examples/complete/](spec/examples/complete/release.comp.md) | A complete document that uses every construct, with its data files |
+ 
+@@ -48,6 +47,10 @@ A git submodule, a repository of its own (clone with `--recurse-submodules`), as
+ |---|---|
+ | [compmd-grammars/](https://github.com/comp-markdown/compmd-grammars) | `tree-sitter-compmd`, the tree-sitter grammar for Neovim, Helix, Zed and Emacs; `@compmd/textmate`, the TextMate grammar for VS Code and Shiki; `@compmd/lezer`, the Lezer grammar for CodeMirror, an app or a page that edits CompMD; and the syntax and tests they share |
+ 
++### `compmd-index/`: the pack index
++
++A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-markdown/index) (clone with `--recurse-submodules`): the listing of packs, added by pull request, and the builder that writes [index.compmd.dev](https://index.compmd.dev/) from npm, run by GitHub Actions ([the pack index](docs/pack-index.md)). Its format is section 6 of the spec's companion, [*CompMD packs on a registry*](spec/compmd-registry-v1.md).
++
+ ### `npm-packages/`: the npm packages
+ 
+ `wasm/` and `host-js/` are a Rust crate and an npm package both: each compiles a crate of `crates/` to WebAssembly and publishes it with its JavaScript.
+diff --git a/compmd-index b/compmd-index
+new file mode 160000
+index 00000000..99409840
+--- /dev/null
++++ b/compmd-index
+@@ -0,0 +1 @@
++Subproject commit 994098401a412d9b447ca8696a3a2f6f8ea6c65b
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index 5b29f8f4..28044819 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -30,7 +30,7 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+    is merged, the builder writes the pack's entries, and every later version's, on its own. An author never has to come
+    back for a new version.
+ 
+-3. **The format is a companion spec**, *The CompMD pack index* (`spec/compmd-index-v1.md`), so another tool can read any
++3. **The format is in a companion spec**, section 6 of *CompMD packs on a registry* (`spec/compmd-registry-v1.md`; at first a companion of its own, merged into it at the user's word in CR-256, 2026-12-01, since every reader of the index also reads the registry rules), so another tool can read any
+    index, and another organization can run one. CompMD's own index is one index among those possible.
+ 
+ 4. **Every version has its entry**, built once. A tool shows the entry of the version a document's import names (the
+@@ -216,7 +216,7 @@ maintainer's to create.
+ | # | Task | Where | Needs |
+ |---|---|---|---|
+ | I1 | **The registry companion's `compmd.demo` and `compmd.preview`** (decision 11): the fields, their rules (a document of the pack; an image within the limits), the changelog; `compmd-pack build`'s check validates them; `create-pack` writes `demo` for a new pack | this repository | — |
+-| I2 | **The companion spec *The CompMD pack index*** (`spec/compmd-index-v1.md`): the files (decision 8), the entry (decision 9) with a JSON Schema for each file, that entries never change but to add `withdrawn` (decision 12), and what a client may do with them; the changelog; the website's spec page shows it as it shows the registry companion | this repository | — |
++| I2 | **The pack index in the registry companion**, its section 6: the files (decision 8), the entry (decision 9) with a JSON Schema for each file, that entries never change but to add `withdrawn` (decision 12), and what a client may do with them; the changelog | this repository | — |
+ | I3 | **Our packs name their demo and picture**: each pack of `compmd-packs/` gives `compmd.demo`, and a `preview.png` of its demo, taken once by a script in this repository (the playground, light, at 16:9), and published with its next release | this repository | I1 |
+ | I4 | **What the index needs on npm**: that `@compmd/processor`, `@compmd/registry` and each pack of `compmd-packs/` are published at a version with I1 and I3, released as the repository releases them | this repository | I3 |
+ | I5 | **The repository `comp-markdown/index`**: its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (the DNS record in Route 53, beside the site's), and the root page | new repository; the maintainer creates it and the record | — |
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index dac0e466..ee9c7292 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -1,12 +1,12 @@
+ # CompMD spec changelog
+ 
+-Changes to the [CompMD specification](compmd-spec-v1.md) and its companions, [*CompMD packs on a registry*](compmd-registry-v1.md) and [*The CompMD pack index*](compmd-index-v1.md), newest first. Every change to any of them adds an entry here, naming the sections it touches. Version 1 is a draft until it is published; until then, a change can break documents written against an earlier draft, and its entry says so. Each entry is a revision of both, `1.0-draft.N` with its date (spec §1), tagged `spec-v1.0-draft.N`. A change goes under `### Unreleased`, at the top, until the next revision is cut (`cargo make spec-revision`, [releases](../docs/releases.md), decision 1).
++Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*CompMD packs on a registry*](compmd-registry-v1.md), newest first. Every change to either adds an entry here, naming the sections it touches. Version 1 is a draft until it is published; until then, a change can break documents written against an earlier draft, and its entry says so. Each entry is a revision of both, `1.0-draft.N` with its date (spec §1), tagged `spec-v1.0-draft.N`. A change goes under `### Unreleased`, at the top, until the next revision is cut (`cargo make spec-revision`, [releases](../docs/releases.md), decision 1).
+ 
+ ## Version 1 (draft)
+ 
+ ### Unreleased
+ 
+-- **The CompMD pack index (new companion).** [*The CompMD pack index*](compmd-index-v1.md), a second companion, says what a pack index is: JSON files under one root that describe registry packs, an entry for each version generated from its files (its `package.json`, its document's components and signatures, its README, demo and picture), never changed after but to mark it withdrawn, with `packs.json` and `names.json` for tools that list packs or look a component's name up, and a JSON Schema for each file. A builder SHOULD run no pack code; listing grants no trust; a client suggests a pack for a name nothing gives and never imports it without the writer. Before, a tool had nothing to list packs from but a registry's search. Not breaking: no document or host changes.
++- **The pack index (companion §6, new; §1).** A new section of the companion says what a pack index is: JSON files under one root that describe registry packs, an entry for each version generated from its files (its `package.json`, its document's components and signatures, its README, demo and picture), never changed after but to mark it withdrawn, with `packs.json` and `names.json` for tools that list packs or look a component's name up, and a JSON Schema for each file. A builder SHOULD run no pack code; listing grants no trust; a client suggests a pack for a name nothing gives and never imports it without the writer. Before, a tool had nothing to list packs from but a registry's search. Not breaking: no document or host changes.
+ 
+ - **A pack's demo and picture (companion, *A registry pack*).** A pack's `compmd` object may name its `demo`, a CompMD document of the pack that shows its components, with the files it reads beside it, and its `preview`, an image of what its components draw (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for sites, playgrounds, editors and indexes that show packs; a tool that finds a picture breaking those rules shows none. Neither changes how a document renders. Before, a tool had no way to find another author's demo or picture. Not breaking.
+ 
+diff --git a/spec/compmd-index-v1.md b/spec/compmd-index-v1.md
+deleted file mode 100644
+index 45821820..00000000
+--- a/spec/compmd-index-v1.md
++++ /dev/null
+@@ -1,88 +0,0 @@
+-# The CompMD pack index, version 1 (draft)
+-
+-A companion to the [CompMD specification](compmd-spec-v1.md) and to [*CompMD packs on a registry*](compmd-registry-v1.md), for tools that list packs (sites, editors, playgrounds) and for whoever runs an index. A pack index describes packs published to a registry, one entry for each version, generated from the pack itself, so a tool can show what a pack is, what its components take and how to use it, without fetching or running it. An index holds no pack's code: packs are fetched from their registry, as the registry companion says. It is versioned with the spec, and every change to it has an entry in the [changelog](CHANGELOG.md).
+-
+-**Version 1.0-draft.24, with the spec. Last changed 2026-12-01, in 1.0-draft.24.**
+-
+-## 1. Conventions
+-
+-- The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+-- An **index** is a set of JSON files served over HTTPS under one **root**, a URL ending in `/v1/` (`https://index.compmd.dev/v1/` for CompMD's own). A **client** is a tool that reads one. Whoever runs an index runs its **builder**, which writes the files.
+-- A **listed pack** is a registry pack (the registry companion, section 2) the index describes. How a pack comes to be listed is the index's own choice (section 7).
+-- An **entry** is what the index says of one version of one listed pack (section 4). A **built-in** is a pack a processor builds in (spec §6.4), `@compmd/core` or another `@compmd/` pack, described with the processor's version as its own.
+-- Every file is UTF-8 JSON, served as `application/json`, and SHOULD be served with `Access-Control-Allow-Origin: *`, so a page on any origin can read it. Every object has `format: 1`, this companion's version, and a client ignores keys it doesn't know. Each file has a JSON Schema in [`schemas/index-v1/`](schemas/index-v1/).
+-
+-## 2. The files
+-
+-| Path, under the root | What |
+-|---|---|
+-| `packs.json` | every listed pack, as a list shows it (section 3) |
+-| `names.json` | each component name to the packs that give it (section 3) |
+-| `packs/<scope>/<name>/<version>.json` | the entry of one version: `packs/@comp-markdown/chart/0.1.0.json` (section 4) |
+-| `packs/<scope>/<name>/<version>/<path>` | a file of that version the entry names, its demo's and its picture: `packs/@comp-markdown/chart/0.1.0/demo.comp.md` (section 5) |
+-
+-A client reads `packs.json` (or `names.json`) first, then the entry of a pack it shows. `packs.json` and `names.json` change as packs and versions are listed; an entry and its files never change but as section 6 says, so a client MAY keep them as long as it likes.
+-
+-## 3. The lists
+-
+-**`packs.json`** is `{format, generated, packs}`: `generated`, when the builder wrote it (an RFC 3339 time), and `packs`, every listed pack that isn't withdrawn, by name. Each is:
+-
+-| Key | What |
+-|---|---|
+-| `name` | the pack's name, `@scope/name` |
+-| `builtIn` | `true` for a built-in; absent otherwise |
+-| `category` | its newest version's category (the registry companion), absent when it gives none |
+-| `summary` | its newest version's description, one line |
+-| `components` | its newest version's component names, in its document's order |
+-| `preview` | its newest version's picture, a path under the root, absent when it names none |
+-| `versions` | its versions that have an entry and aren't withdrawn, newest first, as semver orders them |
+-
+-**`names.json`** is `{format, names}`: `names` maps each component name to the names of the packs whose newest version gives it, a built-in first, then by name. A name two packs give is listed with both: a client offers both (section 8).
+-
+-## 4. An entry
+-
+-An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says comes from the version's files: its `package.json`, its document processed as a processor validates it (spec §7.3), and the files its `compmd` object names. A key with nothing to say is absent.
+-
+-| Key | What |
+-|---|---|
+-| `format` | `1` |
+-| `name`, `version` | the pack's name and the version, as its `package.json` gives them |
+-| `builtIn` | `true` for a built-in, whose `version` is the processor's; it has none of the registry's keys below |
+-| `integrity` | the version's tarball's integrity, as the registry publishes it (`sha512-…`) |
+-| `published` | when the registry says the version was published, an RFC 3339 time |
+-| `unpackedSize` | the size of its files, in bytes, as the registry gives it |
+-| `description`, `license`, `repository`, `homepage`, `keywords` | from its `package.json`: `repository` as a URL |
+-| `category`, `languages` | its `compmd` object's (the registry companion) |
+-| `peerDependencies` | from its `package.json`: what it needs from the processor (spec §6.4) |
+-| `components` | each component its document exports, in its order: `name`; `kind`, `compmd` for a definition, `code` for a host-language component, or `host` for one the host implements (spec §7.1); `language`, a host-language component's (`jsx`, `svelte`, …); and `signature`, as the parse tree writes it (spec §12.1) |
+-| `fonts` | the names of the fonts its document exports (spec §9.4) |
+-| `readme` | its `README.md`, as Markdown, when it has one |
+-| `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 5 says |
+-| `preview` | its picture's path in the pack, served as section 5 says |
+-| `withdrawn` | `{reason, at}`, when the version is withdrawn (section 6) |
+-
+-## 5. A version's files
+-
+-The files an entry's `demo` and `preview` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does (the registry companion): a client that shows it fetches the pack from a registry, as a host fetches any registry pack, and renders the demo with its files as the document's own.
+-
+-## 6. What never changes, and withdrawal
+-
+-- **An entry is written once.** A registry never changes a published version, so neither does its entry: the builder writes an entry for a version that has none, and never writes it again but to add `withdrawn`.
+-- **Withdrawn.** A version is withdrawn when its pack leaves the listing, or when its registry deprecates or unpublishes it: its entry gains `withdrawn`, `{reason, at}`, and stays, so a link or a kept copy doesn't silently change meaning. `packs.json` and `names.json` leave out a withdrawn version, and a pack all of whose versions are withdrawn.
+-- **The built-ins** have an entry for each processor version the index describes.
+-
+-## 7. Running an index
+-
+-What follows is how an index stays truthful; how packs come to be listed (a reviewed list, a search of a registry) is the index's own choice.
+-
+-- **The builder SHOULD run no pack code.** It reads a version's files and processes its documents, as a processor validates a document, which runs no component. What an entry says of a component is what its signature says.
+-- **It checks what it reads:** a tarball against its registry's `integrity`, before reading any file of it, and its size against the cap a host applies (spec §6.4); a version that fails either has no entry. So does a version whose document has an F diagnostic (spec §10): an index describes packs a host can load.
+-- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (the registry companion); otherwise the entry has no `preview`.
+-- **Listing grants no trust.** An index says what a pack is and that it is described truthfully. A host runs a listed pack's code at the level its own configuration gives (spec §15), strict by default, as any registry pack's.
+-
+-## 8. What a client does
+-
+-- **The version a document imports.** A client that shows a pack for a document's import shows the entry of the newest version its range matches, as a host resolves the import (spec §6.4); otherwise the newest version.
+-- **Suggest, never import alone.** A client MAY offer a listed pack for a name a document uses that nothing gives it (spec F002), from `names.json`, with the entry's docs. It MUST NOT add an import, a registry or any other change to a document or its configuration without the writer's choosing it.
+-- **Text from an entry is the pack author's.** Its `readme`, `description`, `doc`s and examples are shown as Markdown with raw HTML as the spec treats it (spec §2.3), and a demo is rendered as any document, its components in the sandbox at the level the client's host gives the pack.
+-- **Unreachable.** A client that can't read the index works without it: it MAY use what it kept, and says nothing is listed when it has nothing.
+diff --git a/spec/compmd-registry-v1.md b/spec/compmd-registry-v1.md
+index 9e51779e..81827888 100644
+--- a/spec/compmd-registry-v1.md
++++ b/spec/compmd-registry-v1.md
+@@ -1,6 +1,6 @@
+ # CompMD packs on a registry, version 1 (draft)
+ 
+-A companion to the [CompMD specification](compmd-spec-v1.md), for pack authors and for hosts that fetch packs from a registry. The spec says what a pack is to a document (§6.4); this document says what a pack published to an npm registry must be, how a host reads one, and what a library pack is. It is versioned with the spec: version 1 of each goes together, and every change to it has an entry in the [changelog](CHANGELOG.md).
++A companion to the [CompMD specification](compmd-spec-v1.md), for pack authors, for hosts that fetch packs from a registry, and for tools that list packs. The spec says what a pack is to a document (§6.4); this document says what a pack published to an npm registry must be, how a host reads one, what a library pack is, and what a pack index is (section 6). A reader skips what it doesn't use: a host that fetches packs and lists none, section 6; a tool that only reads an index, sections 3 to 5. It is versioned with the spec: version 1 of each goes together, and every change to it has an entry in the [changelog](CHANGELOG.md).
+ 
+ **Version 1.0-draft.24, with the spec. Last changed 2026-11-28, in 1.0-draft.22.**
+ 
+@@ -9,6 +9,7 @@ A companion to the [CompMD specification](compmd-spec-v1.md), for pack authors a
+ - The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
+ - A **registry** is a server that speaks npm's registry protocol: npm's own, a mirror, a private registry or a proxy. A **host** is the application whose processor renders documents; its configuration names its registries (section 4).
+ - A **registry pack** is a pack published to a registry as an npm package (spec §6.4). A **library pack** is a package that holds a library packs share (section 5); it has no document.
++- A **pack index** is a set of JSON files that describe registry packs, an entry for each version, for tools that list them (section 6).
+ 
+ ## 2. A pack on a registry
+ 
+@@ -59,3 +60,89 @@ A library pack holds one library that packs share, so a sandbox loads one copy i
+ - **One version per document.** For each library, the host uses the newest version that matches every range the document's packs ask for. When no version matches them all, each range gets its own, unless the library says it can't have two copies in one sandbox: `"compmd": { "library": …, "single": true }`. Then the version is the one the first pack to ask gets, in the order the document's imports resolve, and each pack whose range it doesn't match gets W121 on its import, naming the library, both ranges and the version the document has (spec §6.4); its components that don't use the library still render.
+ - **A library that can't be had** is W121 on the import of the pack that names it, saying why: the host denies or refuses it, or doesn't allow it under its configuration's `imports`; no version matches; the package isn't a library pack; or libraries name each other in a cycle. The pack's components that don't use it still render.
+ - **It runs at the level of the pack that imports it**, in that pack's sandbox, and adds no trust of its own (spec §15).
++
++## 6. The pack index
++
++A pack index describes registry packs, one entry for each version, generated from the pack itself, so a tool (a site, an editor, a playground) can show what a pack is, what its components take and how to use it, without fetching or running it. It holds no pack's code: a pack is fetched from its registry, as sections 3 and 4 say.
++
++### 6.1 Terms
++
++- An **index** is a set of JSON files served over HTTPS under one **root**, a URL ending in `/v1/` (`https://index.compmd.dev/v1/` for CompMD's own). A **client** is a tool that reads one. Whoever runs an index runs its **builder**, which writes the files.
++- A **listed pack** is a registry pack the index describes. How a pack comes to be listed is the index's own choice (section 6.7).
++- An **entry** is what the index says of one version of one listed pack (section 6.4). A **built-in** is a pack a processor builds in (spec §6.4), `@compmd/core` or another `@compmd/` pack, described with the processor's version as its own.
++- Every file is UTF-8 JSON, served as `application/json`, and SHOULD be served with `Access-Control-Allow-Origin: *`, so a page on any origin can read it. Every object has `format: 1`, this section's version, and a client ignores keys it doesn't know. Each file has a JSON Schema in [`schemas/index-v1/`](schemas/index-v1/).
++
++### 6.2 The files
++
++| Path, under the root | What |
++|---|---|
++| `packs.json` | every listed pack, as a list shows it (section 6.3) |
++| `names.json` | each component name to the packs that give it (section 6.3) |
++| `packs/<scope>/<name>/<version>.json` | the entry of one version: `packs/@comp-markdown/chart/0.1.0.json` (section 6.4) |
++| `packs/<scope>/<name>/<version>/<path>` | a file of that version the entry names, its demo's and its picture: `packs/@comp-markdown/chart/0.1.0/demo.comp.md` (section 6.5) |
++
++A client reads `packs.json` (or `names.json`) first, then the entry of a pack it shows. `packs.json` and `names.json` change as packs and versions are listed; an entry and its files never change but as section 6.6 says, so a client MAY keep them as long as it likes.
++
++### 6.3 The lists
++
++**`packs.json`** is `{format, generated, packs}`: `generated`, when the builder wrote it (an RFC 3339 time), and `packs`, every listed pack that isn't withdrawn, by name. Each is:
++
++| Key | What |
++|---|---|
++| `name` | the pack's name, `@scope/name` |
++| `builtIn` | `true` for a built-in; absent otherwise |
++| `category` | its newest version's category (section 2), absent when it gives none |
++| `summary` | its newest version's description, one line |
++| `components` | its newest version's component names, in its document's order |
++| `preview` | its newest version's picture, a path under the root, absent when it names none |
++| `versions` | its versions that have an entry and aren't withdrawn, newest first, as semver orders them |
++
++**`names.json`** is `{format, names}`: `names` maps each component name to the names of the packs whose newest version gives it, a built-in first, then by name. A name two packs give is listed with both: a client offers both (section 6.8).
++
++### 6.4 An entry
++
++An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says comes from the version's files: its `package.json`, its document processed as a processor validates it (spec §7.3), and the files its `compmd` object names (section 2). A key with nothing to say is absent.
++
++| Key | What |
++|---|---|
++| `format` | `1` |
++| `name`, `version` | the pack's name and the version, as its `package.json` gives them |
++| `builtIn` | `true` for a built-in, whose `version` is the processor's; it has none of the registry's keys below |
++| `integrity` | the version's tarball's integrity, as the registry publishes it (`sha512-…`) |
++| `published` | when the registry says the version was published, an RFC 3339 time |
++| `unpackedSize` | the size of its files, in bytes, as the registry gives it |
++| `description`, `license`, `repository`, `homepage`, `keywords` | from its `package.json`: `repository` as a URL |
++| `category`, `languages` | its `compmd` object's (section 2) |
++| `peerDependencies` | from its `package.json`: what it needs from the processor (spec §6.4) |
++| `components` | each component its document exports, in its order: `name`; `kind`, `compmd` for a definition, `code` for a host-language component, or `host` for one the host implements (spec §7.1); `language`, a host-language component's (`jsx`, `svelte`, …); and `signature`, as the parse tree writes it (spec §12.1) |
++| `fonts` | the names of the fonts its document exports (spec §9.4) |
++| `readme` | its `README.md`, as Markdown, when it has one |
++| `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 6.5 says |
++| `preview` | its picture's path in the pack, served as section 6.5 says |
++| `withdrawn` | `{reason, at}`, when the version is withdrawn (section 6.6) |
++
++### 6.5 A version's files
++
++The files an entry's `demo` and `preview` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does: a client that shows it fetches the pack from a registry, as a host fetches any registry pack (section 3), and renders the demo with its files as the document's own.
++
++### 6.6 What never changes, and withdrawal
++
++- **An entry is written once.** A registry never changes a published version, so neither does its entry: the builder writes an entry for a version that has none, and never writes it again but to add `withdrawn`.
++- **Withdrawn.** A version is withdrawn when its pack leaves the listing, or when its registry deprecates or unpublishes it: its entry gains `withdrawn`, `{reason, at}`, and stays, so a link or a kept copy doesn't silently change meaning. `packs.json` and `names.json` leave out a withdrawn version, and a pack all of whose versions are withdrawn.
++- **The built-ins** have an entry for each processor version the index describes.
++
++### 6.7 Running an index
++
++What follows is how an index stays truthful; how packs come to be listed (a reviewed list, a search of a registry) is the index's own choice.
++
++- **The builder SHOULD run no pack code.** It reads a version's files and processes its documents, as a processor validates a document, which runs no component. What an entry says of a component is what its signature says.
++- **It checks what it reads**, as a host does (section 3): a tarball against its registry's `integrity`, before reading any file of it, and its size against the cap a host applies (spec §6.4); a version that fails either has no entry. So does a version whose document has an F diagnostic (spec §10): an index describes packs a host can load.
++- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`.
++- **Listing grants no trust.** An index says what a pack is and that it is described truthfully. A host runs a listed pack's code at the level its own configuration gives (spec §15), strict by default, as any registry pack's.
++
++### 6.8 What a client does
++
++- **The version a document imports.** A client that shows a pack for a document's import shows the entry of the newest version its range matches, as a host resolves the import (spec §6.4); otherwise the newest version.
++- **Suggest, never import alone.** A client MAY offer a listed pack for a name a document uses that nothing gives it (spec F002), from `names.json`, with the entry's docs. It MUST NOT add an import, a registry or any other change to a document or its configuration without the writer's choosing it.
++- **Text from an entry is the pack author's.** Its `readme`, `description`, `doc`s and examples are shown as Markdown with raw HTML as the spec treats it (spec §2.3), and a demo is rendered as any document, its components in the sandbox at the level the client's host gives the pack.
++- **Unreachable.** A client that can't read the index works without it: it MAY use what it kept, and says nothing is listed when it has nothing.
+diff --git a/spec/schemas/index-v1/entry.schema.json b/spec/schemas/index-v1/entry.schema.json
+index 3ce65e66..a36188bc 100644
+--- a/spec/schemas/index-v1/entry.schema.json
++++ b/spec/schemas/index-v1/entry.schema.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "https://compmd.dev/schemas/index-v1/entry.schema.json",
+   "title": "A CompMD pack index's entry",
+-  "description": "What a pack index says of one version of one listed pack, generated from its files (The CompMD pack index, section 4).",
++  "description": "What a pack index says of one version of one listed pack, generated from its files (CompMD packs on a registry, section 6.4).",
+   "type": "object",
+   "required": ["format", "name", "version", "components"],
+   "properties": {
+diff --git a/spec/schemas/index-v1/names.schema.json b/spec/schemas/index-v1/names.schema.json
+index 63953644..74f2c3e9 100644
+--- a/spec/schemas/index-v1/names.schema.json
++++ b/spec/schemas/index-v1/names.schema.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "https://compmd.dev/schemas/index-v1/names.schema.json",
+   "title": "A CompMD pack index's names.json",
+-  "description": "Each component name to the packs whose newest version gives it, a built-in first, then by name (The CompMD pack index, section 3).",
++  "description": "Each component name to the packs whose newest version gives it, a built-in first, then by name (CompMD packs on a registry, section 6.3).",
+   "type": "object",
+   "required": ["format", "names"],
+   "properties": {
+diff --git a/spec/schemas/index-v1/packs.schema.json b/spec/schemas/index-v1/packs.schema.json
+index 5851bea9..f8fa9d5e 100644
+--- a/spec/schemas/index-v1/packs.schema.json
++++ b/spec/schemas/index-v1/packs.schema.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "https://compmd.dev/schemas/index-v1/packs.schema.json",
+   "title": "A CompMD pack index's packs.json",
+-  "description": "Every listed pack that isn't withdrawn, as a list shows it (The CompMD pack index, section 3).",
++  "description": "Every listed pack that isn't withdrawn, as a list shows it (CompMD packs on a registry, section 6.3).",
+   "type": "object",
+   "required": ["format", "generated", "packs"],
+   "properties": {
+diff --git a/tools/spec-revision/spec-revision.test.ts b/tools/spec-revision/spec-revision.test.ts
+index 3b21d19e..a29a4ef7 100644
+--- a/tools/spec-revision/spec-revision.test.ts
++++ b/tools/spec-revision/spec-revision.test.ts
+@@ -3,22 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { describe, it } from "node:test";
+-import { CHANGELOG, COMPANIONS, cut, cutRevision, localDay, nextRevision, problems, releaseOf, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
+-
+-const [REGISTRY, INDEX] = COMPANIONS;
++import { CHANGELOG, COMPANION, cut, cutRevision, localDay, nextRevision, problems, releaseOf, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
+ 
+ const FILES: Files = {
+   spec: "# CompMD Specification v1 (draft)\n\n**Version 1.0-draft.13. Last changed 2026-11-17.** Every change is in the changelog.\n",
+-  companions: {
+-    [REGISTRY]: "# CompMD packs on a registry\n\n**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**\n",
+-    [INDEX]: "# The CompMD pack index\n\n**Version 1.0-draft.13, with the spec. Last changed 2026-11-10, in 1.0-draft.12.**\n",
+-  },
++  companion: "# CompMD packs on a registry\n\n**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**\n",
+   changelog: "# Changelog\n\n## Version 1 (draft)\n\n### Unreleased\n\n- **A change (§2).** Said.\n\n### 1.0-draft.13, 2026-11-17\n\n- Older.\n",
+ };
+ 
+-/** The companions' texts, in `COMPANIONS`' order. */
+-const texts = (files: Pick<Files, "companions">) => COMPANIONS.map((path) => files.companions[path] ?? "");
+-
+ /** A git with `tags`, where `changed` paths differ from every tag. */
+ const gitWith = (tags: string[], changed: string[] = []): Git => ({ hasTag: (tag) => tags.includes(tag), changedSince: (_, paths) => paths.filter((path) => changed.includes(path)) });
+ 
+@@ -54,41 +46,34 @@ describe("unreleasedOf", () => {
+   it("reads a changelog with CRLF line endings, and a cut keeps them", () => {
+     const crlf = FILES.changelog.replaceAll("\n", "\r\n");
+     assert.equal(unreleasedOf(crlf), "- **A change (§2).** Said.");
+-    assert.match(cut({ ...FILES, changelog: crlf }, "2026-11-20", new Set()).changelog, /\r\n### 1\.0-draft\.14, 2026-11-20\r\n/);
++    assert.match(cut({ ...FILES, changelog: crlf }, "2026-11-20", false).changelog, /\r\n### 1\.0-draft\.14, 2026-11-20\r\n/);
+   });
+ });
+ 
+ describe("cut", () => {
+-  it("makes Unreleased the next revision, in the changelog, the spec's header and each companion's", () => {
+-    const next = cut(FILES, "2026-11-20", new Set());
++  it("makes Unreleased the next revision, in the changelog, the spec's header and the companion's", () => {
++    const next = cut(FILES, "2026-11-20", false);
+     assert.equal(next.revision, "1.0-draft.14");
+     assert.match(next.changelog, /\n### 1\.0-draft\.14, 2026-11-20\n\n- \*\*A change/);
+     assert.doesNotMatch(next.changelog, /Unreleased/);
+     assert.match(next.spec, /^\*\*Version 1\.0-draft\.14\. Last changed 2026-11-20\.\*\* Every change/m);
+-    const [registry, index] = texts(next);
+-    assert.match(registry ?? "", /^\*\*Version 1\.0-draft\.14, with the spec\. Last changed 2026-11-02, in 1\.0-draft\.9\.\*\*$/m);
+-    assert.match(index ?? "", /^\*\*Version 1\.0-draft\.14, with the spec\. Last changed 2026-11-10, in 1\.0-draft\.12\.\*\*$/m);
+-  });
+-
+-  it("dates only the companions that changed", () => {
+-    const [registry, index] = texts(cut(FILES, "2026-11-20", new Set([INDEX])));
+-    assert.match(registry ?? "", /Last changed 2026-11-02, in 1\.0-draft\.9\./);
+-    assert.match(index ?? "", /Last changed 2026-11-20, in 1\.0-draft\.14\./);
++    assert.match(next.companion, /^\*\*Version 1\.0-draft\.14, with the spec\. Last changed 2026-11-02, in 1\.0-draft\.9\.\*\*$/m);
++    assert.match(cut(FILES, "2026-11-20", true).companion, /Last changed 2026-11-20, in 1\.0-draft\.14\./);
+   });
+ 
+   it("cuts a release's revision, 1.0, from a draft", () => {
+-    const release = cut(FILES, "2027-01-04", new Set(COMPANIONS), true);
++    const release = cut(FILES, "2027-01-04", true, true);
+     assert.equal(release.revision, "1.0");
+     assert.match(release.spec, /^\*\*Version 1\.0\. Last changed 2027-01-04\.\*\*/m);
+     assert.equal(revisionOf(release.spec), "1.0");
+     assert.match(release.changelog, /\n### 1\.0, 2027-01-04\n/);
+-    assert.match(texts(release)[0] ?? "", /^\*\*Version 1\.0, with the spec\. Last changed 2027-01-04, in 1\.0\.\*\*$/m);
++    assert.match(release.companion, /^\*\*Version 1\.0, with the spec\. Last changed 2027-01-04, in 1\.0\.\*\*$/m);
+   });
+ 
+   it("refuses a changelog with nothing unreleased, and headers it can't read", () => {
+-    assert.throws(() => cut({ ...FILES, changelog: "## V\n\n### Unreleased\n\n" }, "2026-11-20", new Set()), /nothing under "### Unreleased"/);
+-    assert.throws(() => cut({ ...FILES, spec: "no header" }, "2026-11-20", new Set()), /names no revision/);
+-    assert.throws(() => cut({ ...FILES, companions: { ...FILES.companions, [INDEX]: "no header" } }, "2026-11-20", new Set()), /compmd-index-v1\.md's header/);
++    assert.throws(() => cut({ ...FILES, changelog: "## V\n\n### Unreleased\n\n" }, "2026-11-20", false), /nothing under "### Unreleased"/);
++    assert.throws(() => cut({ ...FILES, spec: "no header" }, "2026-11-20", false), /names no revision/);
++    assert.throws(() => cut({ ...FILES, companion: "no header" }, "2026-11-20", false), /compmd-registry-v1\.md's header/);
+   });
+ });
+ 
+@@ -98,7 +83,7 @@ describe("cutRevision", () => {
+     const root = mkdtempSync(join(tmpdir(), "spec-revision-"));
+     mkdirSync(join(root, "spec"));
+     writeFileSync(join(root, SPEC), FILES.spec);
+-    for (const path of COMPANIONS) writeFileSync(join(root, path), FILES.companions[path] ?? "");
++    writeFileSync(join(root, COMPANION), FILES.companion);
+     writeFileSync(join(root, CHANGELOG), FILES.changelog);
+     const asked: string[] = [];
+     const git: Repository = {
+@@ -111,11 +96,9 @@ describe("cutRevision", () => {
+         asked.push(`tag ${name}`);
+       },
+     };
+-    const files = () => [SPEC, ...COMPANIONS, CHANGELOG].map((path) => readFileSync(join(root, path), "utf8"));
++    const files = () => [SPEC, COMPANION, CHANGELOG].map((path) => readFileSync(join(root, path), "utf8"));
+     return { root, git, asked, files };
+   };
+-  /** The files as `FILES` has them, in `files()`' order. */
+-  const original = [FILES.spec, ...texts(FILES), FILES.changelog];
+ 
+   it("writes the next revision, commits it and tags it", () => {
+     const { root, git, asked, files } = repository(["spec-v1.0-draft.13"]);
+@@ -124,19 +107,19 @@ describe("cutRevision", () => {
+     assert.equal(revisionOf(files()[0] ?? ""), "1.0-draft.14");
+   });
+ 
+-  it("leaves the files as they were when the commit fails", () => {
++  it("leaves the three files as they were when the commit fails", () => {
+     const { root, git, files } = repository(["spec-v1.0-draft.13"], "a hook refused it");
+-    assert.throws(() => cutRevision(root, "2026-11-20", git), /the commit failed, and the files are as they were: a hook refused it/);
+-    assert.deepEqual(files(), original);
++    assert.throws(() => cutRevision(root, "2026-11-20", git), /the commit failed, and the three files are as they were: a hook refused it/);
++    assert.deepEqual(files(), [FILES.spec, FILES.companion, FILES.changelog]);
+   });
+ 
+   it("stops before anything is written when the next revision's tag exists, or the current one's is missing", () => {
+     const tagged = repository(["spec-v1.0-draft.13", "spec-v1.0-draft.14"]);
+     assert.throws(() => cutRevision(tagged.root, "2026-11-20", tagged.git), /spec-v1\.0-draft\.14 exists already: nothing was written/);
+-    assert.deepEqual([tagged.files(), tagged.asked], [original, []]);
++    assert.deepEqual([tagged.files(), tagged.asked], [[FILES.spec, FILES.companion, FILES.changelog], []]);
+     const untagged = repository([]);
+-    assert.throws(() => cutRevision(untagged.root, "2026-11-20", untagged.git), /1\.0-draft\.13 has no tag spec-v1\.0-draft\.13, so whether its companions changed since it can't be told/);
+-    assert.deepEqual(untagged.files(), original);
++    assert.throws(() => cutRevision(untagged.root, "2026-11-20", untagged.git), /1\.0-draft\.13 has no tag spec-v1\.0-draft\.13, so whether spec\/compmd-registry-v1\.md changed since it can't be told/);
++    assert.deepEqual(untagged.files(), [FILES.spec, FILES.companion, FILES.changelog]);
+   });
+ });
+ 
+diff --git a/tools/spec-revision/spec-revision.ts b/tools/spec-revision/spec-revision.ts
+index dfdf11f3..380bce86 100644
+--- a/tools/spec-revision/spec-revision.ts
++++ b/tools/spec-revision/spec-revision.ts
+@@ -1,4 +1,4 @@
+-// The spec's revisions (spec §1, docs/releases.md, decision 1): a change to the spec or a companion goes under
++// The spec's revisions (spec §1, docs/releases.md, decision 1): a change to the spec or its companion goes under
+ // `### Unreleased` in the changelog, which makes the spec dirty; `cut` makes the next revision of it, `1.0-draft.N`,
+ // and tags it; `check` fails while the spec is dirty, which a push to `main` and a release may not be.
+ //
+@@ -10,20 +10,19 @@ import { readFileSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ 
+ export const SPEC = "spec/compmd-spec-v1.md";
+-/** The spec's companions, each versioned with it: packs on a registry, and the pack index. */
+-export const COMPANIONS = ["spec/compmd-registry-v1.md", "spec/compmd-index-v1.md"] as const;
++export const COMPANION = "spec/compmd-registry-v1.md";
+ export const CHANGELOG = "spec/CHANGELOG.md";
+ export const UNRELEASED = "### Unreleased";
+ 
+ /** The spec's header: `**Version 1.0-draft.13. Last changed 2026-11-17.**`, or a release's, `**Version 1.0. …**`. */
+ const HEADER = /^\*\*Version (\d+)\.(\d+)(?:-draft\.(\d+))?\. Last changed (\d{4}-\d{2}-\d{2})\.\*\*/m;
+-/** A companion's: `**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**`. */
++/** The companion's: `**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**`. */
+ const COMPANION_HEADER = /^\*\*Version (\S+), with the spec\. Last changed (\d{4}-\d{2}-\d{2}), in (\S+)\.\*\*$/m;
+ 
+-/** The spec, its companions by path, and the changelog, as text. */
++/** The spec and its companion, and the changelog, as text. */
+ export interface Files {
+   spec: string;
+-  companions: Record<string, string>;
++  companion: string;
+   changelog: string;
+ }
+ 
+@@ -84,40 +83,33 @@ export function unreleasedOf(changelog: string): string | undefined {
+ 
+ /**
+  * The files with the next revision cut on `date` (`YYYY-MM-DD`): the changelog's `### Unreleased` becomes the
+- * revision's heading, the spec's header names it with the date, and each companion's names it too, with its own date
+- * and revision when it is among `changed`. The next revision is the next draft, or with `release` the release the
+- * draft leads to (`1.0`).
++ * revision's heading, the spec's header names it with the date, and the companion's names it too, with its own date
++ * and revision when `companionChanged`. The next revision is the next draft, or with `release` the release the draft
++ * leads to (`1.0`).
+  *
+  * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the spec is
+  * a release already.
+  */
+-export function cut(files: Files, date: string, changed: ReadonlySet<string>, release = false): Files & { revision: string } {
++export function cut(files: Files, date: string, companionChanged: boolean, release = false): Files & { revision: string } {
+   if (!unreleasedOf(files.changelog)) throw new Error(`${CHANGELOG} has nothing under "${UNRELEASED}": write the changes there first`);
+   const current = revisionOf(files.spec);
+   if (current === undefined) throw new Error(`${SPEC}'s header names no revision`);
+-  for (const [path, text] of Object.entries(files.companions)) {
+-    if (!COMPANION_HEADER.test(text)) throw new Error(`${path}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
+-  }
++  if (!COMPANION_HEADER.test(files.companion)) throw new Error(`${COMPANION}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
+   const revision = release ? releaseOf(current) : nextRevision(current);
+-  const companions = Object.fromEntries(
+-    Object.entries(files.companions).map(([path, text]) => [
+-      path,
+-      text.replace(COMPANION_HEADER, (_, _version: string, at: string, changedIn: string) =>
+-        changed.has(path) ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${at}, in ${changedIn}.**`,
+-      ),
+-    ]),
++  const companion = files.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
++    companionChanged ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${changed}, in ${changedIn}.**`,
+   );
+   return {
+     revision,
+     spec: files.spec.replace(HEADER, `**Version ${revision}. Last changed ${date}.**`),
+-    companions,
++    companion,
+     changelog: files.changelog.replace(UNRELEASED_LINE, (_, ending: string) => `### ${revision}, ${date}${ending}`),
+   };
+ }
+ 
+ /**
+  * What keeps the spec from being pushed or released as it is: no revision in its header, no tag for it, the spec or
+- * a companion changed since that tag, or entries left under `### Unreleased`. Empty when it is clean.
++ * its companion changed since that tag, or entries left under `### Unreleased`. Empty when it is clean.
+  */
+ export function problems(files: Files, git: Git): string[] {
+   const revision = revisionOf(files.spec);
+@@ -126,7 +118,7 @@ export function problems(files: Files, git: Git): string[] {
+   const tag = tagOf(revision);
+   if (!git.hasTag(tag)) found.push(`the spec's revision ${revision} has no tag ${tag}`);
+   else {
+-    const changed = git.changedSince(tag, [SPEC, ...COMPANIONS]);
++    const changed = git.changedSince(tag, [SPEC, COMPANION]);
+     if (changed.length > 0) found.push(`${changed.join(" and ")} changed since ${tag}`);
+   }
+   if (unreleasedOf(files.changelog)) found.push(`${CHANGELOG} has entries under "${UNRELEASED}"`);
+@@ -142,35 +134,34 @@ export interface Repository extends Git {
+ /**
+  * Cuts the next revision of the spec in `root` on `today`, as {@link cut} does, writes it, commits it and tags it,
+  * whole or not at all (audit B26): the tag is checked before anything is written, and a commit that fails puts the
+- * files back as they were. The revision cut.
++ * three files back as they were. The revision cut.
+  *
+- * @throws Error when the current revision has no tag (so whether a companion changed since it can't be told), the
++ * @throws Error when the current revision has no tag (so whether the companion changed since it can't be told), the
+  * next revision's tag exists, the cut can't be made, or the commit fails; or when the tag fails after the commit,
+  * saying how to tag it.
+  */
+ export function cutRevision(root: string, today: string, git: Repository, { release = false } = {}): string {
+-  const paths = [SPEC, ...COMPANIONS, CHANGELOG];
+-  const read = (path: string) => readFileSync(join(root, path), "utf8");
+-  const before = Object.fromEntries(paths.map((path) => [path, read(path)]));
+-  const spec = before[SPEC] ?? "";
++  const paths = [SPEC, COMPANION, CHANGELOG] as const;
++  const [spec, companion, changelog] = paths.map((path) => readFileSync(join(root, path), "utf8")) as [string, string, string];
+   const current = revisionOf(spec);
+   if (current !== undefined && !git.hasTag(tagOf(current))) {
+-    throw new Error(`the spec's revision ${current} has no tag ${tagOf(current)}, so whether its companions changed since it can't be told: tag the commit that cut it first`);
++    throw new Error(`the spec's revision ${current} has no tag ${tagOf(current)}, so whether ${COMPANION} changed since it can't be told: tag the commit that cut it first`);
+   }
+-  const changed = new Set(current === undefined ? [] : git.changedSince(tagOf(current), [...COMPANIONS]));
+-  const companions = Object.fromEntries(COMPANIONS.map((path) => [path, before[path] ?? ""]));
+-  const next = cut({ spec, companions, changelog: before[CHANGELOG] ?? "" }, today, changed, release);
++  const companionChanged = current !== undefined && git.changedSince(tagOf(current), [COMPANION]).length > 0;
++  const next = cut({ spec, companion, changelog }, today, companionChanged, release);
+   const tag = tagOf(next.revision);
+   if (git.hasTag(tag)) throw new Error(`${tag} exists already: nothing was written`);
+-  const write = (texts: Record<string, string>) => {
+-    for (const path of paths) writeFileSync(join(root, path), texts[path] ?? "");
++  const write = (texts: readonly string[]) => {
++    paths.forEach((path, index) => {
++      writeFileSync(join(root, path), texts[index] ?? "");
++    });
+   };
+-  write({ [SPEC]: next.spec, ...next.companions, [CHANGELOG]: next.changelog });
++  write([next.spec, next.companion, next.changelog]);
+   try {
+-    git.commit(`spec: ${next.revision}`, paths);
++    git.commit(`spec: ${next.revision}`, [...paths]);
+   } catch (error) {
+-    write(before);
+-    throw new Error(`the commit failed, and the files are as they were: ${error instanceof Error ? error.message : String(error)}`);
++    write([spec, companion, changelog]);
++    throw new Error(`the commit failed, and the three files are as they were: ${error instanceof Error ? error.message : String(error)}`);
+   }
+   try {
+     git.tag(tag);
+@@ -212,7 +203,7 @@ export function main(args: readonly string[], root: string, today: string, git:
+   const [command, ...rest] = args;
+   if (command === "check") {
+     const read = (path: string) => readFileSync(join(root, path), "utf8");
+-    const found = problems({ spec: read(SPEC), companions: Object.fromEntries(COMPANIONS.map((path) => [path, read(path)])), changelog: read(CHANGELOG) }, git);
++    const found = problems({ spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) }, git);
+     for (const problem of found) console.error(`${problem}: cut a revision with \`cargo make spec-revision\` (docs/releases.md, decision 1)`);
+     return found.length === 0 ? 0 : 1;
+   }
+diff --git a/website/build/companion.test.ts b/website/build/companion.test.ts
+index 8f46e5a6..82680d31 100644
+--- a/website/build/companion.test.ts
++++ b/website/build/companion.test.ts
+@@ -30,15 +30,6 @@ const FILES: Record<string, string> = {
+     "## 4. Who fetches",
+     "",
+     "### By default",
+-    "",
+-    "Packs are listed in [the pack index](compmd-index-v1.md#2-the-files).",
+-  ].join("\n"),
+-  "spec/compmd-index-v1.md": [
+-    "# The CompMD pack index, version 1 (draft)",
+-    "",
+-    "For [registry packs](compmd-registry-v1.md) and [§6.4](compmd-spec-v1.md#64-packages-and-the-registry).",
+-    "",
+-    "## 2. The files",
+   ].join("\n"),
+ };
+ 
+@@ -48,15 +39,13 @@ describe("betweenThem", () => {
+     expect(betweenThem("./compmd-registry-v1.md#4-who-fetches")).toBe("#registry-4-who-fetches");
+     expect(betweenThem("compmd-spec-v1.md")).toBe("#");
+     expect(betweenThem("compmd-spec-v1.md#64-packages-and-the-registry")).toBe("#64-packages-and-the-registry");
+-    expect(betweenThem("compmd-index-v1.md")).toBe("#index");
+-    expect(betweenThem("compmd-index-v1.md#2-the-files")).toBe("#index-2-the-files");
+     expect(betweenThem("CHANGELOG.md")).toBeUndefined();
+     expect(betweenThem("https://www.npmjs.com/")).toBeUndefined();
+   });
+ });
+ 
+ describe("renderSpecPage", () => {
+-  it("puts each companion after the spec, in order, a section of its own, its headings a level lower and its ids under the section's", async () => {
++  it("puts the companion after the spec, a section of its own, its headings a level lower and its ids under the section's", async () => {
+     const { html, toc } = await renderSpecPage((path) => FILES[path], BLOB);
+     expect(toc.map(({ level, id }) => [level, id])).toEqual([
+       [2, "1-introduction"],
+@@ -65,10 +54,7 @@ describe("renderSpecPage", () => {
+       [2, "registry"],
+       [3, "registry-1-conventions"],
+       [3, "registry-4-who-fetches"],
+-      [2, "index"],
+-      [3, "index-2-the-files"],
+     ]);
+-    expect(html).toContain('<section class="companion" aria-labelledby="index"><h2 id="index">The CompMD pack index, version 1 (draft)');
+     expect(html).toContain('<section class="companion" aria-labelledby="registry"><h2 id="registry">CompMD packs on a registry, version 1 (draft)');
+     expect(html).toContain('<h4 id="registry-by-default">');
+     // Each of the companion's headings links to its own file.
+@@ -83,14 +69,6 @@ describe("renderSpecPage", () => {
+     expect(html).toContain('href="#">CompMD specification</a>');
+     expect(html).toContain('href="#64-packages-and-the-registry">§6.4</a>');
+     expect(html).toContain(`href="${BLOB}spec/CHANGELOG.md"`);
+-    expect(html).toContain('href="#index-2-the-files">the pack index</a>');
+-    expect(html).toContain('href="#registry">registry packs</a>');
+-  });
+-
+-  it("leaves out a companion a version doesn't have", async () => {
+-    const { toc } = await renderSpecPage((path) => (path === "spec/compmd-index-v1.md" ? undefined : FILES[path]), BLOB);
+-    expect(toc.map(({ id }) => id)).not.toContain("index");
+-    expect(toc.map(({ id }) => id)).toContain("registry");
+   });
+ 
+   it("says which draft the spec is, from its header, and none for a release or an unnumbered draft", async () => {
+diff --git a/website/build/companion.ts b/website/build/companion.ts
+index 7b751b5e..b6b3f991 100644
+--- a/website/build/companion.ts
++++ b/website/build/companion.ts
+@@ -1,38 +1,30 @@
+-// The spec's companions, *CompMD packs on a registry* and *The CompMD pack index*, as sections of the spec's page:
+-// where each is, and where the links between them go, within the page, since a reader of one is a click from the
+-// others.
++// The spec's companion, *CompMD packs on a registry*, as a section of the spec's page: where it is, and where the links
++// between the two go, within the page, since a reader of one is a click from the other.
+ 
+ import { renderMarkdown, type RenderedSpec } from "./spec.ts";
+ 
+-/** The spec's file, by name: the companions link to it by it. */
++/** The spec's file, and its companion's, by name: they link to each other by it. */
+ export const SPEC = "compmd-spec-v1.md";
++export const COMPANION = "compmd-registry-v1.md";
+ 
+-/**
+- * Each companion: its file, by name, which the spec and the others link to it by, and the id of its section on the
+- * spec's page, its own ids under it (`registry-4-who-fetches`). In the order the page shows them.
+- */
+-export const COMPANIONS = [
+-  { file: "compmd-registry-v1.md", section: "registry" },
+-  { file: "compmd-index-v1.md", section: "index" },
+-] as const;
+-
+-/** The folder of the repository they are all in. */
++/** The folder of the repository both are in. */
+ export const SPEC_FOLDER = "spec/";
+ 
++/** The id of the companion's section on the spec's page; its own ids are under it (`registry-4-who-fetches`). */
++export const COMPANION_SECTION = "registry";
++
+ /**
+- * Where a link written in the spec or a companion goes on the page that holds them all: a link to one of them, or to
+- * a section of it, within the page; `undefined` for any other link, which stays as it is.
++ * Where a link written in the spec or its companion goes on the page that holds both: a link to the other, or to a
++ * section of it, within the page; `undefined` for any other link, which stays as it is.
+  *
+  * @example
+  * betweenThem("compmd-registry-v1.md#4-who-fetches"); // "#registry-4-who-fetches"
+- * betweenThem("compmd-index-v1.md"); // "#index"
+  * betweenThem("compmd-spec-v1.md#64-packages-and-the-registry"); // "#64-packages-and-the-registry"
+  */
+ export function betweenThem(href: string): string | undefined {
+   const [file = "", fragment] = href.split("#");
+   const path = file.replace(/^\.\//, "");
+-  const companion = COMPANIONS.find((candidate) => candidate.file === path);
+-  if (companion) return fragment ? `#${companion.section}-${fragment}` : `#${companion.section}`;
++  if (path === COMPANION) return fragment ? `#${COMPANION_SECTION}-${fragment}` : `#${COMPANION_SECTION}`;
+   if (path === SPEC) return `#${fragment ?? ""}`;
+   return undefined;
+ }
+@@ -52,22 +44,20 @@ export interface SpecPage extends RenderedSpec {
+ }
+ 
+ /**
+- * The spec's page: the spec, then each companion it has at that version as a section of it, each from `read` (a file
+- * of the repository by its path, at one version: `undefined` when that version has none), with their contents
+- * together. `blob` is the repository's file URL at that version, ending in `/`, which each heading's source link starts
+- * with.
++ * The spec's page: the spec, then its companion as a section of it, each from `read` (a file of the repository by its
++ * path, at one version: `undefined` when that version has none), with their contents together. `blob` is the
++ * repository's file URL at that version, ending in `/`, which each heading's source link starts with.
+  */
+ export async function renderSpecPage(read: (path: string) => string | undefined, blob: string): Promise<SpecPage> {
+   const text = read(`${SPEC_FOLDER}${SPEC}`) ?? "";
+   const spec = await renderMarkdown(text, { blob, path: `${SPEC_FOLDER}${SPEC}` }, { rules: true, link: betweenThem });
+-  const sections = [spec];
+-  let html = spec.html;
+-  for (const { file, section } of COMPANIONS) {
+-    const written = read(`${SPEC_FOLDER}${file}`);
+-    if (written === undefined) continue;
+-    const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${file}` }, { rules: true, link: betweenThem, section });
+-    html += `<section class="companion" aria-labelledby="${section}">${companion.html}</section>`;
+-    sections.push(companion);
+-  }
+-  return { html, toc: sections.flatMap(({ toc }) => toc), draft: draftOf(text) };
++  const draft = draftOf(text);
++  const written = read(`${SPEC_FOLDER}${COMPANION}`);
++  if (written === undefined) return { ...spec, draft };
++  const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${COMPANION}` }, { rules: true, link: betweenThem, section: COMPANION_SECTION });
++  return {
++    html: `${spec.html}<section class="companion" aria-labelledby="${COMPANION_SECTION}">${companion.html}</section>`,
++    toc: [...spec.toc, ...companion.toc],
++    draft,
++  };
+ }
+diff --git a/website/vite.config.ts b/website/vite.config.ts
+index 4901b431..aa5f09f5 100644
+--- a/website/vite.config.ts
++++ b/website/vite.config.ts
+@@ -15,11 +15,11 @@ import { PRINT, printJobs, printPdf } from "./build/print.ts";
+ import { specPages } from "./build/versions.ts";
+ import { prerendered, relocated, type Rendered } from "./build/prerender.ts";
+ import { sectionsOf, sitePages } from "./build/search.ts";
+-import { COMPANIONS, renderSpecPage, SPEC, SPEC_FOLDER } from "./build/companion.ts";
++import { COMPANION, renderSpecPage, SPEC, SPEC_FOLDER } from "./build/companion.ts";
+ import { serveFolder } from "./build/static.ts";
+ 
+ const REPO = join(import.meta.dirname, "..");
+-const SPEC_FILES = [SPEC, ...COMPANIONS.map(({ file }) => file)].map((file) => join(REPO, SPEC_FOLDER, file));
++const SPEC_FILES = [SPEC, COMPANION].map((file) => join(REPO, SPEC_FOLDER, file));
+ 
+ /**
+  * In the dev server, what the spec's and the guides' pages link in their head: the stylesheets `src/spec.ts` imports,

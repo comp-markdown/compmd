@@ -1,0 +1,543 @@
+diff --git a/editors/emacs/.github/workflows/ci.yml b/editors/emacs/.github/workflows/ci.yml
+new file mode 100644
+index 00000000..c508eefc
+--- /dev/null
++++ b/editors/emacs/.github/workflows/ci.yml
+@@ -0,0 +1,45 @@
++# CI: compmd-ts-mode in Emacs 30, the oldest it supports, and the latest release: MELPA's checks (test/lint.el), and the
++# mode with the grammars and the language server as a writer installs them (test/check.el).
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++    branches: [main]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++# Only the latest commit's answer matters: a newer push to the same branch or pull request cancels the run going.
++concurrency:
++  group: ci-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  check:
++    runs-on: ubuntu-24.04
++    strategy:
++      fail-fast: false
++      matrix:
++        emacs: ['30.1', '31.1']
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: purcell/setup-emacs@bdc64dc730ae1fcba200bfd52cb1b4cf6159cbe5 # v8.0
++        with:
++          version: ${{ matrix.emacs }}
++      - name: MELPA's checks (package-lint, checkdoc, byte-compile)
++        run: emacs --batch -l test/lint.el "${{ runner.temp }}/packages"
++      # The grammars from comp-markdown/compmd-grammars, with `treesit-install-language-grammar` (git and the runner's C
++      # compiler), as the README tells a writer to.
++      - name: The grammars
++        run: emacs --batch -l test/install-grammars.el "${{ runner.temp }}/grammars"
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
++        with:
++          node-version: 24
++      # The language server from its npm package: it needs CompMD's first release with `@compmd/lsp` on npm.
++      - name: The language server
++        run: npm install --global @compmd/lsp
++      - name: The mode, the grammars and the server
++        run: emacs --batch -l test/check.el "${{ runner.temp }}/grammars" "$(command -v compmd-lsp)"
+diff --git a/editors/emacs/LICENSE b/editors/emacs/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/editors/emacs/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/editors/emacs/README.md b/editors/emacs/README.md
+index 93294070..6dcdfb66 100644
+--- a/editors/emacs/README.md
++++ b/editors/emacs/README.md
+@@ -1,31 +1,92 @@
+ # compmd-ts-mode
+ 
+-A major mode for CompMD in Emacs 30 and later ([editor support](../../docs/editor-support.md), decisions 6 and 9), on
+-Emacs's built-in tree-sitter and Eglot. It is written here until it moves to its own repository,
+-`comp-markdown/compmd-ts-mode`, and to MELPA, each with the maintainer's go.
++A major mode for [CompMD](https://compmd.dev), Markdown with components, in Emacs 30 and later, on Emacs's built-in
++tree-sitter and Eglot ([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md),
++decisions 6 and 9).
++
++It is developed in [`comp-markdown/compmd`](https://github.com/comp-markdown/compmd), in its `editors/emacs/` folder,
++where changes are made; [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode) is that
++folder published as a repository of its own, which MELPA builds the package from.
+ 
+ [`compmd-ts-mode.el`](compmd-ts-mode.el) gives `.comp.md` files:
+ 
+ - **highlighting** from CompMD's three grammars, `compmd`, `compmd-inline` (each block's inlines) and `cel` (each
+-  expression), from `comp-markdown/compmd-grammars`: `M-x treesit-install-language-grammar` installs each;
++  expression), from `comp-markdown/compmd-grammars`;
+ - **Imenu and outlines** of the headings and the containers;
+-- **the language server** through Eglot (`M-x eglot`): diagnostics, completion, hover and code actions. When
+-  `compmd-lsp` isn't found, Eglot asks whether to download it: `compmd-lsp-install` fetches the release's binary for
+-  the platform into `compmd-lsp-install-directory` and checks its SHA-256 sum against the release's `SHA256SUMS`;
+-- **the preview**: `compmd-preview` (`C-c C-p`), the document in the browser, as the server serves it;
++- **the language server** through Eglot (`M-x eglot`): diagnostics, completion, hover and code actions;
++- **the preview**: `compmd-ts-preview` (`C-c C-p`), the document in the browser, as the server serves it;
+ - a project for each `compmd.config.json`'s folder, which the server reads.
+ 
++## Install
++
++From MELPA, with MELPA in `package-archives`:
++
++```
++M-x package-install RET compmd-ts-mode RET
++```
++
++or with `use-package`:
++
++```elisp
++(use-package compmd-ts-mode
++  :ensure t)
++```
++
++Until it is listed on MELPA, from its repository:
++
++```
++M-x package-vc-install RET https://github.com/comp-markdown/compmd-ts-mode RET
++```
++
++or with Emacs 30's `use-package`:
++
++```elisp
++(use-package compmd-ts-mode
++  :vc (:url "https://github.com/comp-markdown/compmd-ts-mode" :rev :newest))
++```
++
++### The grammars
++
++`M-x treesit-install-language-grammar` installs each of `compmd`, `compmd-inline` and `cel` from
++`comp-markdown/compmd-grammars`, as the mode names them; it needs git and a C compiler.
++
++### The language server
++
++When `compmd-lsp` isn't found, Eglot asks whether to download it: `compmd-ts-lsp-install` fetches the release's binary
++for the platform into `compmd-ts-lsp-install-directory` and checks its SHA-256 sum against the release's `SHA256SUMS`.
++`npm i -g @compmd/lsp` or `cargo install compmd-lsp` puts it on the path instead.
++
+ ## Check
+ 
+-`cargo make emacs-check` builds `compmd-lsp` (its preview's page fresh) and the three grammars, and runs
+-[`test/check.el`](test/check.el) in a batch Emacs. It checks the mode and the project, the faces of a container's name,
+-a param, an interpolation and an inline component (`compmd-inline`), an expression's number (`cel`) and a definition's
+-name; Imenu; the server through Eglot, its diagnostics, *Open preview*, `compmd-preview` and the page served; and the
+-release binary's name and sum. It needs `emacs` (30 or later) and the tree-sitter CLI. It isn't part of `cargo make ci`.
++[`test/check.el`](test/check.el) runs in a batch Emacs, given the grammars' folder and `compmd-lsp`:
++
++```
++emacs --batch -l test/check.el <grammars' folder> <compmd-lsp>
++```
++
++It checks the mode and the project, the faces of a container's name, a param, an interpolation and an inline component
++(`compmd-inline`), an expression's number (`cel`) and a definition's name; Imenu; the server through Eglot, its
++diagnostics, *Open preview*, `compmd-ts-preview` and the page served; and the release binary's name and sum.
++[`test/install-grammars.el`](test/install-grammars.el) installs the three grammars into a folder, as a writer does:
++`emacs --batch -l test/install-grammars.el <folder>`.
++
++[`test/lint.el`](test/lint.el) runs MELPA's checks, package-lint, checkdoc and byte-compiling with warnings as errors:
++`emacs --batch -l test/lint.el <folder>`, which it installs package-lint into from MELPA. The repository's CI
++([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs both, in Emacs 30 and the latest release, with the
++grammars and the released `compmd-lsp`.
++
++In `comp-markdown/compmd`, `cargo make emacs-check` builds `compmd-lsp` (its preview's page fresh) and the three grammars
++from the repository's own sources, and runs `test/check.el` against them. It needs `emacs` (30 or later) and the
++tree-sitter CLI. It isn't part of `cargo make ci`.
+ 
+ ## Try it
+ 
+-`cargo make emacs-interactive [file]` builds the same and opens Emacs in the terminal (`emacs -nw`) with the mode in
+-place of your own config ([`test/interactive.el`](test/interactive.el)), Eglot started, on the file, or without one on
+-a copy of the Author's Guide's containers example in a temporary folder. Then `M-x imenu` lists the headings and
+-containers, `C-c C-p` opens the preview, and `M-x eglot-code-actions` lists the code actions.
++In `comp-markdown/compmd`, `cargo make emacs-interactive [file]` builds the same and opens Emacs in the terminal
++(`emacs -nw`) with the mode in place of your own config ([`test/interactive.el`](test/interactive.el)), Eglot started,
++on the file, or without one on a copy of the Author's Guide's containers example in a temporary folder. Then
++`M-x imenu` lists the headings and containers, `C-c C-p` opens the preview, and `M-x eglot-code-actions` lists the code
++actions.
++
++## License
++
++[MIT](LICENSE).
+diff --git a/editors/emacs/compmd-ts-mode.el b/editors/emacs/compmd-ts-mode.el
+index a2c2e7d4..8e86f7c2 100644
+--- a/editors/emacs/compmd-ts-mode.el
++++ b/editors/emacs/compmd-ts-mode.el
+@@ -6,12 +6,11 @@
+ ;; URL: https://github.com/comp-markdown/compmd-ts-mode
+ ;; Version: 0.11.0
+ ;; Package-Requires: ((emacs "30.1"))
+-;; Keywords: languages, text, markdown
++;; Keywords: languages, text
++;; SPDX-License-Identifier: MIT
+ 
+ ;; This file is not part of GNU Emacs.
+ 
+-;; Licensed under the Apache License, Version 2.0.
+-
+ ;;; Commentary:
+ 
+ ;; CompMD (https://compmd.dev) is a Markdown flavor with components, containers, slots and layout.  This mode edits
+@@ -21,7 +20,7 @@
+ ;; - highlighting, of Markdown and CompMD's components, params, interpolations and expressions (CEL);
+ ;; - Imenu and outlines of the headings and the containers;
+ ;; - the server's diagnostics, completion, hover and code actions with `M-x eglot';
+-;; - `compmd-preview' (C-c C-p), the document's preview in the browser, as the server serves it.
++;; - `compmd-ts-preview' (C-c C-p), the document's preview in the browser, as the server serves it.
+ ;;
+ ;; `M-x treesit-install-language-grammar' installs the three grammars.  When `compmd-lsp' isn't found, Eglot asks
+ ;; whether to download it: the release's binary for this platform, its SHA-256 sum checked.
+@@ -36,30 +35,31 @@
+ (declare-function eglot-path-to-uri "eglot")
+ (defvar eglot-server-programs)
+ 
+-(defgroup compmd nil
++(defgroup compmd-ts nil
+   "CompMD, Markdown with components."
+   :group 'languages
+-  :prefix "compmd-")
++  :prefix "compmd-ts-")
+ 
+-(defcustom compmd-lsp-version "0.11.0"
+-  "The release of `compmd-lsp' that `compmd-lsp-install' downloads."
++(defcustom compmd-ts-lsp-version "0.11.0"
++  "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
+   :type 'string)
+ 
+-(defcustom compmd-lsp-install-directory (locate-user-emacs-file "compmd-lsp")
+-  "Where `compmd-lsp-install' puts the language server."
++(defcustom compmd-ts-lsp-install-directory (locate-user-emacs-file "compmd-lsp")
++  "Where `compmd-ts-lsp-install' puts the language server."
+   :type 'directory)
+ 
+-(defconst compmd--releases "https://github.com/comp-markdown/compmd/releases/download"
++(defconst compmd-ts--releases "https://github.com/comp-markdown/compmd/releases/download"
+   "Where the language server's releases are, each under its tag.")
+ 
+-(defconst compmd--grammars "https://github.com/comp-markdown/compmd-grammars"
++(defconst compmd-ts--grammars "https://github.com/comp-markdown/compmd-grammars"
+   "The repository of CompMD's tree-sitter grammars.")
+ 
++;; The recipes' positional form (URL REVISION SOURCE-DIR): Emacs 30 reads no keywords in them.
+ (dolist (grammar '((compmd "tree-sitter/compmd/src")
+                    (compmd-inline "tree-sitter/compmd-inline/src")
+                    (cel "tree-sitter/cel/src")))
+   (add-to-list 'treesit-language-source-alist
+-               `(,(car grammar) ,compmd--grammars :source-dir ,(cadr grammar))
++               `(,(car grammar) ,compmd-ts--grammars nil ,(cadr grammar))
+                t))
+ 
+ ;;; Faces
+@@ -214,7 +214,7 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
+ 
+ ;;; The language server
+ 
+-(defun compmd-lsp--target ()
++(defun compmd-ts--lsp-target ()
+   "The release target of this platform, as the release names its binaries."
+   (let ((arch (if (string-match-p "\\`\\(aarch64\\|arm64\\)" system-configuration) "aarch64" "x86_64")))
+     (pcase system-type
+@@ -222,25 +222,25 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
+       ('windows-nt (concat arch "-pc-windows-msvc"))
+       (_ (concat arch "-unknown-linux-musl")))))
+ 
+-(defun compmd-lsp--binary-name ()
++(defun compmd-ts--lsp-binary-name ()
+   "The release's binary for this platform."
+-  (format "compmd-lsp-%s-%s%s" compmd-lsp-version (compmd-lsp--target)
++  (format "compmd-lsp-%s-%s%s" compmd-ts-lsp-version (compmd-ts--lsp-target)
+           (if (eq system-type 'windows-nt) ".exe" "")))
+ 
+-(defun compmd-lsp--installed ()
+-  "The server `compmd-lsp-install' put in place, if it did."
++(defun compmd-ts--lsp-installed ()
++  "The server `compmd-ts-lsp-install' put in place, if it did."
+   (let ((path (expand-file-name (if (eq system-type 'windows-nt) "compmd-lsp.exe" "compmd-lsp")
+-                                compmd-lsp-install-directory)))
++                                compmd-ts-lsp-install-directory)))
+     (and (file-executable-p path) path)))
+ 
+-(defun compmd-lsp--sum-of (file)
++(defun compmd-ts--sum-of (file)
+   "The SHA-256 sum of FILE's bytes."
+   (with-temp-buffer
+     (set-buffer-multibyte nil)
+     (insert-file-contents-literally file)
+     (secure-hash 'sha256 (current-buffer))))
+ 
+-(defun compmd-lsp--expected-sum (sums name)
++(defun compmd-ts--expected-sum (sums name)
+   "The sum SUMS, a `SHA256SUMS' file's text, gives the file NAME."
+   (catch 'found
+     (dolist (line (split-string sums "\n" t))
+@@ -249,51 +249,54 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
+           (throw 'found (match-string 1 line)))))
+     nil))
+ 
+-(defun compmd-lsp-install ()
++;;;###autoload
++(defun compmd-ts-lsp-install ()
+   "Download `compmd-lsp' for this platform and put it in place.
+-The binary is `compmd-lsp-version' release's, its SHA-256 sum checked
+-against the release's SHA256SUMS.  Return its path.  Signal an error
+-when the sum doesn't match, keeping nothing."
++The binary is `compmd-ts-lsp-version' release's, its SHA-256 sum
++checked against the release's SHA256SUMS.  Return its path.  Signal
++an error when the sum doesn't match, keeping nothing."
+   (interactive)
+-  (let* ((name (compmd-lsp--binary-name))
+-         (base (format "%s/v%s/" compmd--releases compmd-lsp-version))
++  (let* ((name (compmd-ts--lsp-binary-name))
++         (base (format "%s/v%s/" compmd-ts--releases compmd-ts-lsp-version))
+          (target (expand-file-name (if (eq system-type 'windows-nt) "compmd-lsp.exe" "compmd-lsp")
+-                                   compmd-lsp-install-directory))
++                                   compmd-ts-lsp-install-directory))
+          (download (make-temp-file "compmd-lsp-"))
+          (sums (with-temp-buffer
+                  (url-insert-file-contents (concat base "SHA256SUMS"))
+                  (buffer-string))))
+     (unwind-protect
+-        (let ((expected (or (compmd-lsp--expected-sum sums name)
+-                            (error "The release %s lists no %s" compmd-lsp-version name))))
++        (let ((expected (or (compmd-ts--expected-sum sums name)
++                            (error "The release %s lists no %s" compmd-ts-lsp-version name))))
+           (url-copy-file (concat base name) download t)
+-          (unless (equal (compmd-lsp--sum-of download) expected)
++          (unless (equal (compmd-ts--sum-of download) expected)
+             (error "%s doesn't match its sum: not installed" name))
+-          (make-directory compmd-lsp-install-directory t)
++          (make-directory compmd-ts-lsp-install-directory t)
+           (copy-file download target t)
+           (set-file-modes target #o755)
+-          (message "compmd-lsp %s installed in %s" compmd-lsp-version target)
++          (message "compmd-lsp %s installed in %s" compmd-ts-lsp-version target)
+           target)
+       (delete-file download))))
+ 
+-(defun compmd-lsp--program (&optional interactive)
++(defun compmd-ts--lsp-program (&optional interactive)
+   "How Eglot starts the language server: `compmd-lsp' on the path or installed.
+ When there is none and INTERACTIVE, ask whether to download it."
+-  (let ((found (or (executable-find "compmd-lsp") (compmd-lsp--installed))))
++  (let ((found (or (executable-find "compmd-lsp") (compmd-ts--lsp-installed))))
+     (when (and (not found) interactive
+-               (yes-or-no-p (format "compmd-lsp isn't installed: download its release %s? " compmd-lsp-version)))
+-      (setq found (compmd-lsp-install)))
++               (yes-or-no-p (format "The language server compmd-lsp isn't installed: download its release %s? "
++                                    compmd-ts-lsp-version)))
++      (setq found (compmd-ts-lsp-install)))
+     (list (or found "compmd-lsp") "--stdio")))
+ 
++;; Eglot and project.el learn of CompMD when they load, without the mode loading them.
+ (with-eval-after-load 'eglot
+-  (add-to-list 'eglot-server-programs '(compmd-ts-mode . compmd-lsp--program)))
++  (add-to-list 'eglot-server-programs '(compmd-ts-mode . compmd-ts--lsp-program)))
+ 
+ ;; A CompMD project is the folder of its configuration, which the server reads, for Eglot as for `project-find-file'.
+ (defvar project-vc-extra-root-markers)
+ (with-eval-after-load 'project
+   (add-to-list 'project-vc-extra-root-markers "compmd.config.json"))
+ 
+-(defun compmd-preview ()
++(defun compmd-ts-preview ()
+   "Open the document's preview in the browser.
+ The language server serves the preview and opens the browser at it."
+   (interactive)
+@@ -306,7 +309,7 @@ The language server serves the preview and opens the browser at it."
+ 
+ (defvar-keymap compmd-ts-mode-map
+   :doc "Keymap for `compmd-ts-mode'."
+-  "C-c C-p" #'compmd-preview)
++  "C-c C-p" #'compmd-ts-preview)
+ 
+ ;;;###autoload
+ (define-derived-mode compmd-ts-mode text-mode "CompMD"
+diff --git a/editors/emacs/melpa/compmd-ts-mode b/editors/emacs/melpa/compmd-ts-mode
+new file mode 100644
+index 00000000..97092189
+--- /dev/null
++++ b/editors/emacs/melpa/compmd-ts-mode
+@@ -0,0 +1 @@
++(compmd-ts-mode :fetcher github :repo "comp-markdown/compmd-ts-mode")
+diff --git a/editors/emacs/test/check.el b/editors/emacs/test/check.el
+index 28d9e4f7..41848ec6 100644
+--- a/editors/emacs/test/check.el
++++ b/editors/emacs/test/check.el
+@@ -84,7 +84,7 @@
+                                      `(:textDocument (:uri ,uri) :range (:start ,origin :end ,origin) :context (:diagnostics [])))))
+       (compmd-check (seq-some (lambda (action) (equal (plist-get action :title) "Open preview")) actions)
+                     "Open preview is a code action"))
+-    (compmd-check (condition-case nil (progn (compmd-preview) t) (error nil)) "compmd-preview runs the server's command")
++    (compmd-check (condition-case nil (progn (compmd-ts-preview) t) (error nil)) "compmd-ts-preview runs the server's command")
+     (let* ((url (jsonrpc-request server :workspace/executeCommand
+                                  `(:command "compmd.preview" :arguments [,(eglot-path-to-uri document)])))
+            (page (and (stringp url) (string-match-p "\\`http://127\\.0\\.0\\.1:[0-9]+/[0-9a-f]+/\\'" url)
+@@ -93,11 +93,11 @@
+                     "compmd.preview serves the page"))
+     (eglot-shutdown server))
+ 
+-  (compmd-check (equal (compmd-lsp--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.11.0-aarch64-apple-darwin\n"
+-                                                 "compmd-lsp-0.11.0-aarch64-apple-darwin")
++  (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.11.0-aarch64-apple-darwin\n"
++                                                "compmd-lsp-0.11.0-aarch64-apple-darwin")
+                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+                 "a release binary's sum is read from SHA256SUMS")
+-  (compmd-check (string-match-p "\\`compmd-lsp-0\\.11\\.0-\\(aarch64\\|x86_64\\)-" (compmd-lsp--binary-name))
++  (compmd-check (string-match-p "\\`compmd-lsp-0\\.11\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
+                 "the release binary for this platform is named as the release names it")
+ 
+   (if (> compmd-check--failures 0)
+diff --git a/editors/emacs/test/install-grammars.el b/editors/emacs/test/install-grammars.el
+new file mode 100644
+index 00000000..d1deaca1
+--- /dev/null
++++ b/editors/emacs/test/install-grammars.el
+@@ -0,0 +1,28 @@
++;;; install-grammars.el --- CompMD's three grammars installed as a writer installs them -*- lexical-binding: t; -*-
++
++;;; Commentary:
++
++;; `treesit-install-language-grammar' on each of the mode's recipes, from comp-markdown/compmd-grammars, into a
++;; folder, in a batch Emacs (it needs git and a C compiler):
++;;
++;;   emacs --batch -l test/install-grammars.el <folder>
++;;
++;; It exits 0 when the three load from the folder, else 1.
++
++;;; Code:
++
++(load (expand-file-name "../compmd-ts-mode.el" (file-name-directory load-file-name)) nil t)
++
++(let ((folder (expand-file-name (pop command-line-args-left)))
++      (missing nil))
++  (setq treesit-extra-load-path (list folder))
++  (dolist (language '(compmd compmd-inline cel))
++    (treesit-install-language-grammar language folder)
++    (unless (treesit-language-available-p language)
++      (push language missing)))
++  (if missing
++      (progn (princ (format "not installed: %S\n" missing)) (kill-emacs 1))
++    (princ (format "compmd, compmd-inline and cel installed in %s\n" folder))
++    (kill-emacs 0)))
++
++;;; install-grammars.el ends here
+diff --git a/editors/emacs/test/lint.el b/editors/emacs/test/lint.el
+new file mode 100644
+index 00000000..78bdcda6
+--- /dev/null
++++ b/editors/emacs/test/lint.el
+@@ -0,0 +1,83 @@
++;;; lint.el --- compmd-ts-mode.el checked as MELPA checks it -*- lexical-binding: t; -*-
++
++;;; Commentary:
++
++;; package-lint, checkdoc and byte-compiling with warnings as errors, in a batch Emacs:
++;;
++;;   emacs --batch -l test/lint.el <package-user-dir>
++;;
++;; package-lint is installed from MELPA into <package-user-dir>, a folder of its own, the first time.  It exits 0
++;; when the three find nothing, else 1, saying what they found.
++
++;;; Code:
++
++(require 'package)
++(require 'checkdoc)
++
++(defvar compmd-lint--problems 0 "How many problems the checks found.")
++
++(defun compmd-lint--found (what)
++  "Say WHAT a check found, counting it."
++  (princ (format "%s\n" what))
++  (setq compmd-lint--problems (1+ compmd-lint--problems)))
++
++(defun compmd-lint--install-package-lint (directory)
++  "Make package-lint loadable, installing it from MELPA into DIRECTORY if it isn't there."
++  (setq package-user-dir (expand-file-name directory))
++  (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
++  (package-initialize)
++  (unless (package-installed-p 'package-lint)
++    (package-refresh-contents)
++    (package-install 'package-lint))
++  (require 'package-lint))
++
++(defconst compmd-lint--accepted-warnings
++  '("`with-eval-after-load' is for use in configurations")
++  "The package-lint warnings the mode keeps, each for a reason.
++`with-eval-after-load': the mode adds its server to Eglot's
++`eglot-server-programs' and its configuration to project.el's root
++markers when those load, without loading them itself.")
++
++(defun compmd-lint--package-lint (file)
++  "Run package-lint on FILE, counting what it finds but an accepted warning."
++  (with-temp-buffer
++    (insert-file-contents file t)
++    (emacs-lisp-mode)
++    (dolist (problem (package-lint-buffer))
++      (pcase-let ((`(,line ,column ,type ,message) problem))
++        (let ((report (format "package-lint: %s:%d:%d: %s: %s"
++                              (file-name-nondirectory file) line column type message)))
++          (if (and (eq type 'warning)
++                   (seq-some (lambda (accepted) (string-prefix-p accepted message)) compmd-lint--accepted-warnings))
++              (princ (format "%s (accepted)\n" report))
++            (compmd-lint--found report)))))))
++
++(defun compmd-lint--checkdoc (file)
++  "Run checkdoc on FILE, counting what it finds."
++  (advice-add 'checkdoc-error :before
++              (lambda (_point message) (compmd-lint--found (format "checkdoc: %s" message)))
++              '((name . compmd-lint)))
++  (checkdoc-file file)
++  (advice-remove 'checkdoc-error 'compmd-lint))
++
++(defun compmd-lint--byte-compile (file)
++  "Byte-compile FILE into a temporary folder, counting a warning or an error."
++  (let* ((folder (make-temp-file "compmd-lint-" t))
++         (byte-compile-dest-file-function
++          (lambda (source) (expand-file-name (concat (file-name-nondirectory source) "c") folder)))
++         (byte-compile-error-on-warn t))
++    (unless (byte-compile-file file)
++      (compmd-lint--found "byte-compile: a warning or an error, above"))
++    (delete-directory folder t)))
++
++(let ((file (expand-file-name "../compmd-ts-mode.el" (file-name-directory load-file-name))))
++  (compmd-lint--install-package-lint (pop command-line-args-left))
++  (compmd-lint--package-lint file)
++  (compmd-lint--checkdoc file)
++  (compmd-lint--byte-compile file)
++  (if (> compmd-lint--problems 0)
++      (progn (princ (format "%d found\n" compmd-lint--problems)) (kill-emacs 1))
++    (princ "package-lint, checkdoc and byte-compile find nothing\n")
++    (kill-emacs 0)))
++
++;;; lint.el ends here

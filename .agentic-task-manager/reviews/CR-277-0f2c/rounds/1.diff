@@ -1,0 +1,244 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 1bfdbddd..6cb9719e 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -208,7 +208,7 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
+ clear = true
+ script = [
+   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
+-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts",
++  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts",
+ ]
+ 
+ [tasks.pack-versions]
+@@ -253,6 +253,12 @@ clear = true
+ command = "node"
+ args = ["tools/spec-revision/spec-revision.ts", "cut", "${@}"]
+ 
++[tasks.init-compmd-index]
++description = "Start a version of the pack index's format, empty (docs/pack-index.md, decision 8): `cargo make init-compmd-index 2` writes `compmd-index/site/v2/` with the page a person sees at its root and `packs.json` and `names.json` with no items, which the index's Pages workflow publishes until its builder writes them. Stops, writing nothing, when any of them is there"
++clear = true
++command = "node"
++args = ["tools/pack-index/init-version.ts", "${@}"]
++
+ [tasks.spec-check]
+ description = "Fail while the spec is dirty: changed since its revision's tag, the tag missing, or entries under `### Unreleased`. Not part of `ci`, so a spec change can be checked before its revision is cut; CI runs it on pushes to `main`, and the release workflow before a release"
+ clear = true
+diff --git a/README.md b/README.md
+index 527a3cbb..9632d278 100644
+--- a/README.md
++++ b/README.md
+@@ -86,7 +86,7 @@ A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-
+ | [website/](website/README.md) | [The CompMD website](https://compmd.dev/): the landing page, with the playground and the spec, published on GitHub Pages. [The playground](website/playground/README.md) is in `website/playground/`: the site's page that embeds the Developer Tools, with a menu of documents and the host's stylesheets to try, which works offline once loaded |
+ | [docs/](docs/README.md) | The design documents, [indexed by kind](docs/README.md), and how the repository is run: [releases and versions](docs/releases.md), [CI on GitHub](docs/ci.md); the spec [compared with MDX, Markdoc, Nuxt MDC and others](docs/existing-specs-comparison.md) |
+ | [branding/](branding/README.md) | The CompMD logo: the mark and the name, light, dark and in one color, and the favicon |
+-| `tools/` | The repository's own tools: `linux-ci/`, a container like CI's Linux runner (`cargo make linux`), and `spec-revision/`, which cuts the spec's revisions (`cargo make spec-revision`) |
++| `tools/` | The repository's own tools: `linux-ci/`, a container like CI's Linux runner (`cargo make linux`), `spec-revision/`, which cuts the spec's revisions (`cargo make spec-revision`), and `pack-index/`, which starts a version of the pack index's format, empty (`cargo make init-compmd-index <N>`) |
+ | `.agentic-task-manager/` | The task list and the code reviews |
+ 
+ At the root: [RELEASING.md](RELEASING.md), how to release the packages, the crates and the spec, step by step; [AGENTS.md](AGENTS.md), the instructions for agents working here; the license files; and the Cargo, pnpm and lint configuration.
+diff --git a/compmd-index b/compmd-index
+index e267794d..5ec1978a 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit e267794dd3f707316269cb50d8a94efa231c8652
++Subproject commit 5ec1978a1f25d668d3b124817a0a54d21010b5d4
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index a5db631e..ec24a3f9 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -66,6 +66,12 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
+    A client reads `packs.json` once, then an entry when it shows that pack. Files never change once written but
+    `packs.json` and `names.json`, which the builder rewrites when the listing or a version changes.
+ 
++   An index with nothing listed still has both lists, with no items: `packs` is `[]` and `names` is `{}`. The root
++   itself has a short page, `index.html`, for a person who opens it: what it is, and links to the two lists, the
++   format and the index's page at `/`. No client reads it; each version of the format has its own.
++   `cargo make init-compmd-index <N>` starts version N so: its root in `compmd-index/site/vN/`, with the page and the
++   empty lists, never over files already there.
++
+ 9. **An entry** holds, for one version:
+    - from npm: `name`, `version`, `integrity` (the tarball's, as npm publishes it), `published` (its time), and the
+      unpacked size;
+diff --git a/tools/pack-index/init-version.test.ts b/tools/pack-index/init-version.test.ts
+new file mode 100644
+index 00000000..19e597d9
+--- /dev/null
++++ b/tools/pack-index/init-version.test.ts
+@@ -0,0 +1,42 @@
++import assert from "node:assert/strict";
++import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { describe, it } from "node:test";
++import { formatVersion, initVersion, rootFiles } from "./init-version.ts";
++
++const GENERATED = "2026-12-02T05:00:00.000Z";
++
++describe("formatVersion", () => {
++  it("takes a whole number from 1, and says what it got otherwise", () => {
++    assert.equal(formatVersion("1"), 1);
++    assert.equal(formatVersion("12"), 12);
++    for (const wrong of ["0", "v2", "1.5", "-1", "01", ""]) assert.throws(() => formatVersion(wrong), new RegExp(`got \`${wrong.replace(".", "\\.")}\``));
++    assert.throws(() => formatVersion(undefined), /got none/);
++  });
++});
++
++describe("rootFiles", () => {
++  it("are the page and both lists, in the version's format, with no items", () => {
++    const [page, packs, names] = rootFiles(2, GENERATED);
++    assert.equal(page?.name, "index.html");
++    assert.match(page?.text ?? "", /<title>The CompMD pack index, format 2<\/title>/);
++    assert.match(page?.text ?? "", /<a href="packs\.json">.*<a href="names\.json">/s);
++    assert.deepEqual([packs?.name, JSON.parse(packs?.text ?? "")], ["packs.json", { format: 2, generated: GENERATED, packs: [] }]);
++    assert.deepEqual([names?.name, JSON.parse(names?.text ?? "")], ["names.json", { format: 2, names: {} }]);
++  });
++});
++
++describe("initVersion", () => {
++  it("writes the version's root, and never over what is there", () => {
++    const site = mkdtempSync(join(tmpdir(), "index-site-"));
++    assert.deepEqual(initVersion(site, 1, GENERATED), ["index.html", "packs.json", "names.json"].map((name) => join(site, "v1", name)));
++    assert.deepEqual(JSON.parse(readFileSync(join(site, "v1", "packs.json"), "utf8")), { format: 1, generated: GENERATED, packs: [] });
++
++    mkdirSync(join(site, "v2"));
++    writeFileSync(join(site, "v2", "packs.json"), "the builder's");
++    assert.throws(() => initVersion(site, 2, GENERATED), /format 2 is started already: .*v2\/packs\.json is there/);
++    assert.deepEqual(readdirSync(join(site, "v2")), ["packs.json"]);
++    assert.equal(readFileSync(join(site, "v2", "packs.json"), "utf8"), "the builder's");
++  });
++});
+diff --git a/tools/pack-index/init-version.ts b/tools/pack-index/init-version.ts
+new file mode 100644
+index 00000000..4f3383b1
+--- /dev/null
++++ b/tools/pack-index/init-version.ts
+@@ -0,0 +1,99 @@
++// A new version of the pack index's format, started empty (docs/pack-index.md, decision 8): its root in
++// `compmd-index/site/v<N>/`, with the page a person sees there and both lists with no items, which the index's Pages
++// workflow publishes until its builder writes them.
++//
++//   node tools/pack-index/init-version.ts 2    # cargo make init-compmd-index 2
++
++import { existsSync, mkdirSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++
++/** Where the index's published files are, in its submodule. */
++export const SITE = "compmd-index/site";
++
++/** One file of a version's root: its name there and its text. */
++export interface RootFile {
++  name: string;
++  text: string;
++}
++
++/**
++ * The format version `argument` names: a whole number from 1.
++ *
++ * @throws Error when it isn't one, saying what it was.
++ * @example
++ * formatVersion("2"); // 2
++ */
++export function formatVersion(argument: string | undefined): number {
++  if (argument === undefined || !/^[1-9]\d*$/.test(argument)) {
++    throw new Error(`The index's format version is a whole number from 1, as in \`cargo make init-compmd-index 2\`; got ${argument === undefined ? "none" : `\`${argument}\``}.`);
++  }
++  return Number(argument);
++}
++
++/**
++ * The files of version `format`'s root, as a new index has them: the page, and both lists with no items.
++ *
++ * @param generated When the lists were written, an RFC 3339 time.
++ */
++export function rootFiles(format: number, generated: string): RootFile[] {
++  return [
++    { name: "index.html", text: rootPage(format) },
++    { name: "packs.json", text: `${JSON.stringify({ format, generated, packs: [] })}\n` },
++    { name: "names.json", text: `${JSON.stringify({ format, names: {} })}\n` },
++  ];
++}
++
++/** The page a person who opens version `format`'s root sees: what it is, and links to its files and the format. */
++export function rootPage(format: number): string {
++  const title = `The CompMD pack index, format ${String(format)}`;
++  return `<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <title>${title}</title>
++    <meta name="description" content="The files of the CompMD pack index in format ${String(format)}, for tools." />
++    <style>
++      :root { color-scheme: light dark; font: 17px/1.55 system-ui, sans-serif; }
++      body { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
++      code { font-size: 0.9em; }
++    </style>
++  </head>
++  <body>
++    <h1>${title}</h1>
++    <p>
++      This is the root of the <a href="../">CompMD pack index</a> in format ${String(format)}, which tools read:
++      <a href="packs.json"><code>packs.json</code></a>, every listed pack, <a href="names.json"><code>names.json</code></a>, each component name to the packs that give it, and an entry for each version under <code>packs/</code>.
++    </p>
++    <p>The format is section 6 of <a href="https://compmd.dev/spec/#registry-6-the-pack-index"><em>CompMD packs on a registry</em></a>, a companion of the spec.</p>
++  </body>
++</html>
++`;
++}
++
++/**
++ * Writes version `format`'s root under `site`, whole or not at all.
++ *
++ * @returns The paths written.
++ * @throws Error when any of its files is there already, naming them: what is there is the builder's, or an earlier
++ *   start's, and is never written over.
++ */
++export function initVersion(site: string, format: number, generated: string): string[] {
++  const root = join(site, `v${String(format)}`);
++  const files = rootFiles(format, generated).map((file) => ({ path: join(root, file.name), text: file.text }));
++  const there = files.filter((file) => existsSync(file.path)).map((file) => file.path);
++  if (there.length > 0) throw new Error(`The index's format ${String(format)} is started already: ${there.join(", ")} ${there.length === 1 ? "is" : "are"} there.`);
++  mkdirSync(root, { recursive: true });
++  for (const file of files) writeFileSync(file.path, file.text);
++  return files.map((file) => file.path);
++}
++
++if (import.meta.main) {
++  try {
++    const written = initVersion(join(import.meta.dirname, "../..", SITE), formatVersion(process.argv[2]), new Date().toISOString());
++    console.log(`Wrote ${written.join(", ")}. Commit them in compmd-index; its Pages workflow publishes them.`);
++  } catch (error) {
++    console.error(error instanceof Error ? error.message : String(error));
++    process.exitCode = 1;
++  }
++}
+diff --git a/tools/pack-index/package.json b/tools/pack-index/package.json
+new file mode 100644
+index 00000000..d875890f
+--- /dev/null
++++ b/tools/pack-index/package.json
+@@ -0,0 +1,5 @@
++{
++  "private": true,
++  "description": "The repository's own tools for the pack index, run by Node as they are (TypeScript, its types stripped): not a workspace package.",
++  "type": "module"
++}
+diff --git a/tools/packs/tsconfig.json b/tools/packs/tsconfig.json
+index 8f12a795..e988575f 100644
+--- a/tools/packs/tsconfig.json
++++ b/tools/packs/tsconfig.json
+@@ -1,10 +1,10 @@
+ {
+-  // The type check of the repository's own tools, here and in `../spec-revision/` (audit B27): `cargo make scripts`
++  // The type check of the repository's own tools, here, in `../spec-revision/` and `../pack-index/` (audit B27): `cargo make scripts`
+   // runs it. Node runs them as they are, its types stripped, so only erasable syntax is allowed (the base's).
+   "extends": "../../tsconfig.base.json",
+   "compilerOptions": {
+     "lib": ["es2024"],
+     "types": ["node"]
+   },
+-  "include": ["*.ts", "../spec-revision/*.ts"]
++  "include": ["*.ts", "../spec-revision/*.ts", "../pack-index/*.ts"]
+ }

@@ -1,0 +1,152 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "21b600c01cd70b3328c319c0ee770504ebdaeb93",
+    "head": "fa3d242038d60e17847d2c9c0a37a5d9837c5189"
+  },
+  "files": [
+    {
+      "path": "docs/hosting.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/17-testing-and-publishing.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/pack.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/registry.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/analysis.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/confined.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/confined.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/manifest.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/pack-error.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/published.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/published.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/reach.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/references.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/pack-folder/references.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/packs.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/packs.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T15:08:04Z"
+}

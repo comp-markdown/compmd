@@ -1,0 +1,271 @@
+diff --git a/compmd-index b/compmd-index
+index a8299fec..d875330c 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit a8299fec57d088af5db23a425a2d357289985490
++Subproject commit d875330cada6ae8d44e7bcbc2306259173dacdc1
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index a026f2a9..feef3670 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** a pack's category is a label of its own choosing (the registry companion, *A registry pack*): `isCategory(value)`, a label's form, lowercase words joined by `-`; `categoryOf(manifest)` gives the label, `other` only for a value not of that form; `KNOWN_CATEGORIES`, the labels a list shows first, in order, `compareCategories` that order, any other by name, then `other`, and `categoryHeading(category)`, a label as a heading. `groupListed` groups by any label. They replace `PACK_CATEGORIES`, `PackCategory`, `isPackCategory`, `PACK_CATEGORY_LABELS`, `CARD_GROUPS` and `cardGroupLabel`. `cardsOf` reads a component's `parent`, `category` and `keywords` from its signature (spec §7.3; `Listing`).
++- **0.17.0:** a pack's category is a label of its own choosing (the registry companion, *A registry pack*): `isCategory(value)`, a label's form, lowercase words joined by `-`; `categoryOf(manifest)` gives the label, `other` only for a value not of that form; `KNOWN_CATEGORIES`, the labels a list shows first, in order, `compareCategories` that order, any other by name, then `other`, and `categoryHeading(category)`, a label as a heading. `groupListed` groups by any label. They replace `PACK_CATEGORIES`, `PackCategory`, `isPackCategory`, `PACK_CATEGORY_LABELS`, `CARD_GROUPS` and `cardGroupLabel`. `cardsOf` reads a component's `parent`, `category` and `keywords` from its signature (spec §7.3; `Listing`). A pack's npm downloads, which CompMD's own index gives in `packs.json` (`Listed.downloads`, `Downloads`): `cardsOf(entry, downloads)` puts the pack's weekly count on each card, and `sortCards(cards, filter, order)` lists them most downloaded first, or by name (`CardOrder`).
+ - **0.16.0:** a list of components, a card each whatever pack gives it (*A pack index*, below): `cardsOf(entry)` (`ComponentCard`), and `groupCards(cards, filter)` with `CARD_GROUPS` and `cardGroupLabel`, as the website's Components page shows them.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). A pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
+ - **0.14.0:** the release's version; nothing else changed.
+diff --git a/npm-packages/registry/src/component-cards.test.ts b/npm-packages/registry/src/component-cards.test.ts
+index 0c5337e5..6396d110 100644
+--- a/npm-packages/registry/src/component-cards.test.ts
++++ b/npm-packages/registry/src/component-cards.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { cardsOf, groupCards, type Entry } from "./pack-index.ts";
++import { cardsOf, groupCards, sortCards, type Entry } from "./pack-index.ts";
+ 
+ const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
+ 
+@@ -112,3 +112,22 @@ describe("groupCards", () => {
+     expect(names("nothing at all")).toEqual([]);
+   });
+ });
++
++describe("sortCards", () => {
++  const cards = [...cardsOf(TIMELINE, { week: 40, month: 150 }), ...cardsOf(ODD, { week: 90, month: 300 }), ...cardsOf(NONE)];
++
++  it("gives each card its pack's weekly downloads", () => {
++    expect(cards.map(({ name, weeklyDownloads }) => [name, weeklyDownloads])).toEqual([
++      ["timeline", 40],
++      ["event", 40],
++      ["map", 90],
++      ["thing", undefined],
++    ]);
++  });
++
++  it("lists the most downloaded first, ties by name, those with no count last; or all by name; kept by the filter", () => {
++    expect(sortCards(cards, "", "downloads").map(({ name }) => name)).toEqual(["map", "event", "timeline", "thing"]);
++    expect(sortCards(cards, "", "name").map(({ name }) => name)).toEqual(["event", "map", "thing", "timeline"]);
++    expect(sortCards(cards, "history", "downloads").map(({ name }) => name)).toEqual(["event", "timeline"]);
++  });
++});
+diff --git a/npm-packages/registry/src/index.ts b/npm-packages/registry/src/index.ts
+index 77290f4d..0ddebfed 100644
+--- a/npm-packages/registry/src/index.ts
++++ b/npm-packages/registry/src/index.ts
+@@ -6,6 +6,9 @@ export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEG
+ export {
+   cardsOf,
+   groupCards,
++  sortCards,
++  type CardOrder,
++  type Downloads,
+   type CardSection,
+   type ComponentCard,
+   fileUrl,
+diff --git a/npm-packages/registry/src/pack-index.ts b/npm-packages/registry/src/pack-index.ts
+index 4f19dbd8..b3f10eda 100644
+--- a/npm-packages/registry/src/pack-index.ts
++++ b/npm-packages/registry/src/pack-index.ts
+@@ -21,6 +21,14 @@ export interface Listed {
+   preview?: string;
+   /** Its versions, newest first. */
+   versions: string[];
++  /** CompMD's own index's key, which the companion doesn't define: its npm downloads, when counted. */
++  downloads?: Downloads;
++}
++
++/** A pack's npm downloads over the last week and the last month: a trend, since npm counts CI and mirrors too. */
++export interface Downloads {
++  week: number;
++  month: number;
+ }
+ 
+ /** A declared param, as the parse tree writes it (spec §12.1). */
+@@ -94,6 +102,8 @@ export interface ComponentCard {
+   parts: string[];
+   /** Words a search finds it by: its own and its pack's, `compmd` and `compmd-pack` aside. */
+   keywords: string[];
++  /** Its pack's npm downloads over the last week, when counted. */
++  weeklyDownloads?: number;
+ }
+ 
+ /** The packs' own keywords that say nothing of a component. */
+@@ -101,9 +111,10 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
+ 
+ /**
+  * The cards of `entry`'s components, in its order: each its own picture, else the pack's; a component with a parent
+- * named among its parent's `parts`, with no card of its own.
++ * named among its parent's `parts`, with no card of its own. `downloads` are its pack's, from `packs.json`, which each
++ * card shows: a component's are its pack's.
+  */
+-export function cardsOf(entry: Entry): ComponentCard[] {
++export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
+   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
+   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
+   return entry.components
+@@ -121,6 +132,7 @@ export function cardsOf(entry: Entry): ComponentCard[] {
+         ...(picture === undefined ? {} : { picture: under(picture) }),
+         parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
+         keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
++        ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
+       };
+     });
+ }
+@@ -136,15 +148,35 @@ export interface CardSection {
+  * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
+  */
+ export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
++  const kept = filterCards(cards, filter);
++  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
++  return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort(byName) }));
++}
++
++/** How a list of components orders its cards: by category, in groups; or in one list, the most downloaded first, or by name. */
++export type CardOrder = "category" | "downloads" | "name";
++
++/**
++ * The cards a filter keeps, in one list: the most downloaded first, cards with no count last, ties by name; or by name.
++ * `groupCards` orders them by category.
++ */
++export function sortCards(cards: readonly ComponentCard[], filter: string, order: Exclude<CardOrder, "category">): ComponentCard[] {
++  const kept = filterCards(cards, filter);
++  if (order === "name") return kept.sort(byName);
++  return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
++}
++
++/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts or keywords, ignoring case. */
++function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
+   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+-  const kept = cards.filter((card) => {
++  return cards.filter((card) => {
+     const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
+     return words.every((word) => text.includes(word));
+   });
+-  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
+-  return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) }));
+ }
+ 
++const byName = (a: ComponentCard, b: ComponentCard): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.pack < b.pack ? -1 : a.pack > b.pack ? 1 : 0);
++
+ /** A pack's name as the index lists it, `@scope/name` (the entry's schema). */
+ const PACK_NAME = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;
+ /** A version as a path segment: semver's characters, no `/`. */
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+index 9941a540..b60dfe46 100644
+--- a/website/components/src/PackList.svelte
++++ b/website/components/src/PackList.svelte
+@@ -1,11 +1,12 @@
+ <!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284 and CR-286): the
+      index's `packs.json`, then each pack's newest entry, a card per component it gives, grouped by the component's own
+      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
+-     one's card. Each card the component's picture (its own, else its pack's), name, summary and pack, with a filter
+-     over names, words and keywords. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
++     one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
++     npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
++     the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+      with no styles of its own. -->
+ <script lang="ts">
+-  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
++  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
+ 
+   interface Props {
+     /** The pack index's root. */
+@@ -21,6 +22,7 @@
+   let missing: string[] = $state([]);
+   let failure: string | undefined = $state();
+   let filter = $state("");
++  let order: CardOrder = $state("category");
+ 
+   $effect(() => {
+     const fetchText = (url: string) => fetch(url);
+@@ -29,14 +31,17 @@
+         listedCount = listed.length;
+         const read = await Promise.allSettled(listed.flatMap((pack) => (pack.versions[0] === undefined ? [] : [readEntry(index, pack.name, pack.versions[0], fetchText)])));
+         missing = listed.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
+-        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value) : []));
++        const downloads = new Map(listed.map((pack) => [pack.name, pack.downloads]));
++        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []));
+       },
+       (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
+     );
+   });
+ 
+-  /** The cards the filter keeps, by category in the list's order. */
+-  const sections = $derived(groupCards(cards ?? [], filter));
++  /** The cards the filter keeps: by category in the list's order, or in one list, unheaded, by downloads or name. */
++  const sections = $derived(order === "category" ? groupCards(cards ?? [], filter) : [{ group: undefined, cards: sortCards(cards ?? [], filter, order) }].filter((section) => section.cards.length > 0));
++
++  const numberFormat = new Intl.NumberFormat("en");
+ </script>
+ 
+ <h1>Components</h1>
+@@ -53,13 +58,20 @@
+ {:else}
+   <p>
+     <label>Filter <input type="search" placeholder="chart, tabs, data…" bind:value={filter} /></label>
++    <label
++      >Sort <select bind:value={order}>
++        <option value="category">by category</option>
++        <option value="downloads">most downloaded</option>
++        <option value="name">by name</option>
++      </select></label
++    >
+   </p>
+   {#if missing.length > 0}
+     <p role="status">The entries of {missing.join(", ")} couldn't be read, so their components aren't shown.</p>
+   {/if}
+   <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
+-  {#each sections as section (section.group)}
+-    <h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>
++  {#each sections as section (section.group ?? "all")}
++    {#if section.group !== undefined}<h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>{/if}
+     <ul>
+       {#each section.cards as card (`${card.pack} ${card.name}`)}
+         <li class="card">
+@@ -71,7 +83,7 @@
+           <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
+           {#if card.summary}<br />{card.summary}{/if}
+           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
+-          <br /><small>{card.pack}</small>
++          <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
+         </li>
+       {/each}
+     </ul>
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+index 429da0d9..11f451dc 100644
+--- a/website/components/test/page.test.ts
++++ b/website/components/test/page.test.ts
+@@ -84,8 +84,8 @@ function indexFiles(): Record<string, Buffer | string> {
+       format: 1,
+       packs: [
+         { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
+-        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version] },
+-        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"] },
++        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version], downloads: { week: 1250, month: 5000 } },
++        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
+       ],
+     }),
+     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
+@@ -196,6 +196,18 @@ describe("the list of components", () => {
+     await page.close();
+   });
+ 
++  it("shows each card's pack's weekly downloads, and sorts by them or by name in one list", async () => {
++    const page = await opened("");
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
++    expect(await page.locator(".card", { hasText: NAME }).textContent()).toContain("1,250 downloads a week");
++    await page.getByLabel("Sort").selectOption("downloads");
++    await expect.poll(() => page.locator("article h2").count()).toBe(0);
++    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs"]);
++    await page.getByLabel("Sort").selectOption("name");
++    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs"]);
++    await page.close();
++  });
++
+   it("names on a card the components meaningful only inside it, which have none of their own", async () => {
+     const page = await opened("");
+     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);

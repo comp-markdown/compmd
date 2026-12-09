@@ -1,0 +1,397 @@
+diff --git a/website/playground/README.md b/website/playground/README.md
+index 6b632682..4806798d 100644
+--- a/website/playground/README.md
++++ b/website/playground/README.md
+@@ -1,6 +1,6 @@
+ # The CompMD Playground
+ 
+-A text area on the left, the rendered page on the right, updated as you type, with tabs on what the processor and the sandbox make of it. It opens the documents in its menu, from a tutorial to the spec's complete example, with everything they need bundled: their files, the packs of its configuration, remote and host data. Once loaded it makes no requests, but for a pack a document imports that its configuration doesn't have, which it fetches from npm (below, *Packs*).
++A text area on the left, the rendered page on the right, updated as you type, with tabs on what the processor and the sandbox make of it. It opens the documents in its menu, from a tutorial to the spec's complete example, with everything they need bundled: their files, the packs of its configuration, remote and host data. Once loaded it makes no requests, but for a pack a document imports that its configuration doesn't have, which it fetches from npm (below, *Packs*), and a listed pack's demo, which `?pack=` reads from the pack index.
+ 
+ **Website:** it is the playground at [compmd.dev/playground/](https://compmd.dev/playground/), on the [CompMD website](https://compmd.dev/) with the spec.
+ 
+@@ -11,6 +11,7 @@ A text area on the left, the rendered page on the right, updated as you type, wi
+ The playground is a page of the website (`website/playground/`) that embeds the [Developer Tools](../../npm-packages/devtools/README.md) (`@compmd/devtools`): the text, the page, the hint line, the diagnostics, the inputs and the tabs are theirs, and their README says how each works. The playground keeps what is the site's (`src/App.svelte`):
+ 
+ - **The menu of documents** (`src/documents.ts`), each opened in the tools with the files it reads, which show as tabs over the text. `?doc=` opens one, and `?select=` a passage of it: the tools' "Copy link to selection" makes such a link.
++- **A listed pack's demo** (`src/listed-pack.ts`): `?pack=@scope/name`, with `&version=` for a version other than the newest, opens the demo of a pack the [pack index](../../docs/pack-index.md) lists, first in the menu. It is read from `index.compmd.dev`, its entry and the files its demo reads, as the registry companion's section 6 says; the demo imports its pack by name, so the tools fetch the pack from npm, as for any document. Until it is read, the page says so; a pack the index doesn't list, or a demo it can't serve, opens a page saying why. It is what the Components page's **Try it** opens.
+ - **The host's stylesheet:** a page's look is its host's, not the document's, so a select in the header, beside the document's, tries eight: the reference look, GitHub-like, Documentation (a serif reading column), Fancy (an aurora behind frosted glass, headings in a moving sheen), Terminal (green phosphor, scanlines and a blinking cursor, dark in either scheme), Magazine (display headlines, a drop cap, pull quotes), Hand-drawn (a notebook page in marker and highlighter, a chalkboard in the dark) and Unstyled (the browser's defaults). Each sets the renderer's tokens, so boxes follow it, and the charts' ink and surface; their series keep their colors, checked for color vision deficiencies. Moving parts stay still for a reader who asks for less motion. They are the Developer Tools' [host styles](../../npm-packages/devtools/README.md#host-styles), a file each, which the site serves beside the playground (`host-styles/`, by `@compmd/devtools/vite`) and the page's frame links: a switch changes the link, reloads no page, and components keep their state. This menu is the playground's only one: the tools' editor has none of its own (the preview's, in the editors and `compmd-pack dev`, is the preview's). The site's framed examples show in the reference one.
+ - **The sandbox:** the page renders in [`@compmd/sandbox`](../../npm-packages/sandbox/README.md)'s strict frame (frame mode), one per document, with no network (spec §15): the sandbox's frame documents, which [`@compmd/vite`](../../npm-packages/vite/README.md) builds and serves under `compmd/`, carry its content security policy, so the playground works on any static host and writes no policy itself. **Math** is typeset as MathML by [Temml](https://temml.org), loaded the first time a page has math, in the sandbox's frame runtime.
+ - **About:** two short sentences on the first visit say what the playground is for and that the CompMD Inspector tab shows what happens behind the scenes; closed, it comes back from the "i" beside the name. The header has the [CompMD logo](../../branding/README.md) beside the name, and the browser's tab its icon, light or dark as the reader's system is; it also links to the website, the spec and the repository.
+@@ -45,6 +46,8 @@ Each document in the menu shows one side of CompMD. The files it reads (its fold
+ | `notes` | A long document: field notes, a 52 KB body with 20 charts | `../../npm-packages/wasm/bench/fixtures/notes/`, with the charts of `examples/charts/` |
+ | `guides/<book>/<example>` | Each document of the guides' examples, which their **Try it** links open: `guides/developers/quick-start` | `../../guides/<book>/examples/` |
+ 
++A listed pack's demo isn't in this table: `?pack=` reads it from the pack index (above).
++
+ ### Packs
+ 
+ The playground's packs come from its configuration, [`compmd.config.json`](compmd.config.json), which `@compmd/vite` reads at the site's build, as a web app's would: every document gets them, through `virtual:compmd` (`src/documents.ts`), and the site serves their files.
+@@ -62,7 +65,7 @@ The playground is a page of the website's build, not a package of its own: the s
+ pnpm dev     # the minimermaid pack's module, then the site's dev server, the playground at /playground/
+ pnpm build   # the minimermaid pack's module, then the site, the playground at dist/playground/
+ pnpm lint    # eslint, tsc, and svelte-check, for the playground's files too
+-pnpm test    # with the site's: the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first)
++pnpm test    # with the site's: the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first), with a listed pack's demo read from an index the test serves
+ pnpm bench   # the playground's budgets, in Chrome, on the site's build
+ ```
+ 
+diff --git a/website/playground/src/App.svelte b/website/playground/src/App.svelte
+index 1c6699e9..50954802 100644
+--- a/website/playground/src/App.svelte
++++ b/website/playground/src/App.svelte
+@@ -6,14 +6,28 @@
+   import { NpmRegistry } from "@compmd/registry";
+   import { untrack } from "svelte";
+   import { registry, sandbox } from "virtual:compmd";
+-  import { EXAMPLES, exampleIndex } from "./documents.ts";
++  import { EXAMPLES, exampleIndex, type Example } from "./documents.ts";
++  import { INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
+   import { keep, recall } from "./stored.ts";
+   // The site's own header and footer, so the playground is one of its pages.
+   import Footer from "../../src/Footer.svelte";
+   import Header from "../../src/Header.svelte";
+ 
+-  let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc")));
+-  const example = $derived(EXAMPLES[chosen]);
++  /** The listed pack whose demo `?pack=` opens, read from the pack index: the Components page's Try it. */
++  const listed = listedPackOf(location.search);
++  /** The menu: that demo first, when the address names one, then the playground's documents. Raw: the tools send them to their worker. */
++  const menu: Example[] = listed ? [openingDemo(listed), ...EXAMPLES] : EXAMPLES;
++  let documents: Example[] = $state.raw(menu);
++  let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc"), menu));
++  const example = $derived(documents[chosen]);
++
++  /** Reads the listed pack's demo, or why it can't be had, into the menu's first place, and opens it there if it is chosen. */
++  async function openListed(): Promise<void> {
++    if (!listed) return;
++    const demo = await listedDemo(listed, INDEX, (url) => fetch(url)).catch((error: unknown) => unopenedDemo(listed, error instanceof Error ? error.message : String(error)));
++    documents = [demo, ...documents.slice(1)];
++    if (chosen === 0) tools?.open(demo);
++  }
+ 
+   /**
+    * The host's stylesheet the page shows in, remembered between visits: one of the Developer Tools' host styles, which
+@@ -34,7 +48,7 @@
+   /** The tools, in their element, with the document `?doc=` names and the passage `?select=` names. */
+   let tools: DevtoolsHandle | undefined;
+   function attach(element: HTMLElement): () => void {
+-    const first = EXAMPLES[chosen];
++    const first = documents[chosen];
+     if (!first) return () => undefined;
+     const select = /[?&]select=([^&]*)/.exec(location.search)?.[1];
+     tools = mountDevtools(element, {
+@@ -43,27 +57,31 @@
+       ...(registries ? { registries } : {}),
+       stylesheets: stylesheetOf(hostStyle),
+       ...(select === undefined ? {} : { select }),
+-      shareLink: (passage) => `${location.origin}${location.pathname}?doc=${example?.id ?? ""}&select=${passage}`,
++      shareLink: (passage) => `${location.origin}${location.pathname}${addressOf(example)}&select=${passage}`,
+     });
+     // For the bench, which reads the editor's timings.
+     (window as { compmdEditor?: DevtoolsHandle }).compmdEditor = tools;
++    void openListed();
+     return () => {
+       tools?.destroy();
+       tools = undefined;
+     };
+   }
+ 
+-  /** The page's address for the chosen document, `?doc=<id>`, so the address bar holds a link to it. */
++  /** The page's address for `document`: `?doc=<id>`, or a listed pack's demo's `?pack=`. */
++  const addressOf = (document: Example | undefined): string => document?.address ?? `?doc=${document?.id ?? ""}`;
++
++  /** The page's address for the chosen document, so the address bar holds a link to it. */
+   function showChosen(): void {
+     if (!example) return;
+     const url = new URL(location.href);
+-    url.search = `?doc=${example.id}`;
++    url.search = addressOf(example);
+     history.pushState(null, "", url);
+   }
+ 
+   /** Back and forward reopen the document the address names. */
+   function openFromAddress(): void {
+-    chosen = exampleIndex(new URLSearchParams(location.search).get("doc"));
++    chosen = exampleIndex(new URLSearchParams(location.search).get("doc"), documents);
+     if (example) tools?.open(example);
+   }
+ 
+@@ -94,7 +112,7 @@
+         showChosen();
+       }}
+     >
+-      {#each EXAMPLES as each, i (each.name)}
++      {#each documents as each, i (each.id)}
+         <option value={i}>{each.name}</option>
+       {/each}
+     </select>
+diff --git a/website/playground/src/documents.ts b/website/playground/src/documents.ts
+index 4ee1a44d..06af2f7c 100644
+--- a/website/playground/src/documents.ts
++++ b/website/playground/src/documents.ts
+@@ -11,6 +11,8 @@ import { request as configured } from "virtual:compmd";
+ export interface Example extends DevtoolsDocument {
+   /** What `?doc=` names it by. */
+   id: string;
++  /** The playground's address for it, when it isn't `?doc=<id>`: a listed pack's demo's `?pack=`. */
++  address?: string;
+   name: string;
+   files: SupportingFile[];
+ }
+@@ -144,7 +146,7 @@ export function supportingFiles(request: Request): SupportingFile[] {
+  * An example of `request`, with the playground's packs, policy and ambient packs from its configuration; its own packs,
+  * such as the complete example's, over them. Its supporting files show its own packs and the configured ones it names.
+  */
+-function example(id: string, name: string, request: Request, shows: readonly string[] = []): Example {
++export function example(id: string, name: string, request: Request, shows: readonly string[] = []): Example {
+   const shown = Object.fromEntries(Object.entries(configured.packs).filter(([pack]) => shows.includes(pack)));
+   return {
+     id,
+@@ -200,9 +202,9 @@ const guideExamples: Example[] = Object.entries(bundled.guides ?? {}).map(([path
+ });
+ EXAMPLES.push(...guideExamples);
+ 
+-/** The example `?doc=` names, or the first. */
+-export function exampleIndex(id: string | null): number {
+-  return Math.max(0, EXAMPLES.findIndex((example) => example.id === id));
++/** The example of `menu` (the playground's own by default) that `?doc=` names, or the first. */
++export function exampleIndex(id: string | null, menu: readonly Example[] = EXAMPLES): number {
++  return Math.max(0, menu.findIndex((example) => example.id === id));
+ }
+ 
+ /** The text of an example's document. */
+diff --git a/website/playground/src/listed-pack.test.ts b/website/playground/src/listed-pack.test.ts
+new file mode 100644
+index 00000000..65acee96
+--- /dev/null
++++ b/website/playground/src/listed-pack.test.ts
+@@ -0,0 +1,78 @@
++// A listed pack's demo, as `?pack=` opens it: read from a pack index served by the test, never the live one.
++import { describe, expect, it } from "vitest";
++import { addressOf, listedDemo, listedPackOf, unopenedDemo, type FetchText } from "./listed-pack.ts";
++
++const INDEX = "https://index.example/v1/";
++
++/** An index of one pack, `@kit/charts`, two versions, the newest with a demo that reads a CSV file. */
++const FILES: Record<string, string> = {
++  "packs.json": JSON.stringify({ format: 1, packs: [{ name: "@kit/charts", versions: ["0.2.0", "0.1.0"] }] }),
++  "packs/@kit/charts/0.2.0.json": JSON.stringify({ format: 1, name: "@kit/charts", version: "0.2.0", demo: { path: "demo.comp.md", files: ["demo.comp.md", "data/sales.csv"] } }),
++  "packs/@kit/charts/0.2.0/demo.comp.md": "---\nmd:\n  import:\n    - from: \"@kit/charts@0\"\n      names: [chart]\n---\n\n:: chart\n",
++  "packs/@kit/charts/0.2.0/data/sales.csv": "month,amount\nJan,3\n",
++  "packs/@kit/charts/0.1.0.json": JSON.stringify({ format: 1, name: "@kit/charts", version: "0.1.0" }),
++};
++
++/** The index's files, and the addresses asked, in order. */
++function served(files: Record<string, string> = FILES): { fetchText: FetchText; asked: string[] } {
++  const asked: string[] = [];
++  const fetchText: FetchText = (url) => {
++    asked.push(url);
++    const text = url.startsWith(INDEX) ? files[url.slice(INDEX.length)] : undefined;
++    return Promise.resolve(text === undefined ? new Response("", { status: 404, statusText: "Not Found" }) : new Response(text));
++  };
++  return { fetchText, asked };
++}
++
++describe("a playground address naming a listed pack", () => {
++  it("names the pack, and a version or none", () => {
++    expect(listedPackOf("?pack=@kit/charts")).toEqual({ name: "@kit/charts" });
++    expect(listedPackOf("?pack=@kit/charts&version=0.1.0")).toEqual({ name: "@kit/charts", version: "0.1.0" });
++    expect(addressOf({ name: "@kit/charts", version: "0.1.0" })).toBe("?pack=@kit/charts&version=0.1.0");
++  });
++
++  it("names nothing the index couldn't list: no pack, an unscoped name, a path, a version with a slash", () => {
++    expect(listedPackOf("?doc=tour")).toBeUndefined();
++    expect(listedPackOf("?pack=charts")).toBeUndefined();
++    expect(listedPackOf("?pack=@kit/../../x")).toBeUndefined();
++    expect(listedPackOf("?pack=@kit/charts&version=../0.1.0")).toBeUndefined();
++  });
++});
++
++describe("a listed pack's demo", () => {
++  it("is the newest version's, with the files it reads, as the document's own", async () => {
++    const { fetchText, asked } = served();
++    const demo = await listedDemo({ name: "@kit/charts" }, INDEX, fetchText);
++    expect(demo.request.path).toBe("demo.comp.md");
++    expect(demo.request.files).toEqual({ "demo.comp.md": FILES["packs/@kit/charts/0.2.0/demo.comp.md"], "data/sales.csv": FILES["packs/@kit/charts/0.2.0/data/sales.csv"] });
++    expect(demo.files.map(({ name }) => name)).toContain("data/sales.csv");
++    expect(demo.name).toBe("@kit/charts 0.2.0: its demo");
++    expect(demo.address).toBe("?pack=@kit/charts&version=0.2.0");
++    expect(asked).toEqual([`${INDEX}packs.json`, `${INDEX}packs/@kit/charts/0.2.0.json`, `${INDEX}packs/@kit/charts/0.2.0/demo.comp.md`, `${INDEX}packs/@kit/charts/0.2.0/data/sales.csv`]);
++  });
++
++  it("is the named version's, without reading the list", async () => {
++    const { fetchText, asked } = served();
++    await expect(listedDemo({ name: "@kit/charts", version: "0.1.0" }, INDEX, fetchText)).rejects.toThrow("@kit/charts 0.1.0 names no demo");
++    expect(asked).toEqual([`${INDEX}packs/@kit/charts/0.1.0.json`]);
++  });
++
++  it("can't be had for a pack the index doesn't list, or a file it can't serve", async () => {
++    await expect(listedDemo({ name: "@kit/maps" }, INDEX, served().fetchText)).rejects.toThrow("the pack index doesn't list @kit/maps");
++    const missing = Object.fromEntries(Object.entries(FILES).filter(([path]) => !path.endsWith("sales.csv")));
++    await expect(listedDemo({ name: "@kit/charts" }, INDEX, served(missing).fetchText)).rejects.toThrow(`${INDEX}packs/@kit/charts/0.2.0/data/sales.csv: 404 Not Found`);
++  });
++
++  it("reads no file an entry names outside the pack", async () => {
++    const entry = JSON.stringify({ format: 1, name: "@kit/charts", version: "0.2.0", demo: { path: "demo.comp.md", files: ["demo.comp.md", "../../other/0.1.0.json"] } });
++    const { fetchText, asked } = served({ ...FILES, "packs/@kit/charts/0.2.0.json": entry });
++    await expect(listedDemo({ name: "@kit/charts" }, INDEX, fetchText)).rejects.toThrow("names ../../other/0.1.0.json, which isn't a path in the pack");
++    expect(asked).toHaveLength(2);
++  });
++
++  it("that can't be opened is a document saying why, in its place", () => {
++    const notice = unopenedDemo({ name: "@kit/maps" }, "the pack index doesn't list @kit/maps");
++    expect(notice.request.files?.["demo.comp.md"]).toContain("````text\nthe pack index doesn't list @kit/maps\n````");
++    expect(notice.address).toBe("?pack=@kit/maps");
++  });
++});
+diff --git a/website/playground/src/listed-pack.ts b/website/playground/src/listed-pack.ts
+new file mode 100644
+index 00000000..3bc15bb0
+--- /dev/null
++++ b/website/playground/src/listed-pack.ts
+@@ -0,0 +1,93 @@
++// A listed pack's demo, which `?pack=@scope/name` opens (docs/pack-index.md, I11; the Components page's Try it): read
++// from the pack index (the registry companion, section 6), its entry and the files its demo reads, as the document's own.
++// The demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
++
++import { example, type Example } from "./documents.ts";
++
++/** CompMD's pack index, its root (the registry companion, section 6.1). */
++export const INDEX = "https://index.compmd.dev/v1/";
++
++/** A pack's name as the index lists it, `@scope/name` (the entry's schema). */
++const PACK_NAME = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;
++/** A version as a path segment: semver's characters, no `/`. */
++const VERSION = /^[0-9A-Za-z.+-]+$/;
++
++/** The pack, and its version when one is named, that a playground address names: `?pack=@scope/name&version=1.2.0`. */
++export interface ListedPackAddress {
++  name: string;
++  version?: string;
++}
++
++/** What `search` names with `pack` and `version`, or nothing when it names no pack, or not one the index could list. */
++export function listedPackOf(search: string): ListedPackAddress | undefined {
++  const params = new URLSearchParams(search);
++  const name = params.get("pack");
++  const version = params.get("version");
++  if (name === null || !PACK_NAME.test(name) || (version !== null && !VERSION.test(version))) return undefined;
++  return version === null ? { name } : { name, version };
++}
++
++/** The playground's address for `pack`'s demo. */
++export const addressOf = ({ name, version }: ListedPackAddress): string => `?pack=${name}${version === undefined ? "" : `&version=${version}`}`;
++
++/** What the index's `packs.json` and an entry say that the demo needs (the registry companion, sections 6.3 and 6.4). */
++interface Lists {
++  packs: { name: string; versions: string[] }[];
++}
++interface Entry {
++  name: string;
++  version: string;
++  demo?: { path: string; files: string[] };
++}
++
++/** Whether `path`, from an entry, is a path in the pack: relative, no `..`, no empty segment. */
++const inPack = (path: string): boolean => path !== "" && !path.startsWith("/") && path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
++
++/** How the index's files are fetched: the page's `fetch`, or a test's. */
++export type FetchText = (url: string) => Promise<Response>;
++
++/** Reads the text at `url`, or throws saying what went wrong. */
++async function textAt(url: string, fetchText: FetchText): Promise<string> {
++  const response = await fetchText(url);
++  if (!response.ok) throw new Error(`${url}: ${String(response.status)} ${response.statusText}`);
++  return response.text();
++}
++
++/**
++ * The demo of the listed pack `pack` names, as the playground opens it: its entry's (the newest version's when it
++ * names none), with the files it reads, read from the index at `index`.
++ *
++ * @throws Error saying why, when the index doesn't list the pack or the version, the entry names no demo, or a file
++ *   can't be read.
++ * @example
++ * const demo = await listedDemo({ name: "@comp-markdown/chart" }, INDEX, fetch);
++ * tools.open(demo);
++ */
++export async function listedDemo(pack: ListedPackAddress, index: string, fetchText: FetchText): Promise<Example> {
++  const version = pack.version ?? (JSON.parse(await textAt(`${index}packs.json`, fetchText)) as Lists).packs.find(({ name }) => name === pack.name)?.versions[0];
++  if (version === undefined) throw new Error(`the pack index doesn't list ${pack.name}`);
++  const folder = `${index}packs/${pack.name}/${version}`;
++  const entry = JSON.parse(await textAt(`${folder}.json`, fetchText)) as Entry;
++  if (!entry.demo) throw new Error(`${pack.name} ${version} names no demo`);
++  const paths = [entry.demo.path, ...entry.demo.files];
++  const outside = paths.find((path) => !inPack(path));
++  if (outside !== undefined) throw new Error(`${pack.name} ${version}'s entry names ${outside}, which isn't a path in the pack`);
++  const files = Object.fromEntries(await Promise.all([...new Set(paths)].map(async (path) => [path, await textAt(`${folder}/${path}`, fetchText)] as const)));
++  return {
++    ...example(`pack:${pack.name}`, `${pack.name} ${version}: its demo`, { path: entry.demo.path, files, now: new Date().toISOString() }),
++    address: addressOf({ name: pack.name, version }),
++  };
++}
++
++/** A document of `text` in the menu's place of `pack`'s demo, until the demo opens or when it can't. */
++const noticeFor = (pack: ListedPackAddress, text: string): Example => ({
++  ...example(`pack:${pack.name}`, `${pack.name}: its demo`, { path: "demo.comp.md", files: { "demo.comp.md": text }, now: new Date().toISOString() }),
++  address: addressOf(pack),
++});
++
++/** A document saying the demo of `pack` is being read from the index: what the playground shows until it is. */
++export const openingDemo = (pack: ListedPackAddress): Example => noticeFor(pack, `# Opening ${pack.name}'s demo\n\nIt is being read from the pack index.\n`);
++
++/** A document saying the demo of `pack` couldn't be opened, and why: what the playground opens instead. */
++export const unopenedDemo = (pack: ListedPackAddress, reason: string): Example =>
++  noticeFor(pack, `# ${pack.name}'s demo couldn't be opened\n\n\`\`\`\`text\n${reason.replaceAll("````", "")}\n\`\`\`\`\n\nThe pack index is at <${INDEX}>.\n`);
+diff --git a/website/playground/test/npm.test.ts b/website/playground/test/npm.test.ts
+index ea5ef1cb..48667b16 100644
+--- a/website/playground/test/npm.test.ts
++++ b/website/playground/test/npm.test.ts
+@@ -136,6 +136,46 @@ describe("the document of data from the web", () => {
+   });
+ });
+ 
++describe("a listed pack's demo, `?pack=`", () => {
++  const INDEX = "https://index.compmd.dev/v1/";
++
++  it("is read from the pack index, its pack fetched from npm, and drawn; the menu has it first", async () => {
++    const page = await browser.newPage();
++    const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
++    // The index, from the test: the Mermaid pack's entry, with a demo of two diagrams, the second's code in a file the
++    // demo reads. Nothing reaches the network.
++    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
++    const files: Record<string, string> = {
++      "packs.json": JSON.stringify({ format: 1, packs: [{ name: NAME, versions: [version] }] }),
++      [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md", "data/talk.yaml"] } }),
++      [`packs/${NAME}/${version}/demo.comp.md`]: demo,
++      [`packs/${NAME}/${version}/data/talk.yaml`]: "code: |\n  sequenceDiagram\n    Reader->>Host: a page\n    Host-->>Reader: the page\n",
++    };
++    const asked: string[] = [];
++    await page.route(`${INDEX}**`, async (route) => {
++      const path = route.request().url().slice(INDEX.length);
++      asked.push(path);
++      const body = files[path];
++      await route.fulfill(body === undefined ? { status: 404 } : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
++    });
++    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=${NAME}`);
++    const frame = await frameWith(page, drawing("Draft, then review, then published"));
++    await expect.poll(() => frame.locator(drawing("The reader asks the host for a page, and the host answers")).count(), { timeout: 10_000 }).toBe(1);
++    expect(asked).toEqual(["packs.json", `packs/${NAME}/${version}.json`, `packs/${NAME}/${version}/demo.comp.md`, `packs/${NAME}/${version}/data/talk.yaml`]);
++    await expect.poll(() => page.locator(".diagnostics li").count(), { timeout: 10_000 }).toBe(0);
++    expect(await page.locator(".document select option").first().textContent()).toBe(`${NAME} ${version}: its demo`);
++    await page.close();
++  });
++
++  it("that the index doesn't list opens a page saying so", async () => {
++    const page = await browser.newPage();
++    await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));
++    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=@kit/maps`);
++    await frameWith(page, "text=the pack index doesn't list @kit/maps");
++    await page.close();
++  });
++});
++
+ describe.each(["light", "dark"] as const)("the document of a pack from npm, %s", (scheme) => {
+   it("fetches the pack, checks it, and draws its diagrams in the page, with no diagnostics", async () => {
+     const page = await browser.newPage({ colorScheme: scheme });

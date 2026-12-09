@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "e835f21175bd7e237d59d73a22b5cf9031f2926d",
+    "head": "6efdd6f1a45f9b25c9524513ff9550faa20687fe"
+  },
+  "files": [
+    {
+      "path": "editors/emacs/.github/workflows/ci.yml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/melpa/compmd-ts-mode",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/install-grammars.el",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/lint.el",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T01:29:54Z"
+}

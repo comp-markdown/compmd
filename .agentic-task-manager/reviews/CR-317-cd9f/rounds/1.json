@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "081f84532fa867699720fbfbc13ed3866ce528b8",
+    "head": "e9e840ffe9a72ca5f4fa973adeb2f0ca0242f910"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/release-vscode.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/README.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-04T23:48:32Z"
+}

@@ -1,0 +1,123 @@
+diff --git a/editors/helix/README.md b/editors/helix/README.md
+index d1c315d4..c5883176 100644
+--- a/editors/helix/README.md
++++ b/editors/helix/README.md
+@@ -1,7 +1,7 @@
+ # CompMD in Helix
+ 
+ Helix needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through an
+-entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.3.0. They
++entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.4.1. They
+ are opened as a pull request to Helix with the maintainer's go (CMD-433). Helix's documents set no bar of age or use
+ for a language; its maintainers ask for a grammar repository with a LICENSE file (compmd-grammars has one), a `rev`
+ that is a commit, queries that pass `cargo xtask query-check`, the docs written again with `cargo xtask docgen`, and the
+diff --git a/editors/helix/languages.toml b/editors/helix/languages.toml
+index 2a451a24..040eb4d4 100644
+--- a/editors/helix/languages.toml
++++ b/editors/helix/languages.toml
+@@ -1,6 +1,6 @@
+ # CompMD's entries in Helix's languages.toml: the language, its inline grammar's language, the language server and the
+ # grammars. An expression's CEL is injected as `cel`, Helix's own CEL language. Markdown files get the server too,
+-# after Helix's own Markdown servers. The grammars are at their release v0.3.0 (`rev` a commit, as Helix asks).
++# after Helix's own Markdown servers. The grammars are at their release v0.4.1 (`rev` a commit, as Helix asks).
+ 
+ [[language]]
+ name = "compmd"
+@@ -30,8 +30,8 @@ args = ["--stdio"]
+ 
+ [[grammar]]
+ name = "compmd"
+-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "db7f57fa96950d7d5883746d2b8ba634fa28b3d0", subpath = "tree-sitter/compmd" }
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd" }
+ 
+ [[grammar]]
+ name = "compmd_inline"
+-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "db7f57fa96950d7d5883746d2b8ba634fa28b3d0", subpath = "tree-sitter/compmd-inline" }
++source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd-inline" }
+diff --git a/editors/neovim/upstream/parsers.lua b/editors/neovim/upstream/parsers.lua
+index 0d864a18..37a7a7ad 100644
+--- a/editors/neovim/upstream/parsers.lua
++++ b/editors/neovim/upstream/parsers.lua
+@@ -1,13 +1,13 @@
+ -- CompMD's entries in nvim-treesitter's `lua/nvim-treesitter/parsers.lua` (upstream): the three grammars of
+ -- comp-markdown/compmd-grammars, each from its folder, at the revision of a release. nvim-treesitter keeps their
+ -- queries in `runtime/queries/<grammar>/`: the grammar repository's `queries/` folders, whose captures are
+--- nvim-treesitter's own names already. The revision is the grammars' release v0.3.0.
++-- nvim-treesitter's own names already. The revision is the grammars' release v0.4.1.
+ return {
+   compmd = {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/compmd',
+-      revision = 'db7f57fa96950d7d5883746d2b8ba634fa28b3d0',
++      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+     },
+     maintainers = { '@hakanserce' },
+     requires = { 'compmd_inline', 'cel' },
+@@ -17,7 +17,7 @@ return {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/compmd-inline',
+-      revision = 'db7f57fa96950d7d5883746d2b8ba634fa28b3d0',
++      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+     },
+     maintainers = { '@hakanserce' },
+     readme_note = 'used by compmd',
+@@ -27,7 +27,7 @@ return {
+     install_info = {
+       url = 'https://github.com/comp-markdown/compmd-grammars',
+       location = 'tree-sitter/cel',
+-      revision = 'db7f57fa96950d7d5883746d2b8ba634fa28b3d0',
++      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+     },
+     maintainers = { '@hakanserce' },
+     readme_note = "CompMD's expressions",
+diff --git a/editors/zed/README.md b/editors/zed/README.md
+index 1ffffc0c..98fc8d4e 100644
+--- a/editors/zed/README.md
++++ b/editors/zed/README.md
+@@ -6,7 +6,7 @@ server into Zed, and adds nothing of its own:
+ 
+ - **The languages**: *CompMD* for `.comp.md` files, its inline grammar (*CompMD-Inline*) and *CEL* for the
+   expressions, both hidden and only injected into CompMD, each a grammar of
+-  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.0`
++  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.1`
+   (`extension.toml`).
+ - **Highlights, injections, brackets and the outline** (`languages/`): the grammars' own queries with Zed's capture
+   names. YAML and TOML frontmatter, JSON params, HTML and a fenced block's language are injected as Zed's languages,
+diff --git a/editors/zed/extension.toml b/editors/zed/extension.toml
+index 34773e1a..2c6628af 100644
+--- a/editors/zed/extension.toml
++++ b/editors/zed/extension.toml
+@@ -6,20 +6,20 @@ schema_version = 1
+ authors = ["The CompMD authors <support@compmd.dev>"]
+ repository = "https://github.com/comp-markdown/zed-compmd"
+ 
+-# The grammars of comp-markdown/compmd-grammars, at its release v0.4.0.
++# The grammars of comp-markdown/compmd-grammars, at its release v0.4.1.
+ [grammars.compmd]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
++rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
+ path = "tree-sitter/compmd"
+ 
+ [grammars.compmd_inline]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
++rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
+ path = "tree-sitter/compmd-inline"
+ 
+ [grammars.cel]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
++rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
+ path = "tree-sitter/cel"
+ 
+ # Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 84ab5ee5..3ce31945 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 84ab5ee587ced9e7adeff5d6c2fe4091f9533d18
++Subproject commit 3ce31945cf6bc807cbc5016546c72557f14cd635

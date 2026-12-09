@@ -1,0 +1,3293 @@
+diff --git a/.github/scripts/publish-crates.sh b/.github/scripts/publish-crates.sh
+index 85fd0b5..332bb53 100755
+--- a/.github/scripts/publish-crates.sh
++++ b/.github/scripts/publish-crates.sh
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ # Publishes the crates of a release (RELEASING.md, section 3), each after those it depends on by version:
+-# compmd-markdown and compmd-pack, then compmd, compmd-host and tauri-plugin-compmd. A version crates.io has already is
++# compmd-markdown, compmd-pack and compmd-macros, then compmd, compmd-host and tauri-plugin-compmd. A version crates.io has already is
+ # left as it is: the fork's version moves only when its code changes, and a release that failed halfway can run again.
+ #
+ #   .github/scripts/publish-crates.sh            # publishes, with CARGO_REGISTRY_TOKEN set
+@@ -65,6 +65,7 @@ publish() {
+ 
+ publish compmd-markdown crates/markdown-rs/Cargo.toml
+ publish compmd-pack Cargo.toml
++publish compmd-macros Cargo.toml
+ publish compmd Cargo.toml
+ publish compmd-host Cargo.toml
+ # Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built and tested this commit
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index fbd8549..d3beee3 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -23,6 +23,7 @@ on:
+       - npm-packages/wasm/**
+       - crates/processor/**
+       - crates/pack-types/**
++      - crates/macros/**
+       - crates/markdown-rs
+       - branding/**
+       - pnpm-lock.yaml
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index c6a16a3..2e25da3 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,7 +1,7 @@
+ # A release of the implementation (docs/releases.md): a tag v<version> builds and checks the repository, then stages
+ # the npm packages `PACKAGES` names on npm with trusted publishing, for the author to approve: GitHub proves to npm
+ # which repository and workflow publishes, so no npm token is stored, and each version carries its provenance. Then,
+-# once the author approves it, it publishes the crates compmd-markdown, compmd-pack, compmd, compmd-host and
++# once the author approves it, it publishes the crates compmd-markdown, compmd-pack, compmd-macros, compmd, compmd-host and
+ # tauri-plugin-compmd on crates.io the same way. The Tauri check runs first, and nothing is published unless it passes
+ # (docs/tauri-plugin.md, decision 10).
+ #
+@@ -69,7 +69,7 @@ jobs:
+               exit 1
+             fi
+           done
+-          for crate in compmd compmd-pack compmd-host; do
++          for crate in compmd compmd-pack compmd-macros compmd-host; do
+             written="$(cargo pkgid -p "$crate" | sed 's/.*@//')"
+             if [ "$written" != "$version" ]; then
+               echo "::error::$crate is $written, the release $version"
+@@ -175,7 +175,7 @@ jobs:
+       # A token for this job alone, which the action revokes when the job ends.
+       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+         id: auth
+-      # Each crate after those it depends on by version (compmd-markdown and compmd-pack, then compmd, compmd-host and
++      # Each crate after those it depends on by version (compmd-markdown, compmd-pack and compmd-macros, then compmd, compmd-host and
+       # tauri-plugin-compmd), each skipped when crates.io has its version; a version that can't be read stops the job before anything is published. Run
+       # with `--dry-run` to try it.
+       - name: Publish
+diff --git a/.github/workflows/tauri.yml b/.github/workflows/tauri.yml
+index 7ce0be3..29ef1e6 100644
+--- a/.github/workflows/tauri.yml
++++ b/.github/workflows/tauri.yml
+@@ -16,6 +16,7 @@ on:
+       - "npm-packages/pack/**"
+       - "crates/processor/**"
+       - "crates/pack-types/**"
++      - "crates/macros/**"
+       - "crates/host/**"
+       - "crates/markdown-rs"
+       - "npm-packages/vite/**"
+diff --git a/Cargo.lock b/Cargo.lock
+index 99046ff..ee0dc98 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -335,6 +335,7 @@ name = "compmd"
+ version = "0.11.0"
+ dependencies = [
+  "cel",
++ "compmd-macros",
+  "compmd-markdown",
+  "compmd-pack",
+  "criterion",
+@@ -379,6 +380,15 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
++[[package]]
++name = "compmd-macros"
++version = "0.11.0"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
+ [[package]]
+ name = "compmd-markdown"
+ version = "0.2.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index d4c8cbd..73194eb 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,6 +2,7 @@
+ resolver = "3"
+ members = [
+   "crates/processor",
++  "crates/macros",
+   "crates/host",
+   "crates/pack-types",
+   "npm-packages/wasm",
+@@ -29,6 +30,7 @@ rust-version = "1.99"
+ # The workspace's own crates, at the version they are released at together (docs/releases.md).
+ compmd = { path = "crates/processor", version = "0.11.0" }
+ compmd-host = { path = "crates/host", version = "0.11.0" }
++compmd-macros = { path = "crates/macros", version = "0.11.0" }
+ compmd-pack = { path = "crates/pack-types", version = "0.11.0" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.2.0" }
+@@ -42,6 +44,10 @@ icu = "2.4.0"
+ icu_experimental = "=0.7.0"
+ indexmap = "2.14.2"
+ jsonschema = { version = "0.60.2", default-features = false }
++# `compmd-macros`, the processor's own macros.
++proc-macro2 = "1.0.107"
++quote = "1.0.47"
++syn = { version = "2.0.119", default-features = false, features = ["parsing", "printing", "proc-macro", "derive", "clone-impls"] }
+ # Property tests for algebraic code (docs/code/rust.md).
+ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+ semver = "1.0.28"
+diff --git a/Makefile.toml b/Makefile.toml
+index 04a5484..c8ef1e4 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -65,8 +65,8 @@ clear = true
+ command = "cargo"
+ # The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly binding's
+ # exports and `Intl` run only as WebAssembly, where `@compmd/processor`'s tests cover them; its request is tested
+-# natively.
+-args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/lib\\.rs", "--fail-under-lines", "99"]
++# natively. The macros' entry point runs only inside the compiler; what it calls is tested natively.
++args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/lib\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
+ 
+ [tasks.packages]
+ description = "Build, lint (eslint, the type check, svelte-check; after the build, since packages check against each other's built output) and test the TypeScript packages: the renderer, the processor as WebAssembly, the sandbox (its browser tests in Chrome and WebKit), the registry (against a local registry, and in Chrome and WebKit), the Vite plugin (its example app in Chrome and WebKit), `@compmd/pack`, create-pack (a written pack, on `@compmd/pack`, in Chrome and WebKit), the Developer Tools, and the playground (its document of a pack from npm, against a local registry, in Chrome); the renderer's tests check it against the processor's `conformance/params.json`"
+diff --git a/README.md b/README.md
+index 51fb065..2e20501 100644
+--- a/README.md
++++ b/README.md
+@@ -32,6 +32,7 @@ Each top-level folder holds one kind of thing.
+ | [processor/](crates/processor/README.md) | `compmd`: the processor, which parses, validates and expands documents (in development) |
+ | [host/](crates/host/README.md) | `compmd-host`: what every host shares: the bundle it builds, the store of packs it gets later, and `respond`, the serving contract |
+ | [pack-types/](crates/pack-types/README.md) | `compmd-pack`: the names packs and their files are known by (spec §6.4), each checked once, when it is made |
++| [macros/](crates/macros/README.md) | `compmd-macros`: the processor's own macros; `#[library]` writes each expression function once, with its documentation, examples and overloads |
+ | [tauri/](crates/tauri/README.md) | `tauri-plugin-compmd`: CompMD in a Tauri app; its example app, the plugin's test in a real webview, is in `examples/tauri-app/` |
+ | [markdown-rs/](https://github.com/comp-markdown/markdown-rs/tree/compmd) | The processor's parser: a fork of markdown-rs with CompMD's syntax, a git submodule (clone with `--recurse-submodules`) |
+ 
+diff --git a/RELEASING.md b/RELEASING.md
+index 3bfa63e..1ad77d8 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -7,7 +7,7 @@ Four things are released, each on its own:
+ | What | Where | How |
+ |---|---|---|
+ | The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
+-| The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd`, `compmd-host`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
++| The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd`, `compmd-host`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
+ | The packs, `@comp-markdown/<pack>` (Mermaid, wireframe, …) | npm | each its version in `compmd-packs/versions.json`; `cargo make release-packs` tags `<pack>-v<version>` and runs `.github/workflows/release-packs.yml`, which stages them |
+ | The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`, pushed with its commit on `main`; that push's Pages run deploys it |
+ 
+@@ -27,7 +27,7 @@ A release publishes only packages that npm and this repository's workflow alread
+ - `cargo make ci` is green on `main`.
+ - Each package's README says what changed, until the implementation has a changelog of its own.
+ - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
+-- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/host/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
++- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
+ - If the fork changed since its last release: its version in `crates/markdown-rs/Cargo.toml` (on its `compmd` branch), and the same version in the `compmd-markdown` dependency of `crates/processor/Cargo.toml` and `crates/markdown-rs/mdast_util_to_markdown/Cargo.toml`.
+ - On Linux, once the version is committed: `cargo make linux` and `cargo make linux site` pass, so neither the release's checks nor its site deploy fail on the runner alone ([CI](docs/ci.md), decision 12).
+ - Push: the fork first, then this repository.
+@@ -75,16 +75,17 @@ Once the npm packages are staged, the workflow's second job, `crates`, waits in
+ 
+ 1. `compmd-markdown`, only when its version (`crates/markdown-rs/Cargo.toml`) isn't on crates.io yet, since `compmd` depends on it;
+ 2. `compmd-pack`, at the release's version, since `compmd` and `compmd-host` depend on it;
+-3. `compmd`, at the release's version;
+-4. `compmd-host`, at the release's version, since the plugin depends on it;
+-5. `tauri-plugin-compmd`, at the release's version. It brings no frames since 0.7.0 (an app embeds the bundle its own page's build writes), so its package is its code alone. It is published without `cargo publish`'s build, which on Linux would need WebKitGTK: the Tauri check built and tested the same commit before the release went on.
++3. `compmd-macros`, at the release's version, since `compmd` depends on it;
++4. `compmd`, at the release's version;
++5. `compmd-host`, at the release's version, since the plugin depends on it;
++6. `tauri-plugin-compmd`, at the release's version. It brings no frames since 0.7.0 (an app embeds the bundle its own page's build writes), so its package is its code alone. It is published without `cargo publish`'s build, which on Linux would need WebKitGTK: the Tauri check built and tested the same commit before the release went on.
+ 
+ A version crates.io already has is skipped, so a release that failed halfway can run again. The job runs `.github/scripts/publish-crates.sh`, which reads each crate's version with `cargo metadata --no-deps`, since the fork's checkout has no `Cargo.lock`, and stops before publishing anything when it can't read one. A crate's version counts as published only when crates.io answers 200, and as not published only on 404: any other answer stops it. It takes no argument but `--dry-run`, and refuses any other, a mistyped flag among them, before it does anything. Try it before a release, from the repository: `.github/scripts/publish-crates.sh --dry-run` packages what it would publish (`cargo package --list`, with the same flags, so it refuses what publishing would), and publishes nothing; the release job runs it too, before it stages the npm packages. In a fresh clone (`git clone --recurse-submodules`), the fork has no lock file, as on the runner. Check: `cargo search compmd` gives the new version. docs.rs builds the documentation a few minutes later.
+ 
+ `0.4.0`'s job read the fork's version with `cargo pkgid`, which needs a lock file, got none, and stopped at `compmd-markdown` without publishing; `compmd` 0.4.0 was published by hand from the tag, as 0.3.0 was. `0.6.0`'s job published `compmd`, then cargo refused `tauri-plugin-compmd`: its frames, ignored by git, counted as uncommitted, and the dry run of then didn't package anything to show it. The plugin's 0.6.0 was published by hand from the tag.
+ 
+ **Once, before the first release that publishes a crate this way** (each step the author's):
+-- On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-host` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
++- On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd-host` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
+ - On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v*` tags allowed to deploy to it.
+ 
+ **By hand**, when the workflow can't (a crate's first version, which trusted publishing needs to exist): dry-run first, from the tag's commit, with `cargo login` once (a token with the `publish-new` and `publish-update` scopes, kept by the author):
+diff --git a/crates/macros/Cargo.toml b/crates/macros/Cargo.toml
+new file mode 100644
+index 0000000..cae9b87
+--- /dev/null
++++ b/crates/macros/Cargo.toml
+@@ -0,0 +1,24 @@
++[package]
++name = "compmd-macros"
++version = "0.11.0"
++description = "The compmd crate's own macros: its expression functions, each written once with its documentation, examples and overloads. For the compmd crate's use only."
++readme = "README.md"
++homepage = "https://compmd.dev/"
++keywords = ["compmd", "markdown"]
++categories = ["development-tools::procedural-macro-helpers"]
++edition.workspace = true
++license.workspace = true
++repository.workspace = true
++rust-version.workspace = true
++include = ["/src/**", "/README.md", "/LICENSE"]
++
++[lib]
++proc-macro = true
++
++[dependencies]
++proc-macro2.workspace = true
++quote.workspace = true
++syn = { workspace = true, features = ["full"] }
++
++[lints]
++workspace = true
+diff --git a/crates/macros/LICENSE b/crates/macros/LICENSE
+new file mode 100644
+index 0000000..e19f7e2
+--- /dev/null
++++ b/crates/macros/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/crates/macros/README.md b/crates/macros/README.md
+new file mode 100644
+index 0000000..f450795
+--- /dev/null
++++ b/crates/macros/README.md
+@@ -0,0 +1,31 @@
++# compmd-macros
++
++The [`compmd`](https://crates.io/crates/compmd) crate's own macros, for its use only. In development.
++
++`#[library]` writes a family of CompMD's expression functions (spec §8.2): the `md.` functions, or those the profile takes from CEL. Each function is one variant of an enum, with everything about it beside it:
++
++```rust
++#[library(prefix = "md.", call = Call)]
++pub(crate) enum MdFunction {
++    /// An amount written in a currency, by `md.lang`.
++    ///
++    /// ```cel
++    /// let price = 12
++    /// md.currency(price * 10, "USD") // "$120.00"
++    /// ```
++    #[overload(fn(n: Number, code: String) -> String = currency)]
++    Currency,
++}
++```
++
++- **Its name:** the variant in lower camel case: `GetFullYear` is `getFullYear`.
++- **Its description:** the first paragraph of its doc, which rustdoc shows too.
++- **Its examples:** the doc's ` ```cel ` block. Each line `expression // result` is an example. `let name = value` lines before it give the variables it reads; a value is JSON, or the name of a constant that holds it.
++- **Its overloads:** one `#[overload(…)]` for each way to call it. Each param has a name and a type, and `self` comes first for a method. `, size = path` is added when the result can be far larger than the arguments.
++- **`#[counts]`:** when its `int` arguments are positions or counts.
++
++A function without a description, an example or an overload doesn't compile, and each example is a test of its own (`md_function_examples::currency_1`). The catalog `compmd::functions::all()` reads it all, so the documentation an editor shows is the documentation that is tested.
++
++## Licence
++
++MIT.
+diff --git a/crates/macros/src/doc.rs b/crates/macros/src/doc.rs
+new file mode 100644
+index 0000000..0df0bbb
+--- /dev/null
++++ b/crates/macros/src/doc.rs
+@@ -0,0 +1,158 @@
++//! A function's documentation, read from its variant's doc: the first paragraph is its description, and a ` ```cel `
++//! block holds its examples, each `expression // result`, after `let name = value` lines for the variables it reads.
++
++use proc_macro2::{Span, TokenStream};
++use quote::quote;
++use syn::{Attribute, Expr, ExprLit, Ident, Lit, Meta};
++
++/// What a function's doc says.
++#[derive(Debug)]
++pub(crate) struct Doc {
++    pub(crate) description: String,
++    pub(crate) examples: Vec<Example>,
++}
++
++/// An example: a call, the variables it reads, and what it gives.
++#[derive(Debug)]
++pub(crate) struct Example {
++    expression: String,
++    given: Vec<(String, Given)>,
++    /// What it gives, as JSON.
++    result: String,
++}
++
++/// A variable's value: JSON, or the name of a constant that holds it.
++#[derive(Debug, PartialEq, Eq)]
++enum Given {
++    Json(String),
++    Constant(String),
++}
++
++/// The lines of the doc attributes among `attrs`, without the space `///` leaves before each.
++pub(crate) fn lines(attrs: &[Attribute]) -> Vec<String> {
++    attrs
++        .iter()
++        .filter_map(|attr| match &attr.meta {
++            Meta::NameValue(doc) if doc.path.is_ident("doc") => match &doc.value {
++                Expr::Lit(ExprLit {
++                    lit: Lit::Str(text),
++                    ..
++                }) => Some(text.value()),
++                _ => None,
++            },
++            _ => None,
++        })
++        .flat_map(|text| {
++            // `split`, not `lines`: an empty `///` line is a paragraph's end, which `lines` would drop.
++            text.split('\n')
++                .map(|line| line.strip_prefix(' ').unwrap_or(line).to_string())
++                .collect::<Vec<_>>()
++        })
++        .collect()
++}
++
++/// What the doc `lines` say.
++///
++/// # Errors
++///
++/// What is missing or can't be read, as a phrase about the function: "has no description".
++pub(crate) fn read(lines: &[String]) -> Result<Doc, String> {
++    let description = lines
++        .iter()
++        .map(|line| line.trim())
++        .skip_while(|line| line.is_empty())
++        .take_while(|line| !line.is_empty())
++        .collect::<Vec<_>>()
++        .join(" ");
++    if description.is_empty() || description.starts_with("```") {
++        return Err("has no description: its doc's first paragraph".to_string());
++    }
++    let start = lines
++        .iter()
++        .position(|line| line.trim() == "```cel")
++        .ok_or("has no example: a ```cel block in its doc")?;
++    let block = &lines[start + 1..];
++    let end = block
++        .iter()
++        .position(|line| line.trim() == "```")
++        .ok_or("has a ```cel block that doesn't end")?;
++    let examples = examples(&block[..end])?;
++    if examples.is_empty() {
++        return Err("has no example in its ```cel block".to_string());
++    }
++    Ok(Doc {
++        description,
++        examples,
++    })
++}
++
++/// The examples of a ` ```cel ` block's lines.
++fn examples(lines: &[String]) -> Result<Vec<Example>, String> {
++    let mut examples = Vec::new();
++    let mut given = Vec::new();
++    for line in lines.iter().map(|line| line.trim()) {
++        if line.is_empty() {
++            continue;
++        }
++        if let Some(binding) = line.strip_prefix("let ") {
++            let (name, value) = binding
++                .split_once(" = ")
++                .ok_or_else(|| format!("has `{line}`, which isn't `let name = value`"))?;
++            given.push((name.to_string(), Given::of(value)));
++            continue;
++        }
++        let (expression, result) = line
++            .rsplit_once(" // ")
++            .ok_or_else(|| format!("has `{line}`, which isn't `expression // result`"))?;
++        examples.push(Example {
++            expression: expression.to_string(),
++            given: std::mem::take(&mut given),
++            result: result.to_string(),
++        });
++    }
++    if given.is_empty() {
++        Ok(examples)
++    } else {
++        Err("has a `let` with no example after it".to_string())
++    }
++}
++
++impl Given {
++    /// A value as written: a constant's name is in upper case, which no JSON value is.
++    fn of(value: &str) -> Self {
++        let constant = value.starts_with(|c: char| c.is_ascii_uppercase())
++            && value
++                .chars()
++                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
++        if constant {
++            Self::Constant(value.to_string())
++        } else {
++            Self::Json(value.to_string())
++        }
++    }
++}
++
++impl Example {
++    /// The `Example` it makes.
++    pub(crate) fn tokens(&self) -> TokenStream {
++        let expression = &self.expression;
++        let result = &self.result;
++        let given = self.given.iter().map(|(name, value)| match value {
++            Given::Json(json) => quote!((#name, #json)),
++            Given::Constant(constant) => {
++                let constant = Ident::new(constant, Span::call_site());
++                quote!((#name, #constant))
++            }
++        });
++        quote! {
++            crate::cel::overload::Example {
++                expression: #expression,
++                given: &[#(#given),*],
++                result: #result,
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/macros/src/doc/tests.rs b/crates/macros/src/doc/tests.rs
+new file mode 100644
+index 0000000..3ac4b7c
+--- /dev/null
++++ b/crates/macros/src/doc/tests.rs
+@@ -0,0 +1,90 @@
++use super::{Given, lines, read};
++use syn::parse_quote;
++
++fn doc(text: &str) -> Vec<String> {
++    text.lines().map(str::to_string).collect()
++}
++
++#[test]
++fn doc_attributes_give_their_lines() {
++    let attrs: Vec<syn::Attribute> = vec![
++        parse_quote!(#[doc = " The length."]),
++        parse_quote!(#[doc = ""]),
++        parse_quote!(#[doc = " A\n second"]),
++        parse_quote!(#[inline]),
++        parse_quote!(#[doc(hidden)]),
++        parse_quote!(#[doc = concat!("a", "b")]),
++    ];
++    assert_eq!(lines(&attrs), ["The length.", "", "A", "second"]);
++}
++
++#[test]
++fn the_first_paragraph_is_the_description_and_the_cel_block_the_examples() {
++    let read = read(&doc(
++        "The length of a string,\nin characters.\n\nMore.\n\n```cel\nsize(\"héllo\") // 5\n\nlet price = 12\nlet md.data = SALES\nmd.currency(price * 10, \"USD\") // \"$120.00\"\n```",
++    ))
++    .expect("a doc");
++    assert_eq!(read.description, "The length of a string, in characters.");
++    assert_eq!(read.examples.len(), 2);
++    assert_eq!(read.examples[0].expression, "size(\"héllo\")");
++    assert_eq!(read.examples[0].result, "5");
++    assert_eq!(read.examples[0].given.len(), 0);
++    assert_eq!(
++        read.examples[1].given,
++        [
++            ("price".to_string(), Given::Json("12".to_string())),
++            ("md.data".to_string(), Given::Constant("SALES".to_string())),
++        ]
++    );
++    let tokens = read.examples[1].tokens().to_string();
++    assert!(tokens.contains(r#"given : & [("price" , "12") , ("md.data" , SALES)]"#));
++    assert!(tokens.contains(r#"result : "\"$120.00\"""#));
++}
++
++#[test]
++fn what_a_doc_lacks_is_said() {
++    let error = |text: &str| read(&doc(text)).err();
++    assert_eq!(
++        error("").as_deref(),
++        Some("has no description: its doc's first paragraph")
++    );
++    assert_eq!(
++        error("```cel\nf() // 1\n```").as_deref(),
++        Some("has no description: its doc's first paragraph")
++    );
++    assert_eq!(
++        error("The length.").as_deref(),
++        Some("has no example: a ```cel block in its doc")
++    );
++    assert_eq!(
++        error("The length.\n```cel\nf() // 1").as_deref(),
++        Some("has a ```cel block that doesn't end")
++    );
++    assert_eq!(
++        error("The length.\n```cel\n```").as_deref(),
++        Some("has no example in its ```cel block")
++    );
++    assert_eq!(
++        error("The length.\n```cel\nf()\n```").as_deref(),
++        Some("has `f()`, which isn't `expression // result`")
++    );
++    assert_eq!(
++        error("The length.\n```cel\nlet x\nf() // 1\n```").as_deref(),
++        Some("has `let x`, which isn't `let name = value`")
++    );
++    assert_eq!(
++        error("The length.\n```cel\nf() // 1\nlet x = 1\n```").as_deref(),
++        Some("has a `let` with no example after it")
++    );
++}
++
++#[test]
++fn a_constant_is_in_upper_case() {
++    assert_eq!(Given::of("SALES_2"), Given::Constant("SALES_2".to_string()));
++    assert_eq!(
++        Given::of("{\"a\": 1}"),
++        Given::Json("{\"a\": 1}".to_string())
++    );
++    assert_eq!(Given::of("Sales"), Given::Json("Sales".to_string()));
++    assert_eq!(Given::of("null"), Given::Json("null".to_string()));
++}
+diff --git a/crates/macros/src/lib.rs b/crates/macros/src/lib.rs
+new file mode 100644
+index 0000000..2a4b14b
+--- /dev/null
++++ b/crates/macros/src/lib.rs
+@@ -0,0 +1,46 @@
++//! The `compmd` crate's own macros, for its use only.
++//!
++//! [`macro@library`] writes a family of expression functions (spec §8.2): each function is one variant of an enum,
++//! with its documentation, its examples and its overloads beside it, so none of them can go missing or apart from the
++//! others.
++
++mod doc;
++mod library;
++mod names;
++mod overload;
++
++use proc_macro::TokenStream;
++
++/// Makes an enum of functions into a library of them, for `compmd`'s `cel::overload::Library`.
++///
++/// Each variant is a function, named as its variant in lower camel case (`GetFullYear` is `getFullYear`), with:
++///
++/// - its doc's first paragraph as its description;
++/// - a ` ```cel ` block in its doc, each line `expression // result` an example, after `let name = value` lines for
++///   the variables it reads (a value is JSON, or the name of a constant that holds it);
++/// - an `#[overload(fn(self: String, substring: String) -> Int = strings::index_of)]` for each way to call it, `self`
++///   first for a method, with `, size = path` when its result can be far larger than its arguments;
++/// - `#[counts]` when its `int` arguments are positions or counts.
++///
++/// The macro gives the enum `ALL`, `NAMES`, `name()` and `from_name()`, implements `Library` for it, and writes a
++/// test for each example. A function without a description, an example or an overload doesn't compile.
++///
++/// ```ignore
++/// #[library(prefix = "", call = Call)]
++/// pub(crate) enum Function {
++///     /// The length of a string, in characters, a list or a map.
++///     ///
++///     /// ```cel
++///     /// size("héllo") // 5
++///     /// ```
++///     #[overload(fn(value: Sized) -> Int = size)]
++///     #[overload(fn(self: Sized) -> Int = size)]
++///     Size,
++/// }
++/// ```
++#[proc_macro_attribute]
++pub fn library(attr: TokenStream, item: TokenStream) -> TokenStream {
++    library::expand(attr.into(), item.into())
++        .unwrap_or_else(syn::Error::into_compile_error)
++        .into()
++}
+diff --git a/crates/macros/src/library.rs b/crates/macros/src/library.rs
+new file mode 100644
+index 0000000..44dc6b1
+--- /dev/null
++++ b/crates/macros/src/library.rs
+@@ -0,0 +1,230 @@
++//! `#[library]`: an enum of functions, each variant with its documentation, examples and overloads, made into the
++//! enum, its names, its `Library` implementation and a test for each example.
++
++use crate::doc::{self, Doc};
++use crate::names;
++use crate::overload::Overload;
++use proc_macro2::{Span, TokenStream};
++use quote::{format_ident, quote};
++use syn::{Fields, Ident, ItemEnum, LitStr, Type, Variant};
++
++/// The attribute's arguments: `prefix = "md.", call = Call`.
++struct Args {
++    /// What the functions' names are written with: `""` or `"md."`.
++    prefix: LitStr,
++    /// The type of their implementations.
++    call: Type,
++}
++
++impl Args {
++    fn parse(attr: TokenStream) -> syn::Result<Self> {
++        let mut prefix = None;
++        let mut call = None;
++        let parser = syn::meta::parser(|meta| {
++            if meta.path.is_ident("prefix") {
++                prefix = Some(meta.value()?.parse()?);
++                Ok(())
++            } else if meta.path.is_ident("call") {
++                call = Some(meta.value()?.parse()?);
++                Ok(())
++            } else {
++                Err(meta.error("expected `prefix` or `call`"))
++            }
++        });
++        syn::parse::Parser::parse2(parser, attr)?;
++        let missing = |what: &str| {
++            syn::Error::new(Span::call_site(), format!("#[library] needs `{what} = …`"))
++        };
++        Ok(Self {
++            prefix: prefix.ok_or_else(|| missing("prefix"))?,
++            call: call.ok_or_else(|| missing("call"))?,
++        })
++    }
++}
++
++/// A function: its variant, what its doc says and its overloads.
++struct Function {
++    variant: Variant,
++    name: String,
++    doc: Doc,
++    overloads: Vec<Overload>,
++    counts: bool,
++}
++
++impl Function {
++    /// The function `variant` defines, with its `#[overload]`s and `#[counts]` taken off it.
++    fn of(mut variant: Variant) -> syn::Result<Self> {
++        let ident = variant.ident.clone();
++        let fail = |message: String| syn::Error::new(ident.span(), format!("`{ident}` {message}"));
++        if !matches!(variant.fields, Fields::Unit) || variant.discriminant.is_some() {
++            return Err(fail("is a function: it has no fields or value".to_string()));
++        }
++        let mut overloads = Vec::new();
++        let mut counts = false;
++        let mut kept = Vec::new();
++        for attr in std::mem::take(&mut variant.attrs) {
++            if attr.path().is_ident("overload") {
++                overloads.push(attr.parse_args()?);
++            } else if attr.path().is_ident("counts") {
++                counts = true;
++            } else {
++                kept.push(attr);
++            }
++        }
++        variant.attrs = kept;
++        let doc = doc::read(&doc::lines(&variant.attrs)).map_err(fail)?;
++        if overloads.is_empty() {
++            return Err(fail(
++                "has no overload: an #[overload(fn(…) -> … = …)] for each way to call it"
++                    .to_string(),
++            ));
++        }
++        Ok(Self {
++            name: names::function(&ident.to_string()),
++            variant,
++            doc,
++            overloads,
++            counts,
++        })
++    }
++}
++
++/// The library `item` defines, with the attribute's arguments `attr`.
++pub(crate) fn expand(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
++    let args = Args::parse(attr)?;
++    let mut item: ItemEnum = syn::parse2(item)?;
++    let functions = std::mem::take(&mut item.variants)
++        .into_iter()
++        .map(Function::of)
++        .collect::<syn::Result<Vec<_>>>()?;
++    item.variants = functions
++        .iter()
++        .map(|function| function.variant.clone())
++        .collect();
++    let enumeration = &item.ident;
++    let vis = &item.vis;
++    let Args { prefix, call } = &args;
++    let variants: Vec<&Ident> = functions
++        .iter()
++        .map(|function| &function.variant.ident)
++        .collect();
++    let names: Vec<&String> = functions.iter().map(|function| &function.name).collect();
++    let overloads = functions.iter().map(|function| {
++        let overloads = function
++            .overloads
++            .iter()
++            .map(|overload| overload.tokens(call));
++        quote!(const { &[#(#overloads),*] })
++    });
++    let entries = functions.iter().map(|function| {
++        let description = &function.doc.description;
++        let examples = function.doc.examples.iter().map(doc::Example::tokens);
++        quote! {
++            crate::cel::overload::Entry {
++                description: #description,
++                examples: const { &[#(#examples),*] },
++            }
++        }
++    });
++    let counted: Vec<&Ident> = functions
++        .iter()
++        .filter(|function| function.counts)
++        .map(|function| &function.variant.ident)
++        .collect();
++    let counts = if counted.is_empty() {
++        quote!()
++    } else {
++        quote! {
++            fn counts(self) -> bool {
++                matches!(self, #(Self::#counted)|*)
++            }
++        }
++    };
++    let tests = tests(enumeration, &functions);
++    Ok(quote! {
++        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
++        #item
++
++        #[allow(dead_code, reason = "not every library uses every helper")]
++        impl #enumeration {
++            /// Every function, in declared order.
++            #vis const ALL: &'static [Self] = &[#(Self::#variants),*];
++
++            /// Every function's name, in declared order.
++            #vis const NAMES: &'static [&'static str] = &[#(#names),*];
++
++            /// The name as it is written.
++            #vis fn name(self) -> &'static str {
++                match self {
++                    #(Self::#variants => #names),*
++                }
++            }
++
++            /// The function written `name`.
++            #vis fn from_name(name: &str) -> Option<Self> {
++                Self::ALL.iter().copied().find(|function| function.name() == name)
++            }
++        }
++
++        impl crate::cel::overload::Library for #enumeration {
++            type Call = #call;
++            const PREFIX: &'static str = #prefix;
++
++            fn from_name(name: &str) -> Option<Self> {
++                Self::from_name(name)
++            }
++
++            fn names() -> &'static [&'static str] {
++                Self::NAMES
++            }
++
++            #[allow(clippy::too_many_lines, reason = "one arm for each function")]
++            fn overloads(self) -> &'static [crate::cel::overload::Overload<#call>] {
++                match self {
++                    #(Self::#variants => #overloads),*
++                }
++            }
++
++            #[allow(clippy::too_many_lines, reason = "one arm for each function")]
++            fn entry(self) -> crate::cel::overload::Entry {
++                match self {
++                    #(Self::#variants => #entries),*
++                }
++            }
++
++            #counts
++        }
++
++        #tests
++    })
++}
++
++/// A test for each example: `md_function_examples::currency_1` evaluates `Currency`'s first.
++fn tests(enumeration: &Ident, functions: &[Function]) -> TokenStream {
++    let module = format_ident!("{}_examples", names::snake(&enumeration.to_string()));
++    let tests = functions.iter().flat_map(|function| {
++        let variant = &function.variant.ident;
++        let snake = names::snake(&variant.to_string());
++        (0..function.doc.examples.len()).map(move |index| {
++            let test = format_ident!("{snake}_{}", index + 1);
++            quote! {
++                #[test]
++                fn #test() {
++                    crate::functions::examples::assert_gives(
++                        &<super::#enumeration as crate::cel::overload::Library>::entry(super::#enumeration::#variant)
++                            .examples[#index],
++                    );
++                }
++            }
++        })
++    });
++    quote! {
++        #[cfg(test)]
++        mod #module {
++            #(#tests)*
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/macros/src/library/tests.rs b/crates/macros/src/library/tests.rs
+new file mode 100644
+index 0000000..4082482
+--- /dev/null
++++ b/crates/macros/src/library/tests.rs
+@@ -0,0 +1,151 @@
++use super::expand;
++use quote::quote;
++
++fn expanded(item: proc_macro2::TokenStream) -> Result<String, String> {
++    expand(quote!(prefix = "md.", call = Call), item)
++        .map(|tokens| tokens.to_string())
++        .map_err(|error| error.to_string())
++}
++
++#[test]
++fn a_library_gets_its_names_overloads_entries_and_tests() {
++    let tokens = expanded(quote! {
++        /// The functions.
++        pub(crate) enum MdFunction {
++            /// An amount written in a currency.
++            ///
++            /// ```cel
++            /// let price = 12
++            /// md.currency(price * 10, "USD") // "$120.00"
++            /// ```
++            #[overload(fn(n: Number, code: String) -> String = currency)]
++            Currency,
++            /// The first position of a substring.
++            ///
++            /// ```cel
++            /// "banana".indexOf("an") // 1
++            /// "banana".indexOf("an", 2) // 3
++            /// ```
++            #[overload(fn(self: String, substring: String) -> Int = index_of)]
++            #[overload(fn(self: String, substring: String, start: Int) -> Int = index_of)]
++            #[counts]
++            IndexOf,
++        }
++    })
++    .expect("a library");
++    for part in [
++        "# [derive (Clone , Copy , Debug , PartialEq , Eq)]",
++        "# [doc = r\" The functions.\"] pub (crate) enum MdFunction",
++        "Currency , # [doc",
++        r#"pub (crate) const NAMES : & 'static [& 'static str] = & ["currency" , "indexOf"]"#,
++        "impl crate :: cel :: overload :: Library for MdFunction",
++        "type Call = Call ;",
++        r#"const PREFIX : & 'static str = "md." ;"#,
++        r#"names : & ["n" , "code"]"#,
++        r#"description : "An amount written in a currency.""#,
++        "matches ! (self , Self :: IndexOf)",
++        "mod md_function_examples",
++        "fn currency_1 ()",
++        "fn index_of_2 ()",
++        ". examples [1usize]",
++    ] {
++        assert!(tokens.contains(part), "{part} in {tokens}");
++    }
++    assert!(
++        !tokens.contains("# [overload"),
++        "the overloads are taken off"
++    );
++    assert!(!tokens.contains("# [counts]"));
++}
++
++#[test]
++fn a_library_without_counts_keeps_the_default() {
++    let tokens = expanded(quote! {
++        enum Function {
++            /// The length.
++            ///
++            /// ```cel
++            /// size("a") // 1
++            /// ```
++            #[overload(fn(value: Sized) -> Int = size)]
++            Size,
++        }
++    })
++    .expect("a library");
++    assert!(!tokens.contains("fn counts"));
++}
++
++#[test]
++fn what_a_function_lacks_stops_the_build() {
++    let error =
++        |variant: proc_macro2::TokenStream| expanded(quote!(enum Function { #variant })).err();
++    assert_eq!(
++        error(quote!(
++            #[overload(fn() -> Int = f)]
++            Size
++        ))
++        .as_deref(),
++        Some("`Size` has no description: its doc's first paragraph")
++    );
++    assert_eq!(
++        error(quote! {
++            /// The length.
++            ///
++            /// ```cel
++            /// size("a") // 1
++            /// ```
++            Size
++        })
++        .as_deref(),
++        Some("`Size` has no overload: an #[overload(fn(…) -> … = …)] for each way to call it")
++    );
++    assert_eq!(
++        error(quote!(Size(u8))).as_deref(),
++        Some("`Size` is a function: it has no fields or value")
++    );
++    assert_eq!(
++        error(quote!(Size = 1)).as_deref(),
++        Some("`Size` is a function: it has no fields or value")
++    );
++    assert_eq!(
++        error(quote!(
++            #[overload(fn(n) -> Int = f)]
++            Size
++        ))
++        .as_deref(),
++        Some("expected `:`")
++    );
++}
++
++#[test]
++fn the_attribute_names_a_prefix_and_a_call() {
++    let item = quote!(
++        enum Function {}
++    );
++    let error = |attr: proc_macro2::TokenStream| {
++        expand(attr, item.clone())
++            .err()
++            .map(|error| error.to_string())
++    };
++    assert_eq!(
++        error(quote!(call = Call)).as_deref(),
++        Some("#[library] needs `prefix = …`")
++    );
++    assert_eq!(
++        error(quote!(prefix = "")).as_deref(),
++        Some("#[library] needs `call = …`")
++    );
++    assert_eq!(
++        error(quote!(prefix = "", call = Call, other = 1)).as_deref(),
++        Some("expected `prefix` or `call`")
++    );
++    assert!(
++        expand(
++            quote!(prefix = "", call = Call),
++            quote!(
++                struct Function;
++            )
++        )
++        .is_err()
++    );
++}
+diff --git a/crates/macros/src/names.rs b/crates/macros/src/names.rs
+new file mode 100644
+index 0000000..a2ab663
+--- /dev/null
++++ b/crates/macros/src/names.rs
+@@ -0,0 +1,41 @@
++//! A variant's names: the function's, as expressions write it, and its tests'.
++
++/// The name a variant gives its function: `GetFullYear` is `getFullYear`.
++pub(crate) fn function(variant: &str) -> String {
++    let mut chars = variant.chars();
++    chars
++        .next()
++        .map(|first| first.to_lowercase().chain(chars).collect())
++        .unwrap_or_default()
++}
++
++/// A Rust item's name in snake case: `GetFullYear` is `get_full_year`.
++pub(crate) fn snake(name: &str) -> String {
++    let mut snake = String::new();
++    for (i, c) in name.chars().enumerate() {
++        if c.is_uppercase() && i > 0 {
++            snake.push('_');
++        }
++        snake.extend(c.to_lowercase());
++    }
++    snake
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_function_is_its_variant_in_lower_camel_case() {
++        assert_eq!(function("GetFullYear"), "getFullYear");
++        assert_eq!(function("Size"), "size");
++        assert_eq!(function(""), "");
++    }
++
++    #[test]
++    fn tests_are_in_snake_case() {
++        assert_eq!(snake("GetFullYear"), "get_full_year");
++        assert_eq!(snake("MdFunction"), "md_function");
++        assert_eq!(snake("Size"), "size");
++    }
++}
+diff --git a/crates/macros/src/overload.rs b/crates/macros/src/overload.rs
+new file mode 100644
+index 0000000..fa48b08
+--- /dev/null
++++ b/crates/macros/src/overload.rs
+@@ -0,0 +1,120 @@
++//! One way to call a function, as `#[overload(…)]` writes it: `fn(self: String, substring: String) -> Int =
++//! strings::index_of`, its params named and typed, with `, size = path` for a result that can be far larger than its
++//! arguments.
++
++use proc_macro2::TokenStream;
++use quote::quote;
++use syn::ext::IdentExt;
++use syn::parse::{Parse, ParseStream};
++use syn::{Ident, LitInt, Path, Token, Type, parenthesized, token};
++
++/// An overload as written.
++pub(crate) struct Overload {
++    /// A method's receiver's type: `self: String`.
++    receiver: Option<Ident>,
++    /// Each param's name and type.
++    params: Vec<(String, Ident)>,
++    /// What it gives: `Int`, or `Same(0)`, which names an argument.
++    returns: Ident,
++    returns_index: Option<LitInt>,
++    /// Its implementation.
++    call: Path,
++    /// The size of its result, when it declares one.
++    size: Option<Path>,
++}
++
++impl Parse for Overload {
++    fn parse(input: ParseStream) -> syn::Result<Self> {
++        input.parse::<Token![fn]>()?;
++        let list;
++        parenthesized!(list in input);
++        let mut receiver = None;
++        let mut params = Vec::new();
++        while !list.is_empty() {
++            if receiver.is_none() && params.is_empty() && list.peek(Token![self]) {
++                list.parse::<Token![self]>()?;
++                list.parse::<Token![:]>()?;
++                receiver = Some(list.parse()?);
++            } else {
++                let name = list.call(Ident::parse_any)?;
++                if name == "self" {
++                    return Err(syn::Error::new(
++                        name.span(),
++                        "`self` comes first, for a method's receiver",
++                    ));
++                }
++                list.parse::<Token![:]>()?;
++                params.push((name.to_string(), list.parse()?));
++            }
++            if !list.is_empty() {
++                list.parse::<Token![,]>()?;
++            }
++        }
++        input.parse::<Token![->]>()?;
++        let returns = input.parse()?;
++        let returns_index = if input.peek(token::Paren) {
++            let index;
++            parenthesized!(index in input);
++            Some(index.parse()?)
++        } else {
++            None
++        };
++        input.parse::<Token![=]>()?;
++        let call = input.parse()?;
++        let size = if input.is_empty() {
++            None
++        } else {
++            input.parse::<Token![,]>()?;
++            let key: Ident = input.parse()?;
++            if key != "size" {
++                return Err(syn::Error::new(key.span(), "expected `size = …`"));
++            }
++            input.parse::<Token![=]>()?;
++            Some(input.parse()?)
++        };
++        Ok(Self {
++            receiver,
++            params,
++            returns,
++            returns_index,
++            call,
++            size,
++        })
++    }
++}
++
++impl Overload {
++    /// The `Overload` it makes, its implementation of the type `call`.
++    pub(crate) fn tokens(&self, call: &Type) -> TokenStream {
++        let receiver = self.receiver.as_ref().map_or_else(
++            || quote!(None),
++            |ty| quote!(Some(crate::cel::overload::Param::#ty)),
++        );
++        let types = self
++            .params
++            .iter()
++            .map(|(_, ty)| quote!(crate::cel::overload::Param::#ty));
++        let names = self.params.iter().map(|(name, _)| name);
++        let returns = &self.returns;
++        let index = self.returns_index.as_ref().map(|index| quote!((#index)));
++        let returns = quote!(crate::cel::overload::Returns::#returns #index);
++        let implementation = &self.call;
++        let size = self.size.as_ref().map_or_else(
++            || quote!(None),
++            |size| quote!(Some(#size as crate::cel::overload::Size)),
++        );
++        quote! {
++            crate::cel::overload::Overload {
++                receiver: #receiver,
++                params: &[#(#types),*],
++                names: &[#(#names),*],
++                returns: #returns,
++                call: #implementation as #call,
++                size: #size,
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/macros/src/overload/tests.rs b/crates/macros/src/overload/tests.rs
+new file mode 100644
+index 0000000..107a409
+--- /dev/null
++++ b/crates/macros/src/overload/tests.rs
+@@ -0,0 +1,74 @@
++use super::Overload;
++use quote::quote;
++
++fn written(overload: &str) -> String {
++    let overload: Overload = syn::parse_str(overload).expect("an overload");
++    overload.tokens(&syn::parse_quote!(Call)).to_string()
++}
++
++#[test]
++fn a_function_names_and_types_its_params() {
++    let tokens = written("fn(n: Number, code: String) -> String = currency");
++    assert_eq!(
++        tokens,
++        quote! {
++            crate::cel::overload::Overload {
++                receiver: None,
++                params: &[crate::cel::overload::Param::Number, crate::cel::overload::Param::String],
++                names: &["n", "code"],
++                returns: crate::cel::overload::Returns::String,
++                call: currency as Call,
++                size: None,
++            }
++        }
++        .to_string()
++    );
++}
++
++#[test]
++fn a_method_takes_self_first() {
++    let tokens =
++        written("fn(self: String, substring: String, start: Int) -> Int = strings::index_of");
++    assert!(tokens.contains("receiver : Some (crate :: cel :: overload :: Param :: String)"));
++    assert!(tokens.contains(r#"names : & ["substring" , "start"]"#));
++    assert!(tokens.contains("call : strings :: index_of as Call"));
++    let none = written("fn(self: Timestamp) -> Int = getters::hours");
++    assert!(none.contains("params : & []"));
++}
++
++#[test]
++fn a_result_can_name_an_argument_and_declare_its_size() {
++    let tokens =
++        written("fn(list: List, field: String) -> Same(0) = lists::sort_by, size = lists::size");
++    assert!(tokens.contains("returns : crate :: cel :: overload :: Returns :: Same (0)"));
++    assert!(tokens.contains("size : Some (lists :: size as crate :: cel :: overload :: Size)"));
++}
++
++#[test]
++fn a_param_may_have_a_keyword_name() {
++    let tokens = written("fn(self: String, old: String, new: String) -> String = strings::replace");
++    assert!(tokens.contains(r#"names : & ["old" , "new"]"#));
++}
++
++#[test]
++fn what_isnt_an_overload_says_why() {
++    let error = |text: &str| {
++        syn::parse_str::<Overload>(text)
++            .err()
++            .map(|error| error.to_string())
++    };
++    assert_eq!(
++        error("fn(n: Number) -> Int = f, sized = g").as_deref(),
++        Some("expected `size = …`")
++    );
++    assert!(error("(n: Number) -> Int = f").is_some(), "`fn` first");
++    assert!(
++        error("fn(n Number) -> Int = f").is_some(),
++        "a param is `name: Type`"
++    );
++    assert!(error("fn(n: Number) = f").is_some(), "what it gives");
++    assert!(
++        error("fn(n: Number, self: String) -> Int = f").is_some(),
++        "`self` only first"
++    );
++}
+diff --git a/crates/processor/Cargo.toml b/crates/processor/Cargo.toml
+index 0dfa51b..6a3176a 100644
+--- a/crates/processor/Cargo.toml
++++ b/crates/processor/Cargo.toml
+@@ -16,6 +16,8 @@ include = ["/src/**", "/docs/**", "/README.md", "/LICENSE"]
+ [dependencies]
+ # The names packs and their files are known by, shared with hosts (re-exported as `compmd::pack`).
+ compmd-pack.workspace = true
++# The expression functions, each written once with its documentation, examples and overloads.
++compmd-macros.workspace = true
+ # CSV and TSV data (spec §8.6), as RFC 4180 reads it.
+ csv.workspace = true
+ fixed_decimal = { workspace = true, features = ["ryu"] }
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index a16d795..b6d9b15 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -45,7 +45,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+ - `host_components`, from the expanded state: each host-language component the expanded tree can name, with its language, runtime and code (`processor::HostComponent`), for a renderer that runs them: the tree names a component but doesn't hold its code. A component the host implements (a signature fence alone in an ambient pack, spec §7.1) is listed too, with its pack's trust and no language or code: the host's own code runs it, at the trusted level only. A name two documents give different components is the processed document's, or else the first loaded.
+ 
+-Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too.
++Apart from any document, `functions::all()` is the catalog of the functions an expression can call (spec §8.2): the `md.` functions, CEL's functions and methods, and the macros, each with its signatures (params with names and types, the result), a description, examples with their results and the spec's section. It serializes to JSON, for an editor's completion and hover, a language server or a reference page; the positional hints read it too. Each function is written once, with its doc, its examples and its overloads (`compmd-macros`' `#[library]`), and each example is a test.
+ 
+ ```rust
+ use compmd::{Ambient, ParseOptions, Processor, TextEdit};
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 651cb8d..9319c0e 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -1,489 +1,305 @@
+ //! The profile's functions from CEL's standard definitions and its strings extension (spec §8.2), each with its
+-//! overloads.
++//! documentation, its examples and its overloads.
+ 
+ #![allow(
+     clippy::unnecessary_wraps,
+     reason = "every implementation has an overload's signature, which can fail"
+ )]
+ 
+-use super::overload::{Entry, Library, Overload, Param, Returns, entry, example, text};
++use super::overload::text;
+ use super::value::Value;
+ use super::{Functions, getters, strings, time};
+-use crate::named::named;
++use compmd_macros::library;
+ 
+ /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
+ pub(crate) type Call = fn(&dyn Functions, &[Value]) -> Result<Value, String>;
+ 
+-named! {
+-    /// A function of the profile from CEL. The `md.` functions come from outside.
+-    pub(crate) enum Function {
+-        Size = "size",
+-        Int = "int",
+-        Double = "double",
+-        String = "string",
+-        Timestamp = "timestamp",
+-        Duration = "duration",
+-        GetFullYear = "getFullYear",
+-        GetMonth = "getMonth",
+-        GetDate = "getDate",
+-        GetDayOfMonth = "getDayOfMonth",
+-        GetDayOfWeek = "getDayOfWeek",
+-        GetDayOfYear = "getDayOfYear",
+-        GetHours = "getHours",
+-        GetMinutes = "getMinutes",
+-        GetSeconds = "getSeconds",
+-        GetMilliseconds = "getMilliseconds",
+-        Contains = "contains",
+-        StartsWith = "startsWith",
+-        EndsWith = "endsWith",
+-        CharAt = "charAt",
+-        IndexOf = "indexOf",
+-        LastIndexOf = "lastIndexOf",
+-        LowerAscii = "lowerAscii",
+-        UpperAscii = "upperAscii",
+-        Replace = "replace",
+-        Split = "split",
+-        Substring = "substring",
+-        Trim = "trim",
+-        Join = "join",
+-    }
+-}
++/// A function of the profile from CEL. The `md.` functions come from outside.
++#[library(prefix = "", call = Call)]
++pub(crate) enum Function {
++    /// The length of a string, in characters, a list or a map.
++    ///
++    /// ```cel
++    /// size("héllo") // 5
++    /// [1, 2, 3].size() // 3
++    /// ```
++    #[overload(fn(value: Sized) -> Int = size)]
++    #[overload(fn(self: Sized) -> Int = size)]
++    Size,
+ 
+-/// CEL functions the profile leaves out, named as such when used.
+-pub(crate) const LEFT_OUT: [&str; 8] = [
+-    "matches", "uint", "bytes", "type", "dyn", "format", "quote", "reverse",
+-];
++    /// An int: a number without its fraction, a string read, a timestamp's seconds.
++    ///
++    /// ```cel
++    /// int(3.7) // 3
++    /// int("42") // 42
++    /// ```
++    #[overload(fn(value: Int) -> Int = to_int)]
++    #[overload(fn(value: Uint) -> Int = to_int)]
++    #[overload(fn(value: Double) -> Int = to_int)]
++    #[overload(fn(value: String) -> Int = to_int)]
++    #[overload(fn(value: Timestamp) -> Int = to_int)]
++    Int,
+ 
+-/// A method of strings.
+-const fn on_string(params: &'static [Param], returns: Returns, call: Call) -> Overload<Call> {
+-    Overload::method(Param::String, params, returns, call)
+-}
++    /// A double from a number or a string.
++    ///
++    /// ```cel
++    /// double("2.5") // 2.5
++    /// ```
++    #[overload(fn(value: Number) -> Double = to_double)]
++    #[overload(fn(value: String) -> Double = to_double)]
++    Double,
+ 
+-/// A getter of timestamps, read in `md.tz` or in the zone given.
+-const fn on_timestamp(call: Call) -> [Overload<Call>; 2] {
+-    [
+-        Overload::method(Param::Timestamp, &[], Returns::Int, call),
+-        Overload::method(Param::Timestamp, &[Param::String], Returns::Int, call),
+-    ]
+-}
++    /// The value written as a string, as interpolation writes it.
++    ///
++    /// ```cel
++    /// string(1e21) // "1e+21"
++    /// string(true) // "true"
++    /// ```
++    #[overload(fn(value: Number) -> String = to_string)]
++    #[overload(fn(value: String) -> String = to_string)]
++    #[overload(fn(value: Bool) -> String = to_string)]
++    #[overload(fn(value: Timestamp) -> String = to_string)]
++    #[overload(fn(value: Duration) -> String = to_string)]
++    String,
+ 
+-impl Library for Function {
+-    type Call = Call;
+-    const PREFIX: &'static str = "";
++    /// A timestamp from an RFC 3339 string.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T10:00:00Z") // "2026-10-21T10:00:00Z"
++    /// ```
++    #[overload(fn(text: String) -> Timestamp = to_timestamp)]
++    #[overload(fn(value: Timestamp) -> Timestamp = itself)]
++    Timestamp,
+ 
+-    fn from_name(name: &str) -> Option<Self> {
+-        Self::from_name(name)
+-    }
++    /// A duration from a string such as `1h30m`.
++    ///
++    /// ```cel
++    /// duration("1h30m").getMinutes() // 90
++    /// ```
++    #[overload(fn(text: String) -> Duration = to_duration)]
++    #[overload(fn(value: Duration) -> Duration = itself)]
++    Duration,
+ 
+-    fn names() -> &'static [&'static str] {
+-        Self::NAMES
+-    }
++    /// The year, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getFullYear() // 2026
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::full_year)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::full_year)]
++    GetFullYear,
+ 
+-    #[allow(
+-        clippy::too_many_lines,
+-        reason = "one table of every function's overloads"
+-    )]
+-    fn overloads(self) -> &'static [Overload<Call>] {
+-        use Param as P;
+-        use Returns as R;
+-        match self {
+-            Self::Size => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::Sized], R::Int, size),
+-                        Overload::method(P::Sized, &[], R::Int, size),
+-                    ]
+-                }
+-            }
+-            Self::Int => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::Int], R::Int, to_int),
+-                        Overload::global(&[P::Uint], R::Int, to_int),
+-                        Overload::global(&[P::Double], R::Int, to_int),
+-                        Overload::global(&[P::String], R::Int, to_int),
+-                        Overload::global(&[P::Timestamp], R::Int, to_int),
+-                    ]
+-                }
+-            }
+-            Self::Double => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::Number], R::Double, to_double),
+-                        Overload::global(&[P::String], R::Double, to_double),
+-                    ]
+-                }
+-            }
+-            Self::String => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::Number], R::String, to_string),
+-                        Overload::global(&[P::String], R::String, to_string),
+-                        Overload::global(&[P::Bool], R::String, to_string),
+-                        Overload::global(&[P::Timestamp], R::String, to_string),
+-                        Overload::global(&[P::Duration], R::String, to_string),
+-                    ]
+-                }
+-            }
+-            Self::Timestamp => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::String], R::Timestamp, to_timestamp),
+-                        Overload::global(&[P::Timestamp], R::Timestamp, itself),
+-                    ]
+-                }
+-            }
+-            Self::Duration => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::String], R::Duration, to_duration),
+-                        Overload::global(&[P::Duration], R::Duration, itself),
+-                    ]
+-                }
+-            }
+-            Self::GetFullYear => const { &on_timestamp(getters::full_year) },
+-            Self::GetMonth => const { &on_timestamp(getters::month) },
+-            Self::GetDate => const { &on_timestamp(getters::date) },
+-            Self::GetDayOfMonth => const { &on_timestamp(getters::day_of_month) },
+-            Self::GetDayOfWeek => const { &on_timestamp(getters::day_of_week) },
+-            Self::GetDayOfYear => const { &on_timestamp(getters::day_of_year) },
+-            Self::GetHours => {
+-                const { &with_duration(on_timestamp(getters::hours), getters::duration_hours) }
+-            }
+-            Self::GetMinutes => {
+-                const { &with_duration(on_timestamp(getters::minutes), getters::duration_minutes) }
+-            }
+-            Self::GetSeconds => {
+-                const { &with_duration(on_timestamp(getters::seconds), getters::duration_seconds) }
+-            }
+-            Self::GetMilliseconds => {
+-                const {
+-                    &with_duration(
+-                        on_timestamp(getters::milliseconds),
+-                        getters::duration_milliseconds,
+-                    )
+-                }
+-            }
+-            Self::Contains => const { &[on_string(&[P::String], R::Bool, strings::contains)] },
+-            Self::StartsWith => const { &[on_string(&[P::String], R::Bool, strings::starts_with)] },
+-            Self::EndsWith => const { &[on_string(&[P::String], R::Bool, strings::ends_with)] },
+-            Self::CharAt => const { &[on_string(&[P::Int], R::String, strings::char_at)] },
+-            Self::IndexOf => {
+-                const {
+-                    &[
+-                        on_string(&[P::String], R::Int, strings::index_of),
+-                        on_string(&[P::String, P::Int], R::Int, strings::index_of),
+-                    ]
+-                }
+-            }
+-            Self::LastIndexOf => {
+-                const {
+-                    &[
+-                        on_string(&[P::String], R::Int, strings::last_index_of),
+-                        on_string(&[P::String, P::Int], R::Int, strings::last_index_of),
+-                    ]
+-                }
+-            }
+-            Self::LowerAscii => const { &[on_string(&[], R::String, strings::lower_ascii)] },
+-            Self::UpperAscii => const { &[on_string(&[], R::String, strings::upper_ascii)] },
+-            Self::Trim => const { &[on_string(&[], R::String, strings::trim)] },
+-            Self::Replace => {
+-                const {
+-                    &[
+-                        on_string(&[P::String, P::String], R::String, strings::replace)
+-                            .sized(strings::replace_size),
+-                        on_string(&[P::String, P::String, P::Int], R::String, strings::replace)
+-                            .sized(strings::replace_size),
+-                    ]
+-                }
+-            }
+-            Self::Split => {
+-                const {
+-                    &[
+-                        on_string(&[P::String], R::Strings, strings::split)
+-                            .sized(strings::split_size),
+-                        on_string(&[P::String, P::Int], R::Strings, strings::split)
+-                            .sized(strings::split_size),
+-                    ]
+-                }
+-            }
+-            Self::Substring => {
+-                const {
+-                    &[
+-                        on_string(&[P::Int], R::String, strings::substring),
+-                        on_string(&[P::Int, P::Int], R::String, strings::substring),
+-                    ]
+-                }
+-            }
+-            Self::Join => {
+-                const {
+-                    &[
+-                        Overload::method(P::Strings, &[], R::String, strings::join as Call)
+-                            .sized(strings::join_size),
+-                        Overload::method(
+-                            P::Strings,
+-                            &[P::String],
+-                            R::String,
+-                            strings::join as Call,
+-                        )
+-                        .sized(strings::join_size),
+-                    ]
+-                }
+-            }
+-        }
+-    }
++    /// The month, from 0 for January, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getMonth() // 9
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::month)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::month)]
++    GetMonth,
+ 
+-    #[allow(
+-        clippy::too_many_lines,
+-        reason = "one table of every function's documentation"
+-    )]
+-    fn entry(self) -> Entry {
+-        const ZONE: &[&[&str]] = &[&["timeZone"]];
+-        match self {
+-            Self::Size => entry(
+-                "the length of a string, in characters, a list or a map",
+-                &[&["value"]],
+-                const {
+-                    &[
+-                        example(r#"size("héllo")"#, "5"),
+-                        example("[1, 2, 3].size()", "3"),
+-                    ]
+-                },
+-            ),
+-            Self::Int => entry(
+-                "an int: a number without its fraction, a string read, a timestamp's seconds",
+-                &[&["value"]],
+-                const { &[example("int(3.7)", "3"), example(r#"int("42")"#, "42")] },
+-            ),
+-            Self::Double => entry(
+-                "a double from a number or a string",
+-                &[&["value"]],
+-                const { &[example(r#"double("2.5")"#, "2.5")] },
+-            ),
+-            Self::String => entry(
+-                "the value written as a string, as interpolation writes it",
+-                &[&["value"]],
+-                const {
+-                    &[
+-                        example("string(1e21)", r#""1e+21""#),
+-                        example("string(true)", r#""true""#),
+-                    ]
+-                },
+-            ),
+-            Self::Timestamp => entry(
+-                "a timestamp from an RFC 3339 string",
+-                &[&["text"]],
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T10:00:00Z")"#,
+-                        r#""2026-10-21T10:00:00Z""#,
+-                    )]
+-                },
+-            ),
+-            Self::Duration => entry(
+-                "a duration from a string such as `1h30m`",
+-                &[&["text"]],
+-                const { &[example(r#"duration("1h30m").getMinutes()"#, "90")] },
+-            ),
+-            Self::GetFullYear => entry(
+-                "the year, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getFullYear()"#,
+-                        "2026",
+-                    )]
+-                },
+-            ),
+-            Self::GetMonth => entry(
+-                "the month, from 0 for January, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getMonth()"#,
+-                        "9",
+-                    )]
+-                },
+-            ),
+-            Self::GetDate => entry(
+-                "the day of the month, from 1, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getDate()"#,
+-                        "21",
+-                    )]
+-                },
+-            ),
+-            Self::GetDayOfMonth => entry(
+-                "the day of the month, from 0, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfMonth()"#,
+-                        "20",
+-                    )]
+-                },
+-            ),
+-            Self::GetDayOfWeek => entry(
+-                "the day of the week, from 0 for Sunday, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfWeek()"#,
+-                        "3",
+-                    )]
+-                },
+-            ),
+-            Self::GetDayOfYear => entry(
+-                "the day of the year, from 0, in `md.tz` or the time zone given",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T23:30:00Z").getDayOfYear()"#,
+-                        "293",
+-                    )]
+-                },
+-            ),
+-            Self::GetHours => entry(
+-                "a timestamp's hour, in `md.tz` or the time zone given, or a duration's whole hours",
+-                ZONE,
+-                const {
+-                    &[
+-                        example(
+-                            r#"timestamp("2026-10-21T23:30:00Z").getHours("+02:00")"#,
+-                            "1",
+-                        ),
+-                        example(r#"duration("1h30m").getHours()"#, "1"),
+-                    ]
+-                },
+-            ),
+-            Self::GetMinutes => entry(
+-                "a timestamp's minute, in `md.tz` or the time zone given, or a duration's whole minutes",
+-                ZONE,
+-                const { &[example(r#"duration("1h30m").getMinutes()"#, "90")] },
+-            ),
+-            Self::GetSeconds => entry(
+-                "a timestamp's second, in `md.tz` or the time zone given, or a duration's whole seconds",
+-                ZONE,
+-                const {
+-                    &[example(
+-                        r#"timestamp("2026-10-21T10:00:05Z").getSeconds()"#,
+-                        "5",
+-                    )]
+-                },
+-            ),
+-            Self::GetMilliseconds => entry(
+-                "a timestamp's millisecond, in `md.tz` or the time zone given, or a duration's whole milliseconds",
+-                ZONE,
+-                const { &[example(r#"duration("1.5s").getMilliseconds()"#, "1500")] },
+-            ),
+-            Self::Contains => entry(
+-                "whether the string holds the other",
+-                &[&["substring"]],
+-                const { &[example(r#""rayplay".contains("play")"#, "true")] },
+-            ),
+-            Self::StartsWith => entry(
+-                "whether the string starts with the other",
+-                &[&["prefix"]],
+-                const { &[example(r#""rayplay".startsWith("ray")"#, "true")] },
+-            ),
+-            Self::EndsWith => entry(
+-                "whether the string ends with the other",
+-                &[&["suffix"]],
+-                const { &[example(r#""rayplay".endsWith("play")"#, "true")] },
+-            ),
+-            Self::CharAt => entry(
+-                "the character at a position, from 0",
+-                &[&["index"]],
+-                const { &[example(r#""héllo".charAt(1)"#, r#""é""#)] },
+-            ),
+-            Self::IndexOf => entry(
+-                "the first position of a substring, or -1; from the position given",
+-                &[&["substring", "start"]],
+-                const {
+-                    &[
+-                        example(r#""banana".indexOf("an")"#, "1"),
+-                        example(r#""banana".indexOf("an", 2)"#, "3"),
+-                    ]
+-                },
+-            ),
+-            Self::LastIndexOf => entry(
+-                "the last position of a substring, or -1; up to the position given",
+-                &[&["substring", "start"]],
+-                const { &[example(r#""banana".lastIndexOf("an")"#, "3")] },
+-            ),
+-            Self::LowerAscii => entry(
+-                "the string with ASCII letters in lower case",
+-                &[],
+-                const { &[example(r#""Hello".lowerAscii()"#, r#""hello""#)] },
+-            ),
+-            Self::UpperAscii => entry(
+-                "the string with ASCII letters in upper case",
+-                &[],
+-                const { &[example(r#""Hello".upperAscii()"#, r#""HELLO""#)] },
+-            ),
+-            Self::Replace => entry(
+-                "the string with a substring replaced, every time or as many times as given",
+-                &[&["old", "new", "count"]],
+-                const {
+-                    &[
+-                        example(r#""a-b-c".replace("-", " ")"#, r#""a b c""#),
+-                        example(r#""a-b-c".replace("-", " ", 1)"#, r#""a b-c""#),
+-                    ]
+-                },
+-            ),
+-            Self::Split => entry(
+-                "the parts between each separator; at most as many as given",
+-                &[&["separator", "limit"]],
+-                const { &[example(r#""a,b,c".split(",")"#, r#"["a", "b", "c"]"#)] },
+-            ),
+-            Self::Substring => entry(
+-                "the characters from a position up to another, or to the end",
+-                &[&["start", "end"]],
+-                const {
+-                    &[
+-                        example(r#""rayplay".substring(3)"#, r#""play""#),
+-                        example(r#""rayplay".substring(0, 3)"#, r#""ray""#),
+-                    ]
+-                },
+-            ),
+-            Self::Trim => entry(
+-                "the string without white space at either end",
+-                &[],
+-                const { &[example(r#""  hi  ".trim()"#, r#""hi""#)] },
+-            ),
+-            Self::Join => entry(
+-                "the strings of the list joined, with the separator given",
+-                &[&["separator"]],
+-                const { &[example(r#"["a", "b"].join(", ")"#, r#""a, b""#)] },
+-            ),
+-        }
+-    }
++    /// The day of the month, from 1, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getDate() // 21
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::date)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::date)]
++    GetDate,
+ 
+-    fn counts(self) -> bool {
+-        matches!(
+-            self,
+-            Self::CharAt
+-                | Self::IndexOf
+-                | Self::LastIndexOf
+-                | Self::Replace
+-                | Self::Split
+-                | Self::Substring
+-        )
+-    }
+-}
++    /// The day of the month, from 0, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getDayOfMonth() // 20
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::day_of_month)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::day_of_month)]
++    GetDayOfMonth,
++
++    /// The day of the week, from 0 for Sunday, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getDayOfWeek() // 3
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::day_of_week)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::day_of_week)]
++    GetDayOfWeek,
++
++    /// The day of the year, from 0, in `md.tz` or the time zone given.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getDayOfYear() // 293
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::day_of_year)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::day_of_year)]
++    GetDayOfYear,
++
++    /// A timestamp's hour, in `md.tz` or the time zone given, or a duration's whole hours.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T23:30:00Z").getHours("+02:00") // 1
++    /// duration("1h30m").getHours() // 1
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::hours)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::hours)]
++    #[overload(fn(self: Duration) -> Int = getters::duration_hours)]
++    GetHours,
++
++    /// A timestamp's minute, in `md.tz` or the time zone given, or a duration's whole minutes.
++    ///
++    /// ```cel
++    /// duration("1h30m").getMinutes() // 90
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::minutes)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::minutes)]
++    #[overload(fn(self: Duration) -> Int = getters::duration_minutes)]
++    GetMinutes,
++
++    /// A timestamp's second, in `md.tz` or the time zone given, or a duration's whole seconds.
++    ///
++    /// ```cel
++    /// timestamp("2026-10-21T10:00:05Z").getSeconds() // 5
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::seconds)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::seconds)]
++    #[overload(fn(self: Duration) -> Int = getters::duration_seconds)]
++    GetSeconds,
+ 
+-/// A timestamp getter's two overloads, and the duration getter of the same name.
+-const fn with_duration(timestamp: [Overload<Call>; 2], duration: Call) -> [Overload<Call>; 3] {
+-    let [in_md_tz, in_zone] = timestamp;
+-    [
+-        in_md_tz,
+-        in_zone,
+-        Overload::method(Param::Duration, &[], Returns::Int, duration),
+-    ]
++    /// A timestamp's millisecond, in `md.tz` or the time zone given, or a duration's whole milliseconds.
++    ///
++    /// ```cel
++    /// duration("1.5s").getMilliseconds() // 1500
++    /// ```
++    #[overload(fn(self: Timestamp) -> Int = getters::milliseconds)]
++    #[overload(fn(self: Timestamp, timeZone: String) -> Int = getters::milliseconds)]
++    #[overload(fn(self: Duration) -> Int = getters::duration_milliseconds)]
++    GetMilliseconds,
++
++    /// Whether the string holds the other.
++    ///
++    /// ```cel
++    /// "rayplay".contains("play") // true
++    /// ```
++    #[overload(fn(self: String, substring: String) -> Bool = strings::contains)]
++    Contains,
++
++    /// Whether the string starts with the other.
++    ///
++    /// ```cel
++    /// "rayplay".startsWith("ray") // true
++    /// ```
++    #[overload(fn(self: String, prefix: String) -> Bool = strings::starts_with)]
++    StartsWith,
++
++    /// Whether the string ends with the other.
++    ///
++    /// ```cel
++    /// "rayplay".endsWith("play") // true
++    /// ```
++    #[overload(fn(self: String, suffix: String) -> Bool = strings::ends_with)]
++    EndsWith,
++
++    /// The character at a position, from 0.
++    ///
++    /// ```cel
++    /// "héllo".charAt(1) // "é"
++    /// ```
++    #[overload(fn(self: String, index: Int) -> String = strings::char_at)]
++    #[counts]
++    CharAt,
++
++    /// The first position of a substring, or -1; from the position given.
++    ///
++    /// ```cel
++    /// "banana".indexOf("an") // 1
++    /// "banana".indexOf("an", 2) // 3
++    /// ```
++    #[overload(fn(self: String, substring: String) -> Int = strings::index_of)]
++    #[overload(fn(self: String, substring: String, start: Int) -> Int = strings::index_of)]
++    #[counts]
++    IndexOf,
++
++    /// The last position of a substring, or -1; up to the position given.
++    ///
++    /// ```cel
++    /// "banana".lastIndexOf("an") // 3
++    /// ```
++    #[overload(fn(self: String, substring: String) -> Int = strings::last_index_of)]
++    #[overload(fn(self: String, substring: String, start: Int) -> Int = strings::last_index_of)]
++    #[counts]
++    LastIndexOf,
++
++    /// The string with ASCII letters in lower case.
++    ///
++    /// ```cel
++    /// "Hello".lowerAscii() // "hello"
++    /// ```
++    #[overload(fn(self: String) -> String = strings::lower_ascii)]
++    LowerAscii,
++
++    /// The string with ASCII letters in upper case.
++    ///
++    /// ```cel
++    /// "Hello".upperAscii() // "HELLO"
++    /// ```
++    #[overload(fn(self: String) -> String = strings::upper_ascii)]
++    UpperAscii,
++
++    /// The string with a substring replaced, every time or as many times as given.
++    ///
++    /// ```cel
++    /// "a-b-c".replace("-", " ") // "a b c"
++    /// "a-b-c".replace("-", " ", 1) // "a b-c"
++    /// ```
++    #[overload(fn(self: String, old: String, new: String) -> String = strings::replace, size = strings::replace_size)]
++    #[overload(fn(self: String, old: String, new: String, count: Int) -> String = strings::replace, size = strings::replace_size)]
++    #[counts]
++    Replace,
++
++    /// The parts between each separator; at most as many as given.
++    ///
++    /// ```cel
++    /// "a,b,c".split(",") // ["a", "b", "c"]
++    /// ```
++    #[overload(fn(self: String, separator: String) -> Strings = strings::split, size = strings::split_size)]
++    #[overload(fn(self: String, separator: String, limit: Int) -> Strings = strings::split, size = strings::split_size)]
++    #[counts]
++    Split,
++
++    /// The characters from a position up to another, or to the end.
++    ///
++    /// ```cel
++    /// "rayplay".substring(3) // "play"
++    /// "rayplay".substring(0, 3) // "ray"
++    /// ```
++    #[overload(fn(self: String, start: Int) -> String = strings::substring)]
++    #[overload(fn(self: String, start: Int, end: Int) -> String = strings::substring)]
++    #[counts]
++    Substring,
++
++    /// The string without white space at either end.
++    ///
++    /// ```cel
++    /// "  hi  ".trim() // "hi"
++    /// ```
++    #[overload(fn(self: String) -> String = strings::trim)]
++    Trim,
++
++    /// The strings of the list joined, with the separator given.
++    ///
++    /// ```cel
++    /// ["a", "b"].join(", ") // "a, b"
++    /// ```
++    #[overload(fn(self: Strings) -> String = strings::join, size = strings::join_size)]
++    #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
++    Join,
+ }
+ 
++/// CEL functions the profile leaves out, named as such when used.
++pub(crate) const LEFT_OUT: [&str; 8] = [
++    "matches", "uint", "bytes", "type", "dyn", "format", "quote", "reverse",
++];
++
+ fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+     let n = match args.first() {
+         Some(Value::String(s)) => s.chars().count(),
+@@ -562,22 +378,3 @@ fn to_duration(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+         .map(Value::Duration)
+         .ok_or_else(|| format!("'{s}' is not a duration such as '1h30m'"))
+ }
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::*;
+-
+-    #[test]
+-    fn the_table_helpers_build_methods() {
+-        let method = on_string(&[Param::Int], Returns::String, strings::char_at);
+-        assert_eq!(
+-            (method.receiver, method.params),
+-            (Some(Param::String), &[Param::Int][..])
+-        );
+-        let [in_md_tz, in_zone, duration] =
+-            with_duration(on_timestamp(getters::hours), getters::duration_hours);
+-        assert_eq!(in_md_tz.params, &[]);
+-        assert_eq!(in_zone.params, &[Param::String]);
+-        assert_eq!(duration.receiver, Some(Param::Duration));
+-    }
+-}
+diff --git a/crates/processor/src/cel/overload.rs b/crates/processor/src/cel/overload.rs
+index 3f39a2d..c63f923 100644
+--- a/crates/processor/src/cel/overload.rs
++++ b/crates/processor/src/cel/overload.rs
+@@ -123,10 +123,14 @@ impl Returns {
+ /// characters or a list's elements. Worked out without building the result.
+ pub(crate) type Size = fn(&[Value]) -> usize;
+ 
+-/// One way to call a function. `Call` is its implementation's type, which takes the receiver, if any, first.
++/// One way to call a function. `Call` is its implementation's type, which takes the receiver, if any, first. A
++/// library's are written with `#[overload(…)]` (`compmd_macros::library`).
+ pub(crate) struct Overload<Call> {
++    /// A method's receiver: `None` for a function called as `f(args)`.
+     pub(crate) receiver: Option<Param>,
+     pub(crate) params: &'static [Param],
++    /// The params' names, one for each of `params`.
++    pub(crate) names: &'static [&'static str],
+     pub(crate) returns: Returns,
+     pub(crate) call: Call,
+     /// The size of its result, for a function whose result can be far larger than its arguments, which the
+@@ -135,57 +139,17 @@ pub(crate) struct Overload<Call> {
+ }
+ 
+ impl<Call> Overload<Call> {
+-    /// A function called as `f(args)`.
+-    pub(crate) const fn global(params: &'static [Param], returns: Returns, call: Call) -> Self {
+-        Self {
+-            receiver: None,
+-            params,
+-            returns,
+-            call,
+-            size: None,
+-        }
+-    }
+-
+-    /// A method called as `receiver.f(args)`.
+-    pub(crate) const fn method(
+-        receiver: Param,
+-        params: &'static [Param],
+-        returns: Returns,
+-        call: Call,
+-    ) -> Self {
+-        Self {
+-            receiver: Some(receiver),
+-            params,
+-            returns,
+-            call,
+-            size: None,
+-        }
+-    }
+-
+     /// The size of its result for `args` (the receiver first), when it declares one.
+     pub(crate) fn result_size(&self, args: &[Value]) -> Option<usize> {
+         self.size.map(|size| size(args))
+     }
+ }
+ 
+-impl<Call: Copy> Overload<Call> {
+-    /// This overload, its result's size given by `size`.
+-    pub(crate) const fn sized(self, size: Size) -> Self {
+-        Self {
+-            size: Some(size),
+-            ..self
+-        }
+-    }
+-}
+-
+-/// What the catalog of functions says of one (`crate::functions`), written beside its overloads.
++/// What the catalog of functions says of one (`crate::functions`), read from its doc (`compmd_macros::library`).
+ pub(crate) struct Entry {
+-    /// What it gives, in one line: "the length of a string, a list or a map".
++    /// What it gives: its doc's first paragraph.
+     pub(crate) description: &'static str,
+-    /// Its params' names, by overload: overload `i` takes list `i`'s first names, or the last list's when there are
+-    /// fewer lists than overloads, so one list names every overload whose params differ only in type or in number.
+-    pub(crate) params: &'static [&'static [&'static str]],
+-    /// What calls of it give, each checked by evaluating it.
++    /// What calls of it give, each evaluated by a test of its own.
+     pub(crate) examples: &'static [Example],
+ }
+ 
+@@ -199,50 +163,6 @@ pub(crate) struct Example {
+     pub(crate) result: &'static str,
+ }
+ 
+-/// An entry, written as a table of them reads best.
+-pub(crate) const fn entry(
+-    description: &'static str,
+-    params: &'static [&'static [&'static str]],
+-    examples: &'static [Example],
+-) -> Entry {
+-    Entry {
+-        description,
+-        params,
+-        examples,
+-    }
+-}
+-
+-/// An example that reads no variables.
+-pub(crate) const fn example(expression: &'static str, result: &'static str) -> Example {
+-    given(expression, &[], result)
+-}
+-
+-/// An example that reads the variables `given`.
+-pub(crate) const fn given(
+-    expression: &'static str,
+-    given: &'static [(&'static str, &'static str)],
+-    result: &'static str,
+-) -> Example {
+-    Example {
+-        expression,
+-        given,
+-        result,
+-    }
+-}
+-
+-impl Entry {
+-    /// The names of the params of overload `index`, which takes `count`.
+-    pub(crate) fn names(&self, index: usize, count: usize) -> &'static [&'static str] {
+-        let list = self
+-            .params
+-            .get(index)
+-            .or_else(|| self.params.last())
+-            .copied()
+-            .unwrap_or_default();
+-        &list[..count.min(list.len())]
+-    }
+-}
+-
+ /// A family of named, overloaded functions: the profile's functions from CEL, or the `md.` functions.
+ pub(crate) trait Library: Copy + 'static {
+     /// The type of its implementations.
+@@ -260,7 +180,7 @@ pub(crate) trait Library: Copy + 'static {
+     /// Its overloads.
+     fn overloads(self) -> &'static [Overload<Self::Call>];
+ 
+-    /// What the catalog says of it (`crate::functions`): what it gives, its params' names and its examples.
++    /// What the catalog says of it (`crate::functions`): what it gives and its examples.
+     fn entry(self) -> Entry;
+ 
+     /// Whether its `int` arguments are positions or counts, which a `double` from data is often given for.
+@@ -464,23 +384,36 @@ mod tests {
+         fn overloads(self) -> &'static [Overload<u8>] {
+             const {
+                 &[
+-                    Overload::global(&[Param::Int], Returns::Int, 1),
+-                    Overload::method(Param::String, &[Param::Strings], Returns::Same(1), 2),
++                    Overload {
++                        receiver: None,
++                        params: &[Param::Int],
++                        names: &["n"],
++                        returns: Returns::Int,
++                        call: 1,
++                        size: None,
++                    },
++                    Overload {
++                        receiver: Some(Param::String),
++                        params: &[Param::Strings],
++                        names: &["m"],
++                        returns: Returns::Same(1),
++                        call: 2,
++                        size: None,
++                    },
+                 ]
+             }
+         }
+ 
+         fn entry(self) -> Entry {
+             Entry {
+-                description: "a test",
+-                params: &[&["n", "m"]],
++                description: "A test.",
+                 examples: &[],
+             }
+         }
+     }
+ 
+     #[test]
+-    fn an_overload_writes_what_it_gives_and_its_params_have_names() {
++    fn an_overload_writes_what_it_gives() {
+         let [global, method] = Test.overloads() else {
+             panic!("two overloads")
+         };
+@@ -488,16 +421,7 @@ mod tests {
+             (global.returns_written(), method.returns_written()),
+             ("int", "list(string)")
+         );
+-        let entry = Test.entry();
+-        assert_eq!(
+-            (entry.names(0, 1), entry.names(1, 2)),
+-            (&["n"][..], &["n", "m"][..])
+-        );
+-        assert_eq!(
+-            entry.names(2, 9),
+-            ["n", "m"],
+-            "past the lists, the last; past its names, those it has"
+-        );
++        assert_eq!(Test.entry().description, "A test.");
+     }
+ 
+     #[test]
+@@ -541,20 +465,6 @@ mod tests {
+         );
+     }
+ 
+-    #[test]
+-    fn overloads_are_functions_or_methods() {
+-        let function = Overload::global(&[Param::Int], Returns::Int, ());
+-        let method = Overload::method(Param::String, &[], Returns::Int, ());
+-        assert_eq!(
+-            (function.receiver, function.params),
+-            (None, &[Param::Int][..])
+-        );
+-        assert_eq!(
+-            (method.receiver, method.returns),
+-            (Some(Param::String), Returns::Int)
+-        );
+-    }
+-
+     #[test]
+     fn returned_types_follow_the_arguments() {
+         let forms = Type::of_json(&serde_json::json!({ "one": "a", "other": "b" }));
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+index 8ea4f98..d2fc9d8 100644
+--- a/crates/processor/src/functions.rs
++++ b/crates/processor/src/functions.rs
+@@ -10,6 +10,8 @@
+ //! assert_eq!(currency.examples[0].result, serde_json::json!("$120.00"));
+ //! ```
+ 
++#[cfg(test)]
++pub(crate) mod examples;
+ mod macros;
+ #[cfg(test)]
+ mod tests;
+@@ -139,17 +141,13 @@ fn of_library<L: Library>(function: L, name: &str, kind: Kind) -> Function {
+     let signatures = function
+         .overloads()
+         .iter()
+-        .enumerate()
+-        .map(|(index, overload)| {
+-            let names = entry.names(index, overload.params.len());
++        .map(|overload| {
+             let params = overload
+-                .params
++                .names
+                 .iter()
+-                .enumerate()
+-                .map(|(i, param)| Param {
+-                    name: names
+-                        .get(i)
+-                        .map_or_else(|| format!("arg{i}"), |name| (*name).to_string()),
++                .zip(overload.params)
++                .map(|(name, param)| Param {
++                    name: (*name).to_string(),
+                     ty: param.written().to_string(),
+                 })
+                 .collect();
+@@ -197,7 +195,7 @@ pub(crate) fn signature(
+ }
+ 
+ /// An entry's example, its JSON read.
+-fn example(example: &overload::Example) -> Example {
++pub(crate) fn example(example: &overload::Example) -> Example {
+     let json = |text: &str| serde_json::from_str(text).unwrap_or(Json::Null);
+     Example {
+         expression: example.expression.to_string(),
+diff --git a/crates/processor/src/functions/examples.rs b/crates/processor/src/functions/examples.rs
+new file mode 100644
+index 0000000..4e0487d
+--- /dev/null
++++ b/crates/processor/src/functions/examples.rs
+@@ -0,0 +1,109 @@
++//! The catalog's examples, evaluated: `#[library]` writes a test for each function's (`compmd_macros::library`), which
++//! calls [`assert_gives`]; the macros' are checked here.
++
++use super::{EXAMPLE_RENDER, Example, macros};
++use crate::cel::overload;
++use crate::cel::{Program, Scope, Type, Value, Values};
++use crate::md::{Md, Signatures};
++use serde_json::Value as Json;
++
++/// Asserts that `example` evaluates to its result, at [`EXAMPLE_RENDER`].
++///
++/// # Panics
++///
++/// When it doesn't, with what it gave.
++pub(crate) fn assert_gives(example: &overload::Example) {
++    assert_example(&super::example(example));
++}
++
++/// Asserts that `example` evaluates to its result.
++fn assert_example(example: &Example) {
++    let given = evaluate(&example.expression, &example.given);
++    assert!(
++        given
++            .as_ref()
++            .is_ok_and(|given| same(given, &example.result)),
++        "{} gives {given:?}, not {}",
++        example.expression,
++        example.result
++    );
++}
++
++/// The variables `given` names, as an expression sees them: `md.doc` and `md.data` are fields of one variable, `md`.
++fn variables(given: &serde_json::Map<String, Json>) -> serde_json::Map<String, Json> {
++    let mut variables = serde_json::Map::new();
++    let mut md = serde_json::Map::new();
++    for (name, value) in given {
++        match name.strip_prefix("md.") {
++            Some(field) => md.insert(field.to_string(), value.clone()),
++            None => variables.insert(name.clone(), value.clone()),
++        };
++    }
++    if !md.is_empty() {
++        variables.insert("md".to_string(), Json::Object(md));
++    }
++    variables
++}
++
++/// What `expression` gives with `given`, at the catalog's render, after checking it as a document's is checked.
++fn evaluate(expression: &str, given: &serde_json::Map<String, Json>) -> Result<Json, String> {
++    let program = Program::parse(expression).map_err(|e| e.message().to_string())?;
++    let given = &variables(given);
++    let scope = given.iter().fold(Scope::default(), |scope, (name, value)| {
++        scope.with(name.clone(), Type::of_json(value))
++    });
++    program
++        .check(&scope, &Signatures)
++        .map_err(|e| format!("refused: {}", e.message()))?;
++    let values = given
++        .iter()
++        .fold(Values::default(), |values, (name, value)| {
++            values.with(name.clone(), Value::from_json(value))
++        });
++    let render = Md::new(
++        EXAMPLE_RENDER.now,
++        EXAMPLE_RENDER.lang,
++        EXAMPLE_RENDER.tz,
++        &(),
++    );
++    program
++        .evaluate(&values, &render)
++        .map(|value| value.to_json())
++        .map_err(|e| e.message().to_string())
++}
++
++/// Whether two results are the same: numbers by value, so `60` is `60.0`.
++pub(super) fn same(a: &Json, b: &Json) -> bool {
++    match (a, b) {
++        (Json::Number(x), Json::Number(y)) => x.as_f64() == y.as_f64(),
++        (Json::Array(x), Json::Array(y)) => {
++            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y))
++        }
++        (Json::Object(x), Json::Object(y)) => {
++            x.len() == y.len()
++                && x.iter()
++                    .zip(y)
++                    .all(|((kx, x), (ky, y))| kx == ky && same(x, y))
++        }
++        _ => a == b,
++    }
++}
++
++#[test]
++fn every_macro_example_gives_its_result() {
++    for function in macros::all() {
++        for example in &function.examples {
++            assert_example(example);
++        }
++    }
++}
++
++#[test]
++#[should_panic(expected = "size(\"ab\") gives Ok(Number(2)), not 3")]
++fn a_wrong_example_fails_its_test() {
++    assert_gives(&overload::Example {
++        expression: "size(\"ab\")",
++        given: &[],
++        result: "3",
++    });
++}
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index deb8cd6..832d245 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -1,112 +1,11 @@
+-//! The catalog against what it describes: each example evaluates to its result, every function the spec's tables
+-//! (§8.2) list is in it with the spec's names and examples, and every `md.` function in it is in the tables.
++//! The catalog against the spec: every function the spec's tables (§8.2) list is in it with the spec's names and
++//! examples, and every `md.` function in it is in the tables. Each example's result is checked by its own test
++//! (`examples`).
+ 
+-use super::{EXAMPLE_RENDER, Function, Kind, all};
+-use crate::cel::{Program, Scope, Type, Value, Values};
+-use crate::md::{Md, Signatures};
++use super::examples::same;
++use super::{Function, Kind, all};
+ use serde_json::Value as Json;
+ 
+-/// The variables `given` names, as an expression sees them: `md.doc` and `md.data` are fields of one variable, `md`.
+-fn variables(given: &serde_json::Map<String, Json>) -> serde_json::Map<String, Json> {
+-    let mut variables = serde_json::Map::new();
+-    let mut md = serde_json::Map::new();
+-    for (name, value) in given {
+-        match name.strip_prefix("md.") {
+-            Some(field) => md.insert(field.to_string(), value.clone()),
+-            None => variables.insert(name.clone(), value.clone()),
+-        };
+-    }
+-    if !md.is_empty() {
+-        variables.insert("md".to_string(), Json::Object(md));
+-    }
+-    variables
+-}
+-
+-/// What `expression` gives with `given`, at the catalog's render, after checking it as a document's is checked.
+-fn evaluate(expression: &str, given: &serde_json::Map<String, Json>) -> Result<Json, String> {
+-    let program = Program::parse(expression).map_err(|e| e.message().to_string())?;
+-    let given = &variables(given);
+-    let scope = given.iter().fold(Scope::default(), |scope, (name, value)| {
+-        scope.with(name.clone(), Type::of_json(value))
+-    });
+-    program
+-        .check(&scope, &Signatures)
+-        .map_err(|e| format!("refused: {}", e.message()))?;
+-    let values = given
+-        .iter()
+-        .fold(Values::default(), |values, (name, value)| {
+-            values.with(name.clone(), Value::from_json(value))
+-        });
+-    let render = Md::new(
+-        EXAMPLE_RENDER.now,
+-        EXAMPLE_RENDER.lang,
+-        EXAMPLE_RENDER.tz,
+-        &(),
+-    );
+-    program
+-        .evaluate(&values, &render)
+-        .map(|value| value.to_json())
+-        .map_err(|e| e.message().to_string())
+-}
+-
+-/// Whether two results are the same: numbers by value, so `60` is `60.0`.
+-fn same(a: &Json, b: &Json) -> bool {
+-    match (a, b) {
+-        (Json::Number(x), Json::Number(y)) => x.as_f64() == y.as_f64(),
+-        (Json::Array(x), Json::Array(y)) => {
+-            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y))
+-        }
+-        (Json::Object(x), Json::Object(y)) => {
+-            x.len() == y.len()
+-                && x.iter()
+-                    .zip(y)
+-                    .all(|((kx, x), (ky, y))| kx == ky && same(x, y))
+-        }
+-        _ => a == b,
+-    }
+-}
+-
+-#[test]
+-fn every_example_gives_its_result() {
+-    let mut wrong = Vec::new();
+-    for function in all() {
+-        if function.examples.is_empty() {
+-            wrong.push(format!("{} has no example", function.name));
+-        }
+-        for example in &function.examples {
+-            let given = evaluate(&example.expression, &example.given);
+-            if !given
+-                .as_ref()
+-                .is_ok_and(|given| same(given, &example.result))
+-            {
+-                wrong.push(format!(
+-                    "{}: {} gives {given:?}, not {}",
+-                    function.name, example.expression, example.result
+-                ));
+-            }
+-        }
+-    }
+-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+-}
+-
+-#[test]
+-fn every_param_is_named_and_every_function_described() {
+-    for function in all() {
+-        assert!(!function.description.is_empty(), "{}", function.name);
+-        assert_eq!(function.section, "8.2");
+-        for signature in &function.signatures {
+-            for param in &signature.params {
+-                assert!(
+-                    !param.name.starts_with("arg"),
+-                    "{}: {}",
+-                    function.name,
+-                    signature.written
+-                );
+-            }
+-        }
+-    }
+-}
+-
+ /// A row of one of spec §8.2's tables of `md.` functions: the signatures it lists (`md.min(list)`), its example, and
+ /// its result when it is a value (`"$120.00"`).
+ struct Row {
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index b07ff45..f5ff1fc 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -202,7 +202,7 @@ fn an_expression_names_its_paths_and_functions() {
+     ));
+     assert_eq!(
+         size["subject"]["hint"]["doc"],
+-        "the length of a string, in characters, a list or a map"
++        "The length of a string, in characters, a list or a map."
+     );
+     assert!(texts(&size).contains(&"has") && !texts(&size).contains(&"trim"));
+     let unknown = books(&format!(":value[x]{{of=(nothin{CARET}g(1))}}\n"));
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index a63fc35..3683d75 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -6,11 +6,12 @@ mod locale;
+ #[cfg(test)]
+ mod tests;
+ 
+-use crate::cel::overload::{self, Entry, Library, Overload, Param, Returns, entry, example, given};
++use crate::cel::overload;
+ use crate::cel::time::{self, DAY, NANOS};
+ use crate::cel::{FunctionTypes, Functions, Type, Value};
+ use crate::host::Time;
+ use crate::named::{choices, named};
++use compmd_macros::library;
+ use icu::calendar::types::Weekday;
+ use icu::calendar::{Date, Iso};
+ use locale::{DateStyle, Language, ListKind};
+@@ -19,363 +20,192 @@ use std::rc::Rc;
+ /// An `md.` function's implementation: it takes the render and the arguments.
+ type Call = for<'m> fn(&Md<'m>, &[Value]) -> Result<Value, String>;
+ 
+-named! {
+-    /// An `md.` function, named without `md.`.
+-    pub(crate) enum MdFunction {
+-        Currency = "currency",
+-        Number = "number",
+-        Date = "date",
+-        Plural = "plural",
+-        Today = "today",
+-        Now = "now",
+-        DateOf = "dateOf",
+-        AddDays = "addDays",
+-        DaysBetween = "daysBetween",
+-        StartOf = "startOf",
+-        Sort = "sort",
+-        SortBy = "sortBy",
+-        Reverse = "reverse",
+-        Slice = "slice",
+-        Sum = "sum",
+-        Min = "min",
+-        Max = "max",
+-        Unique = "unique",
+-        GroupBy = "groupBy",
+-        List = "list",
+-    }
+-}
+-
+-impl Library for MdFunction {
+-    type Call = Call;
+-    const PREFIX: &'static str = "md.";
+-
+-    fn from_name(name: &str) -> Option<Self> {
+-        Self::from_name(name)
+-    }
+-
+-    fn names() -> &'static [&'static str] {
+-        Self::NAMES
+-    }
+-
+-    #[allow(
+-        clippy::too_many_lines,
+-        reason = "one table of every function's overloads"
+-    )]
+-    fn overloads(self) -> &'static [Overload<Call>] {
+-        use Param as P;
+-        use Returns as R;
+-        match self {
+-            Self::Currency => {
+-                const {
+-                    &[Overload::global(
+-                        &[P::Number, P::String],
+-                        R::String,
+-                        currency,
+-                    )]
+-                }
+-            }
+-            Self::Number => {
+-                const { &[Overload::global(&[P::Number, P::Number], R::String, number)] }
+-            }
+-            Self::Date => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::Timestamp, P::String], R::String, format_timestamp),
+-                        Overload::global(&[P::String, P::String], R::String, format_date),
+-                    ]
+-                }
+-            }
+-            Self::Plural => {
+-                const {
+-                    &[
+-                        Overload::global(
+-                            &[P::Number, P::String, P::String],
+-                            R::String,
+-                            plural_of_two,
+-                        ),
+-                        Overload::global(&[P::Number, P::Map], R::Values(1), plural),
+-                    ]
+-                }
+-            }
+-            Self::Today => const { &[Overload::global(&[], R::Date, today)] },
+-            Self::Now => const { &[Overload::global(&[], R::Timestamp, now)] },
+-            Self::DateOf => const { &[Overload::global(&[P::Timestamp], R::Date, date_of)] },
+-            Self::AddDays => {
+-                const { &[Overload::global(&[P::String, P::Number], R::Date, add_days)] }
+-            }
+-            Self::DaysBetween => {
+-                const {
+-                    &[Overload::global(
+-                        &[P::String, P::String],
+-                        R::Int,
+-                        days_between,
+-                    )]
+-                }
+-            }
+-            Self::StartOf => {
+-                const { &[Overload::global(&[P::String, P::String], R::Date, start_of)] }
+-            }
+-            Self::Sort => const { &[Overload::global(&[P::List], R::Same(0), lists::sort)] },
+-            Self::SortBy => {
+-                const {
+-                    &[Overload::global(
+-                        &[P::List, P::String],
+-                        R::Same(0),
+-                        lists::sort_by,
+-                    )]
+-                }
+-            }
+-            Self::Reverse => const { &[Overload::global(&[P::List], R::Same(0), lists::reverse)] },
+-            Self::Slice => {
+-                const {
+-                    &[Overload::global(
+-                        &[P::List, P::Number, P::Number],
+-                        R::Same(0),
+-                        lists::slice,
+-                    )]
+-                }
+-            }
+-            Self::Sum => const { &[Overload::global(&[P::Numbers], R::Double, lists::sum)] },
+-            Self::Min => const { &[Overload::global(&[P::Numbers], R::Double, lists::min)] },
+-            Self::Max => const { &[Overload::global(&[P::Numbers], R::Double, lists::max)] },
+-            Self::Unique => const { &[Overload::global(&[P::List], R::Same(0), lists::unique)] },
+-            Self::GroupBy => {
+-                const {
+-                    &[Overload::global(
+-                        &[P::List, P::String],
+-                        R::Groups(0),
+-                        lists::group_by,
+-                    )]
+-                }
+-            }
+-            Self::List => {
+-                const {
+-                    &[
+-                        Overload::global(&[P::List], R::String, list as Call)
+-                            .sized(lists::written_size),
+-                        Overload::global(&[P::List, P::String], R::String, list as Call)
+-                            .sized(lists::written_size),
+-                    ]
+-                }
+-            }
+-        }
+-    }
+-
+-    /// The spec's examples (§8.2), with values for what they read; the params' names are the spec's.
+-    #[allow(
+-        clippy::too_many_lines,
+-        reason = "one table of every function's documentation"
+-    )]
+-    fn entry(self) -> Entry {
+-        const SALES: &str = r#"{"sales": [{"region": "eu", "amount": 30}, {"region": "us", "amount": 10}, {"region": "eu", "amount": 20}]}"#;
+-        match self {
+-            Self::Currency => entry(
+-                "an amount written in a currency, by `md.lang`",
+-                &[&["n", "code"]],
+-                const {
+-                    &[given(
+-                        r#"md.currency(price * 10, "USD")"#,
+-                        &[("price", "12")],
+-                        r#""$120.00""#,
+-                    )]
+-                },
+-            ),
+-            Self::Number => entry(
+-                "a number written with the digits given, by `md.lang`",
+-                &[&["n", "digits"]],
+-                const { &[example("md.number(0.183 * 100, 0)", r#""18""#)] },
+-            ),
+-            Self::Date => entry(
+-                "a date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`",
+-                &[&["d", "style"]],
+-                const {
+-                    &[given(
+-                        r#"md.date(md.doc.released, "long")"#,
+-                        &[("md.doc", r#"{"released": "2026-10-21"}"#)],
+-                        r#""October 21, 2026""#,
+-                    )]
+-                },
+-            ),
+-            Self::Plural => entry(
+-                "the plural form for a number, by `md.lang`: one of two, or by CLDR's plural category, `other` when there is no form for it",
+-                &[&["n", "one", "other"], &["n", "forms"]],
+-                const {
+-                    &[
+-                        given(
+-                            r#"md.plural(count, "item", "items")"#,
+-                            &[("count", "3")],
+-                            r#""items""#,
+-                        ),
+-                        given(
+-                            r#"md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"})"#,
+-                            &[("n", "1")],
+-                            r#""файл""#,
+-                        ),
+-                    ]
+-                },
+-            ),
+-            Self::Today => entry(
+-                "the render date, a `date`, in the render's time zone (`md.tz`)",
+-                &[],
+-                const { &[example("md.today()", r#""2026-10-21""#)] },
+-            ),
+-            Self::Now => entry(
+-                "the render time, a `timestamp`",
+-                &[],
+-                const { &[example("md.now()", r#""2026-10-21T10:00:00Z""#)] },
+-            ),
+-            Self::DateOf => entry(
+-                "the `date` of a `timestamp` in the render's time zone (`md.tz`)",
+-                &[&["t"]],
+-                const {
+-                    &[given(
+-                        "md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today())",
+-                        &[("md.doc", r#"{"created": "2026-10-01T08:00:00Z"}"#)],
+-                        "20",
+-                    )]
+-                },
+-            ),
+-            Self::AddDays => entry(
+-                "a `date` some days after another; before it for a negative number",
+-                &[&["d", "n"]],
+-                const { &[example("md.addDays(md.today(), -7)", r#""2026-10-14""#)] },
+-            ),
+-            Self::DaysBetween => entry(
+-                "the days from one `date` to another, an `int`, negative when it is before",
+-                &[&["a", "b"]],
+-                const {
+-                    &[given(
+-                        "md.daysBetween(md.today(), md.doc.launch)",
+-                        &[("md.doc", r#"{"launch": "2026-11-01"}"#)],
+-                        "11",
+-                    )]
+-                },
+-            ),
+-            Self::StartOf => entry(
+-                "the first `date` of its `\"week\"` (by `md.lang`'s first day), `\"month\"` or `\"year\"`",
+-                &[&["d", "unit"]],
+-                const {
+-                    &[example(
+-                        r#"md.startOf(md.today(), "week")"#,
+-                        r#""2026-10-18""#,
+-                    )]
+-                },
+-            ),
+-            Self::Sort => entry(
+-                "the list in ascending order; strings by code point",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        "md.sort(md.doc.tags)",
+-                        &[("md.doc", r#"{"tags": ["b", "c", "a"]}"#)],
+-                        r#"["a", "b", "c"]"#,
+-                    )]
+-                },
+-            ),
+-            Self::SortBy => entry(
+-                "the list of records in ascending order of a field",
+-                &[&["list", "field"]],
+-                const {
+-                    &[given(
+-                        r#"md.sortBy(md.data.sales, "amount")"#,
+-                        &[("md.data", SALES)],
+-                        r#"[{"region": "us", "amount": 10}, {"region": "eu", "amount": 20}, {"region": "eu", "amount": 30}]"#,
+-                    )]
+-                },
+-            ),
+-            Self::Reverse => entry(
+-                "the list reversed",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        r#"md.reverse(md.sortBy(md.data.sales, "amount"))"#,
+-                        &[("md.data", SALES)],
+-                        r#"[{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}, {"region": "us", "amount": 10}]"#,
+-                    )]
+-                },
+-            ),
+-            Self::Slice => entry(
+-                "the elements from a position up to another",
+-                &[&["list", "start", "end"]],
+-                const {
+-                    &[given(
+-                        "md.slice(rows, 0, 5)",
+-                        &[("rows", "[1, 2, 3, 4, 5, 6, 7]")],
+-                        "[1, 2, 3, 4, 5]",
+-                    )]
+-                },
+-            ),
+-            Self::Sum => entry(
+-                "the sum of the numbers; `0` for an empty list",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        "md.sum(md.data.sales.map(s, s.amount))",
+-                        &[("md.data", SALES)],
+-                        "60",
+-                    )]
+-                },
+-            ),
+-            Self::Min => entry(
+-                "the smallest number, or `null` for an empty list",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        "md.min(md.data.sales.map(s, s.amount))",
+-                        &[("md.data", SALES)],
+-                        "10",
+-                    )]
+-                },
+-            ),
+-            Self::Max => entry(
+-                "the largest number, or `null` for an empty list",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        "md.max(md.data.sales.map(s, s.amount))",
+-                        &[("md.data", SALES)],
+-                        "30",
+-                    )]
+-                },
+-            ),
+-            Self::Unique => entry(
+-                "each element's first occurrence, in order",
+-                &[&["list"]],
+-                const {
+-                    &[given(
+-                        "md.unique(md.data.sales.map(s, s.region))",
+-                        &[("md.data", SALES)],
+-                        r#"["eu", "us"]"#,
+-                    )]
+-                },
+-            ),
+-            Self::GroupBy => entry(
+-                "a map from each value of a field to its records, in order",
+-                &[&["list", "field"]],
+-                const {
+-                    &[given(
+-                        r#"md.groupBy(md.data.sales, "region")"#,
+-                        &[("md.data", SALES)],
+-                        r#"{"eu": [{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}], "us": [{"region": "us", "amount": 10}]}"#,
+-                    )]
+-                },
+-            ),
+-            Self::List => entry(
+-                "the elements written as a list, by `md.lang`'s list pattern; with `\"or\"`, as alternatives",
+-                &[&["list", "kind"]],
+-                const {
+-                    &[given(
+-                        "md.list(md.doc.contributors)",
+-                        &[(
+-                            "md.doc",
+-                            r#"{"contributors": ["Ana Lima", "Kenji Sato", "Priya Nair"]}"#,
+-                        )],
+-                        r#""Ana Lima, Kenji Sato, and Priya Nair""#,
+-                    )]
+-                },
+-            ),
+-        }
+-    }
++/// The data the examples of the list functions read, as `md.data`.
++const SALES: &str = r#"{"sales": [{"region": "eu", "amount": 30}, {"region": "us", "amount": 10}, {"region": "eu", "amount": 20}]}"#;
++
++/// An `md.` function, named without `md.`. Its examples are the spec's (§8.2), and its params' names too.
++#[library(prefix = "md.", call = Call)]
++pub(crate) enum MdFunction {
++    /// An amount written in a currency, by `md.lang`.
++    ///
++    /// ```cel
++    /// let price = 12
++    /// md.currency(price * 10, "USD") // "$120.00"
++    /// ```
++    #[overload(fn(n: Number, code: String) -> String = currency)]
++    Currency,
++
++    /// A number written with the digits given, by `md.lang`.
++    ///
++    /// ```cel
++    /// md.number(0.183 * 100, 0) // "18"
++    /// ```
++    #[overload(fn(n: Number, digits: Number) -> String = number)]
++    Number,
++
++    /// A date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`.
++    ///
++    /// ```cel
++    /// let md.doc = {"released": "2026-10-21"}
++    /// md.date(md.doc.released, "long") // "October 21, 2026"
++    /// ```
++    #[overload(fn(d: Timestamp, style: String) -> String = format_timestamp)]
++    #[overload(fn(d: String, style: String) -> String = format_date)]
++    Date,
++
++    /// The plural form for a number, by `md.lang`: one of two, or by CLDR's plural category, `other` when there is
++    /// no form for it.
++    ///
++    /// ```cel
++    /// let count = 3
++    /// md.plural(count, "item", "items") // "items"
++    /// let n = 1
++    /// md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"}) // "файл"
++    /// ```
++    #[overload(fn(n: Number, one: String, other: String) -> String = plural_of_two)]
++    #[overload(fn(n: Number, forms: Map) -> Values(1) = plural)]
++    Plural,
++
++    /// The render date, a `date`, in the render's time zone (`md.tz`).
++    ///
++    /// ```cel
++    /// md.today() // "2026-10-21"
++    /// ```
++    #[overload(fn() -> Date = today)]
++    Today,
++
++    /// The render time, a `timestamp`.
++    ///
++    /// ```cel
++    /// md.now() // "2026-10-21T10:00:00Z"
++    /// ```
++    #[overload(fn() -> Timestamp = now)]
++    Now,
++
++    /// The `date` of a `timestamp` in the render's time zone (`md.tz`).
++    ///
++    /// ```cel
++    /// let md.doc = {"created": "2026-10-01T08:00:00Z"}
++    /// md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today()) // 20
++    /// ```
++    #[overload(fn(t: Timestamp) -> Date = date_of)]
++    DateOf,
++
++    /// A `date` some days after another; before it for a negative number.
++    ///
++    /// ```cel
++    /// md.addDays(md.today(), -7) // "2026-10-14"
++    /// ```
++    #[overload(fn(d: String, n: Number) -> Date = add_days)]
++    AddDays,
++
++    /// The days from one `date` to another, an `int`, negative when it is before.
++    ///
++    /// ```cel
++    /// let md.doc = {"launch": "2026-11-01"}
++    /// md.daysBetween(md.today(), md.doc.launch) // 11
++    /// ```
++    #[overload(fn(a: String, b: String) -> Int = days_between)]
++    DaysBetween,
++
++    /// The first `date` of its `"week"` (by `md.lang`'s first day), `"month"` or `"year"`.
++    ///
++    /// ```cel
++    /// md.startOf(md.today(), "week") // "2026-10-18"
++    /// ```
++    #[overload(fn(d: String, unit: String) -> Date = start_of)]
++    StartOf,
++
++    /// The list in ascending order; strings by code point.
++    ///
++    /// ```cel
++    /// let md.doc = {"tags": ["b", "c", "a"]}
++    /// md.sort(md.doc.tags) // ["a", "b", "c"]
++    /// ```
++    #[overload(fn(list: List) -> Same(0) = lists::sort)]
++    Sort,
++
++    /// The list of records in ascending order of a field.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.sortBy(md.data.sales, "amount") // [{"region": "us", "amount": 10}, {"region": "eu", "amount": 20}, {"region": "eu", "amount": 30}]
++    /// ```
++    #[overload(fn(list: List, field: String) -> Same(0) = lists::sort_by)]
++    SortBy,
++
++    /// The list reversed.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.reverse(md.sortBy(md.data.sales, "amount")) // [{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}, {"region": "us", "amount": 10}]
++    /// ```
++    #[overload(fn(list: List) -> Same(0) = lists::reverse)]
++    Reverse,
++
++    /// The elements from a position up to another.
++    ///
++    /// ```cel
++    /// let rows = [1, 2, 3, 4, 5, 6, 7]
++    /// md.slice(rows, 0, 5) // [1, 2, 3, 4, 5]
++    /// ```
++    #[overload(fn(list: List, start: Number, end: Number) -> Same(0) = lists::slice)]
++    Slice,
++
++    /// The sum of the numbers; `0` for an empty list.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.sum(md.data.sales.map(s, s.amount)) // 60
++    /// ```
++    #[overload(fn(list: Numbers) -> Double = lists::sum)]
++    Sum,
++
++    /// The smallest number, or `null` for an empty list.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.min(md.data.sales.map(s, s.amount)) // 10
++    /// ```
++    #[overload(fn(list: Numbers) -> Double = lists::min)]
++    Min,
++
++    /// The largest number, or `null` for an empty list.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.max(md.data.sales.map(s, s.amount)) // 30
++    /// ```
++    #[overload(fn(list: Numbers) -> Double = lists::max)]
++    Max,
++
++    /// Each element's first occurrence, in order.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.unique(md.data.sales.map(s, s.region)) // ["eu", "us"]
++    /// ```
++    #[overload(fn(list: List) -> Same(0) = lists::unique)]
++    Unique,
++
++    /// A map from each value of a field to its records, in order.
++    ///
++    /// ```cel
++    /// let md.data = SALES
++    /// md.groupBy(md.data.sales, "region") // {"eu": [{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}], "us": [{"region": "us", "amount": 10}]}
++    /// ```
++    #[overload(fn(list: List, field: String) -> Groups(0) = lists::group_by)]
++    GroupBy,
++
++    /// The elements written as a list, by `md.lang`'s list pattern; with `"or"`, as alternatives.
++    ///
++    /// ```cel
++    /// let md.doc = {"contributors": ["Ana Lima", "Kenji Sato", "Priya Nair"]}
++    /// md.list(md.doc.contributors) // "Ana Lima, Kenji Sato, and Priya Nair"
++    /// ```
++    #[overload(fn(list: List) -> String = list, size = lists::written_size)]
++    #[overload(fn(list: List, kind: String) -> String = list, size = lists::written_size)]
++    List,
+ }
+ 
+ /// The types of the `md.` functions, for checking expressions without a render, as a definition's are when it is
+diff --git a/docs/README.md b/docs/README.md
+index f2822f3..9d6d9c9 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -34,6 +34,7 @@ The designs behind the spec and its implementation. Each starts with its status
+   - [WebAssembly in the frames](webassembly-in-the-frames.md): the frame documents allowing WebAssembly, so the frames highlight code with Oniguruma: what it gives component code against each threat, and what else was weighed.
+ - [The Tauri plugin](tauri-plugin.md): `tauri-plugin-compmd`, the Tauri adapter of *hosting CompMD*: the bundle compiled into the app and served from a scheme of its own, and the example app that checks it in a real webview.
+ - [The configuration and `@compmd/vite`](vite.md): `compmd.config.json` and the Vite plugin, for packs an app installs; builds H3 of *components from apps and packs*.
++- [Pack settings by page in `@compmd/vite`](vite-per-page-config.md): each page of a Vite project gets the nearest `compmd.config.json`, so pages of readers' documents and pages of the app's own run with different trust.
+ - [`@compmd/create-pack`, the pack template](create-pack.md): `npm create @compmd/pack`; builds S2 of *components from apps and packs*.
+ - [Resolving registry packs](resolving-registry-packs.md): how `@compmd/registry` resolves, fetches and checks packs; builds decisions 1 to 3 and 5 of *packs from a registry*.
+ - [Sharing library packs](sharing-library-packs.md): how the processor, `@compmd/registry` and `@compmd/sandbox` let packs share a library pack; builds decision 8 of *packs from a registry*.
+diff --git a/docs/vite-per-page-config.md b/docs/vite-per-page-config.md
+new file mode 100644
+index 0000000..1804994
+--- /dev/null
++++ b/docs/vite-per-page-config.md
+@@ -0,0 +1,100 @@
++# Pack settings by page in `@compmd/vite`
++
++**Status: accepted (2026-11-25).** Extends [the configuration and `@compmd/vite`](vite.md). Today one `compmd.config.json` holds the pack settings for a whole Vite project. With this change, each page of a project gets its own: the trust of each pack, the ambient packs, the registries, the fetching and the origins. The first use is the website and its Playground (CMD-410). The spec needs no change: §15 has the processor's configuration set each pack's level, and nothing in it says an application has only one.
++
++## Proposed decisions
++
++1. **The nearest configuration wins.** A module that imports `virtual:compmd` gets the configuration of the nearest folder, from the module's own folder up to Vite's root, that holds `compmd.config.json` (or a `compmd` key in `package.json`). `website/playground/src/App.svelte` gets `website/playground/compmd.config.json`, and `website/src/framed.ts` gets `website/compmd.config.json`. A module with no configuration between it and the root gets the root's, or an empty one, as today.
++2. **No inheritance.** A configuration is whole: nothing passes from one folder's to a nested folder's. If a nested configuration doesn't mention a pack, that pack gets the defaults (strict, not ambient), never the trust a parent folder gave it. A configuration that forgot a key then grants less, never more.
++3. **Folder paths are relative to their own configuration's folder.** The root's paths stay relative to Vite's root, as today. In `website/playground/compmd.config.json`, `../app` is `website/app`.
++4. **What a page can run is what its own virtual module imports.** Each configuration gets its own `virtual:compmd`, with its own `request` (packs, ambient packs, policy, origins), its own `sandbox.trusted`, and its own `registry`. A trusted component is imported only by the virtual module of a configuration that trusts it. So a page whose configuration doesn't trust a pack has none of its code in its chunks, and its documents can only reach that pack in a frame.
++5. **A page reaches one configuration.** If an entry's chunks import the virtual modules of two configurations, the build stops and names the modules that import each. For example, a helper in `website/src` that imports `virtual:compmd` and is also imported by the Playground. The dev server checks the same thing when it loads a page and shows the error in the page.
++6. **One bundle.** The bundle (`compmd/`) holds what every configuration needs.
++   - **Packs:** each pack's files once, at `packs/<name>@<version>/`. A pack that one configuration trusts and another doesn't is also compiled for the frames.
++   - **Frames:** one build of the frames for each distinct `libraries` list, under its own hash, as today. Two configurations with the same libraries share it.
++   - **Headers:** one `_headers` file.
++7. **One registry proxy, for every configuration's registries.** The proxy at `compmd/registry/` passes requests on to the registries every configuration names. If two configurations send one scope to different registries, the build stops. The proxy isn't a permission boundary: it is a public URL, and a document never names a registry. What a page can import from a registry is decided by its own `registry` and policy (decision 4).
++8. **One configuration works as before.** With only a root configuration, every module gets it. The virtual module keeps its id (`\0virtual:compmd`), and the bundle is the same, byte for byte. The plugin's `config` option is the root's configuration. `buildBundle` and `cspFor` take one configuration, as they do now; a host without Vite calls them once for each configuration.
++9. **By location, not by name** (settled from P1 below). A page's configuration comes from where its modules are, never from a name its code writes in the import.
++10. **With `out` too** (settled from P2). Nested configurations work in an app built with `out`, and its adapter serves the one bundle as it does now.
++11. **Every configuration is watched** (settled from P3). In dev, the plugin watches every `compmd.config.json` under the root, except in `node_modules` and `out`. Adding, changing or removing one reloads the pages.
++
++## Terms
++
++- **A page's configuration:** the configuration of the modules its HTML entry loads that import `virtual:compmd` (decision 1).
++- **Nested configuration:** a `compmd.config.json` below Vite's root, other than the root's own.
++
++## The website with this change
++
++```
++website/
++  compmd.config.json             { "packs": { "./app": { "trust": "trusted", "ambient": true } }, "libraries": ["d3"] }
++  src/framed.ts                  → the site's configuration: `stars` runs in the page
++  playground/
++    compmd.config.json           { "packs": { "./examples/charts": { "ambient": true }, "./packs/minimermaid": {},
++                                              "../app": { "ambient": true } },
++                                   "libraries": ["d3"], "registries": { "*": "https://registry.npmjs.org/" },
++                                   "fetch": "direct" }
++    src/App.svelte, documents.ts → the Playground's configuration: `stars` runs in a frame
++```
++
++What each page gets:
++
++| | Site pages | Playground |
++|---|---|---|
++| `@site/app` | trusted: its code is in the site's chunks | strict: `packs/@site/app@1.0.0/Stars.svelte.js`, in a frame |
++| `charts` | not available | ambient |
++| Registries | none: `registry` is `undefined` | npm, fetched by the reader's browser |
++| Frames | `frames/<hash>/`, with d3 | the same frames (same libraries) |
++
++## The security cases
++
++1. **A shared Playground document meets the site's trusted pack.** Suppose a reader opens a link to someone else's document in the Playground, and that document uses `stars` with any params. The Playground's configuration doesn't trust `@site/app`, so its virtual module doesn't import `Stars.svelte`, and its processor's policy says strict. The component runs in an opaque-origin frame with no network. Even if a bug in `app/` mishandles a param, it can't reach the page, its storage or the network. Tested: the Playground's built chunks don't contain the trusted `Stars` module, and a use of `stars` there renders in a frame.
++2. **Every origin for the site's own documents, never for others'.** If the site's configuration says `"origins": "any"` for its posts, the Playground's still says nothing. A shared document's `from: https://collector.example/?v={{md.input.email}}` is then refused (F028) or asked about, as spec §15 asks of a host showing documents others write. Tested: each virtual module's `request.allowedOrigins` and `sandbox.origins` are its own configuration's.
++3. **Registry access.** The Playground may import any npm pack; the site's pages import none. Tested: the site's `registry` is `undefined` and its policy refuses an unlisted pack it doesn't install; the Playground's resolves one.
++4. **A page that reaches two configurations** stops the build (decision 5). Without that check, a shared helper could quietly give the Playground the site's trusted components. Tested with a fixture where a helper imports `virtual:compmd` and both pages import the helper.
++5. **No inheritance** (decision 2). Tested: a nested configuration that doesn't list a pack the root trusts gets it strict.
++6. **Not covered: pages on one origin share it.** The Playground and the site are both served from compmd.dev. Strict frames are isolated, but trusted code on a site page runs on the same origin as the Playground's page, with the same `localStorage`. A host that needs pages isolated from each other serves them from different origins; per-page configuration doesn't change that.
++
++## The second example: an app with editors and readers
++
++A publication's app has an editorial preview, for staff, and a page of readers' posts:
++
++```
++src/
++  compmd.config.json          ./components trusted and ambient (the house style, a newsletter sign-up given `host`),
++                              "origins": "any"
++  community/
++    compmd.config.json        "imports": "listed", @kit/mermaid only, no origins: readers' images and data are asked about
++    main.ts                   → the community configuration
++  editor/main.ts              → the root configuration
++```
++
++A post in `community/` can't mount the sign-up component, can't import packs other than `@kit/mermaid`, and can't reach an origin without the reader agreeing. The editorial page keeps all of that.
++
++## Questions, settled
++
++Agreed in the design's review (2026-11-25) as proposed; decisions 9 to 11 state them.
++
++**P1. Choose by location, or by name?** The alternative is explicit: `import … from "virtual:compmd/playground"`, with the configurations named in one file. That is easier to search for, but a page would name its configuration in its own code, and a copied import would carry it along unnoticed. Proposed: by location (decision 1), as TypeScript and ESLint find their configuration files, together with the two-configuration check (decision 5). The Playground's files already sit beside their own configuration.
++
++**P2. Nested configurations above an `out` bundle (Tauri).** An app built with `out` has a single page in practice. Proposed: nested configurations work there as well, and the adapter serves the one bundle. No adapter change is needed, since the bundle layout is the same.
++
++**P3. Watching.** In dev, the plugin watches every `compmd.config.json` under the root, except in `node_modules` and `out`. Adding or removing one reloads the pages, as a change to the root's does now.
++
++## Tests
++
++- **Unit:** finding a module's configuration (its own folder, a parent's, the root's, none); no inheritance; paths relative to their configuration; registries that conflict; a page that reaches two configurations.
++- **Build:** a fixture with a root and a nested configuration:
++  - each virtual module's contents;
++  - the bundle holding a pack compiled once when one configuration trusts it and another doesn't;
++  - frames shared when the libraries are the same, and two builds when they differ;
++  - the single-configuration example's bundle unchanged.
++- **Browser (Chrome and WebKit):** the fixture's two pages: the trusted component in the page on one, in a frame on the other.
++- **The website** (CMD-410): the Playground as a page of the site, with these tests applied to it.
++
++## Not in this change
++
++- Configuration chosen by URL at run time: a page's configuration is fixed when it is built.
++- Merging or extending configurations (`"extends"`), which decision 2 leaves out on purpose. It can be added later as an explicit key if copying gets tedious.
++- Serving pages from different origins (security case 6).
+diff --git a/website/playground/vite.config.ts b/website/playground/vite.config.ts
+index 129acf9..bfc71da 100644
+--- a/website/playground/vite.config.ts
++++ b/website/playground/vite.config.ts
+@@ -15,6 +15,7 @@ export default defineConfig({
+   worker: { format: "es" },
+   // The tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
+   optimizeDeps: { entries: ["index.html"], exclude: ["@compmd/devtools"] },
+-  server: { cors, fs: { allow: [".."] } },
++  // The repository's root: the packages it runs, such as the tools' workers, are in `npm-packages/`.
++  server: { cors, fs: { allow: ["../.."] } },
+   preview: { cors },
+ });

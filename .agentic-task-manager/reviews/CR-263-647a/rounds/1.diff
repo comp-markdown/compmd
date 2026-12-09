@@ -1,0 +1,1196 @@
+diff --git a/docs/pack-index.md b/docs/pack-index.md
+index 28044819..a5db631e 100644
+--- a/docs/pack-index.md
++++ b/docs/pack-index.md
+@@ -3,8 +3,8 @@
+ **Status: accepted (2026-12-01, CMD-499, CR-254).** One place that lists every CompMD pack people can use: the built-ins, CompMD's
+ own packs and anyone else's, each with what it is, its components' signatures and docs, its examples and its demo, all
+ generated from the pack itself. The website's Components section, the editors (through the language server), the
+-Developer Tools and any other application read it. It replaces the Components section's first design
+-([website/docs/components.md](../website/docs/components.md)), which listed only `compmd-packs/`.
++Developer Tools and any other application read it. It replaces the Components section's first design (CR-252, removed
++with CMD-12), which listed only `compmd-packs/`.
+ 
+ ## Terms
+ 
+@@ -224,7 +224,7 @@ maintainer's to create.
+ | I7 | **The built-ins' entries** (decision 6): `@compmd/core`'s and `@compmd/basics`' from the processor the script depends on, written when its version is new | `comp-markdown/index` | I6 |
+ | I8 | **The publishing workflow** (decision 14): hourly, when the listing changes, and by hand; runs the builder and publishes to Pages; the report as the run's summary | `comp-markdown/index` | I6 |
+ | I9 | **The pull request's checks** (decision 10): the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, names close to listed ones flagged; one comment, updated at each push | `comp-markdown/index` | I6 |
+-| I10 | **The Components page on the index** (decision 17; CMD-12, rewritten): one static page, the list from `packs.json` with its pictures and a filter, a pack's page from its entry with its params, docs, README and import, its demo drawn live in the strict sandbox with the pack from npm, Try it; checked against an index served from the test. Replaces the first design ([website/docs/components.md](../website/docs/components.md)), and what CMD-12 wrote for it that the page doesn't use | this repository | I2 (the format); live once I8 runs |
++| I10 | **The Components page on the index** (decision 17; CMD-12, rewritten): one static page, the list from `packs.json` with its pictures and a filter, a pack's page from its entry with its params, docs, README and import, its demo drawn live in the strict sandbox with the pack from npm, Try it; checked against an index served from the test. Replaces the first design (CR-252), and what CMD-12 wrote for it that the page doesn't use | this repository | I2 (the format); live once I8 runs |
+ | I11 | **The playground opens a listed pack's demo** (`?pack=@scope/name`): the entry's demo and files, the pack fetched from npm, as Try it needs | this repository | I2 |
+ | I12 | **The language server's known packs from the index** (decision 7): a Rust client on `ureq` with a cache, `Packs::known` from `packs.json` and `names.json`, completion, auto-import and quick fixes from it, hover docs from the imported version's entry, the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](language-server.md), decision 7, says so | this repository | I2 |
+ | I13 | **The Developer Tools' list of packs**: browse the index, open a pack's demo, copy its import | this repository | I2, I11 |
+diff --git a/website/.gitignore b/website/.gitignore
+index b22e4726..d5d2bb0c 100644
+--- a/website/.gitignore
++++ b/website/.gitignore
+@@ -1,4 +1,5 @@
+ # The server build of the landing page, which the prerender reads.
+ dist-server/
+-# What the playground's page tests build.
++# What the playground's and the Components page's tests build.
+ playground/test/.out/
++components/test/.out/
+diff --git a/website/README.md b/website/README.md
+index 0bdcf19e..96aa5ab2 100644
+--- a/website/README.md
++++ b/website/README.md
+@@ -6,6 +6,7 @@ The landing page, with the playground and the spec, assembled into one static si
+ |---|---|---|
+ | `/` | The landing page | `src/App.svelte`, with the documents in `content/` |
+ | `/spec/` | The spec: the draft, then the latest release | `compmd-spec-v1.md`, and each `spec-v*` tag |
++| `/components/` | The packs of components from the pack index, and a page for each (`?pack=@scope/name`) | `components/`, a page drawn in the reader's browser, with a configuration of its own |
+ | `/blog/` | The blog: its posts, tags and feed | `blog/`, built by `@compmd/blog` |
+ | `/playground/` | The playground | [`playground/`](playground/README.md), a page of this site with a configuration of its own |
+ | `/logo/` | The logo files | `branding/` |
+@@ -22,6 +23,7 @@ The landing page, with the playground and the spec, assembled into one static si
+ - **The snippets** of "Use it in your app" are the files in `snippets/`, which tests run as they are written.
+ - **Visits are counted** with [GoatCounter](https://www.goatcounter.com), without cookies (`src/count.ts`). Its script loads once a page has loaded, on the landing page and the spec page, never in the playground's frame. It counts only on the published site: served from this machine, as by `pnpm dev` and `pnpm check`, it doesn't load.
+ 
++- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (`src/pack-index.ts`, which the playground's `?pack=` reads too): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
+ - **The playground** (`playground/`) is a page of this site's build, with a configuration of its own (`playground/compmd.config.json`): readers write its documents, so the site's own pack (`app/`) is strict there and runs in frames, where the landing page trusts it ([pack settings by page](../docs/vite-per-page-config.md)). Its `packs/minimermaid` is a package of its own, which `pnpm packs` builds first.
+ 
+ `pnpm build` runs:
+diff --git a/website/components/compmd.config.json b/website/components/compmd.config.json
+new file mode 100644
+index 00000000..46d8975f
+--- /dev/null
++++ b/website/components/compmd.config.json
+@@ -0,0 +1,6 @@
++{
++  "$schema": "../../npm-packages/vite/compmd.config.schema.json",
++  "libraries": ["d3"],
++  "registries": { "*": "https://registry.npmjs.org/" },
++  "fetch": "direct"
++}
+diff --git a/website/components/index.html b/website/components/index.html
+new file mode 100644
+index 00000000..92b0169a
+--- /dev/null
++++ b/website/components/index.html
+@@ -0,0 +1,28 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="utf-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1" />
++    <title>Components · CompMD</title>
++    <meta name="description" content="The packs of components a CompMD document can import, from the pack index: their components, their demos and how to import them." />
++    <meta property="og:type" content="website" />
++    <meta property="og:site_name" content="CompMD" />
++    <meta property="og:title" content="CompMD components" />
++    <meta property="og:description" content="The packs of components a CompMD document can import, with their demos." />
++    <meta property="og:image" content="https://compmd.dev/og.png" />
++    <link rel="icon" href="../logo/icon.svg" type="image/svg+xml" />
++  </head>
++  <body>
++    <div id="app">
++      <main class="components">
++        <div class="wrap">
++          <h1>Components</h1>
++          <noscript>
++            <p>This page is drawn by its script from the pack index, which lists every pack of components a document can import. Without the script, the index's files are at <a href="https://index.compmd.dev/">index.compmd.dev</a>.</p>
++          </noscript>
++        </div>
++      </main>
++    </div>
++    <script type="module" src="./src/main.ts"></script>
++  </body>
++</html>
+diff --git a/website/components/src/App.svelte b/website/components/src/App.svelte
+new file mode 100644
+index 00000000..56b141a5
+--- /dev/null
++++ b/website/components/src/App.svelte
+@@ -0,0 +1,36 @@
++<!-- The Components page (docs/pack-index.md, decision 17): one page, drawn in the reader's browser from the pack index.
++     `/components/` lists the packs; `/components/?pack=@scope/name` (with `&version=`) is a pack's page. A query, not a
++     path, since a static host serves only files: every address is this one page. -->
++<script lang="ts">
++  import Footer from "../../src/Footer.svelte";
++  import Header from "../../src/Header.svelte";
++  import { INDEX, isListedName, isListedVersion } from "../../src/pack-index.ts";
++  import PackList from "./PackList.svelte";
++  import PackPage from "./PackPage.svelte";
++
++  const params = new URLSearchParams(location.search);
++  const name = params.get("pack");
++  const version = params.get("version");
++  /** The pack the address names, when it names one the index could list. */
++  const pack = name !== null && isListedName(name) && (version === null || isListedVersion(version)) ? { name, version: version ?? undefined } : undefined;
++</script>
++
++<Header root="../" current="components" />
++
++<main class="components">
++  <div class="wrap">
++    {#if pack}
++      <PackPage index={INDEX} name={pack.name} version={pack.version} />
++    {:else}
++      <PackList index={INDEX} />
++    {/if}
++  </div>
++</main>
++
++<Footer />
++
++<style>
++  .components {
++    padding-block: 2rem 4rem;
++  }
++</style>
+diff --git a/website/components/src/PackList.svelte b/website/components/src/PackList.svelte
+new file mode 100644
+index 00000000..55a0a9aa
+--- /dev/null
++++ b/website/components/src/PackList.svelte
+@@ -0,0 +1,152 @@
++<!-- The list of packs (docs/pack-index.md, decision 17): the index's `packs.json`, grouped by category in the registry
++     companion's order, each card a pack's picture, name, summary and category, with a filter. The list draws no demo. -->
++<script lang="ts">
++  import { PACK_CATEGORIES } from "@compmd/registry";
++  import { readLists, type Listed } from "../../src/pack-index.ts";
++
++  interface Props {
++    /** The pack index's root. */
++    index: string;
++  }
++
++  let { index }: Props = $props();
++
++  /** The listed packs, once the index answers; or why it didn't. */
++  let packs: Listed[] | undefined = $state();
++  let failure: string | undefined = $state();
++  let filter = $state("");
++
++  $effect(() => {
++    readLists(index, (url) => fetch(url)).then(
++      (listed) => (packs = listed),
++      (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
++    );
++  });
++
++  /** A pack's category: one of the companion's, `other` for any other or none. */
++  const categoryOf = (pack: Listed): string => (PACK_CATEGORIES as readonly string[]).includes(pack.category ?? "") ? (pack.category ?? "other") : "other";
++
++  /** Whether `pack` is one the filter's words all find in its name, summary, components or category. */
++  const matches = (pack: Listed, words: string[]): boolean => {
++    const text = [pack.name, pack.summary ?? "", categoryOf(pack), ...pack.components].join(" ").toLowerCase();
++    return words.every((word) => text.includes(word));
++  };
++
++  /** The packs the filter keeps, by category in the companion's order, a category without one left out. */
++  const groups = $derived.by(() => {
++    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
++    const kept = (packs ?? []).filter((pack) => matches(pack, words));
++    return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => categoryOf(pack) === category) })).filter((group) => group.packs.length > 0);
++  });
++
++  const LABELS: Record<string, string> = { text: "Text", layout: "Layout", media: "Media", data: "Data", diagrams: "Diagrams", music: "Music", embeds: "Embeds", other: "Other" };
++</script>
++
++<h1>Components</h1>
++<p class="lede">
++  The packs of components a document can import: CompMD's own and anyone's, each listed in the <a href={index.replace(/v1\/$/, "")}>pack index</a> and published on npm. Open one for its components, its demo and how to import it.
++</p>
++
++{#if failure}
++  <p class="notice" role="alert">The pack index couldn't be read ({failure}). Its files are at <a href={index}>{index}</a>.</p>
++{:else if !packs}
++  <p class="notice" aria-live="polite">Reading the pack index…</p>
++{:else}
++  <label class="filter">
++    <span>Filter</span>
++    <input type="search" placeholder="chart, tabs, data…" bind:value={filter} />
++  </label>
++  {#each groups as group (group.category)}
++    <section aria-labelledby="category-{group.category}">
++      <h2 id="category-{group.category}">{LABELS[group.category] ?? group.category}</h2>
++      <ul class="cards">
++        {#each group.packs as pack (pack.name)}
++          <li>
++            <a class="card" href="?pack={pack.name}">
++              {#if pack.preview}
++                <img src="{index}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
++              {:else}
++                <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
++              {/if}
++              <strong>{pack.name}</strong>
++              {#if pack.summary}<span>{pack.summary}</span>{/if}
++              <small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
++            </a>
++          </li>
++        {/each}
++      </ul>
++    </section>
++  {:else}
++    <p class="notice">No pack matches “{filter}”.</p>
++  {/each}
++{/if}
++
++<style>
++  .filter {
++    display: flex;
++    gap: 0.75rem;
++    align-items: center;
++    margin: 1.5rem 0;
++  }
++  .filter input {
++    flex: 1;
++    max-width: 24rem;
++    font: inherit;
++    padding: 0.4rem 0.6rem;
++    border: 1px solid var(--rule);
++    border-radius: var(--radius);
++    background: var(--sheet);
++    color: var(--ink);
++  }
++  .cards {
++    list-style: none;
++    padding: 0;
++    display: grid;
++    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
++    gap: 1rem;
++  }
++  .card {
++    display: flex;
++    flex-direction: column;
++    gap: 0.35rem;
++    height: 100%;
++    padding: 0.75rem;
++    border: 1px solid var(--rule);
++    border-radius: var(--radius);
++    background: var(--sheet);
++    color: var(--ink);
++    text-decoration: none;
++  }
++  .card:hover,
++  .card:focus-visible {
++    border-color: var(--accent);
++  }
++  .card img,
++  .no-picture {
++    width: 100%;
++    aspect-ratio: 16 / 9;
++    height: auto;
++    border-radius: calc(var(--radius) - 2px);
++    border: 1px solid var(--rule);
++    object-fit: cover;
++    object-position: top;
++  }
++  .no-picture {
++    display: grid;
++    place-items: center;
++    background: var(--desk);
++    color: var(--ink-secondary);
++    font-family: var(--mono);
++    font-size: 0.85rem;
++  }
++  .card span {
++    color: var(--ink-secondary);
++  }
++  .card small {
++    margin-top: auto;
++    color: var(--ink-secondary);
++  }
++  .notice {
++    color: var(--ink-secondary);
++  }
++</style>
+diff --git a/website/components/src/PackPage.svelte b/website/components/src/PackPage.svelte
+new file mode 100644
+index 00000000..90bf131a
+--- /dev/null
++++ b/website/components/src/PackPage.svelte
+@@ -0,0 +1,208 @@
++<!-- A pack's page (docs/pack-index.md, decision 17): its entry's components with their params and docs, its README, how
++     to import it, its demo drawn live (`demo.ts`), and Try it in the playground. Text from an entry is the pack author's,
++     so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
++<script lang="ts">
++  import { init, plainHtml } from "@compmd/processor";
++  import { importOf, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "../../src/pack-index.ts";
++  import { drawDemo, type DrawnDemo } from "./demo.ts";
++
++  interface Props {
++    index: string;
++    name: string;
++    /** The version the address names; the newest without one. */
++    version?: string | undefined;
++  }
++
++  let { index, name, version }: Props = $props();
++
++  const read = (url: string) => fetch(url);
++  /** The entry, once the index answers, with the processor ready to render its Markdown; or why it didn't. */
++  let entry: Entry | undefined = $state();
++  let failure: string | undefined = $state();
++  /** The demo's state: being drawn, drawn (with why a pack couldn't be had), or why it couldn't be. */
++  let demo: { problems: string[] } | { failed: string } | undefined = $state();
++
++  $effect(() => {
++    Promise.all([version ?? newestVersion(index, name, read), init()])
++      .then(([chosen]) => readEntry(index, name, chosen, read))
++      .then(
++        (read) => (entry = read),
++        (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
++      );
++  });
++
++  /** Draws the demo in `container` once the entry names one; removes it when the page goes. */
++  function demoIn(container: HTMLElement): () => void {
++    let drawn: DrawnDemo | undefined;
++    let gone = false;
++    const shown = entry;
++    if (shown?.demo) {
++      readDemo(index, shown, read)
++        .then(({ path, files }) => drawDemo(container, path, files))
++        .then(
++          (done) => {
++            if (gone) done.destroy();
++            else {
++              drawn = done;
++              demo = { problems: done.problems };
++            }
++          },
++          (error: unknown) => (demo = { failed: error instanceof Error ? error.message : String(error) }),
++        );
++    }
++    return () => {
++      gone = true;
++      drawn?.destroy();
++    };
++  }
++
++  /** A declared param's type, as a signature writes it. */
++  const typeOf = ({ type, optional }: DeclaredParam): string => {
++    const written = typeof type === "string" ? type : "enum" in type ? type.enum.join(" | ") : "input<…>";
++    return optional ? `${written}?` : written;
++  };
++
++  /** A declared default, as written, or none. */
++  const defaultOf = ({ default: given }: DeclaredParam): string => {
++    if (!given) return "";
++    return typeof given.value === "string" ? given.value : JSON.stringify(given.value);
++  };
++
++  /** The frontmatter that imports every component of `shown`. */
++  const importText = (shown: Entry): string =>
++    `md:\n  import:\n    - from: "${importOf(shown.name, shown.version)}"\n      names: [${shown.components.map((component) => component.name).join(", ")}]`;
++</script>
++
++<p class="back"><a href="./">All components</a></p>
++
++{#if failure}
++  <h1>{name}</h1>
++  <p class="notice" role="alert">This pack couldn't be read from the pack index ({failure}). Its files are at <a href={index}>{index}</a>.</p>
++{:else if !entry}
++  <h1>{name}</h1>
++  <p class="notice" aria-live="polite">Reading the pack index…</p>
++{:else}
++  <h1>{entry.name} <small>{entry.version}</small></h1>
++  {#if entry.description}<p class="lede">{entry.description}</p>{/if}
++  <p class="facts">
++    {#if entry.license}<span>{entry.license}</span>{/if}
++    {#if entry.repository}<a href={entry.repository}>Source</a>{/if}
++    {#if entry.homepage}<a href={entry.homepage}>Home page</a>{/if}
++    <a href="https://www.npmjs.com/package/{entry.name}/v/{entry.version}">npm</a>
++    <a href="{index}packs/{entry.name}/{entry.version}.json">Its entry in the index</a>
++  </p>
++
++  <h2>Import it</h2>
++  <pre class="import"><code>{importText(entry)}</code></pre>
++
++  {#if entry.demo}
++    <h2>Its demo</h2>
++    <p class="actions"><a class="button" href="../playground/?pack={entry.name}&version={entry.version}">Try it in the playground</a></p>
++    {#if demo && "failed" in demo}
++      <p class="notice" role="alert">The demo couldn't be drawn ({demo.failed}).</p>
++    {:else if demo && demo.problems.length > 0}
++      <p class="notice" role="alert">Some of what the demo imports couldn't be had: {demo.problems.join("; ")}.</p>
++    {/if}
++    <div class="demo" {@attach demoIn}></div>
++  {/if}
++
++  <h2>Its components</h2>
++  {#each entry.components as component (component.name)}
++    <section class="component" aria-labelledby="component-{component.name}">
++      <h3 id="component-{component.name}"><code>{component.name}</code></h3>
++      {#if component.signature.doc}
++        <div class="doc">{@html plainHtml(component.signature.doc)}</div>
++      {/if}
++      {#if component.signature.renders?.length}
++        <p>Draws <code>{component.signature.renders.join("`, `")}</code> code blocks.</p>
++      {/if}
++      {#if component.signature.params.length > 0}
++        <table>
++          <thead><tr><th>Param</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead>
++          <tbody>
++            {#each component.signature.params as param (param.name)}
++              <tr>
++                <td><code>{param.name}</code></td>
++                <td><code>{typeOf(param)}</code></td>
++                <td>{#if defaultOf(param)}<code>{defaultOf(param)}</code>{/if}</td>
++                <td>{#if param.doc}{@html plainHtml(param.doc)}{/if}</td>
++              </tr>
++            {/each}
++          </tbody>
++        </table>
++      {/if}
++    </section>
++  {/each}
++
++  {#if entry.readme}
++    <h2>Its README</h2>
++    <div class="readme">{@html plainHtml(entry.readme)}</div>
++  {/if}
++{/if}
++
++<style>
++  /* A pack's name is one long word, `@comp-markdown/mermaid`, which breaks where it must on a phone. */
++  h1,
++  h3 {
++    overflow-wrap: anywhere;
++  }
++  h1 {
++    font-size: clamp(2rem, 6vw, 3rem);
++  }
++  h1 small {
++    color: var(--ink-secondary);
++    font-size: 0.6em;
++    font-weight: normal;
++  }
++  .facts {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 0.5rem 1.25rem;
++    color: var(--ink-secondary);
++  }
++  .import {
++    overflow-x: auto;
++    padding: 0.75rem 1rem;
++    border: 1px solid var(--rule);
++    background: var(--sheet);
++    border-radius: var(--radius);
++    font-family: var(--mono);
++  }
++  /* The demo's page fills its frame, which scrolls in this box: a window onto it, as the playground's page is. */
++  .demo {
++    height: min(40rem, 75vh);
++    overflow: hidden;
++    border: 1px solid var(--rule);
++    border-radius: var(--radius);
++    background: var(--sheet);
++  }
++  /* The README's own headings come under its section's. */
++  .readme :global(h1) {
++    font-size: 1.5rem;
++  }
++  .readme :global(h2) {
++    font-size: 1.25rem;
++  }
++  .component {
++    margin-block: 1.5rem;
++  }
++  table {
++    width: 100%;
++    border-collapse: collapse;
++    overflow-x: auto;
++    display: block;
++  }
++  th,
++  td {
++    text-align: start;
++    vertical-align: top;
++    padding: 0.4rem 0.75rem 0.4rem 0;
++    border-bottom: 1px solid var(--rule);
++  }
++  td :global(p) {
++    margin: 0;
++  }
++  .notice {
++    color: var(--ink-secondary);
++  }
++</style>
+diff --git a/website/components/src/demo.ts b/website/components/src/demo.ts
+new file mode 100644
+index 00000000..b72ccb4a
+--- /dev/null
++++ b/website/components/src/demo.ts
+@@ -0,0 +1,58 @@
++// A listed pack's demo on its page of the Components page (docs/pack-index.md, decision 17): the demo's files from the
++// index, the pack it imports fetched from npm by the reader's browser, as the playground fetches one, and the page drawn
++// in the sandbox's strict frame. The page's configuration (`../compmd.config.json`) gives the registry and nothing of
++// the site's own: a reader's packs are no more trusted here than in the playground.
++import { init, OpenDocument, type Request } from "@compmd/processor";
++import { resolvePacks } from "@compmd/registry";
++import { createSandbox } from "@compmd/sandbox";
++import { registry, request as configured, sandbox } from "virtual:compmd";
++
++/** The host styles the site serves beside the playground: the page's look is the reference one, as the site's examples'. */
++const HOST_STYLES = new URL("../playground/host-styles/", location.href).href;
++
++/** A drawn demo: why its packs couldn't all be had, and what removes it. */
++export interface DrawnDemo {
++  problems: string[];
++  destroy(): void;
++}
++
++/**
++ * Draws the demo whose document is `path`, with its `files`, in `container`: its packs fetched first, then the page in
++ * a strict frame. Inputs the reader changes open it again with their values.
++ */
++export async function drawDemo(container: HTMLElement, path: string, files: Record<string, string>): Promise<DrawnDemo> {
++  await init();
++  const base: Request = { ...configured, path, files, now: new Date().toISOString() };
++  const resolved = registry ? await resolvePacks(base, { registries: registry.registries, fetch: registry.fetch }) : undefined;
++  let inputs: Record<string, unknown> = {};
++  let exampleInputs: Record<number, Record<string, unknown>> = {};
++  const open = () => new OpenDocument({ ...(resolved?.request ?? base), inputs, exampleInputs });
++  let document = open();
++  const view = createSandbox({
++    ...sandbox,
++    page: "frame",
++    stylesheets: [`${HOST_STYLES}reference.css`],
++    ...(resolved ? { modules: resolved.modules, packFiles: resolved.files } : {}),
++  }).open(container, { components: document.components });
++  const reopen = () => {
++    document.free();
++    document = open();
++    view.render(document.expanded);
++  };
++  view.on("set", ({ input, value }) => {
++    inputs = { ...inputs, [input]: value };
++    reopen();
++  });
++  view.on("exampleSet", ({ example, input, value }) => {
++    exampleInputs = { ...exampleInputs, [example]: { ...exampleInputs[example], [input]: value } };
++    reopen();
++  });
++  view.render(document.expanded);
++  return {
++    problems: resolved?.problems.map((problem) => problem.message) ?? [],
++    destroy() {
++      view.destroy();
++      document.free();
++    },
++  };
++}
+diff --git a/website/components/src/main.ts b/website/components/src/main.ts
+new file mode 100644
+index 00000000..6a1f2d8e
+--- /dev/null
++++ b/website/components/src/main.ts
+@@ -0,0 +1,14 @@
++import { mount } from "svelte";
++import "../../src/base.css";
++import "../../src/site.css";
++import { attachSearch } from "../../src/search.ts";
++import App from "./App.svelte";
++
++const target = document.getElementById("app");
++if (target) {
++  // The page says it needs its script until the script runs: then the page is what it draws.
++  target.replaceChildren();
++  mount(App, { target });
++}
++// The header's search, as on every page of the site.
++attachSearch(document);
+diff --git a/website/components/test/page.test.ts b/website/components/test/page.test.ts
+new file mode 100644
+index 00000000..ddc2393e
+--- /dev/null
++++ b/website/components/test/page.test.ts
+@@ -0,0 +1,189 @@
++// The Components page, end to end: built as the site builds it, with its own configuration, in the installed Chrome.
++// The pack index and npm are the test's (`page.route`): the index lists the Mermaid pack of this repository with its
++// demo and picture, and npm serves that pack packed as it is published. Light and dark, desktop and phone.
++import { hostStyles } from "@compmd/devtools/vite";
++import { compmd } from "@compmd/vite";
++import { svelte } from "@sveltejs/vite-plugin-svelte";
++import { execFileSync } from "node:child_process";
++import { createHash } from "node:crypto";
++import { readdirSync, readFileSync } from "node:fs";
++import { mkdir, rm } from "node:fs/promises";
++import { join } from "node:path";
++import { gunzipSync } from "node:zlib";
++import { chromium, type Browser, type Frame, type Page } from "playwright-core";
++import { build, preview, type InlineConfig, type PreviewServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const WEBSITE = join(import.meta.dirname, "../..");
++const MERMAID = join(WEBSITE, "../compmd-packs/mermaid");
++const OUT = join(import.meta.dirname, ".out");
++const PORT = 4247;
++const NAME = "@comp-markdown/mermaid";
++const INDEX = "https://index.compmd.dev/v1/";
++const NPM = "https://registry.npmjs.org/";
++
++let site: PreviewServer;
++let browser: Browser;
++const { version, description } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string; description: string };
++let tarball: Buffer;
++
++/** The sum of the sizes of the files in a gzipped tar: the unpacked size npm's metadata states. */
++function unpackedSize(gzipped: Buffer): number {
++  const tar = gunzipSync(gzipped);
++  let total = 0;
++  for (let at = 0; at + 512 <= tar.length; ) {
++    if (tar[at] === 0) break;
++    const size = parseInt(tar.subarray(at + 124, at + 136).toString("ascii").replace(/\0.*$/, "").trim() || "0", 8);
++    if (tar[at + 156] === 0x30 || tar[at + 156] === 0) total += size;
++    at += 512 + Math.ceil(size / 512) * 512;
++  }
++  return total;
++}
++
++/** The index's files, by path under its root. */
++function indexFiles(): Record<string, Buffer | string> {
++  const entry = {
++    format: 1,
++    name: NAME,
++    version,
++    description,
++    license: "MIT",
++    category: "diagrams",
++    components: [
++      {
++        name: "mermaid",
++        kind: "code",
++        signature: { params: [{ name: "code", type: "string", optional: false, default: null, doc: "The diagram's **Mermaid** code." }], slots: null, headings: "relative", renders: ["mermaid"], doc: "Draws a Mermaid diagram." },
++      },
++    ],
++    readme: "# The Mermaid pack\n\nDiagrams from code.",
++    demo: { path: "demo.comp.md", files: ["demo.comp.md"] },
++    preview: "preview.png",
++  };
++  return {
++    "packs.json": JSON.stringify({
++      format: 1,
++      packs: [
++        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version] },
++        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note"], versions: ["1.0.0"] },
++      ],
++    }),
++    [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
++    [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
++    [`packs/${NAME}/${version}/preview.png`]: readFileSync(join(MERMAID, "preview.png")),
++  };
++}
++
++/** A page whose index and npm are the test's; `index` answers none of the index's files when false. */
++async function opened(path: string, options: { scheme?: "light" | "dark"; width?: number; index?: boolean } = {}): Promise<Page> {
++  const page = await browser.newPage({ colorScheme: options.scheme ?? "light", viewport: { width: options.width ?? 1200, height: 900 } });
++  const files = indexFiles();
++  await page.route(`${INDEX}**`, async (route) => {
++    const body = options.index === false ? undefined : files[route.request().url().slice(INDEX.length)];
++    await route.fulfill(body === undefined ? { status: 404, headers: { "access-control-allow-origin": "*" } } : { status: 200, headers: { "access-control-allow-origin": "*" }, body });
++  });
++  await page.route(`${NPM}**`, async (route) => {
++    const url = route.request().url();
++    const headers = { "access-control-allow-origin": "*" };
++    if (url.endsWith("/tarball.tgz")) return route.fulfill({ status: 200, headers, contentType: "application/octet-stream", body: tarball });
++    if (!decodeURIComponent(url).endsWith(NAME)) return route.fulfill({ status: 404, headers });
++    const integrity = `sha512-${createHash("sha512").update(tarball).digest("base64")}`;
++    const dist = { tarball: `${NPM}${NAME}/-/tarball.tgz`, integrity, unpackedSize: unpackedSize(tarball) };
++    return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify({ name: NAME, versions: { [version]: { version, dist } } }) });
++  });
++  await page.goto(`http://localhost:${String(PORT)}/components/${path}`);
++  return page;
++}
++
++/** The frame whose content matches `selector`, once there is one. */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  let found: Frame | undefined;
++  await expect
++    .poll(
++      async () => {
++        for (const frame of page.frames()) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++        return found !== undefined;
++      },
++      { timeout: 45_000 },
++    )
++    .toBe(true);
++  return found as Frame;
++}
++
++beforeAll(async () => {
++  await rm(OUT, { recursive: true, force: true });
++  await mkdir(OUT, { recursive: true });
++  execFileSync("pnpm", ["pack", "--pack-destination", OUT], { cwd: MERMAID, stdio: "pipe" });
++  tarball = readFileSync(join(OUT, readdirSync(OUT).find((file) => file.endsWith(".tgz")) ?? ""));
++  const config: InlineConfig = {
++    configFile: false,
++    root: WEBSITE,
++    base: "./",
++    cacheDir: join(OUT, ".vite"),
++    logLevel: "warn",
++    // The host styles beside the playground, as the site serves them: a demo's page looks as the site's examples do.
++    plugins: [svelte(), compmd(), hostStyles("/playground/host-styles/")],
++    worker: { format: "es" },
++    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true, rolldownOptions: { input: { components: join(WEBSITE, "components/index.html") } } },
++    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
++  };
++  await build(config);
++  site = await preview(config);
++  browser = await chromium.launch({ channel: "chrome", headless: true });
++}, 180_000);
++
++afterAll(async () => {
++  await browser.close();
++  await site.close();
++});
++
++describe("the list of packs", () => {
++  it("groups the packs by category in the companion's order, each a card with its picture, and filters them", async () => {
++    const page = await opened("");
++    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
++    expect(await page.locator("section h2").allTextContents()).toEqual(["Text", "Diagrams"]);
++    const card = page.locator(".card", { hasText: NAME });
++    expect(await card.getAttribute("href")).toBe(`?pack=${NAME}`);
++    await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
++    await page.locator(".filter input").fill("diagram");
++    await expect.poll(() => page.locator(".card").count()).toBe(1);
++    await page.locator(".filter input").fill("nothing at all");
++    await expect.poll(() => page.locator("text=No pack matches").count()).toBe(1);
++    await page.close();
++  });
++
++  it("says when the index can't be read, and where it is", async () => {
++    const page = await opened("", { index: false });
++    const alert = page.locator("[role=alert]");
++    await expect.poll(() => alert.count(), { timeout: 10_000 }).toBe(1);
++    expect(await alert.textContent()).toContain("The pack index couldn't be read");
++    expect(await alert.locator("a").getAttribute("href")).toBe(INDEX);
++    await page.close();
++  });
++});
++
++describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
++  it("shows its components, how to import it and its README, and draws its demo with the pack from npm", async () => {
++    const page = await opened(`?pack=${NAME}`, { scheme });
++    await expect.poll(() => page.locator("main > .wrap > h1").textContent(), { timeout: 10_000 }).toBe(`${NAME} ${version}`);
++    expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@0.${version.split(".")[1] ?? ""}"`);
++    expect(await page.locator(".component table").textContent()).toContain("The diagram's Mermaid code.");
++    expect(await page.locator(".component .doc").textContent()).toContain("Draws a Mermaid diagram.");
++    expect(await page.locator(".readme h1").textContent()).toBe("The Mermaid pack");
++    expect(await page.getByRole("link", { name: "Try it in the playground" }).getAttribute("href")).toBe(`../playground/?pack=${NAME}&version=${version}`);
++    const frame = await frameWith(page, '[role="img"][aria-label="Draft, then review, then published"] svg');
++    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);    await page.close();
++  });
++});
++
++describe("on a phone", () => {
++  it("the list and a pack's page fit the width", async () => {
++    for (const path of ["", `?pack=${NAME}`]) {
++      const page = await opened(path, { width: 390 });
++      await expect.poll(() => page.locator(".card, .component").count(), { timeout: 10_000 }).toBeGreaterThan(0);
++      // Wide code scrolls in its own box; the page doesn't scroll sideways.
++      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
++      await page.close();
++    }
++  });
++});
+diff --git a/website/docs/components.md b/website/docs/components.md
+deleted file mode 100644
+index fa75313e..00000000
+--- a/website/docs/components.md
++++ /dev/null
+@@ -1,99 +0,0 @@
+-# The Components section
+-
+-**Status: superseded (2026-12-01) by [the pack index](../../docs/pack-index.md), decision 17: the page is rendered in
+-the browser from the index, which lists anyone's packs, not built from `compmd-packs/`. Kept for its history.** First
+-accepted on 2026-12-01 (CMD-12). A section of [the website](design.md) that lists the components a document
+-can use, shows each one drawn, says how to use it, and opens its demo in the playground.
+-
+-## Decisions
+-
+-1. **Its name is Components, at `/components/`, after Guides in the header** (Spec · Guides · Components · Blog ·
+-   Playground). It is the word the spec and the guides use; "Library" would clash with the spec's libraries, the npm
+-   packages a processor offers to component code (spec §6.3).
+-
+-2. **It is built from the packs, never written by hand.** Each folder of `compmd-packs/` is one component's pack, and
+-   its files say everything the section shows:
+-
+-   | Shown | Read from |
+-   |---|---|
+-   | Name, one line, its params and slots | `index.comp.md`: the component's signature (`doc`, `params`, `slots`), as the processor reads it |
+-   | Pack, version, licence | `package.json`: `name`, `version`, `license` |
+-   | Group | `package.json`'s `compmd.category` (decision 3) |
+-   | What it is built on | the libraries its modules bundle that the pack itself installs: those of `dist/LICENSES.md` (which the build writes, every bundled library with its version and licence) that its `package.json` names (a pack bundles its libraries, so they are `devDependencies`, beside its build tools). For `chart`, `@observablehq/plot` 0.6.19 and `d3-shape` 3.2.1, both ISC |
+-   | Where it runs | the processor's level for the pack: strict, or no code at all for a `compmd` definition |
+-   | The demo | `demo.comp.md`, with the files beside it it reads |
+-
+-   The basics (`tabs`, `tab`, `foldable`, `steps`) come from `@compmd/basics`'s document, which the processor builds in,
+-   and their demos from `npm-packages/sandbox/src/basics/demos/<name>.comp.md`. They have no package, licence or
+-   import: their pages say they come with every document.
+-
+-3. **Groups come from a pack's category,** which the companion spec now defines (*A registry pack*:
+-   `"compmd": { "document": "index.comp.md", "category": "data" }`, one of `text`, `layout`, `media`, `data`,
+-   `diagrams`, `music`, `embeds`, `other`). The list shows "Built in" first, then each category that has a pack, in
+-   the companion's order. Every pack of `compmd-packs/` gives one; the site's test fails for one that doesn't, and
+-   `compmd-pack build` refuses a value outside the list.
+-
+-4. **The list's cards show a picture of each demo, taken at build,** as the books' pictures are
+-   (`build/previews.ts`): a light one and a dark one, chosen by the reader's scheme (`<picture>` with
+-   `prefers-color-scheme`). So the list loads no processor, sandbox or frame, and stays within a budget of its own
+-   (decision 7). A card is the component's name, its one line, its group, and what it is built on and its licence;
+-   the whole card links to its page.
+-
+-   ```
+-    Components
+-    What you can use in a document: each one an import away, the basics with none.
+-    [ All ] [ Built in ] [ Text ] [ Layout ] [ Media ] [ Data ] [ Diagrams ]
+-
+-    Built in · no import
+-    ┌────────────┐ ┌────────────┐ ┌────────────┐
+-    │  picture   │ │  picture   │ │  picture   │
+-    │ tabs       │ │ foldable   │ │ steps      │
+-    │ One shown  │ │ A section  │ │ Numbered   │
+-    │ at a time  │ │ that folds │ │ steps      │
+-    └────────────┘ └────────────┘ └────────────┘
+-    Data
+-    ┌────────────┐ ┌────────────┐
+-    │ chart      │ │ data-table │  …
+-    │ Observable │ │ Grid.js ·  │
+-    │ Plot · ISC │ │ MIT        │
+-    └────────────┘ └────────────┘
+-   ```
+-
+-   The filter buttons only scroll to a group, so the page works without its script.
+-
+-5. **A component's page draws its demo live,** in the strict sandbox's frame as the landing page's framed example is
+-   (`src/framed.ts`), with its picture shown until the frame has drawn, so the page never shows a gap. Under it, how to
+-   use it (the import, ready to copy), its params and slots from its signature (name, type, default, doc), and what
+-   it is: its pack, version and licence, what it is built on, where it runs, and links to its pack on npm and its
+-   folder on GitHub.
+-
+-   ```
+-    Components › chart                             [ Try it ▸ ]
+-    Bar, line, area … charts over data rows.
+-    ┌──────────────────────────────────────────────┐
+-    │   the demo, drawn live in the sandbox        │
+-    └──────────────────────────────────────────────┘
+-    Use it            md:
+-                        import:
+-                          - from: "@comp-markdown/chart@0"
+-                            names: [chart]
+-    Params            rows   array               required   The rows to draw
+-                      mark   bar | line … = bar             …
+-    Slots             —
+-    About             @comp-markdown/chart 0.1.0 · MIT · npm · source
+-                      Built on @observablehq/plot 0.6.19 · ISC, d3-shape 3.2.1 · ISC
+-                      Runs in the strict sandbox
+-   ```
+-
+-6. **Try it opens the demo in the playground** (`/playground/?doc=components/<name>`). The playground bundles every
+-   demo and takes the packs from the workspace, in its configuration, so it never depends on what is published on
+-   npm.
+-
+-7. **The site's checks cover it:** every page of the section in light and dark, desktop and phone, styled before its
+-   script; its links; its pages in search and the sitemap; and a budget for the list, at most 150 KB gzipped with its
+-   pictures (the landing page's is 100 KB without pictures).
+-
+-## Not in it
+-
+-- A search of its own: the site's search finds each component's page.
+-- Versions of a pack other than the workspace's: the page shows the version the site is built with.
+diff --git a/website/eslint.config.js b/website/eslint.config.js
+index a5148f72..ccb2d498 100644
+--- a/website/eslint.config.js
++++ b/website/eslint.config.js
+@@ -2,4 +2,4 @@ import { lintConfig } from "../eslint.shared.js";
+ 
+ // `playground/packs/` holds packages of their own, each with its own build and tests; `playground/examples/` are
+ // documents' components, which the playground compiles as it renders them.
+-export default lintConfig(import.meta.dirname, ["dist-server", "public", "content", "playground/examples", "playground/packs", "playground/test/.out"]);
++export default lintConfig(import.meta.dirname, ["dist-server", "public", "content", "playground/examples", "playground/packs", "playground/test/.out", "components/test/.out"]);
+diff --git a/website/playground/src/listed-pack.ts b/website/playground/src/listed-pack.ts
+index 3bc15bb0..5385a40a 100644
+--- a/website/playground/src/listed-pack.ts
++++ b/website/playground/src/listed-pack.ts
+@@ -1,16 +1,11 @@
+ // A listed pack's demo, which `?pack=@scope/name` opens (docs/pack-index.md, I11; the Components page's Try it): read
+-// from the pack index (the registry companion, section 6), its entry and the files its demo reads, as the document's own.
+-// The demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
++// from the pack index (`src/pack-index.ts`), its entry and the files its demo reads, as the document's own. The demo
++// imports its pack by name, so the tools fetch the pack from npm, as for any document.
+ 
++import { INDEX, isListedName, isListedVersion, newestVersion, readDemo, readEntry, type FetchText } from "../../src/pack-index.ts";
+ import { example, type Example } from "./documents.ts";
+ 
+-/** CompMD's pack index, its root (the registry companion, section 6.1). */
+-export const INDEX = "https://index.compmd.dev/v1/";
+-
+-/** A pack's name as the index lists it, `@scope/name` (the entry's schema). */
+-const PACK_NAME = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;
+-/** A version as a path segment: semver's characters, no `/`. */
+-const VERSION = /^[0-9A-Za-z.+-]+$/;
++export { INDEX, type FetchText };
+ 
+ /** The pack, and its version when one is named, that a playground address names: `?pack=@scope/name&version=1.2.0`. */
+ export interface ListedPackAddress {
+@@ -23,36 +18,13 @@ export function listedPackOf(search: string): ListedPackAddress | undefined {
+   const params = new URLSearchParams(search);
+   const name = params.get("pack");
+   const version = params.get("version");
+-  if (name === null || !PACK_NAME.test(name) || (version !== null && !VERSION.test(version))) return undefined;
++  if (name === null || !isListedName(name) || (version !== null && !isListedVersion(version))) return undefined;
+   return version === null ? { name } : { name, version };
+ }
+ 
+ /** The playground's address for `pack`'s demo. */
+ export const addressOf = ({ name, version }: ListedPackAddress): string => `?pack=${name}${version === undefined ? "" : `&version=${version}`}`;
+ 
+-/** What the index's `packs.json` and an entry say that the demo needs (the registry companion, sections 6.3 and 6.4). */
+-interface Lists {
+-  packs: { name: string; versions: string[] }[];
+-}
+-interface Entry {
+-  name: string;
+-  version: string;
+-  demo?: { path: string; files: string[] };
+-}
+-
+-/** Whether `path`, from an entry, is a path in the pack: relative, no `..`, no empty segment. */
+-const inPack = (path: string): boolean => path !== "" && !path.startsWith("/") && path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
+-
+-/** How the index's files are fetched: the page's `fetch`, or a test's. */
+-export type FetchText = (url: string) => Promise<Response>;
+-
+-/** Reads the text at `url`, or throws saying what went wrong. */
+-async function textAt(url: string, fetchText: FetchText): Promise<string> {
+-  const response = await fetchText(url);
+-  if (!response.ok) throw new Error(`${url}: ${String(response.status)} ${response.statusText}`);
+-  return response.text();
+-}
+-
+ /**
+  * The demo of the listed pack `pack` names, as the playground opens it: its entry's (the newest version's when it
+  * names none), with the files it reads, read from the index at `index`.
+@@ -64,17 +36,11 @@ async function textAt(url: string, fetchText: FetchText): Promise<string> {
+  * tools.open(demo);
+  */
+ export async function listedDemo(pack: ListedPackAddress, index: string, fetchText: FetchText): Promise<Example> {
+-  const version = pack.version ?? (JSON.parse(await textAt(`${index}packs.json`, fetchText)) as Lists).packs.find(({ name }) => name === pack.name)?.versions[0];
+-  if (version === undefined) throw new Error(`the pack index doesn't list ${pack.name}`);
+-  const folder = `${index}packs/${pack.name}/${version}`;
+-  const entry = JSON.parse(await textAt(`${folder}.json`, fetchText)) as Entry;
+-  if (!entry.demo) throw new Error(`${pack.name} ${version} names no demo`);
+-  const paths = [entry.demo.path, ...entry.demo.files];
+-  const outside = paths.find((path) => !inPack(path));
+-  if (outside !== undefined) throw new Error(`${pack.name} ${version}'s entry names ${outside}, which isn't a path in the pack`);
+-  const files = Object.fromEntries(await Promise.all([...new Set(paths)].map(async (path) => [path, await textAt(`${folder}/${path}`, fetchText)] as const)));
++  const version = pack.version ?? (await newestVersion(index, pack.name, fetchText));
++  const entry = await readEntry(index, pack.name, version, fetchText);
++  const { path, files } = await readDemo(index, entry, fetchText);
+   return {
+-    ...example(`pack:${pack.name}`, `${pack.name} ${version}: its demo`, { path: entry.demo.path, files, now: new Date().toISOString() }),
++    ...example(`pack:${pack.name}`, `${pack.name} ${version}: its demo`, { path, files, now: new Date().toISOString() }),
+     address: addressOf({ name: pack.name, version }),
+   };
+ }
+diff --git a/website/scripts/prerender.ts b/website/scripts/prerender.ts
+index 170aa8bd..50ea5e1d 100644
+--- a/website/scripts/prerender.ts
++++ b/website/scripts/prerender.ts
+@@ -97,8 +97,8 @@ for (const page of books) {
+ }
+ // The page a wrong address gets, at any depth: the guides' page, with its links and stylesheets from the site's root.
+ writeFileSync(join(DIST, "404.html"), prerendered(relocated(guideTemplate, "/"), server.renderNotFoundPage(), stylesheet("")));
+-// What the site tells search engines: every page made above, and the playground.
+-writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "playground/"]));
++// What the site tells search engines: every page made above, the Components page and the playground.
++writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "components/", "playground/"]));
+ writeFileSync(join(DIST, "robots.txt"), ROBOTS);
+ console.log(
+   `Prerendered the landing page, ${String(pages.length)} page(s) of the spec (${pages.map((page) => page.folder).join(", ")}), ${String(guide.length)} of the guides, ${String(blog.folders.length)} of the blog and ${String(books.length)} books to print`,
+diff --git a/website/src/Header.svelte b/website/src/Header.svelte
+index da65ab06..da319d8c 100644
+--- a/website/src/Header.svelte
++++ b/website/src/Header.svelte
+@@ -1,4 +1,4 @@
+-<!-- The site's header: the logo, home, the places (the spec, the guides, the blog, the playground, GitHub), and search,
++<!-- The site's header: the logo, home, the places (the spec, the guides, the components, the blog, the playground, GitHub), and search,
+      which `search.ts` opens. -->
+ <script lang="ts">
+   import Logo from "./Logo.svelte";
+@@ -8,7 +8,7 @@
+     /** The path from this page to the site's root: `""`, or `"../"` per folder down. */
+     root?: string;
+     /** The place this page is. */
+-    current?: "spec" | "guides" | "blog" | "playground" | undefined;
++    current?: "spec" | "guides" | "components" | "blog" | "playground" | undefined;
+   }
+ 
+   let { root = "", current }: Props = $props();
+@@ -20,6 +20,7 @@
+     <nav aria-label="The site">
+       <a href="{root}spec/" aria-current={current === "spec" ? "page" : undefined}>Spec</a>
+       <a href="{root}guides/" aria-current={current === "guides" ? "page" : undefined}>Guides</a>
++      <a href="{root}components/" aria-current={current === "components" ? "page" : undefined}>Components</a>
+       <a href="{root}blog/" aria-current={current === "blog" ? "page" : undefined}>Blog</a>
+       <a href="{root}playground/" aria-current={current === "playground" ? "page" : undefined}>Playground</a>
+       <button type="button" class="search" data-root={root} aria-label="Search the site" title="Search (/)">
+diff --git a/website/src/pack-index.ts b/website/src/pack-index.ts
+new file mode 100644
+index 00000000..baa55d37
+--- /dev/null
++++ b/website/src/pack-index.ts
+@@ -0,0 +1,116 @@
++// The pack index as the site reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
++// entry, and the files of a version's demo. The Components page and the playground's `?pack=` read it in the reader's
++// browser, from `index.compmd.dev`.
++
++/** CompMD's pack index, its root (the registry companion, section 6.1). */
++export const INDEX = "https://index.compmd.dev/v1/";
++
++/** How the index's files are fetched: the page's `fetch`, or a test's. */
++export type FetchText = (url: string) => Promise<Response>;
++
++/** A listed pack, as `packs.json` gives it (section 6.3). */
++export interface Listed {
++  name: string;
++  builtIn?: boolean;
++  category?: string;
++  summary?: string;
++  components: string[];
++  /** Its newest version's picture, a path under the root. */
++  preview?: string;
++  /** Its versions, newest first. */
++  versions: string[];
++}
++
++/** A declared param, as the parse tree writes it (spec §12.1). */
++export interface DeclaredParam {
++  name: string;
++  type: string | { enum: string[] } | { input: unknown };
++  optional: boolean;
++  default: { kind: string; value: unknown } | null;
++  doc: string | null;
++}
++
++/** A component an entry describes (section 6.4). */
++export interface EntryComponent {
++  name: string;
++  kind: "compmd" | "code" | "host";
++  language?: string;
++  signature: { params: DeclaredParam[]; doc?: string; renders?: string[] };
++}
++
++/** An entry: what the index says of one version of one pack (section 6.4). */
++export interface Entry {
++  name: string;
++  version: string;
++  builtIn?: boolean;
++  description?: string;
++  license?: string;
++  repository?: string;
++  homepage?: string;
++  category?: string;
++  components: EntryComponent[];
++  readme?: string;
++  demo?: { path: string; files: string[] };
++  preview?: string;
++}
++
++/** A pack's name as the index lists it, `@scope/name` (the entry's schema). */
++const PACK_NAME = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;
++/** A version as a path segment: semver's characters, no `/`. */
++const VERSION = /^[0-9A-Za-z.+-]+$/;
++
++/** Whether `name` is a pack's name the index could list. */
++export const isListedName = (name: string): boolean => PACK_NAME.test(name);
++
++/** Whether `version` is a version the index could have. */
++export const isListedVersion = (version: string): boolean => VERSION.test(version);
++
++/** Whether `path`, from an entry, is a path in the pack: relative, no `..`, no empty segment. */
++export const inPack = (path: string): boolean => path !== "" && !path.startsWith("/") && path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..");
++
++/** The URL of a version's file (section 6.5). */
++export const fileUrl = (index: string, name: string, version: string, path: string): string => `${index}packs/${name}/${version}/${path}`;
++
++/** Reads the text at `url`, or throws saying what went wrong. */
++async function textAt(url: string, fetchText: FetchText): Promise<string> {
++  const response = await fetchText(url);
++  if (!response.ok) throw new Error(`${url}: ${String(response.status)} ${response.statusText}`);
++  return response.text();
++}
++
++/** The index's listed packs, from its `packs.json`. */
++export async function readLists(index: string, fetchText: FetchText): Promise<Listed[]> {
++  return (JSON.parse(await textAt(`${index}packs.json`, fetchText)) as { packs: Listed[] }).packs;
++}
++
++/** The newest version the index lists of `name`; throws when it doesn't list the pack. */
++export async function newestVersion(index: string, name: string, fetchText: FetchText): Promise<string> {
++  const version = (await readLists(index, fetchText)).find((listed) => listed.name === name)?.versions[0];
++  if (version === undefined) throw new Error(`the pack index doesn't list ${name}`);
++  return version;
++}
++
++/** The entry of `name`'s `version`. */
++export async function readEntry(index: string, name: string, version: string, fetchText: FetchText): Promise<Entry> {
++  return JSON.parse(await textAt(`${index}packs/${name}/${version}.json`, fetchText)) as Entry;
++}
++
++/**
++ * The files of `entry`'s demo, its own first, by their paths in the pack, as a document's own files.
++ *
++ * @throws Error when the entry names no demo, names a path outside the pack, or a file can't be read.
++ */
++export async function readDemo(index: string, entry: Entry, fetchText: FetchText): Promise<{ path: string; files: Record<string, string> }> {
++  if (!entry.demo) throw new Error(`${entry.name} ${entry.version} names no demo`);
++  const paths = [entry.demo.path, ...entry.demo.files];
++  const outside = paths.find((path) => !inPack(path));
++  if (outside !== undefined) throw new Error(`${entry.name} ${entry.version}'s entry names ${outside}, which isn't a path in the pack`);
++  const texts = await Promise.all([...new Set(paths)].map(async (path) => [path, await textAt(fileUrl(index, entry.name, entry.version, path), fetchText)] as const));
++  return { path: entry.demo.path, files: Object.fromEntries(texts) };
++}
++
++/** What an import writes to take `name` at `version`: its major version, or its minor one below 1.0.0 (spec §6.4). */
++export function importOf(name: string, version: string): string {
++  const [major = "0", minor = "0"] = version.split(".");
++  return major === "0" ? `${name}@0.${minor}` : `${name}@${major}`;
++}
+diff --git a/website/tsconfig.json b/website/tsconfig.json
+index 96ae73c8..deb88feb 100644
+--- a/website/tsconfig.json
++++ b/website/tsconfig.json
+@@ -5,6 +5,6 @@
+     "jsx": "react-jsx",
+     "types": ["node", "svelte", "vite/client", "@compmd/vite/client"]
+   },
+-  "include": ["src", "build", "scripts", "snippets", "app", "playground/src", "playground/bench", "playground/test", "*.ts", "*.js"],
++  "include": ["src", "build", "scripts", "snippets", "app", "playground/src", "playground/bench", "playground/test", "components/src", "components/test", "*.ts", "*.js"],
+   "exclude": ["playground/test/.out"]
+ }
+diff --git a/website/vite.config.ts b/website/vite.config.ts
+index aa5f09f5..43bb9acf 100644
+--- a/website/vite.config.ts
++++ b/website/vite.config.ts
+@@ -258,7 +258,7 @@ export default defineConfig({
+   plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd(), hostStyles("/playground/host-styles/")],
+   build: {
+     target: "es2024",
+-    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html", playground: "playground/index.html" } },
++    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", components: "components/index.html", blog: "blog/index.html", playground: "playground/index.html" } },
+   },
+   // The Developer Tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
+   worker: { format: "es" },
+diff --git a/website/vitest.config.ts b/website/vitest.config.ts
+index 91d73f60..3a0ab7c6 100644
+--- a/website/vitest.config.ts
++++ b/website/vitest.config.ts
+@@ -14,6 +14,8 @@ export default defineConfig({
+       { extends: true, plugins: [compmd()], test: { name: "playground", environment: "happy-dom", include: ["playground/src/**/*.test.ts"] } },
+       // The playground built and opened in the installed Chrome, with packs from a local registry.
+       { test: { name: "playground-page", environment: "node", include: ["playground/test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 120_000 } },
++      // The Components page built and opened in the installed Chrome, with the pack index and npm the test's.
++      { test: { name: "components-page", environment: "node", include: ["components/test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 180_000 } },
+     ],
+   },
+ });

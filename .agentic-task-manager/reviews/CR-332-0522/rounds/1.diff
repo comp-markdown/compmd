@@ -1,0 +1,497 @@
+diff --git a/guides/developers/07-rendering-and-styling.md b/guides/developers/07-rendering-and-styling.md
+index 51320574..a548e913 100644
+--- a/guides/developers/07-rendering-and-styling.md
++++ b/guides/developers/07-rendering-and-styling.md
+@@ -201,7 +201,17 @@ page.render(opened.expanded);                            // or page.splice(splic
+ 
+ It runs only the components you give it in `components`; every other component the document names shows its fallback, and `onError` hears of it as `missing`. Without a sandbox, though, the page is in your page: its links are your page's, and its images load from wherever they point. So use it alone for documents you trust as your own code, and the sandbox for any other.
+ 
+-Its options, beside `components`, `onSet`, `onError` and `tokens`: `code` renders the code blocks of a language (`{ mermaid: (source, target) => … }`), `math` renders TeX (`(tex, { display }, target) => …`), `highlight` highlights the code blocks that show as code (`(code, language) => …`, which gives each line's tokens for the page to draw, or the sandbox's `shikiHighlight({ webAssembly: true })`, with Oniguruma where the page compiles it; make one and give it to every page you render, so its grammars load once), `wikiLink` says where a wiki link points, `packFile` where you serve a pack's own file by its place (`@acme/kit@1.4.2/icons/star.svg`, which a link or an image from a pack's definition names, with `pack: true`; the sandbox gives it as `packs/<place>` under the bundle's origin), `ownSchemes` names your app's own URL schemes (`["app"]`, so `[Books](app:item/7)` is a link and `![Cover](app:file/3)` an image, which loads as `images` gives it; spec §15), `printsFallback(name)` says which components print their fallback (their signature's `print: fallback`), and `host` is what components get as `context.host`. The page has `theme(tokens)` and `scheme()` as a view has, `print()`, which prints it light once its components have redrawn, and `destroy()`.
++Its options, beside `components`, `onSet`, `onError` and `tokens`: `code` renders the code blocks of a language (`{ mermaid: (source, target) => … }`), `math` renders TeX (`(tex, { display }, target) => …`), `highlight` highlights the code blocks that show as code (`(code, language) => …`, which gives each line's tokens for the page to draw, or the sandbox's `shikiHighlight({ webAssembly: true })`, with Oniguruma where the page compiles it; make one and give it to every page you render, so its grammars load once), `wikiLink` says where a wiki link points, `packFile` where you serve a pack's own file by its place (`@acme/kit@1.4.2/icons/star.svg`, which a link or an image from a pack's definition names, with `pack: true`; the sandbox gives it as `packs/<place>` under the bundle's origin), `ownSchemes` names your app's own URL schemes (`["app"]`, so `[Books](app:item/7)` is a link and `![Cover](app:file/3)` an image, which loads as `images` gives it; spec §15), `printsFallback(name)` says which components print their fallback (their signature's `print: fallback`), `resolve(destination, kind)` says what a relative destination stands for (below), and `host` is what components get as `context.host`. The page has `theme(tokens)` and `scheme()` as a view has, `print()`, which prints it light once its components have redrawn, and `destroy()`.
++
++**Several documents in one page.** The processor writes a document's relative links, images and font files relative to that document (spec §12.3), and a page has one base URL. A host that shows one document per page needs nothing more. A host that shows several, a review with a document's two revisions side by side, gives each view its own document's base:
++
++```ts
++const view = (revision: string) => (destination: string) => new URL(destination, `https://review.example/rev/${revision}/docs/harbour.comp.md`).href;
++createPage(before, { resolve: view("a1") }).render(older);
++createPage(after, { resolve: view("b2") }).render(newer);
++```
++
++`resolve` is asked about each destination with no scheme that isn't a `#` fragment, in Markdown and raw HTML and in an example, with what it is for, `link`, `image` or `font`; `images` and `fonts` then get the URL it gives, and what it gives is checked as any URL is, so it can't make a link run code. A pack's file still goes through `packFile`. `imageSources` and `fontSources` take the same resolver, for a host that lists what a page will ask for.
+ 
+ A **region** draws any list of nodes, for an editor that shows blocks in its own widgets: `createRegion(target, { components, stylesheet: page.stylesheet }).render(nodes, { inputs, headingLevel })`. Breakpoints are container queries, so a region outside a page needs a container to follow: the class `compmd-container` on its target, or on an element around it. Without one, `onError` reports `no-container` once. A region in a sandbox, one use per widget, is `HostRuntime`'s `mountUse` ([chapter 11](11-the-sandbox-closer.md)).
+ 
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index ca8a8952..536c13aa 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,7 +18,7 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** an image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
++- **0.17.0:** `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
+ - **0.16.0:** the spec's draft `1.0-draft.27`; nothing else changed.
+ - **0.15.0:** the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before): a component's box's language (spec §7.4), `MountContext.lang`, a BCP 47 tag, the nearest `lang` around the box (`languageOf`, `DEFAULT_LANG` when none says), read with the box's type, at mount, after an update of its params and at `page.restyle()`, a change coming with an `update`. A page rendered in a shadow root works as in the document: its rules are adopted in the root (`styleRootOf`, `StyleRoot`, which `Stylesheet` takes), a code frame's buttons work, and an input keeps what the reader types. `applySplices(page, splices, change, replace)` applies a frame's `splices` to a page anywhere, a reopened document replacing the page. `nodesMountOf` is exported, for a wrapper of mounts. A code block whose view is gone (its page or region destroyed, the block removed) isn't highlighted, and the `CodeHighlighter` gets a `signal`, aborted then. An example's components are read at each mount, so a component a host gives once its registry pack is fetched draws in a rendered example. Breaking, for TypeScript code that builds a `MountContext`: it has `lang`.
+ - **0.14.0:** the spec's drafts `1.0-draft.23` and `1.0-draft.24`: a tree's `componentExamples`, the examples of the components a document uses, for a tool that asks for them (`Root.componentExamples`, `ComponentExample`); a definition's examples a tool asks for are example nodes, which the page draws as it draws any, the source and then the example. Nothing else changed.
+@@ -107,6 +107,8 @@ for (const [pane, nodes] of [[left, before], [right, after]]) {
+ 
+ **Images from elsewhere.** A page that can't load images itself, such as one in a frame without the network, gives `images: (src) => …`, which resolves with the URL to show for an image's `src` (a `blob:` URL of a file its host fetched), or `undefined` when it can't be had. Markdown images, images by reference and raw HTML images then show their alt text, in `<span class="compmd-image-alt">`, until it resolves, and keep it when it can't. Without it, an image is an `<img>` loading from its `src`. `imageSources(nodes)` lists the `src` of every image a tree can show, for a host that fetches only those.
+ 
++**Several documents in one page.** Relative destinations are the document's (spec §12.3), so a host showing several documents in one page, a review's two revisions side by side, gives each page its document's base: `createPage(target, { resolve: (destination, kind) => new URL(destination, documentUrl).href })`. It is asked about every link, image and font file with no scheme that isn't a `#` fragment, in Markdown, raw HTML and examples (`kind`: `link`, `image`, `font`); `images` and `fonts` get what it gives, checked as any URL is, and a pack's file still goes through `packFile`. Without it, destinations stay as written, and resolve against the page's URL.
++
+ **Light and dark.** A component's `context.scheme` is the colour scheme of what the page or region renders into: its `color-scheme`, and the reader's preference where it allows both (`schemeOf(element)`). It is read when a component is there to show in it, and then at each render, when the reader's preference changes, and when printing starts and ends; a host that switches its own theme with a class calls `page.scheme()` (or `region.scheme()`) after it. A page with no such component never reads it. When the scheme changes, every component on the page gets it and an `update` with the same params. A component that draws with CSS colours needs none of this; one that takes its colours when it draws (a diagram, a canvas chart) reads `context.scheme`.
+ 
+ **Its language.** A component's `context.lang` is its box's language, a BCP 47 tag (spec §7.4): the nearest `lang` around the box (`languageOf(element)`), so the use's `lang`, the document's `md.lang`, which the page sets where it renders the document, or the host page's; `en` when none says. It is read with the box's type: at mount, after an update of the box's params, and when the host calls `page.restyle()`; when it changes, the component gets it and an `update`. A component writes dates, numbers and names in it.
+diff --git a/npm-packages/render/src/destination.test.ts b/npm-packages/render/src/destination.test.ts
+new file mode 100644
+index 00000000..684bc21b
+--- /dev/null
++++ b/npm-packages/render/src/destination.test.ts
+@@ -0,0 +1,120 @@
++import { afterEach, describe, expect, it } from "vitest";
++import { resolveDestination, type DestinationKind } from "./destination.ts";
++import { fontSources } from "./fonts.ts";
++import { imageSources } from "./images.ts";
++import { createPage } from "./page.ts";
++import type { ExpandedFont, ExpandedNode, ExpandedRoot } from "./tree.ts";
++
++const paragraph = (...children: ExpandedNode[]): ExpandedNode => ({ type: "paragraph", children });
++const link = (url: string, label: string): ExpandedNode => ({ type: "link", url, children: [{ type: "text", value: label }] });
++const image = (url: string, alt: string, pack = false): ExpandedNode => ({ type: "image", url, alt, ...(pack ? { pack } : {}) });
++
++/** A base's resolver, which records what it was asked for each kind. */
++function resolverOf(base: string) {
++  const asked: [string, DestinationKind][] = [];
++  const resolve = (destination: string, kind: DestinationKind) => {
++    asked.push([destination, kind]);
++    return new URL(destination, base).href;
++  };
++  return { resolve, asked };
++}
++
++const FONTS: ExpandedFont[] = [{ family: "serif", fallback: "body", files: [{ url: "fonts/serif.woff2", weight: "normal", style: "normal" }] }];
++
++/** A review's document: links, images, references and raw HTML, relative and not, and a font of its own. */
++const DOCUMENT: ExpandedRoot = {
++  type: "root",
++  fonts: FONTS,
++  children: [
++    paragraph(link("notes.comp.md", "Notes"), link("#tides", "Tides"), link("https://example.com/", "Out"), link("app:item/7", "Item")),
++    paragraph(image("img/map.png", "Map"), image("@acme/kit@1.0.0/star.svg", "Star", true)),
++    paragraph({ type: "linkReference", identifier: "guide", children: [{ type: "text", value: "Guide" }] }, { type: "imageReference", identifier: "chart", alt: "Chart" }),
++    { type: "definition", identifier: "guide", url: "../guide.comp.md" },
++    { type: "definition", identifier: "chart", url: "chart.svg" },
++    { type: "html", value: '<a href="raw.comp.md">Raw</a> <img src="raw.png" alt="Raw image">' },
++  ],
++};
++
++let roots: HTMLElement[] = [];
++afterEach(() => {
++  for (const root of roots) root.remove();
++  roots = [];
++});
++
++/** A page of `DOCUMENT` resolving against `base`, with what it asked its image and font sources for. */
++function view(base: string) {
++  const root = document.body.appendChild(document.createElement("main"));
++  roots.push(root);
++  const images: string[] = [];
++  const fonts: string[] = [];
++  const resolver = resolverOf(base);
++  createPage(root, {
++    resolve: resolver.resolve,
++    packFile: (place) => `https://packs.example/${place}`,
++    ownSchemes: ["app"],
++    images: (src) => {
++      images.push(src);
++      return Promise.resolve(src);
++    },
++    fonts: (src) => {
++      fonts.push(src);
++      return Promise.resolve(src);
++    },
++  }).render(DOCUMENT);
++  const hrefs = [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
++  return { hrefs, images, fonts, asked: resolver.asked };
++}
++
++describe("resolveDestination", () => {
++  it("resolves a relative destination, and leaves a fragment, a URL with a scheme and an empty one as written", () => {
++    const resolve = (to: string) => new URL(to, "https://example.com/rev/a1/docs/notes.comp.md").href;
++    expect(resolveDestination("img/map.png", "image", resolve)).toBe("https://example.com/rev/a1/docs/img/map.png");
++    expect(resolveDestination("/root.png", "image", resolve)).toBe("https://example.com/root.png");
++    for (const written of ["#tides", "https://example.com/x", "mailto:a@b.c", "app:item/7", ""]) expect(resolveDestination(written, "link", resolve)).toBe(written);
++    expect(resolveDestination("img/map.png", "image", undefined)).toBe("img/map.png");
++  });
++});
++
++describe("a page with a resolver", () => {
++  it("resolves each view's links, images and fonts against its own document, as two revisions side by side", async () => {
++    const before = view("https://review.example/rev/a1/docs/harbour.comp.md");
++    const after = view("https://review.example/rev/b2/docs/harbour.comp.md");
++    await Promise.resolve();
++    for (const [revision, shown] of [
++      ["a1", before],
++      ["b2", after],
++    ] as const) {
++      const at = (path: string) => `https://review.example/rev/${revision}/${path}`;
++      expect(shown.hrefs).toEqual([at("docs/notes.comp.md"), "#tides", "https://example.com/", "app:item/7", at("guide.comp.md"), at("docs/raw.comp.md")]);
++      expect(shown.images).toEqual([at("docs/img/map.png"), "https://packs.example/@acme/kit@1.0.0/star.svg", at("docs/chart.svg"), at("docs/raw.png")]);
++      expect(shown.fonts).toEqual([at("docs/fonts/serif.woff2")]);
++    }
++    // Each kind as the destination is for; a pack's file, a fragment and a URL with a scheme are never asked about.
++    expect(new Set(before.asked.map(([destination, kind]) => `${kind} ${destination}`))).toEqual(
++      new Set(["link notes.comp.md", "image img/map.png", "link ../guide.comp.md", "image chart.svg", "link raw.comp.md", "image raw.png", "font fonts/serif.woff2"]),
++    );
++  });
++
++  it("drops raw HTML's destination when it resolves to a URL a page may not follow", () => {
++    const root = document.body.appendChild(document.createElement("main"));
++    roots.push(root);
++    createPage(root, { resolve: () => "javascript:alert(1)" }).render({ type: "root", children: [{ type: "html", value: '<a href="raw.comp.md">Raw</a>' }, paragraph(link("notes.comp.md", "Notes"))] });
++    // Raw HTML's `<a>` stays, with no `href`; the Markdown link is its text.
++    expect(root.querySelector("a[href]")).toBeNull();
++    expect(root.textContent).toContain("Raw");
++    expect(root.textContent).toContain("Notes");
++  });
++});
++
++describe("the sources a host lists", () => {
++  it("lists images and fonts as the page asks for them, resolved", () => {
++    const { resolve } = resolverOf("https://review.example/rev/a1/docs/harbour.comp.md");
++    expect(imageSources(DOCUMENT.children, [], undefined, resolve)).toEqual([
++      "https://review.example/rev/a1/docs/img/map.png",
++      "https://review.example/rev/a1/guide.comp.md",
++      "https://review.example/rev/a1/docs/chart.svg",
++      "https://review.example/rev/a1/docs/raw.png",
++    ]);
++    expect(fontSources(FONTS, undefined, resolve)).toEqual(["https://review.example/rev/a1/docs/fonts/serif.woff2"]);
++  });
++});
+diff --git a/npm-packages/render/src/destination.ts b/npm-packages/render/src/destination.ts
+new file mode 100644
+index 00000000..27d001e0
+--- /dev/null
++++ b/npm-packages/render/src/destination.ts
+@@ -0,0 +1,25 @@
++// A page's relative destinations, resolved by the host: the processor writes them relative to the document it processed
++// (spec §12.3), and a host showing several documents in one page, a review's two revisions side by side, gives each
++// view its own document's base. Without a resolver they stay as written, and the page's URL is their base.
++import { urlScheme } from "./html.ts";
++
++/** What a destination is for: a link's `href`, an image's `src`, or a font's file. */
++export type DestinationKind = "link" | "image" | "font";
++
++/** The URL a relative destination of the document stands for, as the host resolves it against the document's base. */
++export type DestinationResolver = (destination: string, kind: DestinationKind) => string;
++
++/** Whether `destination` is relative: neither empty, nor a `#` fragment of the page, nor a URL with a scheme. */
++const isRelative = (destination: string): boolean => destination !== "" && !destination.startsWith("#") && urlScheme(destination) === undefined;
++
++/**
++ * `destination` resolved by `resolve` when it is relative; as written otherwise, or without a resolver.
++ *
++ * @example
++ * const base = (to: string) => new URL(to, "https://example.com/rev/a1/docs/notes.comp.md").href;
++ * resolveDestination("img/map.png", "image", base); // "https://example.com/rev/a1/docs/img/map.png"
++ * resolveDestination("#tides", "link", base); // "#tides"
++ */
++export function resolveDestination(destination: string, kind: DestinationKind, resolve: DestinationResolver | undefined): string {
++  return resolve !== undefined && isRelative(destination) ? resolve(destination, kind) : destination;
++}
+diff --git a/npm-packages/render/src/example-view.ts b/npm-packages/render/src/example-view.ts
+index 873da8f6..2e4bf0eb 100644
+--- a/npm-packages/render/src/example-view.ts
++++ b/npm-packages/render/src/example-view.ts
+@@ -55,7 +55,7 @@ export class ExampleView implements View {
+     const number = example.document?.example ?? 0;
+     const ids = `compmd-example-${String(number)}-`;
+     this.#blocks = new Blocks(this.#content, exampleSurface(surface, number), ids, ids);
+-    this.#fonts = new FontFaces(this.#content, surface.packFile, surface.fonts);
++    this.#fonts = new FontFaces(this.#content, surface.packFile, surface.fonts, surface.resolve);
+     this.update(node, pass);
+   }
+ 
+diff --git a/npm-packages/render/src/fonts.ts b/npm-packages/render/src/fonts.ts
+index b8f5097e..8638bdd7 100644
+--- a/npm-packages/render/src/fonts.ts
++++ b/npm-packages/render/src/fonts.ts
+@@ -3,6 +3,7 @@
+ // `font-family` names the font through a custom property (`styles.ts`), set on the element the document renders in,
+ // which holds the font and its fallback's: so a page and an example in it, each with a font of the same name, keep
+ // their own.
++import { resolveDestination, type DestinationResolver } from "./destination.ts";
+ import type { ExpandedFont, ExpandedFontFile } from "./tree.ts";
+ 
+ /**
+@@ -37,13 +38,18 @@ const urlCss = (url: string): string => `url("${url.replace(/["\\\n]/g, (c) => `
+ 
+ /**
+  * The `src` of every file of `fonts`, as the renderer asks a {@link FontSource} for it: a pack's file by the URL
+- * `packFile` gives its place, none without it.
++ * `packFile` gives its place, none without it; any other relative one as `resolve` gives it, as the page has it.
+  *
+  * @example
+  * fontSources(tree.fonts ?? [], (place) => `/packs/${place}`); // ["./fonts/serif.woff2", "/packs/@acme/look@1.0.0/fonts/sans.woff2"]
+  */
+-export function fontSources(fonts: readonly ExpandedFont[], packFile?: (place: string) => string | undefined): string[] {
+-  return fonts.flatMap((font) => font.files.flatMap((file) => (file.pack === true ? packFile?.(file.url) : file.url) ?? []));
++export function fontSources(fonts: readonly ExpandedFont[], packFile?: (place: string) => string | undefined, resolve?: DestinationResolver): string[] {
++  return fonts.flatMap((font) => font.files.flatMap((file) => srcOf(file, packFile, resolve) ?? []));
++}
++
++/** The URL a font's file loads from: a pack's by `packFile`, any other relative one by `resolve`. */
++function srcOf(file: ExpandedFontFile, packFile: ((place: string) => string | undefined) | undefined, resolve: DestinationResolver | undefined): string | undefined {
++  return file.pack === true ? packFile?.(file.url) : resolveDestination(file.url, "font", resolve);
+ }
+ 
+ /** A file of a face a page declared: the face's name, the URL it loads from, its format, weight and style. */
+@@ -89,6 +95,7 @@ export class FontFaces {
+   readonly #document: Document;
+   readonly #packFile: ((place: string) => string | undefined) | undefined;
+   readonly #source: FontSource | undefined;
++  readonly #resolve: DestinationResolver | undefined;
+   /** What names this set's faces apart: `compmd-font-<n>-<family>`. */
+   readonly #prefix = `compmd-font-${String(made++)}`;
+   #sheet: CSSStyleSheet | HTMLStyleElement | undefined;
+@@ -101,11 +108,12 @@ export class FontFaces {
+   /** The names of the faces this set declared, in `DECLARED`. */
+   #declared: string[] = [];
+ 
+-  constructor(element: HTMLElement, packFile?: (place: string) => string | undefined, source?: FontSource) {
++  constructor(element: HTMLElement, packFile?: (place: string) => string | undefined, source?: FontSource, resolve?: DestinationResolver) {
+     this.#element = element;
+     this.#document = element.ownerDocument;
+     this.#packFile = packFile;
+     this.#source = source;
++    this.#resolve = resolve;
+   }
+ 
+   /** Writes the rules of `fonts`, once their files' URLs are known; resolves when they are written. */
+@@ -168,9 +176,9 @@ export class FontFaces {
+     return faces.filter((face) => face !== undefined);
+   }
+ 
+-  /** The URL a file loads from: a pack's by `packFile`, then through the source, when there is one. */
++  /** The URL a file loads from: a pack's by `packFile`, another by `resolve`, then through the source, when there is one. */
+   #url(file: ExpandedFontFile): Promise<string | undefined> {
+-    const src = file.pack === true ? this.#packFile?.(file.url) : file.url;
++    const src = srcOf(file, this.#packFile, this.#resolve);
+     if (src === undefined) return Promise.resolve(undefined);
+     if (!this.#source) return Promise.resolve(src);
+     let url = this.#urls.get(src);
+diff --git a/npm-packages/render/src/images.ts b/npm-packages/render/src/images.ts
+index 40df304c..b03ce078 100644
+--- a/npm-packages/render/src/images.ts
++++ b/npm-packages/render/src/images.ts
+@@ -1,5 +1,6 @@
+ // A document's images, for a page that can't load them itself: a page in a frame without the network gets each image's
+ // file from its host, which fetches only the images of the trees it sent.
++import { resolveDestination, type DestinationResolver } from "./destination.ts";
+ import { htmlImageSources, safeUrl } from "./html.ts";
+ import { textOf, walk, type ExpandedCode, type ExpandedNode } from "./tree.ts";
+ 
+@@ -18,26 +19,32 @@ export interface RefusedImage {
+ /**
+  * The `src` of every image `nodes` can show, as the renderer asks an {@link ImageSource} for it: Markdown images, link
+  * reference definitions (which images may name), and images in raw HTML, an example's included; with `schemes`, the host's own schemes, as
+- * the renderer has them (`ownSchemes`); and a pack's image (`pack`) by the URL `packFile` gives it, as the renderer has
+- * it (spec §12.3), none without it.
++ * the renderer has them (`ownSchemes`); a pack's image (`pack`) by the URL `packFile` gives it, as the renderer has
++ * it (spec §12.3), none without it; and any other relative one as `resolve` gives it (`SurfaceOptions.resolve`).
+  *
+  * @example
+  * imageSources(tree.children); // ["./logo.png", "https://example.com/photo.png"]
+  * imageSources(tree.children, ["app"]); // ["./logo.png", "app:file/7"]
+  * imageSources(tree.children, [], (place) => `/packs/${place}`); // ["/packs/@acme/kit@1.4.2/icons/star.svg"]
+  */
+-export function imageSources(nodes: readonly ExpandedNode[], schemes: readonly string[] = [], packFile?: (place: string) => string | undefined): string[] {
++export function imageSources(
++  nodes: readonly ExpandedNode[],
++  schemes: readonly string[] = [],
++  packFile?: (place: string) => string | undefined,
++  resolve?: DestinationResolver,
++): string[] {
+   const sources: string[] = [];
++  const add = (url: string | undefined) => {
++    const src = url === undefined ? undefined : safeUrl(url, schemes);
++    if (src !== undefined) sources.push(src);
++  };
+   walk(nodes, (node) => {
+-    if (node.type === "html") sources.push(...htmlImageSources(textOf(node.value), schemes));
++    if (node.type === "html") for (const src of htmlImageSources(textOf(node.value), schemes)) add(resolveDestination(src, "image", resolve));
+     // An example's block renders its own document (spec §7.8), images and all.
+     const example = node.type === "code" ? (node as ExpandedCode).document : undefined;
+-    if (example) sources.push(...imageSources(example.children, schemes, packFile));
++    if (example) sources.push(...imageSources(example.children, schemes, packFile, resolve));
+     if (node.type !== "image" && node.type !== "definition") return;
+-    const url = node.pack === true ? packFile?.(textOf(node.url)) : textOf(node.url);
+-    if (url === undefined) return;
+-    const src = safeUrl(url, schemes);
+-    if (src !== undefined) sources.push(src);
++    add(node.pack === true ? packFile?.(textOf(node.url)) : resolveDestination(textOf(node.url), "image", resolve));
+   });
+   return sources;
+ }
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index fbe63815..ce097a37 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -21,6 +21,7 @@ export { CODE_FRAME_RULES, CodeFrame, followCodeFrames } from "./code-frame.ts";
+ export type { CodeHighlighter, CodeLines, CodeToken } from "./highlight.ts";
+ export { nextTask } from "./next-task.ts";
+ export { imageSources, type ImageSource, type RefusedImage } from "./images.ts";
++export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
+ export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
+ export { ownSchemes, safeUrl, urlScheme } from "./html.ts";
+ export type * from "./contract.ts";
+diff --git a/npm-packages/render/src/markdown-views.ts b/npm-packages/render/src/markdown-views.ts
+index 45373680..a1516f14 100644
+--- a/npm-packages/render/src/markdown-views.ts
++++ b/npm-packages/render/src/markdown-views.ts
+@@ -3,6 +3,7 @@
+ import { CodeFrame } from "./code-frame.ts";
+ import { drawCodeLines } from "./code-lines.ts";
+ import { dropHighlight, highlightCode } from "./highlight-queue.ts";
++import { resolveDestination, type DestinationKind } from "./destination.ts";
+ import type { ImageSource } from "./images.ts";
+ import { safeUrl } from "./html.ts";
+ import { lookup } from "./lookup.ts";
+@@ -43,10 +44,30 @@ interface Rendering {
+ 
+ const ALERT_TITLES: Record<string, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
+ 
+-/** A link's or an image's URL: a pack's file (`pack`) where the host serves it, spec §12.3; `undefined` for none. */
+-function urlOf(surface: Surface, node: MarkdownNode): string | undefined {
++/**
++ * A link's or an image's URL: a pack's file (`pack`) where the host serves it, spec §12.3, `undefined` for none; any
++ * other relative one as the host resolves it.
++ */
++function urlOf(surface: Surface, node: MarkdownNode, kind: DestinationKind): string | undefined {
+   const url = textOf(node.url);
+-  return node.pack === true ? surface.packFile?.(url) : url;
++  return node.pack === true ? surface.packFile?.(url) : resolveDestination(url, kind, surface.resolve);
++}
++
++/**
++ * Raw HTML's attributes with a link's `href` and an image's `src` resolved by the host, each dropped when what it
++ * resolves to isn't a URL a page may follow or show (`safeUrl`).
++ */
++function htmlAttributes(surface: Surface, tag: string, attributes: Record<string, string>): Record<string, string> {
++  if (surface.resolve === undefined) return attributes;
++  const resolved: Record<string, string> = {};
++  for (const [name, value] of Object.entries(attributes)) {
++    if (name !== "href" && name !== "src") resolved[name] = value;
++    else {
++      const url = safeUrl(resolveDestination(value, tag === "img" ? "image" : "link", surface.resolve), surface.ownSchemes);
++      if (url !== undefined) resolved[name] = url;
++    }
++  }
++  return resolved;
+ }
+ 
+ /**
+@@ -133,16 +154,18 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
+       return { tag: "li", attributes: { class: "compmd-task" }, children: [box, ...children] };
+     }
+     case "link":
+-      return linkOrText(inRoot(urlOf(surface, node), pass), node.title, children, surface.ownSchemes);
++      return linkOrText(inRoot(urlOf(surface, node, "link"), pass), node.title, children, surface.ownSchemes);
+     case "image":
+-      return image(urlOf(surface, node), node.alt, node.title, surface.ownSchemes);
++      return image(urlOf(surface, node, "image"), node.alt, node.title, surface.ownSchemes);
+     case "linkReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+-      return definition ? linkOrText(inRoot(definition.url, pass), definition.title, children, surface.ownSchemes) : plain("span");
++      const url = definition && resolveDestination(definition.url, "link", surface.resolve);
++      return definition ? linkOrText(inRoot(url, pass), definition.title, children, surface.ownSchemes) : plain("span");
+     }
+     case "imageReference": {
+       const definition = pass.definitions.get(textOf(node.identifier));
+-      return definition ? image(definition.url, node.alt, definition.title, surface.ownSchemes) : { tag: "span", attributes: {}, text: textOf(node.alt) };
++      const url = definition && resolveDestination(definition.url, "image", surface.resolve);
++      return definition ? image(url, node.alt, definition.title, surface.ownSchemes) : { tag: "span", attributes: {}, text: textOf(node.alt) };
+     }
+     case "table":
+       return table(node);
+@@ -163,7 +186,9 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
+     case "compmdElement":
+     case "compmdHtml": {
+       const own = node as unknown as ElementNode;
+-      return { tag: own.tag, attributes: own.attributes ?? {}, ...(own.text === undefined ? { children: own.children ?? [] } : { text: own.text }) };
++      // The renderer's own elements' URLs are the page's (a footnote's `#fn-1`); raw HTML's are the document's.
++      const attributes = node.type === "compmdHtml" ? htmlAttributes(surface, own.tag, own.attributes ?? {}) : (own.attributes ?? {});
++      return { tag: own.tag, attributes, ...(own.text === undefined ? { children: own.children ?? [] } : { text: own.text }) };
+     }
+     case "componentPending":
+       // A use of a component whose pack is on its way (spec §4.5): its fallback, busy, until the pack arrives.
+diff --git a/npm-packages/render/src/page.ts b/npm-packages/render/src/page.ts
+index 5098872e..ec840609 100644
+--- a/npm-packages/render/src/page.ts
++++ b/npm-packages/render/src/page.ts
+@@ -156,7 +156,7 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
+   const schemes = new Schemes(root);
+   const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, options);
+   const blocks = new Blocks(root, surface);
+-  const fonts = new FontFaces(root, surface.packFile, surface.fonts);
++  const fonts = new FontFaces(root, surface.packFile, surface.fonts, surface.resolve);
+   /** The fonts of the tree, or of the last splice: the page waits for their rules to be written as it waits to draw. */
+   const setFonts = (next: ExpandedRoot["fonts"]) => {
+     surface.busy.add(fonts.set(next ?? []));
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 7ab0792c..a7744551 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -2,6 +2,7 @@
+ // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
+ import { Busy } from "./busy.ts";
+ import type { ComponentError, ComponentRecovered, Mount, RenderError } from "./contract.ts";
++import type { DestinationKind } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import type { FontSource } from "./fonts.ts";
+ import type { CodeHighlighter } from "./highlight.ts";
+@@ -56,6 +57,14 @@ export interface SurfaceOptions {
+    * from a pack's definition names one (spec §12.3). Without an answer the link shows its text, the image its alt.
+    */
+   packFile?(place: string): string | undefined;
++  /**
++   * The URL a relative destination of the document stands for (spec §12.3): every link, image and font file a page
++   * shows whose destination has no scheme and isn't a `#` fragment, in Markdown and raw HTML, an example's too, with
++   * what it is for (`kind`). A host showing several documents in one page gives each view its own document's base:
++   * `(to) => new URL(to, revisionUrl).href`. Without it, destinations stay as written, relative to the page's URL.
++   * `images` and `fonts` then get the resolved URL; a pack's file still goes through `packFile`.
++   */
++  resolve?(destination: string, kind: DestinationKind): string;
+   /**
+    * The host's own URL schemes, such as `app` for its own pages and files (spec §15): links, wiki links and images, in
+    * Markdown and raw HTML, may use them as well as `https:`, `http:` and `mailto:`. A click on such a link is the host's
+@@ -154,6 +163,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
+     highlight: options.highlight,
+     wikiLink: options.wikiLink?.bind(options),
+     packFile: options.packFile?.bind(options),
++    resolve: options.resolve?.bind(options),
+     ownSchemes: ownSchemes(options.ownSchemes ?? []),
+     printsFallback: options.printsFallback?.bind(options) ?? (() => false),
+     images: options.images,
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index 0a712aa6..7eb9289a 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -6,6 +6,7 @@ import type { Busy } from "./busy.ts";
+ import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
+ import { lookup } from "./lookup.ts";
+ import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
++import type { DestinationResolver } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import { ExampleView } from "./example-view.ts";
+ import type { FontSource } from "./fonts.ts";
+@@ -79,6 +80,8 @@ export interface Surface {
+   wikiLink?: ((target: string) => string | undefined) | undefined;
+   /** The URL the host serves a pack's file at, from its place (spec §12.3); without an answer it has none. */
+   packFile?: ((place: string) => string | undefined) | undefined;
++  /** The URL a relative destination stands for (`SurfaceOptions.resolve`); without it, destinations stay as written. */
++  resolve?: DestinationResolver | undefined;
+   /** The host's own URL schemes, checked: links, wiki links and images may use them (spec §15). */
+   ownSchemes: readonly string[];
+   /** Whether a component's uses print their fallback (spec §7.3, §14). */

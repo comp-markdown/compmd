@@ -1,0 +1,76 @@
+diff --git a/guides/authors/04-values-and-expressions.md b/guides/authors/04-values-and-expressions.md
+index 00a0063f..3fb69520 100644
+--- a/guides/authors/04-values-and-expressions.md
++++ b/guides/authors/04-values-and-expressions.md
+@@ -195,7 +195,7 @@ fees: {small: 25, large: 40}
+ plots: {small: 12, large: 8}
+ md:
+   import:
+-    - from: ./garden-functions.comp.md
++    - from: ./parts/garden-functions.comp.md
+       functions: [plots, initials]
+ ---
+ 
+@@ -222,7 +222,7 @@ There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25
+ 
+ **Functions from a file** are imported as components are (chapter 16), with `functions` in place of `names`. The file exports them, and holds nothing else:
+ 
+-````md snippet=functions/garden-functions.comp.md
++````md snippet=functions/parts/garden-functions.comp.md
+ ---
+ md:
+   export:
+diff --git a/guides/authors/examples/functions/garden.comp.md b/guides/authors/examples/functions/garden.comp.md
+index c3478350..a67468b4 100644
+--- a/guides/authors/examples/functions/garden.comp.md
++++ b/guides/authors/examples/functions/garden.comp.md
+@@ -5,7 +5,7 @@ fees: {small: 25, large: 40}
+ plots: {small: 12, large: 8}
+ md:
+   import:
+-    - from: ./garden-functions.comp.md
++    - from: ./parts/garden-functions.comp.md
+       functions: [plots, initials]
+ ---
+ 
+diff --git a/guides/authors/examples/functions/garden-functions.comp.md b/guides/authors/examples/functions/parts/garden-functions.comp.md
+similarity index 100%
+rename from guides/authors/examples/functions/garden-functions.comp.md
+rename to guides/authors/examples/functions/parts/garden-functions.comp.md
+diff --git a/website/build/previews.ts b/website/build/previews.ts
+index a69d16ff..d1215436 100644
+--- a/website/build/previews.ts
++++ b/website/build/previews.ts
+@@ -40,7 +40,13 @@ export async function addPreviews(page: Page, origin: string): Promise<void> {
+       const { pathname, search } = new URL(href);
+       await playground.goto(new URL(`${pathname}${search}`, origin).href, { waitUntil: "load" });
+       const rendered = playground.frameLocator("iframe[title='The rendered page']").locator("#page");
+-      await rendered.locator("> *").first().waitFor({ timeout: 15000 });
++      await rendered
++        .locator("> *")
++        .first()
++        .waitFor({ timeout: 15000 })
++        .catch((error: unknown) => {
++          throw new Error(`the example at ${href} didn't render`, { cause: error });
++        });
+       // Drawn: no use still pending (a pack still on its way from the registry).
+       await rendered.locator('[aria-busy="true"]').first().waitFor({ state: "detached", timeout: 30000 });
+       // Then whatever a drawn component still loads (a font, an image), for as long as it takes to start and finish:
+diff --git a/website/playground/src/documents.test.ts b/website/playground/src/documents.test.ts
+index 34f066e9..44a8aaab 100644
+--- a/website/playground/src/documents.test.ts
++++ b/website/playground/src/documents.test.ts
+@@ -49,11 +49,11 @@ describe("EXAMPLES", () => {
+   it("go from the syntax to the diagnostics, each with an id of its own", () => {
+     expect(EXAMPLES.map((example) => example.id)).toEqual([
+       ...["tour", "book-club", "definitions", "changelog", "dashboard", "inputs", "kyoto", "basics", "complete", "diagrams", "npm", "remote", "diagnostics", "notes"],
+-      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
++      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "functions", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
+       ...["markdown", "placing", "showing", "signatures", "slots", "template-slots", "values"].map((name) => `guides/authors/${name}`),
+       ...["check-docs", "devtools", "live-editor", "orders", "other-hosts", "packs-from-npm", "quick-start", "styled-page", "two-modes"].map((name) => `guides/developers/${name}`),
+     ]);
+-    expect(exampleIndex("guides/developers/quick-start")).toBe(38);
++    expect(exampleIndex("guides/developers/quick-start")).toBe(39);
+     expect(exampleIndex("kyoto")).toBe(6);
+     expect(exampleIndex("nothing")).toBe(0);
+     expect(exampleIndex(null)).toBe(0);

@@ -1,0 +1,162 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "56868f2dd841fe415b433cf7b34f25fd7627f62b",
+    "head": "7c1e364686cfa5b0a45ea666a4f1d33a2d949017"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/guitar-tab/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/THIRD-PARTY-NOTICES.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/scripts/songs.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/songs/greensleeves.gp",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/guitar-tab/songs/pentatonic.musicxml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/src/guitar-tab.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/src/guitar-tab.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/src/inline-font.d.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer-md-fallback/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer-md-fallback/diagnostics.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer-md-fallback/expanded.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "conformance/expand/code-renderer-md-fallback/input.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/components/compmd.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/env.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/expand/text.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T23:48:40Z"
+}

@@ -1,0 +1,52 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "21b7b74a18745d6434dc1c1aa7c315d7cf6233a0",
+    "head": "8008ddbc9512f2e0172cf91eb46fb90ddca99ffe"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chord/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/scripts/voicings.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord-book.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord-shape.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord-symbol-esm.d.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/voicings.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T17:33:57Z"
+}

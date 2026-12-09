@@ -1,0 +1,656 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 06dea0a..6244f1b 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -7,6 +7,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser` and `trace`.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
++- Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ 
+diff --git a/crates/lsp/src/encoding.rs b/crates/lsp/src/encoding.rs
+index d034c99..1088cf7 100644
+--- a/crates/lsp/src/encoding.rs
++++ b/crates/lsp/src/encoding.rs
+@@ -93,6 +93,14 @@ impl Encoding {
+         }
+     }
+ 
++    /// Where a node of `text`'s tree is, `position`, as LSP's range.
++    pub(crate) fn span(self, text: &str, position: &compmd::tree::Position) -> Range {
++        Range {
++            start: self.position(text, position.start.line, position.start.column),
++            end: self.position(text, position.end.line, position.end.column),
++        }
++    }
++
+     /// The processor's `range` of `text` as LSP's: its end, when it has none, is its start.
+     pub(crate) fn range(self, text: &str, range: &compmd::diagnostic::Range) -> Range {
+         let start = self.position(text, range.start.line, range.start.column);
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index a143d69..8de83f5 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -3,26 +3,30 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-features
+ 
++pub(crate) mod blocks;
+ mod completion;
+ mod definition;
++mod folding;
+ mod hover;
+ mod import_edit;
+ mod markdown;
+ pub(crate) mod semantic_tokens;
+ mod signature_help;
++mod symbols;
+ #[cfg(test)]
+ mod testing;
+ 
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+-    Completion, GotoDefinition, HoverRequest, Request as _, SemanticTokensFullRequest,
+-    SemanticTokensRangeRequest, SignatureHelpRequest,
++    Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition, HoverRequest,
++    Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
+ };
+ use lsp_types::{
+-    Position, Range, SemanticTokensParams, SemanticTokensRangeParams, TextDocumentPositionParams,
+-    Uri,
++    Position, Range, SemanticTokensParams, SemanticTokensRangeParams, TextDocumentIdentifier,
++    TextDocumentPositionParams, Uri,
+ };
++use serde::Deserialize;
+ use serde_json::Value;
+ 
+ use crate::encoding::Encoding;
+@@ -42,6 +46,27 @@ pub(crate) enum DocumentRequest {
+     SignatureHelp(Position),
+     /// Where what a place names is defined.
+     Definition(Position),
++    /// Its headings, containers, leaves, slots and definitions, nested.
++    Symbols,
++    /// Its foldable ranges.
++    Folding,
++    /// The code blocks its code renderers render (`compmd/blocks`).
++    Blocks,
++}
++
++/// A request's parameters when it is about a document as a whole.
++#[derive(Deserialize)]
++#[serde(rename_all = "camelCase")]
++struct OfDocument {
++    text_document: TextDocumentIdentifier,
++}
++
++/// The document `params` names, asked `request`.
++fn of_document(
++    params: Value,
++    request: DocumentRequest,
++) -> Result<(Uri, DocumentRequest), serde_json::Error> {
++    serde_json::from_value(params).map(|OfDocument { text_document }| (text_document.uri, request))
+ }
+ 
+ impl DocumentRequest {
+@@ -82,6 +107,9 @@ impl DocumentRequest {
+             GotoDefinition::METHOD => {
+                 at(params).map(|(uri, position)| (uri, Self::Definition(position)))
+             }
++            DocumentSymbolRequest::METHOD => of_document(params, Self::Symbols),
++            FoldingRangeRequest::METHOD => of_document(params, Self::Folding),
++            blocks::METHOD => of_document(params, Self::Blocks),
+             _ => return None,
+         };
+         Some(read)
+@@ -145,6 +173,21 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+                 .and_then(|processor| processor.definition_at(asked.offset(*position)))
+                 .and_then(|defined| definition::location(&defined, asked)),
+         ),
++        DocumentRequest::Symbols => serde_json::to_value(
++            processor
++                .map(|processor| symbols::symbols(&processor.tree().children, text, encoding))
++                .unwrap_or_default(),
++        ),
++        DocumentRequest::Folding => serde_json::to_value(
++            processor
++                .map(|processor| folding::folding(&processor.tree().children))
++                .unwrap_or_default(),
++        ),
++        DocumentRequest::Blocks => serde_json::to_value(
++            processor
++                .map(|processor| blocks::blocks(processor, text, encoding))
++                .unwrap_or_default(),
++        ),
+     };
+     answer.unwrap_or(Value::Null)
+ }
+diff --git a/crates/lsp/src/features/blocks.rs b/crates/lsp/src/features/blocks.rs
+new file mode 100644
+index 0000000..6175960
+--- /dev/null
++++ b/crates/lsp/src/features/blocks.rs
+@@ -0,0 +1,44 @@
++//! `compmd/blocks` ([the language server], *Blocks, symbols, folding*; [content languages], decision 3): each code
++//! block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to
++//! hand the requests inside it to the writer's server for that language.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#blocks-symbols-folding
++//! [content languages]: https://github.com/comp-markdown/compmd/blob/main/docs/content-languages.md
++
++use compmd::Processor;
++use compmd::processor::Expanded;
++use lsp_types::Range;
++use serde::Serialize;
++
++use crate::encoding::Encoding;
++
++/// The request's method.
++pub(crate) const METHOD: &str = "compmd/blocks";
++
++/// A rendered block, as the request gives it.
++#[derive(Debug, PartialEq, Serialize)]
++pub(crate) struct Block {
++    /// Its language, as its fence writes it (`mermaid`).
++    pub(crate) language: String,
++    /// The code renderer that renders it, by the name the document gives it.
++    pub(crate) component: String,
++    /// Where its text is.
++    pub(crate) range: Range,
++}
++
++/// The rendered blocks of `processor`'s document, whose text is `text`.
++pub(crate) fn blocks(
++    processor: &Processor<Expanded>,
++    text: &str,
++    encoding: Encoding,
++) -> Vec<Block> {
++    processor
++        .rendered_blocks()
++        .into_iter()
++        .map(|block| Block {
++            range: encoding.span(text, &block.range),
++            language: block.language,
++            component: block.component,
++        })
++        .collect()
++}
+diff --git a/crates/lsp/src/features/folding.rs b/crates/lsp/src/features/folding.rs
+new file mode 100644
+index 0000000..1005e78
+--- /dev/null
++++ b/crates/lsp/src/features/folding.rs
+@@ -0,0 +1,57 @@
++//! Folding ranges ([the language server], *Blocks, symbols, folding*): the frontmatter, each container from its opener
++//! to its closer, each definition and signature fence, and each fenced code block, the rendered ones among them.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#blocks-symbols-folding
++
++use compmd::tree::{Node, Position};
++use lsp_types::FoldingRange;
++
++/// The folding ranges of the blocks `nodes`, by their lines.
++pub(crate) fn folding(nodes: &[Node]) -> Vec<FoldingRange> {
++    let mut ranges = Vec::new();
++    walk(nodes, &mut ranges);
++    ranges
++}
++
++fn walk(nodes: &[Node], ranges: &mut Vec<FoldingRange>) {
++    for node in nodes {
++        let folded = match node {
++            Node::ComponentContainer(container) => container.position.map(|opener| {
++                let end = container
++                    .close_position
++                    .map_or(opener.end, |closer| closer.end);
++                Position { end, ..opener }
++            }),
++            Node::Yaml(_)
++            | Node::Toml(_)
++            | Node::ComponentDefinition(_)
++            | Node::ComponentSignature(_)
++            | Node::Code(_) => node.position(),
++            _ => None,
++        };
++        if let Some(at) = folded
++            && at.end.line > at.start.line
++        {
++            ranges.push(FoldingRange {
++                start_line: line(at.start.line),
++                end_line: line(at.end.line),
++                ..FoldingRange::default()
++            });
++        }
++        // The default slot, then the named ones, in source order.
++        walk(node.children(), ranges);
++        if let Node::ComponentContainer(container) = node {
++            for slot in &container.slots {
++                walk(&slot.children, ranges);
++            }
++        }
++    }
++}
++
++/// The processor's line, from 1, as LSP's, from 0.
++fn line(line: usize) -> u32 {
++    u32::try_from(line.saturating_sub(1)).unwrap_or(u32::MAX)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/folding/tests.rs b/crates/lsp/src/features/folding/tests.rs
+new file mode 100644
+index 0000000..4eba101
+--- /dev/null
++++ b/crates/lsp/src/features/folding/tests.rs
+@@ -0,0 +1,25 @@
++use super::*;
++use crate::features::testing::processed;
++
++/// The folding ranges of `text`, as their first and last lines, from 0.
++fn folded(text: &str) -> Vec<(u32, u32)> {
++    folding(&processed(text).tree().children)
++        .iter()
++        .map(|range| (range.start_line, range.end_line))
++        .collect()
++}
++
++#[test]
++fn the_frontmatter_containers_fences_and_code_blocks_fold() {
++    let text = "---\ntitle: A\n---\n\n::: box\n::: box\nIn.\n::: /box\n\n:: #footer\n```sh\nls\n```\n::: /box\n\n```compmd component=note\n---\nA note.\n```\n\n```sh\none line\n```\n";
++    assert_eq!(
++        folded(text),
++        [(0, 2), (4, 13), (5, 7), (10, 12), (15, 18), (20, 22)]
++    );
++    assert_eq!(folded("+++\ntitle = \"A\"\n+++\n"), [(0, 2)]);
++    assert_eq!(
++        folded("# A\n\n::: box\n"),
++        [],
++        "a container recovery closed, on one line"
++    );
++}
+diff --git a/crates/lsp/src/features/symbols.rs b/crates/lsp/src/features/symbols.rs
+new file mode 100644
+index 0000000..ce655c1
+--- /dev/null
++++ b/crates/lsp/src/features/symbols.rs
+@@ -0,0 +1,207 @@
++//! Document symbols ([the language server], *Blocks, symbols, folding*): the headings, containers, leaves, slots and
++//! definitions of a document, nested as it nests them: a heading holds what follows it up to the next heading of its
++//! level or above; a container its default slot and its named slots; a `compmd` definition its body.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#blocks-symbols-folding
++
++use compmd::tree::{DefinitionBody, Node, Position};
++use lsp_types::{DocumentSymbol, Range, SymbolKind};
++
++use crate::encoding::Encoding;
++
++/// The symbols of the blocks `nodes` of the document whose text is `text`.
++pub(crate) fn symbols(nodes: &[Node], text: &str, encoding: Encoding) -> Vec<DocumentSymbol> {
++    Outline { text, encoding }.level(nodes)
++}
++
++/// How a document's symbols are found.
++struct Outline<'t> {
++    text: &'t str,
++    encoding: Encoding,
++}
++
++/// A heading not closed yet, with its depth.
++struct Open {
++    depth: u8,
++    symbol: DocumentSymbol,
++}
++
++impl Outline<'_> {
++    fn range(&self, position: &Position) -> Range {
++        self.encoding.span(self.text, position)
++    }
++
++    /// The symbols of the sibling blocks `nodes`, each heading holding what follows it.
++    fn level(&self, nodes: &[Node]) -> Vec<DocumentSymbol> {
++        let mut done: Vec<DocumentSymbol> = Vec::new();
++        let mut open: Vec<Open> = Vec::new();
++        for node in nodes {
++            if let Node::Heading(heading) = node
++                && let Some(position) = heading.position
++            {
++                while open.last().is_some_and(|last| last.depth >= heading.depth) {
++                    close(&mut open, &mut done);
++                }
++                let range = self.range(&position);
++                open.push(Open {
++                    depth: heading.depth,
++                    symbol: symbol(
++                        text_of(&heading.children),
++                        None,
++                        SymbolKind::STRING,
++                        range,
++                        range,
++                        Vec::new(),
++                    ),
++                });
++                continue;
++            }
++            let found = self.of(node);
++            match open.last_mut() {
++                Some(last) => add(&mut last.symbol, found),
++                None => done.extend(found),
++            }
++        }
++        while !open.is_empty() {
++            close(&mut open, &mut done);
++        }
++        done
++    }
++
++    /// The symbols `node` is, or holds.
++    fn of(&self, node: &Node) -> Vec<DocumentSymbol> {
++        let Some(position) = node.position() else {
++            return self.level(node.children());
++        };
++        let selection = self.range(&position);
++        match node {
++            Node::ComponentContainer(container) => {
++                let mut children = self.level(&container.children);
++                for slot in &container.slots {
++                    let Some(at) = slot.position else { continue };
++                    let range = self.range(&at);
++                    let inside = self.level(&slot.children);
++                    let end = inside.last().map_or(range.end, |last| last.range.end);
++                    children.push(symbol(
++                        format!("#{}", slot.name),
++                        None,
++                        SymbolKind::FIELD,
++                        Range { end, ..range },
++                        range,
++                        inside,
++                    ));
++                }
++                let end = container
++                    .close_position
++                    .map_or(selection.end, |close| self.range(&close).end);
++                let range = Range {
++                    start: selection.start,
++                    end,
++                };
++                vec![symbol(
++                    container.name.clone(),
++                    Some("container"),
++                    SymbolKind::OBJECT,
++                    range,
++                    selection,
++                    children,
++                )]
++            }
++            Node::ComponentLeaf(leaf) => {
++                vec![symbol(
++                    leaf.name.clone(),
++                    Some("leaf"),
++                    SymbolKind::OBJECT,
++                    selection,
++                    selection,
++                    Vec::new(),
++                )]
++            }
++            Node::ComponentDefinition(definition) => {
++                let body = match &definition.body {
++                    DefinitionBody::Compmd { children } => self.level(children),
++                    DefinitionBody::Host { .. } => Vec::new(),
++                };
++                let detail = format!("definition, {}", definition.language);
++                vec![symbol(
++                    definition.name.clone(),
++                    Some(&detail),
++                    SymbolKind::CLASS,
++                    selection,
++                    selection,
++                    body,
++                )]
++            }
++            Node::ComponentSignature(signature) => {
++                vec![symbol(
++                    signature.name.clone(),
++                    Some("signature"),
++                    SymbolKind::INTERFACE,
++                    selection,
++                    selection,
++                    Vec::new(),
++                )]
++            }
++            _ => self.level(node.children()),
++        }
++    }
++}
++
++/// Closes the innermost open heading: into the one around it, or among `done`.
++fn close(open: &mut Vec<Open>, done: &mut Vec<DocumentSymbol>) {
++    let Some(Open { symbol, .. }) = open.pop() else {
++        return;
++    };
++    match open.last_mut() {
++        Some(parent) => add(&mut parent.symbol, vec![symbol]),
++        None => done.push(symbol),
++    }
++}
++
++/// `found` under `parent`, whose range then runs to the last of them.
++fn add(parent: &mut DocumentSymbol, found: Vec<DocumentSymbol>) {
++    if let Some(last) = found.last() {
++        parent.range.end = parent.range.end.max(last.range.end);
++    }
++    parent.children.get_or_insert_with(Vec::new).extend(found);
++}
++
++#[expect(
++    deprecated,
++    reason = "`deprecated` is a field LSP keeps, which `tags` replaces"
++)]
++fn symbol(
++    name: String,
++    detail: Option<&str>,
++    kind: SymbolKind,
++    range: Range,
++    selection_range: Range,
++    children: Vec<DocumentSymbol>,
++) -> DocumentSymbol {
++    DocumentSymbol {
++        name,
++        detail: detail.map(str::to_owned),
++        kind,
++        tags: None,
++        deprecated: None,
++        range,
++        selection_range,
++        children: (!children.is_empty()).then_some(children),
++    }
++}
++
++/// The text of inline nodes: what a heading says.
++fn text_of(nodes: &[Node]) -> String {
++    nodes
++        .iter()
++        .map(|node| match node {
++            Node::Text(text) | Node::InlineCode(text) | Node::InlineMath(text) => {
++                text.value.clone()
++            }
++            _ => text_of(node.children()),
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/symbols/tests.rs b/crates/lsp/src/features/symbols/tests.rs
+new file mode 100644
+index 0000000..e163b5c
+--- /dev/null
++++ b/crates/lsp/src/features/symbols/tests.rs
+@@ -0,0 +1,73 @@
++use super::*;
++use crate::features::testing::processed;
++
++/// The symbols of `text` as an outline: each `name (kind)`, its children indented under it.
++fn outline(text: &str) -> Vec<String> {
++    fn lines(symbols: &[DocumentSymbol], depth: usize, out: &mut Vec<String>) {
++        for symbol in symbols {
++            out.push(format!(
++                "{}{} ({:?})",
++                "  ".repeat(depth),
++                symbol.name,
++                symbol.kind
++            ));
++            lines(
++                symbol.children.as_deref().unwrap_or_default(),
++                depth + 1,
++                out,
++            );
++        }
++    }
++    let processor = processed(text);
++    let mut out = Vec::new();
++    lines(
++        &symbols(&processor.tree().children, text, Encoding::Utf16),
++        0,
++        &mut out,
++    );
++    out
++}
++
++#[test]
++fn headings_hold_what_follows_them_up_to_the_next_of_their_level() {
++    let text = "# Notes `v2`\n\n:: toc\n\n## One\n\n::: box\nA.\n\n## Inside\n\n:: #footer\nB.\n::: /box\n\n## Two\n\n# Next\n";
++    assert_eq!(
++        outline(text),
++        [
++            "Notes v2 (String)",
++            "  toc (Object)",
++            "  One (String)",
++            "    box (Object)",
++            "      Inside (String)",
++            "      #footer (Field)",
++            "  Two (String)",
++            "Next (String)",
++        ]
++    );
++}
++
++#[test]
++fn definitions_hold_their_body_and_a_heading_runs_to_the_last_it_holds() {
++    let text = "```compmd component=note\n---\n## Body\n```\n\n```js component=chart\nexport default () => null;\n```\n\n```compmd component=chart signature\n---\n```\n\n> - :: leaf[In a quote]\n";
++    assert_eq!(
++        outline(text),
++        [
++            "note (Class)",
++            "  Body (String)",
++            "chart (Class)",
++            "chart (Interface)",
++            "leaf (Object)"
++        ]
++    );
++    let processor = processed("# A\n\n::: box\nText.\n::: /box\n");
++    let found = symbols(
++        &processor.tree().children,
++        "# A\n\n::: box\nText.\n::: /box\n",
++        Encoding::Utf16,
++    );
++    assert_eq!(
++        found[0].range.end.line, 4,
++        "the heading runs to the box's closer"
++    );
++    assert_eq!(found[0].selection_range.end.line, 0);
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index f27cc77..40191fe 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -20,11 +20,11 @@ use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
+ use lsp_types::{
+     ClientCapabilities, CompletionOptions, ConfigurationItem, ConfigurationParams,
+     DidChangeConfigurationParams, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
+-    DidOpenTextDocumentParams, HoverProviderCapability, InitializeParams, InitializeResult,
+-    LogMessageParams, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
+-    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
+-    ServerCapabilities, ServerInfo, SignatureHelpOptions, TextDocumentSyncCapability,
+-    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    DidOpenTextDocumentParams, FoldingRangeProviderCapability, HoverProviderCapability,
++    InitializeParams, InitializeResult, LogMessageParams, MessageType, OneOf,
++    PublishDiagnosticsParams, RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
++    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, SignatureHelpOptions,
++    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+@@ -95,6 +95,10 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+         }),
+         hover_provider: Some(HoverProviderCapability::Simple(true)),
+         definition_provider: Some(OneOf::Left(true)),
++        document_symbol_provider: Some(OneOf::Left(true)),
++        folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
++        // `compmd/blocks`, a request of CompMD's own (content languages in editors, decision 3).
++        experimental: Some(serde_json::json!({ "compmdBlocks": true })),
+         signature_help_provider: Some(SignatureHelpOptions {
+             // A call's arguments, a param list's params.
+             trigger_characters: Some(["(", ",", "{", " "].map(String::from).to_vec()),
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 12119ff..d9dd051 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -415,6 +415,53 @@ fn a_folder_packs_component_completes_with_its_import() {
+     client.stop();
+ }
+ 
++#[test]
++fn symbols_folding_and_rendered_blocks_of_a_document() {
++    let dir = folder("outline");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let text =
++        "```compmd component=shout\nrenders: yell\n---\n{{code}}\n```\n\n# A\n\n```yell\nhi\n```\n";
++    let (client, initialized) = Client::start(json!({ "capabilities": {} }));
++    let capabilities = &initialized["capabilities"];
++    assert_eq!(
++        (
++            &capabilities["documentSymbolProvider"],
++            &capabilities["foldingRangeProvider"]
++        ),
++        (&json!(true), &json!(true))
++    );
++    assert_eq!(capabilities["experimental"]["compmdBlocks"], json!(true));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
++    let document = json!({ "textDocument": { "uri": uri } });
++    let symbols = client
++        .ask(3, "textDocument/documentSymbol", document.clone())
++        .result
++        .expect("symbols");
++    assert_eq!(
++        (&symbols[0]["name"], &symbols[1]["name"]),
++        (&json!("shout"), &json!("A"))
++    );
++    let folded = client
++        .ask(4, "textDocument/foldingRange", document.clone())
++        .result
++        .expect("ranges");
++    assert_eq!(folded.as_array().map(Vec::len), Some(2));
++    let blocks = client
++        .ask(5, "compmd/blocks", document)
++        .result
++        .expect("blocks");
++    assert_eq!(
++        blocks,
++        json!([{ "language": "yell", "component": "shout", "range": { "start": { "line": 9, "character": 0 }, "end": { "line": 9, "character": 2 } } }])
++    );
++    let wrong = client
++        .ask(6, "compmd/blocks", json!({}))
++        .error
++        .expect("an error");
++    assert_eq!(wrong.code, ErrorCode::InvalidParams as i32);
++    client.stop();
++}
++
+ #[test]
+ fn what_isnt_a_file_or_isnt_understood_changes_nothing() {
+     let (client, _) = Client::start(json!({ "capabilities": {} }));

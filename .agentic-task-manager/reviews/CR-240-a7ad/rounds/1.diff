@@ -1,0 +1,910 @@
+diff --git a/compmd-packs/calendar/.gitignore b/compmd-packs/calendar/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/calendar/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/calendar/LICENSE b/compmd-packs/calendar/LICENSE
+new file mode 100644
+index 00000000..e19f7e24
+--- /dev/null
++++ b/compmd-packs/calendar/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/compmd-packs/calendar/README.md b/compmd-packs/calendar/README.md
+new file mode 100644
+index 00000000..3b0475f3
+--- /dev/null
++++ b/compmd-packs/calendar/README.md
+@@ -0,0 +1,50 @@
++# @comp-markdown/calendar
++
++A [CompMD](https://compmd.dev/) pack with one component, `calendar`: a month, or several side by side, with the days of events marked and the events listed under them by date, from data rows, in the document's language. It runs in the host's strict sandbox, its own code over the browser's `Intl`, with nothing bundled in. It is item 11 of [the first components](https://github.com/comp-markdown/compmd/blob/main/docs/first-components.md).
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic end=last month=2026-03 months=2}
++- 14 March: Opening night
++- 28 to 29 March: Spring walk on the coast path
++- 11 April: Harbour clean-up
++::: /calendar
++```
++
++- **`rows`** are the events, a row each. **`date`** and **`title`** name the fields of an event's day, an ISO date (`2026-03-14`), and its title; each is its own name by default (`date`, `title`). **`end`** names the field of an event's last day, for one over several days.
++- **`month`** is the first month shown (`2026-03`), the first event's month by default; **`months`** how many, side by side, wrapping on a narrow page.
++- **The body** is what a reader without the component sees: write the events as a list. The component draws from `rows` and doesn't show it.
++- **Day and month names**, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`.
++- **A row without a date**, or ending before it starts, fails the use with which row, and the body shows: a calendar that left an event out would say something false.
++- **On paper** each month prints whole; the text follows the page's colours.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/calendar dev     # the test page: demo.comp.md, its events in data/
++pnpm --dir compmd-packs/calendar test    # the publish check, the component's tests, and the page in Chrome and WebKit
++pnpm --dir compmd-packs/calendar lint    # eslint and the type check
++```
++
++## Licence
++
++MIT.
++
++## Releases
++
++The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/calendar/data/season.csv b/compmd-packs/calendar/data/season.csv
+new file mode 100644
+index 00000000..92b3e8fd
+--- /dev/null
++++ b/compmd-packs/calendar/data/season.csv
+@@ -0,0 +1,6 @@
++day,last,topic
++2026-03-14,,Opening night
++2026-03-21,,Tide pools at dawn
++2026-03-28,2026-03-29,Spring walk on the coast path
++2026-04-11,,Harbour clean-up
++2026-04-25,,Talk: the lighthouse keepers
+diff --git a/compmd-packs/calendar/demo.comp.md b/compmd-packs/calendar/demo.comp.md
+new file mode 100644
+index 00000000..87d7a5a0
+--- /dev/null
++++ b/compmd-packs/calendar/demo.comp.md
+@@ -0,0 +1,77 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++---
++
++Each example of `calendar` shows its source, then what it draws. The events are in `data/season.csv`.
++
++# A month of meetings
++
++The first event's month, its days marked, and the events listed under it. The list in the body is what a reader without the component sees.
++
++````compmd {render=both}
++---
++md:
++  lang: en-US
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic}
++- 14 March: Opening night
++- 21 March: Tide pools at dawn
++- 28 and 29 March: Spring walk on the coast path
++::: /calendar
++````
++
++# Two months, an event over two days
++
++`months=2` shows March and April side by side; `end` names the field of an event's last day.
++
++````compmd {render=both}
++---
++md:
++  lang: en-GB
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic end=last month=2026-03 months=2}
++- 14 March: Opening night
++- 28 to 29 March: Spring walk on the coast path
++- 11 April: Harbour clean-up
++- 25 April: Talk: the lighthouse keepers
++::: /calendar
++````
++
++# In the document's language
++
++Day and month names, and the day a week starts on, are the document's language's: here French, from Monday.
++
++````compmd {render=both}
++---
++md:
++  lang: fr
++  import:
++    - from: "@comp-markdown/calendar@0"
++      names: [calendar]
++  data:
++    - from: ./data/season.csv
++      as: season
++---
++
++::: calendar {rows=(md.data.season) date=day title=topic month=2026-04}
++- 11 avril : Harbour clean-up
++- 25 avril : Talk: the lighthouse keepers
++::: /calendar
++````
+diff --git a/compmd-packs/calendar/eslint.config.js b/compmd-packs/calendar/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/calendar/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/calendar/index.comp.md b/compmd-packs/calendar/index.comp.md
+new file mode 100644
+index 00000000..0641fb78
+--- /dev/null
++++ b/compmd-packs/calendar/index.comp.md
+@@ -0,0 +1,58 @@
++---
++md:
++  import:
++    - from: ./dist/calendar.js
++      names: [calendar]
++  export:
++    pack: "@comp-markdown/calendar"
++    version: "0.1.0"
++    names: [calendar]
++---
++
++# @comp-markdown/calendar
++
++`calendar` shows a month, or several side by side, with the days of events marked, and the events listed under them by date: a club's meetings, a festival's programme, a newsletter's dates for the season. It is a container: its body is the author's list of the events, which a reader without the component sees; the component draws from `rows`.
++
++```md
++::: calendar {rows=(md.data.meetings) date=day title=topic month=2026-03 months=2}
++- 14 March: Opening night
++- 2 April: Spring walk
++::: /calendar
++```
++
++`date` and `title` name the fields of an event's day (an ISO date, `2026-03-14`) and its title; `end` names the field of its last day, for an event over several days. `month` is the first month shown, the first event's by default; `months` how many. Day and month names, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`. It prints as it shows.
++
++```compmd component=calendar signature
++doc: |
++  A month, or several, with the days of events marked and the events listed by date, from data rows. A container: its
++  body is the author's list of the events, for a reader without the component; the component draws from `rows`.
++params:
++  rows:
++    type: array
++    doc: The events, each a record, such as a CSV file's rows from `md.data`.
++  date:
++    type: string
++    default: date
++    doc: The field of an event's day, an ISO date (2026-03-14).
++  title:
++    type: string
++    default: title
++    doc: The field of an event's title.
++  end:
++    type: string?
++    doc: The field of an event's last day, inclusive, for an event over several days.
++  month:
++    type: string?
++    doc: The first month shown, as 2026-03; the first event's month by default.
++  months:
++    type: number
++    default: 1
++    doc: How many months, side by side.
++slots: [default]
++examples:
++  - |
++    ::: calendar {rows=[{"date": "2026-03-14", "title": "Opening night"}, {"date": "2026-03-28", "title": "Spring walk"}]}
++    - 14 March: Opening night
++    - 28 March: Spring walk
++    ::: /calendar
++```
+diff --git a/compmd-packs/calendar/package.json b/compmd-packs/calendar/package.json
+new file mode 100644
+index 00000000..cac9f784
+--- /dev/null
++++ b/compmd-packs/calendar/package.json
+@@ -0,0 +1,34 @@
++{
++  "name": "@comp-markdown/calendar",
++  "version": "0.1.0",
++  "description": "A CompMD pack: calendar, a month or several with the days of events marked and the events listed, from data rows, in the document's language, in the host's strict sandbox; its fallback is the author's list of the events.",
++  "keywords": ["compmd", "compmd-pack", "calendar", "events"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/calendar"
++  },
++  "author": "Hakan Serce",
++  "license": "MIT",
++  "type": "module",
++  "compmd": "./index.comp.md",
++  "files": ["dist", "index.comp.md", "README.md"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/calendar/src/calendar-css.ts b/compmd-packs/calendar/src/calendar-css.ts
+new file mode 100644
+index 00000000..8d066076
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar-css.ts
+@@ -0,0 +1,15 @@
++// The calendar's look: months side by side, wrapping on a narrow page, each a grid of days; an event's days marked in
++// the text's own colour, so it reads in light and dark; the events listed under the months. Whole on paper.
++export const CALENDAR_CSS = `
++.compmd-calendar { display: grid; gap: 1rem; font-variant-numeric: tabular-nums; }
++.compmd-calendar-months { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
++.compmd-calendar table { border-collapse: collapse; flex: 1 1 14rem; max-width: 22rem; text-align: center; }
++.compmd-calendar caption { font-weight: 600; padding-block-end: 0.4rem; text-align: start; }
++.compmd-calendar th { font-size: 0.75em; font-weight: 500; opacity: 0.7; padding-block-end: 0.25rem; }
++.compmd-calendar td { padding: 0.2rem 0; }
++.compmd-calendar td span { display: inline-block; min-width: 1.9em; line-height: 1.9em; border-radius: 50%; }
++.compmd-calendar td.compmd-event span { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 700; }
++.compmd-calendar ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
++.compmd-calendar ol time { font-weight: 600; margin-inline-end: 0.6em; }
++@media print { .compmd-calendar table, .compmd-calendar li { break-inside: avoid; } }
++`;
+diff --git a/compmd-packs/calendar/src/calendar.test.ts b/compmd-packs/calendar/src/calendar.test.ts
+new file mode 100644
+index 00000000..6cf09e70
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar.test.ts
+@@ -0,0 +1,53 @@
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import mount from "./calendar.ts";
++
++const ROWS = [
++  { date: "2026-03-14", title: "Opening night" },
++  { date: "2026-03-28", end: "2026-03-29", title: "Spring walk" },
++  { date: "2026-04-11", title: "Harbour clean-up" },
++];
++
++/** A use's params, with the signature's defaults for what it leaves out. */
++const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ rows: ROWS, date: "date", title: "title", months: 1, ...params });
++
++const captions = (target: Element) => Array.from(target.querySelectorAll("caption"), (caption) => caption.textContent);
++const listed = (target: Element) => Array.from(target.querySelectorAll("li"), (item) => item.textContent);
++const marked = (target: Element) => Array.from(target.querySelectorAll("td.compmd-event"), (cell) => cell.textContent);
++
++/** How `lang` writes these, by the platform's own locale data. */
++const monthName = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
++const dayName = (date: string, lang: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
++
++describe("calendar", () => {
++  it("shows the first event's month, its event days marked, and that month's events listed by date", () => {
++    const shown = mountForTest(mount, { params: use(), fallback: "The season's dates", lang: "en" });
++    expect(captions(shown.target)).toEqual([monthName("2026-03-01", "en")]);
++    // Without `end`, each event is a day.
++    expect(marked(shown.target)).toEqual(["14", "28"]);
++    shown.update(use({ end: "end" }));
++    expect(marked(shown.target)).toEqual(["14", "28", "29"]);
++    expect(listed(shown.target)).toEqual([`${dayName("2026-03-14", "en")}Opening night`, expect.stringContaining("Spring walk")]);
++    shown.destroy();
++    expect(shown.target.childElementCount).toBe(0);
++  });
++
++  it("shows `months` months from `month`, in the box's language", () => {
++    const shown = mountForTest(mount, { params: use({ end: "end", month: "2026-03", months: 2 }), lang: "fr" });
++    expect(captions(shown.target)).toEqual([monthName("2026-03-01", "fr"), monthName("2026-04-01", "fr")]);
++    expect(listed(shown.target)).toHaveLength(3);
++    // French weeks start on Monday.
++    expect(shown.target.querySelector("th")?.getAttribute("abbr")).toBe("lundi");
++    shown.setLang("en-US");
++    expect(captions(shown.target)[0]).toBe(monthName("2026-03-01", "en-US"));
++    shown.destroy();
++  });
++
++  it("fails naming the row that has no date, and a month it can't read", () => {
++    const shown = mountForTest(mount, { params: use({ rows: [{ date: "soon", title: "Later" }] }), lang: "en" });
++    expect(shown.failures.at(-1)).toContain("row 1 has no date");
++    shown.update(use({ month: "March" }));
++    expect(shown.failures.at(-1)).toContain("`month` is March");
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/calendar/src/calendar.ts b/compmd-packs/calendar/src/calendar.ts
+new file mode 100644
+index 00000000..62b8a18f
+--- /dev/null
++++ b/compmd-packs/calendar/src/calendar.ts
+@@ -0,0 +1,111 @@
++// `calendar`: a month, or several side by side, with the days of events marked, and the events listed under them by
++// date (docs/first-components.md, Calendar), strict. Its body is the author's list of the events, its fallback (spec
++// §4.5), which it doesn't show: it draws from `rows`. Day and month names, and the day weeks start on, are the box's
++// language's.
++import { component, DrawingSheet, type Context } from "@compmd/pack/component";
++import { CALENDAR_CSS } from "./calendar-css.ts";
++import { eventsOf, eventsOn, type CalendarEvent, type Row } from "./events.ts";
++import { firstDayOf, isoDate, monthOf, monthsFrom, weekFrom, weeksOf, type Month } from "./months.ts";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  rows: Row[];
++  date: string;
++  title: string;
++  end?: string;
++  month?: string;
++  months: number;
++}
++
++/** Dates in UTC, as the calendar counts them. */
++const inUtc = (lang: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone: "UTC" });
++const at = (date: string) => new Date(`${date}T00:00:00Z`);
++
++/** The first month shown: the use's `month`, else the first event's, else this one. */
++function firstMonth(params: Params, events: readonly CalendarEvent[]): Month {
++  if (params.month !== undefined) {
++    const named = monthOf(params.month);
++    if (!named) throw new Error(`\`month\` is ${params.month}: write it as 2026-03`);
++    return named;
++  }
++  const first = events[0]?.start ?? new Date().toISOString().slice(0, 7);
++  return monthOf(first.slice(0, 7)) ?? { year: 2026, month: 1 };
++}
++
++/** `month`'s grid, in `lang`, its event days marked with their titles. */
++function monthTable(month: Month, events: readonly CalendarEvent[], lang: string): HTMLTableElement {
++  const table = document.createElement("table");
++  table.createCaption().textContent = inUtc(lang, { month: "long", year: "numeric" }).format(at(isoDate(month, 1)));
++  const firstDay = firstDayOf(lang);
++  const head = table.createTHead().insertRow();
++  const short = inUtc(lang, { weekday: "short" });
++  const long = inUtc(lang, { weekday: "long" });
++  for (const day of weekFrom(firstDay)) {
++    const cell = document.createElement("th");
++    cell.scope = "col";
++    cell.abbr = long.format(at(day));
++    cell.textContent = short.format(at(day));
++    head.append(cell);
++  }
++  const body = table.createTBody();
++  const number = inUtc(lang, { day: "numeric" });
++  for (const week of weeksOf(month, firstDay)) {
++    const row = body.insertRow();
++    for (const date of week) {
++      const cell = row.insertCell();
++      if (date === undefined) continue;
++      const day = cell.appendChild(document.createElement("span"));
++      day.textContent = number.format(at(date));
++      const on = eventsOn(events, date);
++      if (on.length === 0) continue;
++      cell.className = "compmd-event";
++      cell.title = on.map(({ title }) => title).join(", ");
++    }
++  }
++  return table;
++}
++
++/** The events of the months shown, as a list by date, each date written in `lang`. */
++function eventList(events: readonly CalendarEvent[], shown: readonly Month[], lang: string): HTMLOListElement {
++  const first = isoDate(shown[0] ?? { year: 1, month: 1 }, 1);
++  const last = shown.at(-1);
++  const end = last ? isoDate(last, new Date(Date.UTC(last.year, last.month, 0)).getUTCDate()) : first;
++  const day = inUtc(lang, { day: "numeric", month: "long" });
++  const list = document.createElement("ol");
++  for (const event of events.filter(({ start, end: until }) => until >= first && start <= end)) {
++    const item = list.appendChild(document.createElement("li"));
++    const time = item.appendChild(document.createElement("time"));
++    time.dateTime = event.start;
++    time.textContent = event.end === event.start ? day.format(at(event.start)) : day.formatRange(at(event.start), at(event.end));
++    item.append(event.title);
++  }
++  return list;
++}
++
++export default component<Params>((target, context: Context<Params>) => {
++  const box = target.ownerDocument.createElement("div");
++  box.className = "compmd-calendar";
++  target.append(box);
++  const sheet = new DrawingSheet(target);
++  sheet.replace(CALENDAR_CSS, box);
++  const draw = (params: Params) => {
++    try {
++      const events = eventsOf(params.rows, { date: params.date, title: params.title, end: params.end });
++      const shown = monthsFrom(firstMonth(params, events), params.months);
++      const months = document.createElement("div");
++      months.className = "compmd-calendar-months";
++      months.append(...shown.map((month) => monthTable(month, events, context.lang)));
++      box.replaceChildren(months, eventList(events, shown, context.lang));
++    } catch (error) {
++      context.fail(error instanceof Error ? error.message : String(error));
++    }
++  };
++  draw(context.params);
++  return {
++    update: draw,
++    destroy: () => {
++      sheet.drop();
++      target.replaceChildren();
++    },
++  };
++});
+diff --git a/compmd-packs/calendar/src/events.test.ts b/compmd-packs/calendar/src/events.test.ts
+new file mode 100644
+index 00000000..c44bff17
+--- /dev/null
++++ b/compmd-packs/calendar/src/events.test.ts
+@@ -0,0 +1,28 @@
++import { describe, expect, it } from "vitest";
++import { dateOf, eventsOf, eventsOn } from "./events.ts";
++
++describe("eventsOf", () => {
++  it("reads the fields a use names, by date, an event of one day ending where it starts", () => {
++    const rows = [
++      { day: "2026-03-28", last: "2026-03-29", topic: "Spring walk" },
++      { day: "2026-03-14", last: "", topic: "Opening night" },
++    ];
++    expect(eventsOf(rows, { date: "day", title: "topic", end: "last" })).toEqual([
++      { start: "2026-03-14", end: "2026-03-14", title: "Opening night" },
++      { start: "2026-03-28", end: "2026-03-29", title: "Spring walk" },
++    ]);
++  });
++
++  it("names the row without a date, or ending before it starts", () => {
++    expect(() => eventsOf([{ date: "2026-03-14" }, { date: "soon" }], { date: "date", title: "title" })).toThrow("row 2 has no date in `date`");
++    expect(() => eventsOf([{ date: "2026-03-14", end: "2026-03-13" }], { date: "date", title: "title", end: "end" })).toThrow("row 1's `end` isn't a date on or after its `date`");
++  });
++});
++
++describe("dateOf and eventsOn", () => {
++  it("take the day of a date or a date and time, and find an event on each of its days", () => {
++    expect([dateOf("2026-03-14"), dateOf("2026-03-14T18:00"), dateOf("2026-02-30"), dateOf(20260314)]).toEqual(["2026-03-14", "2026-03-14", undefined, undefined]);
++    const events = [{ start: "2026-03-28", end: "2026-03-29", title: "Spring walk" }];
++    expect([eventsOn(events, "2026-03-29"), eventsOn(events, "2026-03-30")]).toEqual([events, []]);
++  });
++});
+diff --git a/compmd-packs/calendar/src/events.ts b/compmd-packs/calendar/src/events.ts
+new file mode 100644
+index 00000000..a01a0185
+--- /dev/null
++++ b/compmd-packs/calendar/src/events.ts
+@@ -0,0 +1,51 @@
++// A calendar's events, read from data rows by the fields a use names: each its first and last day, ISO dates, and its
++// title, in date order.
++
++/** A record of the rows, such as a CSV file's row. */
++export type Row = Record<string, unknown>;
++
++/** An event: from `start` to `end`, inclusive, ISO dates; `end` is `start` for an event of one day. */
++export interface CalendarEvent {
++  start: string;
++  end: string;
++  title: string;
++}
++
++/** The fields of a row that hold an event's day, its title and, for one over several days, its last day. */
++export interface Fields {
++  date: string;
++  title: string;
++  end?: string | undefined;
++}
++
++const DATE = /^(\d{4}-\d{2}-\d{2})(?:$|[T ])/;
++
++/** The ISO date `value` starts with (`2026-03-14`, or a date and time), or `undefined` when it isn't one. */
++export function dateOf(value: unknown): string | undefined {
++  if (typeof value !== "string") return undefined;
++  const day = DATE.exec(value.trim())?.[1];
++  if (day === undefined) return undefined;
++  // A day the month hasn't (30 February) rolls over to the next month's: it isn't a date.
++  const parsed = new Date(`${day}T00:00:00Z`);
++  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(day) ? day : undefined;
++}
++
++/**
++ * The events of `rows`, by date. Throws, naming the row, when one has no date in its `date` field, or ends before it
++ * starts: a calendar that leaves out an event would say something false.
++ */
++export function eventsOf(rows: readonly Row[], fields: Fields): CalendarEvent[] {
++  return rows
++    .map((row, i): CalendarEvent => {
++      const start = dateOf(row[fields.date]);
++      if (start === undefined) throw new Error(`row ${String(i + 1)} has no date in \`${fields.date}\`: write it as 2026-03-14`);
++      const end = fields.end === undefined || row[fields.end] === undefined || row[fields.end] === "" ? start : dateOf(row[fields.end]);
++      if (end === undefined || end < start) throw new Error(`row ${String(i + 1)}'s \`${fields.end ?? ""}\` isn't a date on or after its \`${fields.date}\``);
++      const title = row[fields.title];
++      return { start, end, title: typeof title === "string" || typeof title === "number" ? String(title) : "" };
++    })
++    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
++}
++
++/** The events on `date`. */
++export const eventsOn = (events: readonly CalendarEvent[], date: string): CalendarEvent[] => events.filter(({ start, end }) => start <= date && date <= end);
+diff --git a/compmd-packs/calendar/src/months.test.ts b/compmd-packs/calendar/src/months.test.ts
+new file mode 100644
+index 00000000..e8e42c04
+--- /dev/null
++++ b/compmd-packs/calendar/src/months.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from "vitest";
++import { firstDayOf, monthOf, monthsFrom, weekFrom, weekdayOf, weeksOf } from "./months.ts";
++
++describe("monthOf and monthsFrom", () => {
++  it("read a month as 2026-03, and count months on across a year's end", () => {
++    expect([monthOf("2026-03"), monthOf("2026-13"), monthOf("March")]).toEqual([{ year: 2026, month: 3 }, undefined, undefined]);
++    expect(monthsFrom({ year: 2026, month: 11 }, 3)).toEqual([
++      { year: 2026, month: 11 },
++      { year: 2026, month: 12 },
++      { year: 2027, month: 1 },
++    ]);
++    expect(monthsFrom({ year: 2026, month: 3 }, 0)).toHaveLength(1);
++  });
++});
++
++describe("weeksOf", () => {
++  it("lays a month out in weeks from the day they start on, blank before its first day and after its last", () => {
++    // March 2026 starts on a Sunday and has 31 days.
++    expect(weekdayOf("2026-03-01")).toBe(7);
++    const fromMonday = weeksOf({ year: 2026, month: 3 }, 1);
++    expect(fromMonday[0]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, "2026-03-01"]);
++    expect(fromMonday.at(-1)).toEqual(["2026-03-30", "2026-03-31", undefined, undefined, undefined, undefined, undefined]);
++    const fromSunday = weeksOf({ year: 2026, month: 3 }, 7);
++    expect(fromSunday[0]?.[0]).toBe("2026-03-01");
++    expect(fromSunday).toHaveLength(5);
++    // February 2027 has 28 days.
++    expect(weeksOf({ year: 2027, month: 2 }, 1).flat().filter(Boolean)).toHaveLength(28);
++  });
++});
++
++describe("firstDayOf and weekFrom", () => {
++  it("start a week where the language does, Monday without week data, and name its seven days in order", () => {
++    expect(firstDayOf("fr")).toBe(1);
++    expect([1, 7]).toContain(firstDayOf("en-US"));
++    expect(firstDayOf("not a tag")).toBe(1);
++    expect(weekFrom(7).map(weekdayOf)).toEqual([7, 1, 2, 3, 4, 5, 6]);
++  });
++});
+diff --git a/compmd-packs/calendar/src/months.ts b/compmd-packs/calendar/src/months.ts
+new file mode 100644
+index 00000000..27749eab
+--- /dev/null
++++ b/compmd-packs/calendar/src/months.ts
+@@ -0,0 +1,80 @@
++// The months a calendar shows, as weeks of days: dates are ISO dates (`2026-03-14`), counted in UTC, so a day is the
++// same day wherever the page is read.
++
++/** A month, its year and its number from 1. */
++export interface Month {
++  year: number;
++  month: number;
++}
++
++/** A day of the week, as `Intl.Locale`'s week info numbers it: 1 is Monday, 7 is Sunday. */
++export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
++
++const MONTH = /^(\d{4})-(\d{2})$/;
++
++/** The month `text` names (`2026-03`), or `undefined` when it isn't one. */
++export function monthOf(text: string): Month | undefined {
++  const match = MONTH.exec(text.trim());
++  if (!match) return undefined;
++  const [year, month] = [Number(match[1]), Number(match[2])];
++  return month >= 1 && month <= 12 ? { year, month } : undefined;
++}
++
++/** `count` months from `first`, in order, across years. */
++export function monthsFrom(first: Month, count: number): Month[] {
++  return Array.from({ length: Math.max(1, Math.floor(count)) }, (_, i) => {
++    const index = first.month - 1 + i;
++    return { year: first.year + Math.floor(index / 12), month: (index % 12) + 1 };
++  });
++}
++
++/** The ISO date of `day` in `month`. */
++export const isoDate = ({ year, month }: Month, day: number): string => `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
++
++/** The day of the week of `date`, an ISO date. */
++export function weekdayOf(date: string): Weekday {
++  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
++  return (day === 0 ? 7 : day) as Weekday;
++}
++
++/**
++ * `month`'s weeks, each seven days from `firstDay`: each day its ISO date, or `undefined` before the month's first
++ * day and after its last.
++ *
++ * @example
++ * weeksOf({ year: 2026, month: 3 }, 1)[0]; // [undefined × 6, "2026-03-01"]: March 2026 starts on a Sunday
++ */
++export function weeksOf(month: Month, firstDay: Weekday): (string | undefined)[][] {
++  const days = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
++  const lead = (weekdayOf(isoDate(month, 1)) - firstDay + 7) % 7;
++  const cells = [...Array.from({ length: lead }, () => undefined), ...Array.from({ length: days }, (_, i) => isoDate(month, i + 1))];
++  const weeks: (string | undefined)[][] = [];
++  for (let i = 0; i < cells.length; i += 7) {
++    const week = cells.slice(i, i + 7);
++    weeks.push([...week, ...Array.from({ length: 7 - week.length }, () => undefined)]);
++  }
++  return weeks;
++}
++
++/** What `Intl.Locale` says of a language's week, in either of the forms browsers give it. */
++interface WeekInfo {
++  firstDay?: number;
++}
++type LocaleWithWeek = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
++
++/** The day `lang`'s weeks start on: Monday where the platform has no week data for it. */
++export function firstDayOf(lang: string): Weekday {
++  try {
++    const locale = new Intl.Locale(lang) as LocaleWithWeek;
++    const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
++    return first !== undefined && first >= 1 && first <= 7 ? (first as Weekday) : 1;
++  } catch {
++    return 1;
++  }
++}
++
++/** The seven days of a week from `firstDay`, as ISO dates of a week whose days are known (the first week of 2024). */
++export function weekFrom(firstDay: Weekday): string[] {
++  // 1 January 2024 is a Monday.
++  return Array.from({ length: 7 }, (_, i) => `2024-01-${String(((firstDay - 1 + i) % 7) + 1).padStart(2, "0")}`);
++}
+diff --git a/compmd-packs/calendar/test/page.test.ts b/compmd-packs/calendar/test/page.test.ts
+new file mode 100644
+index 00000000..3ce0612b
+--- /dev/null
++++ b/compmd-packs/calendar/test/page.test.ts
+@@ -0,0 +1,105 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each calendar in a
++// strict frame of its own with the pack's built module loaded by URL, its events from the demo's data file, in Chrome
++// and WebKit. Every example draws its months and lists its events; an event over two days marks both; the French one
++// starts its weeks on Monday; the calendars print whole; and the strict policy refuses nothing.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4239;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The frames that draw a calendar, in the demo's order, once all three have. */
++async function calendars(page: Page): Promise<[Frame, Frame, Frame]> {
++  let found: Frame[] = [];
++  await expect
++    .poll(
++      async () => {
++        found = [];
++        for (const frame of page.frames()) if ((await frame.locator(".compmd-calendar caption").count().catch(() => 0)) > 0) found.push(frame);
++        return found.length;
++      },
++      { timeout: 30_000 },
++    )
++    .toBe(3);
++  return found as [Frame, Frame, Frame];
++}
++
++const captionsOf = (frame: Frame) => frame.locator(".compmd-calendar caption").allInnerTexts();
++const markedOf = (frame: Frame) => frame.locator(".compmd-calendar td.compmd-event").allInnerTexts();
++const listedOf = (frame: Frame) => frame.locator(".compmd-calendar li").allInnerTexts();
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let found: [Frame, Frame, Frame] | undefined;
++  /** The three calendars' frames, looked for once, in a test: `expect.poll` runs only there. */
++  const framesNow = async () => (found ??= await calendars(page));
++  const problems: string[] = [];
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage();
++    page.on("pageerror", (error) => problems.push(error.message));
++    page.on("console", (message) => {
++      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
++    });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++  }, 60_000);
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  it("draws every example's months and lists their events, with nothing refused or reported", async () => {
++    const [month, two, french] = await framesNow();
++    expect(await captionsOf(month)).toEqual(["March 2026"]);
++    expect(await markedOf(month)).toEqual(["14", "21", "28"]);
++    expect(await listedOf(month)).toHaveLength(3);
++    expect(await captionsOf(two)).toEqual(["March 2026", "April 2026"]);
++    expect(await listedOf(french)).toHaveLength(2);
++    expect(await page.evaluate(reported)).toEqual([]);
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("marks each day of an event over two days, and lists it as a range", async () => {
++    const [, two] = await framesNow();
++    expect(await markedOf(two)).toEqual(["14", "21", "28", "29", "11", "25"]);
++    expect((await listedOf(two))[2]).toMatch(/^28\s*–\s*29 March/);
++  }, 60_000);
++
++  it("writes its names in the document's language, its weeks from the day the language starts them", async () => {
++    const [month, , french] = await framesNow();
++    expect(await captionsOf(french)).toEqual(["avril 2026"]);
++    expect(await french.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("lundi");
++    expect(await month.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("Sunday");
++  }, 60_000);
++
++  it("prints its months whole", async () => {
++    await page.emulateMedia({ media: "print" });
++    try {
++      const [, two] = await framesNow();
++      expect(await two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside)).toBe("avoid");
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++    }
++  }, 60_000);
++});
+diff --git a/compmd-packs/calendar/tsconfig.json b/compmd-packs/calendar/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/calendar/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 0cd4453f..0a075755 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -1,5 +1,6 @@
+ {
+   "badge": "0.2.0",
++  "calendar": "0.1.0",
+   "card": "0.2.0",
+   "chart": "0.1.0",
+   "columns": "0.2.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 81050763..3aefa117 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -84,7 +84,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 9 | `rating` | its own code | — | strict | Stars from a value, half stars included, read-only: a few dozen lines, no package worth one. |
+ | 10 | `chart` | a leaf over data rows | `@observablehq/plot` (ISC, 95 KB) | strict | Charts from `md.data` are what data imports are for (spec §8.6). [Charts](#charts) has the params and the comparison. |
+ | 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text; its fallback is the words by weight. Its size, and its measuring text in a strict frame, are checked first. |
+-| 11 | `calendar` | a leaf over data rows | — | strict | A month, or several, with dates marked and their events listed, from data: about 150 lines over `Intl.DateTimeFormat`; `vanilla-calendar-pro` (MIT, 25 KB) if it grows. |
++| 11 | `calendar` | a container over data rows, its body the author's list of the events, its fallback (*Calendar*, decided 2026-11-30) | — | strict | A month, or several, with dates marked and their events listed, from data: its own code over `Intl.DateTimeFormat`, in the box's language, weeks from the day the language starts them (`Intl.Locale`'s week info). Built in CMD-322. |
+ | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
+ | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+ | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 2b56b585..a586ca51 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -200,6 +200,30 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/calendar:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/card:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index f7c9fa18..e02fad24 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -14,6 +14,7 @@ packages:
+   - npm-packages/lsp
+   - npm-packages/wasm
+   - compmd-packs/badge
++  - compmd-packs/calendar
+   - compmd-packs/card
+   - compmd-packs/chart
+   - compmd-packs/columns

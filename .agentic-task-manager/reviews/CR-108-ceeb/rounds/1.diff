@@ -1,0 +1,227 @@
+diff --git a/crates/host/README.md b/crates/host/README.md
+index 45c6cca..5ec9307 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -11,7 +11,7 @@ let response = respond(&bundle, &store, &request); // for a request on the adapt
+ ```
+ 
+ - **`Bundle`** reads a bundle embedded in a binary, in a folder, or made in memory for a test (`Bundle::from_files`); its `Manifest` is what `@compmd/vite` wrote, and a manifest of a format this crate doesn't know is refused, saying what to upgrade.
+-- **`Store`** is where a host keeps packs beyond the bundle; `FolderStore` keeps them in a folder, by their place, with their integrity.
++- **`Store`** is where a host keeps packs beyond the bundle; `FolderStore` keeps them in a folder, by their place, with their integrity. Each release is written whole beside the one kept, then renamed into place, so a keep that fails halfway leaves the release that was there.
+ - **`respond`** answers `GET /frames/<hash>/<path>` and `GET /packs/<name>@<version>/<path>`, with the headers that sandbox them, and refuses anything else, saying why.
+ - **`HostPacks`** (the `processor` feature) gives the processor, `compmd`, the same packs the frames load.
+ 
+diff --git a/crates/host/src/folder_store.rs b/crates/host/src/folder_store.rs
+index 9087596..3e4a447 100644
+--- a/crates/host/src/folder_store.rs
++++ b/crates/host/src/folder_store.rs
+@@ -1,11 +1,13 @@
+ //! A store in a folder: a desktop app's data folder, a server's disk.
+ //!
+ //! Each release is a folder `<scope>/<name>@<version>/`, with `release.json` (its integrity) and its files under
+-//! `files/`.
++//! `files/`. A release is written whole into a hidden folder beside it, then renamed into place, so a keep that fails
++//! halfway leaves the release that was there; and only a folder with `release.json` is a release.
+ 
+ use std::fs;
+ use std::io;
+-use std::path::PathBuf;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicU32, Ordering};
+ 
+ use compmd_pack::{FilePath, Integrity, PackName, Place, ReleaseId};
+ use serde::Deserialize;
+@@ -32,7 +34,8 @@ impl FolderStore {
+         Self { root: root.into() }
+     }
+ 
+-    /// Keeps `release`, its `files` already checked against `integrity`, replacing what was kept for it.
++    /// Keeps `release`, its `files` already checked against `integrity`, replacing what was kept for it. The release
++    /// is written whole before it replaces the one kept: when writing fails, the one kept is still served.
+     ///
+     /// # Errors
+     ///
+@@ -44,19 +47,17 @@ impl FolderStore {
+         files: impl IntoIterator<Item = (FilePath, Vec<u8>)>,
+     ) -> io::Result<()> {
+         let folder = self.folder(release);
+-        if folder.exists() {
+-            fs::remove_dir_all(&folder)?;
++        let staging = beside(&folder, "partial");
++        let written = write_release(&staging, integrity, files);
++        if written.is_err() {
++            drop(fs::remove_dir_all(&staging));
++            return written;
+         }
+-        for (path, bytes) in files {
+-            let file = joined(folder.join("files"), &path);
+-            if let Some(parent) = file.parent() {
+-                fs::create_dir_all(parent)?;
+-            }
+-            fs::write(file, bytes)?;
++        let replaced = replace(&folder, &staging);
++        if replaced.is_err() {
++            drop(fs::remove_dir_all(&staging));
+         }
+-        fs::create_dir_all(&folder)?;
+-        let kept = serde_json::json!({ "integrity": integrity }).to_string();
+-        fs::write(folder.join("release.json"), kept)
++        replaced
+     }
+ 
+     /// The folder of `release`: its scope's, then `<name>@<version>`.
+@@ -93,11 +94,61 @@ impl Store for FolderStore {
+     }
+ 
+     fn file(&self, place: &Place) -> Option<Vec<u8>> {
+-        let file = joined(self.folder(&place.release).join("files"), &place.path);
++        let folder = self.folder(&place.release);
++        if !folder.join("release.json").is_file() {
++            return None;
++        }
++        let file = joined(folder.join("files"), &place.path);
+         file.is_file().then(|| fs::read(file).ok()).flatten()
+     }
+ }
+ 
++/// Writes a release into the new folder `folder`: its `files` under `files/`, then `release.json` with `integrity`.
++fn write_release(
++    folder: &Path,
++    integrity: &Integrity,
++    files: impl IntoIterator<Item = (FilePath, Vec<u8>)>,
++) -> io::Result<()> {
++    fs::create_dir_all(folder)?;
++    for (path, bytes) in files {
++        let file = joined(folder.join("files"), &path);
++        if let Some(parent) = file.parent() {
++            fs::create_dir_all(parent)?;
++        }
++        fs::write(file, bytes)?;
++    }
++    let kept = serde_json::json!({ "integrity": integrity }).to_string();
++    fs::write(folder.join("release.json"), kept)
++}
++
++/// Puts `staging` in the place of `folder`: the release kept there, if any, is moved aside first, since a folder
++/// can't be renamed over another, then removed; put back when `staging` can't take its place.
++fn replace(folder: &Path, staging: &Path) -> io::Result<()> {
++    let old = folder.exists().then(|| beside(folder, "old"));
++    if let Some(old) = &old {
++        fs::rename(folder, old)?;
++    }
++    if let Err(error) = fs::rename(staging, folder) {
++        if let Some(old) = &old {
++            drop(fs::rename(old, folder));
++        }
++        return Err(error);
++    }
++    if let Some(old) = &old {
++        drop(fs::remove_dir_all(old));
++    }
++    Ok(())
++}
++
++/// A hidden folder beside `folder`, of its own to this keep, which no listing reads as a release:
++/// `.<name>@<version>.<what>-<pid>-<n>`.
++fn beside(folder: &Path, what: &str) -> PathBuf {
++    static NEXT: AtomicU32 = AtomicU32::new(0);
++    let n = NEXT.fetch_add(1, Ordering::Relaxed);
++    let name = folder.file_name().unwrap_or_default().to_string_lossy();
++    folder.with_file_name(format!(".{name}.{what}-{}-{n}", std::process::id()))
++}
++
+ /// `path` under `folder`: a `FilePath` can't leave it.
+ fn joined(folder: PathBuf, path: &FilePath) -> PathBuf {
+     path.parts().fold(folder, |file, part| file.join(part))
+diff --git a/crates/host/src/folder_store/tests.rs b/crates/host/src/folder_store/tests.rs
+index 5d7be30..03b9954 100644
+--- a/crates/host/src/folder_store/tests.rs
++++ b/crates/host/src/folder_store/tests.rs
+@@ -122,6 +122,87 @@ fn only_its_own_releases_are_listed() {
+     assert_eq!(store.releases(&"@other/x".parse().expect("a name")), []);
+ }
+ 
++/// The names in the scope folder `@kit` of the store at `root`.
++fn names_in_scope(root: &Path) -> Vec<String> {
++    let mut names: Vec<String> = fs::read_dir(root.join("@kit"))
++        .expect("a scope folder")
++        .flatten()
++        .map(|entry| entry.file_name().to_string_lossy().into_owned())
++        .collect();
++    names.sort();
++    names
++}
++
++#[test]
++fn a_keep_that_fails_halfway_leaves_the_release_kept_before() {
++    let temp = Temp::new();
++    let store = FolderStore::new(&temp.0);
++    let x = release("@kit/x@1.0.0");
++    store
++        .keep(&x, &integrity("sha512-one"), files(&[("a.js", b"1")]))
++        .expect("kept");
++    // `a` is written as a file, so `a/b.js` has no folder to go in.
++    store
++        .keep(
++            &x,
++            &integrity("sha512-two"),
++            files(&[("new.js", b"2"), ("a", b"3"), ("a/b.js", b"4")]),
++        )
++        .expect_err("`a` is a file");
++    assert_eq!(store.file(&place("@kit/x@1.0.0/a.js")), Some(b"1".to_vec()));
++    assert_eq!(store.file(&place("@kit/x@1.0.0/new.js")), None);
++    assert_eq!(
++        store.releases(&x.pack)[0].integrity,
++        integrity("sha512-one")
++    );
++    assert_eq!(
++        names_in_scope(&temp.0),
++        ["x@1.0.0"],
++        "nothing left beside it"
++    );
++}
++
++#[test]
++fn a_first_keep_that_fails_halfway_leaves_none() {
++    let temp = Temp::new();
++    let store = FolderStore::new(&temp.0);
++    let x = release("@kit/x@1.0.0");
++    store
++        .keep(
++            &x,
++            &integrity("sha512-one"),
++            files(&[("a", b"1"), ("a/b.js", b"2")]),
++        )
++        .expect_err("`a` is a file");
++    assert_eq!(store.file(&place("@kit/x@1.0.0/a")), None);
++    assert_eq!(store.releases(&x.pack), []);
++    assert_eq!(names_in_scope(&temp.0), Vec::<String>::new());
++}
++
++#[test]
++fn a_release_that_cant_take_its_place_puts_the_one_kept_back() {
++    let temp = Temp::new();
++    let store = FolderStore::new(&temp.0);
++    let x = release("@kit/x@1.0.0");
++    store
++        .keep(&x, &integrity("sha512-one"), files(&[("a.js", b"1")]))
++        .expect("kept");
++    let folder = store.folder(&x);
++    replace(&folder, &folder.with_file_name("gone")).expect_err("nothing to rename");
++    assert_eq!(store.file(&place("@kit/x@1.0.0/a.js")), Some(b"1".to_vec()));
++    assert_eq!(names_in_scope(&temp.0), ["x@1.0.0"]);
++}
++
++#[test]
++fn a_folder_without_release_json_serves_nothing() {
++    let temp = Temp::new();
++    let store = FolderStore::new(&temp.0);
++    let files = temp.0.join("@kit").join("x@1.0.0").join("files");
++    fs::create_dir_all(&files).expect("made");
++    fs::write(files.join("a.js"), "half a release").expect("written");
++    assert_eq!(store.file(&place("@kit/x@1.0.0/a.js")), None);
++}
++
+ #[test]
+ fn a_store_that_cant_be_written_says_so() {
+     let temp = Temp::new();

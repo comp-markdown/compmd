@@ -1,0 +1,2383 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 8251f27..040ba27 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -30,7 +30,7 @@ env:
+   # The npm packages of a release, by their folders in npm-packages/, each after those it depends on: the one list the
+   # version check, the packing and the staging read. `lsp`'s platform packages, written from the binaries, are staged
+   # before all of them.
+-  PACKAGES: render wasm sandbox registry devtools host-js vite pack create-pack blog create-blog lsp
++  PACKAGES: render wasm sandbox host-js registry devtools vite pack create-pack blog create-blog lsp
+ 
+ jobs:
+   # The Tauri check, on Linux, before anything is published (docs/tauri-plugin.md, decision 10).
+diff --git a/RELEASING.md b/RELEASING.md
+index 8bc8d23..bf7953f 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -44,7 +44,7 @@ The release workflow:
+ 1. checks the tag is the version in every package's `package.json` and in `crates/processor/Cargo.toml`, and that `compmd::SPEC_VERSION` is the spec header's revision;
+ 2. installs Playwright's WebKit, for the sandbox's, the registry's, the Vite plugin's, create-pack's and the blog's browser tests, and runs `cargo make ci`;
+ 3. packs the packages with pnpm, which writes the versions in place of their `workspace:*` dependencies on each other;
+-4. stages them with npm's trusted publishing (`npm stage publish`): the renderer, then the processor, then the sandbox, which depends on both, then the registry, which needs the processor, then the Developer Tools, which depend on those four, then `@compmd/host`, which depends on none of them, then the Vite plugin, which depends on the first three and on `@compmd/host`, then `@compmd/pack`, which depends on all of those, then create-pack, whose packs pin it, then `@compmd/blog`, which depends on the processor, the renderer, the sandbox and the Vite plugin, then create-blog, whose blogs pin it, then `@compmd/lsp`; its six platform packages, which the `build` job writes from the `lsp` job's binaries (`npm-packages/lsp/src/write-platforms.ts`), are staged before all of them. No token is stored; each version carries its provenance. A version npm already has is left as it is, so a package whose first version was published by hand at the release's version is skipped, and a release that failed halfway can run again; a version it staged and nobody approved or rejected yet can't be staged again, so settle those first.
++4. stages them with npm's trusted publishing (`npm stage publish`): the renderer, then the processor, then the sandbox, which depends on both, then `@compmd/host`, which depends on none of them, then the registry, which needs the processor and `@compmd/host` (the registry rules' WebAssembly), then the Developer Tools, which depend on those four, then the Vite plugin, which depends on the first three and on `@compmd/host`, then `@compmd/pack`, which depends on all of those, then create-pack, whose packs pin it, then `@compmd/blog`, which depends on the processor, the renderer, the sandbox and the Vite plugin, then create-blog, whose blogs pin it, then `@compmd/lsp`; its six platform packages, which the `build` job writes from the `lsp` job's binaries (`npm-packages/lsp/src/write-platforms.ts`), are staged before all of them. No token is stored; each version carries its provenance. A version npm already has is left as it is, so a package whose first version was published by hand at the release's version is skipped, and a release that failed halfway can run again; a version it staged and nobody approved or rejected yet can't be staged again, so settle those first.
+ 
+ **Two jobs, so the build never holds the token** (audit S25). Steps 1 to 3 are the `build` job, which has no `id-token`: it runs every dependency's install and build scripts and the tests, so it never gets what proves to npm that it is this workflow. It uploads the tarballs, with `order`, the order to stage them in. Step 4 is the `stage` job, with `id-token: write`: it checks nothing out, installs nothing but npm, uses no cache, downloads the tarballs and stages them. A version counts as on npm when `npm view <name>@<version> version` prints that version. The packages are listed once, in `PACKAGES` at the top of `release.yml`, in the order above. `release-packs.yml` has the same two jobs.
+ 
+@@ -194,7 +194,7 @@ Trusted publishing works only for a package that already exists on npm, so a new
+ 
+ 2. Check the tarball before publishing: `tar tzf` for its files (`dist/`, for the Developer Tools its workers `dist/worker.js` and `dist/views-worker.js` beside `dist/index.js`, for the sandbox `protocol.schema.json`, for the Vite plugin `client.d.ts` and `compmd.config.schema.json`, for `@compmd/pack` `tsconfig.pack.json`, for create-pack `template/`, whose `gitignore` has no dot, for `@compmd/blog` `theme/default.css`), and `tar xzf <file> -O package/LICENSE` for its licence, which must be MIT; its `package.json` names the other packages' versions, not `workspace:*`.
+ 3. Try it without publishing, from outside the repository: `(cd ~ && npm publish <path>/compmd-sandbox-<version>.tgz --access public --dry-run)`.
+-4. Publish from outside the repository, after `npm login`. Dependencies go first: the renderer, then the processor, then the sandbox, then the registry, then the Developer Tools, then the Vite plugin, then `@compmd/pack`, then create-pack, then `@compmd/blog`, then create-blog.
++4. Publish from outside the repository, after `npm login`. Dependencies go first: the renderer, then the processor, then the sandbox, then `@compmd/host`, then the registry, then the Developer Tools, then the Vite plugin, then `@compmd/pack`, then create-pack, then `@compmd/blog`, then create-blog.
+ 
+    ```sh
+    (cd ~ && npm publish <path>/compmd-sandbox-<version>.tgz --access public)
+diff --git a/crates/host/fixtures/registry/README.md b/crates/host/fixtures/registry/README.md
+new file mode 100644
+index 0000000..4ec5311
+--- /dev/null
++++ b/crates/host/fixtures/registry/README.md
+@@ -0,0 +1,9 @@
++# The registry rules' shared cases
++
++The cases `compmd-host`'s registry rules hold to, natively (`registry/resolution/tests/fixtures.rs`) and as WebAssembly (`@compmd/registry`'s `rules.test.ts`) ([the registry rules](../../../../docs/registry-rules.md), decision 7). Each file is a case:
++
++- `imports`: what the request imports, as the processor's `sources` lists it (`pack`, `range`, and `integrity` or `library`);
++- `brings`: by pack, what a release of it imports in turn once it is added (library packs);
++- `registry`: the npm registry's releases, each a `pack`, a `version` and its text `files`; a runner writes each one's tarball (`package/<path>`), its SHA-512 integrity and its unpacked size into the metadata, then `dist` changes what the metadata says (`null` removes a key), and `corrupt` serves another tarball than the metadata's integrity;
++- `options`: the host's `maxPackSize` and `deny`, besides its one registry for every scope;
++- `resolved`: what the resolution gives: each pack's releases with their files' paths, the `broken` ones by `pack@version`, the `refused` packs with why, the `problems`, and the tarballs `downloaded`, in order.
+diff --git a/crates/host/fixtures/registry/checks.json b/crates/host/fixtures/registry/checks.json
+new file mode 100644
+index 0000000..1943118
+--- /dev/null
++++ b/crates/host/fixtures/registry/checks.json
+@@ -0,0 +1,24 @@
++{
++  "name": "a tarball that doesn't match its integrity is broken, a pinned integrity that isn't the registry's needs no download, and a pack the registry doesn't have stays missing",
++  "imports": [
++    { "pack": "@kit/mermaid", "range": "1" },
++    { "pack": "@kit/charts", "range": "1.0.0", "integrity": "sha512-other" },
++    { "pack": "@kit/none", "range": "1" },
++    { "pack": "@kit/maps", "range": "^3" }
++  ],
++  "registry": [
++    { "pack": "@kit/mermaid", "version": "1.2.0", "files": { "index.comp.md": "# Mermaid" }, "corrupt": true },
++    { "pack": "@kit/charts", "version": "1.0.0", "files": { "index.comp.md": "# Charts" } },
++    { "pack": "@kit/maps", "version": "1.0.0", "files": { "index.comp.md": "# Maps" } }
++  ],
++  "resolved": {
++    "releases": {
++      "@kit/charts": [{ "version": "1.0.0", "files": [] }],
++      "@kit/mermaid": [{ "version": "1.2.0", "files": [] }]
++    },
++    "broken": ["@kit/mermaid@1.2.0"],
++    "refused": {},
++    "problems": [],
++    "downloaded": ["@kit/mermaid@1.2.0"]
++  }
++}
+diff --git a/crates/host/fixtures/registry/library.json b/crates/host/fixtures/registry/library.json
+new file mode 100644
+index 0000000..36aa3ca
+--- /dev/null
++++ b/crates/host/fixtures/registry/library.json
+@@ -0,0 +1,29 @@
++{
++  "name": "a library pack resolves to the version every range asked for it matches, fetched once",
++  "imports": [
++    { "pack": "@kit/charts", "range": "1" },
++    { "pack": "@kit/maps", "range": "1" }
++  ],
++  "brings": {
++    "@kit/charts": [{ "pack": "@kit/d3", "range": "^7", "library": true }],
++    "@kit/maps": [{ "pack": "@kit/d3", "range": ">=7.8", "library": true }]
++  },
++  "registry": [
++    { "pack": "@kit/charts", "version": "1.0.0", "files": { "index.comp.md": "# Charts" } },
++    { "pack": "@kit/maps", "version": "1.0.0", "files": { "index.comp.md": "# Maps" } },
++    { "pack": "@kit/d3", "version": "7.8.0", "files": { "dist/d3.js": "7.8" } },
++    { "pack": "@kit/d3", "version": "7.9.0", "files": { "dist/d3.js": "7.9" } },
++    { "pack": "@kit/d3", "version": "8.0.0", "files": { "dist/d3.js": "8.0" } }
++  ],
++  "resolved": {
++    "releases": {
++      "@kit/charts": [{ "version": "1.0.0", "files": ["index.comp.md"] }],
++      "@kit/d3": [{ "version": "7.9.0", "files": ["dist/d3.js"] }],
++      "@kit/maps": [{ "version": "1.0.0", "files": ["index.comp.md"] }]
++    },
++    "broken": [],
++    "refused": {},
++    "problems": [],
++    "downloaded": ["@kit/charts@1.0.0", "@kit/maps@1.0.0", "@kit/d3@7.9.0"]
++  }
++}
+diff --git a/crates/host/fixtures/registry/newest-matching.json b/crates/host/fixtures/registry/newest-matching.json
+new file mode 100644
+index 0000000..2143000
+--- /dev/null
++++ b/crates/host/fixtures/registry/newest-matching.json
+@@ -0,0 +1,16 @@
++{
++  "name": "an import resolves to its newest matching release, its files checked",
++  "imports": [{ "pack": "@kit/mermaid", "range": "1" }],
++  "registry": [
++    { "pack": "@kit/mermaid", "version": "1.1.0", "files": { "index.comp.md": "# Old" } },
++    { "pack": "@kit/mermaid", "version": "1.2.0", "files": { "package.json": "{\"name\": \"@kit/mermaid\", \"version\": \"1.2.0\"}", "index.comp.md": "# Mermaid", "dist/mermaid.js": "export default 1;" } },
++    { "pack": "@kit/mermaid", "version": "2.0.0", "files": { "index.comp.md": "# New" } }
++  ],
++  "resolved": {
++    "releases": { "@kit/mermaid": [{ "version": "1.2.0", "files": ["dist/mermaid.js", "index.comp.md", "package.json"] }] },
++    "broken": [],
++    "refused": {},
++    "problems": [],
++    "downloaded": ["@kit/mermaid@1.2.0"]
++  }
++}
+diff --git a/crates/host/fixtures/registry/policy.json b/crates/host/fixtures/registry/policy.json
+new file mode 100644
+index 0000000..336d609
+--- /dev/null
++++ b/crates/host/fixtures/registry/policy.json
+@@ -0,0 +1,27 @@
++{
++  "name": "the policy holds before any download: the size cap, no size, no SHA-512, a denied version",
++  "imports": [
++    { "pack": "@kit/big", "range": "1" },
++    { "pack": "@kit/unsized", "range": "1" },
++    { "pack": "@kit/sha1", "range": "1" },
++    { "pack": "@kit/old", "range": "1" }
++  ],
++  "registry": [
++    { "pack": "@kit/big", "version": "1.0.0", "files": { "index.comp.md": "# Big" }, "dist": { "unpackedSize": 25000000 } },
++    { "pack": "@kit/unsized", "version": "1.0.0", "files": { "index.comp.md": "# Unsized" }, "dist": { "unpackedSize": null } },
++    { "pack": "@kit/sha1", "version": "1.0.0", "files": { "index.comp.md": "# Sha1" }, "dist": { "integrity": "sha1-abc" } },
++    { "pack": "@kit/old", "version": "1.0.0", "files": { "index.comp.md": "# Old" } }
++  ],
++  "options": { "deny": [{ "pack": "@kit/old", "version": "<2" }] },
++  "resolved": {
++    "releases": { "@kit/old": [{ "version": "1.0.0", "files": [] }] },
++    "broken": [],
++    "refused": {
++      "@kit/big": "`@kit/big@1.0.0` is 25.0 MB unpacked, more than this host's 10 MB",
++      "@kit/sha1": "its registry publishes no SHA-512 integrity for `@kit/sha1@1.0.0`, so it can't be checked",
++      "@kit/unsized": "its registry doesn't say how large `@kit/unsized@1.0.0` is, and this host takes packs up to 10 MB"
++    },
++    "problems": [],
++    "downloaded": []
++  }
++}
+diff --git a/crates/host/src/registry.rs b/crates/host/src/registry.rs
+index 4204fb7..6d6477a 100644
+--- a/crates/host/src/registry.rs
++++ b/crates/host/src/registry.rs
+@@ -39,7 +39,9 @@ mod resolved;
+ mod step;
+ mod tar;
+ 
+-pub use metadata::{ABBREVIATED, VersionInfo};
++pub use metadata::{
++    ABBREVIATED, VersionInfo, answered_versions, metadata_url, off_origin, versions_of,
++};
+ pub use options::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
+ pub use resolution::{Next, Resolution};
+ pub use resolved::{FrameFile, Problem, Release, Resolved};
+diff --git a/crates/host/src/registry/metadata.rs b/crates/host/src/registry/metadata.rs
+index ffe7b3a..354a32f 100644
+--- a/crates/host/src/registry/metadata.rs
++++ b/crates/host/src/registry/metadata.rs
+@@ -1,7 +1,10 @@
+-//! npm's protocol, as far as the rules read it ([resolving registry packs], decision 7): a pack's versions from its
+-//! abbreviated metadata, and where a version's tarball is, on its registry's origin only.
++//! npm's protocol ([resolving registry packs], decision 7; [the registry rules], decision 2): a pack's versions from
++//! its abbreviated metadata, and where a version's tarball is, on its registry's origin only. A registry that speaks
++//! npm's protocol reads its answers with these, natively or as WebAssembly; a host's own registry gives its versions as
++//! it has them.
+ //!
+ //! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
+ 
+ use compmd_pack::PackName;
+ use semver::Version;
+@@ -28,18 +31,39 @@ pub struct VersionInfo {
+     pub unpacked_size: Option<u64>,
+ }
+ 
+-/// The URL of `pack`'s metadata at the registry `registry` (a URL ending in `/`): its name with its `/` escaped.
+-pub(crate) fn metadata_url(registry: &str, pack: &PackName) -> String {
++/// The URL of `pack`'s metadata at the registry `registry` (a URL ending in `/`): its name with its `/` escaped. It is
++/// fetched with `Accept: ` [`ABBREVIATED`].
++#[must_use]
++pub fn metadata_url(registry: &str, pack: &PackName) -> String {
+     format!("{registry}{}", pack.as_str().replacen('/', "%2f", 1))
+ }
+ 
++/// The versions of `pack` the registry `registry` answered its metadata's request with, `status` and `body`: none when
++/// it doesn't have the pack (404).
++///
++/// # Errors
++///
++/// Why there are none: any other status than a success or a 404, or a body that isn't JSON.
++pub fn answered_versions(
++    registry: &str,
++    pack: &PackName,
++    status: u16,
++    body: &str,
++) -> Result<Vec<VersionInfo>, String> {
++    match status {
++        404 => Ok(Vec::new()),
++        200..=299 => versions_of(body, registry),
++        _ => Err(format!("{registry} answered {status} for `{pack}`")),
++    }
++}
++
+ /// The versions `body`, a registry's abbreviated metadata, lists, each with a tarball, its URL resolved against the
+ /// registry's.
+ ///
+ /// # Errors
+ ///
+ /// When `body` isn't JSON.
+-pub(crate) fn versions_of(body: &str, registry: &str) -> Result<Vec<VersionInfo>, String> {
++pub fn versions_of(body: &str, registry: &str) -> Result<Vec<VersionInfo>, String> {
+     let metadata: Value = serde_json::from_str(body)
+         .map_err(|error| format!("{registry} gave metadata that isn't JSON: {error}"))?;
+     let base = Url::parse(registry).ok();
+@@ -65,8 +89,10 @@ pub(crate) fn versions_of(body: &str, registry: &str) -> Result<Vec<VersionInfo>
+ }
+ 
+ /// Why `tarball` may not be fetched for the registry `registry`, if so: a tarball is fetched only from its
+-/// registry's origin, so a host's headers for it (a private registry's token) go nowhere else.
+-pub(crate) fn off_origin(tarball: &str, registry: &str) -> Option<String> {
++/// registry's origin, so a host's headers for it (a private registry's token) go nowhere else. A registry that speaks
++/// npm's protocol checks it before it fetches a tarball.
++#[must_use]
++pub fn off_origin(tarball: &str, registry: &str) -> Option<String> {
+     let origin = |url: &str| {
+         Url::parse(url)
+             .ok()
+@@ -122,6 +148,17 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn an_answer_is_its_versions_none_for_a_pack_it_doesnt_have_or_why_not() {
++        let pack: PackName = "@kit/charts".parse().expect("a name");
++        assert_eq!(answered_versions(NPM, &pack, 404, ""), Ok(Vec::new()));
++        assert_eq!(answered_versions(NPM, &pack, 200, "{}"), Ok(Vec::new()));
++        assert_eq!(
++            answered_versions(NPM, &pack, 500, ""),
++            Err("https://registry.npmjs.org/ answered 500 for `@kit/charts`".into())
++        );
++    }
++
+     #[test]
+     fn a_packs_metadata_is_at_its_escaped_name() {
+         let pack: PackName = "@kit/mermaid".parse().expect("a name");
+diff --git a/crates/host/src/registry/resolution.rs b/crates/host/src/registry/resolution.rs
+index cce0667..93b7f2d 100644
+--- a/crates/host/src/registry/resolution.rs
++++ b/crates/host/src/registry/resolution.rs
+@@ -7,13 +7,14 @@
+ //! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
+ 
+ use std::collections::{BTreeMap, HashSet};
++use std::time::Duration;
+ 
+ use compmd_pack::{PackName, newest_matching};
+ use semver::Version;
+ 
+ use super::file_types::file_type_of;
+ use super::integrity::{integrity_of, is_checked};
+-use super::metadata::{ABBREVIATED, VersionInfo, metadata_url, off_origin, versions_of};
++use super::metadata::VersionInfo;
+ use super::options::Options;
+ use super::resolved::{FrameFile, Problem, Release, Resolved};
+ use super::step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+@@ -173,9 +174,11 @@ impl Resolution {
+         }
+     }
+ 
+-    /// Gives up on `pack`, which hasn't come within `seconds`: each of its imports not resolved yet is a problem, and
+-    /// stays missing, so a host that shows it as pending meanwhile (spec §6.4) stops, and the processor reports F026.
+-    pub fn give_up(&mut self, pack: &PackName, seconds: u64) {
++    /// Gives up on `pack`, which hasn't come `after` the host's timeout: each of its imports not resolved yet is a
++    /// problem, and stays missing, so a host that shows it as pending meanwhile (spec §6.4) stops, and the processor
++    /// reports F026.
++    pub fn give_up(&mut self, pack: &PackName, after: Duration) {
++        let seconds = after.as_secs_f64();
+         let late: Vec<usize> = self
+             .round
+             .iter()
+@@ -306,15 +309,16 @@ impl Resolution {
+             Some(kept) if kept.fresh => self.choose(need, &kept.versions),
+             stale => {
+                 let pack = self.needs[need].needed.pack.clone();
+-                let registry = self.options.registry_of(&pack).unwrap_or_default();
+-                let url = metadata_url(registry, &pack);
++                let registry = self
++                    .options
++                    .registry_of(&pack)
++                    .unwrap_or_default()
++                    .to_owned();
+                 let stale = stale.map(|kept| kept.versions);
+-                self.queue(Waiting::FetchedVersions(need, stale), |id| {
+-                    Step::FetchVersions {
+-                        id,
+-                        url,
+-                        accept: ABBREVIATED.to_owned(),
+-                    }
++                self.queue(Waiting::FetchedVersions(need, stale), |id| Step::Versions {
++                    id,
++                    registry,
++                    pack,
+                 });
+             }
+         }
+@@ -331,19 +335,7 @@ impl Resolution {
+             .unwrap_or_default()
+             .to_owned();
+         let fetched = match answer {
+-            Answer::Metadata {
+-                status: 404,
+-                max_age,
+-                ..
+-            } => Ok((Vec::new(), max_age)),
+-            Answer::Metadata {
+-                status: 200..=299,
+-                body,
+-                max_age,
+-            } => versions_of(&body, &registry).map(|versions| (versions, max_age)),
+-            Answer::Metadata { status, .. } => {
+-                Err(format!("{registry} answered {status} for `{pack}`"))
+-            }
++            Answer::Versions { versions, max_age } => Ok((versions, max_age)),
+             Answer::Failed { message } => Err(message),
+             _ => return,
+         };
+@@ -486,14 +478,13 @@ impl Resolution {
+         let registry = self
+             .options
+             .registry_of(&fetch.release.pack)
+-            .unwrap_or_default();
+-        if let Some(problem) = off_origin(&fetch.info.tarball, registry) {
+-            return self.fetched(key, Err(problem));
+-        }
+-        let (url, max_bytes) = (fetch.info.tarball.clone(), self.options.max_pack_size);
+-        self.queue(Waiting::Tarball(key.to_owned()), |id| Step::FetchTarball {
++            .unwrap_or_default()
++            .to_owned();
++        let (version, max_bytes) = (fetch.info.clone(), self.options.max_pack_size);
++        self.queue(Waiting::Tarball(key.to_owned()), |id| Step::Tarball {
+             id,
+-            url,
++            registry,
++            version,
+             max_bytes,
+         });
+     }
+diff --git a/crates/host/src/registry/resolution/tests.rs b/crates/host/src/registry/resolution/tests.rs
+index be33c4b..08df40d 100644
+--- a/crates/host/src/registry/resolution/tests.rs
++++ b/crates/host/src/registry/resolution/tests.rs
+@@ -9,7 +9,11 @@ use super::*;
+ use crate::registry::integrity::integrity_of;
+ use crate::registry::step::KeptVersions;
+ use crate::registry::tar::tests::tarball;
+-use crate::registry::{DEFAULT_MAX_PACK_SIZE, Denied};
++use crate::registry::{
++    DEFAULT_MAX_PACK_SIZE, Denied, answered_versions, metadata_url, off_origin, versions_of,
++};
++
++mod fixtures;
+ 
+ const NPM: &str = "https://registry.npmjs.org/";
+ 
+@@ -29,13 +33,18 @@ fn import(pack: &str, range: &str) -> Needed {
+ /// A release in the registry: its pack, its version, and its files by path.
+ type ReleaseFiles<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u8])]);
+ 
+-/// A host: what the request imports, the registry's metadata and tarballs, the cache, and what it did.
++/// What an npm registry answers a request with: its status and body, or no answer, with why.
++type Served = Result<(u16, String), String>;
++
++/// A host whose registry speaks npm's protocol, as a Rust host's does: what the request imports, the registry's
++/// metadata and tarballs, the cache, and what it did.
+ #[derive(Default)]
+ struct Host {
+     imports: Vec<Needed>,
+     /// What a pack's release brings in turn, once added: its library packs.
+     brings: BTreeMap<String, Vec<Needed>>,
+-    metadata: BTreeMap<String, Answer>,
++    /// The registry's answers to metadata requests, by URL.
++    metadata: BTreeMap<String, Served>,
+     tarballs: BTreeMap<String, Answer>,
+     kept_versions: BTreeMap<String, KeptVersions>,
+     kept_files: BTreeMap<String, Files>,
+@@ -64,14 +73,8 @@ impl Host {
+         }
+         for (pack, versions) in by_pack {
+             let body = json!({ "name": pack, "versions": versions }).to_string();
+-            self.metadata.insert(
+-                metadata_url(NPM, &name(&pack)),
+-                Answer::Metadata {
+-                    status: 200,
+-                    body,
+-                    max_age: 300,
+-                },
+-            );
++            self.metadata
++                .insert(metadata_url(NPM, &name(&pack)), Ok((200, body)));
+         }
+         self
+     }
+@@ -79,7 +82,7 @@ impl Host {
+     /// The metadata of `pack` as `edit` changes it.
+     fn edit_metadata(&mut self, pack: &str, edit: impl FnOnce(&mut serde_json::Value)) {
+         let url = metadata_url(NPM, &name(pack));
+-        let Some(Answer::Metadata { body, .. }) = self.metadata.get_mut(&url) else {
++        let Some(Ok((_, body))) = self.metadata.get_mut(&url) else {
+             panic!("no metadata for {pack}");
+         };
+         let mut value: serde_json::Value = serde_json::from_str(body).expect("JSON");
+@@ -114,7 +117,7 @@ impl Host {
+             }
+             Step::KeptVersions { registry, pack, .. } => {
+                 if let Some(late) = self.give_up.iter().position(|late| late == pack) {
+-                    resolution.give_up(&self.give_up.remove(late), 30);
++                    resolution.give_up(&self.give_up.remove(late), Duration::from_secs(30));
+                 }
+                 Answer::KeptVersions {
+                     kept: self
+@@ -123,14 +126,23 @@ impl Host {
+                         .cloned(),
+                 }
+             }
+-            Step::FetchVersions { url, accept, .. } => {
+-                assert_eq!(accept, ABBREVIATED);
++            Step::Versions { registry, pack, .. } => {
++                let url = metadata_url(registry, pack);
+                 self.log.push(format!("versions {url}"));
+-                self.metadata.get(url).cloned().unwrap_or(Answer::Metadata {
+-                    status: 404,
+-                    body: String::new(),
+-                    max_age: 0,
+-                })
++                let served = self
++                    .metadata
++                    .get(&url)
++                    .cloned()
++                    .unwrap_or(Ok((404, String::new())));
++                let answered = served.and_then(|(status, body)| {
++                    let max_age = if status == 200 { 300 } else { 0 };
++                    answered_versions(registry, pack, status, &body)
++                        .map(|versions| (versions, max_age))
++                });
++                match answered {
++                    Ok((versions, max_age)) => Answer::Versions { versions, max_age },
++                    Err(message) => Answer::Failed { message },
++                }
+             }
+             Step::KeepVersions {
+                 pack,
+@@ -145,8 +157,17 @@ impl Host {
+             Step::Kept { release, .. } => Answer::Kept {
+                 files: self.kept_files.get(&release.key()).cloned(),
+             },
+-            Step::FetchTarball { url, max_bytes, .. } => {
++            Step::Tarball {
++                registry,
++                version,
++                max_bytes,
++                ..
++            } => {
+                 assert_eq!(*max_bytes, DEFAULT_MAX_PACK_SIZE);
++                let url = &version.tarball;
++                if let Some(message) = off_origin(url, registry) {
++                    return Answer::Failed { message };
++                }
+                 self.log.push(format!("tarball {url}"));
+                 self.tarballs.get(url).cloned().unwrap_or(Answer::Failed {
+                     message: format!("{url} answered 404"),
+@@ -244,7 +265,7 @@ fn takes_kept_versions_and_files_without_the_registry() {
+         ..Host::default()
+     }
+     .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
+-    let Some(Answer::Metadata { body, .. }) = host.metadata.values().next().cloned() else {
++    let Some(Ok((_, body))) = host.metadata.values().next().cloned() else {
+         panic!("metadata");
+     };
+     let versions = versions_of(&body, NPM).expect("versions");
+@@ -282,7 +303,7 @@ fn a_registry_that_fails_gives_the_stale_list_or_a_problem() {
+         ..Host::default()
+     }
+     .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
+-    let Some(Answer::Metadata { body, .. }) = host.metadata.values().next().cloned() else {
++    let Some(Ok((_, body))) = host.metadata.values().next().cloned() else {
+         panic!("metadata");
+     };
+     host.kept_versions.insert(
+@@ -294,9 +315,7 @@ fn a_registry_that_fails_gives_the_stale_list_or_a_problem() {
+     );
+     host.metadata.insert(
+         metadata_url(NPM, &name("@kit/mermaid")),
+-        Answer::Failed {
+-            message: "offline".into(),
+-        },
++        Err("offline".into()),
+     );
+     assert_eq!(
+         host.resolve(npm()).releases[&name("@kit/mermaid")].len(),
+@@ -309,11 +328,7 @@ fn a_registry_that_fails_gives_the_stale_list_or_a_problem() {
+     };
+     failing.metadata.insert(
+         metadata_url(NPM, &name("@kit/mermaid")),
+-        Answer::Metadata {
+-            status: 500,
+-            body: String::new(),
+-            max_age: 0,
+-        },
++        Ok((500, String::new())),
+     );
+     assert_eq!(
+         failing.resolve(npm()).problems,
+@@ -328,11 +343,7 @@ fn a_registry_that_fails_gives_the_stale_list_or_a_problem() {
+     };
+     broken.metadata.insert(
+         metadata_url(NPM, &name("@kit/mermaid")),
+-        Answer::Metadata {
+-            status: 200,
+-            body: "{".into(),
+-            max_age: 0,
+-        },
++        Ok((200, "{".into())),
+     );
+     assert!(
+         broken.resolve(npm()).problems[0]
+@@ -612,24 +623,34 @@ fn a_pack_given_up_on_is_a_problem_and_answers_after_change_nothing() {
+ 
+ #[test]
+ fn steps_and_answers_are_json_a_host_in_javascript_passes() {
+-    let step = Step::FetchTarball {
++    let step = Step::Tarball {
+         id: 3,
+-        url: "https://registry.npmjs.org/x.tgz".into(),
++        registry: NPM.into(),
++        version: VersionInfo {
++            version: Version::new(1, 0, 0),
++            tarball: "https://registry.npmjs.org/x.tgz".into(),
++            integrity: None,
++            unpacked_size: Some(10),
++        },
+         max_bytes: 10,
+     };
+     assert_eq!(
+         serde_json::to_value(&step).expect("JSON"),
+-        json!({ "kind": "fetchTarball", "id": 3, "url": "https://registry.npmjs.org/x.tgz", "maxBytes": 10 })
++        json!({ "kind": "tarball", "id": 3, "registry": NPM, "version": { "version": "1.0.0", "tarball": "https://registry.npmjs.org/x.tgz", "unpackedSize": 10 }, "maxBytes": 10 })
+     );
+     let answer: Answer = serde_json::from_value(
+-        json!({ "kind": "metadata", "status": 200, "body": "{}", "maxAge": 60 }),
++        json!({ "kind": "versions", "versions": [{ "version": "1.0.0", "tarball": "x.tgz" }], "maxAge": 60 }),
+     )
+     .expect("an answer");
+     assert_eq!(
+         answer,
+-        Answer::Metadata {
+-            status: 200,
+-            body: "{}".into(),
++        Answer::Versions {
++            versions: vec![VersionInfo {
++                version: Version::new(1, 0, 0),
++                tarball: "x.tgz".into(),
++                integrity: None,
++                unpacked_size: None,
++            }],
+             max_age: 60
+         }
+     );
+diff --git a/crates/host/src/registry/resolution/tests/fixtures.rs b/crates/host/src/registry/resolution/tests/fixtures.rs
+new file mode 100644
+index 0000000..6c5e766
+--- /dev/null
++++ b/crates/host/src/registry/resolution/tests/fixtures.rs
+@@ -0,0 +1,160 @@
++//! The shared cases (`fixtures/registry/`, the registry rules' decision 7), which `@compmd/registry` runs through the
++//! WebAssembly build too: each case's registry served by the test host, as an npm registry.
++
++use std::fs;
++use std::path::PathBuf;
++
++use serde_json::{Value, json};
++
++use super::{Host, NPM, npm};
++use crate::registry::integrity::integrity_of;
++use crate::registry::tar::tests::tarball;
++use crate::registry::{Answer, Denied, Needed, metadata_url};
++
++/// Each case, with its file's name.
++fn cases() -> Vec<(String, Value)> {
++    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/registry");
++    let mut files: Vec<PathBuf> = fs::read_dir(&folder)
++        .expect("the cases")
++        .map(|entry| entry.expect("a case").path())
++        .filter(|path| {
++            path.extension()
++                .is_some_and(|extension| extension == "json")
++        })
++        .collect();
++    files.sort();
++    files
++        .into_iter()
++        .map(|path| {
++            let text = fs::read_to_string(&path).expect("a case");
++            let name = path
++                .file_name()
++                .map(|name| name.to_string_lossy().into_owned());
++            (
++                name.unwrap_or_default(),
++                serde_json::from_str(&text).expect("JSON"),
++            )
++        })
++        .collect()
++}
++
++fn needed(value: &Value) -> Vec<Needed> {
++    serde_json::from_value(value.clone()).unwrap_or_default()
++}
++
++/// The host serving `case`'s registry.
++fn host_of(case: &Value) -> Host {
++    let mut host = Host {
++        imports: needed(&case["imports"]),
++        ..Host::default()
++    };
++    for (pack, brought) in case["brings"].as_object().into_iter().flatten() {
++        host.brings.insert(pack.clone(), needed(brought));
++    }
++    let mut metadata: Vec<(String, serde_json::Map<String, Value>)> = Vec::new();
++    for release in case["registry"].as_array().expect("releases") {
++        let (pack, version) = (
++            release["pack"].as_str().expect("a pack"),
++            release["version"].as_str().expect("a version"),
++        );
++        let files: Vec<(String, Vec<u8>)> = release["files"]
++            .as_object()
++            .into_iter()
++            .flatten()
++            .map(|(path, text)| {
++                (
++                    path.clone(),
++                    text.as_str().unwrap_or_default().as_bytes().to_vec(),
++                )
++            })
++            .collect();
++        let entries: Vec<(&str, &[u8])> = files
++            .iter()
++            .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
++            .collect();
++        let bytes = tarball(&entries);
++        let url = format!("{NPM}{pack}/-/{version}.tgz");
++        let size: usize = files.iter().map(|(_, bytes)| bytes.len()).sum();
++        let mut dist =
++            json!({ "tarball": url, "integrity": integrity_of(&bytes), "unpackedSize": size });
++        for (key, value) in release["dist"].as_object().into_iter().flatten() {
++            if value.is_null() {
++                dist.as_object_mut().map(|dist| dist.remove(key));
++            } else {
++                dist[key] = value.clone();
++            }
++        }
++        let served = if release["corrupt"] == json!(true) {
++            tarball(&[("index.comp.md", b"# Changed")])
++        } else {
++            bytes
++        };
++        host.tarballs.insert(url, Answer::Tarball { bytes: served });
++        match metadata.iter_mut().find(|(known, _)| known == pack) {
++            Some((_, versions)) => {
++                versions.insert(version.to_owned(), json!({ "dist": dist }));
++            }
++            None => metadata.push((
++                pack.to_owned(),
++                serde_json::Map::from_iter([(version.to_owned(), json!({ "dist": dist }))]),
++            )),
++        }
++    }
++    for (pack, versions) in metadata {
++        let body = json!({ "name": pack, "versions": versions }).to_string();
++        host.metadata
++            .insert(metadata_url(NPM, &super::name(&pack)), Ok((200, body)));
++    }
++    host
++}
++
++#[test]
++fn the_shared_cases_hold() {
++    let cases = cases();
++    assert!(cases.len() >= 4, "the cases were read");
++    for (file, case) in cases {
++        let mut host = host_of(&case);
++        let mut options = npm();
++        if let Some(size) = case["options"]["maxPackSize"].as_u64() {
++            options.max_pack_size = size;
++        }
++        options.deny = serde_json::from_value::<Vec<Denied>>(case["options"]["deny"].clone())
++            .unwrap_or_default();
++        let resolved = host.resolve(options);
++        let releases: serde_json::Map<String, Value> = resolved
++            .releases
++            .iter()
++            .map(|(pack, releases)| {
++                let listed: Vec<Value> = releases
++                    .iter()
++                    .map(|release| json!({ "version": release.version.to_string(), "files": release.files.keys().collect::<Vec<_>>() }))
++                    .collect();
++                (pack.to_string(), json!(listed))
++            })
++            .collect();
++        let broken: Vec<String> = resolved
++            .releases
++            .iter()
++            .flat_map(|(pack, releases)| {
++                releases
++                    .iter()
++                    .filter(|release| release.broken.is_some())
++                    .map(move |release| format!("{pack}@{}", release.version))
++            })
++            .collect();
++        let downloaded: Vec<String> = host
++            .log
++            .iter()
++            .filter_map(|line| line.strip_prefix(&format!("tarball {NPM}")))
++            .map(|rest| rest.replace("/-/", "@").trim_end_matches(".tgz").to_owned())
++            .collect();
++        let got = json!({
++            "releases": releases,
++            "broken": broken,
++            "refused": resolved.refused,
++            "problems": resolved.problems,
++            "downloaded": downloaded,
++        });
++        assert_eq!(got, case["resolved"], "{file}: {}", case["name"]);
++    }
++}
+diff --git a/crates/host/src/registry/step.rs b/crates/host/src/registry/step.rs
+index 4e0cbf6..2851f44 100644
+--- a/crates/host/src/registry/step.rs
++++ b/crates/host/src/registry/step.rs
+@@ -106,15 +106,16 @@ pub enum Step {
+         /// The pack.
+         pack: PackName,
+     },
+-    /// GET `url`, sending `accept`, and the host's own headers for the registry: [`Answer::Metadata`], or
+-    /// [`Answer::Failed`] when there is no answer.
+-    FetchVersions {
++    /// Ask the registry at `registry` for `pack`'s versions: [`Answer::Versions`], none when it doesn't have the pack,
++    /// or [`Answer::Failed`]. A registry that speaks npm's protocol GETs [`super::metadata_url`] and reads the answer
++    /// with [`super::answered_versions`]; a host's own registry gives its versions as it has them.
++    Versions {
+         /// The step's number.
+         id: StepId,
+-        /// The metadata's URL.
+-        url: String,
+-        /// The `Accept` header: npm's abbreviated metadata.
+-        accept: String,
++        /// The registry's URL.
++        registry: String,
++        /// The pack.
++        pack: PackName,
+     },
+     /// Keep `pack`'s `versions` at `registry` in the cache, for `max_age` seconds: [`Answer::Done`].
+     KeepVersions {
+@@ -136,12 +137,16 @@ pub enum Step {
+         /// The release.
+         release: KeptRelease,
+     },
+-    /// GET the tarball at `url`, stopping past `max_bytes`: [`Answer::Tarball`], or [`Answer::Failed`].
+-    FetchTarball {
++    /// Get `version`'s tarball from the registry at `registry`, its bytes as they come, stopping past `max_bytes`:
++    /// [`Answer::Tarball`], or [`Answer::Failed`]. A registry that speaks npm's protocol fetches it from its own origin
++    /// only ([`super::off_origin`]); the resolution checks the bytes, whoever gives them.
++    Tarball {
+         /// The step's number.
+         id: StepId,
+-        /// The tarball's URL, on its registry's origin.
+-        url: String,
++        /// The registry's URL.
++        registry: String,
++        /// The version, with where its tarball is.
++        version: VersionInfo,
+         /// The most bytes it may have.
+         max_bytes: u64,
+     },
+@@ -163,10 +168,10 @@ impl Step {
+         match self {
+             Self::Missing { id, .. }
+             | Self::KeptVersions { id, .. }
+-            | Self::FetchVersions { id, .. }
++            | Self::Versions { id, .. }
+             | Self::KeepVersions { id, .. }
+             | Self::Kept { id, .. }
+-            | Self::FetchTarball { id, .. }
++            | Self::Tarball { id, .. }
+             | Self::Keep { id, .. } => *id,
+         }
+     }
+@@ -190,12 +195,11 @@ pub enum Answer {
+         /// The list.
+         kept: Option<KeptVersions>,
+     },
+-    /// The registry answered: its status, the body, and the `max-age` of its `Cache-Control` (0 without one).
+-    Metadata {
+-        /// The HTTP status.
+-        status: u16,
+-        /// The body.
+-        body: String,
++    /// The pack's versions at the registry, none when it doesn't have the pack, and how long the list may be kept: for
++    /// npm's protocol, the `max-age` of the answer's `Cache-Control` (0 without one).
++    Versions {
++        /// The versions.
++        versions: Vec<VersionInfo>,
+         /// The seconds it may be kept.
+         max_age: u64,
+     },
+@@ -209,7 +213,7 @@ pub enum Answer {
+         /// The bytes.
+         bytes: Vec<u8>,
+     },
+-    /// A fetch that got no answer, or one larger than allowed, with why.
++    /// A request that got no answer, a registry that failed, or a tarball larger than allowed, with why.
+     Failed {
+         /// Why.
+         message: String,
+diff --git a/docs/hosting.md b/docs/hosting.md
+index d77938c..43e09a1 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -101,11 +101,11 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+ 
+ - **`@compmd/vite`:** the layout of decision 3 (`frames/<hash>/`, `packs/<place>`, `manifest.json`); packs' sources compiled at build; `buildBundle` for hosts without Vite; `cspFor`; a headers file (`_headers`) for static hosts that read one (H2); paths in `virtual:compmd` relative to the origin.
+ - **`@compmd/sandbox`:** `createSandbox` takes the origin from `__COMPMD__` and the rest from `virtual:compmd`; `CompiledCache`; stored registry packs by URL (decision 5); the check page.
+-- **`@compmd/registry`:** its rules from `compmd-host`'s WebAssembly build (H1: the rules are built in `compmd-host`, the package on them is CMD-422; they are its own JavaScript until then), its API unchanged; `PackCache` keeps the place a release belongs to; a folder-backed cache for Node and desktop adapters.
++- **`@compmd/registry`:** its rules from `compmd-host`'s WebAssembly build (H1: the rules are built in `compmd-host`; the package resolves on them since CMD-422), its API unchanged; `PackCache` keeps the place a release belongs to; a folder-backed cache for Node and desktop adapters.
+ - **`@compmd/host`** (new, JavaScript): `respond` over the Fetch API, with the dev server, workers and Node using it. What a request asks for and the headers are `compmd-host`'s `route`, compiled to WebAssembly (`compmd-host-wasm`, in `npm-packages/host-js/`); the package reads the file and makes the `Response`.
+ - **`compmd-pack`** (new crate): the names packs and their files are known by (`PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`), each checked once, when it is made; the processor uses them in its host API (`Packs`, `Release`, `Module`, `LibraryModule`, `NeededPack`, `Ambient`, the policy) and re-exports them as `compmd::pack`, and `compmd-host` uses the same, so a pack's name or a file's place means one thing in every crate. The processor's JSON is unchanged.
+ - **The processor:** a pack's source component's `HostComponent` names its place too, beside its `code`, so a frame loads its built module when the host has one (decision 3), and compiles the code otherwise.
+-- **`compmd-host`** (new crate): the manifest, the bundle's files, the cache, `respond`, `compmd::host::Packs` over them, and the registry rules (H1), with its WebAssembly build. Built so far (2026-11-24): the manifest (`Manifest`), the bundle (`Bundle`), the store (`Store`, `FolderStore`, `NoStore`), `route` and `respond`, `HostPacks` (the `processor` feature), and the WebAssembly build of `route`, the headers and the manifest's reading (`compmd-host-wasm`, for `@compmd/host`). Built 2026-11-25: the registry rules (H1, the `registry` feature, [the registry rules](registry-rules.md)). Not yet: `@compmd/registry` on their WebAssembly build, which still has them in JavaScript (CMD-422).
++- **`compmd-host`** (new crate): the manifest, the bundle's files, the cache, `respond`, `compmd::host::Packs` over them, and the registry rules (H1), with its WebAssembly build. Built so far (2026-11-24): the manifest (`Manifest`), the bundle (`Bundle`), the store (`Store`, `FolderStore`, `NoStore`), `route` and `respond`, `HostPacks` (the `processor` feature), and the WebAssembly build of `route`, the headers and the manifest's reading (`compmd-host-wasm`, for `@compmd/host`). Built 2026-11-25: the registry rules (H1, the `registry` feature, [the registry rules](registry-rules.md)). Built 2026-11-25 (CMD-422): `@compmd/registry` on their WebAssembly build (`@compmd/host/registry`), its own TypeScript for the rules gone, the shared cases run by both.
+ - **`tauri-plugin-compmd`:** the Tauri adapter ([its design](tauri-plugin.md)).
+ - **The spec:** decision 12's clarification of §6.4.
+ - **The guides:** a chapter on hosting, from the hosts above, with each adapter's page.
+diff --git a/docs/registry-rules.md b/docs/registry-rules.md
+index 8763f8d..a030973 100644
+--- a/docs/registry-rules.md
++++ b/docs/registry-rules.md
+@@ -6,18 +6,20 @@
+ 
+ 1. **The rules do no I/O: they are a state machine the host drives.** A `Resolution` says what it needs next (a step), the host does it its own way and gives the answer back, until the resolution is done. A native host answers synchronously, on its own thread (the language server has no async runtime, [its decision 2](language-server.md)); `@compmd/registry` answers with `fetch` and Cache Storage, awaiting each step. The same code makes every decision; only the I/O differs. A trait for an HTTP client would have to be either synchronous, which the browser's `fetch` isn't, or async, which a native host without a runtime can't drive and which the WebAssembly build would need `wasm-bindgen-futures` across for every call.
+ 
+-2. **The steps are the I/O the TypeScript resolver does today, nothing more:**
++2. **The steps are the I/O the TypeScript resolver does today, nothing more, at the registry's level** (changed 2026-11-25, CMD-422: a host's own registry, which `@compmd/registry`'s API takes, answers a pack's versions and a tarball, not npm's HTTP):
+ 
+    | Step | The host | Answers with |
+    |---|---|---|
+    | `Missing` | asks its processor what the request still imports (`sources`) | the needed packs (`NeededPack`: pack, range, pinned integrity, library) |
+    | `KeptVersions { registry, pack }` | reads its cache's version list for the pack | the list and whether it is fresh, or none |
+-   | `FetchVersions { url, accept }` | GETs the registry's metadata for the pack | the status, the body and its `max-age`, or the failure |
++   | `Versions { registry, pack }` | asks the registry for the pack's versions | the versions (none when it doesn't have the pack) and how long they may be kept, or the failure |
+    | `KeepVersions { registry, pack, versions, max_age }` | writes the list to its cache | nothing |
+    | `Kept { release }` | reads its cache's files of a release | the files (text and binary), or none |
+-   | `FetchTarball { url, max_bytes }` | GETs the tarball, stopping past `max_bytes` | the bytes, or the failure (too large among them) |
++   | `Tarball { registry, version, max_bytes }` | gets the version's tarball from the registry, stopping past `max_bytes` | the bytes, or the failure (too large among them) |
+    | `Keep { release, files }` | writes the checked files to its cache | nothing |
+ 
++   **npm's protocol stays the crate's**, as functions a registry that speaks it calls, natively or as WebAssembly: `metadata_url` (with `Accept: ` `ABBREVIATED`), `answered_versions` (the status and body of its answer: none on 404, the registry's failure otherwise), `versions_of` and `off_origin` (a tarball only from the registry's origin, so its headers go nowhere else). The resolution checks every tarball's bytes, whoever gives them. A host gives up on a pack after a `Duration` (`give_up`), its message in seconds as the host counts them, `0.05 s`.
++
+    Steps that don't depend on each other come together (`next` gives a list), so a host fetches them at once, as `Promise.all` does today.
+ 
+ 3. **Every rule is the crate's:** the resolver's loop (ask what is missing, resolve each new import once, ask again); choosing a version (`newest_matching`, and a library pack's version every range asked for it matches, [sharing library packs](sharing-library-packs.md), decision 5); the policy before any download (`deny`, the size cap against the metadata's `unpackedSize`, a SHA-512 integrity to check against); reading npm's abbreviated metadata; checking the tarball against `dist.integrity` and an import's pinned `integrity`; reading the tar (gunzip with `miniz_oxide`, the tar by hand, as `tar.ts` is, with its limits); the files a frame may load (images and fonts, `file-types.ts`); and what a registry that doesn't answer gives (a stale list when there is one). The messages are the TypeScript's.
+diff --git a/npm-packages/host-js/Cargo.toml b/npm-packages/host-js/Cargo.toml
+index 52eaafa..6cfefaa 100644
+--- a/npm-packages/host-js/Cargo.toml
++++ b/npm-packages/host-js/Cargo.toml
+@@ -14,7 +14,8 @@ crate-type = ["cdylib"]
+ [dependencies]
+ # The processor's policy types, which a project's configuration is written in.
+ compmd.workspace = true
+-compmd-host.workspace = true
++# The registry rules, for `@compmd/registry`.
++compmd-host = { workspace = true, features = ["registry"] }
+ # Reading a project, for `@compmd/vite`.
+ compmd-project.workspace = true
+ http.workspace = true
+diff --git a/npm-packages/host-js/package.json b/npm-packages/host-js/package.json
+index 4ae8635..28f2736 100644
+--- a/npm-packages/host-js/package.json
++++ b/npm-packages/host-js/package.json
+@@ -39,6 +39,10 @@
+       "types": "./dist/project.d.ts",
+       "default": "./dist/project.js"
+     },
++    "./registry": {
++      "types": "./dist/registry.d.ts",
++      "default": "./dist/registry.js"
++    },
+     "./compmd_host_wasm_bg.wasm": "./pkg/compmd_host_wasm_bg.wasm"
+   },
+   "scripts": {
+diff --git a/npm-packages/host-js/src/lib.rs b/npm-packages/host-js/src/lib.rs
+index 795eb6c..a1cabf3 100644
+--- a/npm-packages/host-js/src/lib.rs
++++ b/npm-packages/host-js/src/lib.rs
+@@ -5,10 +5,12 @@
+ //! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
+ //!
+ //! It also reads a project (`compmd-project`) for `@compmd/vite` and other builds: the configuration, the packs found
+-//! and the lock file's integrity (`project`, exported in `js_project`).
++//! and the lock file's integrity (`project`, exported in `js_project`); and it resolves a request's packs from
++//! registries by the registry rules, for `@compmd/registry` (`resolution`).
+ 
+ mod js_project;
+ mod project;
++mod resolution;
+ 
+ use std::collections::BTreeMap;
+ 
+diff --git a/npm-packages/host-js/src/registry.ts b/npm-packages/host-js/src/registry.ts
+new file mode 100644
+index 0000000..938d44b
+--- /dev/null
++++ b/npm-packages/host-js/src/registry.ts
+@@ -0,0 +1,145 @@
++// The registry rules' resolution as `compmd-host` decides it (docs/registry-rules.md), for `@compmd/registry`: its
++// steps and answers typed, a tarball's bytes given as bytes. `loaded()` loads the module first: from its file in Node,
++// with `init()` from beside this file in a page or a worker.
++
++import init, {
++  answeredVersions as answeredVersionsJson,
++  initSync,
++  offOrigin as offOriginOf,
++  Resolution as Rules,
++} from "../pkg/compmd_host_wasm.js";
++
++/** Node's `process`, as far as it gives its built-in modules; absent in a page or a worker. */
++type NodeProcess = { getBuiltinModule?: (id: "node:fs") => typeof import("node:fs") };
++
++let loading: Promise<void> | undefined;
++
++/** Loads the module, once: in Node from its file, elsewhere by `init()`, which fetches it from beside this file. */
++export function loaded(): Promise<void> {
++  loading ??= (async () => {
++    const fs = (globalThis as { process?: NodeProcess }).process?.getBuiltinModule?.("node:fs");
++    if (fs) initSync({ module: fs.readFileSync(new URL("../pkg/compmd_host_wasm_bg.wasm", import.meta.url)) });
++    else await init();
++  })();
++  return loading;
++}
++
++/** A version of a pack, as a registry lists it. */
++export interface VersionInfo {
++  version: string;
++  /** Where its tarball is. */
++  tarball: string;
++  /** The integrity the registry publishes, `sha512-…`. */
++  integrity?: string;
++  /** Its unpacked size in bytes. */
++  unpackedSize?: number;
++}
++
++/** A release as a cache keeps it. */
++export interface KeptRelease {
++  pack: string;
++  version: string;
++  integrity: string;
++}
++
++/** A release's checked files: its text, and the rest as bytes. */
++export interface Files {
++  text: Record<string, string>;
++  binary: Record<string, number[]>;
++}
++
++/** A pack the request imports that it has no release of, as the processor's `sources` lists it. */
++export interface Needed {
++  pack: string;
++  range: string;
++  integrity?: string;
++  library?: boolean;
++}
++
++/** A release for the request's packs, as the processor takes it. */
++export interface Release {
++  version: string;
++  integrity: string | null;
++  files: Record<string, string>;
++  broken?: string;
++}
++
++/** What the resolution asks the host to do (the registry rules, decision 2). */
++export type Step =
++  | { kind: "missing"; id: number; releases: [string, Release][]; refused: Record<string, string> }
++  | { kind: "keptVersions"; id: number; registry: string; pack: string }
++  | { kind: "versions"; id: number; registry: string; pack: string }
++  | { kind: "keepVersions"; id: number; registry: string; pack: string; versions: VersionInfo[]; maxAge: number }
++  | { kind: "kept"; id: number; release: KeptRelease }
++  | { kind: "tarball"; id: number; registry: string; version: VersionInfo; maxBytes: number }
++  | { kind: "keep"; id: number; release: KeptRelease; files: Files };
++
++/** What the host did; a tarball's bytes go by `giveTarball`. */
++export type Answer =
++  | { kind: "missing"; packs: Needed[] }
++  | { kind: "keptVersions"; kept: { versions: VersionInfo[]; fresh: boolean } | null }
++  | { kind: "versions"; versions: VersionInfo[]; maxAge: number }
++  | { kind: "kept"; files: Files | null }
++  | { kind: "failed"; message: string }
++  | { kind: "done" };
++
++/** What a resolution gave. */
++export interface Resolved {
++  releases: Record<string, Release[]>;
++  refused: Record<string, string>;
++  /** Each built module's checked text, by its place. */
++  modules: Record<string, string>;
++  /** Each image and font's file, by its place. */
++  files: Record<string, { mediaType: string; bytes: number[] }>;
++  problems: { pack: string; message: string }[];
++}
++
++/** A host's settings for a resolution. */
++export interface Options {
++  /** The registries by scope, `@kit`, with `*` for every other scope, each a URL ending in `/`. */
++  registries: Record<string, string>;
++  maxPackSize?: number;
++  deny?: { pack: string; version?: string }[];
++}
++
++/** One resolution of a request's packs: it says what it needs, the host does it and gives the answer. */
++export class Resolution {
++  readonly #rules: Rules;
++
++  /** Load the module first, with `loaded()`. */
++  constructor(options: Options) {
++    this.#rules = new Rules(JSON.stringify(options));
++  }
++
++  /** The steps to do now, or what the resolution gave. */
++  next(): { steps: Step[] } | { done: Resolved } {
++    return JSON.parse(this.#rules.nextSteps()) as { steps: Step[] } | { done: Resolved };
++  }
++
++  /** The answer to the step `id`. */
++  give(id: number, answer: Answer): void {
++    this.#rules.give(id, JSON.stringify(answer));
++  }
++
++  /** A tarball's bytes, the answer to the step `id`. */
++  giveTarball(id: number, bytes: Uint8Array): void {
++    this.#rules.giveTarball(id, bytes);
++  }
++
++  /** Gives up on `pack`, which hasn't come within `milliseconds`. */
++  giveUp(pack: string, milliseconds: number): void {
++    this.#rules.giveUp(pack, milliseconds);
++  }
++}
++
++/** The versions of `pack` an npm registry at `registry` answered with `status` and `body`; throws why there are none. */
++export function answeredVersions(registry: string, pack: string, status: number, body: string): VersionInfo[] {
++  const answered = JSON.parse(answeredVersionsJson(registry, pack, status, body)) as { versions: VersionInfo[] } | { error: string };
++  if ("error" in answered) throw new Error(answered.error);
++  return answered.versions;
++}
++
++/** Why `tarball` may not be fetched for the npm registry at `registry`: it isn't on its origin. */
++export function offOrigin(tarball: string, registry: string): string | undefined {
++  return offOriginOf(tarball, registry);
++}
+diff --git a/npm-packages/host-js/src/resolution.rs b/npm-packages/host-js/src/resolution.rs
+new file mode 100644
+index 0000000..7be7b60
+--- /dev/null
++++ b/npm-packages/host-js/src/resolution.rs
+@@ -0,0 +1,149 @@
++//! The registry rules' resolution (`compmd_host::registry`) as WebAssembly, for `@compmd/registry` ([the registry
++//! rules], decisions 1 and 2): its steps and answers as JSON, a tarball's bytes as bytes. The rules do no I/O, so the
++//! binding awaits nothing: `@compmd/registry` drives the steps with `fetch` and Cache Storage, and gives each answer.
++//!
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
++
++use std::time::Duration;
++
++use compmd_host::pack::PackName;
++use compmd_host::registry::{Answer, Next, Options, Resolution};
++use serde_json::json;
++use wasm_bindgen::prelude::{JsError, wasm_bindgen};
++
++/// A resolution of a request's packs.
++#[wasm_bindgen(js_name = Resolution)]
++pub struct JsResolution(Resolution);
++
++#[wasm_bindgen(js_class = Resolution)]
++impl JsResolution {
++    /// A resolution with the host's `options`, as JSON: `{"registries", "maxPackSize", "deny"}`.
++    ///
++    /// # Errors
++    ///
++    /// When `options` aren't a resolution's.
++    #[wasm_bindgen(constructor)]
++    pub fn new(options: &str) -> Result<Self, JsError> {
++        let options: Options = serde_json::from_str(options)?;
++        Ok(Self(Resolution::new(options)))
++    }
++
++    /// What the host is to do next, as JSON: `{"steps": [...]}`, each step with its `kind` and `id`, or
++    /// `{"done": resolved}`.
++    #[wasm_bindgen(js_name = nextSteps)]
++    #[must_use]
++    pub fn next_steps(&mut self) -> String {
++        let next = match self.0.next_steps() {
++            Next::Steps(steps) => json!({ "steps": steps }),
++            Next::Done(resolved) => json!({ "done": resolved }),
++        };
++        next.to_string()
++    }
++
++    /// The host's answer to the step `id`, as JSON, with its `kind`.
++    ///
++    /// # Errors
++    ///
++    /// When `answer` isn't an answer.
++    pub fn give(&mut self, id: u32, answer: &str) -> Result<(), JsError> {
++        let answer: Answer = serde_json::from_str(answer)?;
++        self.0.give(u64::from(id), answer);
++        Ok(())
++    }
++
++    /// A tarball's `bytes`, the answer to the step `id`: as bytes, not JSON.
++    #[wasm_bindgen(js_name = giveTarball)]
++    pub fn give_tarball(&mut self, id: u32, bytes: &[u8]) {
++        self.0.give(
++            u64::from(id),
++            Answer::Tarball {
++                bytes: bytes.to_vec(),
++            },
++        );
++    }
++
++    /// Gives up on `pack`, which hasn't come within `milliseconds`.
++    ///
++    /// # Errors
++    ///
++    /// When `pack` isn't a pack's name.
++    #[wasm_bindgen(js_name = giveUp)]
++    pub fn give_up(&mut self, pack: &str, milliseconds: f64) -> Result<(), JsError> {
++        let pack: PackName = pack.parse()?;
++        self.0.give_up(
++            &pack,
++            Duration::from_secs_f64(milliseconds.max(0.0) / 1000.0),
++        );
++        Ok(())
++    }
++}
++
++/// The versions of `pack` an npm registry at `registry` answered with `status` and `body`, as JSON:
++/// `{"versions": [...]}`, or `{"error": why}`.
++#[wasm_bindgen(js_name = answeredVersions)]
++#[must_use]
++pub fn answered_versions(registry: &str, pack: &str, status: u16, body: &str) -> String {
++    let answered = pack
++        .parse::<PackName>()
++        .map_err(|error| error.to_string())
++        .and_then(|pack| compmd_host::registry::answered_versions(registry, &pack, status, body));
++    match answered {
++        Ok(versions) => json!({ "versions": versions }),
++        Err(error) => json!({ "error": error }),
++    }
++    .to_string()
++}
++
++/// Why the tarball at `tarball` may not be fetched for the npm registry at `registry`, if so: it isn't on the
++/// registry's origin.
++#[wasm_bindgen(js_name = offOrigin)]
++#[must_use]
++pub fn off_origin(tarball: &str, registry: &str) -> Option<String> {
++    compmd_host::registry::off_origin(tarball, registry)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::Value;
++
++    #[test]
++    fn a_resolution_with_nothing_to_import_is_done_after_its_first_step() {
++        let mut resolution =
++            JsResolution::new(r#"{"registries": {"*": "https://registry.npmjs.org/"}}"#)
++                .unwrap_or_else(|_| panic!("options"));
++        let next: Value = serde_json::from_str(&resolution.next_steps()).unwrap_or(Value::Null);
++        assert_eq!(next["steps"][0]["kind"], "missing");
++        let id =
++            u32::try_from(next["steps"][0]["id"].as_u64().unwrap_or_default()).unwrap_or_default();
++        assert!(
++            resolution
++                .give(id, r#"{"kind": "missing", "packs": []}"#)
++                .is_ok()
++        );
++        let done: Value = serde_json::from_str(&resolution.next_steps()).unwrap_or(Value::Null);
++        assert_eq!(done["done"]["problems"], json!([]));
++        resolution.give_tarball(99, b"ignored");
++        assert!(resolution.give_up("@kit/x", 50.0).is_ok());
++    }
++
++    #[test]
++    fn npm_answers_are_read_as_the_crate_reads_them() {
++        let none: Value =
++            serde_json::from_str(&answered_versions("https://r.example/", "@kit/x", 404, ""))
++                .unwrap_or(Value::Null);
++        assert_eq!(none, json!({ "versions": [] }));
++        let failed: Value =
++            serde_json::from_str(&answered_versions("https://r.example/", "@kit/x", 500, ""))
++                .unwrap_or(Value::Null);
++        assert_eq!(
++            failed["error"],
++            "https://r.example/ answered 500 for `@kit/x`"
++        );
++        let wrong: Value =
++            serde_json::from_str(&answered_versions("https://r.example/", "x", 200, "{}"))
++                .unwrap_or(Value::Null);
++        assert!(wrong["error"].is_string());
++        assert!(off_origin("https://elsewhere.example/t.tgz", "https://r.example/").is_some());
++    }
++}
+diff --git a/npm-packages/registry/README.md b/npm-packages/registry/README.md
+index 1100b38..aec1b20 100644
+--- a/npm-packages/registry/README.md
++++ b/npm-packages/registry/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/registry @compmd/processor
+ It implements version **1.0-draft.20** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **Next:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
+ - **0.11.0:** `PackCache` keeps a release's files by its `ReleaseId` (pack, version and integrity), no longer by integrity alone: `files(release)`, `keep(release, files)`, `binaryFiles(release)`, `keepBinary(release, files)`; `releaseKey(release)` makes a key of it for a cache's own. `defaultCache` uses a new Cache Storage cache, `compmd-registry-v2`. A pinned import whose files are kept is held to the policy (`deny`, the size cap) as a download is. A tarball's intake is bounded at each step: the download and its gunzip are read up to `maxPackSize`, its files may take no more than the unpacked size its registry declares, and a tar entry's size must be a whole number. `Registry.tarball(version, maxBytes)` takes the most bytes to read. A tarball is fetched only from its registry's origin, so the registry's headers go nowhere else and the proxy fetches no other address. Breaking: `Resolved.images` is `files`, and gives a fetched pack's fonts' files (woff2, woff, ttf, otf) as well as its images, so a font a fetched pack exports loads; before, it showed its fallback. Pass it to the sandbox's `packFiles`. The registry proxy's `toNodeListener` survives a bad request (a `Host` it can't read, `TRACE`, a stream that fails) and answers it.
+ - **0.10.0:** `images(place)`, a fetched pack's image, checked, as a `Blob` of its type, by the place the expanded tree names it by, for the sandbox's `packImages`; no other file of a pack is given. A `PackCache` may keep the files of a pack that aren't text (`binaryFiles`, `keepBinary`), as `memoryCache` and `defaultCache` now do; a cache without them keeps text only, and its packs have no images.
+ - **0.4.0:** `timeout`, after which `resolvePacks` stops waiting for a pack and lists it in `problems`, for a host that renders with its packs pending meanwhile.
+diff --git a/npm-packages/registry/package.json b/npm-packages/registry/package.json
+index c26a948..158f917 100644
+--- a/npm-packages/registry/package.json
++++ b/npm-packages/registry/package.json
+@@ -38,6 +38,9 @@
+     "lint": "eslint . && tsc --noEmit",
+     "test": "vitest run"
+   },
++  "dependencies": {
++    "@compmd/host": "workspace:^"
++  },
+   "peerDependencies": {
+     "@compmd/processor": "workspace:^"
+   },
+diff --git a/npm-packages/registry/src/file-types.ts b/npm-packages/registry/src/file-types.ts
+deleted file mode 100644
+index 46f92c4..0000000
+--- a/npm-packages/registry/src/file-types.ts
++++ /dev/null
+@@ -1,32 +0,0 @@
+-// The media type of a pack's file a frame may load, by its extension, for the `Blob` a host gives it from: an image
+-// (an SVG as `image/svg+xml`) or a font's file (spec §9.4). Only these are given as blobs: a link opened from a
+-// `blob:` URL would run the pack's page or script with the host's page's origin, so a pack's other files never get one.
+-
+-const FILE_TYPES: Readonly<Record<string, string>> = {
+-  svg: "image/svg+xml",
+-  png: "image/png",
+-  jpg: "image/jpeg",
+-  jpeg: "image/jpeg",
+-  gif: "image/gif",
+-  webp: "image/webp",
+-  avif: "image/avif",
+-  ico: "image/x-icon",
+-  woff2: "font/woff2",
+-  woff: "font/woff",
+-  ttf: "font/ttf",
+-  otf: "font/otf",
+-};
+-
+-/**
+- * The media type of the file at `path` when a frame may load it, an image or a font's file, by its extension;
+- * `undefined` for any other file.
+- *
+- * @example
+- * fileTypeOf("icons/star.svg"); // "image/svg+xml"
+- * fileTypeOf("fonts/harbour.woff2"); // "font/woff2"
+- * fileTypeOf("guide.comp.md"); // undefined
+- */
+-export function fileTypeOf(path: string): string | undefined {
+-  const extension = /\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? "";
+-  return FILE_TYPES[extension];
+-}
+diff --git a/npm-packages/registry/src/intake.test.ts b/npm-packages/registry/src/intake.test.ts
+deleted file mode 100644
+index fbd79be..0000000
+--- a/npm-packages/registry/src/intake.test.ts
++++ /dev/null
+@@ -1,92 +0,0 @@
+-// A tarball's intake, bounded from the download to the files (audit S10 to S12): each way a tarball can be too large or
+-// malformed is refused with a message, before it is held whole, and a normal pack still comes. One scenario a test.
+-
+-import { readFileSync } from "node:fs";
+-import { fileURLToPath } from "node:url";
+-import { gzipSync } from "node:zlib";
+-import { initSync, process, type Request as ProcessRequest } from "@compmd/processor";
+-import { beforeAll, describe, expect, it } from "vitest";
+-import { integrityOf, tarballOf } from "../test/local-registry.ts";
+-import { archive, header } from "../test/tar-archive.ts";
+-import { intake } from "./intake.ts";
+-import { NpmRegistry, type Registry, type VersionInfo } from "./registry.ts";
+-import { resolvePacks } from "./resolve.ts";
+-
+-beforeAll(() => {
+-  initSync({ module: readFileSync(fileURLToPath(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
+-});
+-
+-/** A registry in memory that serves `tarball` for every version, as a host's own might. */
+-function serving(tarball: Uint8Array<ArrayBuffer>, unpackedSize: number): { registry: Registry; info: VersionInfo & { integrity: string } } {
+-  const info = { version: "1.0.0", tarball: "memory:t.tgz", integrity: integrityOf(Buffer.from(tarball)), unpackedSize };
+-  const registry: Registry = {
+-    url: "memory:/",
+-    versions: () => Promise.resolve({ versions: [info], maxAge: 0 }),
+-    tarball: () => Promise.resolve(tarball),
+-  };
+-  return { registry, info };
+-}
+-
+-/** `tar`, gzipped as a tarball is. */
+-const gzipped = (tar: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(gzipSync(tar));
+-
+-describe("a tarball's intake", () => {
+-  it("gives a normal pack's files", async () => {
+-    const { registry, info } = serving(new Uint8Array(tarballOf("kit-charts-1.1.0.tgz")), 2000);
+-    const files = await intake(registry, info, info.integrity, 10_000_000);
+-    expect([...(files?.keys() ?? [])].sort()).toEqual(["dist/chart.js", "index.comp.md", "package.json"]);
+-  });
+-
+-  it("gives nothing for bytes that don't match the integrity", async () => {
+-    const { registry, info } = serving(new Uint8Array(tarballOf("kit-charts-1.1.0.tgz")), 2000);
+-    expect(await intake(registry, info, "sha512-other", 10_000_000)).toBeUndefined();
+-  });
+-
+-  it("refuses a tarball larger than the cap, even from a registry that read it all", async () => {
+-    const { registry, info } = serving(new Uint8Array(tarballOf("kit-charts-1.1.0.tgz")), 2000);
+-    await expect(intake(registry, info, info.integrity, 100)).rejects.toThrow("memory:t.tgz is larger than 100 bytes");
+-  });
+-
+-  it("refuses a small tarball whose gzip expands past the cap", async () => {
+-    const { registry, info } = serving(gzipped(new Uint8Array(5_000_000)), 1000);
+-    await expect(intake(registry, info, info.integrity, 1_000_000)).rejects.toThrow("it unzips to more than 1000000 bytes");
+-  });
+-
+-  it("refuses files larger than the unpacked size the registry declares", async () => {
+-    const { registry, info } = serving(gzipped(archive(["package/a.js", "x".repeat(5000)])), 1000);
+-    await expect(intake(registry, info, info.integrity, 10_000_000)).rejects.toThrow("its files take more than the 1000 bytes its registry declares");
+-  });
+-
+-  it("refuses an entry with a negative size, which would read the tar backwards for ever", async () => {
+-    const tar = new Uint8Array(4096);
+-    tar.set(header("package/a.js", "-0000002000", "0"));
+-    const { registry, info } = serving(gzipped(tar), 1000);
+-    await expect(intake(registry, info, info.integrity, 10_000_000)).rejects.toThrow("a tar entry's size isn't a whole number of bytes");
+-  });
+-});
+-
+-describe("resolving through the intake", () => {
+-  const request: ProcessRequest = { path: "a.comp.md", files: { "a.comp.md": '---\nmd:\n  import:\n    - from: "@kit/charts@1"\n      names: "*"\n---\n' }, now: "2026-11-01T09:00:00Z" };
+-
+-  it("gives a refused tarball as a problem for the host's logs, and the processor's F026 to the document", async () => {
+-    const { registry } = serving(gzipped(archive(["package/a.js", "x".repeat(5000)])), 1000);
+-    const { request: ready, problems } = await resolvePacks(request, { registries: { "*": registry } });
+-    expect(problems).toEqual([{ pack: "@kit/charts", message: "its files take more than the 1000 bytes its registry declares" }]);
+-    expect(process(ready).diagnostics.map(({ code }) => code)).toEqual(["F026"]);
+-  });
+-
+-  it("refuses metadata naming a tarball on another origin than its registry's, fetching nothing from there", async () => {
+-    const asked: string[] = [];
+-    const metadata = { versions: { "1.0.0": { dist: { tarball: "https://elsewhere.example/charts.tgz", integrity: "sha512-x", unpackedSize: 10 } } } };
+-    const fetcher = (url: string | URL | Request) => {
+-      asked.push(url instanceof Request ? url.url : url.toString());
+-      return Promise.resolve(new Response(JSON.stringify(metadata)));
+-    };
+-    const registry = new NpmRegistry({ url: "https://npm.example/", fetch: fetcher, headers: { authorization: "Bearer secret" } });
+-    const { problems } = await resolvePacks(request, { registries: { "*": registry } });
+-    expect(problems).toEqual([
+-      { pack: "@kit/charts", message: "https://elsewhere.example/charts.tgz isn't on its registry's origin, https://npm.example: a tarball is fetched only from there" },
+-    ]);
+-    expect(asked).toEqual(["https://npm.example/@kit%2fcharts"]);
+-  });
+-});
+diff --git a/npm-packages/registry/src/intake.ts b/npm-packages/registry/src/intake.ts
+deleted file mode 100644
+index a65c16a..0000000
+--- a/npm-packages/registry/src/intake.ts
++++ /dev/null
+@@ -1,23 +0,0 @@
+-// A version's tarball taken in (audit A9): one bounded pipeline from the download to the files. The download is read up
+-// to the host's size cap, hashed, gunzipped up to the cap, and read as a tar whose files may take no more than the
+-// unpacked size the registry declares. Nothing is held whole before it is found too large.
+-
+-import { integrityOf } from "./integrity.ts";
+-import type { Registry, VersionInfo } from "./registry.ts";
+-import { gunzip, untar } from "./tar.ts";
+-
+-/**
+- * The files of `info`'s tarball, by their path in the package, once its bytes match `integrity`.
+- *
+- * @param maxSize The host's size cap, in bytes: the most the tarball and the tar it unzips to may take, and the files
+- *   when the registry declares no unpacked size.
+- * @returns `undefined` when the tarball doesn't match `integrity`.
+- * @throws Error saying which step refused it: a download, a gunzip or files larger than allowed, or a malformed tar.
+- */
+-export async function intake(registry: Registry, info: VersionInfo, integrity: string, maxSize: number): Promise<Map<string, Uint8Array> | undefined> {
+-  const tarball = await registry.tarball(info, maxSize);
+-  // A host's own registry may read past the cap; it is refused all the same.
+-  if (tarball.length > maxSize) throw new Error(`${info.tarball} is larger than ${String(maxSize)} bytes`);
+-  if ((await integrityOf(tarball)) !== integrity) return undefined;
+-  return untar(await gunzip(tarball, maxSize), Math.min(info.unpackedSize ?? maxSize, maxSize));
+-}
+diff --git a/npm-packages/registry/src/integrity.test.ts b/npm-packages/registry/src/integrity.test.ts
+deleted file mode 100644
+index 6303e89..0000000
+--- a/npm-packages/registry/src/integrity.test.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { describe, expect, it } from "vitest";
+-import { integrityOf as nodeIntegrity, tarballOf } from "../test/local-registry.ts";
+-import { integrityOf, isChecked } from "./integrity.ts";
+-
+-describe("integrity", () => {
+-  it("is npm's: sha512 of the tarball, in base64", async () => {
+-    const bytes = tarballOf("kit-report-1.0.0.tgz");
+-    expect(await integrityOf(new Uint8Array(bytes))).toBe(nodeIntegrity(bytes));
+-  });
+-
+-  it("is checked only when it is a SHA-512", () => {
+-    expect(isChecked("sha512-x")).toBe(true);
+-    expect(isChecked("sha1-x")).toBe(false);
+-    expect(isChecked(undefined)).toBe(false);
+-  });
+-});
+diff --git a/npm-packages/registry/src/integrity.ts b/npm-packages/registry/src/integrity.ts
+deleted file mode 100644
+index 7bc9374..0000000
+--- a/npm-packages/registry/src/integrity.ts
++++ /dev/null
+@@ -1,11 +0,0 @@
+-// The integrity of a tarball, as npm publishes it (`dist.integrity`): `sha512-` and the SHA-512 of its bytes in base64
+-// (docs/resolving-registry-packs.md, decision 5).
+-
+-/** The `sha512-…` integrity of `bytes`. */
+-export async function integrityOf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-512", bytes));
+-  return `sha512-${btoa(String.fromCharCode(...digest))}`;
+-}
+-
+-/** Whether `integrity` is one this package checks: a SHA-512, the only algorithm npm publishes for current packages. */
+-export const isChecked = (integrity: string | undefined): integrity is string => integrity?.startsWith("sha512-") === true;
+diff --git a/npm-packages/registry/src/registry.ts b/npm-packages/registry/src/registry.ts
+index 3b3e87b..20fbc1f 100644
+--- a/npm-packages/registry/src/registry.ts
++++ b/npm-packages/registry/src/registry.ts
+@@ -1,6 +1,8 @@
+ // A registry, and npm's protocol (docs/resolving-registry-packs.md, decision 7): a pack's versions from its short
+-// metadata, and a version's tarball. Checking and unpacking are the resolver's, so no registry can skip them.
++// metadata, read by the registry rules (`compmd-host`, as WebAssembly), and a version's tarball. Checking and
++// unpacking are the rules', so no registry can skip them.
+ 
++import { answeredVersions, loaded, offOrigin } from "@compmd/host/registry";
+ import { readCapped } from "./capped.ts";
+ 
+ /** A version of a pack, as a registry's metadata lists it. */
+@@ -67,11 +69,6 @@ export interface NpmRegistryOptions {
+   headers?: Record<string, string>;
+ }
+ 
+-/** npm's metadata of a pack, as far as a resolver reads it. */
+-interface Packument {
+-  versions?: Record<string, { dist?: { tarball?: unknown; integrity?: unknown; unpackedSize?: unknown } }>;
+-}
+-
+ /**
+  * A registry that speaks npm's protocol: npm's own, a mirror, a private registry, a proxy.
+  *
+@@ -106,22 +103,12 @@ export class NpmRegistry implements Registry {
+     return { body: await response.text(), maxAge: maxAgeOf(response.headers.get("cache-control")) };
+   }
+ 
++  /** Read as the registry rules read npm's metadata (`compmd-host`'s `answered_versions`). */
+   async versions(name: string): Promise<Versions> {
+     const metadata = await this.metadata(name);
+     if (!metadata) return { versions: [], maxAge: 0 };
+-    const packument = JSON.parse(metadata.body) as Packument;
+-    const versions = Object.entries(packument.versions ?? {}).flatMap(([version, { dist }]): VersionInfo[] => {
+-      if (typeof dist?.tarball !== "string") return [];
+-      return [
+-        {
+-          version,
+-          tarball: new URL(dist.tarball, this.url).href,
+-          ...(typeof dist.integrity === "string" ? { integrity: dist.integrity } : {}),
+-          ...(typeof dist.unpackedSize === "number" ? { unpackedSize: dist.unpackedSize } : {}),
+-        },
+-      ];
+-    });
+-    return { versions, maxAge: metadata.maxAge };
++    await loaded();
++    return { versions: answeredVersions(this.url, name, 200, metadata.body), maxAge: metadata.maxAge };
+   }
+ 
+   /** @throws Error when the registry fails, the tarball isn't on its origin, or it is larger than `maxBytes`. */
+@@ -138,8 +125,9 @@ export class NpmRegistry implements Registry {
+    * @throws Error when the registry fails, or the tarball isn't on its origin.
+    */
+   async tarballResponse({ tarball }: VersionInfo): Promise<Response> {
+-    const origin = new URL(this.url).origin;
+-    if (new URL(tarball).origin !== origin) throw new Error(`${tarball} isn't on its registry's origin, ${origin}: a tarball is fetched only from there`);
++    await loaded();
++    const elsewhere = offOrigin(tarball, this.url);
++    if (elsewhere !== undefined) throw new Error(elsewhere);
+     const response = await this.#get(tarball, "application/octet-stream");
+     if (!response.ok) throw new Error(`${tarball} answered ${String(response.status)}`);
+     return response;
+diff --git a/npm-packages/registry/src/resolve.ts b/npm-packages/registry/src/resolve.ts
+index 6167a5e..1987ecb 100644
+--- a/npm-packages/registry/src/resolve.ts
++++ b/npm-packages/registry/src/resolve.ts
+@@ -1,23 +1,14 @@
+-// Resolving a request's packs from registries (docs/resolving-registry-packs.md, decisions 1 to 6 and 8; the companion
+-// compmd-registry-v1.md, sections 3 to 5): ask the processor which packs are missing, resolve each range as the
+-// processor does (a library pack's to the version every range asked for it matches, docs/sharing-library-packs.md,
+-// decision 5), apply the policy before downloading, check each tarball, add the releases, and ask again.
+-
+-import { newestMatching, sources, type HostComponent, type NeededPack, type PackRelease, type Policy, type Request } from "@compmd/processor";
++// Resolving a request's packs from registries (docs/resolving-registry-packs.md; the companion compmd-registry-v1.md,
++// sections 3 to 5) by the registry rules, `compmd-host`'s, as WebAssembly (docs/registry-rules.md): the rules decide
++// everything, the version, the policy before any download, the checks of a tarball and its reading; this drives their
++// steps with the host's registries, its cache and the processor's `sources`, each round's steps at once, and gives a
++// pack up after its timeout.
++
++import { loaded, Resolution, type Answer, type Files, type Resolved as Rules, type Step } from "@compmd/host/registry";
++import { sources, type HostComponent, type NeededPack, type PackRelease, type Request } from "@compmd/processor";
+ import { memoryCache, type PackCache } from "./cache.ts";
+-import { fileTypeOf } from "./file-types.ts";
+ import { messageOf } from "./message-of.ts";
+-import { intake } from "./intake.ts";
+-import { isChecked } from "./integrity.ts";
+-import { pageHref, type Registry, type VersionInfo, type Versions } from "./registry.ts";
+-import { releaseKey, type ReleaseId } from "./release-id.ts";
+-import { binaryFiles, textFiles } from "./tar.ts";
+-
+-/** A version's checked files: its text, which the processor reads, and the rest as bytes, its images among them. */
+-interface Checked {
+-  text: Record<string, string>;
+-  binary: Record<string, Uint8Array>;
+-}
++import { pageHref, type Registry } from "./registry.ts";
+ 
+ /** The size cap when the host sets none: Mermaid 12's module as one file is 7 MB, with its layout engines. */
+ export const DEFAULT_MAX_PACK_SIZE = 10_000_000;
+@@ -69,12 +60,6 @@ export interface Resolved {
+   problems: Problem[];
+ }
+ 
+-/** What resolving one missing pack gave: a release for `packs`, a refusal for `policy.refused`, or a problem. */
+-type Outcome = { release: PackRelease } | { refused: string } | { problem: string } | undefined;
+-
+-const MB = 1_000_000;
+-
+-
+ /** The origin of the page the resolver runs in, by its URL (an opaque-origin page's too); `undefined` on a server. */
+ function pageOrigin(): string | undefined {
+   const href = pageHref();
+@@ -84,7 +69,7 @@ function pageOrigin(): string | undefined {
+ /**
+  * The packs `request`'s document needs, fetched from `options.registries` and checked: the document's imports that the
+  * request has no release of, then those of the packs fetched, until none is missing or none can be got. The
+- * processor's module must be loaded first (`init` from `@compmd/processor`).
++ * processor's module must be loaded first (`init` from `@compmd/processor`); the rules' loads itself.
+  *
+  * @example
+  * const registries = { "*": new NpmRegistry({ url: "/compmd/registry/" }) }; // the host's proxy
+@@ -94,228 +79,167 @@ function pageOrigin(): string | undefined {
+  * @throws Error when `fetch` is `host` in a browser and a registry is on another origin.
+  */
+ export async function resolvePacks(request: Request, options: ResolveOptions): Promise<Resolved> {
+-  const resolver = new Resolver(options);
+-  let current: Request = { ...request, packs: { ...request.packs }, policy: { ...request.policy } };
+-  const asked = new Set<string>();
+-  for (;;) {
+-    const missing = sources(current).packs.filter((needed) => !asked.has(keyOf(needed)));
+-    if (missing.length === 0) break;
+-    for (const needed of missing) {
+-      asked.add(keyOf(needed));
+-      resolver.ask(needed);
+-    }
+-    const outcomes = await Promise.all(missing.map((needed) => resolver.resolve(needed, current.policy)));
+-    current = withOutcomes(current, missing, outcomes, resolver.problems);
+-  }
+-  return { request: current, modules: (place) => resolver.module(place), files: (place) => resolver.file(place), problems: resolver.problems };
++  const driver = new Driver(request, options);
++  await loaded();
++  const resolved = await driver.run();
++  return {
++    request: driver.request,
++    modules: ({ pack, version, path }) => {
++      const code = resolved.modules[`${pack}@${version}/${path}`];
++      return code === undefined ? undefined : { code: new Blob([code], { type: "text/javascript" }) };
++    },
++    files: (place) => {
++      const file = resolved.files[place];
++      return file && new Blob([new Uint8Array(file.bytes)], { type: file.mediaType });
++    },
++    problems: resolved.problems,
++  };
+ }
+ 
+-/** One import as the processor lists it. */
+-const keyOf = ({ pack, range, integrity }: NeededPack): string => `${pack}@${range}#${integrity ?? ""}`;
+-
+-/** `request` with each outcome added: releases to `packs`, refusals to `policy.refused`, problems to `problems`. */
+-function withOutcomes(request: Request, missing: NeededPack[], outcomes: Outcome[], problems: Problem[]): Request {
+-  const packs = { ...request.packs };
+-  const refused = { ...request.policy?.refused };
+-  missing.forEach(({ pack }, index) => {
+-    const outcome = outcomes[index];
+-    if (outcome === undefined) return;
+-    if ("release" in outcome) {
+-      const releases = packs[pack] ?? [];
+-      if (!releases.some(({ version }) => version === outcome.release.version)) packs[pack] = [...releases, outcome.release];
+-    } else if ("refused" in outcome) {
+-      refused[pack] = outcome.refused;
+-    } else {
+-      problems.push({ pack, message: outcome.problem });
+-    }
+-  });
+-  return { ...request, packs, policy: { ...request.policy, refused } };
+-}
++/** A step being done. */
++type Doing = Promise<void>;
+ 
+-/** Resolves missing packs, keeping the built modules it fetched. */
+-class Resolver {
+-  readonly problems: Problem[] = [];
+-  readonly #registries: Readonly<Record<string, Registry>>;
++/** Drives one resolution: does its steps, gives their answers, and gives packs up that don't come in time. */
++class Driver {
++  request: Request;
++  readonly #options: ResolveOptions;
+   readonly #cache: PackCache;
+-  readonly #maxSize: number;
+   readonly #timeout: number;
+   /** In a browser with `fetch: "host"`, the only origin requests may go to. */
+   readonly #origin: string | undefined;
+-  /** The text of every built module fetched, by its place, `pack@version/path`. */
+-  readonly #modules = new Map<string, string>();
+-  /** Every image and font's file fetched, by its place. */
+-  readonly #files = new Map<string, Blob>();
+-  /** Every range asked for each library pack in this resolve, of which the processor takes the version all match. */
+-  readonly #libraryRanges = new Map<string, string[]>();
+-  /** The files of each release being got, by its `releaseKey`. */
+-  readonly #fetching = new Map<string, Promise<Checked | undefined>>();
+-
+-  constructor({ registries, fetch = "host", cache = memoryCache(), maxPackSize = DEFAULT_MAX_PACK_SIZE, timeout = DEFAULT_TIMEOUT }: ResolveOptions) {
+-    this.#registries = registries;
+-    this.#cache = cache;
+-    this.#maxSize = maxPackSize;
+-    this.#timeout = timeout;
+-    this.#origin = fetch === "host" ? pageOrigin() : undefined;
+-    for (const registry of Object.values(registries)) this.#allow(registry.url);
+-  }
+-
+-  /** Notes a pack the processor lists, before any is resolved, so a library's ranges asked in one round are known together. */
+-  ask({ pack, range, library }: NeededPack): void {
+-    if (!library) return;
+-    const ranges = this.#libraryRanges.get(pack) ?? [];
+-    if (!ranges.includes(range)) this.#libraryRanges.set(pack, [...ranges, range]);
+-  }
+-
+-  module({ pack, version, path }: ModulePlace): { code: Blob } | undefined {
+-    const text = this.#modules.get(`${pack}@${version}/${path}`);
+-    return text === undefined ? undefined : { code: new Blob([text], { type: "text/javascript" }) };
+-  }
+-
+-  file(place: string): Blob | undefined {
+-    return this.#files.get(place);
++  /** The host's registries by the name the rules know each by: its URL, or with `#n` after it when two share one. */
++  readonly #byName = new Map<string, Registry>();
++  /** Each registry's name for the rules. */
++  readonly #names = new Map<Registry, string>();
++  /** The steps being done. */
++  readonly #doing = new Set<Doing>();
++  /** The timers of the round's packs. */
++  #timers: ReturnType<typeof setTimeout>[] = [];
++  /** Ends the wait for the next thing done: a step, or a pack given up. */
++  #wake: () => void = () => undefined;
++  #resolution: Resolution | undefined;
++
++  /** @throws Error when a registry is on another origin than the page's, with `fetch: "host"`. */
++  constructor(request: Request, options: ResolveOptions) {
++    this.request = { ...request, packs: { ...request.packs }, policy: { ...request.policy } };
++    this.#options = options;
++    this.#cache = options.cache ?? memoryCache();
++    this.#timeout = options.timeout ?? DEFAULT_TIMEOUT;
++    this.#origin = (options.fetch ?? "host") === "host" ? pageOrigin() : undefined;
++    for (const registry of Object.values(options.registries)) {
++      this.#allow(registry.url);
++      if (this.#names.has(registry)) continue;
++      const name = this.#byName.has(registry.url) ? `${registry.url}#${String(this.#names.size)}` : registry.url;
++      this.#byName.set(name, registry);
++      this.#names.set(registry, name);
++    }
+   }
+ 
+-  /** One missing pack: its release, or why it isn't there, a registry that didn't answer in time among them. */
+-  async resolve(needed: NeededPack, policy: Policy | undefined): Promise<Outcome> {
+-    const { pack } = needed;
+-    const registry = this.#registries[pack.slice(0, pack.indexOf("/"))] ?? this.#registries["*"];
+-    if (!registry) return { problem: `no registry is configured for \`${pack}\`'s scope` };
+-    let timer: ReturnType<typeof setTimeout> | undefined;
+-    const late = new Promise<Outcome>((resolve) => {
+-      timer = setTimeout(() => {
+-        resolve({ problem: `\`${pack}\` didn't come within ${String(this.#timeout / 1000)} s` });
+-      }, this.#timeout);
+-    });
++  /** What the resolution gives, once it is done. */
++  async run(): Promise<Rules> {
++    const registries = Object.fromEntries(Object.entries(this.#options.registries).map(([scope, registry]) => [scope, this.#names.get(registry) ?? registry.url]));
++    const deny = (this.request.policy?.deny ?? []).map(({ pack, version }) => (version === undefined ? { pack } : { pack, version }));
++    const resolution = new Resolution({ registries, maxPackSize: this.#options.maxPackSize ?? DEFAULT_MAX_PACK_SIZE, deny });
++    this.#resolution = resolution;
+     try {
+-      return await Promise.race([this.#resolveFrom(registry, needed, policy), late]);
+-    } catch (error) {
+-      return { problem: messageOf(error) };
++      for (;;) {
++        const next = resolution.next();
++        if ("done" in next) return next.done;
++        const woken = new Promise<void>((resolve) => (this.#wake = resolve));
++        for (const step of next.steps) this.#start(step);
++        await woken;
++      }
+     } finally {
+-      clearTimeout(timer);
++      for (const timer of this.#timers) clearTimeout(timer);
+     }
+   }
+ 
+-  async #resolveFrom(registry: Registry, { pack, range, integrity: pinned, library }: NeededPack, policy: Policy | undefined): Promise<Outcome> {
+-    // A pinned import names an exact version, and its files never change: kept for this pack, they need no registry,
+-    // and the host's policy holds for them as for a download.
+-    if (pinned !== undefined) {
+-      const kept = await this.#kept({ pack, version: range, integrity: pinned });
+-      if (kept) {
+-        const info = { version: range, tarball: "", integrity: pinned, unpackedSize: unpackedSizeOf(kept) };
+-        return this.#withheld(pack, info, policy) ?? this.#release(pack, info, kept);
+-      }
+-    }
+-    const versions = await this.#versions(registry, pack);
+-    const known = versions.map(({ version }) => version);
+-    const version = (library && this.#everyRange(pack, known)) || newestMatching(range, known);
+-    const info = versions.find((known) => known.version === version);
+-    // None matching stays F026 (no release matches), in the processor.
+-    if (!info) return undefined;
+-    // A pinned integrity the registry's doesn't equal is the processor's F035: it checks it before it reads a pack, so
+-    // the release needs no files.
+-    if (pinned !== undefined && pinned !== info.integrity) return filelessOf(info);
+-    const withheld = this.#withheld(pack, info, policy);
+-    if (withheld) return withheld;
+-    const files = await this.#filesOf(registry, { pack, version: info.version, integrity: info.integrity as string }, info);
+-    if (!files) return { release: { ...filelessOf(info).release, broken: "its tarball doesn't match the integrity its registry publishes" } };
+-    return this.#release(pack, info, files);
++  /** Does `step`, and gives its answer when it comes. */
++  #start(step: Step): void {
++    const doing: Doing = this.#perform(step)
++      .then(
++        (answer) => {
++          if (answer !== undefined) this.#resolution?.give(step.id, answer);
++        },
++        (error: unknown) => {
++          this.#resolution?.give(step.id, { kind: "failed", message: messageOf(error) });
++        },
++      )
++      .finally(() => {
++        this.#doing.delete(doing);
++        this.#wake();
++      });
++    this.#doing.add(doing);
+   }
+ 
+-  /**
+-   * What the host's policy gives instead of `info`'s files, `undefined` when it takes them: a denied version is the
+-   * processor's F026, which it checks before it reads a pack, so the release needs no files; a refused one is listed in
+-   * `policy.refused`.
+-   */
+-  #withheld(pack: string, info: VersionInfo, policy: Policy | undefined): Outcome | undefined {
+-    if (denied(policy, pack, info.version)) return filelessOf(info);
+-    const refusal = this.#refusal(pack, info);
+-    return refusal ? { refused: refusal } : undefined;
++  /** What `step` answers; `undefined` when it was answered already (a tarball's bytes). */
++  async #perform(step: Step): Promise<Answer | undefined> {
++    switch (step.kind) {
++      case "missing":
++        return this.#missing(step.releases, step.refused);
++      case "keptVersions": {
++        const kept = await this.#cache.versions(`${this.#registry(step.registry).url}${step.pack}`);
++        return { kind: "keptVersions", kept: kept ?? null };
++      }
++      case "versions": {
++        const { versions, maxAge } = await this.#registry(step.registry).versions(step.pack);
++        return { kind: "versions", versions, maxAge };
++      }
++      case "keepVersions":
++        await this.#cache.keepVersions(`${this.#registry(step.registry).url}${step.pack}`, step.versions, step.maxAge);
++        return { kind: "done" };
++      case "kept":
++        return { kind: "kept", files: (await this.#kept(step.release)) ?? null };
++      case "tarball": {
++        this.#allow(step.version.tarball);
++        const bytes = await this.#registry(step.registry).tarball(step.version, step.maxBytes);
++        this.#resolution?.giveTarball(step.id, bytes);
++        return undefined;
++      }
++      case "keep":
++        await this.#cache.keep(step.release, step.files.text);
++        await this.#cache.keepBinary?.(step.release, binaryOf(step.files));
++        return { kind: "done" };
++    }
+   }
+ 
+-  /**
+-   * The checked files of `release`, from the cache or its tarball (`info`'s), fetched once in a resolve however many
+-   * imports resolve to it at once; `undefined` when the tarball doesn't match its integrity.
+-   */
+-  #filesOf(registry: Registry, release: ReleaseId, info: VersionInfo): Promise<Checked | undefined> {
+-    const key = releaseKey(release);
+-    let files = this.#fetching.get(key);
+-    if (!files) {
+-      files = this.#fetchFiles(registry, release, info);
+-      this.#fetching.set(key, files);
++  /** The releases and refusals added to the request, and what it still imports, each pack timed from now. */
++  #missing(releases: [string, PackRelease][], refused: Record<string, string>): Answer {
++    const packs = { ...this.request.packs };
++    for (const [pack, release] of releases) {
++      const known = packs[pack] ?? [];
++      if (!known.some(({ version }) => version === release.version)) packs[pack] = [...known, release];
+     }
+-    return files;
++    this.request = { ...this.request, packs, policy: { ...this.request.policy, refused: { ...this.request.policy?.refused, ...refused } } };
++    for (const timer of this.#timers) clearTimeout(timer);
++    const needed = sources(this.request).packs;
++    this.#timers = [...new Set(needed.map(({ pack }) => pack))].map((pack) =>
++      setTimeout(() => {
++        this.#resolution?.giveUp(pack, this.#timeout);
++        this.#wake();
++      }, this.#timeout),
++    );
++    return { kind: "missing", packs: needed.map(neededOf) };
+   }
+ 
+   /**
+    * The files the cache keeps of `release`: its text, and its binary files when the cache keeps them. A cache that
+    * keeps them but has none for it kept the text before it did, so the tarball is fetched again.
+    */
+-  async #kept(release: ReleaseId): Promise<Checked | undefined> {
++  async #kept(release: { pack: string; version: string; integrity: string }): Promise<Files | undefined> {
+     const text = await this.#cache.files(release);
+     if (!text) return undefined;
+     if (!this.#cache.binaryFiles) return { text, binary: {} };
+     const binary = await this.#cache.binaryFiles(release);
+-    return binary ? { text, binary } : undefined;
+-  }
+-
+-  async #fetchFiles(registry: Registry, release: ReleaseId, info: VersionInfo): Promise<Checked | undefined> {
+-    const kept = await this.#kept(release);
+-    if (kept) return kept;
+-    this.#allow(info.tarball);
+-    const files = await intake(registry, info, release.integrity, this.#maxSize);
+-    if (!files) return undefined;
+-    const checked = { text: textFiles(files), binary: binaryFiles(files) };
+-    await this.#cache.keep(release, checked.text);
+-    await this.#cache.keepBinary?.(release, checked.binary);
+-    return checked;
+-  }
+-
+-  /**
+-   * The newest of `versions` that every range asked for the library `pack` matches, as the processor reads ranges
+-   * (docs/sharing-library-packs.md, decision 5); `undefined` when none does.
+-   */
+-  #everyRange(pack: string, versions: string[]): string | undefined {
+-    const ranges = this.#libraryRanges.get(pack) ?? [];
+-    const matching = versions.filter((version) => ranges.every((range) => newestMatching(range, [version]) === version));
+-    return newestMatching("*", matching);
+-  }
+-
+-  /** Why the host's policy refuses `info` before it is downloaded: its size (companion, section 3, step 3), or no hash to check it by. */
+-  #refusal(pack: string, { version, integrity, unpackedSize }: VersionInfo): string | undefined {
+-    const cap = `${String(this.#maxSize / MB)} MB`;
+-    if (unpackedSize === undefined) return `its registry doesn't say how large \`${pack}@${version}\` is, and this host takes packs up to ${cap}`;
+-    if (unpackedSize > this.#maxSize) return `\`${pack}@${version}\` is ${(unpackedSize / MB).toFixed(1)} MB unpacked, more than this host's ${cap}`;
+-    if (!isChecked(integrity)) return `its registry publishes no SHA-512 integrity for \`${pack}@${version}\`, so it can't be checked`;
+-    return undefined;
+-  }
+-
+-  /** The release of `info` with its checked files, keeping its built modules, its images and its fonts' files. */
+-  #release(pack: string, info: VersionInfo, { text, binary }: Checked): Outcome {
+-    const placeOf = (path: string) => `${pack}@${info.version}/${path}`;
+-    for (const [path, code] of Object.entries(text)) {
+-      if (path.endsWith(".js")) this.#modules.set(placeOf(path), code);
+-    }
+-    for (const [path, content] of [...Object.entries(text), ...Object.entries(binary)]) {
+-      const type = fileTypeOf(path);
+-      if (type !== undefined) this.#files.set(placeOf(path), new Blob([content as BlobPart], { type }));
+-    }
+-    return { release: { version: info.version, integrity: info.integrity ?? null, files: text } };
++    if (!binary) return undefined;
++    return { text, binary: Object.fromEntries(Object.entries(binary).map(([path, bytes]) => [path, [...bytes]])) };
+   }
+ 
+-  /** A pack's versions: the cache's while fresh, else the registry's, else a stale list when the registry fails. */
+-  async #versions(registry: Registry, pack: string): Promise<VersionInfo[]> {
+-    const key = `${registry.url}${pack}`;
+-    const kept = await this.#cache.versions(key);
+-    if (kept?.fresh) return kept.versions;
+-    let fetched: Versions;
+-    try {
+-      fetched = await registry.versions(pack);
+-    } catch (error) {
+-      if (kept) return kept.versions;
+-      throw error;
+-    }
+-    await this.#cache.keepVersions(key, fetched.versions, fetched.maxAge);
+-    return fetched.versions;
++  /** The registry the rules name `name`. */
++  #registry(name: string): Registry {
++    const registry = this.#byName.get(name);
++    if (!registry) throw new Error(`no registry is named ${name}`);
++    return registry;
+   }
+ 
+   /** @throws Error when `url` is on another origin than the page's, with `fetch: "host"`. */
+@@ -325,21 +249,12 @@ class Resolver {
+   }
+ }
+ 
+-/** `info` as a release with no files, for a version the processor refuses before it reads a pack. */
+-const filelessOf = (info: VersionInfo): { release: PackRelease } => ({ release: { version: info.version, integrity: info.integrity ?? null, files: {} } });
+-
+-/** The unpacked size of kept files, in bytes, as a registry's `unpackedSize` counts it: each file's bytes. */
+-function unpackedSizeOf({ text, binary }: Checked): number {
+-  const encoder = new TextEncoder();
+-  const textSize = Object.values(text).reduce((size, content) => size + encoder.encode(content).length, 0);
+-  return Object.values(binary).reduce((size, content) => size + content.length, textSize);
++/** A pack the processor lists, as the rules take it. */
++function neededOf({ pack, range, integrity, library }: NeededPack): { pack: string; range: string; integrity?: string; library: boolean } {
++  return { pack, range, ...(integrity === undefined ? {} : { integrity }), library: library ?? false };
+ }
+ 
+-/**
+- * Whether the host's policy denies `pack` at `version`, its `deny` ranges read as an import's are. The processor reads
+- * a bare version there more widely (`1.4.2` as `^1.4.2`); a version only it denies is downloaded for nothing, and still
+- * denied.
+- */
+-function denied(policy: Policy | undefined, pack: string, version: string): boolean {
+-  return (policy?.deny ?? []).some((deny) => deny.pack === pack && (deny.version === undefined || newestMatching(deny.version, [version]) === version));
++/** A release's binary files as bytes. */
++function binaryOf({ binary }: Files): Record<string, Uint8Array> {
++  return Object.fromEntries(Object.entries(binary).map(([path, bytes]) => [path, new Uint8Array(bytes)]));
+ }
+diff --git a/npm-packages/registry/src/rules.test.ts b/npm-packages/registry/src/rules.test.ts
+new file mode 100644
+index 0000000..b4657be
+--- /dev/null
++++ b/npm-packages/registry/src/rules.test.ts
+@@ -0,0 +1,132 @@
++// The registry rules' shared cases (`crates/host/fixtures/registry/`, docs/registry-rules.md, decision 7), through the
++// WebAssembly build `@compmd/registry` resolves with, each case's registry served as an npm registry, as
++// `compmd-host`'s own tests serve it.
++
++import { readdirSync, readFileSync } from "node:fs";
++import { answeredVersions, loaded, offOrigin, Resolution, type Answer, type Needed, type Options, type Resolved, type Step } from "@compmd/host/registry";
++import { beforeAll, describe, expect, it } from "vitest";
++import { archive } from "../test/tar-archive.ts";
++
++const NPM = "https://registry.npmjs.org/";
++const FOLDER = new URL("../../../crates/host/fixtures/registry/", import.meta.url);
++
++interface Case {
++  name: string;
++  imports: Needed[];
++  brings?: Record<string, Needed[]>;
++  registry: { pack: string; version: string; files: Record<string, string>; dist?: Record<string, unknown>; corrupt?: boolean }[];
++  options?: Omit<Options, "registries">;
++  resolved: unknown;
++}
++
++/** The gzip of `bytes`, as a registry serves a tarball. */
++async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
++  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
++}
++
++/** The tarball of `files`, as npm packs a package: each under `package/`. */
++const tarball = (files: Record<string, string>) => gzip(archive(...Object.entries(files).map(([path, text]): [string, string] => [`package/${path}`, text])));
++
++/** A tarball's integrity, as npm publishes it. */
++async function integrityOf(bytes: Uint8Array): Promise<string> {
++  const digest = new Uint8Array(await crypto.subtle.digest("SHA-512", new Uint8Array(bytes)));
++  return `sha512-${btoa(String.fromCharCode(...digest))}`;
++}
++
++/** The host of `testCase`: its registry's metadata and tarballs, and the imports the processor would list. */
++class Host {
++  readonly metadata = new Map<string, string>();
++  readonly tarballs = new Map<string, Uint8Array>();
++  readonly downloaded: string[] = [];
++  readonly #have = new Set<string>();
++  readonly testCase: Case;
++
++  constructor(testCase: Case) {
++    this.testCase = testCase;
++  }
++
++  async serve(): Promise<void> {
++    const byPack = new Map<string, Record<string, unknown>>();
++    for (const release of this.testCase.registry) {
++      const bytes = await tarball(release.files);
++      const url = `${NPM}${release.pack}/-/${release.version}.tgz`;
++      const size = Object.values(release.files).reduce((total, text) => total + new TextEncoder().encode(text).length, 0);
++      const written: Record<string, unknown> = { tarball: url, integrity: await integrityOf(bytes), unpackedSize: size, ...release.dist };
++      // A key the case sets to `null` is one the metadata doesn't have.
++      const dist = Object.fromEntries(Object.entries(written).filter(([, value]) => value !== null));
++      this.tarballs.set(url, release.corrupt ? await tarball({ "index.comp.md": "# Changed" }) : bytes);
++      byPack.set(release.pack, { ...byPack.get(release.pack), [release.version]: { dist } });
++    }
++    for (const [pack, versions] of byPack) this.metadata.set(`${NPM}${pack.replace("/", "%2f")}`, JSON.stringify({ name: pack, versions }));
++  }
++
++  /** The answer to `step`, a tarball's given to `resolution` itself. */
++  perform(step: Step, resolution: Resolution): Answer | undefined {
++    switch (step.kind) {
++      case "missing": {
++        for (const [pack] of step.releases) this.#have.add(pack);
++        const brought = [...this.#have].flatMap((pack) => this.testCase.brings?.[pack] ?? []);
++        const refused = new Set(Object.keys(step.refused));
++        return { kind: "missing", packs: [...this.testCase.imports, ...brought].filter(({ pack }) => !this.#have.has(pack) && !refused.has(pack)) };
++      }
++      case "keptVersions":
++        return { kind: "keptVersions", kept: null };
++      case "versions": {
++        const body = this.metadata.get(`${step.registry}${step.pack.replace("/", "%2f")}`);
++        const versions = body === undefined ? answeredVersions(step.registry, step.pack, 404, "") : answeredVersions(step.registry, step.pack, 200, body);
++        return { kind: "versions", versions, maxAge: 300 };
++      }
++      case "kept":
++        return { kind: "kept", files: null };
++      case "tarball": {
++        const elsewhere = offOrigin(step.version.tarball, step.registry);
++        if (elsewhere !== undefined) return { kind: "failed", message: elsewhere };
++        const bytes = this.tarballs.get(step.version.tarball);
++        if (!bytes) return { kind: "failed", message: `${step.version.tarball} answered 404` };
++        this.downloaded.push(step.version.tarball.slice(NPM.length).replace("/-/", "@").replace(/\.tgz$/, ""));
++        resolution.giveTarball(step.id, bytes);
++        return undefined;
++      }
++      case "keepVersions":
++      case "keep":
++        return { kind: "done" };
++    }
++  }
++
++  /** Drives a resolution with `options` to its end, each round's steps in order. */
++  resolve(options: Options): Resolved {
++    const resolution = new Resolution(options);
++    for (;;) {
++      const next = resolution.next();
++      if ("done" in next) return next.done;
++      for (const step of next.steps) {
++        const answer = this.perform(step, resolution);
++        if (answer) resolution.give(step.id, answer);
++      }
++    }
++  }
++}
++
++const cases: [string, Case][] = readdirSync(FOLDER)
++  .filter((file) => file.endsWith(".json"))
++  .sort()
++  .map((file) => [file, JSON.parse(readFileSync(new URL(file, FOLDER), "utf8")) as Case]);
++
++beforeAll(() => loaded());
++
++describe("the registry rules' shared cases, as WebAssembly", () => {
++  it("are read", () => {
++    expect(cases.length).toBeGreaterThanOrEqual(4);
++  });
++
++  it.each(cases)("%s holds", async (_, testCase) => {
++    const host = new Host(testCase);
++    await host.serve();
++    const resolved = host.resolve({ registries: { "*": NPM }, ...testCase.options });
++    const releases = Object.fromEntries(
++      Object.entries(resolved.releases).map(([pack, releases]) => [pack, releases.map(({ version, files }) => ({ version, files: Object.keys(files).sort() }))]),
++    );
++    const broken = Object.entries(resolved.releases).flatMap(([pack, releases]) => releases.filter(({ broken }) => broken !== undefined).map(({ version }) => `${pack}@${version}`));
++    expect({ releases, broken, refused: resolved.refused, problems: resolved.problems, downloaded: host.downloaded }).toEqual(testCase.resolved);
++  });
++});
+diff --git a/npm-packages/registry/src/tar.test.ts b/npm-packages/registry/src/tar.test.ts
+deleted file mode 100644
+index 5b6ae0d..0000000
+--- a/npm-packages/registry/src/tar.test.ts
++++ /dev/null
+@@ -1,93 +0,0 @@
+-import { gzipSync } from "node:zlib";
+-import { describe, expect, it } from "vitest";
+-import { tarballOf } from "../test/local-registry.ts";
+-import { archive, header } from "../test/tar-archive.ts";
+-import { binaryFiles, gunzip, textFiles, untar } from "./tar.ts";
+-
+-/** A cap no test's archive comes near. */
+-const ROOMY = 1_000_000;
+-
+-describe("the tarball reader", () => {
+-  it("reads what pnpm pack wrote, a long path from the ustar prefix among it", async () => {
+-    const files = textFiles(untar(await gunzip(new Uint8Array(tarballOf("kit-charts-1.0.0.tgz")), ROOMY), ROOMY));
+-    expect(Object.keys(files).sort()).toEqual([
+-      "data/a-folder-name-long-enough-for-the-ustar-prefix-field/and-another-one-to-pass-a-hundred-characters/points.json",
+-      "dist/chart.js",
+-      "index.comp.md",
+-      "package.json",
+-    ]);
+-    expect(JSON.parse(files["package.json"]!)).toMatchObject({ name: "@kit/charts", version: "1.0.0" });
+-  });
+-
+-  it("gunzips with the platform's DecompressionStream", async () => {
+-    const zipped = new Uint8Array(gzipSync(Buffer.from("text")));
+-    expect(new TextDecoder().decode(await gunzip(zipped, 4))).toBe("text");
+-  });
+-
+-  it("stops a gunzip that unzips past its cap, as a small tarball of a huge pack does", async () => {
+-    const bomb = new Uint8Array(gzipSync(Buffer.alloc(5_000_000)));
+-    expect(bomb.length).toBeLessThan(10_000);
+-    await expect(gunzip(bomb, 1_000_000)).rejects.toThrow("it unzips to more than 1000000 bytes");
+-  });
+-
+-  it("refuses an entry whose size isn't a whole number of bytes, as a negative one that would read backwards", () => {
+-    for (const size of ["-0000002000", "1e3", "\x80\0\0\0\0\0\0\0\0\0\0\x01"]) {
+-      const tar = new Uint8Array(2048);
+-      tar.set(header("package/a.js", size, "0"));
+-      expect(() => untar(tar, ROOMY), JSON.stringify(size)).toThrow("a tar entry's size isn't a whole number of bytes");
+-    }
+-  });
+-
+-  it("refuses an entry that runs past the archive's end", () => {
+-    const tar = new Uint8Array(1024);
+-    tar.set(header("package/a.js", 4096, "0"));
+-    expect(() => untar(tar, ROOMY)).toThrow("a tar entry runs past the tarball's end");
+-  });
+-
+-  it("refuses files larger together than the size the registry declares", () => {
+-    const tar = archive(["package/a.js", "x".repeat(600)], ["package/b.js", "x".repeat(600)]);
+-    expect(untar(tar, 1200).size).toBe(2);
+-    expect(() => untar(tar, 1000)).toThrow("its files take more than the 1000 bytes its registry declares");
+-  });
+-
+-  it("takes long names from PAX and GNU headers", () => {
+-    const long = `package/${"a".repeat(120)}.md`;
+-    const files = untar(
+-      archive(
+-        ["PaxHeader", `${String(long.length + 15)} path=${long}\n`, "x"],
+-        ["short-name", "pax"],
+-        ["././@LongLink", `package/${"b".repeat(120)}.md\0`, "L"],
+-        ["short-name", "gnu"],
+-        ["index.comp.md", "prefixed", "0", "package"],
+-      ),
+-      ROOMY,
+-    );
+-    expect(new TextDecoder().decode(files.get(`${"a".repeat(120)}.md`))).toBe("pax");
+-    expect(new TextDecoder().decode(files.get(`${"b".repeat(120)}.md`))).toBe("gnu");
+-    expect(new TextDecoder().decode(files.get("index.comp.md"))).toBe("prefixed");
+-  });
+-
+-  it("drops links, folders, paths that leave the package and entries outside it", () => {
+-    const files = untar(
+-      archive(
+-        ["package/link.js", "", "2"],
+-        ["package/dist/", "", "5"],
+-        ["package/../escape.js", "x"],
+-        ["package/a//b.js", "x"],
+-        ["package/a\\b.js", "x"],
+-        ["package/./a.js", "x"],
+-        ["node/index.js", "x"],
+-        ["package/kept.js", "kept"],
+-      ),
+-      ROOMY,
+-    );
+-    expect([...files.keys()]).toEqual(["kept.js"]);
+-  });
+-
+-  it("keeps text files as text and the others as bytes, and stops at the end of the archive", () => {
+-    const tar = archive(["package/logo.png", new Uint8Array([0x89, 0x50, 0xff, 0xfe])], ["package/a.json", "{}"]);
+-    expect(textFiles(untar(tar, ROOMY))).toEqual({ "a.json": "{}" });
+-    expect(binaryFiles(untar(tar, ROOMY))).toEqual({ "logo.png": new Uint8Array([0x89, 0x50, 0xff, 0xfe]) });
+-    expect(untar(new Uint8Array(100), ROOMY)).toEqual(new Map());
+-  });
+-});
+diff --git a/npm-packages/registry/src/tar.ts b/npm-packages/registry/src/tar.ts
+deleted file mode 100644
+index 3b3e791..0000000
+--- a/npm-packages/registry/src/tar.ts
++++ /dev/null
+@@ -1,133 +0,0 @@
+-// A pack's tarball, read (docs/resolving-registry-packs.md, decisions 6 and 11): a gzipped tar of the package under
+-// `package/`. Its regular files are kept, by their path in the package: those that are UTF-8 text for the processor,
+-// and the others as bytes, for the host to show. It is read only after its hash is checked, and every step is bounded
+-// (audit S10, S11): the gunzip by a cap, the entries by sizes that are whole numbers, and the files by the size their
+-// registry declares.
+-
+-import { readCapped } from "./capped.ts";
+-
+-const BLOCK = 512;
+-const PACKAGE = "package/";
+-
+-/**
+- * `bytes`, gunzipped with the platform's `DecompressionStream`.
+- *
+- * @param cap The most bytes it may unzip to.
+- * @throws Error when it unzips to more than `cap` bytes, or isn't gzip.
+- */
+-export async function gunzip(bytes: Uint8Array<ArrayBuffer>, cap: number): Promise<Uint8Array<ArrayBuffer>> {
+-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+-  return readCapped(stream, cap, `it unzips to more than ${String(cap)} bytes`);
+-}
+-
+-/** The text of a header field: up to its first NUL. */
+-function field(header: Uint8Array, start: number, length: number): string {
+-  const bytes = header.subarray(start, start + length);
+-  const end = bytes.indexOf(0);
+-  return new TextDecoder().decode(end === -1 ? bytes : bytes.subarray(0, end));
+-}
+-
+-/**
+- * An entry's size, its header's octal field: a whole number of bytes, `0` when the field is blank.
+- *
+- * @throws Error for a field that isn't octal digits, as a negative size or base-256 one is.
+- */
+-function sizeOf(header: Uint8Array): number {
+-  const written = field(header, 124, 12).trim();
+-  if (!/^[0-7]*$/.test(written)) throw new Error(`a tar entry's size isn't a whole number of bytes: \`${written}\``);
+-  return Number.parseInt(written || "0", 8);
+-}
+-
+-/** The `path` record of a PAX extended header (`<length> path=<value>\n`), if it has one. */
+-function paxPath(data: Uint8Array): string | undefined {
+-  const text = new TextDecoder().decode(data);
+-  for (const record of text.split("\n")) {
+-    const match = /^\d+ path=(.*)$/s.exec(record);
+-    if (match) return match[1];
+-  }
+-  return undefined;
+-}
+-
+-/** The path of an entry in the package, or `undefined` for one outside `package/` or one that would leave it. */
+-function packagePath(name: string): string | undefined {
+-  if (!name.startsWith(PACKAGE)) return undefined;
+-  const path = name.slice(PACKAGE.length);
+-  const parts = path.split("/");
+-  const unsafe = path === "" || path.includes("\\") || parts.some((part) => part === ".." || part === "." || part === "");
+-  return unsafe ? undefined : path;
+-}
+-
+-/**
+- * The regular files of a tar archive, by their path in the package. Each entry's size is a whole number, so the
+- * reading always moves on.
+- *
+- * @param maxSize The most bytes the package's files may take together: the unpacked size its registry declares.
+- * @throws Error for an entry whose size isn't a whole number, one that runs past the archive's end, or files that take
+- *   more than `maxSize` bytes.
+- */
+-export function untar(archive: Uint8Array, maxSize: number): Map<string, Uint8Array> {
+-  const files = new Map<string, Uint8Array>();
+-  let offset = 0;
+-  let total = 0;
+-  let longName: string | undefined;
+-  while (offset + BLOCK <= archive.length) {
+-    const header = archive.subarray(offset, offset + BLOCK);
+-    if (header.every((byte) => byte === 0)) break;
+-    const size = sizeOf(header);
+-    const type = String.fromCharCode(header[156] ?? 0);
+-    if (offset + BLOCK + size > archive.length) throw new Error("a tar entry runs past the tarball's end");
+-    const data = archive.subarray(offset + BLOCK, offset + BLOCK + size);
+-    offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
+-    if (type === "0" || type === "\0") {
+-      total += size;
+-      if (total > maxSize) throw new Error(`its files take more than the ${String(maxSize)} bytes its registry declares`);
+-    }
+-    if (type === "x") {
+-      longName = paxPath(data);
+-      continue;
+-    }
+-    if (type === "L") {
+-      longName = field(data, 0, data.length);
+-      continue;
+-    }
+-    const prefix = field(header, 345, 155);
+-    const name = longName ?? (prefix ? `${prefix}/${field(header, 0, 100)}` : field(header, 0, 100));
+-    longName = undefined;
+-    const path = packagePath(name);
+-    if ((type === "0" || type === "\0") && path !== undefined) files.set(path, data);
+-  }
+-  return files;
+-}
+-
+-/**
+- * `bytes` as text, or `undefined` when they aren't UTF-8: an image or a font, which the processor never reads. A
+- * fatal decoder throws a `TypeError` for bytes that aren't; that is the only error dropped.
+- */
+-function utf8(bytes: Uint8Array): string | undefined {
+-  try {
+-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+-  } catch (error) {
+-    if (error instanceof TypeError) return undefined;
+-    throw error;
+-  }
+-}
+-
+-/** The files that are UTF-8 text, as text: what a release in a processor's request holds. */
+-export function textFiles(files: Map<string, Uint8Array>): Record<string, string> {
+-  const text: Record<string, string> = {};
+-  for (const [path, bytes] of files) {
+-    const decoded = utf8(bytes);
+-    if (decoded !== undefined) text[path] = decoded;
+-  }
+-  return text;
+-}
+-
+-/**
+- * The files that aren't UTF-8 text, as bytes: an image or a font, which the processor never reads, but which a link or
+- * an image from the pack's definitions names (spec §12.3), so the host shows it.
+- */
+-export function binaryFiles(files: Map<string, Uint8Array>): Record<string, Uint8Array> {
+-  const binary: Record<string, Uint8Array> = {};
+-  for (const [path, bytes] of files) if (utf8(bytes) === undefined) binary[path] = bytes;
+-  return binary;
+-}
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index c10e08b..8c9dc2b 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -820,6 +820,10 @@ importers:
+         version: 8.72.0(eslint@10.13.0)(typescript@6.0.3)
+ 
+   npm-packages/registry:
++    dependencies:
++      '@compmd/host':
++        specifier: workspace:^
++        version: link:../host-js
+     devDependencies:
+       '@compmd/processor':
+         specifier: workspace:*

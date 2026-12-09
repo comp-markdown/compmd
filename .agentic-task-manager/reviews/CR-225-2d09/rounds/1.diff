@@ -1,0 +1,1353 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index a84f7990..599f9213 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -26,6 +26,6 @@ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading an
+ 
+ **The tree schema.** [`compmd-tree.schema.json`](compmd-tree.schema.json) (JSON Schema 2020-12) defines the parse tree (`#/$defs/parseRoot`) and the expanded tree (`#/$defs/expandedRoot`) of §12.4. Every `parse.json` and `expanded.json` here fits it, and a runner SHOULD check that it does.
+ 
+-A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
++A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed), and `definitionExamples` (`true` when the host asks for definitions' examples, §12.3). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
+ 
+ Licensed [MIT](https://opensource.org/license/mit).
+diff --git a/conformance/compmd-tree.schema.json b/conformance/compmd-tree.schema.json
+index 7d2594cb..7679f388 100644
+--- a/conformance/compmd-tree.schema.json
++++ b/conformance/compmd-tree.schema.json
+@@ -308,6 +308,22 @@
+         "lang": { "description": "The document's `md.lang`, when it writes one (§2.1, §12.3).", "type": "string" },
+         "dir": { "description": "The document's `md.dir`, or its language's direction when it writes only `md.lang` (§2.1, §12.3).", "enum": ["ltr", "rtl", "auto"] },
+         "fonts": { "$ref": "#/$defs/fonts" },
++        "componentExamples": {
++          "description": "When a tool asks for definitions' examples, those of each component the document uses that another document defines, by the name it uses (§7.3, §12.3).",
++          "type": "object",
++          "additionalProperties": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "required": ["source", "document"],
++              "properties": {
++                "source": { "type": "string" },
++                "document": { "$ref": "#/$defs/expandedRoot" }
++              },
++              "additionalProperties": false
++            }
++          }
++        },
+         "position": { "$ref": "#/$defs/position" }
+       },
+       "additionalProperties": false
+diff --git a/conformance/expand/definition-examples/case.json b/conformance/expand/definition-examples/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/definition-examples/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/definition-examples/context.json b/conformance/expand/definition-examples/context.json
+new file mode 100644
+index 00000000..cf9bc77c
+--- /dev/null
++++ b/conformance/expand/definition-examples/context.json
+@@ -0,0 +1 @@
++{"definitionExamples": true, "registry": {"@acme/tips": [{"version": "1.0.0", "path": "registry/tips-1.0.0", "integrity": "sha512-AAA"}]}}
+diff --git a/conformance/expand/definition-examples/expanded.json b/conformance/expand/definition-examples/expanded.json
+new file mode 100644
+index 00000000..efbea2fc
+--- /dev/null
++++ b/conformance/expand/definition-examples/expanded.json
+@@ -0,0 +1,152 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "A walk along the quay."
++        }
++      ]
++    },
++    {
++      "type": "code",
++      "lang": "compmd",
++      "meta": null,
++      "value": ":: badge[New]",
++      "render": "both",
++      "document": {
++        "type": "root",
++        "children": [
++          {
++            "type": "componentContainer",
++            "name": "box",
++            "params": [],
++            "children": [
++              {
++                "type": "paragraph",
++                "children": [
++                  {
++                    "type": "strong",
++                    "children": [
++                      {
++                        "type": "text",
++                        "value": "New"
++                      }
++                    ]
++                  }
++                ]
++              }
++            ],
++            "slots": []
++          }
++        ],
++        "example": 1
++      }
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "strong",
++              "children": [
++                {
++                  "type": "text",
++                  "value": "Tip:"
++                }
++              ]
++            },
++            {
++              "type": "text",
++              "value": " Go early"
++            }
++          ]
++        },
++        {
++          "type": "componentContainer",
++          "name": "box",
++          "params": [],
++          "children": [
++            {
++              "type": "paragraph",
++              "children": [
++                {
++                  "type": "emphasis",
++                  "children": []
++                }
++              ]
++            }
++          ],
++          "slots": []
++        }
++      ],
++      "slots": []
++    }
++  ],
++  "componentExamples": {
++    "tip": [
++      {
++        "source": ":: tip[Bring a coat] {aside=\"Wind on the quay\"}\n",
++        "document": {
++          "type": "root",
++          "children": [
++            {
++              "type": "componentContainer",
++              "name": "box",
++              "params": [],
++              "children": [
++                {
++                  "type": "paragraph",
++                  "children": [
++                    {
++                      "type": "strong",
++                      "children": [
++                        {
++                          "type": "text",
++                          "value": "Tip:"
++                        }
++                      ]
++                    },
++                    {
++                      "type": "text",
++                      "value": " Bring a coat"
++                    }
++                  ]
++                },
++                {
++                  "type": "componentContainer",
++                  "name": "box",
++                  "params": [],
++                  "children": [
++                    {
++                      "type": "paragraph",
++                      "children": [
++                        {
++                          "type": "emphasis",
++                          "children": [
++                            {
++                              "type": "text",
++                              "value": "Wind on the quay"
++                            }
++                          ]
++                        }
++                      ]
++                    }
++                  ],
++                  "slots": []
++                }
++              ],
++              "slots": []
++            }
++          ]
++        }
++      }
++    ]
++  }
++}
+diff --git a/conformance/expand/definition-examples/input.comp.md b/conformance/expand/definition-examples/input.comp.md
+new file mode 100644
+index 00000000..a2907143
+--- /dev/null
++++ b/conformance/expand/definition-examples/input.comp.md
+@@ -0,0 +1,17 @@
++---
++md:
++  import:
++    - from: "@acme/tips@1"
++      names: [tip]
++---
++
++A walk along the quay.
++
++```compmd component=badge
++examples:
++  - ":: badge[New]"
++---
++**{{md.fallback}}**
++```
++
++:: tip[Go early]
+diff --git a/conformance/expand/definition-examples/registry/tips-1.0.0/package.json b/conformance/expand/definition-examples/registry/tips-1.0.0/package.json
+new file mode 100644
+index 00000000..d1319017
+--- /dev/null
++++ b/conformance/expand/definition-examples/registry/tips-1.0.0/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/tips", "version": "1.0.0", "compmd": "./tips.comp.md"}
+diff --git a/conformance/expand/definition-examples/registry/tips-1.0.0/tips.comp.md b/conformance/expand/definition-examples/registry/tips-1.0.0/tips.comp.md
+new file mode 100644
+index 00000000..1dbb9b42
+--- /dev/null
++++ b/conformance/expand/definition-examples/registry/tips-1.0.0/tips.comp.md
+@@ -0,0 +1,24 @@
++---
++md:
++  export:
++    pack: "@acme/tips"
++    version: "1.0.0"
++    names: [tip]
++---
++
++```compmd component=tip
++examples:
++  - |
++    :: tip[Bring a coat] {aside="Wind on the quay"}
++params:
++  aside: string?
++---
++**Tip:** {{md.fallback}}
++
++:: note[{{aside}}]
++```
++
++```compmd component=note
++---
++*{{md.fallback}}*
++```
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index c6c65bed..b2676981 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -59,6 +59,9 @@ pub struct Options {
+     pub work: usize,
+     /// Whether errors fail the result (spec §10.1): [`Processor::failed`](crate::Processor#method.failed).
+     pub mode: Mode,
++    /// Whether the examples of the processed document's definitions are in the expanded tree, each where its
++    /// definition is written, as a tool shows them (spec §7.3, §12.3): a preview, the Developer Tools.
++    pub definition_examples: bool,
+ }
+ 
+ impl Default for Options {
+@@ -68,6 +71,7 @@ impl Default for Options {
+             limit: LIMIT,
+             work: WORK,
+             mode: Mode::default(),
++            definition_examples: false,
+         }
+     }
+ }
+@@ -303,11 +307,11 @@ impl<'r> Expander<'r> {
+     /// heading at its computed depth.
+     fn node(&mut self, node: &'r Node, env: &Env<'r>, out: &mut Vec<expanded::Node>) {
+         let content = match node {
+-            Node::Yaml(_)
+-            | Node::Toml(_)
+-            | Node::ComponentDefinition(_)
+-            | Node::ComponentSignature(_)
+-            | Node::ComponentSlot(_) => return,
++            Node::ComponentDefinition(tree::Definition { signature, .. })
++            | Node::ComponentSignature(tree::SignatureFence { signature, .. }) => {
++                return self.definition_examples(signature.as_ref(), node, env, out);
++            }
++            Node::Yaml(_) | Node::Toml(_) | Node::ComponentSlot(_) => return,
+             Node::Interpolation(interpolation) => {
+                 return self.interpolation(interpolation, env, out);
+             }
+@@ -460,6 +464,42 @@ impl<'r> Expander<'r> {
+         }))
+     }
+ 
++    /// The examples of a definition or signature fence of the processed document, `node`, each an example where the
++    /// fence is, when the options ask for them (spec §7.3, §12.3); nothing otherwise, as a definition renders nothing.
++    fn definition_examples(
++        &mut self,
++        signature: Option<&'r tree::Signature>,
++        node: &'r Node,
++        env: &Env<'r>,
++        out: &mut Vec<expanded::Node>,
++    ) {
++        if !self.options.definition_examples || env.document != self.resolved.main {
++            return;
++        }
++        let starts = &self.resolved.document(env.document).line_starts;
++        for example in signature.iter().flat_map(|signature| signature.examples()) {
++            let Some(root) = example
++                .at
++                .and_then(|at| Some(starts.start(at.line)? + at.column - 1))
++                .and_then(|offset| self.examples.get(&offset))
++            else {
++                continue;
++            };
++            let content = Content::Code(expanded::Code {
++                lang: Some("compmd".to_string()),
++                meta: None,
++                value: example.source.clone(),
++                component: None,
++                alt: None,
++                render: Some(crate::render::Render::Both),
++                params: Vec::new(),
++                document: Some(Box::new(root.clone())),
++            });
++            let made = self.made(content, origins::of(node, env));
++            out.push(made);
++        }
++    }
++
+     /// The name of the code renderer that renders `code` in `env`'s document, when one alone does (spec §7.7).
+     fn renderer(&self, code: &tree::Code, env: &Env<'r>) -> Option<&'r str> {
+         code.info.as_ref()?;
+diff --git a/crates/processor/src/expand/blocks.rs b/crates/processor/src/expand/blocks.rs
+index 4cfc8dba..41d7fc07 100644
+--- a/crates/processor/src/expand/blocks.rs
++++ b/crates/processor/src/expand/blocks.rs
+@@ -201,6 +201,7 @@ pub(super) fn finished(
+             lang,
+             dir,
+             fonts: Vec::new(),
++            component_examples: std::collections::BTreeMap::new(),
+         },
+         diagnostics,
+         blocks: (!joined).then_some(blocks),
+diff --git a/crates/processor/src/expanded.rs b/crates/processor/src/expanded.rs
+index f5baf87e..3b89900e 100644
+--- a/crates/processor/src/expanded.rs
++++ b/crates/processor/src/expanded.rs
+@@ -41,6 +41,23 @@ pub struct Root {
+     /// The fonts its `font-family` params name, in the order they first do (spec §9.4); absent when they name none.
+     #[serde(skip_serializing_if = "Vec::is_empty")]
+     pub fonts: Vec<Font>,
++    /// When the options ask for definitions' examples, the examples of each component the document uses that
++    /// another document defines, by the name it uses, each processed with that document (spec §7.3, §12.3); absent
++    /// otherwise, and when there are none.
++    #[serde(
++        rename = "componentExamples",
++        skip_serializing_if = "std::collections::BTreeMap::is_empty"
++    )]
++    pub component_examples: std::collections::BTreeMap<String, Vec<ComponentExample>>,
++}
++
++/// An example of a component another document defines (spec §7.3): its source, and its expanded root.
++#[derive(Clone, Debug, PartialEq, Serialize)]
++pub struct ComponentExample {
++    /// The example's source, as its signature writes it.
++    pub source: String,
++    /// What it expands to.
++    pub document: Root,
+ }
+ 
+ /// A font of a document's own that the expanded tree uses (spec §12.3): a `font-family` param names it by `family`.
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index e4a4ac18..d069b0da 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -60,6 +60,7 @@ use crate::{expand, tree, validate};
+ use std::collections::HashMap;
+ use std::rc::Rc;
+ 
++mod component_examples;
+ mod edit;
+ mod evaluate;
+ mod examples;
+@@ -413,7 +414,6 @@ impl Processor<Parsed> {
+                     &mut parses,
+                 ),
+                 Some(documented) => resolve::resolve_documenting(
+-                    &path,
+                     (text, document.for_resolving()),
+                     store.store(),
+                     host,
+@@ -579,6 +579,11 @@ impl Processor<Loaded> {
+                     &options.after(used),
+                 );
+                 diagnostics.extend_from_slice(&result.diagnostics);
++                let mut result = result;
++                if options.definition_examples {
++                    result.root.component_examples =
++                        component_examples::of(&validated, &render, options);
++                }
+                 let replaced = expand::Replaced {
+                     nodes: 0..0,
+                     inserted: result.root.children.len(),
+diff --git a/crates/processor/src/processor/component_examples.rs b/crates/processor/src/processor/component_examples.rs
+new file mode 100644
+index 00000000..0d382f43
+--- /dev/null
++++ b/crates/processor/src/processor/component_examples.rs
+@@ -0,0 +1,112 @@
++//! The examples of the components a document uses that other documents define (spec §7.3), for a tool that shows
++//! them (`definition_examples`, spec §12.3): each processed with the document that defines it, as that document's own
++//! examples are, and listed on the expanded root by the name the processed document gives the component. Their
++//! diagnostics are that document's, reported where it is processed itself, so none is reported here.
++
++use super::{HostFiles, Processor, RenderInputs, Validated};
++use crate::expand;
++use crate::expanded::ComponentExample;
++use crate::resolve::{Documented, Origin, Resolved};
++use std::collections::{BTreeMap, HashMap};
++use std::rc::Rc;
++
++/// A component whose examples a tool shows: the name the processed document gives it, where the document that
++/// defines it comes from, and its examples' sources.
++struct Wanted {
++    name: String,
++    origin: Origin,
++    sources: Vec<String>,
++}
++
++/// Each component the processed document reaches that another document defines and documents with examples.
++fn wanted(resolved: &Resolved) -> Vec<Wanted> {
++    let reached = resolved.reached_components();
++    resolved
++        .document(resolved.main)
++        .names
++        .components()
++        .filter(|(_, id)| reached.contains(id))
++        .filter_map(|(name, id)| {
++            let component = resolved.component(id);
++            if component.document == resolved.main {
++                return None;
++            }
++            let sources: Vec<String> = component
++                .signature
++                .as_ref()?
++                .examples()
++                .iter()
++                .map(|example| example.source.clone())
++                .collect();
++            (!sources.is_empty()).then(|| Wanted {
++                name: name.to_string(),
++                origin: resolved.document(component.document).origin.clone(),
++                sources,
++            })
++        })
++        .collect()
++}
++
++/// Whether the processed document reaches a component another document documents with examples, so that a tool's
++/// expansion lists them (an edit then expands the whole document again).
++pub(super) fn any(validated: &Validated) -> bool {
++    !wanted(&validated.resolved).is_empty()
++}
++
++/// The examples of each component `validated`'s document reaches that another document defines, each processed with
++/// that document and expanded with `options`, under `render`'s context with its own inputs, by the name the processed
++/// document gives the component.
++pub(super) fn of(
++    validated: &Validated,
++    render: &RenderInputs,
++    options: &expand::Options,
++) -> BTreeMap<String, Vec<ComponentExample>> {
++    let context = &validated.edit_context;
++    let store = &validated.store;
++    let options = expand::Options {
++        definition_examples: false,
++        ..options.clone()
++    };
++    wanted(&validated.resolved)
++        .into_iter()
++        .map(|wanted| {
++            let examples = wanted
++                .sources
++                .iter()
++                .enumerate()
++                .filter_map(|(index, source)| {
++                    let documented = Documented::beside(wanted.origin.clone(), index + 1, None)?;
++                    let expanded = Processor::new(context.path.clone(), source.clone())
++                        .parse_example(&context.options)
++                        .resolve_in(
++                            HostFiles {
++                                files: Rc::clone(&store.files),
++                                packs: Rc::clone(&store.packs),
++                                props: Rc::clone(&store.props),
++                            },
++                            context.ambient.clone(),
++                            context.policy.clone(),
++                            context.parses.clone(),
++                            Some(documented),
++                        )
++                        .validate(validated.allowed_origins.clone())
++                        .load_with(RenderInputs {
++                            context: crate::context::RenderContext {
++                                inputs: serde_json::Map::new(),
++                                ..render.context.clone()
++                            },
++                            fetch: Rc::clone(&render.fetch),
++                            data: Rc::clone(&render.data),
++                            examples: HashMap::new(),
++                        })
++                        .expand(&options);
++                    Some(ComponentExample {
++                        source: source.clone(),
++                        document: expanded.expanded().clone(),
++                    })
++                })
++                .collect();
++            (wanted.name, examples)
++        })
++        .collect()
++}
+diff --git a/crates/processor/src/processor/edit.rs b/crates/processor/src/processor/edit.rs
+index b0a4d8e8..868a982b 100644
+--- a/crates/processor/src/processor/edit.rs
++++ b/crates/processor/src/processor/edit.rs
+@@ -104,8 +104,11 @@ impl Processor<Expanded> {
+             &mut diagnostics,
+         );
+         // A block the edit didn't touch may hold an example whose number or place it changed: a document with
+-        // examples is loaded and expanded whole, as after a reload.
+-        if reload || !validated.examples.is_empty() {
++        // examples is loaded and expanded whole, as after a reload; so is one whose expansion lists the examples of
++        // the components it uses, which an edit anywhere may change.
++        let lists_examples =
++            options.definition_examples && super::component_examples::any(&validated);
++        if reload || !validated.examples.is_empty() || lists_examples {
+             let mut processor = Processor {
+                 diagnostics,
+                 state: validated,
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index 1a1b16f8..0477533c 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -51,7 +51,13 @@ enum Written {
+     /// An example in a signature (spec §7.3), which isn't in the expanded tree, by where it is written: an edit that
+     /// moves it processes it again, since the component it documents moved with it. `path` is the processed
+     /// document's, which is another document to the example.
+-    Signature { at: Location, path: String },
++    /// `offset`, where its value starts in code points, is how the expanded tree finds it at its definition, when
++    /// the options ask for definitions' examples.
++    Signature {
++        at: Location,
++        offset: usize,
++        path: String,
++    },
+ }
+ 
+ /// An example's processing, at a stage; boxed, as a processor is large.
+@@ -310,7 +316,6 @@ impl Examples {
+                 Written::Block(fence),
+                 Place::block(fence, lines, &document.line_starts),
+                 &code.value,
+-                None,
+             ))
+         });
+         let mut documented = Vec::new();
+@@ -321,29 +326,29 @@ impl Examples {
+         let signatures = documented.into_iter().filter_map(|example| {
+             let lines = example.source.split('\n').count();
+             let place = Place::signature(example, lines, &document.line_starts)?;
++            let at = example.at?;
+             let written = Written::Signature {
+-                at: example.at?,
+-                path: context.path.clone(),
+-            };
+-            let documented = Documented {
++                at,
++                offset: document.line_starts.start(at.line)? + at.column - 1,
+                 path: context.path.clone(),
+-                text: document.text.clone(),
+-                parsed: context.parsed.for_resolving(),
+             };
+-            Some((written, place, &example.source, Some(documented)))
++            Some((written, place, &example.source))
+         });
+         let examples = blocks
+             .chain(signatures)
+             .enumerate()
+-            .map(|(index, (written, place, text, documented))| {
++            .map(|(index, (written, place, text))| {
+                 let number = index + 1;
+-                let path = match &written {
+-                    Written::Block(_) => context.path.clone(),
+-                    // Beside the processed document, so that its relative paths lead where the document's do.
+-                    Written::Signature { .. } => format!("{}#example-{number}", context.path),
+-                };
++                // A signature's example is beside the processed document, so that its relative paths lead where
++                // the document's do.
++                let documented = matches!(written, Written::Signature { .. })
++                    .then(|| {
++                        let current = (document.text.clone(), context.parsed.for_resolving());
++                        Documented::beside(Origin::main(&context.path), number, Some(current))
++                    })
++                    .flatten();
+                 let processor = kept.take(number, text, &written).unwrap_or_else(|| {
+-                    Processor::new(path, text.clone())
++                    Processor::new(context.path.clone(), text.clone())
+                         .parse_example(&context.options)
+                         .resolve_in(
+                             HostFiles {
+@@ -438,17 +443,28 @@ impl Examples {
+         let mut used = expand::Used::default();
+         for example in &mut self.0 {
+             if let Some(Stage::Loaded(processor)) = example.stage.take() {
+-                let expanded = processor.expand(&options.after(used));
++                // An example is a document of its own, which no tool asks to show the examples of.
++                let expanded = processor.expand(&expand::Options {
++                    definition_examples: false,
++                    ..options.after(used)
++                });
+                 example.stage = Some(Stage::Expanded(Box::new(expanded)));
+             }
+             example.report(diagnostics);
+             if let Some(Stage::Expanded(processor)) = &example.stage {
+                 used = used + processor.state.result.used;
+-                if let Written::Block(fence) = example.written {
++                let shown = match example.written {
++                    Written::Block(fence) => Some(fence.offset),
++                    Written::Signature { offset, .. } if options.definition_examples => {
++                        Some(offset)
++                    }
++                    Written::Signature { .. } => None,
++                };
++                if let Some(offset) = shown {
+                     let mut root = processor.expanded().clone();
+                     root.example = Some(example.number);
+                     example.place.origins(&mut root.children);
+-                    roots.insert(fence.offset, root);
++                    roots.insert(offset, root);
+                 }
+             }
+         }
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index b6f71eb5..4cf9cb20 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -493,6 +493,11 @@ impl Resolved {
+         found.into_values().collect()
+     }
+ 
++    /// Every component the processed document reaches: those it invokes, and those their bodies do.
++    pub(crate) fn reached_components(&self) -> HashSet<ComponentId> {
++        reached::reached(self)
++    }
++
+     /// The diagnostics of stage 2, and of stage 1 for the documents it imports, in order.
+     pub(crate) fn diagnostics(&self) -> impl Iterator<Item = &Diagnostic> {
+         let found = &self.diagnostics;
+@@ -600,26 +605,46 @@ pub(crate) fn resolve(
+     )
+ }
+ 
+-/// The document that holds the signature a signature's example is in (spec §7.3), as it is now: its components are
+-/// named in the example as they are there, as if the example had imported them all, whatever it exports.
++/// The document that holds the signature a signature's example is in (spec §7.3): its components are named in the
++/// example as they are there, as if the example had imported them all, whatever it exports.
+ #[derive(Clone, Debug)]
+ pub(crate) struct Documented {
+-    /// Where the document is under its root folder.
+-    pub(crate) path: String,
+-    pub(crate) text: String,
+-    pub(crate) parsed: Parsed,
++    /// Where the document comes from: a file of the root folder, or a pack's.
++    pub(crate) origin: Origin,
++    /// Where the example is: beside the document, so that its relative paths lead where the document's do.
++    pub(crate) example: Origin,
++    /// The document's text and parse as they are now, for the processed document, which the host's files may not
++    /// have yet; `None` reads it from the host, as an import does.
++    pub(crate) current: Option<(String, Parsed)>,
++}
++
++impl Documented {
++    /// The document at `origin`, with the example numbered `number` beside it.
++    pub(crate) fn beside(
++        origin: Origin,
++        number: usize,
++        current: Option<(String, Parsed)>,
++    ) -> Option<Self> {
++        let file = origin.path().rsplit('/').next()?;
++        let example = origin.join(&format!("./{file}#example-{number}")).ok()?;
++        Some(Self {
++            origin,
++            example,
++            current,
++        })
++    }
+ }
+ 
+-/// [`resolve`], for an example of a signature: the components of `documented` are named in it as they are there.
++/// [`resolve`], for an example of a signature, at its place beside `documented`, whose components are named in it as
++/// they are there.
+ pub(crate) fn resolve_documenting(
+-    path: &str,
+     (text, parsed): (String, Parsed),
+     store: Store,
+     host: Host<'_>,
+     known: &mut Parses,
+     documented: Documented,
+ ) -> Resolved {
+-    load::Loader::new(store, Origin::main(path), known, host.policy)
++    load::Loader::new(store, documented.example.clone(), known, host.policy)
+         .documenting(documented)
+         .resolve(text, parsed, host.ambient)
+ }
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 1cd0b7a3..d91d3888 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -468,11 +468,16 @@ impl<'h, 'p> Loader<'h, 'p> {
+     /// (spec §7.3): loaded as it is now. The example's own definitions and imports come first; `@compmd/core` and the
+     /// ambient packs it has already.
+     fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
+-        let Documented { path, text, parsed } = documented;
+-        let origin = Origin::main(&path);
+-        let id = match self.loaded.get(&origin) {
+-            Some(id) => *id,
+-            None => self.load(origin, text, parsed, false),
++        let Documented {
++            origin, current, ..
++        } = documented;
++        let id = match (self.loaded.get(&origin), current) {
++            (Some(id), _) => *id,
++            (None, Some((text, parsed))) => self.load(origin, text, parsed, false),
++            (None, None) => match self.document_at(origin, Location::new(1, 1), false) {
++                Ok(id) => id,
++                Err(_) => return,
++            },
+         };
+         let theirs: Vec<(String, ComponentId)> = self
+             .document(id)
+diff --git a/crates/processor/tests/common.rs b/crates/processor/tests/common.rs
+index abc58c39..c62d936f 100644
+--- a/crates/processor/tests/common.rs
++++ b/crates/processor/tests/common.rs
+@@ -248,6 +248,7 @@ impl Setup {
+                     .is_some_and(|features| features.contains(&json!("origins"))),
+                 limit: limit(&context, "nodes", Options::default().limit),
+                 work: limit(&context, "work", Options::default().work),
++                definition_examples: context["definitionExamples"] == json!(true),
+                 ..Options::default()
+             },
+         }
+diff --git a/crates/processor/tests/signature_examples.rs b/crates/processor/tests/signature_examples.rs
+index cba3f3f9..d32e5157 100644
+--- a/crates/processor/tests/signature_examples.rs
++++ b/crates/processor/tests/signature_examples.rs
+@@ -18,12 +18,115 @@ fn context() -> RenderContext {
+ }
+ 
+ fn process(path: &str, text: &str) -> Processor<compmd::processor::Expanded> {
++    process_with(path, text, &Options::default())
++}
++
++fn process_with(
++    path: &str,
++    text: &str,
++    options: &Options,
++) -> Processor<compmd::processor::Expanded> {
+     Processor::new(path, text)
+         .parse(&ParseOptions::default())
+         .resolve(HashMap::<String, String>::new(), (), &Ambient::default())
+         .validate(&[])
+         .load(context(), (), ())
+-        .expand(&Options::default())
++        .expand(options)
++}
++
++#[test]
++fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
++    let kit = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - |\n    :: tip[Bring a coat]\n---\n**Tip:** {{md.fallback}}\n```\n";
++    let post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [{name: tip, as: hint}]\n---\n\n:: hint[Go early]\n";
++    let files: HashMap<String, String> =
++        HashMap::from([("kit.comp.md".to_string(), kit.to_string())]);
++    let options = Options {
++        definition_examples: true,
++        ..Options::default()
++    };
++    let processed = Processor::new("post.comp.md", post)
++        .parse(&ParseOptions::default())
++        .resolve(files.clone(), (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&options);
++    assert_eq!(found(&processed), []);
++    let json = serde_json::to_value(processed.expanded()).expect("a tree");
++    let listed = &json["componentExamples"]["hint"];
++    assert_eq!(
++        listed[0]["source"], ":: tip[Bring a coat]\n",
++        "by the name the post gives it"
++    );
++    let drawn = listed[0]["document"].to_string();
++    assert!(
++        drawn.contains("\"Tip:\"") && drawn.contains("Bring a coat"),
++        "drawn as the kit defines it: {drawn}"
++    );
++    let edited = processed.edit(&TextEdit {
++        start: post.len() - 3,
++        end: post.len() - 3,
++        text: " now".into(),
++    });
++    let json = serde_json::to_value(edited.expanded()).expect("a tree");
++    assert_eq!(
++        json["componentExamples"]["hint"][0]["source"], ":: tip[Bring a coat]\n",
++        "kept through an edit"
++    );
++    let plain = Processor::new("post.comp.md", post)
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default());
++    let json = serde_json::to_value(plain.expanded()).expect("a tree");
++    assert!(
++        json.get("componentExamples").is_none(),
++        "only where a tool asks"
++    );
++}
++
++#[test]
++fn a_tool_gets_each_definitions_examples_where_it_is_written() {
++    let text = "Intro.\n\n```compmd component=note\nexamples:\n  - |\n    :: note[A note]\n  - \":: note[Another]\"\n---\nA *note*.\n```\n\nEnd.\n";
++    let shown = process_with(
++        "post.comp.md",
++        text,
++        &Options {
++            definition_examples: true,
++            ..Options::default()
++        },
++    );
++    let json = serde_json::to_value(shown.expanded()).expect("a tree");
++    let children = json["children"].as_array().expect("children");
++    let kinds: Vec<&str> = children
++        .iter()
++        .map(|node| node["type"].as_str().unwrap_or_default())
++        .collect();
++    assert_eq!(
++        kinds,
++        ["paragraph", "code", "code", "paragraph"],
++        "the examples in the definition's place"
++    );
++    let example = &children[1];
++    assert_eq!(
++        (&example["lang"], &example["render"], &example["value"]),
++        (
++            &serde_json::json!("compmd"),
++            &serde_json::json!("both"),
++            &serde_json::json!(":: note[A note]\n")
++        )
++    );
++    assert_eq!(
++        example["document"]["children"][0]["children"][0]["children"][0]["value"], "A ",
++        "what the example draws: the note, its body `A *note*.`"
++    );
++    assert_eq!(children[2]["value"], ":: note[Another]");
++    let json = serde_json::to_value(process("post.comp.md", text).expanded()).expect("a tree");
++    assert_eq!(
++        json["children"].as_array().map(Vec::len),
++        Some(2),
++        "without the option, a document renders as before"
++    );
+ }
+ 
+ /// Each diagnostic, as `(code, line, column)`.
+diff --git a/docs/component-docs.md b/docs/component-docs.md
+index 5191306d..3bd28a6b 100644
+--- a/docs/component-docs.md
++++ b/docs/component-docs.md
+@@ -66,7 +66,7 @@ Hovering `card` in an editor then shows its `doc`, its slots with theirs, and th
+ 
+ ## Examples rendered (CMD-482)
+ 
+-**Status: proposed** (2026-11-29), for 0.14. A signature's examples are processed with their document, for their diagnostics, but a definition isn't in the expanded tree (§12.3), so nothing shows what an example draws. Two uses, both settled with the maintainer (2026-11-29):
++**Status: accepted** (CR-224, 2026-11-29); built in CMD-482, for 0.14. A signature's examples are processed with their document, for their diagnostics, but a definition isn't in the expanded tree (§12.3), so nothing shows what an example draws. Two uses, both settled with the maintainer (2026-11-29):
+ 
+ - **A pack's author**, editing `card`'s document with the preview open, sees each example under the definition, its source then what it draws, as they type it.
+ - **A writer**, whose post imports `card`, sees `card`'s examples drawn in the Developer Tools' components view, which lists the components the post uses.
+diff --git a/guides/developers/14-signatures-and-params.md b/guides/developers/14-signatures-and-params.md
+index 8d8f7fce..0f959a57 100644
+--- a/guides/developers/14-signatures-and-params.md
++++ b/guides/developers/14-signatures-and-params.md
+@@ -409,6 +409,8 @@ examples:
+ 
+ Each example is processed as an example ([the Author's Guide, chapter 17](../authors/17-code-blocks-a-pack-draws.md#compmd-beside-what-it-makes)) with the document that holds the signature, in which that document's components are named as they are there: so an example of a `timeline` can use its `event`. Its mistakes are the document's diagnostics, at their place in the signature when it is written as a literal block (`- |`), and a pack's build fails on one that doesn't work. A `doc` that isn't text, or `examples` that isn't a list of texts, is W127, and is left out.
+ 
++The editor's preview draws each example under its definition, its source then what it draws, as you write it; the Developer Tools do too, and their **Components** tab draws the examples of each component the document imports under it. A page a host renders shows none of them: the processor puts them in the tree only when a tool asks (`definitionExamples: true`, spec §12.3).
++
+ ## How a use is checked
+ 
+ Hosts validate every use against its component's signature after resolving the document's imports and before loading data or running code (spec [§5.3](https://compmd.dev/spec/#53-validation)). Each diagnostic points at the param, not the whole line, and the document still renders:
+diff --git a/npm-packages/devtools/src/ComponentExamples.svelte b/npm-packages/devtools/src/ComponentExamples.svelte
+new file mode 100644
+index 00000000..edaf4216
+--- /dev/null
++++ b/npm-packages/devtools/src/ComponentExamples.svelte
+@@ -0,0 +1,22 @@
++<!-- A component's examples, each as the renderer draws an example (spec §7.8): its source, then what it draws, in a page
++     of the renderer's own. Its compmd components draw here; a host-language component in one shows its fallback, as
++     the tools run no component code outside the sandbox. -->
++<script lang="ts">
++  import type { ComponentExample } from "@compmd/processor";
++  import { createPage } from "@compmd/render";
++  import { examplesTree } from "./components.ts";
++
++  let { examples }: { examples: readonly ComponentExample[] } = $props();
++  let element: HTMLElement | undefined = $state();
++
++  $effect(() => {
++    if (!element) return;
++    const page = createPage(element);
++    page.render(examplesTree(examples));
++    return () => {
++      page.destroy();
++    };
++  });
++</script>
++
++<div class="component-examples" bind:this={element}></div>
+diff --git a/npm-packages/devtools/src/ComponentsView.svelte b/npm-packages/devtools/src/ComponentsView.svelte
+index 1fb545ca..c9bb79a1 100644
+--- a/npm-packages/devtools/src/ComponentsView.svelte
++++ b/npm-packages/devtools/src/ComponentsView.svelte
+@@ -2,12 +2,20 @@
+      uses, wherever they come from; a definition's or a use's line selects it in the text. The imported and built-in components it doesn't use are folded away under
+      them. -->
+ <script lang="ts">
+-  import type { Components, ListedComponent, Range } from "@compmd/processor";
++  import type { ComponentExample, Components, ListedComponent, Range } from "@compmd/processor";
++  import ComponentExamples from "./ComponentExamples.svelte";
+   import { kindLabel, listsOf, paramText, slotsText, sourceText, usesText } from "./components.ts";
+   import Place from "./Place.svelte";
+ 
+-  /** `onselect` selects a place in the text; without it, as in the inspector, places are text. */
+-  let { components, onselect }: { components: Components; onselect?: ((range: Range) => void) | undefined } = $props();
++  /**
++   * `onselect` selects a place in the text; without it, as in the inspector, places are text. `examples` are those of
++   * the used components other documents define, by the name the document uses (spec §7.3).
++   */
++  let {
++    components,
++    examples = {},
++    onselect,
++  }: { components: Components; examples?: Readonly<Record<string, readonly ComponentExample[]>>; onselect?: ((range: Range) => void) | undefined } = $props();
+ 
+   const lists = $derived(listsOf(components));
+ </script>
+@@ -86,6 +94,17 @@
+               {/if}
+               <td class="used">{@render uses(used.uses)}</td>
+             </tr>
++            {@const shown = examples[used.name]}
++            {#if shown && shown.length > 0}
++              <tr class="examples">
++                <td colspan="4">
++                  <details open>
++                    <summary>{shown.length === 1 ? "Its example" : `Its ${String(shown.length)} examples`}</summary>
++                    <ComponentExamples examples={shown} />
++                  </details>
++                </td>
++              </tr>
++            {/if}
+           {/each}
+         </tbody>
+       </table>
+diff --git a/npm-packages/devtools/src/Panes.svelte b/npm-packages/devtools/src/Panes.svelte
+index 414f8626..b898908d 100644
+--- a/npm-packages/devtools/src/Panes.svelte
++++ b/npm-packages/devtools/src/Panes.svelte
+@@ -192,7 +192,7 @@
+         {:else if "frontmatter" in view}
+           <DataView frontmatter={view.frontmatter} />
+         {:else if "components" in view}
+-          <ComponentsView components={view.components} {onselect} />
++          <ComponentsView components={view.components} examples={view.examples} {onselect} />
+         {:else if "parse" in view}
+           <div class="tree-tools">
+             <button type="button" onclick={() => (treeDepth = Number.POSITIVE_INFINITY)}>Open all</button>
+diff --git a/npm-packages/devtools/src/components.test.ts b/npm-packages/devtools/src/components.test.ts
+index 80bc265b..c8cf571e 100644
+--- a/npm-packages/devtools/src/components.test.ts
++++ b/npm-packages/devtools/src/components.test.ts
+@@ -1,6 +1,6 @@
+ import type { Components, Signature } from "@compmd/processor";
+ import { describe, expect, it } from "vitest";
+-import { kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
++import { examplesTree, kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
+ 
+ const at = (line: number) => ({ start: { line, column: 4 }, end: { line, column: 8 } });
+ 
+@@ -81,3 +81,13 @@ describe("the Components tab's words", () => {
+     expect([0, 1, 3].map(usesText)).toEqual(["not used", "1 use", "3 uses"]);
+   });
+ });
++
++describe("a component's examples", () => {
++  it("are example nodes, each its source then its document, as the renderer draws them", () => {
++    const document = { type: "root" as const, children: [] };
++    expect(examplesTree([{ source: ":: tip[A]", document }])).toEqual({
++      type: "root",
++      children: [{ type: "code", lang: "compmd", meta: null, value: ":: tip[A]", render: "both", document }],
++    });
++  });
++});
+diff --git a/npm-packages/devtools/src/components.ts b/npm-packages/devtools/src/components.ts
+index 1280248f..c931952b 100644
+--- a/npm-packages/devtools/src/components.ts
++++ b/npm-packages/devtools/src/components.ts
+@@ -1,7 +1,15 @@
+ // The Components tab's lists, from what the processor gives, and how it writes a component's kind, params, slots and
+ // source.
+ 
+-import type { Components, Declaration, DeclaredType, ListedComponent, Range } from "@compmd/processor";
++import type { ComponentExample, Components, Declaration, DeclaredType, ExpandedRoot, ListedComponent, Range } from "@compmd/processor";
++
++/** `examples` as a tree the renderer draws: each an example node (spec §7.8, §12.3), its source, then its document. */
++export function examplesTree(examples: readonly ComponentExample[]): ExpandedRoot {
++  return {
++    type: "root",
++    children: examples.map(({ source, document }) => ({ type: "code", lang: "compmd", meta: null, value: source, render: "both", document })),
++  };
++}
+ 
+ /** A component with where it comes from: the file that defines it, `undefined` for the document itself. */
+ export interface Sourced extends ListedComponent {
+diff --git a/npm-packages/devtools/src/components.view.test.ts b/npm-packages/devtools/src/components.view.test.ts
+new file mode 100644
+index 00000000..608893a5
+--- /dev/null
++++ b/npm-packages/devtools/src/components.view.test.ts
+@@ -0,0 +1,45 @@
++// The Components tab draws the examples of an imported component under it, as the renderer draws an example: its
++// source, then what it draws.
++import { componentsOf, initSync, type Request } from "@compmd/processor";
++import { readFileSync } from "node:fs";
++import { createRequire } from "node:module";
++import { flushSync, mount, unmount } from "svelte";
++import { afterEach, beforeAll, describe, expect, it } from "vitest";
++import ComponentsView from "./ComponentsView.svelte";
++import { viewOf } from "./views.ts";
++
++beforeAll(() => {
++  initSync({ module: readFileSync(createRequire(import.meta.url).resolve("@compmd/processor/compmd_wasm_bg.wasm")) });
++});
++
++const mounted: ReturnType<typeof mount>[] = [];
++
++afterEach(() => {
++  for (const component of mounted.splice(0)) void unmount(component);
++  document.body.replaceChildren();
++});
++
++const KIT = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - \":: tip[Bring a coat]\"\n---\n**Tip:** {{md.fallback}}\n```\n";
++const POST = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [tip]\n---\n\n:: tip[Go early]\n";
++const request: Request = { path: "a.comp.md", files: { "a.comp.md": POST, "kit.comp.md": KIT }, now: "2026-11-29T09:00:00Z" };
++
++describe("the Components tab", () => {
++  it("draws an imported component's examples under it", () => {
++    const view = viewOf({ request, view: "components" });
++    if (view.view !== "components" || !("examples" in view)) throw new Error(JSON.stringify(view));
++    const target = document.body.appendChild(document.createElement("div"));
++    mounted.push(mount(ComponentsView, { target, props: { components: view.components, examples: view.examples } }));
++    flushSync();
++    const examples = target.querySelector(".component-examples");
++    expect(target.querySelector("tr.examples summary")?.textContent).toBe("Its example");
++    expect(examples?.textContent).toContain(":: tip[Bring a coat]");
++    expect(examples?.querySelector("strong")?.textContent).toBe("Tip:");
++  });
++
++  it("draws nothing for a component without examples", () => {
++    const target = document.body.appendChild(document.createElement("div"));
++    mounted.push(mount(ComponentsView, { target, props: { components: componentsOf({ ...request, files: { "a.comp.md": ":: box[x]\n" } }) } }));
++    flushSync();
++    expect(target.querySelector("tr.examples")).toBeNull();
++  });
++});
+diff --git a/npm-packages/devtools/src/editor.test.ts b/npm-packages/devtools/src/editor.test.ts
+index 60799a8e..896955ba 100644
+--- a/npm-packages/devtools/src/editor.test.ts
++++ b/npm-packages/devtools/src/editor.test.ts
+@@ -36,7 +36,8 @@ class FakeFrame implements Frame {
+ }
+ 
+ const example: DevtoolsDocument = { request: { path: "a.comp.md", files: { "a.comp.md": "Hello", "b.csv": "x" }, now: "2026-10-22T09:00:00Z" } };
+-const opened = { ...example.request, origins: true };
++// Opened with origins, and with the definitions' examples, which a tool shows (spec §12.3).
++const opened = { ...example.request, origins: true, definitionExamples: true };
+ const processed = (splices: string[], extra: Partial<Extract<FromWorker, { type: "processed" }>> = {}): FromWorker => ({ type: "processed", splices, opened: false, diagnostics: [], inputs: {}, ms: 1, ...extra });
+ const diagnostic = (file?: string) => ({
+   code: "F002",
+diff --git a/npm-packages/devtools/src/editor.ts b/npm-packages/devtools/src/editor.ts
+index fa8d5197..ca2baa1a 100644
+--- a/npm-packages/devtools/src/editor.ts
++++ b/npm-packages/devtools/src/editor.ts
+@@ -130,9 +130,12 @@ export class Editor {
+     });
+   }
+ 
+-  /** Opens `document`: its text is the text area's. Its nodes carry origins, which the renderer's keys come from. */
++  /**
++   * Opens `document`: its text is the text area's. Its nodes carry origins, which the renderer's keys come from, and
++   * its tree has the definitions' examples, which a tool shows (spec §12.3).
++   */
+   open({ request }: DevtoolsDocument, at = performance.now()): string {
+-    this.#request = { ...request, origins: true };
++    this.#request = { ...request, origins: true, definitionExamples: true };
+     this.#configured = request.allowedOrigins ?? [];
+     this.#inputs = {};
+     this.#text = request.files?.[request.path] ?? "";
+diff --git a/npm-packages/devtools/src/views.test.ts b/npm-packages/devtools/src/views.test.ts
+index 81d2c246..5403107c 100644
+--- a/npm-packages/devtools/src/views.test.ts
++++ b/npm-packages/devtools/src/views.test.ts
+@@ -29,6 +29,17 @@ describe("viewOf", () => {
+     if (view.view !== "components" || !("components" in view)) throw new Error(JSON.stringify(view));
+     const box = view.components.groups.flatMap((group) => group.components).find((component) => component.name === "box");
+     expect(box?.uses).toEqual([{ start: { line: 1, column: 4 }, end: { line: 1, column: 7 } }]);
++    // No imported component documents one.
++    expect(view.examples).toEqual({});
++  });
++
++  it("gives the examples of the components the document imports, by the name it uses", () => {
++    const kit = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - \":: tip[Bring a coat]\"\n---\n**Tip:** {{md.fallback}}\n```\n";
++    const post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [tip]\n---\n\n:: tip[Go early]\n";
++    const view = viewOf({ request: { ...request(post), files: { "a.comp.md": post, "kit.comp.md": kit } }, view: "components" });
++    if (view.view !== "components" || !("examples" in view)) throw new Error(JSON.stringify(view));
++    expect(view.examples.tip?.map((example) => example.source)).toEqual([":: tip[Bring a coat]"]);
++    expect(JSON.stringify(view.examples.tip?.[0]?.document)).toContain("Bring a coat");
+   });
+ 
+   it("gives what a plain GFM renderer shows", () => {
+diff --git a/npm-packages/devtools/src/views.ts b/npm-packages/devtools/src/views.ts
+index 5463bbd8..ea9482fb 100644
+--- a/npm-packages/devtools/src/views.ts
++++ b/npm-packages/devtools/src/views.ts
+@@ -4,7 +4,7 @@
+ // keeps the document open and gives only what changed, so these come from a second worker that processes the
+ // document from scratch, and only while a tab shows one.
+ 
+-import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
++import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type ComponentExample, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
+ import { messageOf } from "./message-of.ts";
+ import { WorkerLink, type WorkerPort } from "./worker-link.ts";
+ 
+@@ -22,7 +22,7 @@ export type View =
+   | { view: "trees"; parse: unknown; expanded: unknown }
+   | { view: "plain"; html: string }
+   | { view: "data"; frontmatter: Frontmatter }
+-  | { view: "components"; components: Components }
++  | { view: "components"; components: Components; examples: Record<string, ComponentExample[]> }
+   | { view: "diagnostics"; diagnostics: Diagnostic[] }
+   | { view: "evaluate"; id: number; result: Evaluated }
+   | { view: ViewKind | "evaluate"; id?: number; failed: string };
+@@ -54,7 +54,11 @@ function documentView(request: Request, view: ViewKind): View {
+   try {
+     if (view === "plain") return { view, html: plainHtml(request.files?.[request.path] ?? "") };
+     if (view === "data") return { view, frontmatter: frontmatterOf(request) };
+-    if (view === "components") return { view, components: componentsOf(request) };
++    if (view === "components") {
++      // The examples of the components it uses that other documents define, processed with them (spec §7.3, §12.3).
++      const { expanded } = process({ ...request, definitionExamples: true });
++      return { view, components: componentsOf(request), examples: expanded.componentExamples ?? {} };
++    }
+     const { parse, expanded, diagnostics } = process(request);
+     if (view === "diagnostics") return { view, diagnostics };
+     return { view, parse, expanded };
+diff --git a/npm-packages/render/src/tree.ts b/npm-packages/render/src/tree.ts
+index 2469f167..988c6c7a 100644
+--- a/npm-packages/render/src/tree.ts
++++ b/npm-packages/render/src/tree.ts
+@@ -121,6 +121,17 @@ export interface ExpandedRoot {
+   dir?: "ltr" | "rtl" | "auto";
+   /** The fonts of the document's own its params name (spec §9.4, §12.3). */
+   fonts?: ExpandedFont[];
++  /**
++   * When a tool asked for definitions' examples (spec §7.3, §12.3), those of each component the document uses that
++   * another document defines, by the name it uses: each example's source and its expanded root.
++   */
++  componentExamples?: Record<string, ComponentExample[]>;
++}
++
++/** An example of a component another document defines (spec §7.3): its source, and what it expands to. */
++export interface ComponentExample {
++  source: string;
++  document: ExpandedRoot;
+ }
+ 
+ /** A font of a document's own, as the expanded tree's root lists it (spec §12.3): `font-family` names it by `family`. */
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index d0b6ecbd..cb6607d0 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -18,7 +18,7 @@ export { default as init, initSync } from "../pkg/compmd_wasm.js";
+ export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
+ export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
+ export type * from "./parse-tree.ts";
+-export type { ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
++export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
+ 
+ /**
+  * The version of the CompMD specification this processor implements (spec §1), the crate's `compmd::SPEC_VERSION`: a
+@@ -69,6 +69,12 @@ export interface Request {
+   exampleInputs?: Record<number, Record<string, unknown>>;
+   /** Whether expanded nodes carry their origins (spec §12.3), as a live preview needs. */
+   origins?: boolean;
++  /**
++   * Whether the expanded tree has the definitions' examples, as a preview or the Developer Tools show them (spec
++   * §7.3, §12.3): each of the document's own where its definition is, and those of the components it imports in the
++   * root's `componentExamples`.
++   */
++  definitionExamples?: boolean;
+   /**
+    * `lenient` (the default), for previews and editors, or `strict`, for CI and publishing, in which any `F` diagnostic
+    * fails processing (spec §10.1): {@link Processed.failed}. Both report the same diagnostics and make the same trees.
+diff --git a/npm-packages/wasm/src/request.rs b/npm-packages/wasm/src/request.rs
+index 946c7d65..e9b15bf3 100644
+--- a/npm-packages/wasm/src/request.rs
++++ b/npm-packages/wasm/src/request.rs
+@@ -60,9 +60,9 @@ struct Request {
+     /// The values given for each example's inputs (spec §7.8), by its number, then by name.
+     #[serde(default)]
+     example_inputs: HashMap<usize, Map<String, Json>>,
+-    /// Whether expanded nodes carry their origins (spec §12.3).
+-    #[serde(default)]
+-    origins: bool,
++    /// What a tool asks of the expanded tree beyond what a renderer needs.
++    #[serde(flatten)]
++    tool: ToolTree,
+     /// `lenient` (the default) or `strict`, in which any `F` diagnostic fails processing (spec §10.1).
+     #[serde(default)]
+     mode: Mode,
+@@ -71,6 +71,18 @@ struct Request {
+     pending: Pending,
+ }
+ 
++/// What a tool (a preview, the Developer Tools) asks of the expanded tree beyond what a renderer needs.
++#[derive(Debug, Default, Deserialize)]
++#[serde(rename_all = "camelCase")]
++struct ToolTree {
++    /// Whether expanded nodes carry their origins (spec §12.3).
++    #[serde(default)]
++    origins: bool,
++    /// Whether the tree has the definitions' examples, as a tool shows them (spec §7.3, §12.3).
++    #[serde(default)]
++    definition_examples: bool,
++}
++
+ /// The packs, remote URLs and `host:` sources the host is still getting: their uses render their fallbacks marked
+ /// as pending, and their data is its `fallback` or `null`, without F026.
+ #[derive(Debug, Default, Deserialize)]
+@@ -235,8 +247,9 @@ impl Request {
+                 pending: pending_host,
+             },
+             options: Options {
+-                origins: self.origins,
++                origins: self.tool.origins,
+                 mode: self.mode,
++                definition_examples: self.tool.definition_examples,
+                 ..Options::default()
+             },
+             example_inputs: self.example_inputs,
+@@ -369,6 +382,25 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_tool_asks_for_definitions_examples() {
++        let request = json!({
++            "path": "a.comp.md",
++            "files": { "a.comp.md": "```compmd component=note\nexamples:\n  - \":: note[N]\"\n---\nA note.\n```\n" },
++            "now": "2026-10-22T09:00:00Z",
++            "definitionExamples": true
++        });
++        let processed: Json = serde_json::from_str(
++            &process(&request.to_string(), Rc::new(()), Rc::new(())).expect("processed"),
++        )
++        .expect("JSON");
++        let example = &processed["expanded"]["children"][0];
++        assert_eq!(
++            (&example["value"], &example["render"]),
++            (&json!(":: note[N]"), &json!("both"))
++        );
++    }
++
+     #[test]
+     fn requests_map_to_the_processors_parts() {
+         let request = request(&json!({
+@@ -406,7 +438,7 @@ mod tests {
+         assert_eq!(context.inputs["region"], "us");
+         let defaults = self::request(&json!({ "path": "a", "now": "2026-10-22T09:00:00Z" }));
+         assert_eq!(defaults.tz, "UTC");
+-        assert!(!defaults.origins);
++        assert!(!defaults.tool.origins && !defaults.tool.definition_examples);
+     }
+ 
+     #[test]
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 77782d23..8ece288e 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **Definitions' examples in the expanded tree, for a tool (§7.3, §12.3).** A host MAY ask for them, as an editor's preview or a developer's tool does. Then each example of a definition of the processed document is an example node where the definition is written, `render: "both"`, and the root lists in `componentExamples` the examples of each component the document uses that another document defines, by the name the document uses, each `{source, document}`, processed with that document. Their diagnostics are that document's. Unasked, the tree is as before. Before, a definition's examples were processed for their diagnostics only, so no tool could show what one draws. Not breaking: the tree changes only where a host asks. Conformance: `expand/definition-examples`, with `definitionExamples` in its `context.json`.
++
+ ### 1.0-draft.23, 2026-11-29
+ 
+ - **A component's documentation in its signature (§7.3, §10.2, §12.1).** A signature takes `doc`, the component's description, and `examples`, a list of CompMD sources; a slot takes `doc` among its options, with `slots` as a mapping; a param's long-form `doc` is Markdown. A `doc` is Markdown (CommonMark and GFM) that a processor doesn't process and a tool shows as written. Each example is processed as an example (§7.8) with the document that holds the signature, in which that document's components, those it defines and those it imports, are named as they are there, and its diagnostics are that document's, at their line and column for an example written as a literal block scalar. A `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127 (new), and the key is ignored. The tree's signature has `doc` and `examples` when given, and a slot with a `doc` is `{name, doc}`. Before, a component's description could be written only as prose around its definition, which no tool could show where it is used, and only a long-form param had a `doc`. Not breaking: the keys were ignored before. Conformance: `definitions/documented-signature`, `validate/signature-examples-W127`.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index d622658d..3451ee2d 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1678,6 +1678,7 @@ Stage 4b replaces every `compmd` definition, `if`, `each`, `value` and `interpol
+ - **A use of a pending component** (section 4.5) is a `componentPending` node: `name`, the component's local name, `pack`, the pending pack as the import names it (`@kit/mermaid`), and `children`, the fallback the use renders (section 4.5), expanded. For a leaf or an inline component that is its fallback text, for a container its slots as Markdown, and for a code block a code renderer renders the code block, without its `component`. It is inline in inline content, and a block elsewhere. A renderer that doesn't know the node renders its children.
+ - **A code block a code renderer renders** (section 7.7) stays a `code` node, with its `lang` and `value`, and adds `component`, `{name, params}`, with params as a component node's, its `code` param holding the block's text, so a renderer passes them on as for any leaf; and `alt`, when given: `{"type": "code", "lang": "mermaid", "value": "graph LR; A --> B", "component": {"name": "mermaid", "params": [{"key": "code", "breakpoint": null, "value": "graph LR; A --> B"}]}, "alt": "A, then B"}`. A renderer runs the component, and shows the code block as its fallback. It also has `render`, `"output"`, `"source"` or `"both"` (`"output"` when the block doesn't give it). A `"source"` block has no `component`, so it is a code block to any renderer. For a `"both"` block a renderer shows the code block, then runs the component below it; a renderer that doesn't know `render` treats it as `"output"`.
+ - **An example** (section 7.8) stays a `code` node, `lang: "compmd"`, with `render` (`"output"` or `"both"`), `params`, its box's params as a component node's, when it has any, and `document`, the example's expanded root: its `children`, its `inputs` when it has any, its `lang` and `dir` when its frontmatter writes them, and `example`, its number among the document's examples, from 1. A renderer shows the code block for `"both"`, then the root's children in the example's box, with the root's `lang` and `dir` on it, so an Arabic example in an English page is laid out right to left. Inside an example, a component node names a component of the example, not the document's: the processor lists an example's host-language components with its number, and a renderer looks a name up among those of the nearest root above the node. A param bound to an input names an input of the nearest root above it, the example's inside one. A renderer that doesn't know `document` shows the code block, the example's source.
++- **Definitions' examples, for a tool** (section 7.3). A host MAY ask for them, as an editor's preview or a developer's tool does; a processor that is asked: each example of a definition or signature fence of the processed document is an example node where the fence is written, as above, with `render: "both"` and the example's source as its `value`; and the root lists in `componentExamples` the examples of each component the document uses that another document defines, by the name the document uses, each `{source, document}` with its expanded root, processed with that document as section 7.3 says: `{"tip": [{"source": ":: tip[Bring a coat]\n", "document": {…}}]}`. Their diagnostics are that document's, reported where it is processed itself. Unasked, neither is in the tree, and a document renders as without them.
+ - **Origins** (the `origins` feature, section 13.1). Every expanded node except the root has `origin`, the range of the processed document that made it: `start` and `end` points as in `position`, and `occurrence`, how many nodes before it in the same list of children have the same range (a template slot's instances count as one list). Lines and columns are 1-based, offsets 0-based, and columns and offsets count code points (section 10.5). The range is:
+   - for a node from a `compmd` definition's body, local or imported, at any depth: the origin of the invocation in this document that led to it;
+   - for text that a `value` or an interpolation produced: its parent's origin;

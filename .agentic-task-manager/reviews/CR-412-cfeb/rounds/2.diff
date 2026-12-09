@@ -1,0 +1,220 @@
+diff --git a/compmd-packs/music-abc/README.md b/compmd-packs/music-abc/README.md
+index 96112f79..7a1918f2 100644
+--- a/compmd-packs/music-abc/README.md
++++ b/compmd-packs/music-abc/README.md
+@@ -26,7 +26,7 @@ CDEF|GABc|]
+ - **A leaf** takes the tune as its `code` param, for a tune made from data or inputs: a code block is never interpolated.
+ - **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click.
+ - **Colours and size** follow the page: notes and staves in the page's text colour, in light and dark, the score as wide as its box.
+-- **While it plays**, a cursor follows the tune: a line just before the notes being played, and those notes in a blue that stands out from the ink, as abcjs times them. It clears when the tune ends or is stopped. A reader who prefers reduced motion gets the notes marked without the moving line.
++- **While it plays**, a cursor follows the tune: a line just before the notes being played, and those notes in a blue that stands out from the ink, as abcjs times them. `cursor` and `highlight`, each a CSS colour, set the line's and the notes' colours, on a block's fence (`{cursor="#d1242f" highlight="#d1242f"}`) or a leaf; one the browser can't read leaves the blue. It clears when the tune ends or is stopped. A reader who prefers reduced motion gets the notes marked without the moving line.
+ - **On paper** the score prints and its play button and cursor don't.
+ - **A block abcjs can't read** (it finds no tune, or warns about the ABC) shows its ABC, and the host reports abcjs's first warning as W118 (an editor shows it on the block); the score draws again once the ABC is fixed.
+ 
+@@ -58,6 +58,6 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
+-- **0.2.0:** a cursor follows the tune while it plays.
++- **0.2.0:** a cursor follows the tune while it plays, in the colours `cursor` and `highlight` give.
+ - **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/music-abc/demo.comp.md b/compmd-packs/music-abc/demo.comp.md
+index 03e8126c..19ee3b21 100644
+--- a/compmd-packs/music-abc/demo.comp.md
++++ b/compmd-packs/music-abc/demo.comp.md
+@@ -34,7 +34,7 @@ K:Em
+ 
+ # A piano piece
+ 
+-Grace notes in braces before a note, and staccato dots: the opening of Mozart's Rondo alla Turca, its first eight bars.
++Grace notes in braces before a note, and staccato dots: the opening of Mozart's Rondo alla Turca, its first eight bars. `cursor` and `highlight` colour the line that follows it as it plays and the notes being played, here in red.
+ 
+ ````compmd {render=both}
+ ---
+@@ -44,7 +44,7 @@ md:
+       names: [music-abc]
+ ---
+ 
+-```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor"}
++```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor" cursor="#d1242f" highlight="#d1242f"}
+ X:2
+ T:Rondo alla Turca
+ C:W. A. Mozart, K. 331
+diff --git a/compmd-packs/music-abc/index.comp.md b/compmd-packs/music-abc/index.comp.md
+index da78dd28..336b9593 100644
+--- a/compmd-packs/music-abc/index.comp.md
++++ b/compmd-packs/music-abc/index.comp.md
+@@ -21,6 +21,13 @@ doc: |
+   Draws every ` ```music-abc ` block of the document, a tune in ABC notation, as sheet music, with a button that plays it offline; a reader without
+   it sees the ABC. Written as a leaf, its `code` is a param, for a tune made from data.
+ renders: [music-abc]
++params:
++  cursor:
++    type: string?
++    doc: The colour of the line that follows the tune as it plays, a CSS colour (`#d1242f`, `rebeccapurple`); a blue without it, or for one the browser can't read.
++  highlight:
++    type: string?
++    doc: The colour of the notes being played, a CSS colour; a blue without it, or for one the browser can't read.
+ examples:
+   - |
+     ```music-abc {alt="A scale of C major, up one octave"}
+diff --git a/compmd-packs/music-abc/src/cursor.test.ts b/compmd-packs/music-abc/src/cursor.test.ts
+index b5164d1e..91db0382 100644
+--- a/compmd-packs/music-abc/src/cursor.test.ts
++++ b/compmd-packs/music-abc/src/cursor.test.ts
+@@ -16,7 +16,7 @@ vi.mock("abcjs", () => ({
+   },
+ }));
+ 
+-const { accentOf, CURSOR_CLASSES, follow, ScoreCursor } = await import("./cursor.ts");
++const { accentOf, colourOf, CURSOR_CLASSES, follow, ScoreCursor } = await import("./cursor.ts");
+ 
+ /** A score with an SVG and two notes, as abcjs draws one, and a cursor in it. */
+ function score() {
+@@ -37,6 +37,17 @@ describe("accentOf", () => {
+   });
+ });
+ 
++describe("colourOf", () => {
++  it("is the colour the document gave, or the scheme's blue for none or one the browser can't read", () => {
++    vi.stubGlobal("CSS", { supports: (_property: string, value: string) => value === "#d1242f" });
++    try {
++      expect([colourOf("#d1242f", "light"), colourOf(undefined, "dark"), colourOf("tomatoe", "light")]).toEqual(["#d1242f", "#4493f8", "#0969da"]);
++    } finally {
++      vi.unstubAllGlobals();
++    }
++  });
++});
++
+ describe("ScoreCursor", () => {
+   it("marks the playing notes and draws the line just before them, in the accent colour", () => {
+     const { element, note, cursor } = score();
+diff --git a/compmd-packs/music-abc/src/cursor.ts b/compmd-packs/music-abc/src/cursor.ts
+index a0537ac2..d1812a48 100644
+--- a/compmd-packs/music-abc/src/cursor.ts
++++ b/compmd-packs/music-abc/src/cursor.ts
+@@ -7,14 +7,26 @@ import type { Scheme } from "@compmd/pack/component";
+ /** The classes the pack's stylesheet styles: the line, and a note being played. */
+ export const CURSOR_CLASSES = { line: "music-abc-cursor", playing: "music-abc-playing" } as const;
+ 
+-/** The custom property the accent colour is set in, on the drawing, for the stylesheet's rule on playing notes. */
+-export const ACCENT_PROPERTY = "--music-abc-accent";
++/** The custom property the playing notes' colour is set in, on the drawing, for the stylesheet's rule on them. */
++export const HIGHLIGHT_PROPERTY = "--music-abc-highlight";
+ 
+-/** The cursor's and the playing notes' colour in `scheme`: a blue that stands out from the ink. */
++/** The cursor's and the playing notes' colour in `scheme` when the document gives none: a blue that stands out from the ink. */
+ export function accentOf(scheme: Scheme): string {
+   return scheme === "dark" ? "#4493f8" : "#0969da";
+ }
+ 
++/**
++ * The colour the document gave, `given`, when the browser reads it as one (`#d1242f`, `rebeccapurple`), or else the
++ * accent in `scheme`: a typo leaves the cursor its default rather than none.
++ *
++ * @example
++ * colourOf("tomato", "light"); // "tomato"
++ * colourOf("tomatoe", "light"); // "#0969da"
++ */
++export function colourOf(given: string | undefined, scheme: Scheme): string {
++  return given !== undefined && CSS.supports("color", given) ? given : accentOf(scheme);
++}
++
+ const SVG = "http://www.w3.org/2000/svg";
+ 
+ /** How far left of the notes the line is drawn, in the score's units: just before them. */
+diff --git a/compmd-packs/music-abc/src/music-abc.ts b/compmd-packs/music-abc/src/music-abc.ts
+index 0852e911..e4d17eac 100644
+--- a/compmd-packs/music-abc/src/music-abc.ts
++++ b/compmd-packs/music-abc/src/music-abc.ts
+@@ -3,13 +3,17 @@
+ // the pack sees the ABC.
+ import { renderAbc, type TuneObject } from "abcjs";
+ import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
+-import { ACCENT_PROPERTY, accentOf, CURSOR_CLASSES, follow, ScoreCursor } from "./cursor.ts";
++import { colourOf, CURSOR_CLASSES, follow, HIGHLIGHT_PROPERTY, ScoreCursor } from "./cursor.ts";
+ import { play, type Performance } from "./player.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
+   /** The tune in ABC notation: the code block's text, or the leaf's param. */
+   code: string;
++  /** The line's colour as the tune plays, a CSS colour; a blue for the scheme without one. */
++  cursor?: string;
++  /** The playing notes' colour, a CSS colour; a blue for the scheme without one. */
++  highlight?: string;
+ }
+ 
+ /** The notes' and staves' colour in `scheme`: the page's text colour, close to it, rather than abcjs's black. */
+@@ -21,10 +25,10 @@ export function inkOf(scheme: Scheme): string {
+ const PLAY = "music-abc-play";
+ 
+ /**
+- * The pack's stylesheet: the playing notes in the accent colour on the screen; on paper, no button and no cursor; and
+- * for a reader who prefers reduced motion, the notes marked without a moving line.
++ * The pack's stylesheet: the playing notes in the highlight colour on the screen; on paper, no button and no cursor;
++ * and for a reader who prefers reduced motion, the notes marked without a moving line.
+  */
+-const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${ACCENT_PROPERTY}); } }
++const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${HIGHLIGHT_PROPERTY}); } }
+ @media print { .${PLAY}, .${CURSOR_CLASSES.line} { display: none; } }
+ @media (prefers-reduced-motion: reduce) { .${CURSOR_CLASSES.line} { display: none; } }`;
+ 
+@@ -87,7 +91,7 @@ function playButton(tune: TuneObject, cursor: ScoreCursor, signal: AbortSignal):
+ let sheet: DrawingSheet | undefined;
+ 
+ export default draw<Params>(
+-  ({ code }, { scheme, fallback, signal }) => {
++  ({ code, cursor, highlight }, { scheme, fallback, signal }) => {
+     const document = globalThis.document;
+     const drawing = document.createElement("div");
+     drawing.className = "music-abc";
+@@ -95,9 +99,8 @@ export default draw<Params>(
+     score.setAttribute("role", "img");
+     score.setAttribute("aria-label", fallback);
+     const tune = engrave(score, code, inkOf(scheme));
+-    const accent = accentOf(scheme);
+-    drawing.style.setProperty(ACCENT_PROPERTY, accent);
+-    drawing.append(playButton(tune, new ScoreCursor(score, accent), signal));
++    drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
++    drawing.append(playButton(tune, new ScoreCursor(score, colourOf(cursor, scheme)), signal));
+     if (sheet === undefined) {
+       sheet = new DrawingSheet(document.documentElement);
+       sheet.replace(CSS, document.head);
+diff --git a/compmd-packs/music-abc/test/page.test.ts b/compmd-packs/music-abc/test/page.test.ts
+index 83d1eae3..f0d405f4 100644
+--- a/compmd-packs/music-abc/test/page.test.ts
++++ b/compmd-packs/music-abc/test/page.test.ts
+@@ -26,6 +26,9 @@ const INK = { light: "#1f2328", dark: "#e6edf3" };
+ /** `accentOf("light")` in `src/cursor.ts`, as the browser computes it: the playing notes' colour. */
+ const ACCENT_LIGHT = "rgb(9, 105, 218)";
+ 
++/** The Rondo's `cursor` and `highlight` in `demo.comp.md`, `#d1242f`, as the browser computes it. */
++const RED = "rgb(209, 36, 47)";
++
+ let server: ViteDevServer;
+ 
+ beforeAll(async () => {
+@@ -145,6 +148,21 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     }
+   });
+ 
++  it("colours the line and the playing notes as the block's `cursor` and `highlight` say", async () => {
++    const frame = await frameWith(page, score(LABELS[1] ?? ""));
++    const button = frame.locator(".music-abc-play").first();
++    try {
++      await button.click();
++      await expect.poll(() => frame.locator(".music-abc-playing").count(), { timeout: 4_000 }).toBeGreaterThan(0);
++      expect(await frame.locator(".music-abc-playing path").first().evaluate((path) => getComputedStyle(path).fill)).toBe(RED);
++      await expect.poll(() => frame.locator(".music-abc-cursor").count(), { timeout: 4_000 }).toBe(1);
++      expect(await frame.locator(".music-abc-cursor").evaluate((line) => getComputedStyle(line).fill)).toBe(RED);
++    } finally {
++      if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
++      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
++    }
++  });
++
+   it("marks the playing notes without a moving line for a reader who prefers reduced motion", async () => {
+     const frame = await frameWith(page, score(LABELS[2] ?? ""));
+     const button = frame.locator(".music-abc-play").first();

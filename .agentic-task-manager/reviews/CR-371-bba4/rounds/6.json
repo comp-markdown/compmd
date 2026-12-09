@@ -1,0 +1,15 @@
+{
+  "number": 6,
+  "kind": {
+    "kind": "files"
+  },
+  "files": [
+    {
+      "path": "website/blog/posts/diagramming-with-compmd.comp.md",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T07:54:25Z"
+}

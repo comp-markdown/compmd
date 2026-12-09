@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "2fc86ebda18116d50d82a4c43a488e14256fbe7f",
+    "head": "88697fc8d4a27dbc335b91719f945147d91408e6"
+  },
+  "files": [
+    {
+      "path": "guides/developers/10-your-apps-own-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/ambient-clashes.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T19:42:43Z"
+}

@@ -1,0 +1,48 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index a1d3d3f2..a6ac95d5 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -105,21 +105,23 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+-  it("keeps a diagram wider than its column at its natural size, and scrolls it", async () => {
++  it("draws a diagram wider than its column at its natural size, and starts it fitted to its box", async () => {
+     const { page } = await lightPage();
+     const label = LABELS[5] ?? "";
+     const frame = await frameWith(page, drawing(label));
+     const sizes = await frame.locator(drawing(label)).evaluate((svg) => ({ svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth) }));
+     expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
+     // A rendered block has controls (spec §7.7): the frame takes the diagram's natural width, and the box's view, in
+-    // the page, scrolls it.
++    // the page, starts it fitted (`zoom`'s default, §9.2), scaled down to the box with nothing to scroll.
+     const frameElement: ElementHandle<HTMLIFrameElement> = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+-    const view = await frameElement.evaluate((element) => {
+-      const scroller = element.closest(".compmd-view") as HTMLElement;
+-      return { box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
+-    });
+-    expect(sizes.natural).toBeGreaterThan(view.box);
+-    expect(view.scrolls).toBe(true);
++    const view = () =>
++      frameElement.evaluate((element) => {
++        const scroller = element.closest(".compmd-view") as HTMLElement;
++        return { box: scroller.clientWidth, shown: Math.round(element.getBoundingClientRect().width), scrolls: scroller.scrollWidth > scroller.clientWidth };
++      });
++    await expect.poll(async () => (await view()).shown).toBeLessThanOrEqual((await view()).box);
++    expect(sizes.natural).toBeGreaterThan((await view()).box);
++    expect((await view()).scrolls).toBe(false);
+     // A diagram that fits is placed as before: no wider than its box.
+     const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
+     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
+@@ -174,8 +176,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+       })
+       .toBe(true);
+ 
+-    // The hand tool's layer is over the frame, and dragging it pans the view.
++    // The hand tool's layer is over the frame, and dragging it pans the view. Zoomed once from fit, the view scrolls a
++    // quarter of its width: the drag starts at its left edge.
+     await button(`Pan ${label} by dragging`).click();
++    await view.evaluate((element) => (element.scrollLeft = 0));
+     const left = await scrollLeft();
+     const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+     const start = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };

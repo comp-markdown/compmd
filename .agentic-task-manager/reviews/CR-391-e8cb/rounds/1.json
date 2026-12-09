@@ -1,0 +1,57 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "3aee2f228efd7b39cfd744230aeb0dcd32a56bc3",
+    "head": "3a239063a440ec894b3d13415e7d253d158ef8e2"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "branding/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "branding/readme-dark.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "branding/readme-light.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "branding/social-preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "website/build/card.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/build/card.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/scripts/repository-images.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T18:14:50Z"
+}

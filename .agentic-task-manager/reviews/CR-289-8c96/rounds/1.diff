@@ -1,0 +1,141 @@
+diff --git a/docs/blog-tool.md b/docs/blog-tool.md
+index 514162c5..07eb59d9 100644
+--- a/docs/blog-tool.md
++++ b/docs/blog-tool.md
+@@ -64,7 +64,9 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
+    `npm create @compmd/blog` writes a new blog's folder with one post, as `npm create @compmd/pack` writes a pack.
+ 
+ 4. **What it writes:**
+-   - `/`, the posts, newest first, each with its title, date, author, summary and tags;
++   - `/`, the posts, newest first, each with its title, date, author, summary and tags, and beside them the post's own
++     social image when it has one that isn't the blog's default, linked to the post (added 2026-12-02, CMD-537): the
++     default would show the same card beside every post. The tags' pages list their posts the same way;
+    - `/<slug>/`, a post: its title, dates, author, tags, the post, the posts before and after it, and its comments when
+      the blog has them (decision 7);
+    - `/tags/<tag>/`, the posts with a tag, and `/tags/`, every tag with its count;
+diff --git a/npm-packages/blog/src/build.test.ts b/npm-packages/blog/src/build.test.ts
+index 3966dcba..2b388e83 100644
+--- a/npm-packages/blog/src/build.test.ts
++++ b/npm-packages/blog/src/build.test.ts
+@@ -124,7 +124,8 @@ describe("buildSite", () => {
+     expect(page("index.html").querySelector('meta[property="og:image"]')).toBeNull();
+     const config = { title: "N", url: "https://example.com/blog/", author: "A", defaultSocialImage: { url: "card.png", alt: "The <card>" } };
+     const own = { title: "Own", date: "2026-11-03", socialImage: { url: "own/cover.png", alt: "A cover" } };
+-    const imaged = await writeBlog({ ...BLOG, "blog.config.json": JSON.stringify(config), "posts/own.comp.md": post(own) });
++    const asDefault = { title: "As the default", date: "2026-11-02", socialImage: { url: "https://example.com/blog/card.png", alt: "The card again" } };
++    const imaged = await writeBlog({ ...BLOG, "blog.config.json": JSON.stringify(config), "posts/own.comp.md": post(own), "posts/as-default.comp.md": post(asDefault) });
+     try {
+       const built = await buildSite(imaged, { drafts: false, now: NOW });
+       const head = (path: string) => {
+@@ -137,6 +138,19 @@ describe("buildSite", () => {
+       expect(head("index.html")).toEqual(["https://example.com/blog/card.png", "The <card>", "summary_large_image"]);
+       expect(head("first/index.html")).toEqual(["https://example.com/blog/card.png", "The <card>", "summary_large_image"]);
+       expect(head("own/index.html")).toEqual(["https://example.com/blog/own/cover.png", "A cover", "summary_large_image"]);
++      // The list shows a post's own picture, linked to it; not the default's, which every post would show.
++      const window = new Window();
++      window.document.write(built.files.get("index.html") as string);
++      const pictures = [...window.document.querySelectorAll(".post-list > li")].map((item) => {
++        const link = item.querySelector(".post-image");
++        return [item.querySelector("h2")?.textContent, link?.getAttribute("href"), link?.getAttribute("aria-hidden"), link?.getAttribute("tabindex"), link?.querySelector("img")?.getAttribute("src"), link?.querySelector("img")?.getAttribute("alt")];
++      });
++      expect(pictures).toEqual([
++        ["Second <post>", undefined, undefined, undefined, undefined, undefined],
++        ["Own", "/blog/own/", "true", "-1", "/blog/own/cover.png", ""],
++        ["As the default", undefined, undefined, undefined, undefined, undefined],
++        ["First", undefined, undefined, undefined, undefined, undefined],
++      ]);
+     } finally {
+       await rm(imaged, { recursive: true, force: true });
+     }
+diff --git a/npm-packages/blog/src/pages.ts b/npm-packages/blog/src/pages.ts
+index 80afcc61..8adba3e6 100644
+--- a/npm-packages/blog/src/pages.ts
++++ b/npm-packages/blog/src/pages.ts
+@@ -44,11 +44,30 @@ function metaOf(config: BlogConfig, post: Post): string {
+   return `<p class="post-meta"><time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
+ }
+ 
+-/** A list of posts, each its title linked, its meta and its summary. */
++/**
++ * A post's picture in the list: its own social image, linked to it, when it has one that isn't the blog's default, which
++ * would show the same card for every post. The title's link is the one a reader follows, so this one is left out of the
++ * tab order and hidden from a screen reader, and the picture's text alternative is empty: the title says what it is.
++ */
++function pictureOf(config: BlogConfig, post: Post): string {
++  const image = post.socialImage;
++  if (image === undefined || image.url === config.defaultSocialImage?.url) return "";
++  // On the blog's own site, by its path, so a server of the blog that isn't the site yet (`cblo dev`) serves it too.
++  const address = new URL(image.url);
++  const src = address.origin === new URL(config.url).origin ? address.pathname : address.href;
++  return `<a class="post-image" href="${href(config, `${post.slug}/`)}" tabindex="-1" aria-hidden="true"><img src="${escape(src)}" alt="" loading="lazy" width="1200" height="630"></a>`;
++}
++
++/**
++ * A list of posts, each its title linked, its meta and its summary; beside its picture, in a block of their own, when it
++ * has one of its own.
++ */
+ function listOf(config: BlogConfig, posts: readonly Post[]): string {
+   const items = posts.map((post) => {
+     const summary = post.summary === "" ? "" : `<p>${escape(post.summary)}</p>`;
+-    return `<li><h2><a href="${href(config, `${post.slug}/`)}">${escape(post.title)}</a></h2>${metaOf(config, post)}${summary}</li>`;
++    const text = `<h2><a href="${href(config, `${post.slug}/`)}">${escape(post.title)}</a></h2>${metaOf(config, post)}${summary}`;
++    const picture = pictureOf(config, post);
++    return `<li>${picture === "" ? text : `${picture}<div class="post-text">${text}</div>`}</li>`;
+   });
+   return `<ul class="post-list">${items.join("")}</ul>`;
+ }
+diff --git a/npm-packages/blog/theme/default.css b/npm-packages/blog/theme/default.css
+index 79b5a5d1..fa6c692a 100644
+--- a/npm-packages/blog/theme/default.css
++++ b/npm-packages/blog/theme/default.css
+@@ -85,6 +85,36 @@ a {
+   font-size: 1.25rem;
+ }
+ 
++/* A post with a picture of its own: the picture beside its title, date and summary; above them on a narrow page. */
++.post-list > li:has(> .post-image) {
++  display: grid;
++  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
++  align-items: start;
++  column-gap: 1.25rem;
++}
++
++.post-list .post-text > :last-child {
++  margin-block-end: 0;
++}
++
++.post-list .post-image img {
++  display: block;
++  width: 100%;
++  height: auto;
++  border: 1px solid var(--blog-line);
++  border-radius: 6px;
++}
++
++@media (width < 36rem) {
++  .post-list > li:has(> .post-image) {
++    display: block;
++  }
++
++  .post-list .post-image img {
++    margin-block-end: 0.75rem;
++  }
++}
++
+ .tags a {
+   margin-inline-end: 0.25rem;
+ }
+diff --git a/website/docs/blog.md b/website/docs/blog.md
+index 73c0a17c..bff78a86 100644
+--- a/website/docs/blog.md
++++ b/website/docs/blog.md
+@@ -11,7 +11,8 @@ brings. Its first posts are *Why CompMD*, *Where CompMD is, and its roadmap*, an
+    CompMD document (`why-compmd.comp.md`), its `blog.config.json` (the title "The CompMD blog", the address
+    `https://compmd.dev/blog/`, the author), and the site's `compmd.config.json` for packs, so a post can use the site's
+    own pack (`content/app/`) as the landing page does. A post's frontmatter is the tool's: `title`, `date`, `summary`,
+-   and optional `author`, `updated`, `tags` and `draft`.
++   and optional `author`, `updated`, `tags`, `draft` and `socialImage`, the card a link to the post shows, which the
++   list shows beside it too (CMD-537).
+ 
+ 2. **The site's build builds the blog with `@compmd/blog`'s `buildSite`**, the code `cblo build` runs, into
+    `dist/blog/`, beside the guides and the spec (changed 2026-11-19, from running `cblo build` and `cblo dev`). Its dev

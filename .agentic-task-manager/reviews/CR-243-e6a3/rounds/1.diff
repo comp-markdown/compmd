@@ -1,0 +1,394 @@
+diff --git a/compmd-packs/word-cloud/README.md b/compmd-packs/word-cloud/README.md
+index a0e41f5a..457903c8 100644
+--- a/compmd-packs/word-cloud/README.md
++++ b/compmd-packs/word-cloud/README.md
+@@ -21,7 +21,8 @@ md:
+ - **`rows`** are the words, a row each. **`text`** and **`size`** name the fields of a word and its weight; each is its own name by default (`text`, `size`). A weight is a number, or a number written as text, as a CSV file's are; a word of weight 0 is left out.
+ - **A word's area grows with its weight**, the heaviest placed first, nearest the middle. The same words give the same cloud each time.
+ - **`turns`**: `some`, the default, about a third of the words upright, read bottom to top; `none`, all level; `any`, at any angle of a quarter turn either way, in eighths. The heaviest word is always level. (`rotate`, a common param, turns the whole box.)
+-- **Its look is the host's theme:** the heaviest words in the accent (`--compmd-accent`, the spec's default where the host sets none), the rest in the text's colour, fainter as they are lighter, in the host's font.
++- **Its look is the host's theme:** the heaviest words in the accent (`--compmd-accent`, the spec's default where the host sets none), the rest in the text's colour, fainter as they are lighter.
++- **Its font is its box's:** the host's, unless the use sets one: `font-family=heading` or `mono` for the host's fonts for headings and code, or a font the document declares (`md.fonts`). The words are measured in it once it has loaded.
+ - **The text in `[…]`** names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud".
+ - **The words stay text**, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
+ - **Its box** is the column's width unless a use says otherwise (`width`, `height`, `aspect-ratio`); `object-fit` says how the cloud sits in a box of another shape.
+diff --git a/compmd-packs/word-cloud/demo.comp.md b/compmd-packs/word-cloud/demo.comp.md
+index 39aab150..945ee0b4 100644
+--- a/compmd-packs/word-cloud/demo.comp.md
++++ b/compmd-packs/word-cloud/demo.comp.md
+@@ -39,3 +39,24 @@ md:
+ 
+ :: word-cloud[Word cloud] {rows=[{"text": "harbour", "size": 8}, {"text": "tide", "size": 5}, {"text": "boats", "size": 4}, {"text": "gulls", "size": 2}, {"text": "fog", "size": 1}] width=50%}
+ ````
++
++# In another font
++
++A cloud is drawn in its box's font: the host's, unless a use sets `font-family`. `heading` is the host's font for headings and `mono` its font for code; the host styles in the bar above show each host's.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/word-cloud@0"
++      names: [word-cloud]
++---
++
++::: grid {min=16rem gap=m}
++
++:: word-cloud[Harbour words, in the heading font] {rows=[{"text": "harbour", "size": 8}, {"text": "tide", "size": 5}, {"text": "boats", "size": 4}, {"text": "gulls", "size": 2}, {"text": "fog", "size": 1}] font-family=heading}
++
++:: word-cloud[Harbour words, in the code font] {rows=[{"text": "harbour", "size": 8}, {"text": "tide", "size": 5}, {"text": "boats", "size": 4}, {"text": "gulls", "size": 2}, {"text": "fog", "size": 1}] font-family=mono}
++
++::: /grid
++````
+diff --git a/compmd-packs/word-cloud/src/word-cloud.test.ts b/compmd-packs/word-cloud/src/word-cloud.test.ts
+index 4158de30..e9b68281 100644
+--- a/compmd-packs/word-cloud/src/word-cloud.test.ts
++++ b/compmd-packs/word-cloud/src/word-cloud.test.ts
+@@ -34,4 +34,12 @@ describe("fontOf", () => {
+     expect(fontOf(document)).toBe("Georgia, serif");
+     document.body.style.fontFamily = "";
+   });
++
++  it("is the box's font where the host gives it, the use's own `font-family` among them", () => {
++    document.body.style.fontFamily = "Georgia, serif";
++    const type = { family: "harbour-hand, cursive", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" };
++    expect(fontOf(document, type)).toBe("harbour-hand, cursive");
++    expect(fontOf(document, { ...type, family: "" })).toBe("Georgia, serif");
++    document.body.style.fontFamily = "";
++  });
+ });
+diff --git a/compmd-packs/word-cloud/src/word-cloud.ts b/compmd-packs/word-cloud/src/word-cloud.ts
+index e0b455b6..08d35735 100644
+--- a/compmd-packs/word-cloud/src/word-cloud.ts
++++ b/compmd-packs/word-cloud/src/word-cloud.ts
+@@ -2,7 +2,7 @@
+ // and drawn as SVG, strict. A leaf: its label names the drawing and is its fallback. Its look is the host's theme: the
+ // heaviest words in its accent (`--compmd-accent`), the rest in the text's colour by weight, in the host's font; words
+ // turn by `turns` (not `rotate`, the common param that turns the component's box). The words stay text, so the cloud prints and reads in light and dark.
+-import { draw } from "@compmd/pack/component";
++import { draw, type DrawContext } from "@compmd/pack/component";
+ import { cloudOf, DEFAULT_FONT, type Cloud, type Turns } from "./layout.ts";
+ import { wordsOf, type Row } from "./words.ts";
+ 
+@@ -22,8 +22,19 @@ const ACCENTED = 0.75;
+ /** The theme's accent, with the spec's default where the host sets none (§9.4). */
+ const ACCENT = "var(--compmd-accent, #0969da)";
+ 
+-/** The font the host gives the frame's page, or a system font. */
+-export const fontOf = (document: Document): string => getComputedStyle(document.body).fontFamily || DEFAULT_FONT;
++/**
++ * The font the cloud is measured and drawn in: its box's (`type`, the host's font where the box is, or the one its use
++ * sets with `font-family`), or else the frame page's, or a system font.
++ */
++export const fontOf = (document: Document, type?: DrawContext["type"]): string => type?.family || getComputedStyle(document.body).fontFamily || DEFAULT_FONT;
++
++/**
++ * Waits for the faces of `font` the cloud draws in, so it is measured in them and not in the fallback that shows while
++ * a document's own font loads. A face that can't be had leaves the fallback, as the page shows it.
++ */
++async function facesOf(font: string, document: Document): Promise<void> {
++  await Promise.all(["500", "700"].map((weight) => document.fonts.load(`${weight} 16px ${font}`))).catch(() => undefined);
++}
+ 
+ /**
+  * `cloud` as an SVG: its words in the text's colour, the heavier ones bolder and less faded, the heaviest in the
+@@ -51,10 +62,12 @@ export function svgOf(cloud: Cloud, document: Document): SVGSVGElement {
+ }
+ 
+ export default draw<Params>(
+-  (params) => {
++  async (params, { type }) => {
+     const words = wordsOf(params.rows, { text: params.text, size: params.size });
+     if (words.length === 0) throw new Error(`no row has a word in \`${params.text}\` and a weight above 0 in \`${params.size}\``);
+-    return svgOf(cloudOf(words, params.turns, fontOf(document)), document);
++    const font = fontOf(document, type);
++    await facesOf(font, document);
++    return svgOf(cloudOf(words, params.turns, font), document);
+   },
+   { role: "img" },
+ );
+diff --git a/compmd-packs/word-cloud/test/page.test.ts b/compmd-packs/word-cloud/test/page.test.ts
+index 6bb6af39..899b7d8b 100644
+--- a/compmd-packs/word-cloud/test/page.test.ts
++++ b/compmd-packs/word-cloud/test/page.test.ts
+@@ -20,6 +20,8 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ 
+ const QUESTIONS = "What readers asked about most: tides, then parking and ferry times";
+ const FEW = "Word cloud";
++const HEADING_FONT = "Harbour words, in the heading font";
++const CODE_FONT = "Harbour words, in the code font";
+ 
+ let server: ViteDevServer;
+ 
+@@ -101,6 +103,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(half).toBeLessThan(whole * 0.6);
+   }, 60_000);
+ 
++  it("draws in its box's font: the host's, or the one its use sets", async () => {
++    const fontIn = async (label: string) => (await frameWith(page, label)).locator(`${cloud(label)} text`).first().getAttribute("font-family");
++    const [host, heading, code] = [await fontIn(FEW), await fontIn(HEADING_FONT), await fontIn(CODE_FONT)];
++    // The page's look, the reference host style, gives its body font to headings too, and its own font to code.
++    expect(host).toContain("Avenir Next");
++    expect(heading).toBe(host);
++    expect(code).toContain("ui-monospace");
++  }, 60_000);
++
+   it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {
+     const dark = await browser.newPage({ colorScheme: "dark" });
+     try {
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index f20ec0c6..d94f5521 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -104,10 +104,19 @@
+     if (hostMode && pageContainer) {
+       for (const link of linked) link.remove();
+       linked = linkStylesheets(pageContainer, urls);
++      // Once they apply, the page's look changed as a host's theme does: the uses read their boxes' type again.
++      void Promise.all(linked.map(loaded)).then(() => page?.scheme());
+     }
+     page?.styles(urls);
+   }
+ 
++  /** When `link`'s stylesheet, and those it imports, have loaded, or failed to. */
++  const loaded = (link: HTMLLinkElement): Promise<void> =>
++    new Promise((resolve) => {
++      link.addEventListener("load", () => resolve(), { once: true });
++      link.addEventListener("error", () => resolve(), { once: true });
++    });
++
+   /** Links each of `urls` in the root `container` is in, before what it holds, and gives the links. */
+   function linkStylesheets(container: HTMLElement, urls: readonly string[]): HTMLLinkElement[] {
+     const root = container.getRootNode() as ShadowRoot | Document;
+diff --git a/npm-packages/devtools/src/host-styles/magazine.css b/npm-packages/devtools/src/host-styles/magazine.css
+index 0177ac23..ab248b2b 100644
+--- a/npm-packages/devtools/src/host-styles/magazine.css
++++ b/npm-packages/devtools/src/host-styles/magazine.css
+@@ -10,6 +10,7 @@
+   --mag-rule: light-dark(#d9d4cc, #36332f);
+   --mag-red: light-dark(#b3122e, #ff5f72);
+   --mag-display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
++  --compmd-font-heading: var(--mag-display);
+   --compmd-accent: var(--mag-red);
+   --compmd-surface-subtle: light-dark(#f3f1ed, #1c1d1f);
+   --compmd-surface-strong: light-dark(#e8e4dd, #26272a);
+diff --git a/npm-packages/devtools/src/host-styles/sketch.css b/npm-packages/devtools/src/host-styles/sketch.css
+index 0f63824e..a02e1288 100644
+--- a/npm-packages/devtools/src/host-styles/sketch.css
++++ b/npm-packages/devtools/src/host-styles/sketch.css
+@@ -13,6 +13,7 @@
+   --sketch-marker: light-dark(rgb(255 224 102 / 85%), rgb(255 224 102 / 32%));
+   --sketch-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+   --sketch-hand: "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
++  --compmd-font-heading: var(--sketch-hand);
+   --compmd-accent: var(--sketch-orange);
+   --compmd-surface-subtle: light-dark(rgb(255 224 102 / 28%), rgb(255 224 102 / 12%));
+   --compmd-surface-strong: light-dark(rgb(77 171 247 / 18%), rgb(140 200 255 / 14%));
+diff --git a/npm-packages/devtools/src/host-styles/tokens.css b/npm-packages/devtools/src/host-styles/tokens.css
+index f38b31ca..218c81ef 100644
+--- a/npm-packages/devtools/src/host-styles/tokens.css
++++ b/npm-packages/devtools/src/host-styles/tokens.css
+@@ -24,4 +24,6 @@
+   --code-desk: light-dark(#e9edf1, #101419);
+   --code-accent: light-dark(#3557c4, #8da6ee);
+   --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
++  /* The host's font for code, which a use names with `font-family=mono` (spec §9.4). */
++  --compmd-font-mono: var(--code-mono);
+ }
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 1f7023e4..3ab0243e 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -129,7 +129,7 @@ view.on("refusedStyle", ({ component, directive }) => warn(component, directive)
+ view.components(next.hostComponents);         // when the document's components change
+ view.styles(["/sandbox/docs.css"]);           // the host's stylesheets, served from the frames' origin
+ view.theme(tokens);
+-view.scheme();                                // after the host switches its own theme, with a class
++view.scheme();                                // after the host switches its own theme, with a class or a stylesheet
+ view.emit("ratings-changed", { product: "p-1" });   // an event to every component given `host`
+ view.reveal(offset);                          // scroll to what the text at a code-point offset drew, and mark it
+ const boxes = await view.rectsAt(offset);     // its boxes, in the host's viewport
+@@ -149,7 +149,7 @@ view.destroy();
+ 
+ **Inline styles in a component's box.** The host contract promises a component that inline styles (a `style` attribute, a `<style>` element) apply in its box (spec §7.4). Every frame keeps it by its own policy. In host mode, your trusted components mount in your page, so a page whose policy refuses inline styles breaks it for them: while one is mounted, each inline style your page refuses comes as `refusedStyle`, with `component` when it was in that component's box, and without one when it was elsewhere in the page, as a library that measures in a temporary element in the page's body writes it. Keep such a component in a frame, by giving its pack a sandbox level, rather than loosening your page.
+ 
+-**Light and dark.** Every frame takes the colour scheme of the page around it: the view reads its container's `color-scheme` (and the reader's preference, where it allows both) when it opens, at each render, when the preference changes and when printing starts and ends, and sends it to its frames, which set it on their documents. So frames stay transparent on a dark page, their text in its colours, and every component, framed or inline, gets it as `context.scheme` (spec §7.4), with an update when it changes. A page that switches its scheme itself sets `color-scheme` on the container, or above it, and calls `view.scheme()` (or renders). In host mode, a view with no frame and no component reads nothing: reading an element's style makes the browser style the whole host page first.
++**Light and dark.** Every frame takes the colour scheme of the page around it: the view reads its container's `color-scheme` (and the reader's preference, where it allows both) when it opens, at each render, when the preference changes and when printing starts and ends, and sends it to its frames, which set it on their documents. So frames stay transparent on a dark page, their text in its colours, and every component, framed or inline, gets it as `context.scheme` (spec §7.4), with an update when it changes. A page that switches its scheme itself sets `color-scheme` on the container, or above it, and calls `view.scheme()` (or renders). In host mode, `view.scheme()` also has each use read its box's type again (a host's theme may change its fonts), and a use's frame gets it, set on its body as well as its root, over the type a host stylesheet gives a frame's body. In host mode, a view with no frame and no component reads nothing: reading an element's style makes the browser style the whole host page first.
+ 
+ **Many views in one page.** In host mode a host may open a view for each of its texts (a diff viewer's runs, a list of comments): the views of a page share one stylesheet and its base rules, and a view of text and code changes nothing in the page's styles when it opens, renders or is destroyed ([many pages in one document](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/README.md#the-three-layers)). Each view settles on its own, waiting for what it drew; for the page's stylesheets and fonts it looks at the page's links and its fonts, never through the whole page.
+ 
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index 9e4df1e6..a4d29342 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -301,6 +301,9 @@ function start(port: MessagePort): void {
+         scheme: (scheme) => {
+           frame.scheme(scheme);
+         },
++        restyle: () => {
++          frame.restyle();
++        },
+         failed: (listener) => {
+           failed = listener;
+         },
+@@ -396,8 +399,9 @@ function start(port: MessagePort): void {
+       // The document's own fonts the box's type names (spec §9.4), declared here from their files.
+       void frameFonts.declare(fonts);
+       // The use's box's type in the page (spec §7.4), so what the component draws here inherits it as it would there,
+-      // and its `context.type` is the box's.
+-      Object.assign(document.documentElement.style, {
++      // and its `context.type` is the box's. On the body too: a host's stylesheet, which the frame links, styles the
++      // body's type for a page of its own, and the box's type is what the use has in this one.
++      const type = {
+         fontFamily: style.family,
+         fontSize: `${String(style.size)}px`,
+         fontWeight: style.weight,
+@@ -405,7 +409,9 @@ function start(port: MessagePort): void {
+         color: style.color,
+         lineHeight: style.lineHeight,
+         letterSpacing: style.letterSpacing,
+-      });
++      };
++      Object.assign(document.documentElement.style, type);
++      Object.assign(document.body.style, type);
+       region?.restyle();
+       page?.restyle();
+     },
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 3f3698fb..ee7fbe5a 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -287,6 +287,11 @@ export class HostRuntime {
+     this.#mounts.scheme(scheme);
+   }
+ 
++  /** The host's theme changed around the document's use frames: each reads its box's type again. */
++  restyle(): void {
++    this.#mounts.restyle();
++  }
++
+   /** The document's use frames in the host's page now, each of which says when it has settled. */
+   frames(): Iterable<{ settled(): Promise<void> }> {
+     return this.#mounts.frames();
+@@ -500,6 +505,9 @@ export class HostRuntime {
+       scheme: (scheme: Scheme) => {
+         frame.scheme(scheme);
+       },
++      restyle: () => {
++        frame.restyle();
++      },
+       failed: (listener: (message: string, reason: "threw" | "failed") => void) => {
+         failed = listener;
+       },
+diff --git a/npm-packages/sandbox/src/mounts.test.ts b/npm-packages/sandbox/src/mounts.test.ts
+index 90acd1ee..341bc54c 100644
+--- a/npm-packages/sandbox/src/mounts.test.ts
++++ b/npm-packages/sandbox/src/mounts.test.ts
+@@ -50,6 +50,7 @@ function setup(here: Here, inline: Record<string, Mount> = {}) {
+         theme: (tokens) => sent.push(`${node.name} theme ${Object.keys(tokens).join()}`),
+         styles: (urls) => sent.push(`${node.name} styles ${urls.join()}`),
+         scheme: (scheme) => sent.push(`${node.name} scheme ${scheme}`),
++        restyle: () => sent.push(`${node.name} restyle`),
+         failed: (listener) => failures.set(node.name, listener),
+         settled: () => Promise.resolve(),
+       };
+diff --git a/npm-packages/sandbox/src/mounts.ts b/npm-packages/sandbox/src/mounts.ts
+index 74968675..a5a528a8 100644
+--- a/npm-packages/sandbox/src/mounts.ts
++++ b/npm-packages/sandbox/src/mounts.ts
+@@ -22,6 +22,8 @@ export interface Framed extends NodesMounted {
+   styles(urls: readonly string[]): void;
+   /** The page's colour scheme, which a frame's document doesn't inherit either. */
+   scheme(scheme: Scheme): void;
++  /** Reads the use's box's type again, which the host's theme may have changed, and sends it when it did. */
++  restyle(): void;
+   /**
+    * Calls `listener` if the frame stops answering or is of another protocol version (`threw`), or never loaded its
+    * runtime (`failed`).
+@@ -131,6 +133,11 @@ export class Mounts {
+     for (const frame of this.#frames) frame.scheme(scheme);
+   }
+ 
++  /** Every frame on the page reads its use's box's type again: the host's theme changed around them. */
++  restyle(): void {
++    for (const frame of this.#frames) frame.restyle();
++  }
++
+   /** Gives every frame on the page the host's stylesheets; those made later get them from `frame`. */
+   styles(urls: readonly string[]): void {
+     for (const frame of this.#frames) frame.styles(urls);
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index 5d0ce07b..34bfa226 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -133,8 +133,12 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+     // The host's page has its own stylesheets and scheme; the runtime gives these to its frames.
+     styles: () => undefined,
+     scheme: () => undefined,
++    // A theme of the host's may change the type around the uses too (a host style's fonts): each reads its box's again,
++    // and a use's frame gets it.
+     reread: () => {
+       page.scheme();
++      page.restyle();
++      runtime.restyle();
+     },
+     reveal: (offset) => {
+       reveal(page.elementsAt(offset));
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index 622f4adf..1bb63a94 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -90,9 +90,10 @@ export interface View {
+   components(components: readonly HostComponent[]): Promise<void>;
+   theme(tokens: Record<string, string>): void;
+   /**
+-   * The host switched its own theme (a class on its page, not a media query): the page's colour scheme is read again,
+-   * and its frames and components follow it. It is read at each render too, when the reader's preference changes, and
+-   * when printing starts and ends.
++   * The host switched its own theme (a class on its page, or a stylesheet, not a media query): the page's colour scheme
++   * is read again, and its frames and components follow it. It is read at each render too, when the reader's preference
++   * changes, and when printing starts and ends. In host mode, each use's box's type is read again too (its font, its
++   * size), which a theme may change, and a use's frame and a trusted component get it as an update.
+    */
+   scheme(): void;
+   /** The host's stylesheets for the page and its frames, in place of `stylesheets`; served from the frames' origin. */
+diff --git a/npm-packages/sandbox/test/view.test.ts b/npm-packages/sandbox/test/view.test.ts
+index 53bfc517..396a0357 100644
+--- a/npm-packages/sandbox/test/view.test.ts
++++ b/npm-packages/sandbox/test/view.test.ts
+@@ -251,6 +251,34 @@ describe("a component's box's type", () => {
+       expect(events.error).toEqual([]);
+     });
+   }
++
++  it("keeps a framed component's box's type over a host stylesheet's type for the frame's body (host mode)", async () => {
++    // As a host style the frame links, which sets the body's type for a page of its own.
++    const underHostBody: HostComponent = {
++      ...typed,
++      code: `const sheet = document.head.appendChild(document.createElement("style"));
++sheet.textContent = "body { font-size: 30px; font-weight: 300; color: rgb(0, 128, 0); }";
++${typed.code}`,
++    };
++    const { view, until, values } = open("host", [underHostBody]);
++    view.render(styled("one", ["font-size", "s"], ["font-weight", "bold"], ["color", "#a40e26"]));
++    const small = [14, "700", "rgb(164, 14, 38)", 14, "700", "rgb(164, 14, 38)"];
++    await Promise.race([until(() => values().some((value) => JSON.stringify(value) === JSON.stringify(small))), new Promise((resolve) => setTimeout(resolve, 4000))]);
++    expect(values().at(-1)).toEqual(small);
++  });
++
++  it("gives a framed component the type the host's own theme sets around its box, once the host says its theme changed (host mode)", async () => {
++    const { area, view, until, values } = open("host", [typed]);
++    const shown = (size: number) => until(() => values().some((value) => Array.isArray(value) && value[0] === size));
++    view.render(styled("one"));
++    await shown(16);
++    // A host style of the host's own: no param of the box changed, so only `scheme()` says so.
++    area.style.fontSize = "20px";
++    expect(getComputedStyle(area.querySelector(".compmd-component") ?? area).fontSize).toBe("20px");
++    view.scheme();
++    await Promise.race([shown(20), new Promise((resolve) => setTimeout(resolve, 4000))]);
++    expect(values().at(-1)).toEqual([20, "400", "rgb(0, 0, 0)", 20, "400", "rgb(0, 0, 0)"]);
++  });
+ });
+ 
+ describe("a component's box's language", () => {

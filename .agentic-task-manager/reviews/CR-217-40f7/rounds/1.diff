@@ -1,0 +1,680 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 84fcd5ea..7de08a40 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -242,7 +242,7 @@ command = "node"
+ args = ["tools/packs/pack-placeholders.ts", "${@}"]
+ 
+ [tasks.release-placeholders]
+-description = "Create the implementation's new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to release.yml, staging only; for each named crate crates.io doesn't have, publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
++description = "Create the implementation's and the grammars' new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package or grammar's package (`tree-sitter-compmd`, `@compmd/lezer`) npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to its repository's release.yml, staging only; for each named crate crates.io doesn't have (`tree-sitter-compmd`'s too), publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
+ clear = true
+ command = "node"
+ args = ["tools/packs/release-placeholders.ts", "${@}"]
+diff --git a/RELEASING.md b/RELEASING.md
+index 21f0d07b..de88f920 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -227,6 +227,12 @@ Trusted publishing works only for a package that already exists on npm, so a new
+ cargo make release-placeholders @compmd/lsp @compmd/lsp-darwin-arm64 @compmd/lsp-darwin-x64 @compmd/lsp-linux-arm64 @compmd/lsp-linux-x64 @compmd/lsp-win32-arm64 @compmd/lsp-win32-x64 compmd-project compmd-components compmd-lsp
+ ```
+ 
++**The grammars' packages** are created the same way, by the same command, before the grammars' first release: `tree-sitter-compmd` on npm and on crates.io, and `@compmd/lezer` on npm. Their trusted publishers name the grammars' repository, `comp-markdown/compmd-grammars`, and its `release.yml` (on crates.io with its environment `crates-io`), and their placeholders its folders and its `LICENSE`; the grammars' README says how they are released.
++
++```sh
++cargo make release-placeholders tree-sitter-compmd @compmd/lezer
++```
++
+ ## What publishing 0.1.0 taught
+ 
+ - **npm needs two-factor authentication to publish.** Without it, `npm publish` fails with `403 … Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages`, and nothing is uploaded. Turn on 2FA for authorization and writes (a security key, a passkey or an authenticator app), rather than a token that bypasses it.
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index bd50d997..411604a6 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -178,7 +178,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      repository. Published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate`
+      writes), and the TextMate grammar as `@compmd/textmate` on npm, for Shiki and the VS Code extension. The Lezer
+      grammar, `@compmd/lezer` for CodeMirror, is there too, in `lezer/` (moved from `comp-markdown/lezer-compmd`,
+-     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Its tests
++     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Both are released together by a
++     tag `v<version>` there, at one version of their own, CEL's grammar inside `tree-sitter-compmd` (added 2026-11-28,
++     CMD-478; [releases](releases.md), decision 10). Its tests
+      take the spec's examples and the conformance set from this repository at a release's tag, and the language
+      server's semantic tokens from its release.
+    - `comp-markdown/compmd`, this repository: the language server, `compmd-lsp`, released as decision 9 says.
+diff --git a/docs/releases.md b/docs/releases.md
+index 0b592850..ef31aa68 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -27,6 +27,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - **On npm, `@compmd/lsp`** with a package per platform as optional dependencies, as esbuild and Biome ship theirs: `@compmd/lsp-darwin-arm64`, `@compmd/lsp-darwin-x64`, `@compmd/lsp-linux-arm64`, `@compmd/lsp-linux-x64`, `@compmd/lsp-win32-arm64`, `@compmd/lsp-win32-x64`, each with its `os` and `cpu` and the binary, so npm installs only the one that runs. `@compmd/lsp` holds a `bin` script, `compmd-lsp`, which finds the platform's package and runs its binary with the same arguments and stdio. The platform packages are written by the `build` job from one template in `npm-packages/lsp/` and the `lsp` job's binaries, and staged with the others, before `@compmd/lsp` (`PACKAGES` lists `lsp`; the platform packages go before it). Each is created on npm by a placeholder `0.0.0`, with its trusted publisher (staging only), before the first release: the author's step, as `@compmd/devtools`' was, run with `cargo make release-placeholders` (added 2026-11-27), which creates the crates' placeholders too.
+    - **On crates.io, `compmd-lsp`** (`cargo install compmd-lsp`), with the crates it depends on: `compmd-project` and `compmd-components`, published from the same release in the `crates` job, after `compmd` and `compmd-host` and before `compmd-lsp`. Each is created by a placeholder `0.0.0`, as `tauri-plugin-compmd` was, with its trusted publisher.
+    - The build's version check covers the new crates and packages too, and RELEASING.md lists them in its table, its version list, its order and its checks.
++10. **The editors' grammars are released from their own repository**, `comp-markdown/compmd-grammars` (decided 2026-11-28, CMD-478; [editor support](editor-support.md), decision 10): `tree-sitter-compmd` on npm and crates.io, with CompMD's three tree-sitter grammars (`compmd`, `compmd-inline` and `cel`) and their queries, and `@compmd/lezer` on npm. **One tag `v<version>` there releases both, at one version** of their own, apart from the implementation's: they share `syntax/` and their tests, so a change to the syntax usually changes both. Its `release.yml` does what this repository's does: CI's checks, the packages packed by a job with no `id-token` and staged by one that runs nothing of the repository's, for the author to approve, then the crate published from the environment `crates-io` once the author approves it. CEL's grammar has no package of its own: it ships inside `tree-sitter-compmd`. **`tree-sitter-compmd`'s npm package holds its Node binding prebuilt** for macOS, Linux and Windows on x64 and arm64 (prebuildify, N-API), built on a runner per platform, and the three grammars' `.wasm` builds for `web-tree-sitter`: npm 11 no longer runs a package's install script unless the user allows it, so a binding compiled on install would fail on import. The placeholders are created by `cargo make release-placeholders tree-sitter-compmd @compmd/lezer`, their trusted publishers naming the grammars' repository (RELEASING.md). The grammars' README has the steps.
+ 
+ ## A release, step by step
+ 
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 04ebd60c..4ef2cc43 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 04ebd60cd01299d0d95dd13f4b911c496790566a
++Subproject commit 4ef2cc438db83639340c38d116059b7812182d8f
+diff --git a/tools/packs/crate-placeholder.test.ts b/tools/packs/crate-placeholder.test.ts
+index 64ecac81..3f295b74 100644
+--- a/tools/packs/crate-placeholder.test.ts
++++ b/tools/packs/crate-placeholder.test.ts
+@@ -4,7 +4,7 @@ import { crateDirectory, crateFiles, crateIndexUrl, hasCrate, isCrateName } from
+ import type { Fetch } from "./registry.ts";
+ 
+ describe("a crate's placeholder", () => {
+-  const files = crateFiles("compmd-lsp", "MIT License\n");
++  const files = crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, "MIT License\n");
+ 
+   it("is 0.0.0 of the crate, with an empty library", () => {
+     assert.deepEqual(Object.keys(files).sort(), ["Cargo.toml", "LICENSE", "README.md", "src/lib.rs"]);
+@@ -15,7 +15,13 @@ describe("a crate's placeholder", () => {
+   it("is MIT, names the repository, and points to the crate's folder", () => {
+     assert.match(files["Cargo.toml"] ?? "", /\nlicense = "MIT"\nrepository = "https:\/\/github.com\/comp-markdown\/compmd"\n/);
+     assert.equal(files.LICENSE, "MIT License\n");
+-    assert.match(files["README.md"] ?? "", /tree\/main\/crates\/lsp\)/);
++    assert.match(files["README.md"] ?? "", /\[its folder in comp-markdown\/compmd\]\(https:\/\/github.com\/comp-markdown\/compmd\/tree\/main\/crates\/lsp\)/);
++  });
++
++  it("names the repository it is given", () => {
++    const grammar = crateFiles({ name: "tree-sitter-compmd", repository: "comp-markdown/compmd-grammars", directory: "tree-sitter" }, "MIT");
++    assert.match(grammar["Cargo.toml"] ?? "", /\nrepository = "https:\/\/github.com\/comp-markdown\/compmd-grammars"\n/);
++    assert.match(grammar["README.md"] ?? "", /compmd-grammars\/tree\/main\/tree-sitter\)/);
+   });
+ 
+   it("knows each crate's folder", () => {
+diff --git a/tools/packs/crate-placeholder.ts b/tools/packs/crate-placeholder.ts
+index 3fe33b40..c3016f78 100644
+--- a/tools/packs/crate-placeholder.ts
++++ b/tools/packs/crate-placeholder.ts
+@@ -3,7 +3,13 @@
+ // version. crates.io is asked through its sparse index, which needs no account and no user agent.
+ 
+ import type { Fetch } from "./registry.ts";
+-import { REPOSITORY } from "./placeholder.ts";
++
++/** What a crate's placeholder is of: its name, the repository it is released from, and its folder there. */
++export interface CrateOf {
++  name: string;
++  repository: string;
++  directory: string;
++}
+ 
+ /** Where the sparse index keeps the crates' records. */
+ export const CRATES_INDEX = "https://index.crates.io";
+@@ -37,23 +43,24 @@ export const crateDirectory = (name: string): string => `crates/${name === "comp
+  * to the real versions, and `license`, the MIT licence the crate's code is under.
+  *
+  * @example
+- * crateFiles("compmd-lsp", mit)["Cargo.toml"]; // [package] name = "compmd-lsp", version = "0.0.0", …
++ * crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, mit)["Cargo.toml"];
++ * // [package] name = "compmd-lsp", version = "0.0.0", …
+  */
+-export function crateFiles(name: string, license: string): Record<string, string> {
+-  const folder = `https://github.com/${REPOSITORY}/tree/main/${crateDirectory(name)}`;
++export function crateFiles({ name, repository, directory }: CrateOf, license: string): Record<string, string> {
++  const folder = `https://github.com/${repository}/tree/main/${directory}`;
+   const manifest = `[package]
+ name = "${name}"
+ version = "0.0.0"
+ edition = "2024"
+ description = "A placeholder with no code, which created ${name} on crates.io: use a later version."
+ license = "MIT"
+-repository = "https://github.com/${REPOSITORY}"
++repository = "https://github.com/${repository}"
+ homepage = "https://compmd.dev/"
+ readme = "README.md"
+ `;
+   const readme = `# ${name}
+ 
+-A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing.
++A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing.
+ 
+ Use a later version: \`cargo add ${name}\`.
+ `;
+diff --git a/tools/packs/pack-placeholders.ts b/tools/packs/pack-placeholders.ts
+index 4513e4c7..6bb1ae43 100644
+--- a/tools/packs/pack-placeholders.ts
++++ b/tools/packs/pack-placeholders.ts
+@@ -29,8 +29,18 @@ export interface Steps {
+ /** npm's arguments that publish a placeholder written to `folder`. */
+ export const publishArgs = (folder: string): string[] => ["publish", folder, "--access", "public"];
+ 
+-/** npm's arguments that set `name`'s trusted publisher: this repository's `workflow` (`release-packs.yml`), staging only. */
+-export const trustArgs = (name: string, workflow = WORKFLOW): string[] => ["trust", "github", name, "--file", workflow, "--repository", REPOSITORY, "--allow-stage-publish", "--yes"];
++/** npm's arguments that set `name`'s trusted publisher: `repository`'s `workflow` (this one's `release-packs.yml`), staging only. */
++export const trustArgs = (name: string, workflow = WORKFLOW, repository = REPOSITORY): string[] => [
++  "trust",
++  "github",
++  name,
++  "--file",
++  workflow,
++  "--repository",
++  repository,
++  "--allow-stage-publish",
++  "--yes",
++];
+ 
+ /**
+  * Publishes a placeholder for each of `packs` npm doesn't have, and sets its trusted publisher.
+diff --git a/tools/packs/placeholder.test.ts b/tools/packs/placeholder.test.ts
+index 4aaf3c38..0f282aac 100644
+--- a/tools/packs/placeholder.test.ts
++++ b/tools/packs/placeholder.test.ts
+@@ -28,11 +28,11 @@ describe("a pack's placeholder", () => {
+   });
+ 
+   it("is any package's, in its folder, with its keywords", () => {
+-    const lsp = placeholderFiles({ name: "@compmd/lsp", directory: "npm-packages/lsp", keywords: ["compmd"] }, "MIT");
+-    const written = JSON.parse(lsp["package.json"] ?? "") as Record<string, unknown>;
+-    assert.equal(written.name, "@compmd/lsp");
+-    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "npm-packages/lsp" });
+-    assert.match(lsp["README.md"] ?? "", /tree\/main\/npm-packages\/lsp\)/);
++    const lezer = placeholderFiles({ name: "@compmd/lezer", repository: "comp-markdown/compmd-grammars", directory: "lezer", keywords: ["compmd"] }, "MIT");
++    const written = JSON.parse(lezer["package.json"] ?? "") as Record<string, unknown>;
++    assert.equal(written.name, "@compmd/lezer");
++    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd-grammars.git", directory: "lezer" });
++    assert.match(lezer["README.md"] ?? "", /\[its folder in comp-markdown\/compmd-grammars\]\(https:\/\/github.com\/comp-markdown\/compmd-grammars\/tree\/main\/lezer\)/);
+   });
+ });
+ 
+diff --git a/tools/packs/placeholder.ts b/tools/packs/placeholder.ts
+index a98bcf26..bbfda0fa 100644
+--- a/tools/packs/placeholder.ts
++++ b/tools/packs/placeholder.ts
+@@ -15,9 +15,10 @@ export const isPackName = (pack: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$
+ /** The npm package of `pack`: `@comp-markdown/card`. */
+ export const packageOf = (pack: string): string => `${SCOPE}/${pack}`;
+ 
+-/** What a placeholder is of: the package's name, its folder in the repository, and its keywords. */
++/** What a placeholder is of: the package's name, the repository it is released from, its folder there, and its keywords. */
+ export interface PlaceholderOf {
+   name: string;
++  repository: string;
+   directory: string;
+   keywords: readonly string[];
+ }
+@@ -25,6 +26,7 @@ export interface PlaceholderOf {
+ /** What a pack's placeholder is of: its package, in `compmd-packs/<pack>`. */
+ export const packPlaceholder = (pack: string): PlaceholderOf => ({
+   name: packageOf(pack),
++  repository: REPOSITORY,
+   directory: `compmd-packs/${pack}`,
+   keywords: ["compmd", "compmd-pack"],
+ });
+@@ -36,8 +38,8 @@ export const packPlaceholder = (pack: string): PlaceholderOf => ({
+  * @example
+  * placeholderFiles(packPlaceholder("card"), mit)["package.json"]; // {"name": "@comp-markdown/card", "version": "0.0.0", …}
+  */
+-export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
+-  const folder = `https://github.com/${REPOSITORY}/tree/main/${directory}`;
++export function placeholderFiles({ name, repository, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
++  const folder = `https://github.com/${repository}/tree/main/${directory}`;
+   // The repository is the one the trusted publisher names: npm's provenance checks the two match.
+   const manifest = {
+     name,
+@@ -45,13 +47,13 @@ export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, l
+     description: `A placeholder with no code, which created ${name} on npm: install a later version.`,
+     keywords,
+     homepage: "https://compmd.dev/",
+-    repository: { type: "git", url: `git+https://github.com/${REPOSITORY}.git`, directory },
++    repository: { type: "git", url: `git+https://github.com/${repository}.git`, directory },
+     license: "MIT",
+     files: ["README.md", "LICENSE"],
+   };
+   const readme = `# ${name}
+ 
+-A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing, with their provenance.
++A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing, with their provenance.
+ 
+ Install a later version: \`npm install ${name}@latest\`.
+ `;
+diff --git a/tools/packs/release-origin.test.ts b/tools/packs/release-origin.test.ts
+new file mode 100644
+index 00000000..cce97c91
+--- /dev/null
++++ b/tools/packs/release-origin.test.ts
+@@ -0,0 +1,48 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { isImplementationPackage, originsOf } from "./release-origin.ts";
++
++describe("where a package is released from", () => {
++  it("is this repository for an @compmd/ package, in its folder, the language server's platform packages in its", () => {
++    assert.deepEqual(originsOf("@compmd/lsp-win32-arm64"), [
++      {
++        registry: "npm",
++        name: "@compmd/lsp-win32-arm64",
++        repository: "comp-markdown/compmd",
++        workflow: "release.yml",
++        directory: "npm-packages/lsp",
++        keywords: ["compmd"],
++        license: "LICENSE-CODE",
++      },
++    ]);
++    assert.equal(originsOf("@compmd/blog")[0]?.directory, "npm-packages/blog");
++  });
++
++  it("is this repository for a compmd crate, in its folder", () => {
++    assert.deepEqual(
++      originsOf("compmd").map(({ registry, repository, directory }) => ({ registry, repository, directory })),
++      [{ registry: "crates.io", repository: "comp-markdown/compmd", directory: "crates/processor" }],
++    );
++  });
++
++  it("is the grammars' repository for tree-sitter-compmd, on npm and crates.io, and @compmd/lezer", () => {
++    const grammar = (name: string) => originsOf(name).map(({ registry, repository, workflow, directory, license }) => ({ registry, repository, workflow, directory, license }));
++    const grammars = { repository: "comp-markdown/compmd-grammars", workflow: "release.yml", license: "grammars/compmd-grammars/LICENSE" };
++    assert.deepEqual(grammar("tree-sitter-compmd"), [
++      { registry: "npm", directory: "tree-sitter", ...grammars },
++      { registry: "crates.io", directory: "tree-sitter", ...grammars },
++    ]);
++    assert.deepEqual(grammar("@compmd/lezer"), [{ registry: "npm", directory: "lezer", ...grammars }]);
++  });
++
++  it("is nowhere for any other name", () => {
++    for (const name of ["@comp-markdown/card", "lsp", "tree-sitter-cel", ""]) assert.deepEqual(originsOf(name), [], name);
++  });
++});
++
++describe("an implementation package's name", () => {
++  it("is @compmd/ and lowercase words", () => {
++    assert.equal(isImplementationPackage("@compmd/lsp-darwin-x64"), true);
++    for (const name of ["@comp-markdown/card", "@compmd/", "@compmd/Lsp", "compmd-lsp"]) assert.equal(isImplementationPackage(name), false, name);
++  });
++});
+diff --git a/tools/packs/release-origin.ts b/tools/packs/release-origin.ts
+new file mode 100644
+index 00000000..1d9ff4ba
+--- /dev/null
++++ b/tools/packs/release-origin.ts
+@@ -0,0 +1,64 @@
++// Where a package released by trusted publishing comes from: the repository and the workflow its trusted publisher
++// names, its folder there, and its licence. The implementation's packages and crates are this repository's; the
++// grammars' are `comp-markdown/compmd-grammars`'s, released by its own workflow (docs/releases.md, *The grammars*).
++
++import { crateDirectory, isCrateName } from "./crate-placeholder.ts";
++import { REPOSITORY } from "./placeholder.ts";
++
++/** The workflow, in each repository, that stages its npm releases and publishes its crates. */
++export const RELEASE_WORKFLOW = "release.yml";
++/** The GitHub environment each release workflow's crates job waits in. */
++export const CRATES_ENVIRONMENT = "crates-io";
++/** The grammars' repository. */
++export const GRAMMARS_REPOSITORY = "comp-markdown/compmd-grammars";
++
++/** One package or crate, on its registry, and where it is released from. */
++export interface ReleaseOrigin {
++  registry: "npm" | "crates.io";
++  name: string;
++  /** The repository its trusted publisher names, `owner/name`. */
++  repository: string;
++  /** The workflow there that releases it. */
++  workflow: string;
++  /** Its folder in the repository. */
++  directory: string;
++  /** Its keywords on npm. */
++  keywords: readonly string[];
++  /** The licence it is under: a file of this checkout. */
++  license: string;
++}
++
++/** Whether `name` is one of the implementation's npm packages: `@compmd/` and lowercase words joined by `-`. */
++export const isImplementationPackage = (name: string): boolean => /^@compmd\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
++
++/** The grammars' licence, in the submodule's checkout. */
++const GRAMMARS_LICENSE = "grammars/compmd-grammars/LICENSE";
++
++/** The grammars' packages: tree-sitter's on npm and crates.io, Lezer's on npm. */
++const GRAMMARS: readonly ReleaseOrigin[] = (
++  [
++    { registry: "npm", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: ["compmd", "tree-sitter", "parser"] },
++    { registry: "crates.io", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: [] },
++    { registry: "npm", name: "@compmd/lezer", directory: "lezer", keywords: ["compmd", "lezer", "codemirror"] },
++  ] as const
++).map((origin) => ({ ...origin, repository: GRAMMARS_REPOSITORY, workflow: RELEASE_WORKFLOW, license: GRAMMARS_LICENSE }));
++
++/**
++ * Where `name` is released from, on each registry that has it: a grammar's package from the grammars' repository, an
++ * `@compmd/` package and a `compmd` crate from this one. None for a name that is none of these.
++ *
++ * @example
++ * originsOf("tree-sitter-compmd").map((origin) => origin.registry); // ["npm", "crates.io"]
++ */
++export function originsOf(name: string): ReleaseOrigin[] {
++  const grammar = GRAMMARS.filter((origin) => origin.name === name);
++  if (grammar.length > 0) return grammar;
++  const own = { name, repository: REPOSITORY, workflow: RELEASE_WORKFLOW, license: "LICENSE-CODE" };
++  if (isImplementationPackage(name)) {
++    const bare = name.replace(/^@compmd\//, "");
++    // The language server's platform packages are written from `npm-packages/lsp`.
++    return [{ ...own, registry: "npm", directory: `npm-packages/${bare.startsWith("lsp-") ? "lsp" : bare}`, keywords: ["compmd"] }];
++  }
++  if (isCrateName(name)) return [{ ...own, registry: "crates.io", directory: crateDirectory(name), keywords: [] }];
++  return [];
++}
+diff --git a/tools/packs/release-placeholders.test.ts b/tools/packs/release-placeholders.test.ts
+index a5dec646..7b651238 100644
+--- a/tools/packs/release-placeholders.test.ts
++++ b/tools/packs/release-placeholders.test.ts
+@@ -1,7 +1,7 @@
+ import assert from "node:assert/strict";
+ import { describe, it } from "node:test";
+ import { publishArgs, trustArgs } from "./pack-placeholders.ts";
+-import { cargoPublishArgs, implementationPlaceholder, isImplementationPackage, releasePlaceholders, type Steps } from "./release-placeholders.ts";
++import { cargoPublishArgs, releasePlaceholders, type Steps } from "./release-placeholders.ts";
+ 
+ /** Steps that record what they were asked, with the registries having `published`. */
+ function stubs(published: readonly string[]) {
+@@ -11,6 +11,7 @@ function stubs(published: readonly string[]) {
+   const steps: Steps = {
+     hasPackage: (name) => Promise.resolve(published.includes(name)),
+     hasCrate: (name) => Promise.resolve(published.includes(name)),
++    license: (path) => `the licence in ${path}\n`,
+     write(files) {
+       written.push(files);
+       return `/tmp/placeholder-${String(written.length)}`;
+@@ -36,7 +37,7 @@ describe("cargo make release-placeholders", () => {
+   it("publishes an npm package's placeholder and sets its publisher to release.yml, and a crate's with cargo", async () => {
+     const { steps, done, log, written } = stubs(["@compmd/lsp-linux-x64", "compmd-project"]);
+     const names = ["@compmd/lsp", "@compmd/lsp-linux-x64", "@compmd/lsp-darwin-arm64", "compmd-project", "compmd-lsp"];
+-    assert.equal(await releasePlaceholders(names, "MIT", { dryRun: false }, steps), 0);
++    assert.equal(await releasePlaceholders(names, { dryRun: false }, steps), 0);
+     assert.deepEqual(done, [
+       `npm ${publishArgs("/tmp/placeholder-1").join(" ")}`,
+       "pause",
+@@ -48,10 +49,11 @@ describe("cargo make release-placeholders", () => {
+       `cargo ${cargoPublishArgs.join(" ")} in /tmp/placeholder-3`,
+     ]);
+     assert.equal(written[2]?.["src/lib.rs"]?.startsWith("//!"), true, "the crate's files");
++    assert.equal(written[0]?.LICENSE, "the licence in LICENSE-CODE\n");
+     assert.deepEqual(
+       log.filter((line) => line.startsWith("compmd-lsp: ")),
+       [
+-        "compmd-lsp: 0.0.0 published",
++        "compmd-lsp: 0.0.0 published on crates.io",
+         "compmd-lsp: set its trusted publisher on https://crates.io/crates/compmd-lsp/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow release.yml, the environment crates-io",
+       ],
+     );
+@@ -60,30 +62,54 @@ describe("cargo make release-placeholders", () => {
+     assert.match(log.at(-1) ?? "", /within 2 days/);
+   });
+ 
++  it("publishes the grammars' placeholders, their publisher the grammars' repository's release.yml", async () => {
++    const { steps, done, log, written } = stubs([]);
++    assert.equal(await releasePlaceholders(["tree-sitter-compmd", "@compmd/lezer"], { dryRun: false }, steps), 0);
++    assert.deepEqual(done, [
++      `npm ${publishArgs("/tmp/placeholder-1").join(" ")}`,
++      "pause",
++      `npm ${trustArgs("tree-sitter-compmd", "release.yml", "comp-markdown/compmd-grammars").join(" ")}`,
++      `cargo ${cargoPublishArgs.join(" ")} in /tmp/placeholder-2`,
++      "pause",
++      `npm ${publishArgs("/tmp/placeholder-3").join(" ")}`,
++      "pause",
++      `npm ${trustArgs("@compmd/lezer", "release.yml", "comp-markdown/compmd-grammars").join(" ")}`,
++    ]);
++    const manifest = JSON.parse(written[0]?.["package.json"] ?? "") as Record<string, unknown>;
++    assert.deepEqual(manifest.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd-grammars.git", directory: "tree-sitter" });
++    assert.equal(written[0]?.LICENSE, "the licence in grammars/compmd-grammars/LICENSE\n");
++    assert.match(written[1]?.["Cargo.toml"] ?? "", /\nrepository = "https:\/\/github.com\/comp-markdown\/compmd-grammars"\n/);
++    assert.ok(
++      log.includes(
++        "tree-sitter-compmd: set its trusted publisher on https://crates.io/crates/tree-sitter-compmd/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd-grammars, the workflow release.yml, the environment crates-io",
++      ),
++    );
++  });
++
+   it("with --dry-run, says what it would run, and does nothing", async () => {
+     const { steps, done, log, written } = stubs([]);
+-    assert.equal(await releasePlaceholders(["@compmd/lsp", "compmd-lsp"], "MIT", { dryRun: true }, steps), 0);
++    assert.equal(await releasePlaceholders(["@compmd/lsp", "compmd-lsp"], { dryRun: true }, steps), 0);
+     assert.deepEqual(done, []);
+     assert.deepEqual(written, []);
+     assert.deepEqual(log, [
+-      "@compmd/lsp: would publish 0.0.0 (package.json, README.md, LICENSE), then set its trusted publisher:",
++      "@compmd/lsp: would publish 0.0.0 on npm (package.json, README.md, LICENSE), then set its trusted publisher:",
+       "  npx --yes npm@11.21.1 publish <a new folder> --access public",
+       "  npx --yes npm@11.21.1 trust github @compmd/lsp --file release.yml --repository comp-markdown/compmd --allow-stage-publish --yes",
+-      "compmd-lsp: would publish 0.0.0 (Cargo.toml, src/lib.rs, README.md, LICENSE) from a new folder: cargo publish --allow-dirty",
++      "compmd-lsp: would publish 0.0.0 on crates.io (Cargo.toml, src/lib.rs, README.md, LICENSE) from a new folder: cargo publish --allow-dirty",
+       "  then set its trusted publisher on https://crates.io/crates/compmd-lsp/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow release.yml, the environment crates-io",
+     ]);
+   });
+ 
+   it("says nothing of 2 days when the registries had them all", async () => {
+     const { steps, log } = stubs(["@compmd/lsp"]);
+-    assert.equal(await releasePlaceholders(["@compmd/lsp"], "MIT", { dryRun: false }, steps), 0);
++    assert.equal(await releasePlaceholders(["@compmd/lsp"], { dryRun: false }, steps), 0);
+     assert.doesNotMatch(log.join("\n"), /2 days/);
+   });
+ 
+-  it("does nothing for a name that is neither an @compmd/ package nor a compmd crate, or none", async () => {
+-    for (const names of [["@compmd/lsp", "@comp-markdown/card"], ["lsp"], []]) {
++  it("does nothing for a name that is no package of the implementation's or the grammars', or none", async () => {
++    for (const names of [["@compmd/lsp", "@comp-markdown/card"], ["lsp"], ["tree-sitter-cel"], []]) {
+       const { steps, done } = stubs([]);
+-      assert.equal(await releasePlaceholders(names, "MIT", { dryRun: false }, steps), 2);
++      assert.equal(await releasePlaceholders(names, { dryRun: false }, steps), 2);
+       assert.deepEqual(done, []);
+     }
+   });
+@@ -93,20 +119,7 @@ describe("cargo make release-placeholders", () => {
+     steps.cargo = () => {
+       throw new Error("cargo failed");
+     };
+-    await assert.rejects(releasePlaceholders(["@compmd/lsp", "compmd-lsp", "compmd-project"], "MIT", { dryRun: false }, steps), /cargo failed/);
++    await assert.rejects(releasePlaceholders(["@compmd/lsp", "compmd-lsp", "compmd-project"], { dryRun: false }, steps), /cargo failed/);
+     assert.equal(done.length, 3, "the npm package's publish, pause and trust");
+   });
+ });
+-
+-describe("an implementation package's placeholder", () => {
+-  it("is in the package's folder, the language server's platform packages in its", () => {
+-    assert.deepEqual(implementationPlaceholder("@compmd/lsp-win32-arm64"), { name: "@compmd/lsp-win32-arm64", directory: "npm-packages/lsp", keywords: ["compmd"] });
+-    assert.equal(implementationPlaceholder("@compmd/lsp").directory, "npm-packages/lsp");
+-    assert.equal(implementationPlaceholder("@compmd/blog").directory, "npm-packages/blog");
+-  });
+-
+-  it("is of an @compmd/ name only", () => {
+-    assert.equal(isImplementationPackage("@compmd/lsp-darwin-x64"), true);
+-    for (const name of ["@comp-markdown/card", "@compmd/", "@compmd/Lsp", "compmd-lsp"]) assert.equal(isImplementationPackage(name), false, name);
+-  });
+-});
+diff --git a/tools/packs/release-placeholders.ts b/tools/packs/release-placeholders.ts
+index 283a2ee0..41a71258 100644
+--- a/tools/packs/release-placeholders.ts
++++ b/tools/packs/release-placeholders.ts
+@@ -1,9 +1,9 @@
+-// `cargo make release-placeholders <name>...` (RELEASING.md, *A placeholder first*): creates the implementation's new
+-// packages before the first release that publishes them. For an `@compmd/` package npm doesn't have, it publishes the
+-// placeholder (`placeholder.ts`), then sets its trusted publisher, the repository and `release.yml`, staging only. For a
+-// crate crates.io doesn't have, it publishes the placeholder crate (`crate-placeholder.ts`) with the author's `cargo
+-// login`, and says how to set its trusted publisher on crates.io, which is the author's step on the website. With
+-// `--dry-run` it says what it would do, and does nothing.
++// `cargo make release-placeholders <name>...` (RELEASING.md, *A placeholder first*): creates new packages before the
++// first release that publishes them, the implementation's and the grammars' (`release-origin.ts` says where each is
++// released from). For an npm package npm doesn't have, it publishes the placeholder (`placeholder.ts`), then sets its
++// trusted publisher, its repository's `release.yml`, staging only. For a crate crates.io doesn't have, it publishes the
++// placeholder crate (`crate-placeholder.ts`) with the author's `cargo login`, and says how to set its trusted publisher
++// on crates.io, which is the author's step on the website. With `--dry-run` it says what it would do, and does nothing.
+ //
+ //   node tools/packs/release-placeholders.ts [--dry-run] <name>...
+ 
+@@ -12,16 +12,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { setTimeout as sleep } from "node:timers/promises";
+-import { crateFiles, hasCrate, isCrateName } from "./crate-placeholder.ts";
++import { crateFiles, hasCrate } from "./crate-placeholder.ts";
+ import { npmCommand, runNpm, type RunNpm } from "./npm.ts";
+ import { publishArgs, trustArgs } from "./pack-placeholders.ts";
+-import { placeholderFiles, type PlaceholderOf } from "./placeholder.ts";
++import { placeholderFiles } from "./placeholder.ts";
+ import { versionsOf } from "./registry.ts";
+-
+-/** The workflow that stages the implementation's releases and publishes its crates. */
+-export const RELEASE_WORKFLOW = "release.yml";
+-/** The GitHub environment the release workflow's `crates` job waits in. */
+-export const CRATES_ENVIRONMENT = "crates-io";
++import { CRATES_ENVIRONMENT, originsOf, type ReleaseOrigin } from "./release-origin.ts";
+ 
+ /** npm asks for a pause between packages set up one after the other. */
+ const PAUSE_MS = 2000;
+@@ -35,6 +31,8 @@ export interface Steps {
+   hasPackage(name: string): Promise<boolean>;
+   /** Whether crates.io has the crate. */
+   hasCrate(name: string): Promise<boolean>;
++  /** The text of a licence file of this checkout. */
++  license(path: string): string;
+   /** Writes `files` (by path) to a new folder outside the repository, and gives its path. */
+   write(files: Record<string, string>): string;
+   npm: RunNpm;
+@@ -43,94 +41,84 @@ export interface Steps {
+   log(line: string): void;
+ }
+ 
+-/** Whether `name` is one of the implementation's npm packages: `@compmd/` and lowercase words joined by `-`. */
+-export const isImplementationPackage = (name: string): boolean => /^@compmd\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
+-
+-/** What the placeholder of `name`, an `@compmd/` package, is of: the language server's platform packages are written from `npm-packages/lsp`. */
+-export function implementationPlaceholder(name: string): PlaceholderOf {
+-  const bare = name.replace(/^@compmd\//, "");
+-  return { name, directory: `npm-packages/${bare.startsWith("lsp-") ? "lsp" : bare}`, keywords: ["compmd"] };
+-}
+-
+ /** cargo's arguments that publish the placeholder crate in the folder it runs in. */
+ export const cargoPublishArgs: readonly string[] = ["publish", "--allow-dirty"];
+ 
+-/** What the author does on crates.io for the crate `name`'s trusted publisher, which no command sets. */
+-export const crateTrustStep = (name: string): string =>
+-  `set its trusted publisher on https://crates.io/crates/${name}/settings, Trusted Publishing, GitHub: the owner comp-markdown, the repository compmd, the workflow ${RELEASE_WORKFLOW}, the environment ${CRATES_ENVIRONMENT}`;
++/** What the author does on crates.io for a crate's trusted publisher, which no command sets. */
++export function crateTrustStep({ name, repository, workflow }: ReleaseOrigin): string {
++  const [owner, project] = repository.split("/");
++  return `set its trusted publisher on https://crates.io/crates/${name}/settings, Trusted Publishing, GitHub: the owner ${String(owner)}, the repository ${String(project)}, the workflow ${workflow}, the environment ${CRATES_ENVIRONMENT}`;
++}
+ 
+ /**
+- * Publishes a placeholder of each of `names` its registry doesn't have: an `@compmd/` package on npm, with its trusted
+- * publisher set; a crate on crates.io, its trusted publisher's steps said.
++ * Publishes a placeholder of each of `names` on each registry that should have it and doesn't: an npm package, with
++ * its trusted publisher set; a crate, its trusted publisher's steps said.
+  *
+- * @returns The exit code: 0, or 2 for a name that is neither (nothing done then).
++ * @returns The exit code: 0, or 2 for a name that is no package of the implementation's or the grammars' (nothing done then).
+  * @throws Error when npm, cargo or a registry fails, after the names before it are done.
+  */
+-export async function releasePlaceholders(names: readonly string[], license: string, options: { dryRun: boolean }, steps: Steps): Promise<number> {
+-  const wrong = names.filter((name) => !isImplementationPackage(name) && !isCrateName(name));
++export async function releasePlaceholders(names: readonly string[], options: { dryRun: boolean }, steps: Steps): Promise<number> {
++  const wrong = names.filter((name) => originsOf(name).length === 0);
+   if (names.length === 0 || wrong.length > 0) {
+     steps.log(
+       names.length === 0
+         ? "name the packages and crates: cargo make release-placeholders @compmd/lsp compmd-lsp"
+-        : `neither an @compmd/ package nor a compmd crate: ${wrong.join(", ")}`,
++        : `neither an @compmd/ package, a compmd crate nor a grammar's package: ${wrong.join(", ")}`,
+     );
+     return 2;
+   }
+-  const created: string[] = [];
+-  const crates: string[] = [];
+-  for (const name of names) {
+-    const npm = isImplementationPackage(name);
+-    if (npm ? await steps.hasPackage(name) : await steps.hasCrate(name)) {
+-      steps.log(`${name}: ${npm ? "npm" : "crates.io"} has it already, left as it is`);
++  const created: ReleaseOrigin[] = [];
++  for (const origin of names.flatMap(originsOf)) {
++    const npm = origin.registry === "npm";
++    if (npm ? await steps.hasPackage(origin.name) : await steps.hasCrate(origin.name)) {
++      steps.log(`${origin.name}: ${origin.registry} has it already, left as it is`);
+       continue;
+     }
+-    if (npm) {
+-      await placePackage(name, license, options, steps, created.length > 0);
+-    } else {
+-      placeCrate(name, license, options, steps);
+-      crates.push(name);
+-    }
+-    created.push(name);
++    if (npm) await placePackage(origin, options, steps, created.some((done) => done.registry === "npm"));
++    else placeCrate(origin, options, steps);
++    created.push(origin);
+   }
+   if (options.dryRun || created.length === 0) return 0;
+-  for (const name of crates) steps.log(`${name}: ${crateTrustStep(name)}`);
++  for (const origin of created) if (origin.registry === "crates.io") steps.log(`${origin.name}: ${crateTrustStep(origin)}`);
+   // A trusted publisher that hasn't published in 2 days expires (RELEASING.md).
+   steps.log(`Release within 2 days, or the trusted publishers expire: the tag v<version> (RELEASING.md). Deprecate the npm placeholders and yank the crates' once the first versions are out.`);
+   return 0;
+ }
+ 
+-/** The placeholder of `name` on npm, then its trusted publisher; after a pause when one came before it. */
+-async function placePackage(name: string, license: string, options: { dryRun: boolean }, steps: Steps, after: boolean): Promise<void> {
+-  const files = placeholderFiles(implementationPlaceholder(name), license);
++/** The placeholder of an npm package, then its trusted publisher; after a pause when one came before it. */
++async function placePackage(origin: ReleaseOrigin, options: { dryRun: boolean }, steps: Steps, after: boolean): Promise<void> {
++  const files = placeholderFiles(origin, steps.license(origin.license));
++  const trust = trustArgs(origin.name, origin.workflow, origin.repository);
+   if (options.dryRun) {
+-    steps.log(`${name}: would publish 0.0.0 (${Object.keys(files).join(", ")}), then set its trusted publisher:`);
++    steps.log(`${origin.name}: would publish 0.0.0 on npm (${Object.keys(files).join(", ")}), then set its trusted publisher:`);
+     steps.log(`  ${npmCommand(publishArgs("<a new folder>")).join(" ")}`);
+-    steps.log(`  ${npmCommand(trustArgs(name, RELEASE_WORKFLOW)).join(" ")}`);
++    steps.log(`  ${npmCommand(trust).join(" ")}`);
+     return;
+   }
+   if (after) await steps.pause();
+   steps.npm(publishArgs(steps.write(files)));
+   await steps.pause();
+-  steps.npm(trustArgs(name, RELEASE_WORKFLOW));
+-  steps.log(`${name}: 0.0.0 published, its trusted publisher set (${RELEASE_WORKFLOW}, staging only)`);
++  steps.npm(trust);
++  steps.log(`${origin.name}: 0.0.0 published on npm, its trusted publisher set (${origin.repository}, ${origin.workflow}, staging only)`);
+ }
+ 
+-/** The placeholder crate `name` on crates.io. */
+-function placeCrate(name: string, license: string, options: { dryRun: boolean }, steps: Steps): void {
+-  const files = crateFiles(name, license);
++/** The placeholder of a crate on crates.io. */
++function placeCrate(origin: ReleaseOrigin, options: { dryRun: boolean }, steps: Steps): void {
++  const files = crateFiles(origin, steps.license(origin.license));
+   if (options.dryRun) {
+-    steps.log(`${name}: would publish 0.0.0 (${Object.keys(files).join(", ")}) from a new folder: cargo ${cargoPublishArgs.join(" ")}`);
+-    steps.log(`  then ${crateTrustStep(name)}`);
++    steps.log(`${origin.name}: would publish 0.0.0 on crates.io (${Object.keys(files).join(", ")}) from a new folder: cargo ${cargoPublishArgs.join(" ")}`);
++    steps.log(`  then ${crateTrustStep(origin)}`);
+     return;
+   }
+   steps.cargo(cargoPublishArgs, steps.write(files));
+-  steps.log(`${name}: 0.0.0 published`);
++  steps.log(`${origin.name}: 0.0.0 published on crates.io`);
+ }
+ 
+ /** The steps as they run: the registries over HTTP, npm and cargo in the terminal, folders in the system's temporary one. */
+ const realSteps: Steps = {
+   hasPackage: async (name) => (await versionsOf(name)).length > 0,
+   hasCrate: (name) => hasCrate(name),
++  license: (path) => readFileSync(join(import.meta.dirname, "../..", path), "utf8"),
+   write(files) {
+     const folder = mkdtempSync(join(tmpdir(), "compmd-placeholder-"));
+     for (const [file, text] of Object.entries(files)) {
+@@ -152,11 +140,9 @@ const realSteps: Steps = {
+ 
+ if (import.meta.main) {
+   const args = process.argv.slice(2);
+-  const license = readFileSync(join(import.meta.dirname, "../../LICENSE-CODE"), "utf8");
+   try {
+     process.exitCode = await releasePlaceholders(
+       args.filter((arg) => arg !== "--dry-run"),
+-      license,
+       { dryRun: args.includes("--dry-run") },
+       realSteps,
+     );

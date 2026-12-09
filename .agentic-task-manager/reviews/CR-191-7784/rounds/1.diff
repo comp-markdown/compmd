@@ -1,0 +1,1445 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 496c9b71..7c8cb386 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+-- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a reference's definition), references (on a heading, every link to its anchor across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked; `compmd.links.diagnostics`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
++- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a reference's definition), references (on a heading, every link to its anchor across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index c20f28bd..390a6a93 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -9,6 +9,7 @@ pub(crate) mod code_actions;
+ mod completion;
+ mod definition;
+ pub(crate) mod drawing;
++pub(crate) mod file_renames;
+ mod folding;
+ mod formatting;
+ mod hover;
+@@ -21,6 +22,7 @@ mod link_targets;
+ mod markdown;
+ pub(crate) mod on_type_formatting;
+ mod references;
++mod rename;
+ pub(crate) mod semantic_tokens;
+ mod signature_help;
+ mod symbols;
+@@ -36,12 +38,13 @@ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+     CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, Formatting,
+-    GotoDefinition, HoverRequest, InlayHintRequest, OnTypeFormatting, RangeFormatting, References,
+-    Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
++    GotoDefinition, HoverRequest, InlayHintRequest, OnTypeFormatting, PrepareRenameRequest,
++    RangeFormatting, References, Rename, Request as _, SemanticTokensFullRequest,
++    SemanticTokensRangeRequest, SignatureHelpRequest,
+ };
+ use lsp_types::{
+     CodeActionKind, CodeActionParams, DocumentOnTypeFormattingParams,
+-    DocumentRangeFormattingParams, InlayHintParams, Position, Range, ReferenceParams,
++    DocumentRangeFormattingParams, InlayHintParams, Position, Range, ReferenceParams, RenameParams,
+     SemanticTokensParams, SemanticTokensRangeParams, TextDocumentIdentifier,
+     TextDocumentPositionParams, Uri,
+ };
+@@ -73,6 +76,13 @@ pub(crate) enum DocumentRequest {
+         position: Position,
+         with_declaration: bool,
+     },
++    /// What a rename at a place renames.
++    PrepareRename(Position),
++    /// What is at a place renamed `new_name`.
++    Rename {
++        position: Position,
++        new_name: String,
++    },
+     /// Its headings, containers, leaves, slots and definitions, nested.
+     Symbols,
+     /// Its foldable ranges.
+@@ -105,6 +115,19 @@ struct OfDocument {
+     text_document: TextDocumentIdentifier,
+ }
+ 
++/// The document and the place `params` names, asked what `request` makes of the place.
++fn at_position(
++    params: Value,
++    request: fn(Position) -> DocumentRequest,
++) -> Result<(Uri, DocumentRequest), serde_json::Error> {
++    serde_json::from_value(params).map(
++        |TextDocumentPositionParams {
++             text_document,
++             position,
++         }| (text_document.uri, request(position)),
++    )
++}
++
+ /// The document `params` names, asked `request`.
+ fn of_document(
+     params: Value,
+@@ -120,14 +143,6 @@ impl DocumentRequest {
+         method: &str,
+         params: Value,
+     ) -> Option<Result<(Uri, Self), serde_json::Error>> {
+-        let at = |params: Value| {
+-            serde_json::from_value(params).map(
+-                |TextDocumentPositionParams {
+-                     text_document,
+-                     position,
+-                 }| { (text_document.uri, position) },
+-            )
+-        };
+         let read = match method {
+             SemanticTokensFullRequest::METHOD => serde_json::from_value(params).map(
+                 |SemanticTokensParams { text_document, .. }| {
+@@ -141,16 +156,10 @@ impl DocumentRequest {
+                      ..
+                  }| { (text_document.uri, Self::SemanticTokens(Some(range))) },
+             ),
+-            Completion::METHOD => {
+-                at(params).map(|(uri, position)| (uri, Self::Completion(position)))
+-            }
+-            HoverRequest::METHOD => at(params).map(|(uri, position)| (uri, Self::Hover(position))),
+-            SignatureHelpRequest::METHOD => {
+-                at(params).map(|(uri, position)| (uri, Self::SignatureHelp(position)))
+-            }
+-            GotoDefinition::METHOD => {
+-                at(params).map(|(uri, position)| (uri, Self::Definition(position)))
+-            }
++            Completion::METHOD => at_position(params, Self::Completion),
++            HoverRequest::METHOD => at_position(params, Self::Hover),
++            SignatureHelpRequest::METHOD => at_position(params, Self::SignatureHelp),
++            GotoDefinition::METHOD => at_position(params, Self::Definition),
+             References::METHOD => serde_json::from_value(params).map(
+                 |ReferenceParams {
+                      text_document_position,
+@@ -164,6 +173,20 @@ impl DocumentRequest {
+                     (text_document_position.text_document.uri, request)
+                 },
+             ),
++            PrepareRenameRequest::METHOD => at_position(params, Self::PrepareRename),
++            Rename::METHOD => serde_json::from_value(params).map(
++                |RenameParams {
++                     text_document_position,
++                     new_name,
++                     ..
++                 }| {
++                    let request = Self::Rename {
++                        position: text_document_position.position,
++                        new_name,
++                    };
++                    (text_document_position.text_document.uri, request)
++                },
++            ),
+             DocumentSymbolRequest::METHOD => of_document(params, Self::Symbols),
+             FoldingRangeRequest::METHOD => of_document(params, Self::Folding),
+             blocks::METHOD => of_document(params, Self::Blocks),
+@@ -312,6 +335,12 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+         } else {
+             Vec::new()
+         }),
++        DocumentRequest::PrepareRename(position) => {
++            serde_json::to_value(rename::prepare_rename(*position, asked))
++        }
++        DocumentRequest::Rename { position, new_name } => {
++            serde_json::to_value(rename::rename(*position, new_name, asked))
++        }
+         DocumentRequest::Symbols => serde_json::to_value(
+             processor
+                 .map(|processor| symbols::symbols(&processor.tree().children, text, encoding))
+diff --git a/crates/lsp/src/features/file_renames.rs b/crates/lsp/src/features/file_renames.rs
+new file mode 100644
+index 00000000..9d8fe42a
+--- /dev/null
++++ b/crates/lsp/src/features/file_renames.rs
+@@ -0,0 +1,122 @@
++//! A file or a folder renamed or moved (`workspace/willRenameFiles`, [the language server], *Links and headings*,
++//! `links.rename`): every indexed file's links to it given its new path, and a moved file's own relative links
++//! written again from its new folder. A link from the root (`/notes/tides.md`) stays one; a `./` the link wrote
++//! stays. The edits are of the files as they are before the rename.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use std::collections::BTreeMap;
++use std::fs;
++use std::path::{Path, PathBuf};
++
++use lsp_types::{TextEdit, WorkspaceEdit};
++
++use super::link_targets::uri_of;
++use crate::encoding::Encoding;
++use crate::files::OpenTexts;
++use crate::links::document_links::DocumentLink;
++use crate::links::link_parts::path_span;
++use crate::links::relative_path::relative_path;
++use crate::links::target::target_of;
++use crate::links::text_span::{range_of, spanned};
++use crate::project_index::ProjectIndex;
++
++/// A rename: a file's or a folder's path before it, and after.
++pub(crate) type Moved = (PathBuf, PathBuf);
++
++/// The edits `renames` need across `indexes`, the open files' texts in `open`.
++pub(crate) fn file_renames<'a>(
++    renames: &[Moved],
++    indexes: impl IntoIterator<Item = &'a ProjectIndex>,
++    open: &OpenTexts,
++    encoding: Encoding,
++) -> WorkspaceEdit {
++    // By file: one in two roots' indexes (a root inside another) is edited once.
++    let mut by_file: BTreeMap<PathBuf, Vec<TextEdit>> = BTreeMap::new();
++    for index in indexes {
++        let files: Vec<(PathBuf, Vec<DocumentLink>)> = index
++            .files()
++            .iter()
++            .map(|(file, indexed)| (file.clone(), indexed.links.clone()))
++            .collect();
++        for (file, links) in files {
++            let Some(text) = open.text(&file).or_else(|| fs::read_to_string(&file).ok()) else {
++                continue;
++            };
++            let edits: Vec<TextEdit> = links
++                .iter()
++                .filter_map(|link| {
++                    let (span, new_path) = rewritten(link, &file, &text, (index.root(), renames))?;
++                    Some(TextEdit {
++                        range: range_of(&text, encoding, span),
++                        new_text: new_path,
++                    })
++                })
++                .collect();
++            if !edits.is_empty() {
++                by_file.insert(file, edits);
++            }
++        }
++    }
++    WorkspaceEdit {
++        changes: Some(
++            by_file
++                .into_iter()
++                .filter_map(|(file, edits)| Some((uri_of(&file)?, edits)))
++                .collect(),
++        ),
++        ..WorkspaceEdit::default()
++    }
++}
++
++/// Where `link`'s path is in `text`, `file`'s, and the path it takes after `renames` under `root`; `None` when it
++/// stays.
++fn rewritten(
++    link: &DocumentLink,
++    file: &Path,
++    text: &str,
++    (root, renames): (&Path, &[Moved]),
++) -> Option<((usize, usize), String)> {
++    let url = link.url()?;
++    let target = target_of(url, file, root)?.file?;
++    let moved_target = moved(&target, renames);
++    let moved_file = moved(file, renames);
++    let from_root = url.starts_with('/');
++    if moved_target.is_none() && (moved_file.is_none() || from_root) {
++        return None;
++    }
++    let target = moved_target.unwrap_or(target);
++    let path = if from_root {
++        format!("/{}", relative_path(&target, root))
++    } else {
++        let file = moved_file.unwrap_or_else(|| file.to_path_buf());
++        let folder = file.parent().unwrap_or(root);
++        let path = relative_path(&target, folder);
++        if url.starts_with("./") && !path.starts_with("../") {
++            format!("./{path}")
++        } else {
++            path
++        }
++    };
++    let written = spanned(text, &link.position);
++    let (from, to) = path_span(&written, link)?;
++    let unchanged: String = written.chars().skip(from).take(to - from).collect();
++    let start = link.position.start.offset;
++    (unchanged != path).then_some(((start + from, start + to), path))
++}
++
++/// Where `path` is after `renames`: the new path of it or of the folder it is in; `None` when it stays.
++fn moved(path: &Path, renames: &[Moved]) -> Option<PathBuf> {
++    renames.iter().find_map(|(old, new)| {
++        path.strip_prefix(old).ok().map(|inside| {
++            if inside.as_os_str().is_empty() {
++                new.clone()
++            } else {
++                new.join(inside)
++            }
++        })
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/file_renames/tests.rs b/crates/lsp/src/features/file_renames/tests.rs
+new file mode 100644
+index 00000000..89357b6f
+--- /dev/null
++++ b/crates/lsp/src/features/file_renames/tests.rs
+@@ -0,0 +1,153 @@
++//! A file or a folder renamed, on a project on the disk.
++
++use std::path::Path;
++
++use lsp_types::{TextEdit, WorkspaceEdit};
++
++use super::file_renames;
++use crate::encoding::Encoding;
++use crate::features::testing::project_folder;
++use crate::files::OpenTexts;
++use crate::project_index::{IndexedFile, ProjectIndex};
++
++/// A project of `files` written to the disk and indexed.
++fn project(
++    name: &str,
++    files: &[(&str, &str)],
++) -> (std::path::PathBuf, std::sync::Arc<ProjectIndex>) {
++    let root = project_folder(name);
++    let _ = std::fs::remove_dir_all(&root);
++    let index = ProjectIndex::new(root.clone());
++    for (file, content) in files {
++        let path = root.join(file);
++        std::fs::create_dir_all(path.parent().expect("a folder")).expect("its folder");
++        std::fs::write(&path, content).expect("written");
++        index.set(path.clone(), IndexedFile::read(&path, content));
++    }
++    (root, index)
++}
++
++/// An edit as `(line, from, to, new text)`.
++type Edited = (u32, u32, u32, String);
++
++/// Each file's edits, by its path in `root`, the files in order.
++fn edits_of(root: &Path, edit: &WorkspaceEdit) -> Vec<(String, Vec<Edited>)> {
++    let root = url::Url::from_file_path(root).expect("a URL").to_string();
++    let mut files: Vec<(String, Vec<Edited>)> = edit
++        .changes
++        .as_ref()
++        .expect("changes")
++        .iter()
++        .map(|(uri, edits)| {
++            let name = uri.as_str().strip_prefix(&root).unwrap_or(uri.as_str());
++            let mut edits: Vec<(u32, u32, u32, String)> = edits
++                .iter()
++                .map(|TextEdit { range, new_text }| {
++                    (
++                        range.start.line,
++                        range.start.character,
++                        range.end.character,
++                        new_text.clone(),
++                    )
++                })
++                .collect();
++            edits.sort();
++            (name.trim_start_matches('/').to_owned(), edits)
++        })
++        .collect();
++    files.sort();
++    files
++}
++
++#[test]
++fn the_links_to_a_moved_file_and_its_own_relative_links_are_written_again() {
++    let (root, index) = project(
++        "rename-file",
++        &[
++            (
++                "tides.md",
++                "[Notes](./notes/harbour.md#top) and [from the root](/notes/harbour.md).\n",
++            ),
++            (
++                "notes/harbour.md",
++                "# Top\n\n[Tides](../tides.md), [log](log.md#x), [site](https://example.com) and [top](#top).\n",
++            ),
++            ("notes/log.md", "[back](harbour.md)\n\n[h]: ./harbour.md\n"),
++        ],
++    );
++    let renames = [(
++        root.join("notes/harbour.md"),
++        root.join("posts/2026/harbour.md"),
++    )];
++    let edit = file_renames(
++        &renames,
++        [index.as_ref()],
++        &OpenTexts::default(),
++        Encoding::Utf16,
++    );
++    assert_eq!(
++        edits_of(&root, &edit),
++        [
++            (
++                "notes/harbour.md".into(),
++                vec![
++                    (2, 8, 19, "../../tides.md".into()),
++                    (2, 28, 34, "../../notes/log.md".into()),
++                ]
++            ),
++            (
++                "notes/log.md".into(),
++                vec![
++                    (0, 7, 17, "../posts/2026/harbour.md".into()),
++                    (2, 5, 17, "../posts/2026/harbour.md".into())
++                ]
++            ),
++            (
++                "tides.md".into(),
++                vec![
++                    (0, 8, 26, "./posts/2026/harbour.md".into()),
++                    (0, 52, 69, "/posts/2026/harbour.md".into())
++                ]
++            ),
++        ]
++    );
++}
++
++#[test]
++fn a_folder_moved_moves_the_files_in_it() {
++    let (root, index) = project(
++        "rename-folder",
++        &[
++            ("index.md", "[Log](notes/log.md)\n"),
++            ("notes/log.md", "[Index](../index.md) and [me](log.md)\n"),
++        ],
++    );
++    std::fs::write(root.join("gone.md"), "[Log](notes/log.md)\n").expect("written");
++    let gone = root.join("gone.md");
++    index.set(
++        gone.clone(),
++        IndexedFile::read(&gone, "[Log](notes/log.md)\n"),
++    );
++    std::fs::remove_file(&gone).expect("removed");
++    let renames = [(root.join("notes"), root.join("archive/notes"))];
++    let edit = file_renames(
++        &renames,
++        [index.as_ref()],
++        &OpenTexts::default(),
++        Encoding::Utf16,
++    );
++    assert_eq!(
++        edits_of(&root, &edit),
++        [
++            (
++                "index.md".into(),
++                vec![(0, 6, 18, "archive/notes/log.md".into())]
++            ),
++            (
++                "notes/log.md".into(),
++                vec![(0, 8, 19, "../../index.md".into())]
++            ),
++        ],
++        "a link within the folder stays as it is, and a file no longer on the disk is left alone"
++    );
++}
+diff --git a/crates/lsp/src/features/link_completion/tests.rs b/crates/lsp/src/features/link_completion/tests.rs
+index 69748fac..cb4a59ba 100644
+--- a/crates/lsp/src/features/link_completion/tests.rs
++++ b/crates/lsp/src/features/link_completion/tests.rs
+@@ -98,6 +98,25 @@ fn a_references_label_is_offered_the_documents_definitions_once() {
+     assert_eq!(written(&items)[0], ("tides".into(), 16, 18));
+ }
+ 
++#[test]
++fn without_an_index_a_target_has_no_files_and_an_anchor_the_documents_headings() {
++    let complete = |marked: &str| {
++        let (text, at) = caret(marked);
++        let character =
++            u32::try_from(at - text[..at].rfind('\n').map_or(0, |n| n + 1)).expect("a column");
++        let line = u32::try_from(text[..at].matches('\n').count()).expect("a line");
++        let processor = crate::features::testing::processed_file("notes.md", &text);
++        crate::features::testing::asking_file("notes.md", &text, &processor, &[], |asked| {
++            link_completions(Position { line, character }, asked)
++        })
++    };
++    assert_eq!(complete("# Notes\n\n[a](|\n"), Some(Vec::new()));
++    assert_eq!(
++        labels(&complete("# Notes\n\n[a](#|\n").expect("a link")),
++        ["notes"]
++    );
++}
++
+ #[test]
+ fn outside_a_link_there_is_nothing_to_complete() {
+     assert_eq!(completed("prose", "Plain |text.\n"), None);
+diff --git a/crates/lsp/src/features/references.rs b/crates/lsp/src/features/references.rs
+index 6fee0838..f7505bd7 100644
+--- a/crates/lsp/src/features/references.rs
++++ b/crates/lsp/src/features/references.rs
+@@ -5,7 +5,6 @@
+ 
+ use std::path::{Path, PathBuf};
+ 
+-use compmd::tree::Position as TreePosition;
+ use lsp_types::{Location, Position};
+ 
+ use super::Asked;
+@@ -39,7 +38,7 @@ pub(crate) fn references(
+ }
+ 
+ /// The label a reference or a definition names.
+-fn label_of(link: &DocumentLink) -> Option<String> {
++pub(super) fn label_of(link: &DocumentLink) -> Option<String> {
+     match &link.kind {
+         LinkKind::Reference { identifier } | LinkKind::Definition { identifier, .. } => {
+             Some(identifier.clone())
+@@ -48,8 +47,17 @@ fn label_of(link: &DocumentLink) -> Option<String> {
+     }
+ }
+ 
+-/// The links across the project to `heading` of the document: the document's own, then each indexed file's.
++/// The links across the project to `heading` of the document, as locations.
+ fn links_to(heading: &Heading, asked: &Asked) -> Vec<Location> {
++    links_reaching(heading, asked)
++        .into_iter()
++        .filter_map(|(file, link)| location(&file, Some(&link.position), asked))
++        .collect()
++}
++
++/// The links across the project to `heading` of the document, each with its file: the document's own, then each
++/// indexed file's.
++pub(super) fn links_reaching(heading: &Heading, asked: &Asked) -> Vec<(PathBuf, DocumentLink)> {
+     let root = root(asked);
+     let mut files: Vec<(PathBuf, Vec<DocumentLink>)> =
+         vec![(asked.path.to_path_buf(), links(asked))];
+@@ -65,14 +73,10 @@ fn links_to(heading: &Heading, asked: &Asked) -> Vec<Location> {
+     files
+         .into_iter()
+         .flat_map(|(file, links)| {
+-            let positions: Vec<TreePosition> = links
+-                .iter()
+-                .filter(|link| leads_to(link, &file, heading, asked.path, &root))
+-                .map(|link| link.position)
+-                .collect();
+-            positions
++            links
+                 .into_iter()
+-                .filter_map(move |position| location(&file, Some(&position), asked))
++                .filter(|link| leads_to(link, &file, heading, asked.path, &root))
++                .map(|link| (file.clone(), link))
+                 .collect::<Vec<_>>()
+         })
+         .collect()
+diff --git a/crates/lsp/src/features/rename.rs b/crates/lsp/src/features/rename.rs
+new file mode 100644
+index 00000000..92d03dfe
+--- /dev/null
++++ b/crates/lsp/src/features/rename.rs
+@@ -0,0 +1,186 @@
++//! Rename ([the language server], *Links and headings*, `links.rename`; `textDocument/prepareRename` and `rename`): a
++//! heading's text, with every link to its anchor across the project given the new anchor; a reference's or a
++//! definition's label, with its uses in the document. The new anchor is the one the processor gives the heading with
++//! its new text, so a heading of the same text elsewhere is counted as the spec counts it (`-1`).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use std::collections::HashMap;
++use std::path::Path;
++
++use lsp_types::{Position, Range, TextEdit, Uri, WorkspaceEdit};
++
++use super::Asked;
++use super::link_targets::{heading_at, link_at, links, text_of, uri_of};
++use super::references::{label_of, links_reaching};
++use crate::encoding::Encoding;
++use crate::links::headings::Heading;
++use crate::links::link_parts::{fragment_span, label_span};
++use crate::links::text_span::{range_of, spanned};
++use crate::project_index::IndexedFile;
++
++/// The range renamed at `position`: a heading's text, or a reference's or a definition's label; `None` where nothing
++/// is renamed, or while `links.rename` is off.
++pub(crate) fn prepare_rename(position: Position, asked: &Asked) -> Option<Range> {
++    if !asked.links.renames() {
++        return None;
++    }
++    if let Some(heading) = heading_at(position, asked) {
++        let span = heading_text_span(asked.text, &heading)?;
++        return Some(range_of(asked.text, asked.encoding, span));
++    }
++    let link = link_at(position, asked)?;
++    label_of(&link)?;
++    let (from, to) = label_span(&spanned(asked.text, &link.position), &link)?;
++    let start = link.position.start.offset;
++    Some(range_of(
++        asked.text,
++        asked.encoding,
++        (start + from, start + to),
++    ))
++}
++
++/// The edits that rename what is at `position` to `new_name`; `None` where nothing is renamed, `new_name` can't be
++/// written there (a line break, a label's bracket), or while `links.rename` is off.
++pub(crate) fn rename(position: Position, new_name: &str, asked: &Asked) -> Option<WorkspaceEdit> {
++    if !asked.links.renames() || new_name.trim().is_empty() || new_name.contains(['\n', '\r']) {
++        return None;
++    }
++    let mut edits = Edits::new(asked.encoding);
++    if let Some(heading) = heading_at(position, asked) {
++        rename_heading(&heading, new_name, asked, &mut edits)?;
++    } else {
++        rename_label(position, new_name, asked, &mut edits)?;
++    }
++    Some(edits.into_workspace_edit())
++}
++
++/// The heading's text edited, and the links to its anchor given the new one.
++fn rename_heading(
++    heading: &Heading,
++    new_name: &str,
++    asked: &Asked,
++    edits: &mut Edits,
++) -> Option<()> {
++    let (from, to) = heading_text_span(asked.text, heading)?;
++    let renamed: String = asked
++        .text
++        .chars()
++        .take(from)
++        .chain(new_name.chars())
++        .chain(asked.text.chars().skip(to))
++        .collect();
++    let anchor = IndexedFile::read(asked.path, &renamed)
++        .headings
++        .into_iter()
++        .find(|new| new.position.start.line == heading.position.start.line)?
++        .anchor;
++    edits.add(asked.path, asked.text, (from, to), new_name);
++    if anchor == heading.anchor {
++        return Some(());
++    }
++    for (file, link) in links_reaching(heading, asked) {
++        let Some(text) = text_of(&file, asked) else {
++            continue;
++        };
++        if let Some((from, to)) = fragment_span(&spanned(&text, &link.position), &link) {
++            let start = link.position.start.offset;
++            edits.add(&file, &text, (start + from, start + to), &anchor);
++        }
++    }
++    Some(())
++}
++
++/// The label of the reference or definition at `position` renamed, with every use of it in the document.
++fn rename_label(
++    position: Position,
++    new_name: &str,
++    asked: &Asked,
++    edits: &mut Edits,
++) -> Option<()> {
++    if new_name.contains(['[', ']']) {
++        return None;
++    }
++    let label = label_of(&link_at(position, asked)?)?;
++    for link in links(asked) {
++        if label_of(&link).as_deref() != Some(&label) {
++            continue;
++        }
++        if let Some((from, to)) = label_span(&spanned(asked.text, &link.position), &link) {
++            let start = link.position.start.offset;
++            edits.add(asked.path, asked.text, (start + from, start + to), new_name);
++        }
++    }
++    Some(())
++}
++
++/// Where `heading`'s text is in `text`: its first line, past an ATX heading's `#`s and before its closing ones.
++fn heading_text_span(text: &str, heading: &Heading) -> Option<(usize, usize)> {
++    let start = heading.position.start.offset;
++    let line: Vec<char> = text
++        .chars()
++        .skip(start)
++        .take_while(|c| *c != '\n' && *c != '\r')
++        .collect();
++    let mut from = line.iter().take_while(|c| **c == ' ').count();
++    let marks = line[from..].iter().take_while(|c| **c == '#').count();
++    if marks > 0 {
++        from += marks;
++        from += line[from..]
++            .iter()
++            .take_while(|c| matches!(c, ' ' | '\t'))
++            .count();
++    }
++    let mut to = line.len();
++    while to > from && matches!(line[to - 1], ' ' | '\t') {
++        to -= 1;
++    }
++    if marks > 0 {
++        let closing = line[from..to]
++            .iter()
++            .rev()
++            .take_while(|c| **c == '#')
++            .count();
++        if closing > 0 && (to - closing == from || matches!(line[to - closing - 1], ' ' | '\t')) {
++            to -= closing;
++            while to > from && matches!(line[to - 1], ' ' | '\t') {
++                to -= 1;
++            }
++        }
++    }
++    (to > from).then_some((start + from, start + to))
++}
++
++/// The edits of a rename, by file, their ranges in the client's encoding.
++struct Edits {
++    encoding: Encoding,
++    changes: HashMap<Uri, Vec<TextEdit>>,
++}
++
++impl Edits {
++    fn new(encoding: Encoding) -> Self {
++        Self {
++            encoding,
++            changes: HashMap::new(),
++        }
++    }
++
++    /// `new_text` in place of the code points `span` of `file`, whose text is `text`.
++    fn add(&mut self, file: &Path, text: &str, span: (usize, usize), new_text: &str) {
++        let Some(uri) = uri_of(file) else { return };
++        self.changes.entry(uri).or_default().push(TextEdit {
++            range: range_of(text, self.encoding, span),
++            new_text: new_text.to_owned(),
++        });
++    }
++
++    fn into_workspace_edit(self) -> WorkspaceEdit {
++        WorkspaceEdit {
++            changes: Some(self.changes),
++            ..WorkspaceEdit::default()
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/rename/tests.rs b/crates/lsp/src/features/rename/tests.rs
+new file mode 100644
+index 00000000..df06742c
+--- /dev/null
++++ b/crates/lsp/src/features/rename/tests.rs
+@@ -0,0 +1,175 @@
++//! Rename on a project on the disk.
++
++use lsp_types::{Position, TextEdit, WorkspaceEdit};
++
++use super::{prepare_rename, rename};
++use crate::features::testing::{asking_in_project, project_folder};
++
++/// The document: a heading two files link to, links to it and to another file's, and a label with its uses.
++const HARBOUR: &str = "# Harbour notes\n\nBack to [the top](#harbour-notes), on to [the tides](tides.md#high-water).\n\nSee [the log][Log] and [log][] and [log].\n\n[log]: ./log.md\n";
++
++fn at(line: u32, character: u32) -> Position {
++    Position { line, character }
++}
++
++fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::Asked) -> R) -> R {
++    asking_in_project(
++        &project_folder(name),
++        &[
++            (
++                "tides.md",
++                "# Tides\n\n## High water\n\n[Notes](harbour.md#harbour-notes#x) [home](./harbour.md#harbour-notes)\n",
++            ),
++            (
++                "posts/log.md",
++                "[Harbour](../harbour.md#harbour-notes \"The notes\")\n",
++            ),
++        ],
++        ("harbour.md", HARBOUR),
++        answer,
++    )
++}
++
++/// An edit as `(line, from, to, new text)`.
++type Edited = (u32, u32, u32, String);
++
++/// Each file's edits, by its name, the files in order.
++fn edits_of(edit: &WorkspaceEdit) -> Vec<(String, Vec<Edited>)> {
++    let mut files: Vec<(String, Vec<Edited>)> = edit
++        .changes
++        .as_ref()
++        .expect("changes")
++        .iter()
++        .map(|(uri, edits)| {
++            let name = uri
++                .as_str()
++                .rsplit_once("compmd-lsp-links-")
++                .map_or("", |(_, rest)| rest);
++            let name = name
++                .split_once('/')
++                .map_or(name, |(_, file)| file)
++                .to_owned();
++            let mut edits: Vec<(u32, u32, u32, String)> = edits
++                .iter()
++                .map(|TextEdit { range, new_text }| {
++                    (
++                        range.start.line,
++                        range.start.character,
++                        range.end.character,
++                        new_text.clone(),
++                    )
++                })
++                .collect();
++            edits.sort();
++            (name, edits)
++        })
++        .collect();
++    files.sort();
++    files
++}
++
++#[test]
++fn a_headings_text_is_renamed_with_every_link_to_its_anchor() {
++    in_project("rename-heading", |asked| {
++        let range = prepare_rename(at(0, 4), asked).expect("its text");
++        assert_eq!((range.start.character, range.end.character), (2, 15));
++        let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
++        assert_eq!(
++            edits_of(&edit),
++            [
++                (
++                    "harbour.md".into(),
++                    vec![
++                        (0, 2, 15, "Harbour log".into()),
++                        (2, 19, 32, "harbour-log".into())
++                    ]
++                ),
++                (
++                    "posts/log.md".into(),
++                    vec![(0, 24, 37, "harbour-log".into())]
++                ),
++                ("tides.md".into(), vec![(4, 56, 69, "harbour-log".into())]),
++            ],
++            "the link with a passage-like second `#` isn't one to it"
++        );
++    });
++}
++
++#[test]
++fn a_heading_whose_anchor_stays_has_only_its_text_edited() {
++    in_project("rename-same-anchor", |asked| {
++        let edit = rename(at(0, 4), "Harbour Notes", asked).expect("an edit");
++        assert_eq!(
++            edits_of(&edit),
++            [(
++                "harbour.md".into(),
++                vec![(0, 2, 15, "Harbour Notes".into())]
++            )]
++        );
++    });
++}
++
++#[test]
++fn a_label_is_renamed_with_its_definition_and_every_reference() {
++    in_project("rename-label", |asked| {
++        let range = prepare_rename(at(4, 8), asked).expect("its label");
++        assert_eq!((range.start.character, range.end.character), (14, 17));
++        let edit = rename(at(4, 8), "notes", asked).expect("an edit");
++        assert_eq!(
++            edits_of(&edit),
++            [(
++                "harbour.md".into(),
++                vec![
++                    (4, 14, 17, "notes".into()),
++                    (4, 24, 27, "notes".into()),
++                    (4, 36, 39, "notes".into()),
++                    (6, 1, 4, "notes".into()),
++                ]
++            )]
++        );
++        assert_eq!(
++            rename(at(4, 8), "no]tes", asked),
++            None,
++            "a bracket can't be in a label"
++        );
++    });
++}
++
++#[test]
++fn a_headings_text_is_without_its_closing_marks_and_a_setext_headings_is_its_line() {
++    let text = "## Tides ##  \n\nHigh water\n==========\n\n[a][x] [b][y]\n\n[x]: a.md\n[y]: b.md\n";
++    asking_in_project(
++        &project_folder("rename-forms"),
++        &[],
++        ("notes.md", text),
++        |asked| {
++            let closed = prepare_rename(at(0, 4), asked).expect("its text");
++            assert_eq!((closed.start.character, closed.end.character), (3, 8));
++            let setext = prepare_rename(at(2, 1), asked).expect("its text");
++            assert_eq!((setext.start.character, setext.end.character), (0, 10));
++            let edit = rename(at(5, 4), "z", asked).expect("an edit");
++            assert_eq!(
++                edits_of(&edit)[0].1,
++                [(5, 4, 5, "z".into()), (7, 1, 2, "z".into())],
++                "the other label stays"
++            );
++        },
++    );
++}
++
++#[test]
++fn an_inline_link_has_no_label_to_rename() {
++    in_project("rename-inline", |asked| {
++        assert_eq!(prepare_rename(at(2, 12), asked), None);
++        assert_eq!(rename(at(2, 12), "x", asked), None);
++    });
++}
++
++#[test]
++fn prose_and_a_new_name_on_two_lines_rename_nothing() {
++    in_project("rename-nothing", |asked| {
++        assert_eq!(prepare_rename(at(2, 1), asked), None);
++        assert_eq!(rename(at(0, 4), "Two\nlines", asked), None);
++        assert_eq!(rename(at(0, 4), "  ", asked), None);
++    });
++}
+diff --git a/crates/lsp/src/links.rs b/crates/lsp/src/links.rs
+index 3cc6d89f..cded0d20 100644
+--- a/crates/lsp/src/links.rs
++++ b/crates/lsp/src/links.rs
+@@ -5,6 +5,8 @@
+ 
+ pub(crate) mod document_links;
+ pub(crate) mod headings;
++pub(crate) mod link_parts;
+ pub(crate) mod relative_path;
+ pub(crate) mod target;
++pub(crate) mod text_span;
+ pub(crate) mod typed_link;
+diff --git a/crates/lsp/src/links/link_parts.rs b/crates/lsp/src/links/link_parts.rs
+new file mode 100644
+index 00000000..39b33d16
+--- /dev/null
++++ b/crates/lsp/src/links/link_parts.rs
+@@ -0,0 +1,158 @@
++//! Where a link's parts are written in its text ([the language server], *Links and headings*, rename): its
++//! destination's path and fragment, and a reference's or a definition's label, in code points from the link's start.
++//! The tree gives a link's destination and label, not where they are; rename edits them where they are.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use crate::links::document_links::{DocumentLink, LinkKind};
++
++/// A part's place in a link's text: its first code point and the one after its last.
++pub(crate) type Span = (usize, usize);
++
++/// Where the destination's path is (before `#` and `?`) in `written`, `link`'s text: `None` for a reference, or a
++/// destination not written as the tree has it (with escapes).
++pub(crate) fn path_span(written: &str, link: &DocumentLink) -> Option<Span> {
++    let (start, url) = destination(written, link)?;
++    let end = url.find(['#', '?']).unwrap_or(url.len());
++    Some((start, start + url[..end].chars().count()))
++}
++
++/// Where the destination's fragment is (after `#`) in `written`, `link`'s text, when it has one.
++pub(crate) fn fragment_span(written: &str, link: &DocumentLink) -> Option<Span> {
++    let (start, url) = destination(written, link)?;
++    let hash = url.find('#')?;
++    let from = start + url[..=hash].chars().count();
++    Some((from, start + url.chars().count()))
++}
++
++/// Where a reference's or a definition's label is in `written`, its text: a definition's and a shortcut or collapsed
++/// reference's first brackets, a full reference's last.
++pub(crate) fn label_span(written: &str, link: &DocumentLink) -> Option<Span> {
++    let text = written.strip_prefix('!').unwrap_or(written);
++    let skipped = written.len() - text.len();
++    let (open, close) = match link.kind {
++        LinkKind::Inline { .. } => return None,
++        LinkKind::Definition { .. } => (0, text.find(']')?),
++        LinkKind::Reference { .. } => {
++            let last = text.rfind('[')?;
++            if last > 0 && text[..last].ends_with(']') && !text.ends_with("[]") {
++                (last, text.len() - 1)
++            } else {
++                (0, text.find(']')?)
++            }
++        }
++    };
++    let chars = |bytes: usize| written[..skipped + bytes].chars().count();
++    Some((chars(open + 1), chars(close)))
++}
++
++/// Where `link`'s destination starts in `written`, in code points, and the destination.
++fn destination<'a>(written: &str, link: &'a DocumentLink) -> Option<(usize, &'a str)> {
++    let url = link.url()?;
++    // Past an opening `<`, where the destination is angle-bracketed.
++    let opened = |at: usize| at + usize::from(written[at..].starts_with('<'));
++    let after = match link.kind {
++        LinkKind::Inline { .. } => written
++            .rmatch_indices("](")
++            .map(|(at, _)| opened(at + 2))
++            .find(|&at| written[at..].starts_with(url)),
++        LinkKind::Definition { .. } => written.find("]:").map(|at| {
++            let rest = &written[at + 2..];
++            opened(at + 2 + (rest.len() - rest.trim_start().len()))
++        }),
++        LinkKind::Reference { .. } => None,
++    }?;
++    written[after..]
++        .starts_with(url)
++        .then(|| (written[..after].chars().count(), url))
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::tree::{Point, Position};
++
++    use super::*;
++
++    fn link(kind: LinkKind) -> DocumentLink {
++        let point = Point {
++            line: 1,
++            column: 1,
++            offset: 0,
++        };
++        DocumentLink {
++            kind,
++            position: Position {
++                start: point,
++                end: point,
++            },
++        }
++    }
++
++    fn inline(url: &str) -> DocumentLink {
++        link(LinkKind::Inline { url: url.into() })
++    }
++
++    fn part(written: &str, span: Option<Span>) -> Option<String> {
++        span.map(|(from, to)| written.chars().skip(from).take(to - from).collect())
++    }
++
++    #[test]
++    fn a_destinations_path_and_fragment() {
++        let written = "[the é tides](../tides.md#high-water \"Tides\")";
++        let tides = inline("../tides.md#high-water");
++        assert_eq!(
++            part(written, path_span(written, &tides)).as_deref(),
++            Some("../tides.md")
++        );
++        assert_eq!(
++            part(written, fragment_span(written, &tides)).as_deref(),
++            Some("high-water")
++        );
++        let angled = "![a map](<maps/harbour map.png>)";
++        let map = inline("maps/harbour map.png");
++        assert_eq!(
++            part(angled, path_span(angled, &map)).as_deref(),
++            Some("maps/harbour map.png")
++        );
++        assert_eq!(fragment_span(angled, &map), None);
++        let defined = "[tides]:   ./tides.md#low";
++        let definition = link(LinkKind::Definition {
++            identifier: "tides".into(),
++            url: "./tides.md#low".into(),
++        });
++        assert_eq!(
++            part(defined, path_span(defined, &definition)).as_deref(),
++            Some("./tides.md")
++        );
++        assert_eq!(
++            part(defined, label_span(defined, &definition)).as_deref(),
++            Some("tides")
++        );
++    }
++
++    #[test]
++    fn a_references_label_is_its_last_brackets_when_it_is_full() {
++        let reference = link(LinkKind::Reference {
++            identifier: "tides".into(),
++        });
++        for (written, label) in [
++            ("[the tides][Tides]", "Tides"),
++            ("[Tides][]", "Tides"),
++            ("[Tides]", "Tides"),
++            ("![a map][Tides]", "Tides"),
++        ] {
++            assert_eq!(
++                part(written, label_span(written, &reference)).as_deref(),
++                Some(label),
++                "{written}"
++            );
++        }
++        assert_eq!(label_span("[a](b)", &inline("b")), None);
++    }
++
++    #[test]
++    fn a_destination_written_otherwise_than_the_tree_has_it_isnt_found() {
++        let written = r"[a](tides\_high.md)";
++        assert_eq!(path_span(written, &inline("tides_high.md")), None);
++    }
++}
+diff --git a/crates/lsp/src/links/text_span.rs b/crates/lsp/src/links/text_span.rs
+new file mode 100644
+index 00000000..30f1e4c5
+--- /dev/null
++++ b/crates/lsp/src/links/text_span.rs
+@@ -0,0 +1,65 @@
++//! A part of a text by its code point offsets ([the language server], *Links and headings*, rename): what a node's
++//! position spans, and an offset range as LSP's range in the client's encoding.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use compmd::tree::{Point, Position};
++use lsp_types::Range;
++
++use crate::encoding::Encoding;
++
++/// The text `position` spans in `text`.
++pub(crate) fn spanned(text: &str, position: &Position) -> String {
++    text.chars()
++        .skip(position.start.offset)
++        .take(position.end.offset.saturating_sub(position.start.offset))
++        .collect()
++}
++
++/// The code points `from` to `to` of `text`, as LSP's range.
++pub(crate) fn range_of(text: &str, encoding: Encoding, (from, to): (usize, usize)) -> Range {
++    let position = Position {
++        start: point_at(text, from),
++        end: point_at(text, to),
++    };
++    encoding.span(text, &position)
++}
++
++/// The point at code point `offset` of `text`.
++fn point_at(text: &str, offset: usize) -> Point {
++    let (mut line, mut column) = (1, 1);
++    for character in text.chars().take(offset) {
++        if character == '\n' {
++            line += 1;
++            column = 1;
++        } else {
++            column += 1;
++        }
++    }
++    Point {
++        line,
++        column,
++        offset,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_span_is_its_code_points_and_an_offset_range_a_range_in_the_encoding() {
++        let text = "# Café\n\nSee [é](a.md).\n";
++        let link = Position {
++            start: point_at(text, 12),
++            end: point_at(text, 21),
++        };
++        assert_eq!(spanned(text, &link), "[é](a.md)");
++        let range = range_of(text, Encoding::Utf8, (13, 14));
++        assert_eq!(
++            (range.start.line, range.start.character, range.end.character),
++            (2, 5, 7),
++            "é takes two bytes"
++        );
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 20df1a71..1b12203d 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -20,19 +20,22 @@ use lsp_types::notification::{
+ };
+ use lsp_types::request::{
+     ApplyWorkspaceEdit, ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _,
+-    ShowMessageRequest, WorkspaceConfiguration, WorkspaceSymbolRequest,
++    ShowMessageRequest, WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
+ };
+ use lsp_types::{
+     ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
+     CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidCloseTextDocumentParams,
+     DidOpenTextDocumentParams, DocumentOnTypeFormattingOptions, ExecuteCommandOptions,
+-    ExecuteCommandParams, FileEvent, FoldingRangeProviderCapability, HoverProviderCapability,
++    ExecuteCommandParams, FileEvent, FileOperationFilter, FileOperationPattern,
++    FileOperationRegistrationOptions, FoldingRangeProviderCapability, HoverProviderCapability,
+     InitializeParams, InitializeResult, LogMessageParams, MessageActionItem, MessageType, OneOf,
+-    PublishDiagnosticsParams, RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
+-    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, ShowMessageRequestParams,
+-    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
+-    TextDocumentSyncOptions, Uri, WorkspaceEdit, WorkspaceSymbolParams,
++    PublishDiagnosticsParams, RegistrationParams, RenameFilesParams, RenameOptions,
++    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
++    ServerCapabilities, ServerInfo, ShowMessageRequestParams, SignatureHelpOptions,
++    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    WorkDoneProgressOptions, WorkspaceEdit, WorkspaceFileOperationsServerCapabilities,
++    WorkspaceServerCapabilities, WorkspaceSymbolParams,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+@@ -46,7 +49,7 @@ use crate::features::broken_links::is_broken_link;
+ use crate::features::code_actions::open_preview;
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+ use crate::features::{
+-    DocumentRequest, code_actions, inlay_hints, on_type_formatting, semantic_tokens,
++    DocumentRequest, code_actions, file_renames, inlay_hints, on_type_formatting, semantic_tokens,
+     workspace_symbols,
+ };
+ use crate::files::OpenTexts;
+@@ -111,7 +114,12 @@ const ADD: &str = "Add";
+ 
+ /// The path of a `file:` URI.
+ fn path_of(uri: &Uri) -> Option<PathBuf> {
+-    url::Url::parse(uri.as_str()).ok()?.to_file_path().ok()
++    file_path(uri.as_str())
++}
++
++/// The path of a `file:` URI written as a string.
++fn file_path(uri: &str) -> Option<PathBuf> {
++    url::Url::parse(uri).ok()?.to_file_path().ok()
+ }
+ 
+ /// The parameters of `notification`, when they are what its method takes.
+@@ -159,6 +167,27 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
+         // Links and headings across a project (decision 15).
+         references_provider: Some(OneOf::Left(true)),
+         workspace_symbol_provider: Some(OneOf::Left(true)),
++        rename_provider: Some(OneOf::Right(RenameOptions {
++            prepare_provider: Some(true),
++            work_done_progress_options: WorkDoneProgressOptions::default(),
++        })),
++        // A file or a folder renamed or moved: the links to it, and its own, edited first.
++        workspace: Some(WorkspaceServerCapabilities {
++            workspace_folders: None,
++            file_operations: Some(WorkspaceFileOperationsServerCapabilities {
++                will_rename: Some(FileOperationRegistrationOptions {
++                    filters: vec![FileOperationFilter {
++                        scheme: Some("file".into()),
++                        pattern: FileOperationPattern {
++                            glob: "**/*".into(),
++                            matches: None,
++                            options: None,
++                        },
++                    }],
++                }),
++                ..WorkspaceFileOperationsServerCapabilities::default()
++            }),
++        }),
+         document_symbol_provider: Some(OneOf::Left(true)),
+         folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
+         code_action_provider: Some(CodeActionProviderCapability::Options(CodeActionOptions {
+@@ -447,6 +476,9 @@ impl Server {
+         if method == WorkspaceSymbolRequest::METHOD {
+             return self.workspace_symbols(id, params);
+         }
++        if method == WillRenameFiles::METHOD {
++            return self.will_rename_files(id, params);
++        }
+         let read = if method == drawing::METHOD {
+             Some(drawing::read(params).map(|(uri, range)| {
+                 let planning = Arc::clone(&self.planning);
+@@ -495,6 +527,26 @@ impl Server {
+         self.respond(Response::new_ok(id, symbols));
+     }
+ 
++    /// `workspace/willRenameFiles`: the edits to every root's links the renames need; none while `links.rename` or
++    /// `links.enabled` is off.
++    fn will_rename_files(&self, id: RequestId, params: Value) {
++        let renames: Vec<file_renames::Moved> = serde_json::from_value::<RenameFilesParams>(params)
++            .map(|params| params.files)
++            .unwrap_or_default()
++            .iter()
++            .filter_map(|rename| Some((file_path(&rename.old_uri)?, file_path(&rename.new_uri)?)))
++            .collect();
++        let edit = (self.settings.links.renames() && !renames.is_empty()).then(|| {
++            file_renames::file_renames(
++                &renames,
++                self.indexes.values().map(AsRef::as_ref),
++                &self.open,
++                self.encoding,
++            )
++        });
++        self.respond(Response::new_ok(id, edit));
++    }
++
+     /// Whether the server answers about `open`: a `.md` file only while `markdown.enabled` is on (a document drawn in
+     /// the editor, decision 13).
+     fn is_served(&self, open: &Open) -> bool {
+diff --git a/crates/lsp/src/server/tests/links.rs b/crates/lsp/src/server/tests/links.rs
+index 3277b757..23676c70 100644
+--- a/crates/lsp/src/server/tests/links.rs
++++ b/crates/lsp/src/server/tests/links.rs
+@@ -1,6 +1,7 @@
+ //! Links and headings through the protocol ([the language server], decision 15): the capabilities, the project
+ //! index read in the background (workspace symbols), a file changed on the disk read again, go to definition across
+-//! files, a link's anchors completed, and `compmd.links.completion` and `compmd.links.enabled` switching them off.
++//! files, a link's anchors completed, broken links warned about, headings, labels and files renamed, and
++//! `compmd.links`' switches turning each off.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -56,6 +57,75 @@ fn a_broken_link_is_warned_about_until_links_diagnostics_is_off() {
+     client.stop();
+ }
+ 
++#[test]
++fn headings_labels_and_files_are_renamed_until_links_rename_is_off() {
++    let dir = folder("rename");
++    fs::write(
++        dir.join("log.md"),
++        "# Log\n\n[Harbour](harbour.md#harbour)\n",
++    )
++    .expect("written");
++    let harbour = dir.join("harbour.md");
++    let text = "# Harbour\n\n[top](#harbour)\n";
++    let (client, initialized) = Client::start(
++        json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }] }),
++    );
++    let capabilities = &initialized["capabilities"];
++    assert_eq!(
++        capabilities["renameProvider"]["prepareProvider"],
++        json!(true)
++    );
++    assert_eq!(
++        capabilities["workspace"]["fileOperations"]["willRename"]["filters"][0]["pattern"]["glob"],
++        json!("**/*")
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(&harbour), "languageId": "markdown", "version": 1, "text": text } }));
++    let _ = client.diagnostics();
++    assert_eq!(
++        symbols_until(&client, 100, "Log", &["Log"]),
++        ["Log"],
++        "indexed"
++    );
++    let at = json!({ "textDocument": { "uri": uri_of(&harbour) }, "position": { "line": 0, "character": 3 } });
++    let prepared = client.ask(3, "textDocument/prepareRename", at.clone());
++    assert_eq!(prepared.result.expect("a range")["end"]["character"], 9);
++    let rename = |id: i32| {
++        let mut params = at.clone();
++        params["newName"] = json!("Harbour log");
++        client
++            .ask(id, "textDocument/rename", params)
++            .result
++            .expect("an answer")
++    };
++    let edit = rename(4);
++    let changes = edit["changes"].as_object().expect("changes");
++    assert_eq!(
++        changes.len(),
++        2,
++        "the document and the file linking to it: {edit}"
++    );
++    let renamed_files = |id: i32| {
++        let files = json!({ "files": [{ "oldUri": uri_of(&dir.join("log.md")), "newUri": uri_of(&dir.join("notes/log.md")) }] });
++        client
++            .ask(id, "workspace/willRenameFiles", files)
++            .result
++            .expect("an answer")
++    };
++    let moved = renamed_files(5);
++    assert_eq!(
++        moved["changes"][uri_of(&dir.join("log.md"))][0]["newText"],
++        json!("../harbour.md"),
++        "{moved}"
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "links": { "rename": false } } } }),
++    );
++    assert_eq!(rename(6), Value::Null, "links.rename off");
++    assert_eq!(renamed_files(7), Value::Null);
++    client.stop();
++}
++
+ #[test]
+ fn the_index_answers_workspace_symbols_and_definitions_across_files() {
+     let dir = folder("links");
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index 0f996452..a714ab95 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -151,6 +151,8 @@ mod tests {
+         );
+         let quiet = Settings::from_value(&json!({ "links": { "diagnostics": false } }));
+         assert!(quiet.links.completes() && !quiet.links.warns());
++        let kept = Settings::from_value(&json!({ "links": { "rename": false } }));
++        assert!(Settings::default().links.renames() && kept.links.warns() && !kept.links.renames());
+         let completion = Settings::from_value(&json!({ "links": { "completion": false } }));
+         assert!(completion.links.enabled && !completion.links.completes());
+     }
+diff --git a/crates/lsp/src/settings/links.rs b/crates/lsp/src/settings/links.rs
+index 08c25ab5..2b101b2d 100644
+--- a/crates/lsp/src/settings/links.rs
++++ b/crates/lsp/src/settings/links.rs
+@@ -1,5 +1,6 @@
+ //! Links and headings' settings ([the language server], decision 15): `links.enabled` turns them off altogether, for a
+-//! writer who keeps Marksman's or VS Code's own.
++//! writer who keeps Marksman's or VS Code's own, and `links.completion`, `links.diagnostics` and `links.rename` each
++//! of those features.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -11,18 +12,38 @@ use serde::Deserialize;
+ pub(crate) struct LinkSettings {
+     /// Whether links and headings are the server's at all: their definitions, references, hovers and symbols.
+     pub(crate) enabled: bool,
+-    /// Whether a link's target and a reference's label are completed, while `enabled`.
++    /// Which of their features are on, while `enabled`.
++    #[serde(flatten)]
++    pub(crate) features: LinkFeatures,
++}
++
++/// The features of links and headings each switch turns off, beside `links.enabled`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct LinkFeatures {
++    /// A link's target and a reference's label completed.
+     pub(crate) completion: bool,
+-    /// Whether a broken link is warned about, while `enabled`.
++    /// A broken link warned about.
+     pub(crate) diagnostics: bool,
++    /// Headings, labels and files renamed with their links.
++    pub(crate) rename: bool,
+ }
+ 
+ impl Default for LinkSettings {
+     fn default() -> Self {
+         Self {
+             enabled: true,
++            features: LinkFeatures::default(),
++        }
++    }
++}
++
++impl Default for LinkFeatures {
++    fn default() -> Self {
++        Self {
+             completion: true,
+             diagnostics: true,
++            rename: true,
+         }
+     }
+ }
+@@ -30,11 +51,16 @@ impl Default for LinkSettings {
+ impl LinkSettings {
+     /// Whether links are completed: `enabled` and `completion` both.
+     pub(crate) const fn completes(self) -> bool {
+-        self.enabled && self.completion
++        self.enabled && self.features.completion
+     }
+ 
+     /// Whether broken links are warned about: `enabled` and `diagnostics` both.
+     pub(crate) const fn warns(self) -> bool {
+-        self.enabled && self.diagnostics
++        self.enabled && self.features.diagnostics
++    }
++
++    /// Whether renames edit links: `enabled` and `rename` both.
++    pub(crate) const fn renames(self) -> bool {
++        self.enabled && self.features.rename
+     }
+ }

@@ -1,0 +1,1750 @@
+diff --git a/crates/host/README.md b/crates/host/README.md
+index ad60c3b..08c8c11 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -27,7 +27,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
+-- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve` and `registry::Client`; the `local-registry` feature, `registry::LocalRegistry`. `FolderStore::files_of` gives a kept release's files. `Manifest` reads `registries`, `fetch` (`FetchedBy`) and `maxPackSize`; `registry::Proxy` and `Client::metadata`.
++- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve` and `registry::Client`; the `local-registry` feature, `registry::LocalRegistry`. `FolderStore::files_of` gives a kept release's files. `Manifest` reads `registries`, `fetch` (`FetchedBy`) and `maxPackSize`; `registry::Proxy` and `Client::metadata`. `Options::registry_of` gives a pack's registry.
+ - **0.11.0:** a request's path is percent-decoded segment by segment before it is read, and a decoded `..` is still refused; `refused` and `Bundle::pack_file_or` are public, so Rust and JavaScript hosts serve a bundle the same way. `FolderStore::keep` writes a release whole, then moves it into place, so a store never holds half a release. With the `processor` feature, `HostPacks::policy()` and `ambient()` give the bundle's policy and ambient packs for `resolve_with`, and a policy the processor can't read is `ManifestError::Policy`. `tracing` spans `compmd_host::respond` and `compmd_host::keep`. Breaking, for Rust code: `compmd_host::Files` is no longer public; `ManifestError` has a new variant.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+diff --git a/crates/host/src/registry/options.rs b/crates/host/src/registry/options.rs
+index 73fc349..6cccfd1 100644
+--- a/crates/host/src/registry/options.rs
++++ b/crates/host/src/registry/options.rs
+@@ -48,8 +48,9 @@ impl Options {
+         }
+     }
+ 
+-    /// The registry of `pack`: its scope's, else `*`'s.
+-    pub(crate) fn registry_of(&self, pack: &PackName) -> Option<&str> {
++    /// The registry of `pack`: its scope's, else `*`'s; `None` when no registry is set for it.
++    #[must_use]
++    pub fn registry_of(&self, pack: &PackName) -> Option<&str> {
+         self.registries
+             .get(&format!("@{}", pack.scope()))
+             .or_else(|| self.registries.get("*"))
+diff --git a/crates/lsp/src/add_registry.rs b/crates/lsp/src/add_registry.rs
+new file mode 100644
+index 0000000..14df696
+--- /dev/null
++++ b/crates/lsp/src/add_registry.rs
+@@ -0,0 +1,209 @@
++//! Adding the registry of CompMD's own packs to a site's configuration ([the language server], Q4): the edit, which
++//! the writer sees and can undo, made to the file the configuration is in, or to a new `compmd.config.json`; and who
++//! then fetches the packs, which the question says. Nothing is installed.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::HashMap;
++use std::fs;
++use std::path::Path;
++
++use compmd_project::Fetch;
++use lsp_types::{
++    CreateFile, DocumentChangeOperation, DocumentChanges, OneOf,
++    OptionalVersionedTextDocumentIdentifier, Position, Range, ResourceOp, TextDocumentEdit,
++    TextEdit, Uri, WorkspaceEdit,
++};
++use serde_json::Value;
++
++use crate::encoding::Encoding;
++use crate::json_object::JsonObject;
++use crate::own_packs::SCOPE;
++
++/// The configuration's own file.
++const CONFIG_FILE: &str = "compmd.config.json";
++
++/// The edit that adds a registry for CompMD's own packs to a site's configuration.
++#[derive(Clone, Debug)]
++pub(crate) struct AddRegistry {
++    /// The file the configuration is in, or will be: `compmd.config.json`, or `package.json`.
++    pub(crate) file: &'static str,
++    /// Who fetches the packs once it is added.
++    pub(crate) fetch: Fetch,
++    /// The edit.
++    pub(crate) edit: WorkspaceEdit,
++}
++
++/// The `file:` URI of `path`.
++fn uri_of(path: &Path) -> Option<Uri> {
++    url::Url::from_file_path(path).ok()?.as_str().parse().ok()
++}
++
++/// The position of the byte `offset` of `text`.
++fn position_of(text: &str, offset: usize, encoding: Encoding) -> Position {
++    let before = &text[..offset];
++    let line_start = before.rfind('\n').map_or(0, |newline| newline + 1);
++    let line = before.matches('\n').count() + 1;
++    encoding.position(text, line, before[line_start..].chars().count() + 1)
++}
++
++/// Whether the project at `root` has a server to proxy registries: it builds with `@compmd/vite`.
++fn has_proxy(root: &Path) -> bool {
++    let Some(manifest) = fs::read_to_string(root.join("package.json"))
++        .ok()
++        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
++    else {
++        return false;
++    };
++    ["dependencies", "devDependencies"]
++        .iter()
++        .any(|key| manifest[key].get("@compmd/vite").is_some())
++}
++
++/// Who fetches from the registries of the configuration `value`, once one for CompMD's own packs is added: what it
++/// says; else the host when it already names registries, which it then proxies, or when the project has a proxy; else
++/// the readers' browsers, which the configuration then has to say.
++fn fetch_of(value: &Value, root: &Path) -> (Fetch, bool) {
++    match value.get("fetch").and_then(Value::as_str) {
++        Some("direct") => (Fetch::Direct, false),
++        Some(_) => (Fetch::Host, false),
++        None => {
++            let names_registries = value
++                .get("registries")
++                .and_then(Value::as_object)
++                .is_some_and(|registries| !registries.is_empty());
++            if names_registries || has_proxy(root) {
++                (Fetch::Host, false)
++            } else {
++                (Fetch::Direct, true)
++            }
++        }
++    }
++}
++
++impl AddRegistry {
++    /// The edit that adds `registry` for CompMD's own packs to the configuration of the project at `root`, its
++    /// positions counted in `encoding`; `None` when the configuration's file isn't a JSON object.
++    pub(crate) fn of(root: &Path, registry: &str, encoding: Encoding) -> Option<Self> {
++        let scoped = format!("{}: {}", Value::from(SCOPE), Value::from(registry));
++        let config = root.join(CONFIG_FILE);
++        if let Ok(text) = fs::read_to_string(&config) {
++            let object = JsonObject::top(&text)?;
++            return Self::into_object(&config, CONFIG_FILE, &text, &object, &scoped, encoding);
++        }
++        let manifest = root.join("package.json");
++        if let Ok(text) = fs::read_to_string(&manifest)
++            && let Some(object) = JsonObject::top(&text)?.member(&text, "compmd")
++        {
++            return Self::into_object(&manifest, "package.json", &text, &object, &scoped, encoding);
++        }
++        Some(Self::new_file(&config, root, &scoped))
++    }
++
++    /// The edit that adds the member `scoped` to the registries of the configuration `object` in `text`, the file at
++    /// `path`, named `file`.
++    fn into_object(
++        path: &Path,
++        file: &'static str,
++        text: &str,
++        object: &JsonObject,
++        scoped: &str,
++        encoding: Encoding,
++    ) -> Option<Self> {
++        let value: Value = serde_json::from_str(text).ok()?;
++        let value = if file == CONFIG_FILE {
++            &value
++        } else {
++            &value["compmd"]
++        };
++        let (fetch, write_fetch) = fetch_of(value, path.parent()?);
++        let mut added = Vec::new();
++        let mut members = Vec::new();
++        match object.member(text, "registries") {
++            Some(registries) => added.push(registries.adding(text, &[scoped.to_owned()])),
++            None => members.push(format!("\"registries\": {{ {scoped} }}")),
++        }
++        if write_fetch {
++            members.push("\"fetch\": \"direct\"".to_owned());
++        }
++        if !members.is_empty() {
++            added.push(object.adding(text, &members));
++        }
++        let edits = added
++            .into_iter()
++            .map(|(at, new_text)| {
++                let at = position_of(text, at, encoding);
++                TextEdit {
++                    range: Range { start: at, end: at },
++                    new_text,
++                }
++            })
++            .collect();
++        Some(Self {
++            file,
++            fetch,
++            edit: WorkspaceEdit {
++                changes: Some(HashMap::from([(uri_of(path)?, edits)])),
++                ..WorkspaceEdit::default()
++            },
++        })
++    }
++
++    /// The edit that writes a new configuration at `path`, with `scoped` as its registries, of the project at `root`.
++    fn new_file(path: &Path, root: &Path, scoped: &str) -> Self {
++        let (fetch, write_fetch) = fetch_of(&Value::Null, root);
++        let fetch_member = if write_fetch {
++            ",\n  \"fetch\": \"direct\""
++        } else {
++            ""
++        };
++        let text = format!("{{\n  \"registries\": {{ {scoped} }}{fetch_member}\n}}\n");
++        let operations = uri_of(path).map(|uri| {
++            vec![
++                DocumentChangeOperation::Op(ResourceOp::Create(CreateFile {
++                    uri: uri.clone(),
++                    options: None,
++                    annotation_id: None,
++                })),
++                DocumentChangeOperation::Edit(TextDocumentEdit {
++                    text_document: OptionalVersionedTextDocumentIdentifier { uri, version: None },
++                    edits: vec![OneOf::Left(TextEdit {
++                        range: Range::default(),
++                        new_text: text,
++                    })],
++                }),
++            ]
++        });
++        Self {
++            file: CONFIG_FILE,
++            fetch,
++            edit: WorkspaceEdit {
++                document_changes: operations.map(DocumentChanges::Operations),
++                ..WorkspaceEdit::default()
++            },
++        }
++    }
++
++    /// The question asked when a document first imports one of CompMD's own packs its site can't load: what adding
++    /// the registry does, and who then fetches the packs.
++    pub(crate) fn question(&self) -> String {
++        let fetched = match self.fetch {
++            Fetch::Host => "your site's host then fetches them for its readers (`fetch: \"host\"`)",
++            Fetch::Direct => {
++                "readers' browsers then fetch them from npm, which sees their addresses (`fetch: \"direct\"`)"
++            }
++        };
++        format!(
++            "Your site loads packs from npm at runtime only if {} names it. Add npm for `{SCOPE}`? {fetched}.",
++            self.file
++        )
++    }
++
++    /// The quick fix's title.
++    pub(crate) fn title(&self) -> String {
++        format!("Add npm for `{SCOPE}` to {}", self.file)
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/add_registry/tests.rs b/crates/lsp/src/add_registry/tests.rs
+new file mode 100644
+index 0000000..60b10a3
+--- /dev/null
++++ b/crates/lsp/src/add_registry/tests.rs
+@@ -0,0 +1,142 @@
++use std::path::PathBuf;
++
++use super::*;
++
++const NPM: &str = "https://registry.npmjs.org/";
++
++/// A folder for one test's project, with `files`.
++fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!(
++        "compmd-lsp-add-registry-{}-{name}",
++        std::process::id()
++    ));
++    let _ = fs::remove_dir_all(&dir);
++    fs::create_dir_all(&dir).expect("a folder");
++    for (path, text) in files {
++        fs::write(dir.join(path), text).expect("written");
++    }
++    dir
++}
++
++/// The text of `file` in `root` once `add`'s edit is made to it.
++fn edited(add: &AddRegistry, root: &Path, file: &str) -> String {
++    let path = root.join(file);
++    let text = fs::read_to_string(&path).expect("the file");
++    let uri = uri_of(&path).expect("a URI");
++    let (_, edits) = add
++        .edit
++        .changes
++        .iter()
++        .flatten()
++        .find(|(changed, _)| **changed == uri)
++        .expect("the file's edits");
++    let mut edits = edits.clone();
++    edits.sort_by_key(|edit| std::cmp::Reverse(edit.range.start));
++    let mut chars: Vec<char> = text.chars().collect();
++    for edit in edits {
++        let at = Encoding::Utf16.offset(&text, edit.range.start);
++        chars.splice(at..at, edit.new_text.chars());
++    }
++    chars.into_iter().collect()
++}
++
++#[test]
++fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
++    let root = project(
++        "direct",
++        &[("compmd.config.json", "{\n  \"imports\": \"any\"\n}\n")],
++    );
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Direct));
++    assert_eq!(
++        edited(&add, &root, CONFIG_FILE),
++        "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\",\n  \"imports\": \"any\"\n}\n"
++    );
++    assert!(add.question().contains("compmd.config.json names it"));
++    assert!(add.question().contains("which sees their addresses"));
++    assert_eq!(
++        add.title(),
++        "Add npm for `@comp-markdown` to compmd.config.json"
++    );
++}
++
++#[test]
++fn registries_already_named_get_one_more_and_their_host_fetches_it() {
++    let config = "{ \"registries\": { \"@kit\": \"https://npm.kit.example/\" } }";
++    let root = project("named", &[("compmd.config.json", config)]);
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!(add.fetch, Fetch::Host);
++    assert_eq!(
++        edited(&add, &root, CONFIG_FILE),
++        "{ \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\", \"@kit\": \"https://npm.kit.example/\" } }"
++    );
++    assert!(
++        add.question()
++            .contains("your site's host then fetches them")
++    );
++}
++
++#[test]
++fn a_configuration_in_package_json_is_edited_there_and_vite_proxies() {
++    let manifest = "{\n  \"name\": \"site\",\n  \"devDependencies\": { \"@compmd/vite\": \"^0.11.0\" },\n  \"compmd\": {}\n}\n";
++    let root = project("manifest", &[("package.json", manifest)]);
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!((add.file, add.fetch), ("package.json", Fetch::Host));
++    assert!(
++        edited(&add, &root, "package.json").contains(
++            "\"compmd\": {\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}"
++        )
++    );
++}
++
++#[test]
++fn what_the_configuration_says_of_fetch_stays() {
++    let root = project(
++        "stated",
++        &[("compmd.config.json", "{\"fetch\": \"direct\"}")],
++    );
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!(add.fetch, Fetch::Direct);
++    assert_eq!(
++        edited(&add, &root, CONFIG_FILE),
++        "{\"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\"fetch\": \"direct\"}"
++    );
++    let root = project("host", &[("compmd.config.json", "{\"fetch\": \"host\"}")]);
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!(add.fetch, Fetch::Host);
++}
++
++#[test]
++fn without_a_configuration_one_is_created() {
++    let manifest = r#"{"dependencies": {"@compmd/vite": "^0.11.0"}}"#;
++    let root = project("created", &[("package.json", manifest)]);
++    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Host));
++    let Some(DocumentChanges::Operations(operations)) = &add.edit.document_changes else {
++        panic!("operations");
++    };
++    let [
++        DocumentChangeOperation::Op(ResourceOp::Create(created)),
++        DocumentChangeOperation::Edit(edit),
++    ] = operations.as_slice()
++    else {
++        panic!("a file created and written");
++    };
++    assert_eq!(created.uri, uri_of(&root.join(CONFIG_FILE)).expect("a URI"));
++    let [OneOf::Left(written)] = edit.edits.as_slice() else {
++        panic!("one edit");
++    };
++    assert_eq!(
++        written.new_text,
++        "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}\n"
++    );
++    let bare = project("bare", &[]);
++    let add = AddRegistry::of(&bare, NPM, Encoding::Utf16).expect("an edit");
++    assert_eq!(add.fetch, Fetch::Direct, "no proxy");
++}
++
++#[test]
++fn a_configuration_that_isnt_an_object_has_no_edit() {
++    let root = project("broken", &[("compmd.config.json", "[]")]);
++    assert!(AddRegistry::of(&root, NPM, Encoding::Utf16).is_none());
++}
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 77929ab..773e869 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -32,6 +32,7 @@ use serde::Deserialize;
+ use serde_json::Value;
+ 
+ use crate::encoding::Encoding;
++use crate::own_packs::Unregistered;
+ use crate::pack_components::PackComponent;
+ use crate::places::Places;
+ 
+@@ -149,6 +150,8 @@ pub(crate) struct Asked<'a> {
+     pub(crate) places: &'a Places,
+     /// The components the project's packs export, for auto-import.
+     pub(crate) pack_components: &'a [PackComponent],
++    /// Its imports of CompMD's own packs its site can't load, when its configuration names no registry for them.
++    pub(crate) unregistered: Option<&'a Unregistered>,
+ }
+ 
+ impl Asked<'_> {
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index f8d3f8a..2cc72f1 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -10,6 +10,7 @@ mod frontmatter_syntax;
+ mod organize_frontmatter;
+ mod organize_imports;
+ mod pack_imports;
++mod registry_fix;
+ mod signatures;
+ 
+ use std::collections::HashMap;
+@@ -38,6 +39,7 @@ pub(crate) fn code_actions(
+     asked: &Asked,
+ ) -> Vec<CodeAction> {
+     let mut actions = diagnostic_fixes::fixes(range, asked);
++    actions.extend(registry_fix::fixes(range, asked));
+     actions.extend(pack_imports::imports(range, asked));
+     actions.extend(organize_imports::organize(asked));
+     actions.extend(organize_frontmatter::organize(asked));
+diff --git a/crates/lsp/src/features/code_actions/registry_fix.rs b/crates/lsp/src/features/code_actions/registry_fix.rs
+new file mode 100644
+index 0000000..c691cc6
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/registry_fix.rs
+@@ -0,0 +1,32 @@
++//! The quick fix of an import of one of CompMD's own packs its site can't load ([the language server], decision 4 and
++//! Q4): adding their registry to the configuration.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use lsp_types::{CodeAction, CodeActionKind, Range};
++
++use super::Asked;
++use crate::own_packs::Unregistered;
++
++/// The fix of each such import's warning that meets `range`.
++pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    let Some(Unregistered {
++        add: Some(add),
++        warnings,
++    }) = asked.unregistered
++    else {
++        return Vec::new();
++    };
++    warnings
++        .iter()
++        .filter(|warning| warning.range.start <= range.end && range.start <= warning.range.end)
++        .map(|warning| CodeAction {
++            title: add.title(),
++            kind: Some(CodeActionKind::QUICKFIX),
++            diagnostics: Some(vec![warning.clone()]),
++            edit: Some(add.edit.clone()),
++            is_preferred: Some(true),
++            ..CodeAction::default()
++        })
++        .collect()
++}
+diff --git a/crates/lsp/src/features/definition/tests.rs b/crates/lsp/src/features/definition/tests.rs
+index 10eb743..6fc7ca6 100644
+--- a/crates/lsp/src/features/definition/tests.rs
++++ b/crates/lsp/src/features/definition/tests.rs
+@@ -25,6 +25,7 @@ fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
+         encoding: Encoding::Utf16,
+         places: &places,
+         pack_components: &[],
++        unregistered: None,
+     };
+     location(defined, &asked)
+ }
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+index d230ded..f5b0d6c 100644
+--- a/crates/lsp/src/features/testing.rs
++++ b/crates/lsp/src/features/testing.rs
+@@ -44,6 +44,7 @@ pub(crate) fn asking<R>(
+         encoding: Encoding::Utf16,
+         places: &places,
+         pack_components: components,
++        unregistered: None,
+     })
+ }
+ 
+diff --git a/crates/lsp/src/json_object.rs b/crates/lsp/src/json_object.rs
+new file mode 100644
+index 0000000..03fb1fe
+--- /dev/null
++++ b/crates/lsp/src/json_object.rs
+@@ -0,0 +1,197 @@
++//! Where a JSON object's members are in its text, so the server can add members to a file (a project's configuration)
++//! without writing the rest of it again: its order and its spacing stay as their writer left them.
++
++/// A member of a JSON object, as it is written.
++#[derive(Debug, PartialEq, Eq)]
++struct Member {
++    /// Its key.
++    key: String,
++    /// The byte offset of its key's opening quote.
++    at: usize,
++    /// The byte offset of its value.
++    value: usize,
++}
++
++/// A JSON object in a text.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) struct JsonObject {
++    /// The byte offset of its `{`.
++    open: usize,
++    /// Its members, in order.
++    members: Vec<Member>,
++}
++
++/// The offset of the first byte from `from` on that isn't JSON's white space.
++fn skip_space(bytes: &[u8], from: usize) -> usize {
++    let mut at = from;
++    while bytes.get(at).is_some_and(u8::is_ascii_whitespace) {
++        at += 1;
++    }
++    at
++}
++
++/// The offset just past the string whose opening quote is at `at`.
++fn string_end(bytes: &[u8], at: usize) -> Option<usize> {
++    if bytes.get(at) != Some(&b'"') {
++        return None;
++    }
++    let mut i = at + 1;
++    loop {
++        match bytes.get(i)? {
++            b'\\' => i += 2,
++            b'"' => return Some(i + 1),
++            _ => i += 1,
++        }
++    }
++}
++
++/// The offset just past the value at `at`: a string, an object, an array, or a number, `true`, `false` or `null`.
++fn value_end(bytes: &[u8], at: usize) -> Option<usize> {
++    match bytes.get(at)? {
++        b'"' => string_end(bytes, at),
++        b'{' | b'[' => {
++            let (mut depth, mut i) = (0_usize, at);
++            loop {
++                match bytes.get(i)? {
++                    b'"' => {
++                        i = string_end(bytes, i)?;
++                        continue;
++                    }
++                    b'{' | b'[' => depth += 1,
++                    b'}' | b']' => {
++                        depth -= 1;
++                        if depth == 0 {
++                            return Some(i + 1);
++                        }
++                    }
++                    _ => {}
++                }
++                i += 1;
++            }
++        }
++        _ => {
++            let mut i = at;
++            while bytes.get(i).is_some_and(|byte| {
++                !matches!(byte, b',' | b'}' | b']') && !byte.is_ascii_whitespace()
++            }) {
++                i += 1;
++            }
++            Some(i)
++        }
++    }
++}
++
++impl JsonObject {
++    /// The object `text` is; `None` when it isn't one.
++    pub(crate) fn top(text: &str) -> Option<Self> {
++        Self::at(text, skip_space(text.as_bytes(), 0))
++    }
++
++    /// The object that the value of its member `key` is; `None` when it has no such member, or its value isn't an
++    /// object.
++    pub(crate) fn member(&self, text: &str, key: &str) -> Option<Self> {
++        let member = self.members.iter().find(|member| member.key == key)?;
++        Self::at(text, member.value)
++    }
++
++    /// Where to insert `members` (each written `"key": value`) as its first ones, and the text to insert there: before
++    /// its first member, each followed by the spacing that precedes that member; in an empty object, each on a line
++    /// of its own.
++    pub(crate) fn adding(&self, text: &str, members: &[String]) -> (usize, String) {
++        match self.members.first() {
++            Some(first) => {
++                let spacing = &text[self.open + 1..first.at];
++                let written = members.join(&format!(",{spacing}"));
++                (first.at, format!("{written},{spacing}"))
++            }
++            None => (self.open + 1, format!("\n  {}\n", members.join(",\n  "))),
++        }
++    }
++
++    /// The object whose `{` is at `open` in `text`.
++    fn at(text: &str, open: usize) -> Option<Self> {
++        let bytes = text.as_bytes();
++        if bytes.get(open) != Some(&b'{') {
++            return None;
++        }
++        let mut members = Vec::new();
++        let mut i = skip_space(bytes, open + 1);
++        if bytes.get(i) == Some(&b'}') {
++            return Some(Self { open, members });
++        }
++        loop {
++            let at = i;
++            let key_end = string_end(bytes, at)?;
++            let key = serde_json::from_str(&text[at..key_end]).ok()?;
++            i = skip_space(bytes, key_end);
++            if bytes.get(i) != Some(&b':') {
++                return None;
++            }
++            let value = skip_space(bytes, i + 1);
++            members.push(Member { key, at, value });
++            i = skip_space(bytes, value_end(bytes, value)?);
++            match bytes.get(i)? {
++                b',' => i = skip_space(bytes, i + 1),
++                b'}' => return Some(Self { open, members }),
++                _ => return None,
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// `text` with `inserted` put in at `at`.
++    fn inserted(text: &str, (at, inserted): (usize, String)) -> String {
++        format!("{}{inserted}{}", &text[..at], &text[at..])
++    }
++
++    #[test]
++    fn an_objects_members_are_found_past_strings_objects_arrays_and_scalars() {
++        let text = r#" { "a": "x \" }", "b": {"c": [1, {"d": "]"}]}, "e": -1.5e3, "f": true }"#;
++        let top = JsonObject::top(text).expect("an object");
++        let keys: Vec<&str> = top
++            .members
++            .iter()
++            .map(|member| member.key.as_str())
++            .collect();
++        assert_eq!(keys, ["a", "b", "e", "f"]);
++        let b = top.member(text, "b").expect("an object");
++        assert_eq!(b.members[0].key, "c");
++        assert_eq!(top.member(text, "a"), None, "a string");
++        assert_eq!(top.member(text, "z"), None);
++        assert_eq!(JsonObject::top("{}").expect("empty").members, []);
++    }
++
++    #[test]
++    fn what_isnt_an_object_is_none() {
++        for text in [
++            "[]",
++            "",
++            "{\"a\" 1}",
++            "{\"a\": 1 \"b\": 2}",
++            "{\"a\": \"open",
++            "{\"a\": [1",
++        ] {
++            assert_eq!(JsonObject::top(text), None, "{text}");
++        }
++    }
++
++    #[test]
++    fn members_are_added_first_with_the_spacing_the_object_has() {
++        let text = "{\n  \"fetch\": \"host\"\n}\n";
++        let top = JsonObject::top(text).expect("an object");
++        let added = top.adding(text, &["\"a\": 1".into(), "\"b\": 2".into()]);
++        assert_eq!(
++            inserted(text, added),
++            "{\n  \"a\": 1,\n  \"b\": 2,\n  \"fetch\": \"host\"\n}\n"
++        );
++        let empty = "{}";
++        let added = JsonObject::top(empty)
++            .expect("an object")
++            .adding(empty, &["\"a\": 1".into()]);
++        assert_eq!(inserted(empty, added), "{\n  \"a\": 1\n}");
++    }
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 3f6da20..cb21073 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -8,12 +8,15 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
++mod add_registry;
+ mod diagnostics;
+ mod encoding;
+ mod error;
+ mod features;
+ mod fetched_packs;
+ mod files;
++mod json_object;
++mod own_packs;
+ mod pack_components;
+ mod places;
+ mod project;
+diff --git a/crates/lsp/src/own_packs.rs b/crates/lsp/src/own_packs.rs
+new file mode 100644
+index 0000000..d7039bd
+--- /dev/null
++++ b/crates/lsp/src/own_packs.rs
+@@ -0,0 +1,95 @@
++//! CompMD's own packs with no configuration ([the language server], decision 4 and its exception): when a site's
++//! configuration names no registry for `@comp-markdown`, the editor resolves its packs from npm all the same, and
++//! each import of one the site can't load gets a warning saying so, with the fix that adds the registry (Q4).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++
++use compmd::Processor;
++use compmd::pack::PackName;
++use compmd::processor::Expanded;
++use lsp_types::{Diagnostic as LspDiagnostic, DiagnosticSeverity, Range};
++
++use crate::add_registry::AddRegistry;
++use crate::diagnostics::SOURCE;
++use crate::encoding::Encoding;
++use crate::places::Places;
++
++/// The scope of CompMD's own packs.
++pub(crate) const SCOPE: &str = "@comp-markdown";
++
++/// The registry the editor resolves them from when the site names none: npm's.
++pub(crate) const NPM: &str = "https://registry.npmjs.org/";
++
++/// Whether a site's `registries` name one for CompMD's own packs: their scope's, or every other scope's.
++pub(crate) fn site_fetches(registries: &BTreeMap<String, String>) -> bool {
++    registries.contains_key(SCOPE) || registries.contains_key("*")
++}
++
++/// Whether `pack` is one of CompMD's own.
++fn is_own(pack: &PackName) -> bool {
++    SCOPE.strip_prefix('@') == Some(pack.scope())
++}
++
++/// A document's imports of CompMD's own packs that its site can't load, when its configuration names no registry for
++/// them.
++#[derive(Debug, Default)]
++pub(crate) struct Unregistered {
++    /// The edit that adds npm for them, when the configuration's file can be edited.
++    pub(crate) add: Option<AddRegistry>,
++    /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning.
++    pub(crate) warnings: Vec<LspDiagnostic>,
++}
++
++impl Unregistered {
++    /// Finds the imports of `processor`'s document, whose text is `text`, that took a release of one of CompMD's own
++    /// packs that isn't one of its project's (`places`).
++    pub(crate) fn find(
++        &mut self,
++        processor: &Processor<Expanded>,
++        places: &Places,
++        text: &str,
++        encoding: Encoding,
++    ) {
++        self.warnings = processor
++            .imported_packs()
++            .into_iter()
++            .filter(|(_, release)| is_own(&release.pack) && !places.holds(release))
++            .map(|(at, release)| {
++                let at = encoding.position(text, at.line, at.column);
++                LspDiagnostic {
++                    range: Range { start: at, end: at },
++                    severity: Some(DiagnosticSeverity::WARNING),
++                    source: Some(SOURCE.to_owned()),
++                    message: format!(
++                        "your site can't load `{}`: install it, or add a registry",
++                        release.pack
++                    ),
++                    ..LspDiagnostic::default()
++                }
++            })
++            .collect();
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_site_fetches_compmds_packs_from_their_scopes_registry_or_every_scopes() {
++        let named = |scope: &str| BTreeMap::from([(scope.to_owned(), NPM.to_owned())]);
++        assert!(site_fetches(&named("@comp-markdown")));
++        assert!(site_fetches(&named("*")));
++        assert!(!site_fetches(&named("@kit")));
++        assert!(!site_fetches(&BTreeMap::new()));
++    }
++
++    #[test]
++    fn compmds_own_packs_are_those_of_its_scope() {
++        let pack = |name: &str| name.parse::<PackName>().expect("a name");
++        assert!(is_own(&pack("@comp-markdown/mermaid")));
++        assert!(!is_own(&pack("@kit/notes")));
++    }
++}
+diff --git a/crates/lsp/src/pack_components.rs b/crates/lsp/src/pack_components.rs
+index 8b83b54..ff2303c 100644
+--- a/crates/lsp/src/pack_components.rs
++++ b/crates/lsp/src/pack_components.rs
+@@ -12,6 +12,7 @@ use compmd::{Ambient, ParseOptions, Processor};
+ use compmd_host::ChainedPacks;
+ use compmd_host::pack::ReleaseId;
+ 
++use crate::own_packs::NPM;
+ use crate::project::Project;
+ 
+ /// A component a pack exports.
+@@ -27,7 +28,7 @@ pub(crate) struct PackComponent {
+ pub(crate) fn pack_components(root: &Path) -> Vec<PackComponent> {
+     let Ok(Project {
+         listed, installed, ..
+-    }) = Project::read(root)
++    }) = Project::read(root, NPM)
+     else {
+         return Vec::new();
+     };
+diff --git a/crates/lsp/src/places.rs b/crates/lsp/src/places.rs
+index 577658e..4b7be67 100644
+--- a/crates/lsp/src/places.rs
++++ b/crates/lsp/src/places.rs
+@@ -4,6 +4,7 @@
+ use std::collections::BTreeMap;
+ use std::path::{Path, PathBuf};
+ 
++use compmd::pack::ReleaseId;
+ use compmd_project::PackFolder;
+ 
+ /// A document's root, and the folder of each pack found for it, by its release (`@kit/notes@1.0.0`).
+@@ -26,6 +27,11 @@ impl Places {
+         }
+     }
+ 
++    /// Whether `release` is one of the packs found on the disk.
++    pub(crate) fn holds(&self, release: &ReleaseId) -> bool {
++        self.packs.contains_key(&release.to_string())
++    }
++
+     /// The path of `file`, as diagnostics name it; `None` for a pack that wasn't found on the disk (a registry's, or
+     /// `@compmd/core`).
+     pub(crate) fn path_of(&self, file: &str) -> Option<PathBuf> {
+@@ -61,5 +67,7 @@ mod tests {
+         );
+         assert_eq!(places.path_of("@compmd/core@1.0.0/index.comp.md"), None);
+         assert_eq!(places.path_of("@kit"), None);
++        assert!(places.holds(&pack.release));
++        assert!(!places.holds(&"@kit/notes@2.0.0".parse().expect("a release")));
+     }
+ }
+diff --git a/crates/lsp/src/project.rs b/crates/lsp/src/project.rs
+index 166c8ce..dcc536e 100644
+--- a/crates/lsp/src/project.rs
++++ b/crates/lsp/src/project.rs
+@@ -9,6 +9,8 @@ use std::path::Path;
+ use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
+ use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
+ 
++use crate::own_packs::{SCOPE, site_fetches};
++
+ /// A project as its documents are processed in it.
+ pub(crate) struct Project {
+     /// The folder packs its configuration lists.
+@@ -17,14 +19,19 @@ pub(crate) struct Project {
+     pub(crate) installed: PackFolders<DiskFiles>,
+     /// What its configuration gives the processor: its policy, its ambient packs, its allowed origins.
+     pub(crate) translated: Translated,
+-    /// How packs are resolved from its registries; `None` when its configuration names none.
+-    pub(crate) registries: Option<Options>,
++    /// How the editor resolves packs from registries: those its configuration names, and `own` for CompMD's own packs
++    /// when it names none for them.
++    pub(crate) registries: Options,
++    /// Whether its configuration names a registry for CompMD's own packs, so the site can fetch them.
++    pub(crate) site_fetches_own: bool,
+ }
+ 
+-/// The registry rules' options for `config`: its registries, its size cap and the packs it denies.
+-fn registry_options(config: &Config) -> Option<Options> {
+-    if config.registries.is_empty() {
+-        return None;
++/// The registry rules' options for `config` in the editor: its registries, with `own` for CompMD's own packs when it
++/// names none for them, its size cap and the packs it denies.
++fn registry_options(config: &Config, own: &str) -> Options {
++    let mut registries = config.registries.clone();
++    if !site_fetches(&registries) {
++        registries.insert(SCOPE.to_owned(), own.to_owned());
+     }
+     #[allow(
+         clippy::cast_possible_truncation,
+@@ -42,16 +49,17 @@ fn registry_options(config: &Config) -> Option<Options> {
+             version: deny.version.as_ref().map(ToString::to_string),
+         })
+         .collect();
+-    Some(Options {
+-        registries: config.registries.clone(),
++    Options {
++        registries,
+         max_pack_size,
+         deny,
+-    })
++    }
+ }
+ 
+ impl Project {
+-    /// The project at `root`, or why it can't be read.
+-    pub(crate) fn read(root: &Path) -> Result<Self, String> {
++    /// The project at `root`, CompMD's own packs resolved from `own` when its configuration names no registry for
++    /// them; or why it can't be read.
++    pub(crate) fn read(root: &Path, own: &str) -> Result<Self, String> {
+         let config = config_of(root, &DiskFiles).map_err(|error| error.to_string())?;
+         let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
+             .map_err(|error| error.to_string())?;
+@@ -65,7 +73,8 @@ impl Project {
+             listed,
+             installed,
+             translated,
+-            registries: registry_options(&config),
++            registries: registry_options(&config, own),
++            site_fetches_own: site_fetches(&config.registries),
+         })
+     }
+ }
+@@ -78,16 +87,22 @@ mod tests {
+     use super::*;
+ 
+     #[test]
+-    fn the_registries_options_come_from_the_configuration() {
++    fn the_registries_options_come_from_the_configuration_with_compmds_own() {
+         let config = |value| read_config(&value, "compmd.config.json").expect("a configuration");
+-        assert_eq!(registry_options(&config(json!({}))), None, "no registry");
++        let own = "https://npm.own.example/";
++        assert_eq!(
++            registry_options(&config(json!({})), own).registries,
++            BTreeMap::from([(SCOPE.to_owned(), own.to_owned())]),
++            "CompMD's own, with no registry"
++        );
+         let written = json!({
+             "registries": { "@kit": "https://npm.kit.example/" },
+             "maxPackSize": "2 MB",
+             "deny": [{ "pack": "@kit/old", "version": "<2", "reason": "unsafe" }, { "pack": "@kit/gone", "reason": "gone" }]
+         });
+-        let options = registry_options(&config(written)).expect("options");
++        let options = registry_options(&config(written), own);
+         assert_eq!(options.registries["@kit"], "https://npm.kit.example/");
++        assert_eq!(options.registries[SCOPE], own);
+         assert_eq!(options.max_pack_size, 2_000_000);
+         let denied: Vec<(&str, Option<&str>)> = options
+             .deny
+@@ -95,10 +110,12 @@ mod tests {
+             .map(|denied| (denied.pack.as_str(), denied.version.as_deref()))
+             .collect();
+         assert_eq!(denied, [("@kit/old", Some("<2")), ("@kit/gone", None)]);
+-        let unset = json!({ "registries": { "*": "https://registry.npmjs.org/" } });
+-        assert_eq!(
+-            registry_options(&config(unset)).map(|options| options.max_pack_size),
+-            Some(DEFAULT_MAX_PACK_SIZE)
++        let every = json!({ "registries": { "*": "https://registry.npmjs.org/" } });
++        let options = registry_options(&config(every), own);
++        assert_eq!(options.max_pack_size, DEFAULT_MAX_PACK_SIZE);
++        assert!(
++            !options.registries.contains_key(SCOPE),
++            "the site's own registry for every scope"
+         );
+     }
+ }
+diff --git a/crates/lsp/src/registry_packs.rs b/crates/lsp/src/registry_packs.rs
+index aff7346..77b8431 100644
+--- a/crates/lsp/src/registry_packs.rs
++++ b/crates/lsp/src/registry_packs.rs
+@@ -36,6 +36,8 @@ pub(crate) struct RegistryPacks {
+     asked: Sender<Asked>,
+     /// Whether the thread may reach the registries, or only the cache (the `compmd.packs.network` setting).
+     network: Arc<AtomicBool>,
++    /// The registry of CompMD's own packs when a configuration names none for them.
++    own: Arc<str>,
+ }
+ 
+ /// The user's cache folder for packs: `compmd/packs` in the platform's cache directory, from its environment
+@@ -58,8 +60,9 @@ pub(crate) fn user_cache() -> PathBuf {
+ }
+ 
+ impl RegistryPacks {
+-    /// Starts the thread, its cache in `cache`.
+-    pub(crate) fn start(cache: PathBuf) -> Self {
++    /// Starts the thread, its cache in `cache`, CompMD's own packs from `own` when a configuration names no registry
++    /// for them.
++    pub(crate) fn start(cache: PathBuf, own: &str) -> Self {
+         let (asked, received) = unbounded::<Asked>();
+         let network = Arc::new(AtomicBool::new(true));
+         let online = Arc::clone(&network);
+@@ -83,7 +86,16 @@ impl RegistryPacks {
+                 });
+             }
+         });
+-        Self { asked, network }
++        Self {
++            asked,
++            network,
++            own: own.into(),
++        }
++    }
++
++    /// The registry of CompMD's own packs when a configuration names none for them.
++    pub(crate) fn own(&self) -> &str {
++        &self.own
+     }
+ 
+     /// Asks for `packs`, resolved with `options`; what was got comes to `reply` as [`Job::Fetched`].
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 8937369..42d0520 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -4,7 +4,7 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+-use std::collections::HashMap;
++use std::collections::{HashMap, HashSet};
+ use std::path::PathBuf;
+ use std::thread;
+ 
+@@ -16,24 +16,29 @@ use lsp_types::notification::{
+     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
+     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+ };
+-use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
++use lsp_types::request::{
++    ApplyWorkspaceEdit, RegisterCapability, ShowMessageRequest, WorkspaceConfiguration,
++};
+ use lsp_types::{
+-    ClientCapabilities, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
+-    ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
++    ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
++    CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+     FoldingRangeProviderCapability, HoverProviderCapability, InitializeParams, InitializeResult,
+-    LogMessageParams, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
+-    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
+-    ServerCapabilities, ServerInfo, SignatureHelpOptions, TextDocumentSyncCapability,
+-    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    LogMessageParams, MessageActionItem, MessageType, OneOf, PublishDiagnosticsParams,
++    RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
++    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, ShowMessageRequestParams,
++    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
++    TextDocumentSyncOptions, Uri, WorkspaceEdit,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+ 
++use crate::add_registry::AddRegistry;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::{DocumentRequest, code_actions, semantic_tokens};
+ use crate::files::OpenTexts;
++use crate::own_packs::NPM;
+ use crate::registry_packs::{RegistryPacks, user_cache};
+ use crate::settings::{Settings, Trace};
+ use crate::watched_files;
+@@ -61,8 +66,17 @@ struct Server {
+     output: Sender<Output>,
+     /// The fetch thread for registry packs.
+     registry: RegistryPacks,
++    /// Whether the client applies the server's edits (`workspace/applyEdit`).
++    applies_edits: bool,
++    /// The projects whose writer was asked to add the registry of CompMD's own packs, each once.
++    questioned: HashSet<PathBuf>,
++    /// The edit each question still unanswered offers, by its request's id.
++    questions: HashMap<RequestId, WorkspaceEdit>,
+ }
+ 
++/// The answer to the question that adds a registry.
++const ADD: &str = "Add";
++
+ /// The path of a `file:` URI.
+ fn path_of(uri: &Uri) -> Option<PathBuf> {
+     url::Url::parse(uri.as_str()).ok()?.to_file_path().ok()
+@@ -161,6 +175,9 @@ impl Server {
+     /// The client's answer to a request: the settings, when it answers the last `workspace/configuration`; a client
+     /// with none keeps those it gave at `initialize`.
+     fn answered(&mut self, response: Response) {
++        if let Some(edit) = self.questions.remove(&response.id) {
++            return self.question_answered(response.result.as_ref(), edit);
++        }
+         if self.settings_request.as_ref() != Some(&response.id) {
+             return;
+         }
+@@ -172,6 +189,38 @@ impl Server {
+         }
+     }
+ 
++    /// Asks the writer whether to add the registry of CompMD's own packs to the configuration of the project at
++    /// `root`, as `add` does: once for each project, and only of a client that applies the server's edits.
++    fn ask_to_add(&mut self, root: PathBuf, add: &AddRegistry) {
++        if !self.applies_edits || !self.questioned.insert(root) {
++            return;
++        }
++        let action = |title: &str| MessageActionItem {
++            title: title.to_owned(),
++            properties: HashMap::new(),
++        };
++        let id = self.request::<ShowMessageRequest>(ShowMessageRequestParams {
++            typ: MessageType::INFO,
++            message: add.question(),
++            actions: Some(vec![action(ADD), action("Not now")]),
++        });
++        self.questions.insert(id, add.edit.clone());
++    }
++
++    /// The writer's answer to a question that offers `edit`: **Add** has the client make it; anything else leaves the
++    /// import's warning and its quick fix.
++    fn question_answered(&mut self, answer: Option<&Value>, edit: WorkspaceEdit) {
++        let chosen = answer
++            .and_then(|answer| answer.get("title"))
++            .and_then(Value::as_str);
++        if chosen == Some(ADD) {
++            self.request::<ApplyWorkspaceEdit>(ApplyWorkspaceEditParams {
++                label: Some("Add a registry for CompMD's packs".into()),
++                edit,
++            });
++        }
++    }
++
+     /// Takes the client's `settings`.
+     fn set_settings(&mut self, settings: Settings) {
+         self.registry.set_network(settings.packs.network);
+@@ -193,7 +242,7 @@ impl Server {
+     }
+ 
+     /// What a worker posted, to the client.
+-    fn send(&self, output: Output) {
++    fn send(&mut self, output: Output) {
+         match output {
+             Output::Diagnostics {
+                 uri,
+@@ -208,6 +257,7 @@ impl Server {
+             }
+             Output::Log(message) => self.log(message),
+             Output::Response(response) => self.respond(response),
++            Output::Question { root, add } => self.ask_to_add(root, &add),
+         }
+     }
+ 
+@@ -333,11 +383,12 @@ impl Server {
+ ///
+ /// [`ServerError`] when the connection fails, or `initialize`'s parameters aren't LSP's.
+ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+-    serve_with(connection, user_cache())
++    serve_with(connection, user_cache(), NPM)
+ }
+ 
+-/// [`serve`], registry packs kept in `cache`.
+-fn serve_with(connection: &Connection, cache: PathBuf) -> Result<(), ServerError> {
++/// [`serve`], registry packs kept in `cache`, CompMD's own packs from `own` when a configuration names no registry for
++/// them.
++fn serve_with(connection: &Connection, cache: PathBuf, own: &str) -> Result<(), ServerError> {
+     let (id, params) = connection.initialize_start()?;
+     let initialize: InitializeParams = serde_json::from_value(params)?;
+     let encoding = Encoding::negotiate(&initialize.capabilities);
+@@ -377,7 +428,15 @@ fn serve_with(connection: &Connection, cache: PathBuf) -> Result<(), ServerError
+         open: OpenTexts::default(),
+         documents: HashMap::new(),
+         output,
+-        registry: RegistryPacks::start(cache),
++        registry: RegistryPacks::start(cache, own),
++        applies_edits: initialize
++            .capabilities
++            .workspace
++            .as_ref()
++            .and_then(|workspace| workspace.apply_edit)
++            == Some(true),
++        questioned: HashSet::new(),
++        questions: HashMap::new(),
+     };
+     server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 26977ef..9983f1b 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -23,10 +23,17 @@ impl Client {
+         Self::start_with(params, cache)
+     }
+ 
+-    /// A client initialized with `params`, registry packs kept in `cache`, and the server's answer.
++    /// A client initialized with `params`, registry packs kept in `cache`, and the server's answer; CompMD's own packs
++    /// from a registry nothing serves.
+     fn start_with(params: Value, cache: PathBuf) -> (Self, Value) {
++        Self::start_own(params, cache, "http://127.0.0.1:9/".into())
++    }
++
++    /// A client initialized with `params`, registry packs kept in `cache` and CompMD's own fetched from `own`, and the
++    /// server's answer.
++    fn start_own(params: Value, cache: PathBuf, own: String) -> (Self, Value) {
+         let (server_side, connection) = Connection::memory();
+-        let server = thread::spawn(move || serve_with(&server_side, cache));
++        let server = thread::spawn(move || serve_with(&server_side, cache, &own));
+         let client = Self { connection, server };
+         client.send(Message::Request(Request::new(
+             1.into(),
+@@ -87,6 +94,19 @@ impl Client {
+         }
+     }
+ 
++    /// The next notification of `method`, skipping the others; the server sending a request meanwhile fails the test.
++    fn next_unasked(&self, method: &str) -> Value {
++        loop {
++            match self.next() {
++                Message::Notification(notification) if notification.method == method => {
++                    return notification.params;
++                }
++                Message::Request(request) => panic!("the server asked {}", request.method),
++                _ => {}
++            }
++        }
++    }
++
+     /// The next request the server sends.
+     fn next_request(&self) -> Request {
+         loop {
+@@ -146,6 +166,7 @@ fn uri_of(path: &std::path::Path) -> String {
+         .to_string()
+ }
+ 
++mod own_packs;
+ mod registry;
+ 
+ #[test]
+diff --git a/crates/lsp/src/server/tests/own_packs.rs b/crates/lsp/src/server/tests/own_packs.rs
+new file mode 100644
+index 0000000..e03a69d
+--- /dev/null
++++ b/crates/lsp/src/server/tests/own_packs.rs
+@@ -0,0 +1,187 @@
++//! CompMD's own packs with no configuration (decision 4, Q4): resolved from npm, here a registry served on the
++//! machine, with a warning on each import the site can't load, its quick fix, and the question.
++
++use std::path::Path;
++
++use compmd_host::registry::{LocalRegistry, ServedPack};
++
++use super::*;
++
++/// A document importing `@comp-markdown/notes@1`'s `note`, and `absent`, which the pack doesn't export (F021 once it
++/// loads).
++const DOCUMENT: &str = "---\nmd:\n  import:\n    - from: \"@comp-markdown/notes@1\"\n      names: [note, absent]\n---\n\n:: note[Hi]\n";
++
++/// The warning on its import.
++const WARNING: &str = "your site can't load `@comp-markdown/notes`: install it, or add a registry";
++
++fn notes() -> ServedPack {
++    let package =
++        r#"{"name": "@comp-markdown/notes", "version": "1.0.0", "compmd": "index.comp.md"}"#;
++    let document = "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n";
++    ServedPack::new("@comp-markdown/notes").version(
++        "1.0.0",
++        &[("package.json", package), ("index.comp.md", document)],
++    )
++}
++
++/// A client that applies the server's edits, CompMD's own packs from `registry`, its cache in `dir`.
++fn client(dir: &Path, registry: &LocalRegistry) -> Client {
++    let params = json!({ "capabilities": { "workspace": { "applyEdit": true } } });
++    Client::start_own(params, dir.join("cache"), registry.url().to_owned()).0
++}
++
++/// Opens the document `name` in `dir`, and gives its URI.
++fn open(client: &Client, dir: &Path, name: &str) -> String {
++    let uri = uri_of(&dir.join(name));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
++    uri
++}
++
++/// The next diagnostics published, each its code or, without one, its message.
++fn published(client: &Client) -> Vec<Value> {
++    client.next_of(PublishDiagnostics::METHOD)["diagnostics"]
++        .as_array()
++        .expect("a list")
++        .clone()
++}
++
++fn codes(diagnostics: &[Value]) -> Vec<&str> {
++    diagnostics
++        .iter()
++        .map(|diagnostic| {
++            diagnostic["code"]
++                .as_str()
++                .or_else(|| diagnostic["message"].as_str())
++                .unwrap_or_default()
++        })
++        .collect()
++}
++
++#[test]
++fn with_no_configuration_compmds_pack_loads_and_its_import_says_what_the_site_needs() {
++    let dir = folder("own-unconfigured");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let client = client(&dir, &registry);
++    let uri = open(&client, &dir, "a.comp.md");
++    assert_eq!(codes(&published(&client)), Vec::<&str>::new(), "pending");
++    let question = client.next_request();
++    assert_eq!(question.method, "window/showMessageRequest");
++    let message = question.params["message"].as_str().unwrap_or_default();
++    assert!(
++        message.starts_with("Your site loads packs from npm at runtime only if compmd.config.json names it. Add npm for `@comp-markdown`?"),
++        "{message}"
++    );
++    assert!(
++        message.contains("`fetch: \"direct\"`"),
++        "no proxy: {message}"
++    );
++    let titles: Vec<&str> = question.params["actions"]
++        .as_array()
++        .expect("actions")
++        .iter()
++        .filter_map(|action| action["title"].as_str())
++        .collect();
++    assert_eq!(titles, ["Add", "Not now"]);
++    let loaded = published(&client);
++    assert_eq!(
++        codes(&loaded),
++        ["F021", WARNING],
++        "loaded, and a warning, not F026"
++    );
++    let warning = &loaded[1];
++    assert_eq!(warning["severity"], 2);
++    assert_eq!(
++        warning["range"]["start"],
++        json!({ "line": 3, "character": 12 })
++    );
++
++    client.send(Message::Response(Response::new_ok(
++        question.id,
++        json!({ "title": "Add" }),
++    )));
++    let applied = client.next_request();
++    assert_eq!(applied.method, "workspace/applyEdit");
++    let operations = &applied.params["edit"]["documentChanges"];
++    assert_eq!(operations[0]["kind"], "create");
++    assert_eq!(
++        operations[0]["uri"],
++        uri_of(&dir.join("compmd.config.json"))
++    );
++    let written = operations[1]["edits"][0]["newText"]
++        .as_str()
++        .unwrap_or_default();
++    let config: Value = serde_json::from_str(written).expect("JSON");
++    assert_eq!(
++        config,
++        json!({ "registries": { "@comp-markdown": registry.url() }, "fetch": "direct" })
++    );
++
++    let at = &warning["range"];
++    let actions = client.ask(3, "textDocument/codeAction", json!({ "textDocument": { "uri": uri }, "range": at, "context": { "diagnostics": [], "only": ["quickfix"] } }));
++    let actions = actions.result.expect("actions");
++    let fix = actions
++        .as_array()
++        .expect("a list")
++        .iter()
++        .find(|action| action["title"] == "Add npm for `@comp-markdown` to compmd.config.json")
++        .expect("the fix");
++    assert_eq!(fix["edit"], applied.params["edit"]);
++    assert_eq!(fix["diagnostics"][0]["message"], WARNING);
++    client.stop();
++}
++
++#[test]
++fn not_now_keeps_the_warning_and_a_project_is_asked_once() {
++    let dir = folder("own-not-now");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let client = client(&dir, &registry);
++    open(&client, &dir, "a.comp.md");
++    let question = client.next_request();
++    client.send(Message::Response(Response::new_ok(
++        question.id,
++        json!({ "title": "Not now" }),
++    )));
++    let uri = open(&client, &dir, "b.comp.md");
++    loop {
++        let published = client.next_unasked(PublishDiagnostics::METHOD);
++        let diagnostics = published["diagnostics"].as_array();
++        if published["uri"] == uri
++            && diagnostics.is_some_and(|found| codes(found).contains(&WARNING))
++        {
++            break;
++        }
++    }
++    let at =
++        json!({ "start": { "line": 3, "character": 12 }, "end": { "line": 3, "character": 12 } });
++    let actions = client.ask(
++        3,
++        "textDocument/codeAction",
++        json!({ "textDocument": { "uri": uri }, "range": at, "context": { "diagnostics": [] } }),
++    );
++    let titles: Vec<String> = actions
++        .result
++        .expect("actions")
++        .as_array()
++        .expect("a list")
++        .iter()
++        .filter_map(|action| action["title"].as_str().map(str::to_owned))
++        .collect();
++    assert!(
++        titles.contains(&"Add npm for `@comp-markdown` to compmd.config.json".to_owned()),
++        "{titles:?}"
++    );
++    client.stop();
++}
++
++#[test]
++fn a_site_that_names_their_registry_loads_them_with_no_warning() {
++    let dir = folder("own-configured");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let config = json!({ "registries": { "@comp-markdown": registry.url() } });
++    fs::write(dir.join("compmd.config.json"), config.to_string()).expect("written");
++    let client = client(&dir, &registry);
++    open(&client, &dir, "a.comp.md");
++    assert_eq!(codes(&published(&client)), Vec::<&str>::new(), "pending");
++    assert_eq!(codes(&published(&client)), ["F021"]);
++    client.stop();
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 4b7bbc8..64f43d2 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -22,11 +22,13 @@ use crossbeam_channel::{Receiver, Sender};
+ use lsp_server::{RequestId, Response};
+ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri};
+ 
++use crate::add_registry::AddRegistry;
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::encoding::Encoding;
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
++use crate::own_packs::Unregistered;
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
+ use crate::project::Project;
+@@ -69,6 +71,9 @@ pub(crate) enum Output {
+     Log(String),
+     /// The answer to a request.
+     Response(Response),
++    /// The document imports one of CompMD's own packs its site can't load: the writer is asked whether to add its
++    /// registry to the configuration of the project at `root` (Q4).
++    Question { root: PathBuf, add: AddRegistry },
+ }
+ 
+ /// A document as its worker knows it.
+@@ -113,25 +118,29 @@ struct Processed {
+     processor: Processor<Expanded>,
+     /// Where the packs found are.
+     places: Places,
+-    /// How its project resolves packs from registries, if it names any.
+-    registries: Option<Options>,
++    /// How the editor resolves its project's packs from registries.
++    registries: Options,
++    /// Whether its project's configuration names a registry for CompMD's own packs.
++    site_fetches_own: bool,
+ }
+ 
+ /// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
+-/// from registries, its components analysed; or why the project can't be read.
++/// from registries (CompMD's own from `own` when the configuration names no registry for them), its components
++/// analysed; or why the project can't be read.
+ fn process(
+     path: &Path,
+     root: &Path,
+     text: &str,
+     open: &OpenTexts,
+-    fetched: &FetchedPacks,
++    (fetched, own): (&FetchedPacks, &str),
+ ) -> Result<Processed, String> {
+     let Project {
+         listed,
+         installed,
+         mut translated,
+         registries,
+-    } = Project::read(root)?;
++        site_fetches_own,
++    } = Project::read(root, own)?;
+     translated.policy.refused.extend(fetched.refused().clone());
+     let ambient = Ambient {
+         packs: translated.ambient,
+@@ -169,6 +178,7 @@ fn process(
+         processor,
+         places,
+         registries,
++        site_fetches_own,
+     })
+ }
+ 
+@@ -186,8 +196,13 @@ struct Worker {
+     pack_components: Option<Vec<PackComponent>>,
+     /// The packs fetched for the document from registries, and those on their way.
+     fetched: FetchedPacks,
+-    /// How the document's project resolves packs from registries, as it was last read.
++    /// How the editor resolves the document's project's packs from registries, as it was last read.
+     registries: Option<Options>,
++    /// The document's imports of CompMD's own packs its site can't load, when its configuration names no registry
++    /// for them.
++    unregistered: Option<Unregistered>,
++    /// Whether the writer was asked to add their registry, which a worker does once.
++    questioned: bool,
+     /// The fetch thread.
+     registry: RegistryPacks,
+     /// The worker's own queue, which the fetch thread answers on.
+@@ -202,8 +217,9 @@ impl Worker {
+             let Document {
+                 path, root, text, ..
+             } = &self.document;
++            let own = self.registry.own();
+             let processed = catch_unwind(AssertUnwindSafe(|| {
+-                process(path, root, text, &self.open, &self.fetched)
++                process(path, root, text, &self.open, (&self.fetched, own))
+             }));
+             let Ok(Ok(Processed {
+                 processor,
+@@ -213,18 +229,25 @@ impl Worker {
+             else {
+                 break processed;
+             };
+-            self.registries.clone_from(registries);
++            self.registries = Some(registries.clone());
+             if !self.ask_missing(processor) {
+                 break processed;
+             }
+         };
+         let diagnostics = match processed {
+             Ok(Ok(Processed {
+-                processor, places, ..
++                processor,
++                places,
++                site_fetches_own,
++                ..
+             })) => {
+-                let diagnostics = self.lsp_diagnostics(&processor);
+-                self.processor = Some(processor);
+                 self.places = places;
++                self.unregistered = (!site_fetches_own).then(|| Unregistered {
++                    add: AddRegistry::of(&self.document.root, self.registry.own(), self.encoding),
++                    warnings: Vec::new(),
++                });
++                let diagnostics = self.diagnostics_of(&processor);
++                self.processor = Some(processor);
+                 self.pack_components = None;
+                 diagnostics
+             }
+@@ -237,13 +260,18 @@ impl Worker {
+         self.post(diagnostics);
+     }
+ 
+-    /// Asks the registries for the packs `processor`'s document imports that nothing holds and weren't asked yet, when
+-    /// its project names registries; gives whether it asked any, which are now pending.
++    /// Asks the registries for the packs `processor`'s document imports that nothing holds and weren't asked yet, of
++    /// those a registry is set for; gives whether it asked any, which are now pending.
+     fn ask_missing(&mut self, processor: &Processor<Expanded>) -> bool {
+         let Some(options) = &self.registries else {
+             return false;
+         };
+-        let asked = self.fetched.ask(processor.sources().packs);
++        let missing = processor.sources().packs.into_iter();
++        let asked = self.fetched.ask(
++            missing
++                .filter(|needed| options.registry_of(&needed.pack).is_some())
++                .collect(),
++        );
+         if asked.is_empty() {
+             return false;
+         }
+@@ -252,6 +280,28 @@ impl Worker {
+         true
+     }
+ 
++    /// The document's diagnostics: the processor's, and a warning on each import of one of CompMD's own packs its site
++    /// can't load. The first time there is one, the writer is asked whether to add their registry.
++    fn diagnostics_of(&mut self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
++        let mut diagnostics = self.lsp_diagnostics(processor);
++        let Some(unregistered) = &mut self.unregistered else {
++            return diagnostics;
++        };
++        unregistered.find(processor, &self.places, &self.document.text, self.encoding);
++        diagnostics.extend(unregistered.warnings.iter().cloned());
++        if !self.questioned
++            && !unregistered.warnings.is_empty()
++            && let Some(add) = &unregistered.add
++        {
++            self.questioned = true;
++            let _ = self.output.send(Output::Question {
++                root: self.document.root.clone(),
++                add: add.clone(),
++            });
++        }
++        diagnostics
++    }
++
+     /// The processor's diagnostics as LSP's.
+     fn lsp_diagnostics(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
+         let Document { uri, text, .. } = &self.document;
+@@ -327,7 +377,7 @@ impl Worker {
+         if self.ask_missing(&processor) {
+             return self.process_whole();
+         }
+-        let diagnostics = self.lsp_diagnostics(&processor);
++        let diagnostics = self.diagnostics_of(&processor);
+         self.processor = Some(processor);
+         self.post(diagnostics);
+     }
+@@ -371,6 +421,8 @@ pub(crate) fn run(
+         pack_components: None,
+         fetched: FetchedPacks::default(),
+         registries: None,
++        unregistered: None,
++        questioned: false,
+         registry,
+         jobs: queue.sender,
+     };
+@@ -398,6 +450,7 @@ pub(crate) fn run(
+                     encoding: worker.encoding,
+                     places: &worker.places,
+                     pack_components: worker.pack_components.as_deref().unwrap_or_default(),
++                    unregistered: worker.unregistered.as_ref(),
+                 };
+                 let answer = features::answer(&request, &asked);
+                 let _ = worker
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index b5e4538..4e9dc50 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -37,7 +37,10 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+     };
+     let (jobs, received) = unbounded();
+     let (output, posted) = unbounded();
+-    let (sender, registry) = (jobs.clone(), RegistryPacks::start(root.join("cache")));
++    let (sender, registry) = (
++        jobs.clone(),
++        RegistryPacks::start(root.join("cache"), "http://127.0.0.1:9/"),
++    );
+     thread::spawn(move || {
+         let queue = Queue {
+             jobs: &received,
+@@ -73,7 +76,7 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+                     .collect();
+                 return (version, codes);
+             }
+-            Output::Log(_) | Output::Response(_) => {}
++            Output::Log(_) | Output::Response(_) | Output::Question { .. } => {}
+         }
+     }
+ }
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index b78df15..aee1f9d 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -3,10 +3,12 @@
+ 
+ use super::{Expanded, Processor, Splice, back};
+ use crate::context::RenderContext;
++use crate::diagnostic::Location;
+ use crate::expanded;
+ use crate::host::{CacheKey, Data, Fetch, Needed, Pending};
+-use crate::resolve::HostComponent;
++use crate::resolve::{HostComponent, Origin};
+ use crate::{load, tree};
++use compmd_pack::ReleaseId;
+ 
+ impl Processor<Expanded> {
+     /// What the processed document's frontmatter gives the render: its own fields, its settings, each data import
+@@ -454,4 +456,47 @@ impl Processor<Expanded> {
+             .sources(&self.state.render.context, &mut needed);
+         needed
+     }
++
++    /// The release each of the document's own pack imports took, with where its `from` is written, in the order the
++    /// imports are: what an editor says about an import by the pack it loaded.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::host::{LoadedRelease, Release};
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use semver::Version;
++    /// use std::collections::HashMap;
++    /// use std::rc::Rc;
++    ///
++    /// let document = "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n";
++    /// let files = HashMap::from([
++    ///     ("package.json".to_string(), r#"{"name": "@kit/notes", "version": "1.0.0"}"#.to_string()),
++    ///     ("index.comp.md".to_string(), document.to_string()),
++    /// ]);
++    /// let release = Release { version: Version::new(1, 0, 0), integrity: None, broken: None };
++    /// let packs = HashMap::from([("@kit/notes".to_string(), vec![LoadedRelease { release, files }])]);
++    /// let text = "---\nmd:\n  import:\n    - from: \"@kit/notes@1\"\n      names: [note]\n---\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), packs, &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let [(at, release)] = processor.imported_packs().try_into().unwrap();
++    /// assert_eq!((at.line, release.to_string()), (4, "@kit/notes@1.0.0".to_string()));
++    /// ```
++    #[must_use]
++    pub fn imported_packs(&self) -> Vec<(Location, ReleaseId)> {
++        let resolved = &self.state.validated.resolved;
++        resolved
++            .document(resolved.main)
++            .imported
++            .iter()
++            .filter_map(|(at, origin)| match origin {
++                Origin::Pack(place) => Some((*at, place.release.clone())),
++                Origin::File(_) | Origin::Unplaced(_) => None,
++            })
++            .collect()
++    }
+ }
+diff --git a/docs/language-server.md b/docs/language-server.md
+index c9a83f0..b9f1a91 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -200,7 +200,7 @@ crates/
+ 
+ **Q4. A pack the site can't load yet.** *Settled in the review: a runtime dependency, with the registry added on the writer's word, and nothing installed.* When auto-import picks a pack the document's configuration couldn't load:
+ 1. **A runtime dependency, by default.** The import is added, and the editor resolves the pack (decision 4). The server asks the writer at once (`window/showMessageRequest`): *Your site loads packs from npm at runtime only if `compmd.config.json` names it. Add npm for `@comp-markdown`?*, with **Add** and **Not now**.
+-2. **Add:** the server edits `compmd.config.json` with `workspace/applyEdit`, so the edit shows and can be undone. It adds `registries["@comp-markdown"]`, and every host with that configuration then fetches the pack at runtime, checked against its integrity. The registry's `fetch` is `"host"` when the project has a server to proxy it (it uses `@compmd/vite`, or it already proxies a registry), else `"direct"`. The question says which, and for `"direct"` that npm then sees readers' addresses (spec §15), so it is the writer's stated choice.
++2. **Add:** the server edits `compmd.config.json` with `workspace/applyEdit`, so the edit shows and can be undone. It adds `registries["@comp-markdown"]`, and every host with that configuration then fetches the pack at runtime, checked against its integrity. The registry's `fetch` is `"host"` when the project has a server to proxy it (it uses `@compmd/vite`, or it already proxies a registry), else `"direct"`. The question says which, and for `"direct"` that npm then sees readers' addresses (spec §15), so it is the writer's stated choice. `fetch` is the configuration's, for all its registries: one it already states, or that its registries already imply (`"host"`, the default), stays, and `"fetch": "direct"` is written only for a configuration that had neither. The edit is made where the configuration is (`compmd.config.json`, or `package.json`'s `compmd`), or creates `compmd.config.json`, and leaves the rest of the file as written. The server asks once per project in a session, and only a client that applies its edits.
+ 3. **Not now:** the import keeps the warning, with adding the registry as its quick fix.
+ 
+ The server never installs a pack nor runs a package manager, which would run a project's scripts; installing stays the writer's step.

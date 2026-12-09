@@ -1,0 +1,82 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "5651901ec4ee045a6f60e3640f704b890c653c09",
+    "head": "b76feb98257cbf97fa349d5563ecc47312c305ff"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/crate-placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/pack-placeholders.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/placeholder.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-origin.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-origin.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-placeholders.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/release-placeholders.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T04:56:12Z"
+}

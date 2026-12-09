@@ -1,0 +1,222 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "06aef10dc9dfb278a6c4ed90f564453cb0f9c850",
+    "head": "116bdc3b18e578e0293b9a23fd355f8c7488b3d5"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/badge/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/badge/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/calendar/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/card/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/card/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/chart/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/columns/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/data-table/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/figure/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/figure/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/gallery/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/link-card/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/mermaid/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/rating/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/sticky-note/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/timeline/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/weather/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/wireframe/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/word-cloud/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/preview.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/dev.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/document-check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/take-previews.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/take-previews.ts",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T07:22:22Z"
+}

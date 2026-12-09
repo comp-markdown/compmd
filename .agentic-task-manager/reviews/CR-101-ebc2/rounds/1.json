@@ -1,0 +1,97 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "bca6c83d77192d47448d899d3da70faeadac9106",
+    "head": "56e877c3b0a6ccab3f3c8dbad71e330466a37ff7"
+  },
+  "files": [
+    {
+      "path": "crates/host/fixtures/respond/bundle/frames/1df336e75685de8c/my chart.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/respond/cases.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/bundle.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/files.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/packs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/respond.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/respond/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/route.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/compmd.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/tauri/src/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/node.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/respond.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/respond.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T04:49:27Z"
+}

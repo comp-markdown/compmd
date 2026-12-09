@@ -1,0 +1,76 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "files"
+  },
+  "submodule": "grammars/compmd-grammars",
+  "files": [
+    {
+      "path": "grammars/compmd-grammars/.github/workflows/ci.yml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/generate.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/component-line.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/definition.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/frontmatter.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/highlighting.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/interpolation.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/lezer/src/params.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/syntax/tokens.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/lezer.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/parse.js",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T01:02:41Z"
+}

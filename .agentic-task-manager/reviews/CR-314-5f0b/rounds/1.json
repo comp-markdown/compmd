@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "9f66f56daa6b4fbf0f952f2f00ec8d6e1880aa72",
+    "head": "f35f9a086419c9675c0cf2d1d84dd487ef78d8cd"
+  },
+  "files": [
+    {
+      "path": "editors/zed/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/extension.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/cel/config.toml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-04T09:40:15Z"
+}

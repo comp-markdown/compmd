@@ -1,0 +1,2558 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index d738fb3..62e4591 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -61,12 +61,56 @@ version = "0.1.6"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299"
+ 
++[[package]]
++name = "anstream"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "824a212faf96e9acacdbd09febd34438f8f711fb84e09a8916013cd7815ca28d"
++dependencies = [
++ "anstyle",
++ "anstyle-parse",
++ "anstyle-query",
++ "anstyle-wincon",
++ "colorchoice",
++ "is_terminal_polyfill",
++ "utf8parse",
++]
++
+ [[package]]
+ name = "anstyle"
+ version = "1.0.14"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000"
+ 
++[[package]]
++name = "anstyle-parse"
++version = "1.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "52ce7f38b242319f7cabaa6813055467063ecdc9d355bbb4ce0c68908cd8130e"
++dependencies = [
++ "utf8parse",
++]
++
++[[package]]
++name = "anstyle-query"
++version = "1.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
++dependencies = [
++ "windows-sys",
++]
++
++[[package]]
++name = "anstyle-wincon"
++version = "3.0.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
++dependencies = [
++ "anstyle",
++ "once_cell_polyfill",
++ "windows-sys",
++]
++
+ [[package]]
+ name = "antlr4rust"
+ version = "0.6.0"
+@@ -83,6 +127,12 @@ dependencies = [
+  "uuid",
+ ]
+ 
++[[package]]
++name = "anyhow"
++version = "1.0.105"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
++
+ [[package]]
+ name = "arraydeque"
+ version = "0.5.1"
+@@ -135,6 +185,12 @@ dependencies = [
+  "serde",
+ ]
+ 
++[[package]]
++name = "bitflags"
++version = "1.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a"
++
+ [[package]]
+ name = "bitflags"
+ version = "2.13.2"
+@@ -336,6 +392,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "aa8876b300ab35ba921adea3dfd70157a46249b33f95c9084ae5709785478946"
+ dependencies = [
+  "clap_builder",
++ "clap_derive",
+ ]
+ 
+ [[package]]
+@@ -344,8 +401,22 @@ version = "4.6.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ec0797fb7aeb1406c84efac526901f7ec3ead2124f946b494e72879d4b54704d"
+ dependencies = [
++ "anstream",
+  "anstyle",
+  "clap_lex",
++ "strsim",
++]
++
++[[package]]
++name = "clap_derive"
++version = "4.6.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f9c751b79415d4e559e3d1fcf128e09e720eb673a06d26cf6f392d37d75b66e0"
++dependencies = [
++ "heck",
++ "proc-macro2",
++ "quote",
++ "syn 3.0.9",
+ ]
+ 
+ [[package]]
+@@ -354,6 +425,12 @@ version = "1.1.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
+ 
++[[package]]
++name = "colorchoice"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
++
+ [[package]]
+ name = "compact_str"
+ version = "0.9.1"
+@@ -446,6 +523,25 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
++[[package]]
++name = "compmd-lsp"
++version = "0.11.0"
++dependencies = [
++ "anyhow",
++ "clap",
++ "compmd",
++ "compmd-components",
++ "compmd-host",
++ "compmd-project",
++ "crossbeam-channel",
++ "lsp-server",
++ "lsp-types",
++ "serde",
++ "serde_json",
++ "thiserror",
++ "url",
++]
++
+ [[package]]
+ name = "compmd-macros"
+ version = "0.11.0"
+@@ -576,6 +672,21 @@ dependencies = [
+  "itertools",
+ ]
+ 
++[[package]]
++name = "crossbeam-channel"
++version = "0.5.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-utils"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
++
+ [[package]]
+ name = "crunchy"
+ version = "0.2.4"
+@@ -711,6 +822,15 @@ dependencies = [
+  "writeable",
+ ]
+ 
++[[package]]
++name = "fluent-uri"
++version = "0.1.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "17c704e9dbe1ddd863da1e6ff3567795087b1eb201ce80d8fa81162e1516500d"
++dependencies = [
++ "bitflags 1.3.2",
++]
++
+ [[package]]
+ name = "fluent-uri"
+ version = "0.4.1"
+@@ -1342,6 +1462,12 @@ dependencies = [
+  "hashbrown 0.17.1",
+ ]
+ 
++[[package]]
++name = "is_terminal_polyfill"
++version = "1.70.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
++
+ [[package]]
+ name = "itertools"
+ version = "0.13.0"
+@@ -1467,6 +1593,32 @@ version = "0.4.34"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
+ 
++[[package]]
++name = "lsp-server"
++version = "0.7.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7d6ada348dbc2703cbe7637b2dda05cff84d3da2819c24abcb305dd613e0ba2e"
++dependencies = [
++ "crossbeam-channel",
++ "log",
++ "serde",
++ "serde_derive",
++ "serde_json",
++]
++
++[[package]]
++name = "lsp-types"
++version = "0.97.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "53353550a17c04ac46c585feb189c2db82154fc84b79c7a66c96c2c644f66071"
++dependencies = [
++ "bitflags 1.3.2",
++ "fluent-uri 0.1.4",
++ "serde",
++ "serde_json",
++ "serde_repr",
++]
++
+ [[package]]
+ name = "memchr"
+ version = "2.8.3"
+@@ -1603,6 +1755,12 @@ version = "1.21.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+ 
++[[package]]
++name = "once_cell_polyfill"
++version = "1.70.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
++
+ [[package]]
+ name = "oorandom"
+ version = "11.1.5"
+@@ -1665,7 +1823,7 @@ version = "0.110.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "62f1902f97a5cac8767b76a1d8a1b3124e9db80c176ebbc98f75143dcc124a15"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+  "oxc_allocator",
+  "oxc_ast_macros",
+  "oxc_data_structures",
+@@ -1743,7 +1901,7 @@ version = "0.110.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "5592bf8b64743944eb46528f9eabdde2b2435c8293cd502f5c183f9dff644e16"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+  "cow-utils",
+  "memchr",
+  "num-bigint",
+@@ -1766,7 +1924,7 @@ version = "0.110.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "09de7f7e0fb82f54750e3a95346a828fd354b9aeac00f131719008733e66a18d"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+  "oxc_allocator",
+  "oxc_ast_macros",
+  "oxc_diagnostics",
+@@ -1795,7 +1953,7 @@ version = "0.110.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b63eac2e04a75a10c5714aeb753cdfa06b1abc66bbaa748b7994700f52c9b184"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+  "cow-utils",
+  "dragonbox_ecma",
+  "nonmax",
+@@ -1956,7 +2114,7 @@ version = "1.12.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+  "chacha20",
+  "core_detect",
+  "num-traits",
+@@ -2018,7 +2176,7 @@ version = "0.5.18"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
+ dependencies = [
+- "bitflags",
++ "bitflags 2.13.2",
+ ]
+ 
+ [[package]]
+@@ -2048,7 +2206,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f42818036d3b37cda6bd4c494543158a36e431cb717015ef7c93acc6ba214d3b"
+ dependencies = [
+  "ahash",
+- "fluent-uri",
++ "fluent-uri 0.4.1",
+  "getrandom 0.3.4",
+  "hashbrown 0.17.1",
+  "itoa",
+@@ -2181,6 +2339,17 @@ dependencies = [
+  "zmij",
+ ]
+ 
++[[package]]
++name = "serde_repr"
++version = "0.1.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8d3b1629de253c70a0508c3899572da79ca359fdab27c7920ff00406df418906"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.9",
++]
++
+ [[package]]
+ name = "serde_spanned"
+ version = "1.1.3"
+@@ -2243,6 +2412,12 @@ version = "1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+ 
++[[package]]
++name = "strsim"
++version = "0.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
++
+ [[package]]
+ name = "strum"
+ version = "0.28.0"
+@@ -2497,6 +2672,12 @@ version = "1.0.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
+ 
++[[package]]
++name = "utf8parse"
++version = "0.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
++
+ [[package]]
+ name = "uuid"
+ version = "1.29.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 97819e0..37081ea 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -7,6 +7,7 @@ members = [
+   "crates/host",
+   "crates/pack-types",
+   "crates/project",
++  "crates/lsp",
+   "npm-packages/wasm",
+   "npm-packages/wasm/components",
+   "npm-packages/host-js",
+@@ -39,9 +40,15 @@ compmd-pack = { path = "crates/pack-types", version = "0.11.0" }
+ compmd-project = { path = "crates/project", version = "0.11.0" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.2.0" }
++# The language server's errors, at its top level (docs/code/rust.md: binaries may use it).
++anyhow = "1.0.104"
+ # An integrity's digest, as npm writes it (`compmd-host`'s registry rules).
+ base64 = "0.22.1"
+ cel = { version = "0.15.0", default-features = false }
++# The language server's arguments (docs/code/rust.md: every command-line tool parses them with clap).
++clap = { version = "4.6.7", features = ["derive"] }
++# The channel `lsp-server` speaks over, which the language server's document workers post their results on.
++crossbeam-channel = "0.5.15"
+ criterion = { version = "0.8.2", default-features = false }
+ csv = "1.3.1"
+ fixed_decimal = "0.7.3"
+@@ -53,6 +60,9 @@ indexmap = "2.14.2"
+ jsonschema = { version = "0.60.2", default-features = false }
+ # A pack's tarball, gunzipped: raw deflate, in pure Rust (`compmd-host`'s registry rules).
+ miniz_oxide = "0.8.9"
++# The language server's protocol, rust-analyzer's crates (docs/language-server.md, decision 2).
++lsp-server = "0.7.9"
++lsp-types = "0.97.0"
+ # oxc, a parser for JavaScript and TypeScript: `compmd-components` reads components' props with it.
+ oxc_allocator = "0.110.0"
+ oxc_ast = "0.110.0"
+diff --git a/README.md b/README.md
+index 1122c90..42fce92 100644
+--- a/README.md
++++ b/README.md
+@@ -34,6 +34,7 @@ Each top-level folder holds one kind of thing.
+ | [pack-types/](crates/pack-types/README.md) | `compmd-pack`: the names packs and their files are known by (spec §6.4), each checked once, when it is made |
+ | [components/](crates/components/README.md) | `compmd-components`: the component reader, what a JSX, TSX or Svelte component takes, read from its source with oxc, for W104 |
+ | [project/](crates/project/README.md) | `compmd-project`: reading a project as its hosts do: a document's root, its configuration, its folder and installed packs, and their integrity from the lock file |
++| [lsp/](crates/lsp/README.md) | `compmd-lsp`: the language server, one binary an editor speaks LSP with over stdio; each open document is processed as the writer types, with the project's configuration and packs |
+ | [macros/](crates/macros/README.md) | `compmd-macros`: the processor's own macros; `#[library]` writes each expression function once, with its documentation, examples and overloads |
+ | [tauri/](crates/tauri/README.md) | `tauri-plugin-compmd`: CompMD in a Tauri app; its example app, the plugin's test in a real webview, is in `examples/tauri-app/` |
+ | [markdown-rs/](https://github.com/comp-markdown/markdown-rs/tree/compmd) | The processor's parser: a fork of markdown-rs with CompMD's syntax, a git submodule (clone with `--recurse-submodules`) |
+diff --git a/crates/host/src/chained_packs.rs b/crates/host/src/chained_packs.rs
+new file mode 100644
+index 0000000..2ff7d17
+--- /dev/null
++++ b/crates/host/src/chained_packs.rs
+@@ -0,0 +1,132 @@
++//! Pack sources chained ([the language server], decision 5): each a `compmd::host::Packs` (folder packs, installed
++//! packs, a registry's cache, a bundle), asked in the host's order, so one abstraction holds every source.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use compmd::host::{Packs, Release};
++use compmd_pack::{PackName, Place};
++
++/// Pack sources asked in order: a pack's releases are the first source's that has any, and a file is the first that
++/// has it, so a source earlier in the chain hides a pack later ones have.
++///
++/// ```
++/// use compmd_host::ChainedPacks;
++///
++/// let packs = ChainedPacks::new(vec![Box::new(()), Box::new(())]);
++/// # drop(packs);
++/// ```
++pub struct ChainedPacks {
++    sources: Vec<Box<dyn Packs>>,
++}
++
++impl ChainedPacks {
++    /// The chain of `sources`, the first asked first.
++    #[must_use]
++    pub fn new(sources: Vec<Box<dyn Packs>>) -> Self {
++        Self { sources }
++    }
++}
++
++impl Packs for ChainedPacks {
++    fn releases(&self, pack: &PackName) -> Vec<Release> {
++        self.sources
++            .iter()
++            .map(|source| source.releases(pack))
++            .find(|releases| !releases.is_empty())
++            .unwrap_or_default()
++    }
++
++    fn pack_file(&self, place: &Place) -> Option<String> {
++        self.sources.iter().find_map(|source| {
++            let has_release = source
++                .releases(&place.release.pack)
++                .iter()
++                .any(|release| release.version == place.release.version);
++            has_release.then(|| source.pack_file(place)).flatten()
++        })
++    }
++
++    fn pending(&self, pack: &PackName) -> bool {
++        self.sources.iter().any(|source| source.pending(pack))
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::collections::HashMap;
++
++    use compmd::host::LoadedRelease;
++
++    use super::*;
++
++    /// A source holding `pack` at `version`, its document saying `text`.
++    fn source(pack: &str, version: &str, text: &str) -> Box<dyn Packs> {
++        let release: LoadedRelease = serde_json::from_value(serde_json::json!({
++            "version": version,
++            "integrity": null,
++            "files": { "index.comp.md": text }
++        }))
++        .expect("a release");
++        Box::new(HashMap::from([(pack.to_owned(), vec![release])]))
++    }
++
++    /// A source still getting `@kit/late`.
++    struct Getting;
++
++    impl Packs for Getting {
++        fn releases(&self, _pack: &PackName) -> Vec<Release> {
++            Vec::new()
++        }
++
++        fn pack_file(&self, _place: &Place) -> Option<String> {
++            None
++        }
++
++        fn pending(&self, pack: &PackName) -> bool {
++            *pack == "@kit/late"
++        }
++    }
++
++    #[test]
++    fn the_first_source_with_a_pack_gives_its_releases_and_files() {
++        let packs = ChainedPacks::new(vec![
++            source("@kit/notes", "1.0.0", "# Folder"),
++            source("@kit/notes", "2.0.0", "# Installed"),
++            source("@kit/mermaid", "1.0.0", "# Mermaid"),
++            Box::new(Getting),
++        ]);
++        let name = |text: &str| text.parse::<PackName>().expect("a name");
++        let place = |text: &str| text.parse::<Place>().expect("a place");
++        let versions: Vec<String> = packs
++            .releases(&name("@kit/notes"))
++            .iter()
++            .map(|release| release.version.to_string())
++            .collect();
++        assert_eq!(versions, ["1.0.0"], "the folder's hides the installed one");
++        assert_eq!(
++            packs
++                .pack_file(&place("@kit/notes@1.0.0/index.comp.md"))
++                .as_deref(),
++            Some("# Folder")
++        );
++        assert_eq!(
++            packs
++                .pack_file(&place("@kit/notes@2.0.0/index.comp.md"))
++                .as_deref(),
++            Some("# Installed")
++        );
++        assert_eq!(
++            packs
++                .pack_file(&place("@kit/mermaid@1.0.0/index.comp.md"))
++                .as_deref(),
++            Some("# Mermaid")
++        );
++        assert_eq!(
++            packs.pack_file(&place("@kit/mermaid@9.0.0/index.comp.md")),
++            None
++        );
++        assert!(packs.pending(&name("@kit/late")));
++        assert!(!packs.pending(&name("@kit/notes")));
++        assert_eq!(packs.releases(&name("@kit/none")), []);
++    }
++}
+diff --git a/crates/host/src/lib.rs b/crates/host/src/lib.rs
+index de546e8..508eba3 100644
+--- a/crates/host/src/lib.rs
++++ b/crates/host/src/lib.rs
+@@ -34,6 +34,8 @@ pub use compmd_pack as pack;
+ mod bundle;
+ mod bundle_error;
+ mod bundled_pack;
++#[cfg(feature = "processor")]
++mod chained_packs;
+ mod content_type;
+ mod files;
+ mod folder_store;
+@@ -58,6 +60,8 @@ mod trust;
+ pub use bundle::{Bundle, MANIFEST};
+ pub use bundle_error::BundleError;
+ pub use bundled_pack::BundledPack;
++#[cfg(feature = "processor")]
++pub use chained_packs::ChainedPacks;
+ pub use content_type::content_type;
+ pub use folder_store::FolderStore;
+ pub use frames::Frames;
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+new file mode 100644
+index 0000000..6164eb8
+--- /dev/null
++++ b/crates/lsp/Cargo.toml
+@@ -0,0 +1,37 @@
++[package]
++name = "compmd-lsp"
++version = "0.11.0"
++description = "The CompMD language server: diagnostics and more for CompMD documents in every editor, on the processor. In development."
++readme = "README.md"
++homepage = "https://compmd.dev/"
++keywords = ["compmd", "markdown", "lsp", "language-server", "editor"]
++categories = ["development-tools", "text-editors"]
++edition.workspace = true
++license.workspace = true
++repository.workspace = true
++rust-version.workspace = true
++include = ["/src/**", "/README.md", "/LICENSE"]
++# Published by the language server's release (CMD-32).
++publish = false
++
++[[bin]]
++name = "compmd-lsp"
++path = "src/main.rs"
++
++[dependencies]
++anyhow.workspace = true
++clap.workspace = true
++compmd.workspace = true
++compmd-components.workspace = true
++compmd-host = { workspace = true, features = ["processor"] }
++compmd-project.workspace = true
++crossbeam-channel.workspace = true
++lsp-server.workspace = true
++lsp-types.workspace = true
++serde = { workspace = true, features = ["derive"] }
++serde_json.workspace = true
++thiserror.workspace = true
++url.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/lsp/LICENSE b/crates/lsp/LICENSE
+new file mode 100644
+index 0000000..e19f7e2
+--- /dev/null
++++ b/crates/lsp/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+new file mode 100644
+index 0000000..e12e069
+--- /dev/null
++++ b/crates/lsp/README.md
+@@ -0,0 +1,16 @@
++# compmd-lsp
++
++The [CompMD](https://compmd.dev/) language server ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md)): one binary, `compmd-lsp`, which an editor starts and speaks LSP with over its standard input and output (`compmd-lsp --stdio`).
++
++- Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
++- A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser` and `trace`.
++- A change to the configuration, a package, a lock file or an imported file reloads the open documents.
++- Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
++
++## Status
++
++In development, released with CompMD's packages at the same version. It isn't published on crates.io.
++
++**Versions:**
++- **0.11.0:** the first version: documents, their diagnostics, settings and watched files.
+diff --git a/crates/lsp/src/diagnostics.rs b/crates/lsp/src/diagnostics.rs
+new file mode 100644
+index 0000000..8d9a9f3
+--- /dev/null
++++ b/crates/lsp/src/diagnostics.rs
+@@ -0,0 +1,181 @@
++//! The processor's diagnostics as LSP's ([the language server], *The core*): each with its code, its severity, its
++//! range, its related places and a link to the spec's catalog. One in another document (an imported one, a pack's)
++//! is shown at the top of this one, naming where it is.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-core-documents-diagnostics-settings
++
++use compmd::diagnostic::{Diagnostic, Range as CompmdRange, Severity};
++use lsp_types::{
++    CodeDescription, Diagnostic as LspDiagnostic, DiagnosticRelatedInformation, DiagnosticSeverity,
++    Location, NumberOrString, Position, Range, Uri,
++};
++
++use crate::encoding::Encoding;
++
++/// Where the spec lists every diagnostic code (§10.2).
++const CATALOG: &str = "https://compmd.dev/spec/#102-catalog";
++
++/// What every diagnostic says it comes from.
++pub(crate) const SOURCE: &str = "compmd";
++
++/// The range of `range` in `text`: its end, when it has none, is its start.
++fn range_in(text: &str, range: &CompmdRange, encoding: Encoding) -> Range {
++    let start = encoding.position(text, range.start.line, range.start.column);
++    let end = range
++        .end
++        .map_or(start, |end| encoding.position(text, end.line, end.column));
++    Range { start, end }
++}
++
++/// The top of a document, where what is about another one is shown.
++const TOP: Range = Range {
++    start: Position {
++        line: 0,
++        character: 0,
++    },
++    end: Position {
++        line: 0,
++        character: 0,
++    },
++};
++
++/// `diagnostic`, of the document `uri` whose text is `text`, as LSP's.
++pub(crate) fn lsp_diagnostic(
++    diagnostic: &Diagnostic,
++    uri: &Uri,
++    text: &str,
++    encoding: Encoding,
++) -> LspDiagnostic {
++    let (range, message) = match &diagnostic.file {
++        None => (
++            range_in(text, &diagnostic.range, encoding),
++            diagnostic.message.clone(),
++        ),
++        Some(file) => {
++            let at = diagnostic.range.start;
++            (
++                TOP,
++                format!("{file}:{}:{}: {}", at.line, at.column, diagnostic.message),
++            )
++        }
++    };
++    let related: Vec<DiagnosticRelatedInformation> = diagnostic
++        .related
++        .iter()
++        .filter(|related| related.file.is_none())
++        .map(|related| DiagnosticRelatedInformation {
++            location: Location {
++                uri: uri.clone(),
++                range: range_in(text, &related.range, encoding),
++            },
++            message: related.message.clone(),
++        })
++        .collect();
++    LspDiagnostic {
++        range,
++        severity: Some(match diagnostic.severity() {
++            Severity::Error => DiagnosticSeverity::ERROR,
++            Severity::Warning => DiagnosticSeverity::WARNING,
++        }),
++        code: Some(NumberOrString::String(diagnostic.code.to_string())),
++        code_description: CATALOG.parse().ok().map(|href| CodeDescription { href }),
++        source: Some(SOURCE.to_owned()),
++        message,
++        related_information: (!related.is_empty()).then_some(related),
++        ..LspDiagnostic::default()
++    }
++}
++
++/// What stops a document being processed at all (a configuration that's wrong, a pack that isn't one), as an error
++/// at its top: errors are diagnostics, never crashes.
++pub(crate) fn project_diagnostic(message: String) -> LspDiagnostic {
++    LspDiagnostic {
++        range: TOP,
++        severity: Some(DiagnosticSeverity::ERROR),
++        source: Some(SOURCE.to_owned()),
++        message,
++        ..LspDiagnostic::default()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::{Ambient, ParseOptions, Processor};
++
++    use super::*;
++
++    fn uri() -> Uri {
++        "file:///site/a.comp.md".parse().expect("a URI")
++    }
++
++    /// The diagnostics of `text`, parsed and resolved, as LSP's.
++    fn diagnostics(text: &str) -> Vec<LspDiagnostic> {
++        let resolved = Processor::new("a.comp.md", text)
++            .parse(&ParseOptions::default())
++            .resolve((), (), &Ambient::default());
++        resolved
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| lsp_diagnostic(diagnostic, &uri(), text, Encoding::Utf16))
++            .collect()
++    }
++
++    #[test]
++    fn a_diagnostic_has_its_code_severity_range_and_the_catalogs_link() {
++        let [unknown] = diagnostics("# A\n\n:: nowhere[Here]\n")
++            .try_into()
++            .expect("one");
++        assert_eq!(unknown.code, Some(NumberOrString::String("F002".into())));
++        assert_eq!(unknown.severity, Some(DiagnosticSeverity::ERROR));
++        assert_eq!(
++            unknown.range.start,
++            Position {
++                line: 2,
++                character: 3
++            }
++        );
++        assert_eq!(unknown.source.as_deref(), Some("compmd"));
++        assert_eq!(
++            unknown
++                .code_description
++                .map(|description| description.href.to_string())
++                .as_deref(),
++            Some(CATALOG)
++        );
++    }
++
++    #[test]
++    fn a_warning_is_a_warning_and_related_places_come_along() {
++        // A container never closed: F004, related to where it opens.
++        let found = diagnostics("::: card\nText.\n");
++        let twice = found
++            .iter()
++            .find(|diagnostic| diagnostic.related_information.is_some())
++            .expect("one with a related place");
++        assert_eq!(twice.related_information.as_ref().map(Vec::len), Some(1));
++        let leaf = diagnostics(":: x\n");
++        assert!(
++            leaf.iter()
++                .any(|diagnostic| diagnostic.severity == Some(DiagnosticSeverity::WARNING)),
++            "{leaf:?}"
++        );
++    }
++
++    #[test]
++    fn one_in_another_document_is_at_the_top_naming_where() {
++        let mut diagnostic = compmd::diagnostic::Diagnostic::new(
++            compmd::diagnostic::Code::F002,
++            compmd::diagnostic::Location::new(3, 4),
++            "unknown",
++        );
++        diagnostic.file = Some("@kit/x@1.0.0/index.comp.md".into());
++        let converted = lsp_diagnostic(&diagnostic, &uri(), "# A\n", Encoding::Utf16);
++        assert_eq!(converted.range, TOP);
++        assert_eq!(converted.message, "@kit/x@1.0.0/index.comp.md:3:4: unknown");
++        let project = project_diagnostic("compmd.config.json:\n- fetch: `host` or `direct`".into());
++        assert_eq!(
++            (project.range, project.severity),
++            (TOP, Some(DiagnosticSeverity::ERROR))
++        );
++    }
++}
+diff --git a/crates/lsp/src/encoding.rs b/crates/lsp/src/encoding.rs
+new file mode 100644
+index 0000000..b42fda5
+--- /dev/null
++++ b/crates/lsp/src/encoding.rs
+@@ -0,0 +1,208 @@
++//! Positions ([the language server], *Positions*): the processor counts code points; LSP counts UTF-16 by default, or
++//! UTF-8 or UTF-32 when the client offers them, which the server then asks for.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#architecture
++
++use lsp_types::{ClientCapabilities, Position, PositionEncodingKind};
++
++/// How a position's `character` counts.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Encoding {
++    /// Bytes of UTF-8.
++    Utf8,
++    /// UTF-16 units: LSP's default.
++    Utf16,
++    /// Code points, as the processor counts.
++    Utf32,
++}
++
++impl Encoding {
++    /// The encoding to use with a client of `capabilities`: UTF-32 when it offers it, else UTF-8, else UTF-16.
++    pub(crate) fn negotiate(capabilities: &ClientCapabilities) -> Self {
++        let offered = capabilities
++            .general
++            .as_ref()
++            .and_then(|general| general.position_encodings.as_ref());
++        let offers =
++            |kind: &PositionEncodingKind| offered.is_some_and(|offered| offered.contains(kind));
++        if offers(&PositionEncodingKind::UTF32) {
++            Self::Utf32
++        } else if offers(&PositionEncodingKind::UTF8) {
++            Self::Utf8
++        } else {
++            Self::Utf16
++        }
++    }
++
++    /// The encoding's name, as `initialize`'s answer gives it.
++    pub(crate) fn kind(self) -> PositionEncodingKind {
++        match self {
++            Self::Utf8 => PositionEncodingKind::UTF8,
++            Self::Utf16 => PositionEncodingKind::UTF16,
++            Self::Utf32 => PositionEncodingKind::UTF32,
++        }
++    }
++
++    /// How many units `c` takes.
++    fn width(self, c: char) -> usize {
++        match self {
++            Self::Utf8 => c.len_utf8(),
++            Self::Utf16 => c.len_utf16(),
++            Self::Utf32 => 1,
++        }
++    }
++
++    /// The code point offset in `text` of `position`; a position past its line's end is the line's end, and one past
++    /// the text's last line is its end.
++    pub(crate) fn offset(self, text: &str, position: Position) -> usize {
++        let mut offset = 0;
++        let mut line = 0;
++        let mut chars = text.chars().peekable();
++        while line < position.line {
++            match chars.next() {
++                Some('\n') => line += 1,
++                Some(_) => {}
++                None => return offset,
++            }
++            offset += 1;
++        }
++        let mut units = 0;
++        while let Some(&c) = chars.peek() {
++            let width = self.width(c);
++            if c == '\n' || units + width > position.character as usize {
++                break;
++            }
++            units += width;
++            offset += 1;
++            chars.next();
++        }
++        offset
++    }
++
++    /// The position of the processor's `line` and `column` (from 1, in code points) in `text`.
++    pub(crate) fn position(self, text: &str, line: usize, column: usize) -> Position {
++        let line_text = text.split('\n').nth(line.saturating_sub(1)).unwrap_or("");
++        let units: usize = line_text
++            .chars()
++            .take(column.saturating_sub(1))
++            .map(|c| self.width(c))
++            .sum();
++        Position {
++            line: u32::try_from(line.saturating_sub(1)).unwrap_or(u32::MAX),
++            character: u32::try_from(units).unwrap_or(u32::MAX),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::GeneralClientCapabilities;
++
++    use super::*;
++
++    fn offering(kinds: Option<Vec<PositionEncodingKind>>) -> ClientCapabilities {
++        ClientCapabilities {
++            general: Some(GeneralClientCapabilities {
++                position_encodings: kinds,
++                ..GeneralClientCapabilities::default()
++            }),
++            ..ClientCapabilities::default()
++        }
++    }
++
++    #[test]
++    fn the_client_s_offer_decides_and_utf16_is_the_default() {
++        assert_eq!(
++            Encoding::negotiate(&ClientCapabilities::default()),
++            Encoding::Utf16
++        );
++        assert_eq!(Encoding::negotiate(&offering(None)), Encoding::Utf16);
++        assert_eq!(
++            Encoding::negotiate(&offering(Some(vec![
++                PositionEncodingKind::UTF8,
++                PositionEncodingKind::UTF16
++            ]))),
++            Encoding::Utf8
++        );
++        assert_eq!(
++            Encoding::negotiate(&offering(Some(vec![
++                PositionEncodingKind::UTF8,
++                PositionEncodingKind::UTF32
++            ]))),
++            Encoding::Utf32
++        );
++        assert_eq!(Encoding::Utf8.kind(), PositionEncodingKind::UTF8);
++        assert_eq!(Encoding::Utf16.kind(), PositionEncodingKind::UTF16);
++        assert_eq!(Encoding::Utf32.kind(), PositionEncodingKind::UTF32);
++    }
++
++    /// A line with a character outside the BMP: one code point, two UTF-16 units, four UTF-8 bytes.
++    const TEXT: &str = "# Notes\na😀b\nend";
++
++    #[test]
++    fn a_position_is_a_code_point_offset_in_each_encoding() {
++        let at = |line, character| Position { line, character };
++        assert_eq!(
++            Encoding::Utf16.offset(TEXT, at(1, 3)),
++            10,
++            "after the emoji"
++        );
++        assert_eq!(Encoding::Utf8.offset(TEXT, at(1, 5)), 10);
++        assert_eq!(Encoding::Utf32.offset(TEXT, at(1, 2)), 10);
++        assert_eq!(
++            Encoding::Utf16.offset(TEXT, at(1, 2)),
++            9,
++            "inside the emoji: before it"
++        );
++        assert_eq!(
++            Encoding::Utf16.offset(TEXT, at(1, 99)),
++            11,
++            "past the line's end"
++        );
++        assert_eq!(
++            Encoding::Utf16.offset(TEXT, at(9, 0)),
++            15,
++            "past the text's end"
++        );
++        assert_eq!(Encoding::Utf16.offset(TEXT, at(0, 0)), 0);
++    }
++
++    #[test]
++    fn a_processor_place_is_a_position_in_each_encoding() {
++        assert_eq!(
++            Encoding::Utf16.position(TEXT, 2, 3),
++            Position {
++                line: 1,
++                character: 3
++            }
++        );
++        assert_eq!(
++            Encoding::Utf8.position(TEXT, 2, 3),
++            Position {
++                line: 1,
++                character: 5
++            }
++        );
++        assert_eq!(
++            Encoding::Utf32.position(TEXT, 2, 3),
++            Position {
++                line: 1,
++                character: 2
++            }
++        );
++        assert_eq!(
++            Encoding::Utf16.position(TEXT, 9, 1),
++            Position {
++                line: 8,
++                character: 0
++            }
++        );
++        assert_eq!(
++            Encoding::Utf16.position(TEXT, 0, 0),
++            Position {
++                line: 0,
++                character: 0
++            }
++        );
++    }
++}
+diff --git a/crates/lsp/src/error.rs b/crates/lsp/src/error.rs
+new file mode 100644
+index 0000000..d37f744
+--- /dev/null
++++ b/crates/lsp/src/error.rs
+@@ -0,0 +1,12 @@
++//! What stops the server.
++
++/// Why the server stopped: the connection failed, or the client's `initialize` wasn't LSP's.
++#[derive(Debug, thiserror::Error)]
++pub enum ServerError {
++    /// The connection to the client failed.
++    #[error(transparent)]
++    Protocol(#[from] lsp_server::ProtocolError),
++    /// A message wasn't what LSP says it is.
++    #[error(transparent)]
++    Json(#[from] serde_json::Error),
++}
+diff --git a/crates/lsp/src/files.rs b/crates/lsp/src/files.rs
+new file mode 100644
+index 0000000..71c8f20
+--- /dev/null
++++ b/crates/lsp/src/files.rs
+@@ -0,0 +1,93 @@
++//! A document's root folder's files, as the processor reads them (`compmd::host::Files`): an open document's text as
++//! the editor holds it, an unsaved change included, and the disk's otherwise ([the language server], decision 5).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::HashMap;
++use std::path::{Path, PathBuf};
++use std::sync::{Arc, Mutex, PoisonError};
++
++use compmd::host::Files;
++
++/// The text of each document open in the editor, by its path, which every document's worker reads and the server
++/// keeps up to date.
++#[derive(Clone, Debug, Default)]
++pub(crate) struct OpenTexts(Arc<Mutex<HashMap<PathBuf, String>>>);
++
++impl OpenTexts {
++    /// The editor's text of the file at `path`, if it is open.
++    pub(crate) fn text(&self, path: &Path) -> Option<String> {
++        self.0
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .get(path)
++            .cloned()
++    }
++
++    /// The editor's text of the file at `path` is now `text`.
++    pub(crate) fn set(&self, path: PathBuf, text: String) {
++        self.0
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .insert(path, text);
++    }
++
++    /// The file at `path` is closed: the disk's text counts again.
++    pub(crate) fn close(&self, path: &Path) {
++        self.0
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .remove(path);
++    }
++}
++
++/// The files of the root folder `root`.
++pub(crate) struct EditorFiles {
++    root: PathBuf,
++    open: OpenTexts,
++}
++
++impl EditorFiles {
++    /// The files under `root`, `open` ones as the editor holds them.
++    pub(crate) fn new(root: PathBuf, open: OpenTexts) -> Self {
++        Self { root, open }
++    }
++}
++
++impl Files for EditorFiles {
++    fn file(&self, path: &str) -> Option<String> {
++        let full = path
++            .split('/')
++            .fold(self.root.clone(), |full, part| full.join(part));
++        self.open
++            .text(&full)
++            .or_else(|| std::fs::read_to_string(&full).ok())
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn an_open_files_text_comes_before_the_disks() {
++        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
++        let open = OpenTexts::default();
++        let files = EditorFiles::new(root.clone(), open.clone());
++        assert!(
++            files
++                .file("Cargo.toml")
++                .is_some_and(|text| text.contains("compmd-lsp")),
++            "the disk's"
++        );
++        open.set(root.join("Cargo.toml"), "edited".into());
++        assert_eq!(files.file("Cargo.toml").as_deref(), Some("edited"));
++        open.close(&root.join("Cargo.toml"));
++        assert!(
++            files
++                .file("Cargo.toml")
++                .is_some_and(|text| text.contains("compmd-lsp"))
++        );
++        assert_eq!(files.file("none.comp.md"), None);
++    }
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+new file mode 100644
+index 0000000..1662dad
+--- /dev/null
++++ b/crates/lsp/src/lib.rs
+@@ -0,0 +1,21 @@
++//! `compmd-lsp`: the [CompMD](https://compmd.dev/) language server ([the language server]), on the processor. One
++//! binary, synchronous, on threads: a main loop reads the client's messages and hands each document's work to its
++//! own worker, which owns the document's processor and posts its diagnostics (decision 2).
++//!
++//! A document's root is the nearest folder above it with a configuration, else the editor's workspace folder, else
++//! its own (decision 3); its configuration and packs are read as a host reads them (`compmd-project`), so the editor
++//! sees what the site will render (decision 4), and its components are analysed (W104, `compmd-components`).
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++mod diagnostics;
++mod encoding;
++mod error;
++mod files;
++mod server;
++mod settings;
++mod watched_files;
++mod worker;
++
++pub use error::ServerError;
++pub use server::serve;
+diff --git a/crates/lsp/src/main.rs b/crates/lsp/src/main.rs
+new file mode 100644
+index 0000000..a932415
+--- /dev/null
++++ b/crates/lsp/src/main.rs
+@@ -0,0 +1,22 @@
++//! `compmd-lsp`, the CompMD language server, over stdio.
++
++use clap::Parser;
++use lsp_server::Connection;
++
++/// The CompMD language server: an editor starts it and speaks LSP over its standard input and output.
++#[derive(Parser)]
++#[command(version, about)]
++struct Args {
++    /// Speak over stdio, the only transport; editors pass it, so it is taken and changes nothing.
++    #[arg(long)]
++    stdio: bool,
++}
++
++fn main() -> anyhow::Result<()> {
++    let _ = Args::parse();
++    let (connection, io_threads) = Connection::stdio();
++    compmd_lsp::serve(&connection)?;
++    drop(connection);
++    io_threads.join()?;
++    Ok(())
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+new file mode 100644
+index 0000000..7192d75
+--- /dev/null
++++ b/crates/lsp/src/server.rs
+@@ -0,0 +1,319 @@
++//! The main loop ([the language server], decision 2): it reads the client's messages and hands each document's work
++//! to its worker, and sends the client what the workers post. A request about a document waits only for that
++//! document's worker; nothing here processes a document.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::HashMap;
++use std::path::PathBuf;
++use std::thread;
++
++use compmd_project::{DiskFiles, root_of};
++use crossbeam_channel::{Receiver, Sender, select, unbounded};
++use lsp_server::{Connection, Message, Notification, Request, RequestId, Response};
++use lsp_types::notification::{
++    DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
++    DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
++};
++use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
++use lsp_types::{
++    ClientCapabilities, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
++    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
++    InitializeParams, InitializeResult, LogMessageParams, MessageType, PublishDiagnosticsParams,
++    RegistrationParams, ServerCapabilities, ServerInfo, TextDocumentSyncCapability,
++    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++};
++use serde::de::DeserializeOwned;
++use serde_json::Value;
++
++use crate::encoding::Encoding;
++use crate::error::ServerError;
++use crate::files::OpenTexts;
++use crate::settings::{Settings, Trace};
++use crate::watched_files;
++use crate::worker::{self, Document, Job, Output};
++
++/// A document open in the editor: its worker's queue.
++struct Open {
++    jobs: Sender<Job>,
++}
++
++/// The server between `initialize` and `shutdown`.
++struct Server {
++    sender: Sender<Message>,
++    encoding: Encoding,
++    workspace_folders: Vec<PathBuf>,
++    settings: Settings,
++    /// Whether the client answers `workspace/configuration`.
++    pulls_settings: bool,
++    /// The id of the last `workspace/configuration` request, until it is answered.
++    settings_request: Option<RequestId>,
++    /// The id of the last request the server sent.
++    last_request: i32,
++    open: OpenTexts,
++    documents: HashMap<String, Open>,
++    output: Sender<Output>,
++}
++
++/// The path of a `file:` URI.
++fn path_of(uri: &Uri) -> Option<PathBuf> {
++    url::Url::parse(uri.as_str()).ok()?.to_file_path().ok()
++}
++
++/// The parameters of `notification`, when they are what its method takes.
++fn params<T: DeserializeOwned>(notification: Notification) -> Option<T> {
++    serde_json::from_value(notification.params).ok()
++}
++
++/// What the server can do, its positions counted in `encoding`.
++fn capabilities(encoding: Encoding) -> ServerCapabilities {
++    ServerCapabilities {
++        position_encoding: Some(encoding.kind()),
++        text_document_sync: Some(TextDocumentSyncCapability::Options(
++            TextDocumentSyncOptions {
++                open_close: Some(true),
++                change: Some(TextDocumentSyncKind::INCREMENTAL),
++                ..TextDocumentSyncOptions::default()
++            },
++        )),
++        ..ServerCapabilities::default()
++    }
++}
++
++/// Whether the client lets the server register the files it watches.
++fn registers_watched_files(capabilities: &ClientCapabilities) -> bool {
++    capabilities
++        .workspace
++        .as_ref()
++        .and_then(|workspace| workspace.did_change_watched_files?.dynamic_registration)
++        == Some(true)
++}
++
++impl Server {
++    /// Sends the client the request `R`, and gives its id.
++    fn request<R: lsp_types::request::Request>(&mut self, params: R::Params) -> RequestId {
++        self.last_request += 1;
++        let id = RequestId::from(self.last_request);
++        let _ = self.sender.send(Message::Request(Request::new(
++            id.clone(),
++            R::METHOD.to_owned(),
++            params,
++        )));
++        id
++    }
++
++    /// Registers the files watched (decision 8).
++    fn watch_files(&mut self) {
++        self.request::<RegisterCapability>(RegistrationParams {
++            registrations: vec![watched_files::registration()],
++        });
++    }
++
++    /// Asks the client for the `compmd` settings, when it answers that (decision 12).
++    fn pull_settings(&mut self) {
++        if self.pulls_settings {
++            let item = ConfigurationItem {
++                scope_uri: None,
++                section: Some("compmd".into()),
++            };
++            self.settings_request = Some(
++                self.request::<WorkspaceConfiguration>(ConfigurationParams { items: vec![item] }),
++            );
++        }
++    }
++
++    /// The client's answer to a request: the settings, when it answers the last `workspace/configuration`; a client
++    /// with none keeps those it gave at `initialize`.
++    fn answered(&mut self, response: Response) {
++        if self.settings_request.as_ref() != Some(&response.id) {
++            return;
++        }
++        self.settings_request = None;
++        if let Some(Value::Array(sections)) = response.result
++            && let Some(settings) = sections.first().filter(|settings| !settings.is_null())
++        {
++            self.settings = Settings::from_value(settings);
++        }
++    }
++
++    fn notify<N: lsp_types::notification::Notification>(&self, params: N::Params) {
++        let _ = self.sender.send(Message::Notification(Notification::new(
++            N::METHOD.to_owned(),
++            params,
++        )));
++    }
++
++    fn log(&self, message: String) {
++        self.notify::<LogMessage>(LogMessageParams {
++            typ: MessageType::LOG,
++            message,
++        });
++    }
++
++    /// What a worker posted, to the client.
++    fn send(&self, output: Output) {
++        match output {
++            Output::Diagnostics {
++                uri,
++                version,
++                diagnostics,
++            } => {
++                self.notify::<PublishDiagnostics>(PublishDiagnosticsParams {
++                    uri,
++                    diagnostics,
++                    version,
++                });
++            }
++            Output::Log(message) => self.log(message),
++        }
++    }
++
++    fn handle(&mut self, notification: Notification) {
++        match notification.method.as_str() {
++            DidOpenTextDocument::METHOD => {
++                if let Some(params) = params::<DidOpenTextDocumentParams>(notification) {
++                    self.opened(params);
++                }
++            }
++            DidChangeTextDocument::METHOD => {
++                if let Some(DidChangeTextDocumentParams {
++                    text_document,
++                    content_changes,
++                }) = params(notification)
++                    && let Some(open) = self.documents.get(text_document.uri.as_str())
++                {
++                    let _ = open.jobs.send(Job::Change {
++                        version: text_document.version,
++                        changes: content_changes,
++                    });
++                }
++            }
++            DidCloseTextDocument::METHOD => {
++                if let Some(DidCloseTextDocumentParams { text_document }) = params(notification)
++                    && let Some(open) = self.documents.remove(text_document.uri.as_str())
++                {
++                    let _ = open.jobs.send(Job::Close);
++                }
++            }
++            // A file a document reads changed on the disk (its configuration, its packs, an import), or what the
++            // editor holds of one: every document is processed again.
++            DidChangeWatchedFiles::METHOD => self.reload_all(),
++            // A client that answers `workspace/configuration` is asked again; another sends the settings.
++            DidChangeConfiguration::METHOD if self.pulls_settings => self.pull_settings(),
++            DidChangeConfiguration::METHOD => {
++                if let Some(DidChangeConfigurationParams { settings }) = params(notification) {
++                    self.settings = Settings::from_value(&settings);
++                }
++            }
++            _ => {}
++        }
++    }
++
++    fn opened(&mut self, DidOpenTextDocumentParams { text_document }: DidOpenTextDocumentParams) {
++        let Some(path) = path_of(&text_document.uri) else {
++            return self.log(format!(
++                "{} isn't a file: it isn't processed",
++                text_document.uri.as_str()
++            ));
++        };
++        let root = root_of(&path, &self.workspace_folders, &DiskFiles);
++        if self.settings.trace != Trace::Off {
++            self.log(format!(
++                "{} opened, its root {}",
++                path.display(),
++                root.display()
++            ));
++        }
++        let document = Document {
++            uri: text_document.uri.clone(),
++            path,
++            root,
++            text: text_document.text,
++            version: text_document.version,
++        };
++        let (jobs, received) = unbounded();
++        let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
++        thread::spawn(move || worker::run(document, encoding, open, &received, output));
++        self.documents
++            .insert(text_document.uri.as_str().to_owned(), Open { jobs });
++    }
++
++    fn reload_all(&self) {
++        for open in self.documents.values() {
++            let _ = open.jobs.send(Job::Reload);
++        }
++    }
++}
++
++/// Serves the client on `connection`: `initialize`, then its messages until `shutdown` and `exit`.
++///
++/// # Errors
++///
++/// [`ServerError`] when the connection fails, or `initialize`'s parameters aren't LSP's.
++pub fn serve(connection: &Connection) -> Result<(), ServerError> {
++    let (id, params) = connection.initialize_start()?;
++    let initialize: InitializeParams = serde_json::from_value(params)?;
++    let encoding = Encoding::negotiate(&initialize.capabilities);
++    let result = InitializeResult {
++        capabilities: capabilities(encoding),
++        server_info: Some(ServerInfo {
++            name: "compmd-lsp".into(),
++            version: Some(env!("CARGO_PKG_VERSION").into()),
++        }),
++    };
++    connection.initialize_finish(id, serde_json::to_value(result)?)?;
++    let workspace_folders = initialize
++        .workspace_folders
++        .unwrap_or_default()
++        .iter()
++        .filter_map(|folder| path_of(&folder.uri))
++        .collect();
++    let (output, posted): (Sender<Output>, Receiver<Output>) = unbounded();
++    let mut server = Server {
++        sender: connection.sender.clone(),
++        encoding,
++        workspace_folders,
++        settings: initialize
++            .initialization_options
++            .as_ref()
++            .map(Settings::from_value)
++            .unwrap_or_default(),
++        pulls_settings: initialize
++            .capabilities
++            .workspace
++            .as_ref()
++            .and_then(|workspace| workspace.configuration)
++            == Some(true),
++        settings_request: None,
++        last_request: 0,
++        open: OpenTexts::default(),
++        documents: HashMap::new(),
++        output,
++    };
++    if registers_watched_files(&initialize.capabilities) {
++        server.watch_files();
++    }
++    server.pull_settings();
++    loop {
++        select! {
++            recv(connection.receiver) -> message => match message {
++                Ok(Message::Request(request)) => {
++                    if connection.handle_shutdown(&request)? {
++                        return Ok(());
++                    }
++                }
++                Ok(Message::Notification(notification)) => server.handle(notification),
++                Ok(Message::Response(response)) => server.answered(response),
++                Err(_) => return Ok(()),
++            },
++            recv(posted) -> output => {
++                if let Ok(output) = output {
++                    server.send(output);
++                }
++            },
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+new file mode 100644
+index 0000000..6d88fde
+--- /dev/null
++++ b/crates/lsp/src/server/tests.rs
+@@ -0,0 +1,275 @@
++//! The server driven by a client in memory, as an editor drives it.
++
++use std::fs;
++use std::thread::JoinHandle;
++use std::time::Duration;
++
++use lsp_server::{Request, Response};
++use serde_json::{Value, json};
++
++use super::*;
++
++/// A client: its side of the connection, and the server's thread.
++struct Client {
++    connection: Connection,
++    server: JoinHandle<Result<(), ServerError>>,
++}
++
++impl Client {
++    /// A client initialized with `params`, and the server's answer.
++    fn start(params: Value) -> (Self, Value) {
++        let (server_side, connection) = Connection::memory();
++        let server = thread::spawn(move || serve(&server_side));
++        let client = Self { connection, server };
++        client.send(Message::Request(Request::new(
++            1.into(),
++            "initialize".into(),
++            params,
++        )));
++        let Message::Response(Response {
++            result: Some(result),
++            ..
++        }) = client.next()
++        else {
++            panic!("an answer to initialize");
++        };
++        client.notify("initialized", json!({}));
++        (client, result)
++    }
++
++    fn send(&self, message: Message) {
++        self.connection.sender.send(message).expect("sent");
++    }
++
++    fn notify(&self, method: &str, params: Value) {
++        self.send(Message::Notification(Notification::new(
++            method.into(),
++            params,
++        )));
++    }
++
++    fn next(&self) -> Message {
++        self.connection
++            .receiver
++            .recv_timeout(Duration::from_secs(30))
++            .expect("a message")
++    }
++
++    /// The next notification of `method`, skipping the others.
++    fn next_of(&self, method: &str) -> Value {
++        loop {
++            if let Message::Notification(notification) = self.next()
++                && notification.method == method
++            {
++                return notification.params;
++            }
++        }
++    }
++
++    /// The next request the server sends.
++    fn next_request(&self) -> Request {
++        loop {
++            if let Message::Request(request) = self.next() {
++                return request;
++            }
++        }
++    }
++
++    /// Whether opening `path` is traced in the log.
++    fn traces_opening(&self, path: &std::path::Path) -> bool {
++        self.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(path), "languageId": "compmd", "version": 1, "text": "# A\n" } }));
++        let message = self.next_of(LogMessage::METHOD);
++        message["message"]
++            .as_str()
++            .is_some_and(|message| message.contains("opened"))
++    }
++
++    /// The codes of the next diagnostics published.
++    fn diagnostics(&self) -> Vec<String> {
++        let params = self.next_of(PublishDiagnostics::METHOD);
++        params["diagnostics"]
++            .as_array()
++            .expect("a list")
++            .iter()
++            .map(|diagnostic| diagnostic["code"].as_str().unwrap_or_default().to_owned())
++            .collect()
++    }
++
++    /// Shuts the server down, as an editor does, and waits for it.
++    fn stop(self) {
++        self.send(Message::Request(Request::new(
++            2.into(),
++            "shutdown".into(),
++            json!(null),
++        )));
++        while !matches!(self.next(), Message::Response(_)) {}
++        self.notify("exit", json!(null));
++        self.server
++            .join()
++            .expect("the server's thread")
++            .expect("a clean exit");
++    }
++}
++
++/// A folder for one test's documents.
++fn folder(name: &str) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!("compmd-lsp-server-{}-{name}", std::process::id()));
++    let _ = fs::remove_dir_all(&dir);
++    fs::create_dir_all(&dir).expect("a folder");
++    dir
++}
++
++fn uri_of(path: &std::path::Path) -> String {
++    url::Url::from_file_path(path)
++        .expect("a file URL")
++        .to_string()
++}
++
++#[test]
++fn initialize_answers_with_the_encoding_the_client_offers_and_incremental_sync() {
++    let (client, result) = Client::start(
++        json!({ "capabilities": { "general": { "positionEncodings": ["utf-8", "utf-32"] } } }),
++    );
++    assert_eq!(result["capabilities"]["positionEncoding"], "utf-32");
++    assert_eq!(result["capabilities"]["textDocumentSync"]["change"], 2);
++    assert_eq!(result["serverInfo"]["name"], "compmd-lsp");
++    client.stop();
++}
++
++#[test]
++fn a_document_is_diagnosed_as_it_opens_changes_and_closes() {
++    let dir = folder("documents");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let params = json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }], "initializationOptions": { "trace": "messages" } });
++    let (client, _) = Client::start(params);
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": ":: nowhere[Here]\n" } }));
++    assert!(
++        client.next_of(LogMessage::METHOD)["message"]
++            .as_str()
++            .is_some_and(|message| message.contains("opened")),
++        "traced"
++    );
++    assert_eq!(client.diagnostics(), ["F002"]);
++    let change = json!({ "range": { "start": { "line": 0, "character": 3 }, "end": { "line": 0, "character": 10 } }, "text": "box" });
++    client.notify(
++        "textDocument/didChange",
++        json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [change] }),
++    );
++    assert_eq!(client.diagnostics(), Vec::<String>::new());
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "trace": "off" } } }),
++    );
++    client.notify("workspace/didChangeWatchedFiles", json!({ "changes": [] }));
++    assert_eq!(
++        client.diagnostics(),
++        Vec::<String>::new(),
++        "processed again"
++    );
++    client.notify(
++        "textDocument/didClose",
++        json!({ "textDocument": { "uri": uri } }),
++    );
++    assert_eq!(client.diagnostics(), Vec::<String>::new(), "cleared");
++    client.stop();
++}
++
++#[test]
++fn the_server_registers_the_files_it_watches_and_pulls_its_settings_where_the_client_allows() {
++    let dir = folder("pulled");
++    let capabilities = json!({ "workspace": { "configuration": true, "didChangeWatchedFiles": { "dynamicRegistration": true } } });
++    let (client, _) = Client::start(json!({ "capabilities": capabilities }));
++    let registration = client.next_request();
++    assert_eq!(registration.method, "client/registerCapability");
++    assert_eq!(
++        registration.params["registrations"][0]["method"],
++        "workspace/didChangeWatchedFiles"
++    );
++    assert_eq!(
++        registration.params["registrations"][0]["registerOptions"]["watchers"][0]["globPattern"],
++        "**/*.md"
++    );
++    client.send(Message::Response(Response::new_ok(
++        registration.id,
++        json!(null),
++    )));
++    let pull = client.next_request();
++    assert_eq!(
++        (pull.method.as_str(), &pull.params["items"][0]["section"]),
++        ("workspace/configuration", &json!("compmd"))
++    );
++    client.send(Message::Response(Response::new_ok(
++        pull.id,
++        json!([{ "trace": "messages" }]),
++    )));
++    assert!(
++        client.traces_opening(&dir.join("a.comp.md")),
++        "the pulled settings hold"
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": null }),
++    );
++    let again = client.next_request();
++    assert_eq!(again.method, "workspace/configuration", "asked again");
++    client.send(Message::Response(Response::new_ok(again.id, json!([null]))));
++    assert!(
++        client.traces_opening(&dir.join("b.comp.md")),
++        "no settings keep those there were"
++    );
++    client.stop();
++}
++
++#[test]
++fn what_isnt_a_file_or_isnt_understood_changes_nothing() {
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": "untitled:Untitled-1", "languageId": "compmd", "version": 1, "text": "# A\n" } }));
++    assert!(
++        client.next_of(LogMessage::METHOD)["message"]
++            .as_str()
++            .is_some_and(|message| message.contains("isn't a file"))
++    );
++    client.notify("textDocument/didChange", json!({ "textDocument": { "uri": "untitled:Untitled-1", "version": 2 }, "contentChanges": [] }));
++    client.notify("textDocument/didOpen", json!({ "nonsense": true }));
++    client.notify("compmd/unknown", json!({}));
++    client.send(Message::Response(Response::new_ok(7.into(), json!(null))));
++    client.stop();
++}
++
++#[test]
++fn initialize_parameters_that_arent_lsps_stop_the_server_and_a_closed_connection_ends_it() {
++    let (server_side, connection) = Connection::memory();
++    let server = thread::spawn(move || serve(&server_side));
++    connection
++        .sender
++        .send(Message::Request(Request::new(
++            1.into(),
++            "initialize".into(),
++            json!({ "capabilities": 3 }),
++        )))
++        .expect("sent");
++    assert!(matches!(
++        server.join().expect("the thread"),
++        Err(ServerError::Json(_))
++    ));
++    let (server_side, connection) = Connection::memory();
++    let server = thread::spawn(move || serve(&server_side));
++    connection
++        .sender
++        .send(Message::Request(Request::new(
++            1.into(),
++            "initialize".into(),
++            json!({ "capabilities": {} }),
++        )))
++        .expect("sent");
++    let _ = connection.receiver.recv().expect("the answer");
++    connection
++        .sender
++        .send(Message::Notification(Notification::new(
++            "initialized".into(),
++            json!({}),
++        )))
++        .expect("sent");
++    drop(connection);
++    assert!(server.join().expect("the thread").is_ok());
++}
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+new file mode 100644
+index 0000000..97e6654
+--- /dev/null
++++ b/crates/lsp/src/settings.rs
+@@ -0,0 +1,105 @@
++//! The editor's settings ([the language server], decision 12), in one namespace, `compmd`: the suggested scopes and
++//! the network switch (decision 7), the preview's browser (decision 13), the trace level. How a document renders
++//! comes from its `compmd.config.json`, never from settings.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use serde::Deserialize;
++use serde_json::Value;
++
++/// How much the server says in the editor's log (`window/logMessage`).
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum Trace {
++    /// Its errors only.
++    #[default]
++    Off,
++    /// What it does with each document, too.
++    Messages,
++    /// Everything, timings included.
++    Verbose,
++}
++
++/// What the known packs come from (decision 7).
++#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct PackSettings {
++    /// The writer's own suggested scopes, besides CompMD's and the project's.
++    pub(crate) suggest: Vec<String>,
++    /// Whether the server may reach registries at all.
++    pub(crate) network: bool,
++}
++
++impl Default for PackSettings {
++    fn default() -> Self {
++        Self {
++            suggest: Vec::new(),
++            network: true,
++        }
++    }
++}
++
++/// The preview's settings (decision 13).
++#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct PreviewSettings {
++    /// The browser to open it in; the system's when absent.
++    pub(crate) browser: Option<String>,
++}
++
++/// The `compmd` settings, every default filled in; what isn't a setting is ignored.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
++#[serde(default)]
++pub(crate) struct Settings {
++    pub(crate) packs: PackSettings,
++    pub(crate) preview: PreviewSettings,
++    pub(crate) trace: Trace,
++}
++
++impl Settings {
++    /// The settings in `value`: the `compmd` object a client sends (`initializationOptions`, or
++    /// `workspace/didChangeConfiguration`'s `settings`, which may hold it under `compmd`); the defaults for what is
++    /// missing or wrong.
++    pub(crate) fn from_value(value: &Value) -> Self {
++        let settings = value.get("compmd").unwrap_or(value);
++        serde_json::from_value(settings.clone()).unwrap_or_default()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    #[test]
++    fn settings_have_defaults_and_come_under_compmd_or_alone() {
++        assert_eq!(Settings::from_value(&json!(null)), Settings::default());
++        assert!(Settings::default().packs.network);
++        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
++        let settings = Settings::from_value(&given);
++        assert_eq!(
++            settings.packs,
++            PackSettings {
++                suggest: vec!["@acme".into()],
++                network: false
++            }
++        );
++        assert_eq!(settings.preview.browser.as_deref(), Some("firefox"));
++        assert_eq!(settings.trace, Trace::Verbose);
++        assert_eq!(
++            Settings::from_value(&given["compmd"]),
++            settings,
++            "the object alone"
++        );
++        assert_eq!(
++            Settings::from_value(&json!({ "trace": "messages" })).trace,
++            Trace::Messages
++        );
++        assert_eq!(
++            Settings::from_value(&json!({ "trace": "loud" })),
++            Settings::default(),
++            "a wrong value"
++        );
++    }
++}
+diff --git a/crates/lsp/src/watched_files.rs b/crates/lsp/src/watched_files.rs
+new file mode 100644
+index 0000000..37dc88c
+--- /dev/null
++++ b/crates/lsp/src/watched_files.rs
+@@ -0,0 +1,33 @@
++//! The files whose changes reload the open documents ([the language server], decision 8): the configuration, the
++//! packages and their lock files, and what a document can import (CompMD documents and data files, spec §6). A client
++//! only sends changes of the files a server registers for.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use lsp_types::notification::{DidChangeWatchedFiles, Notification as _};
++use lsp_types::{
++    DidChangeWatchedFilesRegistrationOptions, FileSystemWatcher, GlobPattern, Registration,
++};
++
++/// The globs watched: `compmd.config.json`, `package.json` and the npm and pnpm lock files are among the JSON and YAML
++/// files.
++const GLOBS: [&str; 3] = ["**/*.md", "**/*.{json,yaml,yml,csv,tsv}", "**/yarn.lock"];
++
++/// The registration of the watched files, for `client/registerCapability`.
++pub(crate) fn registration() -> Registration {
++    let watchers = GLOBS
++        .iter()
++        .map(|glob| FileSystemWatcher {
++            glob_pattern: GlobPattern::String((*glob).to_owned()),
++            kind: None,
++        })
++        .collect();
++    Registration {
++        id: DidChangeWatchedFiles::METHOD.to_owned(),
++        method: DidChangeWatchedFiles::METHOD.to_owned(),
++        register_options: serde_json::to_value(DidChangeWatchedFilesRegistrationOptions {
++            watchers,
++        })
++        .ok(),
++    }
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+new file mode 100644
+index 0000000..7747981
+--- /dev/null
++++ b/crates/lsp/src/worker.rs
+@@ -0,0 +1,277 @@
++//! A document's worker ([the language server], decision 2): a thread of its own that owns the document's processor,
++//! processes it when it opens, applies each edit incrementally, processes it again when what it reads changed, and
++//! posts its diagnostics. A panic in it is caught and logged, and the document processed again at its next change.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++use std::panic::{AssertUnwindSafe, catch_unwind};
++use std::path::{Path, PathBuf};
++use std::rc::Rc;
++use std::time::{SystemTime, UNIX_EPOCH};
++
++use compmd::context::RenderContext;
++use compmd::expand::Options as ExpandOptions;
++use compmd::processor::Expanded;
++use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor, TextEdit};
++use compmd_components::ComponentReader;
++use compmd_host::ChainedPacks;
++use compmd_project::{DiskFiles, Origins, PackFolders, config_of, integrities};
++use crossbeam_channel::{Receiver, Sender};
++use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri};
++
++use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
++use crate::encoding::Encoding;
++use crate::files::{EditorFiles, OpenTexts};
++
++/// What a worker is asked to do.
++#[derive(Debug)]
++pub(crate) enum Job {
++    /// The editor changed the text, at `version`.
++    Change {
++        version: i32,
++        changes: Vec<TextDocumentContentChangeEvent>,
++    },
++    /// What the document reads changed (its configuration, its packs, a file it imports): process it again.
++    Reload,
++    /// The document closed.
++    Close,
++}
++
++/// What a worker posts.
++#[derive(Debug, PartialEq)]
++pub(crate) enum Output {
++    /// The document's diagnostics at `version`.
++    Diagnostics {
++        uri: Uri,
++        version: Option<i32>,
++        diagnostics: Vec<LspDiagnostic>,
++    },
++    /// Something for the editor's log.
++    Log(String),
++}
++
++/// A document as its worker knows it.
++pub(crate) struct Document {
++    /// Its URI, as the editor names it.
++    pub(crate) uri: Uri,
++    /// Where it is on the disk.
++    pub(crate) path: PathBuf,
++    /// Its root folder, which its relative paths resolve in (decision 3).
++    pub(crate) root: PathBuf,
++    /// Its text, as the editor holds it.
++    pub(crate) text: String,
++    /// The editor's version of the text.
++    pub(crate) version: i32,
++}
++
++/// The time now, in nanoseconds since 1970, for `md.now()`.
++fn now() -> i128 {
++    SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map_or(0, |since| i128::try_from(since.as_nanos()).unwrap_or(0))
++}
++
++/// The path of `path` in `root`, `/`-separated, as the processor names a document: its file name alone when it isn't
++/// under the root.
++fn relative(path: &Path, root: &Path) -> String {
++    let Ok(inside) = path.strip_prefix(root) else {
++        return path
++            .file_name()
++            .map(|name| name.to_string_lossy().into_owned())
++            .unwrap_or_default();
++    };
++    let parts: Vec<_> = inside
++        .components()
++        .map(|part| part.as_os_str().to_string_lossy())
++        .collect();
++    parts.join("/")
++}
++
++/// `text`, the document at `path` in `root`, processed with the project's configuration and packs, its components
++/// analysed; or why the project can't be read.
++fn process(
++    path: &Path,
++    root: &Path,
++    text: &str,
++    open: &OpenTexts,
++) -> Result<Processor<Expanded>, String> {
++    let config = config_of(root, &DiskFiles).map_err(|error| error.to_string())?;
++    let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
++        .map_err(|error| error.to_string())?;
++    let listed =
++        PackFolders::listed(&config, root, DiskFiles).map_err(|error| error.to_string())?;
++    let translated = config.translated(
++        |key| listed.name_of(key).or_else(|| key.parse().ok()),
++        &BTreeMap::new(),
++    );
++    let ambient = Ambient {
++        packs: translated.ambient,
++        report: false,
++    };
++    let allowed = match translated.allowed_origins {
++        Origins::Any => AllowedOrigins::Every,
++        Origins::Listed(origins) => AllowedOrigins::Listed(origins),
++    };
++    let context = RenderContext {
++        now: now(),
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    let packs = ChainedPacks::new(vec![Box::new(listed), Box::new(installed)]);
++    Ok(Processor::new(relative(path, root), text)
++        .parse(&ParseOptions::default())
++        .analysing(ComponentReader)
++        .resolve_with(
++            EditorFiles::new(root.to_owned(), open.clone()),
++            packs,
++            &ambient,
++            &translated.policy,
++        )
++        .validate(allowed)
++        .load(context, (), ())
++        .expand(&ExpandOptions::default()))
++}
++
++/// A document's worker, its processor and what it posts on.
++struct Worker {
++    document: Document,
++    encoding: Encoding,
++    open: OpenTexts,
++    output: Sender<Output>,
++    processor: Option<Processor<Expanded>>,
++}
++
++impl Worker {
++    /// Processes the whole text again, and posts its diagnostics; or, when the project can't be read, why.
++    fn process_whole(&mut self) {
++        let Document {
++            path, root, text, ..
++        } = &self.document;
++        let processed = catch_unwind(AssertUnwindSafe(|| process(path, root, text, &self.open)));
++        let diagnostics = match processed {
++            Ok(Ok(processor)) => {
++                let diagnostics = self.lsp_diagnostics(&processor);
++                self.processor = Some(processor);
++                diagnostics
++            }
++            Ok(Err(why)) => {
++                self.processor = None;
++                vec![project_diagnostic(why)]
++            }
++            Err(_) => return self.panicked(),
++        };
++        self.post(diagnostics);
++    }
++
++    /// The processor's diagnostics as LSP's.
++    fn lsp_diagnostics(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
++        let Document { uri, text, .. } = &self.document;
++        processor
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| lsp_diagnostic(diagnostic, uri, text, self.encoding))
++            .collect()
++    }
++
++    fn post(&self, diagnostics: Vec<LspDiagnostic>) {
++        let _ = self.output.send(Output::Diagnostics {
++            uri: self.document.uri.clone(),
++            version: Some(self.document.version),
++            diagnostics,
++        });
++    }
++
++    /// Processing panicked: logged, and the document processed from scratch at its next change.
++    fn panicked(&mut self) {
++        self.processor = None;
++        let _ = self.output.send(Output::Log(format!(
++            "processing {} failed; it is processed again at its next change",
++            self.document.uri.as_str()
++        )));
++    }
++
++    /// Applies the editor's `changes`: each a range's new text, applied to the processor incrementally, or the
++    /// whole text, processed again.
++    fn change(&mut self, version: i32, changes: Vec<TextDocumentContentChangeEvent>) {
++        self.document.version = version;
++        let mut whole = self.processor.is_none();
++        for change in changes {
++            let Some(range) = change.range else {
++                self.document.text = change.text;
++                whole = true;
++                continue;
++            };
++            let text = &self.document.text;
++            let (start, end) = (
++                self.encoding.offset(text, range.start),
++                self.encoding.offset(text, range.end),
++            );
++            let edit = TextEdit {
++                start,
++                end,
++                text: change.text,
++            };
++            let byte = |offset: usize| {
++                text.char_indices()
++                    .nth(offset)
++                    .map_or(text.len(), |(byte, _)| byte)
++            };
++            let (from, to) = (byte(start), byte(end.max(start)));
++            self.document.text.replace_range(from..to, &edit.text);
++            if let (false, Some(processor)) = (whole, self.processor.take()) {
++                if let Ok(edited) = catch_unwind(AssertUnwindSafe(|| processor.edit(&edit))) {
++                    self.processor = Some(edited);
++                } else {
++                    self.panicked();
++                    whole = true;
++                }
++            }
++        }
++        self.open
++            .set(self.document.path.clone(), self.document.text.clone());
++        if whole {
++            return self.process_whole();
++        }
++        if let Some(processor) = &self.processor {
++            let diagnostics = self.lsp_diagnostics(processor);
++            self.post(diagnostics);
++        }
++    }
++}
++
++/// Runs the worker of `document` until it closes: processes it, then each job `jobs` brings, posting on `output`.
++pub(crate) fn run(
++    document: Document,
++    encoding: Encoding,
++    open: OpenTexts,
++    jobs: &Receiver<Job>,
++    output: Sender<Output>,
++) {
++    open.set(document.path.clone(), document.text.clone());
++    let mut worker = Worker {
++        document,
++        encoding,
++        open,
++        output,
++        processor: None,
++    };
++    worker.process_whole();
++    for job in jobs {
++        match job {
++            Job::Change { version, changes } => worker.change(version, changes),
++            Job::Reload => worker.process_whole(),
++            Job::Close => break,
++        }
++    }
++    worker.open.close(&worker.document.path);
++    let _ = worker.output.send(Output::Diagnostics {
++        uri: worker.document.uri.clone(),
++        version: None,
++        diagnostics: Vec::new(),
++    });
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+new file mode 100644
+index 0000000..39da94f
+--- /dev/null
++++ b/crates/lsp/src/worker/tests.rs
+@@ -0,0 +1,196 @@
++use std::fs;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::thread;
++
++use crossbeam_channel::unbounded;
++use lsp_types::{NumberOrString, Position, Range};
++
++use super::*;
++
++/// A new, empty folder for one test's project.
++fn project() -> PathBuf {
++    static NEXT: AtomicUsize = AtomicUsize::new(0);
++    let dir = std::env::temp_dir().join(format!(
++        "compmd-lsp-worker-{}-{}",
++        std::process::id(),
++        NEXT.fetch_add(1, Ordering::Relaxed)
++    ));
++    let _ = fs::remove_dir_all(&dir);
++    fs::create_dir_all(&dir).expect("a folder");
++    dir
++}
++
++/// A worker for `text`, the document `a.comp.md` in `root`: its job queue and what it posts.
++fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
++    let path = root.join("a.comp.md");
++    let uri: Uri = url::Url::from_file_path(&path)
++        .expect("a file URL")
++        .as_str()
++        .parse()
++        .expect("a URI");
++    let document = Document {
++        uri,
++        path,
++        root: root.to_owned(),
++        text: text.to_owned(),
++        version: 1,
++    };
++    let (jobs, received) = unbounded();
++    let (output, posted) = unbounded();
++    thread::spawn(move || {
++        run(
++            document,
++            Encoding::Utf16,
++            OpenTexts::default(),
++            &received,
++            output,
++        );
++    });
++    (jobs, posted)
++}
++
++/// The codes of the next diagnostics posted, and their version.
++fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
++    loop {
++        match posted.recv().expect("posted") {
++            Output::Diagnostics {
++                version,
++                diagnostics,
++                ..
++            } => {
++                let codes = diagnostics
++                    .into_iter()
++                    .map(|diagnostic| match diagnostic.code {
++                        Some(NumberOrString::String(code)) => code,
++                        _ => diagnostic.message,
++                    })
++                    .collect();
++                return (version, codes);
++            }
++            Output::Log(_) => {}
++        }
++    }
++}
++
++/// A change of the line `line` from `from` to `to` (UTF-16 columns) into `text`.
++fn change(line: u32, from: u32, to: u32, text: &str) -> TextDocumentContentChangeEvent {
++    TextDocumentContentChangeEvent {
++        range: Some(Range {
++            start: Position {
++                line,
++                character: from,
++            },
++            end: Position {
++                line,
++                character: to,
++            },
++        }),
++        range_length: None,
++        text: text.into(),
++    }
++}
++
++#[test]
++fn a_document_is_processed_when_it_opens_and_at_each_edit() {
++    let root = project();
++    let (jobs, posted) = worker(&root, "# Notes\n\n:: nowhere[Here]\n");
++    assert_eq!(codes(&posted), (Some(1), vec!["F002".to_owned()]));
++    jobs.send(Job::Change {
++        version: 2,
++        changes: vec![change(2, 3, 10, "box")],
++    })
++    .expect("sent");
++    assert_eq!(
++        codes(&posted),
++        (Some(2), Vec::new()),
++        "`:: box[Here]` is core's"
++    );
++    jobs.send(Job::Change {
++        version: 3,
++        changes: vec![TextDocumentContentChangeEvent {
++            range: None,
++            range_length: None,
++            text: ":: gone[X]\n".into(),
++        }],
++    })
++    .expect("sent");
++    assert_eq!(
++        codes(&posted),
++        (Some(3), vec!["F002".to_owned()]),
++        "the whole text"
++    );
++    jobs.send(Job::Close).expect("sent");
++    assert_eq!(codes(&posted), (None, Vec::new()), "closing clears them");
++}
++
++#[test]
++fn the_projects_configuration_and_packs_hold_and_a_reload_reads_them_again() {
++    let root = project();
++    fs::write(root.join("compmd.config.json"), r#"{"fetch": "proxy"}"#).expect("written");
++    let (jobs, posted) = worker(&root, "# Notes\n");
++    let (_, wrong) = codes(&posted);
++    assert_eq!(
++        wrong,
++        ["compmd.config.json:\n- fetch: `host` or `direct`"],
++        "a configuration that's wrong is a diagnostic"
++    );
++    jobs.send(Job::Change {
++        version: 2,
++        changes: vec![change(0, 2, 7, "Ideas")],
++    })
++    .expect("sent");
++    assert_eq!(
++        codes(&posted).1.len(),
++        1,
++        "an edit with no processor processes the whole text, and finds it again"
++    );
++    fs::create_dir_all(root.join("components")).expect("a folder");
++    fs::write(
++        root.join("components/package.json"),
++        r#"{"name": "@site/components", "version": "1.0.0"}"#,
++    )
++    .expect("written");
++    fs::write(root.join("components/index.comp.md"), "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n")
++        .expect("written");
++    fs::write(
++        root.join("compmd.config.json"),
++        r#"{"packs": {"./components": {"ambient": true}}}"#,
++    )
++    .expect("written");
++    jobs.send(Job::Change {
++        version: 3,
++        changes: vec![TextDocumentContentChangeEvent {
++            range: None,
++            range_length: None,
++            text: ":: note[N]\n".into(),
++        }],
++    })
++    .expect("sent");
++    assert_eq!(
++        codes(&posted),
++        (Some(3), Vec::new()),
++        "the ambient folder pack's `note`"
++    );
++    fs::write(root.join("compmd.config.json"), "{}").expect("written");
++    jobs.send(Job::Reload).expect("sent");
++    assert_eq!(
++        codes(&posted),
++        (Some(3), vec!["F002".to_owned()]),
++        "without the pack again"
++    );
++    jobs.send(Job::Close).expect("sent");
++}
++
++#[test]
++fn a_document_is_named_by_its_path_in_its_root() {
++    assert_eq!(
++        relative(Path::new("/site/posts/a.comp.md"), Path::new("/site")),
++        "posts/a.comp.md"
++    );
++    assert_eq!(
++        relative(Path::new("/elsewhere/a.comp.md"), Path::new("/site")),
++        "a.comp.md"
++    );
++    assert_eq!(relative(Path::new("/"), Path::new("/site")), "");
++    assert!(now() > 0);
++}
+diff --git a/crates/lsp/tests/stdio.rs b/crates/lsp/tests/stdio.rs
+new file mode 100644
+index 0000000..d7883f4
+--- /dev/null
++++ b/crates/lsp/tests/stdio.rs
+@@ -0,0 +1,75 @@
++//! The binary, as an editor starts it: LSP over its standard input and output, framed by `Content-Length`.
++
++use std::io::{BufRead, BufReader, Write};
++use std::process::{Command, Stdio};
++
++use serde_json::{Value, json};
++
++/// `message` framed as LSP frames it.
++fn framed(message: &Value) -> Vec<u8> {
++    let body = message.to_string();
++    format!("Content-Length: {}\r\n\r\n{body}", body.len()).into_bytes()
++}
++
++/// The next message on `reader`.
++fn read(reader: &mut impl BufRead) -> Value {
++    let mut length = 0;
++    loop {
++        let mut line = String::new();
++        reader.read_line(&mut line).expect("a header");
++        let line = line.trim_end();
++        if line.is_empty() {
++            break;
++        }
++        if let Some(value) = line.strip_prefix("Content-Length: ") {
++            length = value.parse().expect("a length");
++        }
++    }
++    let mut body = vec![0; length];
++    reader.read_exact(&mut body).expect("a body");
++    serde_json::from_slice(&body).expect("JSON")
++}
++
++#[test]
++fn the_binary_speaks_lsp_over_stdio_and_exits_when_asked() {
++    let mut server = Command::new(env!("CARGO_BIN_EXE_compmd-lsp"))
++        .arg("--stdio")
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .spawn()
++        .expect("the server");
++    let mut input = server.stdin.take().expect("its input");
++    let mut output = BufReader::new(server.stdout.take().expect("its output"));
++    input.write_all(&framed(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "capabilities": {} } }))).expect("sent");
++    let answer = read(&mut output);
++    assert_eq!(answer["result"]["serverInfo"]["name"], "compmd-lsp");
++    assert_eq!(
++        answer["result"]["capabilities"]["positionEncoding"],
++        "utf-16"
++    );
++    input
++        .write_all(&framed(
++            &json!({ "jsonrpc": "2.0", "method": "initialized", "params": {} }),
++        ))
++        .expect("sent");
++    input
++        .write_all(&framed(
++            &json!({ "jsonrpc": "2.0", "id": 2, "method": "shutdown" }),
++        ))
++        .expect("sent");
++    assert_eq!(read(&mut output)["id"], 2);
++    input
++        .write_all(&framed(&json!({ "jsonrpc": "2.0", "method": "exit" })))
++        .expect("sent");
++    drop(input);
++    assert!(server.wait().expect("its exit").success());
++}
++
++#[test]
++fn the_binary_says_its_version() {
++    let output = Command::new(env!("CARGO_BIN_EXE_compmd-lsp"))
++        .arg("--version")
++        .output()
++        .expect("the server");
++    assert!(String::from_utf8_lossy(&output.stdout).contains(env!("CARGO_PKG_VERSION")));
++}

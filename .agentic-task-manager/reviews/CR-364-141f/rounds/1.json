@@ -1,0 +1,42 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "9d3083ca7945576902f5c97d82c200193c453042",
+    "head": "3aee2f228efd7b39cfd744230aeb0dcd32a56bc3"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/editor-versions/vscode-server.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/editor-versions/vscode-server.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/packs/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T05:58:35Z"
+}

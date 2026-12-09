@@ -1,0 +1,7 @@
+diff --git a/compmd-index b/compmd-index
+index 756abe30..817f687e 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit 756abe3098f9b530b275f4763473aca84adaf0cd
++Subproject commit 817f687ef6c28025132cf3f7c256258dc737c712

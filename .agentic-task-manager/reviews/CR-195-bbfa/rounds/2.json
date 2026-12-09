@@ -1,0 +1,47 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "2fc86ebda18116d50d82a4c43a488e14256fbe7f",
+    "head": "f0d3d90c4f6cc5b691ffb30478b342c2bd5c28e5"
+  },
+  "files": [
+    {
+      "path": "crates/processor/src/path_references.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/processor/outputs.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/written_expressions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/10-your-apps-own-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/ambient-clashes.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/app.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T19:48:36Z"
+}

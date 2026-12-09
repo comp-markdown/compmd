@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "36ab8f1aa257431ac82bd8700859ffd77f01fde4",
+    "head": "f21387ec2f46ed77046b78845a754afcbc270a96"
+  },
+  "files": [
+    {
+      "path": "conformance/pure/optional-none-joined/case.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-spec-v1.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T01:15:28Z"
+}

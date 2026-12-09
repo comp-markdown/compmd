@@ -1,0 +1,82 @@
+diff --git a/docs/component-docs.md b/docs/component-docs.md
+new file mode 100644
+index 00000000..82f1f503
+--- /dev/null
++++ b/docs/component-docs.md
+@@ -0,0 +1,76 @@
++# Component documentation in the signature
++
++**Status: proposed** (CMD-479, 2026-11-29), for the maintainer's go before the spec changes.
++
++A component's documentation, written once in its signature, shown wherever the component is used: an editor's hover, completion and signature help, and the Developer Tools. Today a signature says what a component takes (its params' types, its slots) and, in the long form only, a param's `doc`; a pack explains its component in its document's prose, which no tool can show at a use.
++
++## Decisions
++
++1. **The text lives in the signature** (settled with the maintainer, 2026-11-28). Three keys, all optional, in both a `compmd` definition's header and a signature fence (spec §7.3):
++   - **`doc`** on the signature: what the component is and when to use it, in Markdown.
++   - **`doc`** on a param: already in the long form (§7.3's table, "a description for editors and tools"); it becomes Markdown too. The short form has no room for it, as for a long default: a param with a `doc` is written in the long form.
++   - **`doc`** on a slot: `slots` as a mapping (which template slots use already) takes `doc` among a slot's options: `slots: {default: {doc: …}, footer: {doc: …}}`. The list form (`slots: [default, footer]`) stays, for slots with no docs.
++2. **The text is Markdown, shown as written.** CommonMark and GFM, not CompMD: the processor doesn't process it, an editor shows it as its hovers show Markdown, and nothing in it renders a component. So a `doc` is the same text in every tool, and costs a render nothing.
++3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the component's name resolves to the component being documented, as if the example had imported it. So:
++   - **tested**: an example's diagnostics are the document's, so a pack's build (`compmd-pack build`, from `@compmd/pack`, which checks the pack as a host would) fails on an example that doesn't work, an app's build (`@compmd/vite`, which checks each pack its configuration lists) reports it, and so does CompMD's test of its own packs;
++   - **rendered**: a tool that renders (the Developer Tools, the preview, a pack's page) shows each example's source and what it renders; an editor's hover shows the source, and the server can render it for a richer client (below).
++4. **A wrong type is a warning, never an error.** A `doc` that isn't a string, an `examples` that isn't a list of strings, or a slot's `doc` that isn't a string is W127 (new), at the key; the key is ignored, and the component works as without it. Documentation never breaks a document.
++5. **Scope: CompMD's own packs and the template** (settled with the maintainer). Every pack in `compmd-packs/` documents its components, params and slots, with at least one example each; `create-pack` writes a component with a `doc` and an example. The built-in components (`box`, `grid`, `if`, …) are documented by the processor itself, as its expression functions are (`functions::all()`), in a follow-up.
++
++## The spec change, as written
++
++In §7.3, after the long form's table, a row for each new key, and:
++
++> - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the component's name resolves to this component; its diagnostics are the document's, at their place in the signature. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, and the key is ignored.
++
++W127 joins §10.2's table; conformance cases for a documented signature (its `doc`s and examples on the expanded tree's signature) and for each W127.
++
++## The `card` pack, documented
++
++````md
++```compmd component=card {padding=m border=subtle border-radius=m}
++doc: |
++  A box with an image on top, then what you write in it, then a footer: a post's teaser, a recipe, a place to
++  visit. Cards in a `grid` make a row of them that wraps.
++slots:
++  default:
++    doc: The card's text, its title a heading at the level your document needs.
++  image:
++    doc: An image, written as Markdown, so its path is your document's and its alt text says what it shows.
++  footer:
++    doc: A line under the text, such as a link to read on.
++examples:
++  - |
++    ::: card
++    ### The harbour at dusk
++
++    A walk along the old quay, an hour before the boats come in.
++
++    :: #footer
++    [Read the walk](harbour.comp.md)
++    ::: /card
++---
++{{md.slot.image}}
++
++{{md.slot}}
++
++{{md.slot.footer}}
++```
++````
++
++`doc: |` and `- |` are YAML's own block scalars (YAML 1.2, which a signature is written in, §7.3): `|` starts a multi-line string kept line for line, and `- |` is a list item that is one. Nothing here is new syntax; a one-line `doc` needs no `|` (`doc: A line under the text.`).
++
++Hovering `card` in an editor then shows its `doc`, its slots with theirs, and the example; completing `:: #` in a card lists `image` and `footer` with their docs.
++
++## What changes where
++
++- **The processor**: reads and checks the keys, keeps them on the signature (`doc`, a param's and a slot's `doc`, `examples`), processes each example as §7.8 does, W127.
++- **The language server**: hover on a component (its `doc`, its params and slots with their docs, its examples as ` ```compmd ` blocks); completion items' documentation for components, params and slots; signature help's documentation.
++- **The editor plugins and the grammars: nothing.** Hover, completion and signature help are the protocol's own, and each editor shows their Markdown as it shows any server's: Neovim's floats, Eglot's ElDoc, Helix's popups, an example's ` ```compmd ` block highlighted where the editor highlights CompMD. The grammars already treat a signature as YAML, new keys and all.
++- **The Developer Tools**: the hint line (`hint.ts`), which reads the same processor hint as the server, shows a component's `doc`, its first sentence, as it shows an expression function's first example.
++- **The packs** and **the template**, as decision 5 says; `docs/writing-a-pack.md` and `docs/create-pack.md` say how to write them. The packs' prose around their definitions stays: it is their page.
++- **The tests**: conformance cases; the server's hover, completion and signature help with docs; every pack's examples processed without diagnostics.
++
++## Open question
++
++- **An example rendered in an editor.** A terminal editor's hover is Markdown text, so it shows an example's source; what the example renders could be added below it as the processor's plain-text form (the degraded output, §14), or left to the preview. Proposed: the source only in hovers for now, the rendering in the Developer Tools and the preview.

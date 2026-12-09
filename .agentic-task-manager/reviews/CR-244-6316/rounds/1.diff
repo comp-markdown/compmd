@@ -1,0 +1,1112 @@
+diff --git a/conformance/pure/locale-given/case.json b/conformance/pure/locale-given/case.json
+new file mode 100644
+index 00000000..c6456056
+--- /dev/null
++++ b/conformance/pure/locale-given/case.json
+@@ -0,0 +1,10 @@
++{
++  "requires": ["processor"],
++  "expression": "[md.number(value, 1, lang), md.date('2026-10-21', 'long', lang), md.list(['tides', 'ferries'], 'and', lang), md.plural(value, 'mile', 'miles', lang)]",
++  "variables": { "value": "number", "lang": "string" },
++  "evaluations": [
++    { "values": { "value": 1234.5, "lang": "en-US" }, "result": ["1,234.5", "October 21, 2026", "tides and ferries", "miles"] },
++    { "values": { "value": 1234.5, "lang": "de-DE" }, "result": ["1.234,5", "21. Oktober 2026", "tides und ferries", "miles"] },
++    { "values": { "value": 1, "lang": "en-US" }, "result": ["1.0", "October 21, 2026", "tides and ferries", "mile"] }
++  ]
++}
+diff --git a/conformance/pure/locale-not-a-tag/case.json b/conformance/pure/locale-not-a-tag/case.json
+new file mode 100644
+index 00000000..558b350b
+--- /dev/null
++++ b/conformance/pure/locale-not-a-tag/case.json
+@@ -0,0 +1,6 @@
++{
++  "requires": ["processor"],
++  "expression": "md.number(value, 1, 'xx_yy')",
++  "variables": { "value": "number" },
++  "refused": { "code": "F024", "line": 1, "column": 21 }
++}
+diff --git a/conformance/pure/locale-read-date/case.json b/conformance/pure/locale-read-date/case.json
+new file mode 100644
+index 00000000..319cd8df
+--- /dev/null
++++ b/conformance/pure/locale-read-date/case.json
+@@ -0,0 +1,14 @@
++{
++  "requires": ["processor"],
++  "expression": "md.parseDate(text, lang)",
++  "variables": { "text": "string", "lang": "string" },
++  "evaluations": [
++    { "values": { "text": "21.10.2026", "lang": "de-DE" }, "result": "2026-10-21" },
++    { "values": { "text": "10/21/26", "lang": "en-US" }, "result": "2026-10-21" },
++    { "values": { "text": "1/5/2026", "lang": "en-US" }, "result": "2026-01-05" },
++    { "values": { "text": "2026-10-21", "lang": "fr-FR" }, "result": "2026-10-21" },
++    { "values": { "text": "21/10/2026", "lang": "en-US" }, "result": null },
++    { "values": { "text": "October 21, 2026", "lang": "en-US" }, "result": null },
++    { "values": { "text": "31.02.2026", "lang": "de-DE" }, "result": null }
++  ]
++}
+diff --git a/conformance/pure/locale-read-number/case.json b/conformance/pure/locale-read-number/case.json
+new file mode 100644
+index 00000000..d0c6bf01
+--- /dev/null
++++ b/conformance/pure/locale-read-number/case.json
+@@ -0,0 +1,16 @@
++{
++  "requires": ["processor"],
++  "expression": "md.parseNumber(text, lang)",
++  "variables": { "text": "string", "lang": "string" },
++  "evaluations": [
++    { "values": { "text": "1.234,5", "lang": "de-DE" }, "result": 1234.5 },
++    { "values": { "text": " 612,5 ", "lang": "de-DE" }, "result": 612.5 },
++    { "values": { "text": "-1,234.5", "lang": "en-US" }, "result": -1234.5 },
++    { "values": { "text": "1234.5", "lang": "en-US" }, "result": 1234.5 },
++    { "values": { "text": "12,34,567", "lang": "en-IN" }, "result": 1234567 },
++    { "values": { "text": "7,5", "lang": "en-US" }, "result": null },
++    { "values": { "text": "1.23,4", "lang": "de-DE" }, "result": null },
++    { "values": { "text": "1,234.5", "lang": "de-DE" }, "result": null },
++    { "values": { "text": "1e5", "lang": "en-US" }, "result": null }
++  ]
++}
+diff --git a/crates/processor/docs/pure-expressions.md b/crates/processor/docs/pure-expressions.md
+index 3f2c9d30..90701304 100644
+--- a/crates/processor/docs/pure-expressions.md
++++ b/crates/processor/docs/pure-expressions.md
+@@ -7,7 +7,7 @@
+ 1. **One type, `compmd::cel::Pure`**, in `src/cel/pure.rs`: `Pure::compile(source, &scope)` parses the expression, checks it against the variables' types and refuses what isn't pure; `pure.result_type()` is the type it gives; `pure.evaluate(&values)` evaluates it within [`BUDGET`](../src/cel/eval.rs) steps, as a document's expression is. A `Pure` is immutable and evaluated as often as the host likes; its patterns are compiled with it (spec §8.2).
+ 2. **What isn't pure is refused when compiled, at its column, as F024** (an `Error::Type`):
+    - **`md`**, in any read (`md.doc`, `md.lang`, `md.tz`): "a pure expression reads only its own variables, not `md`". A scope that names a variable `md` is refused too.
+-   - **An `md.` function that reads the render or the locale**: `md.now`, `md.today`, `md.dateOf`, `md.startOf`, `md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`. The others are pure: `md.addDays`, `md.daysBetween`, `md.parseNumber` and the list functions. Each `md.` function is in one of two lists in `pure/functions.rs`, and a test fails for one in neither, so a new function is a decision; the checker takes only those of the pure list, so one in neither is refused.
++   - **An `md.` function that reads the render or the locale**: `md.now`, `md.today`, `md.dateOf`, `md.startOf`, and `md.currency`, `md.number`, `md.date`, `md.plural`, `md.list` without a locale. The others are pure: `md.addDays`, `md.daysBetween`, `md.parseNumber`, `md.parseDate` and the list functions. Each `md.` function is in one of two lists in `pure/functions.rs`, and a test fails for one in neither, so a new function is a decision; the checker takes those of the pure list, and of the other a call whose overload takes a `locale`, its last param (`md::takes_locale`, from the overload the arguments' types select). *CMD-493, settled with the user 2026-12-01:* a call given a locale is pure: the same result for the same values and the same locale data (ICU4X's compiled CLDR); a literal locale that isn't a BCP 47 tag is refused when compiled (`md::check_locale`), and one from a variable fails when evaluated. Reading by a locale (`md.parseNumber(text, locale)`, `md.parseDate(text, locale)`) is `src/md/reading.rs`: each shape is learned from how the locale writes a known value, in Latin digits and the Gregorian calendar.
+    - **A timestamp's getter without a time zone** (`t.getHours()`), which reads `md.tz`: "name its time zone, an offset such as `"+00:00"`". The checker knows the receiver's type, so the check is the checker's: it takes a `Profile`, `Document` or `Pure`, and in `Pure` the getters' overloads without a time zone are refused for a `timestamp`. A `duration`'s getters take no zone and are pure.
+ 3. **What the checker can't tell fails when evaluated.** A getter without a zone on a `dyn` receiver that turns out to be a timestamp, and a time zone given by its IANA name, are F024 when evaluated: a pure evaluation has no `md.tz` and no host time zone data, so it knows only offsets. (Open: whether a pure expression may name an IANA zone, read from the host's data as a render does. Proposed: no, so a pure expression's result never depends on a host's data.)
+ 4. **Variables have the types of spec §7.3.** In Rust, the host gives a `Scope` of CEL `Type`s, `Type::declared` of a type name included; the WebAssembly binding takes type names (`{"text": "string", "value": "number"}`) and converts each value from JSON as a param of that type is (a `number` is a `double`).
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 56b89f8f..7b706acf 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -388,9 +388,12 @@ impl<'a> Checker<'a> {
+             .iter()
+             .map(|a| self.check(a))
+             .collect::<Result<Vec<_>, _>>()?;
+-        self.functions
++        let result = self
++            .functions
+             .result_type(name, &arg_types)
+-            .map_err(|message| Error::type_error(at, message))
++            .map_err(|message| Error::type_error(at, message))?;
++        crate::md::check_locale(name, &arg_types, args)?;
++        Ok(result)
+     }
+ }
+ 
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index 4b4dea60..2f3ac638 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -100,6 +100,8 @@ pub(crate) enum Returns {
+     OptionalStrings,
+     /// `optional(double)`: a number read from text, when it is one.
+     OptionalDouble,
++    /// `optional(date)`: a date read from text, when it is one.
++    OptionalDate,
+     /// The type of the argument at this index, such as a sorted list's.
+     Same(usize),
+     /// The values' type of the map at this index, such as a plural form's.
+@@ -129,6 +131,7 @@ impl Returns {
+             Self::Strings => Type::list(Type::String),
+             Self::OptionalStrings => Type::optional(Type::list(Type::String)),
+             Self::OptionalDouble => Type::optional(Type::Double),
++            Self::OptionalDate => Type::optional(Type::Date),
+             Self::Same(i) => arg(i),
+             Self::Values(i) => match arg(i) {
+                 Type::Map(_, value) => (*value).clone(),
+@@ -261,6 +264,7 @@ impl<Call> Overload<Call> {
+             Returns::Strings => "list(string)",
+             Returns::OptionalStrings => "optional(list(string))",
+             Returns::OptionalDouble => "optional(double)",
++            Returns::OptionalDate => "optional(date)",
+             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
+             Returns::Groups(_) => "map",
+@@ -283,11 +287,7 @@ pub(crate) fn type_of<L: Library>(
+     args: &[Type],
+ ) -> Result<Type, String> {
+     let function = resolve::<L>(name)?.definition();
+-    let overload = function
+-        .overloads
+-        .iter()
+-        .find(|overload| fits(overload, receiver, args, Param::takes_type));
+-    let Some(overload) = overload else {
++    let Some(overload) = overload_for::<L>(function, receiver, args) else {
+         let hint = if function.counts && args.contains(&Type::Double) {
+             INT_HINT
+         } else {
+@@ -301,6 +301,28 @@ pub(crate) fn type_of<L: Library>(
+     Ok(overload.returns.type_for(&all))
+ }
+ 
++/// The first overload of `function` that takes arguments of these types.
++fn overload_for<L: Library>(
++    function: &'static Definition<L::Call>,
++    receiver: Option<&Type>,
++    args: &[Type],
++) -> Option<&'static Overload<L::Call>> {
++    function
++        .overloads
++        .iter()
++        .find(|overload| fits(overload, receiver, args, Param::takes_type))
++}
++
++/// The overload of `L`'s function `name` that a call with arguments of these types takes, the one [`type_of`] types
++/// it by; `None` for an unknown function or arguments no overload takes, which `type_of` reports.
++pub(crate) fn overload_of<L: Library>(
++    name: &str,
++    receiver: Option<&Type>,
++    args: &[Type],
++) -> Option<&'static Overload<L::Call>> {
++    overload_for::<L>(L::from_name(name)?.definition(), receiver, args)
++}
++
+ /// The overload of `L`'s function `name` that takes these values.
+ ///
+ /// # Errors
+diff --git a/crates/processor/src/cel/pure/functions.rs b/crates/processor/src/cel/pure/functions.rs
+index c74d1809..44ee0397 100644
+--- a/crates/processor/src/cel/pure/functions.rs
++++ b/crates/processor/src/cel/pure/functions.rs
+@@ -1,12 +1,15 @@
+-//! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale.
++//! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
++//! the locale's functions given a locale.
+ 
+ use crate::cel::time;
+ use crate::cel::{FunctionTypes, Functions, Type, Value, library};
+-use crate::md::{Md, MdFunction};
++use crate::md::{self, Md, MdFunction};
+ 
+-/// The `md.` functions that read nothing of a render: they give the same result for the same arguments anywhere.
+-pub(super) const PURE: [MdFunction; 12] = [
++/// The `md.` functions that read nothing of a render: they give the same result for the same arguments, and the same
++/// locale data for those given a locale, anywhere.
++pub(super) const PURE: [MdFunction; 13] = [
+     MdFunction::ParseNumber,
++    MdFunction::ParseDate,
+     MdFunction::AddDays,
+     MdFunction::DaysBetween,
+     MdFunction::Sort,
+@@ -21,7 +24,8 @@ pub(super) const PURE: [MdFunction; 12] = [
+ ];
+ 
+ /// The `md.` functions that read the render (its time, its time zone) or its locale, which a pure expression has
+-/// none of: with [`PURE`], every one, so a new function is a decision.
++/// none of, but for the locale's functions' forms given a locale: with [`PURE`], every one, so a new function is a
++/// decision.
+ #[cfg(test)]
+ pub(super) const RENDER: [MdFunction; 9] = [
+     MdFunction::Now,
+@@ -35,14 +39,22 @@ pub(super) const RENDER: [MdFunction; 9] = [
+     MdFunction::List,
+ ];
+ 
+-/// The types of the pure `md.` functions, for the checker; any other is refused.
++/// The types of the pure `md.` functions and of the forms given a locale, for the checker; any other is refused.
+ pub(super) struct PureSignatures;
+ 
+ impl FunctionTypes for PureSignatures {
+     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
+-        if MdFunction::from_name(name).is_some_and(|function| !PURE.contains(&function)) {
++        let Some(function) = MdFunction::from_name(name) else {
++            return library::type_of::<MdFunction>(name, None, args);
++        };
++        if !PURE.contains(&function) && !md::takes_locale(name, args) {
++            let way_out = if md::has_locale_form(function) {
++                ": give it a locale, such as \"de-DE\", as its last argument"
++            } else {
++                ""
++            };
+             return Err(format!(
+-                "a pure expression can't call md.{name}(), which reads the render or its locale"
++                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
+             ));
+         }
+         library::type_of::<MdFunction>(name, None, args)
+diff --git a/crates/processor/src/cel/pure/tests.rs b/crates/processor/src/cel/pure/tests.rs
+index ea913edb..3ca280f1 100644
+--- a/crates/processor/src/cel/pure/tests.rs
++++ b/crates/processor/src/cel/pure/tests.rs
+@@ -138,16 +138,20 @@ fn md_is_refused_wherever_it_is_read() {
+ 
+ #[test]
+ fn an_md_function_that_reads_the_render_or_the_locale_is_refused() {
+-    for (source, name) in [
+-        ("md.today()", "today"),
+-        ("md.number(value, 0)", "number"),
+-        ("md.startOf(\"2026-10-21\", \"month\")", "startOf"),
++    for (source, name, way_out) in [
++        ("md.today()", "today", ""),
++        (
++            "md.number(value, 0)",
++            "number",
++            ": give it a locale, such as \"de-DE\", as its last argument",
++        ),
++        ("md.startOf(\"2026-10-21\", \"month\")", "startOf", ""),
+     ] {
+         let error = refused(source, &value());
+         assert_eq!(
+             error.message(),
+             format!(
+-                "a pure expression can't call md.{name}(), which reads the render or its locale"
++                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
+             ),
+             "{source}"
+         );
+@@ -161,6 +165,58 @@ fn an_md_function_that_reads_the_render_or_the_locale_is_refused() {
+     );
+ }
+ 
++#[test]
++fn the_locales_functions_given_a_locale_are_pure() {
++    let shown = compiled("md.number(value, 1, \"de-DE\")", &value());
++    assert_eq!(of_value(&shown, 1234.5), json!("1.234,5"));
++    let read = compiled(
++        "md.parseNumber(text, \"de-DE\")",
++        &Scope::default().with("text", Type::String),
++    );
++    assert_eq!(read.result_type(), &Type::optional(Type::Double));
++    let date = compiled(
++        "md.parseDate(text, \"en-US\")",
++        &Scope::default().with("text", Type::String),
++    );
++    assert_eq!(date.result_type(), &Type::optional(Type::Date));
++    for source in [
++        "md.currency(value, \"EUR\", \"fr-FR\")",
++        "md.date(\"2026-10-21\", \"short\", \"en-GB\")",
++        "md.plural(value, \"day\", \"days\", \"en\")",
++        "md.plural(value, {\"one\": \"a\", \"other\": \"b\"}, \"ru\")",
++        "md.list([\"a\", \"b\"], \"or\", \"es\")",
++    ] {
++        compiled(source, &value());
++    }
++}
++
++#[test]
++fn a_locale_that_isnt_a_bcp_47_tag_is_refused_when_it_is_a_literal() {
++    let error = refused("md.number(value, 1, \"xx_yy\")", &value());
++    assert_eq!(
++        (error.at(), error.message()),
++        (
++            20,
++            "'xx_yy' is not a BCP 47 language tag, such as \"de-DE\""
++        )
++    );
++    let given = compiled(
++        "md.number(value, 1, tag)",
++        &value().with("tag", Type::String),
++    );
++    let failed = given
++        .evaluate(
++            &Values::default()
++                .with("value", Value::Double(1.0))
++                .with("tag", Value::string("de DE")),
++        )
++        .expect_err("not a tag");
++    assert_eq!(
++        failed.message(),
++        "'de DE' is not a BCP 47 language tag, such as \"de-DE\""
++    );
++}
++
+ #[test]
+ fn every_md_function_is_pure_or_reads_the_render() {
+     let mut listed: Vec<MdFunction> = PURE.iter().chain(&RENDER).copied().collect();
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index 366ce87b..e22e8f21 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -3,18 +3,21 @@
+ 
+ mod lists;
+ mod locale;
++mod reading;
+ #[cfg(test)]
+ mod tests;
+ 
++use crate::cel::ast::{Expr, Literal};
+ use crate::cel::library;
+ use crate::cel::time::{self, DAY, NANOS};
+-use crate::cel::{FunctionTypes, Functions, Type, Value};
++use crate::cel::{Error, FunctionTypes, Functions, Type, Value};
+ use crate::host::Time;
+ use crate::named::{choices, named};
+ use compmd_macros::library;
+ use icu::calendar::types::Weekday;
+ use icu::calendar::{Date, Iso};
+ use locale::{DateStyle, Language, ListKind};
++use std::borrow::Cow;
+ use std::rc::Rc;
+ 
+ /// An `md.` function's implementation: it takes the render and the arguments.
+@@ -26,56 +29,81 @@ const SALES: &str = r#"{"sales": [{"region": "eu", "amount": 30}, {"region": "us
+ /// An `md.` function, named without `md.`. Its examples are the spec's (§8.2), and its params' names too.
+ #[library(prefix = "md.", call = Call)]
+ pub(crate) enum MdFunction {
+-    /// An amount written in a currency, by `md.lang`.
++    /// An amount written in a currency, by `md.lang`, or by the locale given.
+     ///
+     /// ```cel
+     /// let price = 12
+     /// md.currency(price * 10, "USD") // "$120.00"
++    /// md.currency(1234.5, "EUR", "de-DE") // "1.234,50 €"
+     /// ```
+     #[overload(fn(n: Number, code: String) -> String = currency)]
++    #[overload(fn(n: Number, code: String, locale: String) -> String = currency)]
+     Currency,
+ 
+-    /// A number written with the digits given, by `md.lang`.
++    /// A number written with the digits given, by `md.lang`, or by the locale given.
+     ///
+     /// ```cel
+     /// md.number(0.183 * 100, 0) // "18"
++    /// md.number(1234.5, 1, "de-DE") // "1.234,5"
+     /// ```
+     #[overload(fn(n: Number, digits: Number) -> String = number)]
++    #[overload(fn(n: Number, digits: Number, locale: String) -> String = number)]
+     Number,
+ 
+-    /// A date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`.
++    /// A date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`; a date by the
++    /// locale given.
+     ///
+     /// ```cel
+     /// let md.doc = {"released": "2026-10-21"}
+     /// md.date(md.doc.released, "long") // "October 21, 2026"
++    /// md.date("2026-10-21", "long", "de-DE") // "21. Oktober 2026"
+     /// ```
+     #[overload(fn(d: Timestamp, style: String) -> String = format_timestamp)]
+     #[overload(fn(d: String, style: String) -> String = format_date)]
++    #[overload(fn(d: String, style: String, locale: String) -> String = format_date)]
+     Date,
+ 
+-    /// The plural form for a number, by `md.lang`: one of two, or by CLDR's plural category, `other` when there is
+-    /// no form for it.
++    /// The plural form for a number, by `md.lang` or by the locale given: one of two, or by CLDR's plural category,
++    /// `other` when there is no form for it.
+     ///
+     /// ```cel
+     /// let count = 3
+     /// md.plural(count, "item", "items") // "items"
+     /// let n = 1
+     /// md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"}) // "файл"
++    /// md.plural(2, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"}, "ru") // "файла"
+     /// ```
+     #[overload(fn(n: Number, one: String, other: String) -> String = plural_of_two)]
+     #[overload(fn(n: Number, forms: Map) -> Values(1) = plural)]
++    #[overload(fn(n: Number, one: String, other: String, locale: String) -> String = plural_of_two)]
++    #[overload(fn(n: Number, forms: Map, locale: String) -> Values(1) = plural)]
+     Plural,
+ 
+-    /// The number the text writes, trimmed, locale-free: digits with a `-` before them or not, a fraction after a
+-    /// `.` or not, and an exponent or not. None for anything else, such as `1,000`, `7,5` or `NaN`.
++    /// The number the text writes, trimmed. Locale-free without a locale: digits with a `-` before them or not, a
++    /// fraction after a `.` or not, and an exponent or not, none for anything else, such as `1,000`, `7,5` or `NaN`.
++    /// With one, as the locale writes it: its decimal separator, groups where it puts them or none, and its minus.
+     ///
+     /// ```cel
+     /// md.parseNumber(" 7.5 ").value() // 7.5
+     /// md.parseNumber("1,000").hasValue() // false
++    /// md.parseNumber("1.234,5", "de-DE").value() // 1234.5
++    /// md.parseNumber("1,23", "en-US").hasValue() // false
+     /// ```
+     #[overload(fn(text: String) -> OptionalDouble = parse_number)]
++    #[overload(fn(text: String, locale: String) -> OptionalDouble = parse_number_in)]
+     ParseNumber,
+ 
++    /// The `date` the text writes, trimmed, in the locale's short, numeric style (its order of day, month and year,
++    /// and its separators) or in ISO: a year of four digits, or of two for 2000 to 2099. None for anything else.
++    ///
++    /// ```cel
++    /// md.parseDate("21.10.2026", "de-DE").value() // "2026-10-21"
++    /// md.parseDate("10/21/26", "en-US").value() // "2026-10-21"
++    /// md.parseDate("21 October", "en-GB").hasValue() // false
++    /// ```
++    #[overload(fn(text: String, locale: String) -> OptionalDate = parse_date)]
++    ParseDate,
++
+     /// The render date, a `date`, in the render's time zone (`md.tz`).
+     ///
+     /// ```cel
+@@ -207,14 +235,17 @@ pub(crate) enum MdFunction {
+     #[overload(fn(list: List, field: String) -> Groups(0) = lists::group_by)]
+     GroupBy,
+ 
+-    /// The elements written as a list, by `md.lang`'s list pattern; with `"or"`, as alternatives.
++    /// The elements written as a list, by `md.lang`'s list pattern, or the locale's given; with `"or"`, as
++    /// alternatives, and with `"and"` as without it.
+     ///
+     /// ```cel
+     /// let md.doc = {"contributors": ["Ana Lima", "Kenji Sato", "Priya Nair"]}
+     /// md.list(md.doc.contributors) // "Ana Lima, Kenji Sato, and Priya Nair"
++    /// md.list(["Ana", "Kenji", "Priya"], "and", "de-DE") // "Ana, Kenji und Priya"
+     /// ```
+     #[overload(fn(list: List) -> String = list, size = lists::written_size)]
+     #[overload(fn(list: List, kind: String) -> String = list, size = lists::written_size)]
++    #[overload(fn(list: List, kind: String, locale: String) -> String = list, size = lists::written_size)]
+     List,
+ }
+ 
+@@ -283,7 +314,7 @@ impl<'a> Md<'a> {
+         Ok(time::date((seconds + i64::from(offset)).div_euclid(DAY)))
+     }
+ 
+-    /// A date in the style the argument after it names.
++    /// A date in the style the argument after it names, by the locale at the argument after that, or `md.lang`.
+     fn formatted_date(&self, date: Date<Iso>, args: &[Value]) -> Result<Value, String> {
+         let style = library::text(args, 1);
+         let style = DateStyle::from_name(style).ok_or_else(|| {
+@@ -292,7 +323,49 @@ impl<'a> Md<'a> {
+                 choices(DateStyle::NAMES)
+             )
+         })?;
+-        Ok(Value::string(&self.language.date(date, style)?))
++        Ok(Value::string(
++            &self.language_at(args, 2)?.date(date, style)?,
++        ))
++    }
++
++    /// The locale a call is given as its argument at `i`, its last (spec §8.2); `md.lang` when it has none.
++    fn language_at(&self, args: &[Value], i: usize) -> Result<Cow<'_, Language>, String> {
++        if args.len() > i {
++            Language::given(library::text(args, i)).map(Cow::Owned)
++        } else {
++            Ok(Cow::Borrowed(&self.language))
++        }
++    }
++}
++
++/// Whether the overload of the `md.` function `name` that takes arguments of these types takes a locale, its last
++/// argument (spec §8.2): such a call reads no render, so a pure expression may make it.
++pub(crate) fn takes_locale(name: &str, args: &[Type]) -> bool {
++    library::overload_of::<MdFunction>(name, None, args)
++        .is_some_and(|overload| overload.names.last() == Some(&"locale"))
++}
++
++/// Whether one of `function`'s overloads takes a locale.
++pub(crate) fn has_locale_form(function: MdFunction) -> bool {
++    use crate::cel::library::Library;
++    function
++        .definition()
++        .overloads
++        .iter()
++        .any(|overload| overload.names.last() == Some(&"locale"))
++}
++
++/// The locale a call of the `md.` function `name` is given as a string literal, checked when the expression is: one
++/// that isn't a BCP 47 tag is a type error at the literal.
++pub(crate) fn check_locale(name: &str, types: &[Type], args: &[Expr]) -> Result<(), Error> {
++    if !takes_locale(name, types) {
++        return Ok(());
++    }
++    match args.last() {
++        Some(Expr::Literal(Literal::String(tag), at)) => Language::given(tag)
++            .map(drop)
++            .map_err(|message| Error::type_error(*at, message)),
++        _ => Ok(()),
+     }
+ }
+ 
+@@ -357,18 +430,33 @@ fn format_timestamp(md: &Md, args: &[Value]) -> Result<Value, String> {
+ 
+ fn number(md: &Md, args: &[Value]) -> Result<Value, String> {
+     Ok(Value::string(
+-        &md.language.number(number_arg(args, 0), whole(&args[1])?)?,
++        &md.language_at(args, 2)?
++            .number(number_arg(args, 0), whole(&args[1])?)?,
+     ))
+ }
+ 
+ fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
+     Ok(Value::string(
+-        &md.language
++        &md.language_at(args, 2)?
+             .currency(number_arg(args, 0), library::text(args, 1))?,
+     ))
+ }
+ 
+-/// The shorthand for `{"one": one, "other": other}`.
++/// The number the text writes as the locale given writes it.
++fn parse_number_in(md: &Md, args: &[Value]) -> Result<Value, String> {
++    let number = md
++        .language_at(args, 1)?
++        .read_number(library::text(args, 0))?;
++    Ok(Value::optional(number.map(Value::Double)))
++}
++
++/// The date the text writes in the locale given's short style, or in ISO.
++fn parse_date(md: &Md, args: &[Value]) -> Result<Value, String> {
++    let date = md.language_at(args, 1)?.read_date(library::text(args, 0))?;
++    Ok(Value::optional(date.map(text)))
++}
++
++/// The number the text writes, locale-free.
+ #[allow(
+     clippy::unnecessary_wraps,
+     reason = "every implementation has an overload's signature, which can fail"
+@@ -399,8 +487,9 @@ fn is_decimal(text: &str) -> bool {
+     mantissa && exponent
+ }
+ 
++/// The shorthand for `{"one": one, "other": other}`.
+ fn plural_of_two(md: &Md, args: &[Value]) -> Result<Value, String> {
+-    let one = md.language.is_one(number_arg(args, 0))?;
++    let one = md.language_at(args, 3)?.is_one(number_arg(args, 0))?;
+     Ok(args[if one { 1 } else { 2 }].clone())
+ }
+ 
+@@ -410,10 +499,12 @@ fn plural(md: &Md, args: &[Value]) -> Result<Value, String> {
+         Value::Map(forms) => forms,
+         _ => &empty,
+     };
+-    md.language.plural_form(number_arg(args, 0), forms)
++    md.language_at(args, 2)?
++        .plural_form(number_arg(args, 0), forms)
+ }
+ 
+-/// The items joined as the locale writes a list: with "and", or the kind the argument after them names.
++/// The items joined as the locale writes a list: with "and", or the kind the argument after them names, by the
++/// locale after that, or `md.lang`.
+ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
+     let kind = if args.len() > 1 {
+         let kind = library::text(args, 1);
+@@ -427,7 +518,7 @@ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
+         ListKind::And
+     };
+     Ok(Value::string(
+-        &md.language
++        &md.language_at(args, 2)?
+             .list(&lists::written(library::list(args, 0))?, kind)?,
+     ))
+ }
+diff --git a/crates/processor/src/md/locale.rs b/crates/processor/src/md/locale.rs
+index 88b3a888..3558b005 100644
+--- a/crates/processor/src/md/locale.rs
++++ b/crates/processor/src/md/locale.rs
+@@ -1,6 +1,7 @@
+ //! The document's language (spec §8.2): dates, numbers, currencies, plurals, lists and the first day of the week by
+ //! CLDR, through ICU4X and all its compiled locale data.
+ 
++use super::reading::{DateShape, NumberShape};
+ use crate::cel::{Key, Value};
+ use crate::named::named;
+ use fixed_decimal::{Decimal, FloatPrecision, SignedRoundingMode, UnsignedRoundingMode};
+@@ -20,18 +21,48 @@ use icu_experimental::dimension::currency::formatter::CurrencyFormatter;
+ use icu_experimental::dimension::currency::options::CurrencyFormatterOptions;
+ use indexmap::IndexMap;
+ 
+-/// A locale, from `md.lang`.
++/// A locale: `md.lang`, or the one a function is given.
++#[derive(Clone, Debug)]
+ pub(crate) struct Language(Locale);
+ 
+ /// The largest number of fraction digits `md.number` writes.
+ const MAX_DIGITS: i64 = 20;
+ 
++/// Why `tag` isn't a locale a function takes.
++pub(crate) fn not_a_tag(tag: &str) -> String {
++    format!("'{tag}' is not a BCP 47 language tag, such as \"de-DE\"")
++}
++
+ impl Language {
+-    /// The locale of a BCP 47 tag; CLDR's root locale when the tag isn't one.
++    /// The locale of a BCP 47 tag; CLDR's root locale when the tag isn't one, as `md.lang` falls back.
+     pub(crate) fn new(tag: &str) -> Self {
+         Self(Locale::try_from_str(tag).unwrap_or(Locale::UNKNOWN))
+     }
+ 
++    /// The locale a function is given, a BCP 47 tag, its subtags joined by `-`.
++    ///
++    /// # Errors
++    ///
++    /// A tag that isn't one, such as `xx_yy`.
++    pub(crate) fn given(tag: &str) -> Result<Self, String> {
++        if tag.contains('_') {
++            return Err(not_a_tag(tag));
++        }
++        Locale::try_from_str(tag)
++            .map(Self)
++            .map_err(|_| not_a_tag(tag))
++    }
++
++    /// The number `text` writes with the locale's separators (`reading`), if it is one.
++    pub(crate) fn read_number(&self, text: &str) -> Result<Option<f64>, String> {
++        Ok(NumberShape::of(&self.0)?.read(text))
++    }
++
++    /// The date `text` writes in the locale's short, numeric style or in ISO (`reading`), if it is one.
++    pub(crate) fn read_date(&self, text: &str) -> Result<Option<Date<Iso>>, String> {
++        Ok(DateShape::read(DateShape::of(&self.0)?.as_ref(), text))
++    }
++
+     /// A date in one of CLDR's styles.
+     pub(crate) fn date(&self, date: Date<Iso>, style: DateStyle) -> Result<String, String> {
+         let formatter = DateTimeFormatter::try_new((&self.0).into(), style.fields())
+diff --git a/crates/processor/src/md/reading.rs b/crates/processor/src/md/reading.rs
+new file mode 100644
+index 00000000..eb032afb
+--- /dev/null
++++ b/crates/processor/src/md/reading.rs
+@@ -0,0 +1,250 @@
++//! Reading text as a locale writes it (spec §8.2): a number with the locale's decimal and group separators, and a date
++//! in the locale's short, numeric style or in ISO. Each shape is learned from how the locale writes a known value, in
++//! digits 0 to 9 and the Gregorian calendar, so reading follows the same CLDR data as writing.
++
++#[cfg(test)]
++mod tests;
++
++use crate::cel::time;
++use fixed_decimal::Decimal;
++use icu::calendar::{Date, Iso};
++use icu::datetime::{DateTimeFormatter, fieldsets};
++use icu::decimal::DecimalFormatter;
++use icu::decimal::options::DecimalFormatterOptions;
++use icu::locale::Locale;
++use icu::locale::extensions::unicode::{key, value};
++
++/// The locale with digits 0 to 9 and the Gregorian calendar, whatever its own: the text read is typed with them.
++fn latin(locale: &Locale) -> Locale {
++    let mut latin = locale.clone();
++    latin
++        .extensions
++        .unicode
++        .keywords
++        .set(key!("nu"), value!("latn"));
++    latin
++        .extensions
++        .unicode
++        .keywords
++        .set(key!("ca"), value!("gregory"));
++    latin
++}
++
++/// The runs of digits in `written`, and the text between each run and the next.
++fn digit_runs(written: &str) -> (Vec<String>, Vec<String>) {
++    let (mut runs, mut between) = (Vec::new(), Vec::new());
++    let (mut run, mut gap) = (String::new(), String::new());
++    for c in written.chars() {
++        if c.is_ascii_digit() {
++            if run.is_empty() && !runs.is_empty() {
++                between.push(std::mem::take(&mut gap));
++            }
++            run.push(c);
++        } else {
++            if !run.is_empty() {
++                runs.push(std::mem::take(&mut run));
++            }
++            gap.push(c);
++        }
++    }
++    if !run.is_empty() {
++        runs.push(run);
++    }
++    (runs, between)
++}
++
++/// Whether `text` is one or more digits 0 to 9.
++fn is_digits(text: &str) -> bool {
++    !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
++}
++
++/// How a locale writes a number: its decimal separator, its group separator and the sizes of its groups (the last
++/// one's, and those before it, as `12,34,567` has), and its minus sign.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) struct NumberShape {
++    decimal: String,
++    group: Option<String>,
++    primary: usize,
++    secondary: usize,
++    minus: String,
++}
++
++impl NumberShape {
++    /// The shape `locale` writes `1234567.25` and `-1` in.
++    pub(crate) fn of(locale: &Locale) -> Result<Self, String> {
++        let formatter =
++            DecimalFormatter::try_new((&latin(locale)).into(), DecimalFormatterOptions::default())
++                .map_err(|e| e.to_string())?;
++        let written = |n: &str| -> Result<String, String> {
++            let decimal = Decimal::try_from_str(n).map_err(|e| e.to_string())?;
++            Ok(formatter.format(&decimal).to_string())
++        };
++        let (runs, between) = digit_runs(&written("1234567.25")?);
++        let decimal = between.last().cloned().unwrap_or_else(|| ".".into());
++        let group = (between.len() > 1).then(|| between[0].clone());
++        let size = |back: usize| runs.len().checked_sub(back).map_or(3, |i| runs[i].len());
++        let primary = size(2);
++        let secondary = if runs.len() >= 4 { size(3) } else { primary };
++        let minus = written("-1")?.split('1').next().unwrap_or("-").to_string();
++        Ok(Self {
++            decimal,
++            group,
++            primary,
++            secondary,
++            minus,
++        })
++    }
++
++    /// The number `text` writes, trimmed: digits, grouped as the locale groups them or not, a fraction after its
++    /// decimal separator or not, and its minus sign (or `-`) before them or not. `None` for anything else, such as a
++    /// group in the wrong place, an exponent or a currency.
++    pub(crate) fn read(&self, text: &str) -> Option<f64> {
++        let text = text.trim();
++        let (negative, unsigned) = [self.minus.as_str(), "-", "\u{2212}"]
++            .into_iter()
++            .filter(|minus| !minus.is_empty())
++            .find_map(|minus| text.strip_prefix(minus))
++            .map_or((false, text), |rest| (true, rest));
++        let (whole, fraction) = match unsigned.split_once(self.decimal.as_str()) {
++            Some((whole, fraction)) => (whole, Some(fraction)),
++            None => (unsigned, None),
++        };
++        let whole = self.ungrouped(whole)?;
++        let number = match fraction {
++            Some(fraction) if is_digits(fraction) => format!("{whole}.{fraction}"),
++            Some(_) => return None,
++            None => whole,
++        };
++        let n: f64 = number.parse().ok()?;
++        Some(if negative { -n } else { n })
++    }
++
++    /// The digits of `whole`, a number's whole part, written without groups or with each group where the locale puts
++    /// it: the last one of its primary size, those before it of its secondary size, the first no larger.
++    fn ungrouped(&self, whole: &str) -> Option<String> {
++        let Some(group) = self.group.as_deref() else {
++            return is_digits(whole).then(|| whole.to_string());
++        };
++        let whole = typed_marks(group)
++            .iter()
++            .fold(whole.to_string(), |text, typed| text.replace(typed, group));
++        let groups: Vec<&str> = whole.split(group).collect();
++        let (last, before) = groups.split_last()?;
++        let fits = groups.iter().all(|part| is_digits(part))
++            && (before.is_empty()
++                || (last.len() == self.primary
++                    && before
++                        .first()
++                        .is_some_and(|first| first.len() <= self.secondary)
++                    && before[1..].iter().all(|part| part.len() == self.secondary)));
++        fits.then(|| groups.concat())
++    }
++}
++
++/// The marks a reader types for a locale's group separator `group`: a space for a no-break space, and an apostrophe
++/// and a right single quotation mark for each other, as a keyboard and a word processor write them.
++fn typed_marks(group: &str) -> &'static [&'static str] {
++    match group {
++        "\u{a0}" | "\u{202f}" => &[" ", "\u{a0}", "\u{202f}"],
++        "'" | "\u{2019}" => &["'", "\u{2019}"],
++        _ => &[],
++    }
++}
++
++/// A part of a date as the locale's short style writes it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum Field {
++    Day,
++    Month,
++    Year,
++}
++
++/// How a locale writes a date in its short, numeric style: the text before its first field, each field with the text
++/// after it.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) struct DateShape {
++    before: String,
++    fields: Vec<(Field, String)>,
++}
++
++impl DateShape {
++    /// The shape `locale` writes 2033-11-22 in, in its short style; `None` when it doesn't write a day, a month and a
++    /// year in digits.
++    pub(crate) fn of(locale: &Locale) -> Result<Option<Self>, String> {
++        let formatter =
++            DateTimeFormatter::try_new((&latin(locale)).into(), fieldsets::YMD::short())
++                .map_err(|e| e.to_string())?;
++        let date = Date::try_new_iso(2033, 11, 22).map_err(|e| e.to_string())?;
++        let written = formatter.format(&date).to_string();
++        let (runs, mut between) = digit_runs(&written);
++        let fields: Option<Vec<Field>> = runs
++            .iter()
++            .map(|run| match run.as_str() {
++                "22" => Some(Field::Day),
++                "11" => Some(Field::Month),
++                "2033" | "33" => Some(Field::Year),
++                _ => None,
++            })
++            .collect();
++        let Some(fields) = fields.filter(|fields| fields.len() == 3) else {
++            return Ok(None);
++        };
++        let first = written.find(&runs[0]).unwrap_or(0);
++        let last = written
++            .rfind(&runs[2])
++            .map_or(written.len(), |at| at + runs[2].len());
++        between.push(written[last..].to_string());
++        Ok(Some(Self {
++            before: written[..first].to_string(),
++            fields: fields.into_iter().zip(between).collect(),
++        }))
++    }
++
++    /// The date `text` writes, trimmed: in ISO (`2026-10-21`), or in this shape, a day and a month of one or two
++    /// digits and a year of four, or of two for 2000 to 2099. `None` for anything else, or a day the month hasn't.
++    pub(crate) fn read(shape: Option<&Self>, text: &str) -> Option<Date<Iso>> {
++        let text = text.trim();
++        if let Some(date) = time::parse_date(text) {
++            return Some(date);
++        }
++        let shape = shape?;
++        let mut rest = literal(text, &shape.before)?;
++        let (mut day, mut month, mut year) = (None, None, None);
++        for (field, after) in &shape.fields {
++            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
++            let (number, next) = rest.split_at(digits);
++            let value: i32 = number.parse().ok()?;
++            match field {
++                Field::Day if (1..=2).contains(&digits) => day = Some(value),
++                Field::Month if (1..=2).contains(&digits) => month = Some(value),
++                Field::Year if digits == 4 => year = Some(value),
++                Field::Year if digits == 2 => year = Some(2000 + value),
++                _ => return None,
++            }
++            rest = literal(next, after)?;
++        }
++        if !rest.is_empty() {
++            return None;
++        }
++        let (day, month) = (u8::try_from(day?).ok()?, u8::try_from(month?).ok()?);
++        Date::try_new_iso(year?, month, day).ok()
++    }
++}
++
++/// Marks a locale writes for the text's direction, which a reader doesn't type.
++const DIRECTION_MARKS: [char; 3] = ['\u{200e}', '\u{200f}', '\u{61c}'];
++
++/// `text` after `expected`, the text a shape writes between its fields: a space in it matches any run of spaces or
++/// none, and direction marks are left out of both.
++fn literal<'t>(text: &'t str, expected: &str) -> Option<&'t str> {
++    let mut rest = text.trim_start_matches(DIRECTION_MARKS);
++    for c in expected.chars().filter(|c| !DIRECTION_MARKS.contains(c)) {
++        if c.is_whitespace() {
++            rest = rest.trim_start_matches(char::is_whitespace);
++        } else {
++            rest = rest.strip_prefix(c)?;
++        }
++        rest = rest.trim_start_matches(DIRECTION_MARKS);
++    }
++    Some(rest)
++}
+diff --git a/crates/processor/src/md/reading/tests.rs b/crates/processor/src/md/reading/tests.rs
+new file mode 100644
+index 00000000..152a9b9d
+--- /dev/null
++++ b/crates/processor/src/md/reading/tests.rs
+@@ -0,0 +1,95 @@
++use super::{DateShape, NumberShape, literal};
++use icu::calendar::{Date, Iso};
++use icu::locale::Locale;
++
++fn locale(tag: &str) -> Locale {
++    Locale::try_from_str(tag).expect("a tag")
++}
++
++fn number(tag: &str, text: &str) -> Option<f64> {
++    NumberShape::of(&locale(tag)).expect("a shape").read(text)
++}
++
++fn date(tag: &str, text: &str) -> Option<Date<Iso>> {
++    let shape = DateShape::of(&locale(tag)).expect("a shape");
++    DateShape::read(shape.as_ref(), text)
++}
++
++/// The date a read gives, to compare with it.
++#[allow(
++    clippy::unnecessary_wraps,
++    reason = "it is what a read gives when it finds the date"
++)]
++fn iso(year: i32, month: u8, day: u8) -> Option<Date<Iso>> {
++    Some(Date::try_new_iso(year, month, day).expect("a date"))
++}
++
++#[test]
++fn reads_numbers_with_the_locales_separators() {
++    assert_eq!(number("en-US", "1,234.5"), Some(1234.5));
++    assert_eq!(number("en-US", " 1234.5 "), Some(1234.5));
++    assert_eq!(number("de-DE", "1.234,5"), Some(1234.5));
++    assert_eq!(number("de-DE", "612,5"), Some(612.5));
++    assert_eq!(number("de-DE", "-612,5"), Some(-612.5));
++    assert_eq!(number("en-US", "-7"), Some(-7.0));
++}
++
++#[test]
++fn reads_the_groups_a_reader_types_for_a_no_break_space() {
++    assert_eq!(number("fr-FR", "1\u{202f}234,5"), Some(1234.5));
++    assert_eq!(number("fr-FR", "1 234,5"), Some(1234.5));
++    assert_eq!(number("de-CH", "1\u{2019}234.5"), Some(1234.5));
++    assert_eq!(number("de-CH", "1'234.5"), Some(1234.5));
++}
++
++#[test]
++fn reads_groups_of_the_sizes_the_locale_writes() {
++    assert_eq!(number("en-IN", "12,34,567.5"), Some(1_234_567.5));
++    assert_eq!(number("en-IN", "1,234,567.5"), None);
++    assert_eq!(number("en-US", "1,23,456"), None);
++}
++
++#[test]
++fn reads_nothing_else() {
++    assert_eq!(number("en-US", "7,5"), None, "a group in the wrong place");
++    assert_eq!(number("en-US", "1e5"), None);
++    assert_eq!(number("en-US", "$5"), None);
++    assert_eq!(number("en-US", "5."), None);
++    assert_eq!(number("en-US", ""), None);
++    assert_eq!(number("de-DE", "1,234.5"), None);
++}
++
++#[test]
++fn reads_dates_in_the_locales_short_style_and_in_iso() {
++    assert_eq!(date("en-US", "10/21/2026"), iso(2026, 10, 21));
++    assert_eq!(date("en-US", "10/21/26"), iso(2026, 10, 21));
++    assert_eq!(date("en-US", "1/5/2026"), iso(2026, 1, 5));
++    assert_eq!(date("de-DE", "21.10.2026"), iso(2026, 10, 21));
++    assert_eq!(date("en-GB", "21/10/2026"), iso(2026, 10, 21));
++    assert_eq!(date("ja-JP", "2026/10/21"), iso(2026, 10, 21));
++    assert_eq!(date("de-DE", "2026-10-21"), iso(2026, 10, 21));
++}
++
++#[test]
++fn reads_a_date_with_the_year_first_where_the_locale_writes_it_so() {
++    assert_eq!(date("ko-KR", "2026/10/21"), iso(2026, 10, 21));
++    assert_eq!(date("ko-KR", "10/21/2026"), None);
++}
++
++#[test]
++fn matches_a_space_between_fields_with_any_run_of_spaces_or_none() {
++    assert_eq!(literal(".  10", ". "), Some("10"));
++    assert_eq!(literal(".10", ". "), Some("10"));
++    assert_eq!(literal("\u{200f}/10", "/"), Some("10"));
++    assert_eq!(literal("-10", "/"), None);
++}
++
++#[test]
++fn reads_no_other_date() {
++    assert_eq!(date("en-US", "21/10/2026"), None, "no 21st month");
++    assert_eq!(date("en-US", "2/30/2026"), None, "no 30 February");
++    assert_eq!(date("en-US", "10/21/226"), None, "a year of three digits");
++    assert_eq!(date("en-US", "October 21, 2026"), None);
++    assert_eq!(date("de-DE", "10/21/2026"), None);
++    assert_eq!(date("en-US", "10/21/2026 later"), None);
++}
+diff --git a/docs/typed-values-in-cel.md b/docs/typed-values-in-cel.md
+index 06b69c34..6de86230 100644
+--- a/docs/typed-values-in-cel.md
++++ b/docs/typed-values-in-cel.md
+@@ -17,7 +17,7 @@
+ 
+ 6. **A bounded evaluation, in the spec.** The spec gains: a processor MUST bound each evaluation, and stops one that runs past its bound with F024. A note gives the bound conformance assumes, which the processor already keeps: 100 000 steps, one a node, one a character or element built, one a pair compared. A processor MAY bound lower, on a small device, without breaking the spec (settled in the review).
+ 
+-7. **A pure expression: no render context.** The spec names it: an expression that reads only its own variables, with no `md.now()`, `md.today()`, `md.tz`, no document data, and none of the locale's functions (`md.number`, `md.currency`, `md.date`, `md.plural`, `md.list`), so a `show` is locale-free by construction and the host formats for the reader around its result (settled in the review). A host evaluates its type's `read`, `show` and `check` as pure expressions, through the processor's API: compiled once, evaluated against each value. Anything else in one is F024 when it is compiled. How the processor offers it (a compiled program and its evaluation) is a build design of the processor's, after this.
++7. **A pure expression: no render context.** The spec names it: an expression that reads only its own variables, with no `md.now()`, `md.today()`, `md.tz`, no document data, and none of the locale's functions (`md.number`, `md.currency`, `md.date`, `md.plural`, `md.list`), so a `show` is locale-free by construction and the host formats for the reader around its result (settled in the review). *Since CMD-493 (2026-12-01):* those functions given a locale as their last argument are pure, as are `md.parseNumber(text, locale)` and `md.parseDate(text, locale)`, so a `show` and a `read` may write and read in a language they name (`md.number(value, 1, "de-DE")`), with the same result for the same locale data. A host evaluates its type's `read`, `show` and `check` as pure expressions, through the processor's API: compiled once, evaluated against each value. Anything else in one is F024 when it is compiled. How the processor offers it (a compiled program and its evaluation) is a build design of the processor's, after this.
+ 
+ 8. **Units and duration formats stay a host's.** `md.units` and `md.format` would make CompMD choose unit names, abbreviations and conversions per locale, which a host with its own value types already has. Revisit when documents ask for them.
+ 
+diff --git a/guides/authors/08-dates-numbers-and-lists.md b/guides/authors/08-dates-numbers-and-lists.md
+index fa8f1c6a..7bfcca7e 100644
+--- a/guides/authors/08-dates-numbers-and-lists.md
++++ b/guides/authors/08-dates-numbers-and-lists.md
+@@ -138,7 +138,7 @@ Numbers in the frontmatter, in data and in inputs can have decimals: `4.2`, `12`
+ | `md.number(n, digits)` | `md.number(1234.567, 1)` | *1,234.6*: grouped, rounded to that many decimals |
+ | `md.currency(n, code)` | `md.currency(1234.5, "EUR")` | *€1,234.50*, with the currency's own decimals |
+ 
+-`md.number` rounds a half up, away from zero: `md.number(2.5, 0)` is *3*. The currency is a three-letter code, `"USD"`, `"EUR"`, `"GBP"`. Both follow the document's language: with `lang: de`, `md.number(1234.567, 1)` is *1.234,6*.
++`md.number` rounds a half up, away from zero: `md.number(2.5, 0)` is *3*. The currency is a three-letter code, `"USD"`, `"EUR"`, `"GBP"`. Both follow the document's language: with `lang: de`, `md.number(1234.567, 1)` is *1.234,6*. To write in another language than the document's, give it last: `md.number(1234.567, 1, "de-DE")` is *1.234,6* whatever the document's language, and so do `md.currency`, `md.date`, `md.plural` and `md.list` (`md.list(list, "and", "de-DE")`).
+ 
+ ### Sums, smallest and largest
+ 
+diff --git a/guides/authors/23-the-syntax-at-a-glance.md b/guides/authors/23-the-syntax-at-a-glance.md
+index 9d529994..b9cea7ea 100644
+--- a/guides/authors/23-the-syntax-at-a-glance.md
++++ b/guides/authors/23-the-syntax-at-a-glance.md
+@@ -106,11 +106,11 @@ A slot line starts at the container's own level, never indented under a list ite
+ 
+ `{{…}}` takes a path only: names joined by dots, a param named with `-` written with `_`. It works in text, headings, table cells, link addresses and quoted params, never in code. A list, or a record without a `name`, can't be inserted (`F024`).
+ 
+-**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`; `"%d:%02d".format([1, 5])` writes `1:05`, and `md.parseNumber(text)` reads a number from text.
++**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`; `"%d:%02d".format([1, 5])` writes `1:05`, and `md.parseNumber(text)` reads a number from text; `md.parseNumber(text, "de-DE")` and `md.parseDate(text, "de-DE")` read a number and a date as a language writes them.
+ 
+ | CompMD's functions | |
+ | --- | --- |
+-| Formatting | `md.date(d, style)`, `md.currency(n, code)`, `md.number(n, digits)`, `md.plural(n, one, other)`, `md.list(list)` |
++| Formatting | `md.date(d, style)`, `md.currency(n, code)`, `md.number(n, digits)`, `md.plural(n, one, other)`, `md.list(list)`; each with a language last, `md.number(n, digits, "de-DE")`, in place of the document's |
+ | Dates | `md.today()`, `md.now()`, `md.addDays(d, n)`, `md.daysBetween(a, b)`, `md.startOf(d, unit)`, `md.dateOf(t)` |
+ | Lists | `md.sort`, `md.sortBy(list, field)`, `md.reverse`, `md.slice(list, start, end)`, `md.sum`, `md.min`, `md.max`, `md.unique`, `md.groupBy(list, field)` |
+ 
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index c2a8e607..265298ce 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -98,7 +98,7 @@ Time zone offsets come from the page's `Intl`, so the module carries no zone dat
+ 
+ ## Pure expressions
+ 
+-A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. A time zone is an offset: a pure expression reads no host's zone data.
++A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number(value, 1)`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. The formatting functions given a locale are pure (`md.number(value, 1, "de-DE")`), as are reading by one, `md.parseNumber(text, "de-DE")` and `md.parseDate(text, "de-DE")`: their result is the same for the same locale data. A time zone is an offset: a pure expression reads no host's zone data.
+ 
+ ```ts
+ import { init, PureExpression, PureExpressionError } from "@compmd/processor";
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 963195a2..7facc0b8 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,8 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Formatting by a locale given, and reading by one (§8.2).** Each formatting function takes a locale as its last argument, a BCP 47 tag, and then writes by it instead of `md.lang`: `md.currency(n, code, locale)`, `md.number(n, digits, locale)`, `md.date(d, style, locale)` for a `date`, `md.plural(…, locale)` in both forms, and `md.list(list, kind, locale)`. Such a call reads nothing of the render, so a pure expression may make it; it gives the same result for the same values and the same locale data. `md.parseNumber(text, locale)` reads a number as the locale writes it (its decimal and group separators, groups where it puts them or none, its minus sign), and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short date style (day, month and year in its order, a year of four digits or of two for 2000 to 2099); each gives an optional, none for anything else. A locale that isn't a BCP 47 tag is F024, when the expression is checked for a literal. Before, a pure expression couldn't write or read a value by a language at all, so a value type's `show` and `read` were in English only. Not breaking: the forms without a locale are as before. Conformance: `pure/locale-given`, `pure/locale-read-number`, `pure/locale-read-date`, `pure/locale-not-a-tag`.
++
+ - **A component's language (§7.4).** The host contract's context has `lang`, the box's language, a BCP 47 tag, as HTML gives an element one: the use's `lang` param, the document's `md.lang`, or the language of where the document is shown; `en`, `md.lang`'s default, when none says. A component writes dates, numbers and names in it, as the formatting functions write the document's; a processor that runs it in a frame gives the frame's root the box's language, as it gives it the box's type; when the language changes, the processor sets `lang` and calls `update`. Before, the context had no language, and a component in a frame couldn't see the document's, so a calendar's month names or a chart's numbers were in the reader's browser's language, whatever the document said. Not breaking: a component that doesn't read `lang` works as before.
+ 
+ ### 1.0-draft.24, 2026-11-29
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index d1722635..69e61ffe 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -903,6 +903,8 @@ It excludes protocol buffer messages and every other extension.
+ | `md.plural(n, one, other)` | `md.plural(count, "item", "items")`            | `"items"`             |
+ | `md.plural(n, forms)`      | `md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"})` | the form for `n` |
+ | `md.parseNumber(text)`     | `md.parseNumber(" 7.5 ").value()`             | `7.5`; an `optional(double)`, the number `text` writes, trimmed, when it is `-?digits(.digits)?` with an exponent or not, and none otherwise (`1,000`, `7,5`, `NaN`), in every language |
++| `md.parseNumber(text, locale)` | `md.parseNumber("1.234,5", "de-DE").value()` | `1234.5`; an `optional(double)`, the number `text` writes as `locale` writes numbers (below) |
++| `md.parseDate(text, locale)` | `md.parseDate("21.10.2026", "de-DE").value()` | `"2026-10-21"`; an `optional(date)`, the date `text` writes in ISO or as `locale` writes short dates (below) |
+ | `md.today()`               | `md.today()`                                   | the render date, a `date` |
+ | `md.now()`                 | `md.now()`                                     | the render time, a `timestamp` |
+ | `md.dateOf(t)`             | `md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today())` | the `date` of a `timestamp` in the render's time zone (`md.tz`) |
+@@ -929,11 +931,18 @@ It excludes protocol buffer messages and every other extension.
+ 
+ **Locale.** The formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) and the first day of the week in `md.startOf` follow `md.lang` (section 2.1), which defaults to `en`, with the locale data of a recent [CLDR](https://cldr.unicode.org) release. The spec doesn't pin a release, so processors can use their platform's data; output in other languages may differ slightly between processors. `md.date` takes CLDR's styles `"short"`, `"medium"`, `"long"` and `"full"`. `md.plural` with a map picks CLDR's plural category for `n` (`zero`, `one`, `two`, `few`, `many`, `other`), falling back to `other`, which is required; the three-argument form is a shorthand for `{"one": one, "other": other}`.
+ 
++**A locale given.** Each formatting function also takes a locale as its last argument, a BCP 47 tag, and then writes by it instead of `md.lang`: `md.currency(n, code, locale)`, `md.number(n, digits, locale)`, `md.date(d, style, locale)` (`d` a `date`), `md.plural(n, one, other, locale)`, `md.plural(n, forms, locale)` and `md.list(list, kind, locale)`, `kind` being `"and"` or `"or"`: `md.number(1234.5, 1, "de-DE")` is `"1.234,5"`. Such a call reads nothing of the render. A locale that isn't a BCP 47 tag, its subtags joined by `-` (`"xx_yy"`, `"de DE"`), is F024: when the expression is checked, for a string literal, and when it is evaluated otherwise.
++
++**Reading by a locale.** The reverse of writing, each giving none for text that isn't one, never an error:
++
++- `md.parseNumber(text, locale)` reads `text`, trimmed, as `locale` writes a number in digits 0 to 9: the locale's minus sign (or `-`) or none; digits, either ungrouped or grouped by its group separator where it puts groups (the last group of its primary size, those before it of its secondary size, the first no larger: `1,234,567` in `en`, `12,34,567` in `en-IN`); and a fraction after its decimal separator, or none. A space is read for a no-break space, and an apostrophe and a right single quotation mark for each other, as keyboards and word processors type them. Anything else is none: a group in the wrong place (`"7,5"` in `en`), an exponent, a currency symbol.
++- `md.parseDate(text, locale)` reads `text`, trimmed, as a `date` in ISO (`2026-10-21`), or as `locale` writes the short date style (`"short"`, above) in the Gregorian calendar and digits 0 to 9: its day, month and year in its order, with the text it writes between them, in which a space matches any run of spaces or none. A day and a month have one or two digits, a year four, or two for the years 2000 to 2099: `md.parseDate("10/21/26", "en-US")` is `"2026-10-21"`. Anything else is none: month names, another order, a day its month doesn't have.
++
+ **Checking.** Expressions in `compmd` definitions MUST be type-checked when the definition is loaded; expressions in document bodies are checked against the frontmatter when rendered. Any parse, type or evaluation error is F024, reported with the column inside the expression and, for unknown variables, the nearest declared name.
+ 
+ **Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+ 
+-**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and none of the locale's functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`), and a timestamp's getter names its time zone, an offset such as `"+02:00"`. It gives the same result for the same values wherever it runs; the host writes the result for its reader, in their language, around it. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
++**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone, an offset such as `"+02:00"`. It gives the same result for the same values wherever it runs, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
+ 
+ ### 8.3 Control flow
+ 

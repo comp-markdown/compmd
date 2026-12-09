@@ -1,0 +1,100 @@
+diff --git a/guides/authors/03-containers-and-params.md b/guides/authors/03-containers-and-params.md
+index cf3903c2..6c7dd9f7 100644
+--- a/guides/authors/03-containers-and-params.md
++++ b/guides/authors/03-containers-and-params.md
+@@ -180,6 +180,8 @@ The Harbour Weekly
+ 
+ The files are `.woff2` or `.woff`, a `weight` of `normal` or `bold` and a `style` of `normal` or `italic` each, and never from another website. The fallback shows while the font loads, where the app doesn't load fonts, and in a plain Markdown reader. A pack can bring fonts too: its document declares them and exports them, `export: { fonts: [harbour-serif] }`, and a document takes them with `import: [{ from: "@acme/harbour-look@1", fonts: [harbour-serif] }]`, so a newsletter's look, its fonts and the components set in them, is one pack. A font's name is the document's, as a component's is: a pack's components use the pack's fonts.
+ 
++An image on its own is never wider than its column: a large screenshot shrinks to fit the page, its proportions kept, and a small one keeps its size. It is as tall as that makes it. For a tall image, or one of a given size, give it a box (or a `figure`) with a `height`: `::: box {height=20rem object-fit=contain}` around it shows all of it in a box 20rem tall.
++
+ An image fits its box the same way when the box holds that image and nothing else, so a box crops a photo to a shape: `::: box {aspect-ratio=4/3 object-fit=cover}` around `![Boats at the quay](harbour.jpg)` makes it 4:3 whatever its own shape, cut at its edges, and `object-position="start center"` keeps its top. Without a height, from `height`, `aspect-ratio` or a grid row, the box is as tall as the image and nothing is cut. A box with an image and a caption is no such box: put the image in a box of its own. On any other box, the two params get a warning (`W125`).
+ 
+ The words (`s`, `subtle`, `accent`) follow the look of the app that shows the document, light or dark, so a document written with them fits wherever it is shown. Unless the app changes them, `s`, `m` and `l` are half the text's size, the text's size and twice it (0.5, 1 and 2 rem) for padding, and 4, 8 and 16 pixels for corners; `subtle` and `strong` are faint and stronger tints of the text's own color. A color or a length is the same everywhere: use them when that's what you mean.
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index be3b29e4..ca8a8952 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,7 +18,7 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.27** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.17.0:** Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
++- **0.17.0:** an image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
+ - **0.16.0:** the spec's draft `1.0-draft.27`; nothing else changed.
+ - **0.15.0:** the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before): a component's box's language (spec §7.4), `MountContext.lang`, a BCP 47 tag, the nearest `lang` around the box (`languageOf`, `DEFAULT_LANG` when none says), read with the box's type, at mount, after an update of its params and at `page.restyle()`, a change coming with an `update`. A page rendered in a shadow root works as in the document: its rules are adopted in the root (`styleRootOf`, `StyleRoot`, which `Stylesheet` takes), a code frame's buttons work, and an input keeps what the reader types. `applySplices(page, splices, change, replace)` applies a frame's `splices` to a page anywhere, a reopened document replacing the page. `nodesMountOf` is exported, for a wrapper of mounts. A code block whose view is gone (its page or region destroyed, the block removed) isn't highlighted, and the `CodeHighlighter` gets a `signal`, aborted then. An example's components are read at each mount, so a component a host gives once its registry pack is fetched draws in a rendered example. Breaking, for TypeScript code that builds a `MountContext`: it has `lang`.
+ - **0.14.0:** the spec's drafts `1.0-draft.23` and `1.0-draft.24`: a tree's `componentExamples`, the examples of the components a document uses, for a tool that asks for them (`Root.componentExamples`, `ComponentExample`); a definition's examples a tool asks for are example nodes, which the page draws as it draws any, the source and then the example. Nothing else changed.
+diff --git a/npm-packages/render/src/image-box.ts b/npm-packages/render/src/image-box.ts
+index 185671a8..17471198 100644
+--- a/npm-packages/render/src/image-box.ts
++++ b/npm-packages/render/src/image-box.ts
+@@ -47,6 +47,15 @@ export function fitImage(box: HTMLElement, params: readonly ExpandedParam[], on:
+   box.style.setProperty("--compmd-image-position", `${String(fit.x * 100)}% ${String(fit.y * 100)}%`);
+ }
+ 
++/**
++ * The base rule of every image of a page: never wider than its column, its proportions kept, never enlarged, as GitHub's
++ * and most sites' styles have it, so a large screenshot fits the page. No cap on its height: an image box (below) or a
++ * `figure` with `height` gives one. At no specificity, so an image box's rules and a host's own win.
++ */
++export const IMAGE_RULES = `
++:where(.compmd-page img) { max-inline-size: 100%; block-size: auto; }
++`;
++
+ /**
+  * The base rules of an image box: a grid of one cell, whose image fills the cell, so it takes the box's inside when
+  * the box has a height and its own height at the box's width when it hasn't. At no specificity, so a host's own rules
+diff --git a/npm-packages/render/src/styles.ts b/npm-packages/render/src/styles.ts
+index 0bc5c823..50330c1d 100644
+--- a/npm-packages/render/src/styles.ts
++++ b/npm-packages/render/src/styles.ts
+@@ -6,7 +6,7 @@
+ import { CODE_FRAME_RULES } from "./code-frame.ts";
+ import { familyCss } from "./fonts.ts";
+ import { followsDirection, gradientFor } from "./gradient.ts";
+-import { IMAGE_BOX_RULES } from "./image-box.ts";
++import { IMAGE_BOX_RULES, IMAGE_RULES } from "./image-box.ts";
+ import type { ExpandedParam } from "./tree.ts";
+ 
+ /** The breakpoints and the widths they start at (spec §9.3), narrowest first. */
+@@ -366,7 +366,7 @@ const BASE_RULES = `
+   :where(.compmd-page) :where(.compmd-component, .compmd-box, table, pre, img, figure) { break-inside: avoid; }
+   :where(.compmd-page) :where(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+ }
+-${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
++${IMAGE_RULES}${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
+ 
+ const declarationsText = (declarations: Declarations) => Object.entries(declarations).map(([property, value]) => `${property}: ${value};`).join(" ");
+ 
+diff --git a/npm-packages/render/test/browser/images.test.ts b/npm-packages/render/test/browser/images.test.ts
+index 61100daf..422a3dd2 100644
+--- a/npm-packages/render/test/browser/images.test.ts
++++ b/npm-packages/render/test/browser/images.test.ts
+@@ -77,3 +77,27 @@ describe("an image box", () => {
+     expect(getComputedStyle(img).objectFit).toBe("fill");
+   });
+ });
++
++/** A page `width` wide holding `src` as an image in a paragraph; the image once it has loaded. */
++async function inColumn(width: string, src: string) {
++  root = document.body.appendChild(document.createElement("main"));
++  root.style.cssText = `width: ${width}`;
++  createPage(root, { images: () => Promise.resolve(src) }).render({ type: "root", children: [{ type: "paragraph", children: [image] }] });
++  return vi.waitFor(() => {
++    const found = root.querySelector("img");
++    if (!found?.complete) throw new Error("not loaded yet");
++    return found;
++  });
++}
++
++const SMALL = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="teal"/></svg>')}`;
++
++describe("an image", () => {
++  it("fits a column narrower than it, its proportions kept", async () => {
++    expect(size(await inColumn("200px", WIDE))).toEqual([200, 100]);
++  });
++
++  it("keeps its own size in a column wider than it, never enlarged", async () => {
++    expect(size(await inColumn("600px", SMALL))).toEqual([100, 50]);
++  });
++});

@@ -1,0 +1,402 @@
+diff --git a/compmd-packs/figure/README.md b/compmd-packs/figure/README.md
+index bd77f766..ee89a21b 100644
+--- a/compmd-packs/figure/README.md
++++ b/compmd-packs/figure/README.md
+@@ -39,6 +39,7 @@ Apache 2.0.
+ 
+ The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
+ 
++- **0.4.0:** a figure has the box controls (zoom and expand), in its box's top end corner; `controls=false` on a use takes them away. They never print.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
+ - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/figure/index.comp.md b/compmd-packs/figure/index.comp.md
+index e55751a0..b1d08917 100644
+--- a/compmd-packs/figure/index.comp.md
++++ b/compmd-packs/figure/index.comp.md
+@@ -2,7 +2,7 @@
+ md:
+   export:
+     pack: "@comp-markdown/figure"
+-    version: "0.3.0"
++    version: "0.4.0"
+     names: [figure]
+ ---
+ 
+@@ -14,9 +14,9 @@ md:
+ :: figure[Boats at the quay, the lamps just lit.] {src="images/harbour.jpg"}
+ ```
+ 
+-The caption is the text in `[…]`, the use's fallback: a plain Markdown reader shows it where the figure is, and the image's alt is its text. The image is your document's: `images/harbour.jpg` is next to the document that uses the figure, wherever the figure comes from. Its box has a little space above and below; a use changes it as any box's, `{width=20rem}`. It prints as it shows.
++The caption is the text in `[…]`, the use's fallback: a plain Markdown reader shows it where the figure is, and the image's alt is its text. The image is your document's: `images/harbour.jpg` is next to the document that uses the figure, wherever the figure comes from. Its box has a little space above and below; a use changes it as any box's, `{width=20rem}`. A reader can zoom into it and show it over the whole window, with the buttons in its corner; `{controls=false}` takes them away. It prints as it shows, without the buttons.
+ 
+-```compmd component=figure {padding-block=s}
++```compmd component=figure {padding-block=s controls}
+ doc: |
+   An image with its caption under it: a post's photo, a newsletter's chart, a recipe's dish. The caption is the
+   text in `[…]`, written once, and is the image's text alternative too.
+diff --git a/compmd-packs/figure/package.json b/compmd-packs/figure/package.json
+index 97c5bf87..6a1cab12 100644
+--- a/compmd-packs/figure/package.json
++++ b/compmd-packs/figure/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/figure",
+-  "version": "0.3.0",
++  "version": "0.4.0",
+   "description": "A CompMD pack: figure, an image with its caption under it, the caption its text alternative too. A compmd definition, with no code.",
+   "keywords": ["compmd", "compmd-pack", "figure", "caption"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/figure/test/figure.test.ts b/compmd-packs/figure/test/figure.test.ts
+index 99e73f7b..f71f648b 100644
+--- a/compmd-packs/figure/test/figure.test.ts
++++ b/compmd-packs/figure/test/figure.test.ts
+@@ -49,15 +49,26 @@ describe("a figure", () => {
+     expect(diagnostics).toEqual([]);
+     const [figure] = expanded.children as Node[];
+     expect(figure).toMatchObject({ type: "componentContainer", name: "box" });
+-    expect(figure?.params).toEqual([
+-      { key: "padding-block", breakpoint: null, value: "s" },
+-      { key: "width", breakpoint: null, value: "20rem" },
+-    ]);
++    expect(figure?.params).toEqual(
++      expect.arrayContaining([
++        { key: "padding-block", breakpoint: null, value: "s" },
++        { key: "controls", breakpoint: null, value: ["zoom", "expand"] },
++        { key: "width", breakpoint: null, value: "20rem" },
++      ]),
++    );
++    expect(figure?.params).toHaveLength(3);
+     const [image, caption] = figure?.children ?? [];
+     expect(image?.children?.[0]).toMatchObject({ type: "image", url: "images/harbour.jpg", alt: "Boats at the quay, the lamps just lit." });
+     expect(caption).toMatchObject({ type: "paragraph", children: [{ type: "text", value: "Boats at the quay, the lamps just lit." }] });
+   });
+ 
++  it("has the box controls from its fence, which a use takes away with `controls=false`", () => {
++    const off = processed(USE.replace("width=20rem", "width=20rem controls=false"));
++    expect(off.diagnostics).toEqual([]);
++    const [figure] = off.expanded.children as Node[];
++    expect(figure?.params).toContainEqual({ key: "controls", breakpoint: null, value: [] });
++  });
++
+   it("keeps the image the document's own, seen from where the document is, and never the pack's", () => {
+     const { expanded } = processed(USE, "posts/walk.comp.md");
+     const image = all(expanded.children as Node[]).find((node) => node.type === "image");
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 6e403603..66b59ddd 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -5,7 +5,7 @@
+   "chart": "0.2.0",
+   "columns": "0.3.0",
+   "data-table": "0.1.0",
+-  "figure": "0.3.0",
++  "figure": "0.4.0",
+   "gallery": "0.4.0",
+   "graphviz": "0.1.0",
+   "jq": "0.1.0",
+diff --git a/guides/authors/03-containers-and-params.md b/guides/authors/03-containers-and-params.md
+index 43f060e4..990ada4b 100644
+--- a/guides/authors/03-containers-and-params.md
++++ b/guides/authors/03-containers-and-params.md
+@@ -186,6 +186,8 @@ An image fits its box the same way when the box holds that image and nothing els
+ 
+ Such a box also gets two buttons in its corner, for a reader whose app runs scripts: zoom, to look closer at the image and move across it, and expand, to show it over the whole window and back. They are named for the image's alt text, so a screen reader says "Zoom in on Boats at the quay", and they never print. `controls=false` turns them off: `::: box {controls=false aspect-ratio=4/3 object-fit=cover}`. An image on its own has no box, so no buttons, and neither has a box with an image and a caption.
+ 
++Any other box has the buttons when it asks for them with `controls`: on a box around a wide table, say, or on a component that draws, a chart or a map, `:: chart[Sign-ups rose from 12 to 31 this year] {controls}`. `controls=zoom` gives it the zoom buttons only, `controls=expand` the expand button only. A component's definition can ask for them for every use, in its fence's params (chapter 12), as the `@comp-markdown/figure` pack's `figure` does, and a use turns them off with `controls=false`. Where the zoom starts is `zoom`: `natural`, the default, shows the box as it would without buttons, what it holds at its own size and scrolling when it is wider; `zoom=fit` scales it down to the box's width, all of it in view. Both are written bare, as these words, never as an expression and without a width prefix (`F009`). `zoom` on a box without the zoom buttons means nothing, and gets a warning (`W131`). A component in a line of text has no corner to put the buttons in, so `controls` on it is a warning too (`W130`), and ignored. Chapter 17 has what each button does.
++
+ The words (`s`, `subtle`, `accent`) follow the look of the app that shows the document, light or dark, so a document written with them fits wherever it is shown. Unless the app changes them, `s`, `m` and `l` are half the text's size, the text's size and twice it (0.5, 1 and 2 rem) for padding, and 4, 8 and 16 pixels for corners; `subtle` and `strong` are faint and stronger tints of the text's own color. A color or a length is the same everywhere: use them when that's what you mean.
+ 
+ Sides are named `start` and `end`, not left and right, so a passage written right to left (`dir=rtl`) gets its padding on the right sides too.
+diff --git a/guides/authors/17-code-blocks-a-pack-draws.md b/guides/authors/17-code-blocks-a-pack-draws.md
+index 5232c3ae..cba1cd47 100644
+--- a/guides/authors/17-code-blocks-a-pack-draws.md
++++ b/guides/authors/17-code-blocks-a-pack-draws.md
+@@ -58,6 +58,8 @@ Params go on the block's first line, in braces after the language, written as a
+ | `theme` | the Mermaid pack's own param: `auto`, the default, follows the page, Mermaid's dark theme on a dark page; `default`, `dark`, `neutral` and `forest` are Mermaid's themes |
+ | `alt` | the drawing's text alternative, below; every drawn block takes it |
+ | `render` | what shows: `output`, the drawing (the default); `source`, the code alone; `both`, the code, then the drawing; every drawn block takes it, below |
++| `controls` | the buttons that zoom and expand the drawing, on unless the block says `controls=false`; below |
++| `zoom` | where the drawing's view starts: `natural`, its own size (the default), or `fit`, scaled down to its box; below |
+ | `width`, `padding`, `border`, … | the common params of chapter 3, for the box the drawing is in: `width=50%` |
+ | `.name`, `#name` | a class and an id, as on any component |
+ 
+@@ -67,6 +69,31 @@ A diagram keeps the size its pack lays it out at. One wider than the column stay
+ 
+ CompMD reads the braces only when a code renderer draws the block. On a block nothing draws, such as a ` ```sh ` block, the line stays as you wrote it, so what other tools put there is left alone.
+ 
++## Zoom and expand
++
++A drawn block has buttons in its top corner, for a reader whose app runs scripts. They show while the pointer is over the drawing or the keyboard's focus is in it, and always on a phone or a tablet:
++
++| Button | Does |
++| --- | --- |
++| **Zoom in**, **Zoom out** | scales the drawing up or down a step, from the box's width up to four times its own size; a drawing larger than its box scrolls, so a reader moves across it as across anything that scrolls |
++| **Fit to the box** | scales it down to the box's width, all of it in view |
++| **Pan by dragging** | a hand that drags the view; pressed again, the drawing's own links and tooltips work again |
++| **Expand** | shows the block over the whole window, the zoom buttons with it; **Close** puts it back where it was |
++
++While the drawing has the keyboard's focus, `+`, `-` and `0` zoom in, out and to fit, and the arrow keys move across it. Escape closes a button's tooltip, then puts the hand away, then closes an expanded block. The buttons are named for the block's `alt`, so a screen reader says "Zoom in on Kitchen scraps go in the green bin…", and it says the scale, "150%", after each zoom.
++
++They never print: on paper the diagram is whole, fitted to the page, however a reader last zoomed it. An app without scripts, a feed or an e-mail shows the block as it would without them, and a plain Markdown viewer shows nothing of them.
++
++A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A wide diagram a reader should see whole first starts fitted to its box with `zoom=fit`, rather than at its own size and scrolling:
++
++````md
++```mermaid {zoom=fit alt="The year in the garden, from digging in March to the harvest supper in October"}
++graph LR; Digging --> Sowing --> Planting --> Weeding --> Harvest --> Supper
++```
++````
++
++`zoom` means nothing on a block without the zoom buttons, `controls=false` or `controls=expand`: the app warns (`W131`). Both are written bare, as `render` is. A `render=source` block draws nothing, so it has no buttons; a `render=both` block's buttons are its drawing's, not its code's.
++
+ ## `alt`, the text alternative
+ 
+ A drawing can't be read aloud. `alt` is what a screen reader says in its place, as a leaf's fallback is (chapter 3): write in it what the diagram shows, in a sentence. A drawn block without `alt` is `W101`, at its first line.
+diff --git a/guides/authors/24-the-syntax-at-a-glance.md b/guides/authors/24-the-syntax-at-a-glance.md
+index efcb1be4..990348ea 100644
+--- a/guides/authors/24-the-syntax-at-a-glance.md
++++ b/guides/authors/24-the-syntax-at-a-glance.md
+@@ -78,7 +78,8 @@ The number of colons tells the form (chapter 3):
+ - Params are separated by spaces. Each may be given once (`F017`), counting continuation lines.
+ - A bare value can't hold `(`, `)`, `[`, `]`, `{`, `}`, spaces or quotes: quote it, `"repeat(3, 1fr)"`, or make it an expression. `title=` with nothing after it is `F011`; `title=""` is empty text.
+ - `{{…}}` works in params only inside quotes: `title="{{md.doc.title}}"`, or `title=(md.doc.title)`.
+-- Every component takes `class`, `id`, `lang` and `dir`; every block takes the common params of its box (chapter 3): `width`, `height`, `min-width`, `max-width`, `padding` and its sides, `border`, `border-radius`, `background`, the type (`font-size`, `font-weight`, `font-style`, `font-family`, `color`, `text-align`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`), `grid-area`, `order`, `align-self`, `justify-self`, `aspect-ratio`, `object-fit`, `object-position`, the `inset-*` positions, `scroll`, `fill`, `sticky`, `show` and `hide`.
++- Every component takes `class`, `id`, `lang` and `dir`; every block takes the common params of its box (chapter 3): `width`, `height`, `min-width`, `max-width`, `padding` and its sides, `border`, `border-radius`, `background`, the type (`font-size`, `font-weight`, `font-style`, `font-family`, `color`, `text-align`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`), `grid-area`, `order`, `align-self`, `justify-self`, `aspect-ratio`, `object-fit`, `object-position`, the `inset-*` positions, `scroll`, `fill`, `sticky`, `show` and `hide`, and `controls` and `zoom`.
++- `controls` puts buttons on a block's box that zoom into what it holds and expand it over the window: the flag, or `true`, is both; `controls=zoom` or `controls=expand` one; `controls=false` none. A drawn code block and a box around one image have both unless they say `controls=false`; another box has none unless it asks (chapters 3 and 17). `zoom=fit` starts the view scaled to the box's width, `zoom=natural` (the default) at its own size. Both are written bare, with no width prefix; `controls` on an inline component is `W130`, `zoom` without the zoom buttons `W131`.
+ 
+ ## Slots and template slots
+ 
+diff --git a/guides/developers/07-rendering-and-styling.md b/guides/developers/07-rendering-and-styling.md
+index a548e913..58f7e73e 100644
+--- a/guides/developers/07-rendering-and-styling.md
++++ b/guides/developers/07-rendering-and-styling.md
+@@ -145,6 +145,16 @@ The built-ins' tokens are CSS custom properties ([spec §9.4](https://compmd.dev
+ 
+ The defaults are made from the text colour, so they suit light and dark text with no theme at all. `view.theme(tokens)` sets the `--compmd-*` properties you give on the page's root and in every frame, in place of the last ones; other names are ignored. A frame's document doesn't inherit your page's custom properties, which is why the tokens go through the view and not your stylesheet.
+ 
++A box's controls, the zoom and expand buttons in its corner ([spec §9.2](https://compmd.dev/spec/#92-common-params)), take their look from three more:
++
++| The controls' | Custom property | Default |
++| --- | --- | --- |
++| surface, the toolbar's and its tooltips' | `--compmd-control-background` | `Canvas` |
++| ink, the icons' and the tooltips' text | `--compmd-control-color` | `CanvasText` |
++| edge, a whole border | `--compmd-control-border` | a 1px line of the text colour at 20% |
++
++Their corners are `--compmd-radius-s`, and a focused button's ring is `--compmd-accent`. Give them with `view.theme`, as the others, or set them on `:root` in a stylesheet `view.styles` gives the frame, with `light-dark()` for colours that follow the scheme, as the Developer Tools' host styles do ([their README](../../npm-packages/devtools/README.md#host-styles)).
++
+ ## The host's stylesheets
+ 
+ `view.styles(urls)` gives the page's frame, and every component's frame, your stylesheets, in place of the last ones (`createSandbox`'s `stylesheets` option gives the first). The frames' policy loads stylesheets only from the origin that serves the frame documents, your app's with `@compmd/vite`, and a strict frame's fonts too, so serve them there; a stylesheet from a CDN doesn't load.
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index fb14f352..aec5d55e 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -5,7 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
+ **Status: in development,** as the processor is; first released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
+ 
+ **Versions:**
+-- **0.17.0:** Breaking, for code that imports its types: `Fetched` is `PackFetchReport` (also from `@compmd/devtools/testing`).
++- **0.17.0:** Breaking, for code that imports its types: `Fetched` is `PackFetchReport` (also from `@compmd/devtools/testing`). The host styles give a box's controls a look of their own (`--compmd-control-background`, `-color` and `-border`), but for Unstyled, which keeps the renderer's.
+ - **0.16.0:** the Console lists what a framed component threw after it drew (W118, its drawing kept). The hint line explains an operator or a literal at the caret: how it is written, what it does, an example with its result. CompMD and Markdown are highlighted by CompMD's own grammar, as the editors colour them, in the editor and the page. On the sandbox's 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). Host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. Given `packIndex`, a pack index's root and how the host opens a pack's demo, the editor has a third tab, **Packs**: the index's packs by category with a filter, each with its picture, **Open demo** and **Copy import**. On the sandbox's 0.15.0.
+ - **0.14.0:** a signature's documentation shown: the hint line gives a component's `doc`, its first sentence; the editor and the preview draw each example of the document's own definitions under its definition, its source then what it draws; the **Components** tab draws the examples of each component the document uses under it, the built-ins' among them (a host-language component there shows its fallback). On the sandbox's 0.14.0.
+@@ -78,7 +78,7 @@ A bar over the page switches its colour scheme (the reader's, light or dark), an
+ 
+ ## Host styles
+ 
+-The stylesheets a host might give a document's page, to see each component as each host would show it: **Reference** (the playground's own look), **GitHub-like**, **Documentation**, **Fancy**, **Terminal**, **Magazine**, **Hand-drawn** and **Unstyled**. The website's playground offers the same ones. Each is a file in `@compmd/devtools/host-styles/` (`<id>.css`; `HOST_STYLES` lists them, the reference first), which styles the document's text and sets the renderer's tokens. The layout of boxes and components stays the renderer's. Their colours are `light-dark()`, so they follow the colour scheme the preview's bar sets. They apply in a frame (`body > #page`) and in host mode's shadow root (`.host-body > .host-page`, the pane the page scrolls in and the page).
++The stylesheets a host might give a document's page, to see each component as each host would show it: **Reference** (the playground's own look), **GitHub-like**, **Documentation**, **Fancy**, **Terminal**, **Magazine**, **Hand-drawn** and **Unstyled**. The website's playground offers the same ones. Each is a file in `@compmd/devtools/host-styles/` (`<id>.css`; `HOST_STYLES` lists them, the reference first), which styles the document's text and sets the renderer's tokens, a box's controls' among them (`--compmd-control-*`; Unstyled keeps the renderer's). The layout of boxes and components stays the renderer's. Their colours are `light-dark()`, so they follow the colour scheme the preview's bar sets. They apply in a frame (`body > #page`) and in host mode's shadow root (`.host-body > .host-page`, the pane the page scrolls in and the page).
+ 
+ Given `hostStyles`, the folder's URL from the frames' origin, the preview's bar offers them under **Host style**. The page shows in the chosen one, after `stylesheets`, and so do its uses' frames in host mode. The choice is kept in a cookie: the language server and `compmd-pack dev` start on a new port each time, and a cookie is kept per host, not per port. A host that gives the page its own look leaves `hostStyles` out, and the preview offers none.
+ 
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+index 1d87dbf6..d34b57d3 100644
+--- a/npm-packages/devtools/preview/test/preview.test.ts
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -238,6 +238,31 @@ describe.each([
+     await page.close();
+   });
+ 
++  it("draws a box's controls in each host style's colours", async () => {
++    const page = await opened();
++    change("::: box {controls}\n\nThe tide is out.\n\n::: /box\n", 3);
++    const toolbar = page.frameLocator("iframe").locator(".compmd-toolbar");
++    await expect.poll(() => toolbar.count(), { timeout: 20_000 }).toBe(1);
++    // In the light: each style's surface and ink for the toolbar, and the renderer's own for the unstyled page.
++    const colours = {
++      reference: ["rgb(251, 252, 253)", "rgb(91, 103, 118)"],
++      github: ["rgb(246, 248, 250)", "rgb(89, 99, 110)"],
++      docs: ["rgb(255, 255, 255)", "rgb(27, 36, 48)"],
++      fancy: ["rgba(255, 255, 255, 0.8)", "rgb(124, 58, 237)"],
++      terminal: ["rgb(2, 16, 8)", "rgb(61, 255, 139)"],
++      magazine: ["rgb(253, 253, 251)", "rgb(20, 20, 20)"],
++      sketch: ["rgb(253, 254, 254)", "rgb(43, 45, 66)"],
++      unstyled: ["rgb(255, 255, 255)", "rgb(0, 0, 0)"],
++    };
++    const look = () => toolbar.evaluate((element) => [getComputedStyle(element).backgroundColor, getComputedStyle(element).color]);
++    const hostStyle = page.getByRole("combobox", { name: /Host style/ });
++    for (const [style, expected] of Object.entries(colours)) {
++      await hostStyle.selectOption(style);
++      await expect.poll(look, { timeout: 20_000, message: style }).toEqual(expected);
++    }
++    await page.close();
++  });
++
+   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
+     const page = await opened();
+     change("# Harbour notes\n", 1);
+diff --git a/npm-packages/devtools/src/host-styles.test.ts b/npm-packages/devtools/src/host-styles.test.ts
+index eaa47b05..58208c29 100644
+--- a/npm-packages/devtools/src/host-styles.test.ts
++++ b/npm-packages/devtools/src/host-styles.test.ts
+@@ -1,6 +1,7 @@
+-// The host styles: each listed one is a file of the folder, and a style's URL is in the folder a host serves.
++// The host styles: each listed one is a file of the folder, which gives a box's controls their look, and a style's URL
++// is in the folder a host serves.
+ 
+-import { readdirSync } from "node:fs";
++import { readdirSync, readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import { HOST_STYLES, hostStyleOf, hostStyleUrl } from "./host-styles.ts";
+@@ -18,6 +19,14 @@ describe("the host styles", () => {
+     expect(hostStyleOf(undefined)).toBeUndefined();
+   });
+ 
++  it("each give a box's controls a look of their own, but for the unstyled one, which keeps the renderer's", () => {
++    const controls = ["--compmd-control-background", "--compmd-control-color", "--compmd-control-border"];
++    for (const { id } of HOST_STYLES) {
++      const css = readFileSync(join(import.meta.dirname, "host-styles", `${id}.css`), "utf8");
++      for (const property of controls) expect(css.includes(`${property}:`), `${id} sets ${property}`).toBe(id !== "unstyled");
++    }
++  });
++
+   it("are each at a URL in the folder a host serves", () => {
+     expect(hostStyleUrl("http://127.0.0.1:4000/host-styles/", "github")).toBe("http://127.0.0.1:4000/host-styles/github.css");
+   });
+diff --git a/npm-packages/devtools/src/host-styles/docs.css b/npm-packages/devtools/src/host-styles/docs.css
+index f860804a..b52fd4aa 100644
+--- a/npm-packages/devtools/src/host-styles/docs.css
++++ b/npm-packages/devtools/src/host-styles/docs.css
+@@ -25,3 +25,11 @@ body,
+ :is(#page, .host-page) :is(code, pre) {
+   font-size: 0.85em;
+ }
++
++/* A box's controls, quiet beside the text: white paper in the light, the ink's own colour, a hairline edge. */
++:root,
++.host-body {
++  --compmd-control-background: light-dark(#ffffff, #1c2128);
++  --compmd-control-color: var(--viz-primary);
++  --compmd-control-border: 1px solid light-dark(#c9d1da, #343c47);
++}
+diff --git a/npm-packages/devtools/src/host-styles/fancy.css b/npm-packages/devtools/src/host-styles/fancy.css
+index 666727b4..fdfaafa0 100644
+--- a/npm-packages/devtools/src/host-styles/fancy.css
++++ b/npm-packages/devtools/src/host-styles/fancy.css
+@@ -20,6 +20,10 @@
+   --compmd-radius-s: 10px;
+   --compmd-radius-m: 18px;
+   --compmd-radius-l: 30px;
++  /* A box's controls: a chip of glass, the icons violet. */
++  --compmd-control-background: light-dark(rgb(255 255 255 / 80%), rgb(36 24 80 / 80%));
++  --compmd-control-color: var(--fancy-violet);
++  --compmd-control-border: var(--compmd-border-subtle);
+   --viz-surface: light-dark(#faf8ff, #1a1236);
+   --viz-primary: var(--fancy-ink);
+   --viz-secondary: light-dark(#5b4f86, #b5a8de);
+diff --git a/npm-packages/devtools/src/host-styles/github.css b/npm-packages/devtools/src/host-styles/github.css
+index 843eee65..4bd881a6 100644
+--- a/npm-packages/devtools/src/host-styles/github.css
++++ b/npm-packages/devtools/src/host-styles/github.css
+@@ -48,3 +48,11 @@ body,
+   color: light-dark(#0969da, #4493f8);
+   text-decoration: none;
+ }
++
++/* A box's controls, as GitHub's small buttons: grey, edged, muted icons. */
++:root,
++.host-body {
++  --compmd-control-background: light-dark(#f6f8fa, #212830);
++  --compmd-control-color: light-dark(#59636e, #9198a1);
++  --compmd-control-border: 1px solid light-dark(#d1d9e0, #3d444d);
++}
+diff --git a/npm-packages/devtools/src/host-styles/magazine.css b/npm-packages/devtools/src/host-styles/magazine.css
+index ab248b2b..5a3a7f8e 100644
+--- a/npm-packages/devtools/src/host-styles/magazine.css
++++ b/npm-packages/devtools/src/host-styles/magazine.css
+@@ -20,6 +20,10 @@
+   --compmd-radius-s: 2px;
+   --compmd-radius-m: 2px;
+   --compmd-radius-l: 4px;
++  /* A box's controls: ink on the paper, ruled in ink. */
++  --compmd-control-background: var(--mag-paper);
++  --compmd-control-color: var(--mag-ink);
++  --compmd-control-border: 1px solid var(--mag-ink);
+   --viz-surface: var(--mag-paper);
+   --viz-primary: var(--mag-ink);
+   --viz-secondary: var(--mag-quiet);
+diff --git a/npm-packages/devtools/src/host-styles/reference.css b/npm-packages/devtools/src/host-styles/reference.css
+index cbcd865b..6191a0ed 100644
+--- a/npm-packages/devtools/src/host-styles/reference.css
++++ b/npm-packages/devtools/src/host-styles/reference.css
+@@ -183,6 +183,15 @@ body,
+   padding: 18px 14px;
+ }
+ 
++/* A box's controls (`controls`, spec §9.2): the toolbar and its tooltips on the sheet, in the quiet ink, edged as a
++   table's cells are. */
++:root,
++.host-body {
++  --compmd-control-background: var(--viz-surface);
++  --compmd-control-color: var(--viz-secondary);
++  --compmd-control-border: 1px solid var(--viz-grid);
++}
++
+ @media print {
+   .compmd-code > pre {
+     max-block-size: none;
+diff --git a/npm-packages/devtools/src/host-styles/sketch.css b/npm-packages/devtools/src/host-styles/sketch.css
+index a02e1288..df570ee0 100644
+--- a/npm-packages/devtools/src/host-styles/sketch.css
++++ b/npm-packages/devtools/src/host-styles/sketch.css
+@@ -23,6 +23,10 @@
+   --compmd-radius-s: var(--sketch-wobble);
+   --compmd-radius-m: var(--sketch-wobble);
+   --compmd-radius-l: var(--sketch-wobble);
++  /* A box's controls: a scrap of the page, outlined in marker, its corners the wobble. */
++  --compmd-control-background: var(--sketch-paper);
++  --compmd-control-color: var(--sketch-ink);
++  --compmd-control-border: 2px solid var(--sketch-ink);
+   --viz-surface: var(--sketch-paper);
+   --viz-primary: var(--sketch-ink);
+   --viz-secondary: light-dark(#5c6178, #b9c2b9);
+diff --git a/npm-packages/devtools/src/host-styles/terminal.css b/npm-packages/devtools/src/host-styles/terminal.css
+index 4477e97d..10868703 100644
+--- a/npm-packages/devtools/src/host-styles/terminal.css
++++ b/npm-packages/devtools/src/host-styles/terminal.css
+@@ -20,6 +20,10 @@
+   --compmd-radius-m: 0;
+   --compmd-radius-l: 0;
+   --compmd-radius-full: 0;
++  /* A box's controls: phosphor on the screen, in a dashed frame. */
++  --compmd-control-background: var(--term-screen);
++  --compmd-control-color: var(--term);
++  --compmd-control-border: 1px dashed var(--term-dim);
+   --viz-surface: var(--term-screen);
+   --viz-primary: var(--term);
+   --viz-secondary: var(--term-dim);
+diff --git a/website/playground/src/documents.processing.test.ts b/website/playground/src/documents.processing.test.ts
+index b6e447ab..f4ee628c 100644
+--- a/website/playground/src/documents.processing.test.ts
++++ b/website/playground/src/documents.processing.test.ts
+@@ -77,6 +77,7 @@ describe("the menu's documents, as the tools process them", () => {
+         apply(shown, answer, text);
+         expect(html(root), JSON.stringify(edits)).toBe(fresh(base, text));
+       }
+-    });
++      // A long document takes about 200 ms alone, but past 5 s while `cargo make ci` runs every package's tests at once.
++    }, 30_000);
+   }
+ });

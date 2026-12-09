@@ -1,0 +1,1285 @@
+diff --git a/compmd-packs/graphviz/LICENSE b/compmd-packs/graphviz/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/graphviz/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/graphviz/LICENSE-expat.txt b/compmd-packs/graphviz/LICENSE-expat.txt
+new file mode 100644
+index 00000000..c6d184a8
+--- /dev/null
++++ b/compmd-packs/graphviz/LICENSE-expat.txt
+@@ -0,0 +1,21 @@
++Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
++Copyright (c) 2001-2025 Expat maintainers
++
++Permission is hereby granted, free of charge, to any person obtaining
++a copy of this software and associated documentation files (the
++"Software"), to deal in the Software without restriction, including
++without limitation the rights to use, copy, modify, merge, publish,
++distribute, sublicense, and/or sell copies of the Software, and to
++permit persons to whom the Software is furnished to do so, subject to
++the following conditions:
++
++The above copyright notice and this permission notice shall be included
++in all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
++IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
++TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
++SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+diff --git a/compmd-packs/graphviz/LICENSE-graphviz.txt b/compmd-packs/graphviz/LICENSE-graphviz.txt
+new file mode 100644
+index 00000000..e23ece2c
+--- /dev/null
++++ b/compmd-packs/graphviz/LICENSE-graphviz.txt
+@@ -0,0 +1,277 @@
++Eclipse Public License - v 2.0
++
++    THE ACCOMPANYING PROGRAM IS PROVIDED UNDER THE TERMS OF THIS ECLIPSE
++    PUBLIC LICENSE ("AGREEMENT"). ANY USE, REPRODUCTION OR DISTRIBUTION
++    OF THE PROGRAM CONSTITUTES RECIPIENT'S ACCEPTANCE OF THIS AGREEMENT.
++
++1. DEFINITIONS
++
++"Contribution" means:
++
++  a) in the case of the initial Contributor, the initial content
++     Distributed under this Agreement, and
++
++  b) in the case of each subsequent Contributor:
++     i) changes to the Program, and
++     ii) additions to the Program;
++  where such changes and/or additions to the Program originate from
++  and are Distributed by that particular Contributor. A Contribution
++  "originates" from a Contributor if it was added to the Program by
++  such Contributor itself or anyone acting on such Contributor's behalf.
++  Contributions do not include changes or additions to the Program that
++  are not Modified Works.
++
++"Contributor" means any person or entity that Distributes the Program.
++
++"Licensed Patents" mean patent claims licensable by a Contributor which
++are necessarily infringed by the use or sale of its Contribution alone
++or when combined with the Program.
++
++"Program" means the Contributions Distributed in accordance with this
++Agreement.
++
++"Recipient" means anyone who receives the Program under this Agreement
++or any Secondary License (as applicable), including Contributors.
++
++"Derivative Works" shall mean any work, whether in Source Code or other
++form, that is based on (or derived from) the Program and for which the
++editorial revisions, annotations, elaborations, or other modifications
++represent, as a whole, an original work of authorship.
++
++"Modified Works" shall mean any work in Source Code or other form that
++results from an addition to, deletion from, or modification of the
++contents of the Program, including, for purposes of clarity any new file
++in Source Code form that contains any contents of the Program. Modified
++Works shall not include works that contain only declarations,
++interfaces, types, classes, structures, or files of the Program solely
++in each case in order to link to, bind by name, or subclass the Program
++or Modified Works thereof.
++
++"Distribute" means the acts of a) distributing or b) making available
++in any manner that enables the transfer of a copy.
++
++"Source Code" means the form of a Program preferred for making
++modifications, including but not limited to software source code,
++documentation source, and configuration files.
++
++"Secondary License" means either the GNU General Public License,
++Version 2.0, or any later versions of that license, including any
++exceptions or additional permissions as identified by the initial
++Contributor.
++
++2. GRANT OF RIGHTS
++
++  a) Subject to the terms of this Agreement, each Contributor hereby
++  grants Recipient a non-exclusive, worldwide, royalty-free copyright
++  license to reproduce, prepare Derivative Works of, publicly display,
++  publicly perform, Distribute and sublicense the Contribution of such
++  Contributor, if any, and such Derivative Works.
++
++  b) Subject to the terms of this Agreement, each Contributor hereby
++  grants Recipient a non-exclusive, worldwide, royalty-free patent
++  license under Licensed Patents to make, use, sell, offer to sell,
++  import and otherwise transfer the Contribution of such Contributor,
++  if any, in Source Code or other form. This patent license shall
++  apply to the combination of the Contribution and the Program if, at
++  the time the Contribution is added by the Contributor, such addition
++  of the Contribution causes such combination to be covered by the
++  Licensed Patents. The patent license shall not apply to any other
++  combinations which include the Contribution. No hardware per se is
++  licensed hereunder.
++
++  c) Recipient understands that although each Contributor grants the
++  licenses to its Contributions set forth herein, no assurances are
++  provided by any Contributor that the Program does not infringe the
++  patent or other intellectual property rights of any other entity.
++  Each Contributor disclaims any liability to Recipient for claims
++  brought by any other entity based on infringement of intellectual
++  property rights or otherwise. As a condition to exercising the
++  rights and licenses granted hereunder, each Recipient hereby
++  assumes sole responsibility to secure any other intellectual
++  property rights needed, if any. For example, if a third party
++  patent license is required to allow Recipient to Distribute the
++  Program, it is Recipient's responsibility to acquire that license
++  before distributing the Program.
++
++  d) Each Contributor represents that to its knowledge it has
++  sufficient copyright rights in its Contribution, if any, to grant
++  the copyright license set forth in this Agreement.
++
++  e) Notwithstanding the terms of any Secondary License, no
++  Contributor makes additional grants to any Recipient (other than
++  those set forth in this Agreement) as a result of such Recipient's
++  receipt of the Program under the terms of a Secondary License
++  (if permitted under the terms of Section 3).
++
++3. REQUIREMENTS
++
++3.1 If a Contributor Distributes the Program in any form, then:
++
++  a) the Program must also be made available as Source Code, in
++  accordance with section 3.2, and the Contributor must accompany
++  the Program with a statement that the Source Code for the Program
++  is available under this Agreement, and informs Recipients how to
++  obtain it in a reasonable manner on or through a medium customarily
++  used for software exchange; and
++
++  b) the Contributor may Distribute the Program under a license
++  different than this Agreement, provided that such license:
++     i) effectively disclaims on behalf of all other Contributors all
++     warranties and conditions, express and implied, including
++     warranties or conditions of title and non-infringement, and
++     implied warranties or conditions of merchantability and fitness
++     for a particular purpose;
++
++     ii) effectively excludes on behalf of all other Contributors all
++     liability for damages, including direct, indirect, special,
++     incidental and consequential damages, such as lost profits;
++
++     iii) does not attempt to limit or alter the recipients' rights
++     in the Source Code under section 3.2; and
++
++     iv) requires any subsequent distribution of the Program by any
++     party to be under a license that satisfies the requirements
++     of this section 3.
++
++3.2 When the Program is Distributed as Source Code:
++
++  a) it must be made available under this Agreement, or if the
++  Program (i) is combined with other material in a separate file or
++  files made available under a Secondary License, and (ii) the initial
++  Contributor attached to the Source Code the notice described in
++  Exhibit A of this Agreement, then the Program may be made available
++  under the terms of such Secondary Licenses, and
++
++  b) a copy of this Agreement must be included with each copy of
++  the Program.
++
++3.3 Contributors may not remove or alter any copyright, patent,
++trademark, attribution notices, disclaimers of warranty, or limitations
++of liability ("notices") contained within the Program from any copy of
++the Program which they Distribute, provided that Contributors may add
++their own appropriate notices.
++
++4. COMMERCIAL DISTRIBUTION
++
++Commercial distributors of software may accept certain responsibilities
++with respect to end users, business partners and the like. While this
++license is intended to facilitate the commercial use of the Program,
++the Contributor who includes the Program in a commercial product
++offering should do so in a manner which does not create potential
++liability for other Contributors. Therefore, if a Contributor includes
++the Program in a commercial product offering, such Contributor
++("Commercial Contributor") hereby agrees to defend and indemnify every
++other Contributor ("Indemnified Contributor") against any losses,
++damages and costs (collectively "Losses") arising from claims, lawsuits
++and other legal actions brought by a third party against the Indemnified
++Contributor to the extent caused by the acts or omissions of such
++Commercial Contributor in connection with its distribution of the Program
++in a commercial product offering. The obligations in this section do not
++apply to any claims or Losses relating to any actual or alleged
++intellectual property infringement. In order to qualify, an Indemnified
++Contributor must: a) promptly notify the Commercial Contributor in
++writing of such claim, and b) allow the Commercial Contributor to control,
++and cooperate with the Commercial Contributor in, the defense and any
++related settlement negotiations. The Indemnified Contributor may
++participate in any such claim at its own expense.
++
++For example, a Contributor might include the Program in a commercial
++product offering, Product X. That Contributor is then a Commercial
++Contributor. If that Commercial Contributor then makes performance
++claims, or offers warranties related to Product X, those performance
++claims and warranties are such Commercial Contributor's responsibility
++alone. Under this section, the Commercial Contributor would have to
++defend claims against the other Contributors related to those performance
++claims and warranties, and if a court requires any other Contributor to
++pay any damages as a result, the Commercial Contributor must pay
++those damages.
++
++5. NO WARRANTY
++
++EXCEPT AS EXPRESSLY SET FORTH IN THIS AGREEMENT, AND TO THE EXTENT
++PERMITTED BY APPLICABLE LAW, THE PROGRAM IS PROVIDED ON AN "AS IS"
++BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
++IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF
++TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR
++PURPOSE. Each Recipient is solely responsible for determining the
++appropriateness of using and distributing the Program and assumes all
++risks associated with its exercise of rights under this Agreement,
++including but not limited to the risks and costs of program errors,
++compliance with applicable laws, damage to or loss of data, programs
++or equipment, and unavailability or interruption of operations.
++
++6. DISCLAIMER OF LIABILITY
++
++EXCEPT AS EXPRESSLY SET FORTH IN THIS AGREEMENT, AND TO THE EXTENT
++PERMITTED BY APPLICABLE LAW, NEITHER RECIPIENT NOR ANY CONTRIBUTORS
++SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
++EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST
++PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
++CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
++ARISING IN ANY WAY OUT OF THE USE OR DISTRIBUTION OF THE PROGRAM OR THE
++EXERCISE OF ANY RIGHTS GRANTED HEREUNDER, EVEN IF ADVISED OF THE
++POSSIBILITY OF SUCH DAMAGES.
++
++7. GENERAL
++
++If any provision of this Agreement is invalid or unenforceable under
++applicable law, it shall not affect the validity or enforceability of
++the remainder of the terms of this Agreement, and without further
++action by the parties hereto, such provision shall be reformed to the
++minimum extent necessary to make such provision valid and enforceable.
++
++If Recipient institutes patent litigation against any entity
++(including a cross-claim or counterclaim in a lawsuit) alleging that the
++Program itself (excluding combinations of the Program with other software
++or hardware) infringes such Recipient's patent(s), then such Recipient's
++rights granted under Section 2(b) shall terminate as of the date such
++litigation is filed.
++
++All Recipient's rights under this Agreement shall terminate if it
++fails to comply with any of the material terms or conditions of this
++Agreement and does not cure such failure in a reasonable period of
++time after becoming aware of such noncompliance. If all Recipient's
++rights under this Agreement terminate, Recipient agrees to cease use
++and distribution of the Program as soon as reasonably practicable.
++However, Recipient's obligations under this Agreement and any licenses
++granted by Recipient relating to the Program shall continue and survive.
++
++Everyone is permitted to copy and distribute copies of this Agreement,
++but in order to avoid inconsistency the Agreement is copyrighted and
++may only be modified in the following manner. The Agreement Steward
++reserves the right to publish new versions (including revisions) of
++this Agreement from time to time. No one other than the Agreement
++Steward has the right to modify this Agreement. The Eclipse Foundation
++is the initial Agreement Steward. The Eclipse Foundation may assign the
++responsibility to serve as the Agreement Steward to a suitable separate
++entity. Each new version of the Agreement will be given a distinguishing
++version number. The Program (including Contributions) may always be
++Distributed subject to the version of the Agreement under which it was
++received. In addition, after a new version of the Agreement is published,
++Contributor may elect to Distribute the Program (including its
++Contributions) under the new version.
++
++Except as expressly stated in Sections 2(a) and 2(b) above, Recipient
++receives no rights or licenses to the intellectual property of any
++Contributor under this Agreement, whether expressly, by implication,
++estoppel or otherwise. All rights in the Program not expressly granted
++under this Agreement are reserved. Nothing in this Agreement is intended
++to be enforceable by any entity that is not a Contributor or Recipient.
++No third-party beneficiary rights are created under this Agreement.
++
++Exhibit A - Form of Secondary Licenses Notice
++
++"This Source Code may also be made available under the following 
++Secondary Licenses when the conditions for such availability set forth 
++in the Eclipse Public License, v. 2.0 are satisfied: {name license(s),
++version(s), and exceptions or additional permissions here}."
++
++  Simply including a copy of this Agreement, including this Exhibit A
++  is not sufficient to license the Source Code under Secondary Licenses.
++
++  If it is not possible or desirable to put the notice in a particular
++  file, then You may include the notice in a location (such as a LICENSE
++  file in a relevant directory) where a recipient would be likely to
++  look for such a notice.
++
++  You may add additional accurate notices of copyright ownership.
+\ No newline at end of file
+diff --git a/compmd-packs/graphviz/README.md b/compmd-packs/graphviz/README.md
+new file mode 100644
+index 00000000..49b3b731
+--- /dev/null
++++ b/compmd-packs/graphviz/README.md
+@@ -0,0 +1,56 @@
++# @comp-markdown/graphviz
++
++A [CompMD](https://compmd.dev/) pack that draws [Graphviz](https://graphviz.org/) graphs in any document that imports it, with no support from the host: ` ```dot ` blocks, and graphs computed from the document's data. It bundles Graphviz 16.1.0, compiled to WebAssembly by [`@viz-js/viz`](https://github.com/mdaines/viz-js) 3.31.0, as one module, which runs in the host's strict sandbox.
++
++## Use it in a document
++
++````md
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++steps: [Draft, Review, Published]
++---
++
++```dot {alt="Draft, then review, then published"}
++digraph {
++  rankdir=LR
++  Draft -> Review -> Published
++}
++```
++
++:: graphviz[The steps: draft, review, published] {code=("digraph { " + md.doc.steps.join(" -> ") + " }")}
++````
++
++- **A block** of ` ```dot `, ` ```gv ` or ` ```graphviz ` is drawn; its `alt` is the drawing's text alternative. A reader without the pack sees the code.
++- **A leaf** takes the graph's source as its `code` param, for a graph made from data or inputs: a code block is never interpolated.
++- **`engine`**: Graphviz's layout, `dot` (the default) for a graph with a direction; `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` and `patchwork` as Graphviz has them: ```` ```dot {engine=neato} ````.
++- **Colours and font** follow the page: lines and labels in the page's text colour, on no background, in light and dark, and labels in the box's font. A graph's own attributes (`color`, `fontcolor`, `bgcolor`, `fontname`) win over them.
++- **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
++
++## Size
++
++`dist/graphviz.js` is 1.36 MB minified (measured 2026-12-05): Graphviz's WebAssembly, inlined, with its JavaScript, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
++
++## Licences
++
++The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `@viz-js/viz` (MIT). That module holds two programs compiled to WebAssembly: Graphviz, under the Eclipse Public License 2.0, and Expat, under the MIT License. `THIRD-PARTY-NOTICES.md` says where each comes from and where Graphviz's source is, with their licences in `LICENSE-graphviz.txt` and `LICENSE-expat.txt`.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/graphviz dev     # the test page, demo.comp.md in host mode, each graph in a strict frame, with a light and dark switch
++pnpm --dir compmd-packs/graphviz test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/graphviz lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/graphviz.ts`, on `draw`), its signature, `demo.comp.md` and its tests. Its browser test (`test/`) checks that WebAssembly runs in the strict sandbox's frames.
++
++## Releases
++
++The pack has its own version, for its component's params and forms; a new Graphviz is a new version of the pack. `cargo make release-packs` tags it `graphviz-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/graphviz/THIRD-PARTY-NOTICES.md b/compmd-packs/graphviz/THIRD-PARTY-NOTICES.md
+new file mode 100644
+index 00000000..0ec7dcdd
+--- /dev/null
++++ b/compmd-packs/graphviz/THIRD-PARTY-NOTICES.md
+@@ -0,0 +1,21 @@
++# The Graphviz pack's notices
++
++The pack's module (`dist/graphviz.js`) bundles [`@viz-js/viz`](https://github.com/mdaines/viz-js) 3.31.0, which
++holds two programs compiled to WebAssembly. `dist/LICENSES.md` lists `@viz-js/viz` itself (MIT); the two programs
++are below. Neither is modified by this pack.
++
++## Graphviz
++
++[Graphviz](https://graphviz.org/) 16.1.0, as `@viz-js/viz` 3.31.0 builds it, is distributed in compiled form under
++the Eclipse Public License 2.0; its text is `LICENSE-graphviz.txt`. Its source code is available from
++[gitlab.com/graphviz/graphviz](https://gitlab.com/graphviz/graphviz/-/tree/16.1.0), at the tag `16.1.0`, and how
++`@viz-js/viz` builds it from [github.com/mdaines/viz-js](https://github.com/mdaines/viz-js/tree/release-viz-3.31.0).
++
++Graphviz's contributors provide it "as is", without warranty of any kind, and disclaim liability for damages, as
++sections 5 and 6 of the licence say. Those disclaimers are theirs, on Graphviz; this pack's own terms (Apache 2.0) do
++not change Graphviz's licence.
++
++## Expat
++
++[Expat](https://libexpat.github.io/) 2.10.0, the XML parser Graphviz uses, under the MIT License; its text is
++`LICENSE-expat.txt`.
+diff --git a/compmd-packs/graphviz/demo.comp.md b/compmd-packs/graphviz/demo.comp.md
+new file mode 100644
+index 00000000..f569d5a6
+--- /dev/null
++++ b/compmd-packs/graphviz/demo.comp.md
+@@ -0,0 +1,102 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++Each example of `graphviz` shows its source, then what it draws.
++
++# A graph with a direction
++
++A `dot` code block draws its code; `alt` is what a screen reader reads, and what shows where it can't draw.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {alt="Draft, then review, then published"}
++digraph {
++  rankdir=LR
++  Draft -> Review -> Published
++  Review -> Draft [label="changes"]
++}
++```
++````
++
++# A graph without one
++
++`engine` is Graphviz's layout: `neato` places a graph with no direction.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {engine=neato alt="The harbour, the market and the ferry, each linked to the others"}
++graph {
++  Harbour -- Market -- Ferry -- Harbour
++}
++```
++````
++
++# A graph from the document's data
++
++As a leaf, its `code` computed.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++steps: [Draft, Review, Published]
++---
++
++:: graphviz[The steps: draft, review, published] {code=("digraph { " + md.doc.steps.join(" -> ") + " }")}
++````
++
++# Its own colours
++
++A graph's own attributes win over the page's colours.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {alt="Idea, then plan, in colour"}
++digraph {
++  rankdir=LR
++  node [style=filled fillcolor="#fde68a" color="#b45309" fontcolor="#1f2328"]
++  Idea -> Plan
++}
++```
++````
++
++# A graph Graphviz can't read
++
++Its code shows instead, and the host reports what Graphviz found.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {alt="A graph with a mistake"}
++digraph { A -> }
++```
++````
+diff --git a/compmd-packs/graphviz/eslint.config.js b/compmd-packs/graphviz/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/graphviz/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/graphviz/index.comp.md b/compmd-packs/graphviz/index.comp.md
+new file mode 100644
+index 00000000..46ed9ec0
+--- /dev/null
++++ b/compmd-packs/graphviz/index.comp.md
+@@ -0,0 +1,33 @@
++---
++md:
++  import:
++    - from: ./dist/graphviz.js
++      names: [graphviz]
++  export:
++    pack: "@comp-markdown/graphviz"
++    version: "0.1.0"
++    names: [graphviz]
++---
++
++# @comp-markdown/graphviz
++
++`graphviz` draws every ` ```dot ` (or ` ```gv `, ` ```graphviz `) block of a document that imports it, with Graphviz 16.1.0 compiled to WebAssembly; a reader without it sees the code. Written as a leaf, its `code` is a param, for a graph made from data: `:: graphviz[Our process] {code=("digraph { " + md.doc.steps.join(" -> ") + " }")}`.
++
++Its lines and labels take the page's colour, on no background, and its labels the box's font, unless the graph sets its own. `engine` is Graphviz's layout: `dot` by default, for graphs with a direction. A block Graphviz can't read shows its code, and the host reports what Graphviz found.
++
++```compmd component=graphviz signature
++doc: |
++  Draws every ` ```dot `, ` ```gv ` or ` ```graphviz ` block of the document with Graphviz; a reader without it sees
++  the code. Written as a leaf, its `code` is a param, for a graph made from data.
++renders: [dot, gv, graphviz]
++params:
++  engine:
++    type: dot | neato | fdp | sfdp | circo | twopi | osage | patchwork
++    default: dot
++    doc: Graphviz's layout engine; `dot` for a graph with a direction, `neato` or `fdp` for one without, `circo` in a circle, `twopi` radially.
++examples:
++  - |
++    ```dot {alt="A post goes from draft to review to published"}
++    digraph { Draft -> Review -> Published }
++    ```
++```
+diff --git a/compmd-packs/graphviz/package.json b/compmd-packs/graphviz/package.json
+new file mode 100644
+index 00000000..7ed8b027
+--- /dev/null
++++ b/compmd-packs/graphviz/package.json
+@@ -0,0 +1,39 @@
++{
++  "name": "@comp-markdown/graphviz",
++  "version": "0.1.0",
++  "description": "A CompMD pack that draws Graphviz graphs, ```dot blocks and graphs computed from data, with Graphviz compiled to WebAssembly and bundled in, in the host's strict sandbox.",
++  "keywords": ["compmd", "compmd-pack", "graphviz", "dot", "diagrams"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/graphviz"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "diagrams",
++    "demo": "./demo.comp.md"
++  },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@types/node": "26.6.5",
++    "@viz-js/viz": "3.31.0",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/graphviz/src/graphviz.test.ts b/compmd-packs/graphviz/src/graphviz.test.ts
+new file mode 100644
+index 00000000..d736a090
+--- /dev/null
++++ b/compmd-packs/graphviz/src/graphviz.test.ts
+@@ -0,0 +1,73 @@
++// The component with Graphviz itself, which runs here as it does in a frame: what it draws, in which colours and
++// font, with which engine, and how it fails when Graphviz can't read the source. The browser tests draw it in the
++// strict sandbox.
++import { mountForTest } from "@compmd/pack/testing";
++import { describe, expect, it } from "vitest";
++import component, { defaultsOf, inkOf, type Engine } from "./graphviz.ts";
++
++/** The component drawing `code` with `engine`, in `scheme`. */
++const drawing = (code: string, engine: Engine = "dot", scheme: "light" | "dark" = "light") =>
++  mountForTest(component, { params: { code, engine }, fallback: "Draft, then review", scheme });
++
++describe("defaultsOf", () => {
++  it("draws in the page's colour on no background, its labels in the box's font", () => {
++    expect(inkOf("dark")).not.toBe(inkOf("light"));
++    const defaults = defaultsOf("dark", { family: "Iowan Old Style, serif", size: 16 } as never);
++    expect(defaults.graphAttributes).toMatchObject({ bgcolor: "transparent", color: inkOf("dark"), fontname: "Iowan Old Style, serif" });
++    expect(defaults.nodeAttributes).toMatchObject({ color: inkOf("dark"), fontcolor: inkOf("dark") });
++    expect(defaultsOf("light").edgeAttributes).toEqual({ color: inkOf("light"), fontcolor: inkOf("light") });
++  });
++});
++
++describe("graphviz", () => {
++  it("draws the graph as an image labelled with the fallback text, in the page's colour", async () => {
++    const shown = drawing("digraph { Draft -> Review }");
++    await shown.settled();
++    const image = shown.target.querySelector("[role=img]");
++    expect(image?.getAttribute("aria-label")).toBe("Draft, then review");
++    const svg = image?.querySelector("svg");
++    expect(svg?.textContent).toContain("Review");
++    expect(svg?.querySelector(".edge path")?.getAttribute("stroke")).toBe(inkOf("light"));
++    shown.destroy();
++  });
++
++  it("draws again in the other scheme's colour when the page's changes", async () => {
++    const shown = drawing("digraph { A -> B }", "dot", "dark");
++    await shown.settled();
++    const stroke = () => shown.target.querySelector(".edge path")?.getAttribute("stroke");
++    expect(stroke()).toBe(inkOf("dark"));
++    shown.setScheme("light");
++    await shown.settled();
++    expect(stroke()).toBe(inkOf("light"));
++    shown.destroy();
++  });
++
++  it("keeps a graph's own colours", async () => {
++    const shown = drawing('digraph { edge [color="#b45309"] A -> B }');
++    await shown.settled();
++    expect(shown.target.querySelector(".edge path")?.getAttribute("stroke")).toBe("#b45309");
++    shown.destroy();
++  });
++
++  it("lays out with the engine given", async () => {
++    const dot = drawing("graph { A -- B -- C -- A }", "dot");
++    const circo = drawing("graph { A -- B -- C -- A }", "circo");
++    await dot.settled();
++    await circo.settled();
++    const box = (shown: typeof dot) => shown.target.querySelector("svg")?.getAttribute("viewBox");
++    expect(box(circo)).not.toBe(box(dot));
++    dot.destroy();
++    circo.destroy();
++  });
++
++  it("fails with what Graphviz found, shows the code, and draws once the code is fixed", async () => {
++    const shown = drawing("digraph { A -> }");
++    await shown.settled();
++    expect(shown.failures).toEqual(["Graphviz couldn't read this graph: syntax error in line 1 near '}'"]);
++    expect(shown.target.textContent).toBe("Draft, then review");
++    shown.update({ code: "digraph { A -> B }", engine: "dot" });
++    await shown.settled();
++    expect(shown.target.querySelector("svg")?.textContent).toContain("B");
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/graphviz/src/graphviz.ts b/compmd-packs/graphviz/src/graphviz.ts
+new file mode 100644
+index 00000000..a45ec7db
+--- /dev/null
++++ b/compmd-packs/graphviz/src/graphviz.ts
+@@ -0,0 +1,49 @@
++// `graphviz`: draws a Graphviz graph from a ```dot block, its text the `code` param, or from a leaf whose `code` is
++// computed from data. Graphviz is bundled in as WebAssembly (@viz-js/viz), and runs in the host's strict sandbox.
++import { instance, type RenderOptions, type Viz } from "@viz-js/viz";
++import { draw, type Scheme, type TypeStyle } from "@compmd/pack/component";
++
++/** Graphviz's layout engines. */
++export type Engine = "dot" | "neato" | "fdp" | "sfdp" | "circo" | "twopi" | "osage" | "patchwork";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The graph's source, in the DOT language: the code block's text, or the leaf's param. */
++  code: string;
++  engine: Engine;
++}
++
++/** The lines' and labels' colour in `scheme`: the page's text colour, close to it, rather than Graphviz's black. */
++export function inkOf(scheme: Scheme): string {
++  return scheme === "dark" ? "#e6edf3" : "#1f2328";
++}
++
++/**
++ * Graphviz's default attributes for a draw in `scheme` and the box's `type`: no background, lines and labels in the
++ * page's colour, labels in the box's font. A graph's own attributes win over them, as Graphviz's `-G`, `-N` and `-E` do.
++ */
++export function defaultsOf(scheme: Scheme, type?: TypeStyle): Pick<RenderOptions, "graphAttributes" | "nodeAttributes" | "edgeAttributes"> {
++  const ink = inkOf(scheme);
++  const font: Record<string, string> = type ? { fontname: type.family } : {};
++  return {
++    graphAttributes: { bgcolor: "transparent", color: ink, fontcolor: ink, ...font },
++    nodeAttributes: { color: ink, fontcolor: ink, ...font },
++    edgeAttributes: { color: ink, fontcolor: ink, ...font },
++  };
++}
++
++/** Graphviz, compiled once per frame. */
++let viz: Promise<Viz> | undefined;
++
++export default draw<Params>(
++  async ({ code, engine }, { scheme, type }) => {
++    viz ??= instance();
++    const result = (await viz).render(code, { format: "svg", engine, ...defaultsOf(scheme, type) });
++    if (result.status !== "success") {
++      const found = result.errors.find((error) => error.level === "error") ?? result.errors[0];
++      throw new Error(`Graphviz couldn't read this graph: ${found?.message.trim() ?? "no output"}`);
++    }
++    return result.output;
++  },
++  { role: "img" },
++);
+diff --git a/compmd-packs/graphviz/test/page.test.ts b/compmd-packs/graphviz/test/page.test.ts
+new file mode 100644
+index 00000000..872621d9
+--- /dev/null
++++ b/compmd-packs/graphviz/test/page.test.ts
+@@ -0,0 +1,132 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each graph in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark. Graphviz is
++// WebAssembly, so this is the check that the strict frames compile it (`'wasm-unsafe-eval'`) and refuse nothing it
++// does. Every graph of the demo draws, the one Graphviz can't read shows its code and is reported as W118, and the
++// lines take the page's colour scheme.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4248;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const LABELS = [
++  "Draft, then review, then published",
++  "The harbour, the market and the ferry, each linked to the others",
++  "The steps: draft, review, published",
++  "Idea, then plan, in colour",
++];
++
++/** `inkOf` in `src/graphviz.ts`: the lines' colour in each scheme. */
++const INK = { light: "#1f2328", dark: "#e6edf3" };
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/**
++ * The frame whose content matches `selector`, once there is one. On a timeout the error names `selector`, the page's
++ * frames, its diagnostics and `log`, what the page said meanwhile, since a frame that never draws says nothing else.
++ */
++async function frameWith(page: Page, selector: string, log: readonly string[] = []): Promise<Frame> {
++  let found: Frame | undefined;
++  try {
++    await expect
++      .poll(
++        async () => {
++          // The frames alone: the page shows each example's source, which has the graphs' code too.
++          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
++          return found !== undefined;
++        },
++        { timeout: 30_000 },
++      )
++      .toBe(true);
++  } catch (error) {
++    const frames = page.frames().map((frame) => frame.url());
++    const diagnostics = await page.evaluate(reported).catch(() => []);
++    throw new Error(
++      `No frame has ${selector} after 30 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
++      { cause: error },
++    );
++  }
++  return found as Frame;
++}
++
++/** The drawing labelled `label`. */
++const drawing = (label: string) => `[role="img"][aria-label="${label}"] svg`;
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  // The page in light, opened by the first test that needs it and kept: no test changes it.
++  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
++  const lightPage = () => (lightOnce ??= open("light"));
++
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** The page in `scheme` once every graph is drawn, with what the browser says went wrong in it. */
++  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
++    const page = await browser.newPage({ colorScheme: scheme });
++    const problems = problemsOn(page);
++    const log: string[] = [];
++    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
++    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const label of LABELS) await frameWith(page, drawing(label), log);
++    return { page, problems };
++  }
++
++  /** The colour of the first edge's line in the graph labelled `label`. */
++  const edgeStroke = async (page: Page, label: string) =>
++    (await frameWith(page, drawing(label))).locator(`${drawing(label)} .edge path`).first().getAttribute("stroke");
++
++  it("draws every graph, as a block and as a leaf, with nothing refused", async () => {
++    const { page, problems } = await lightPage();
++    const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();
++    expect(await svgOf(LABELS[0] ?? "")).toContain("Published");
++    expect(await svgOf(LABELS[1] ?? "")).toContain("Ferry");
++    expect(await svgOf(LABELS[2] ?? "")).toContain("Review");
++    expect(problems).toEqual([]);
++  }, 60_000);
++
++  it("shows the code of a graph Graphviz can't read, and reports what Graphviz found as W118", async () => {
++    const { page } = await lightPage();
++    const frame = await frameWith(page, "pre >> text=A ->");
++    expect(await frame.locator("pre", { hasText: "A ->" }).count()).toBe(1);
++    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 graphviz shows its fallback in frame \d+: Graphviz couldn't read this graph: /)]);
++  }, 60_000);
++
++  it("draws in the page's colour, and keeps a graph's own", async () => {
++    const { page } = await lightPage();
++    expect(await edgeStroke(page, LABELS[0] ?? "")).toBe(INK.light);
++    const own = (await frameWith(page, drawing(LABELS[3] ?? ""))).locator(`${drawing(LABELS[3] ?? "")} .node ellipse`).first();
++    expect(await own.getAttribute("fill")).toBe("#fde68a");
++  }, 60_000);
++
++  it("draws in dark on a dark page, and back when switched", async () => {
++    const dark = await open("dark");
++    expect(await edgeStroke(dark.page, LABELS[0] ?? "")).toBe(INK.dark);
++    await dark.page.getByLabel("Colour scheme").selectOption("light");
++    await expect.poll(() => edgeStroke(dark.page, LABELS[0] ?? ""), { timeout: 30_000 }).toBe(INK.light);
++    await dark.page.close();
++  }, 60_000);
++});
+diff --git a/compmd-packs/graphviz/tsconfig.json b/compmd-packs/graphviz/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/graphviz/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 9764460d..f04b6400 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -7,6 +7,7 @@
+   "data-table": "0.1.0",
+   "figure": "0.3.0",
+   "gallery": "0.4.0",
++  "graphviz": "0.1.0",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.0",
+   "rating": "0.3.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 7de77627..e9f20bf2 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -94,7 +94,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ | 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text. A leaf: its label names the drawing and is its fallback, which the author writes (decided 2026-11-30). Checked in CMD-349: `d3-cloud` 2.0 has no dependencies, and the pack's module with it is 20 KB; it measures the words in a canvas of its own, which a strict frame allows, in Chrome and WebKit. |
+ | 11 | `calendar` | a container over data rows, its body the author's list of the events, its fallback (*Calendar*, decided 2026-11-30) | — | strict | A month, or several, with dates marked and their events listed, from data: its own code over `Intl.DateTimeFormat`, in the box's language, weeks from the day the language starts them (`Intl.Locale`'s week info). Built in CMD-322. |
+ | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
+-| 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
++| 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, with Graphviz in it under EPL-2.0; 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+ | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
+ | 15 | `jq` | a code renderer for ```` ```jq ```` | `jq-wasm` (MIT, real jq 1.8, 330 to 500 KB) | strict | A query over JSON with `render=both`: the query, then its output; with an input the reader changes, a playground in the page. [jq](#jq). |
+ | 16 | `music` | a code renderer for ```` ```abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
+@@ -380,7 +380,7 @@ popular package's: they are a page's own, written in a few dozen to a few hundre
+ | | `@observablehq/plot` | 1.5 M | ISC | none | 95 KB with d3 | SVG |
+ | | `recharts` | 70.6 M | MIT | React | 177 KB | SVG |
+ | Diagrams | `mermaid` | 28.1 M | MIT | none | 159 KB | (the Mermaid pack) |
+-| | `@viz-js/viz` | 571 K | MIT | none | 486 KB | WebAssembly |
++| | `@viz-js/viz` | 571 K | MIT; Graphviz in it EPL-2.0 | none | 486 KB | WebAssembly |
+ | | `@terrastruct/d2` | 127 K | MPL-2.0 | none | 6 MB | WebAssembly |
+ | | `@excalidraw/excalidraw` | 1.6 M | MIT | React | 353 KB | canvas |
+ | Tables | `gridjs` | 84 K | MIT | none | 16 KB | |
+diff --git a/docs/webassembly-in-the-frames.md b/docs/webassembly-in-the-frames.md
+index 234e1173..3c6e6f6e 100644
+--- a/docs/webassembly-in-the-frames.md
++++ b/docs/webassembly-in-the-frames.md
+@@ -1,6 +1,6 @@
+ # WebAssembly in the frames
+ 
+-**Status: accepted (2026-11-19); decision 1 reversed by [the host's code highlighter](host-highlighter.md), decision 7 (CMD-262, 2026-11-20).** The frames no longer highlight code themselves: they ask the host's page for each block's tokens, and their policies no longer allow `'wasm-unsafe-eval'`. Decision 2's engine rule still holds where Shiki runs, in the host's page. Decision 1 comes back with the first packs that are WebAssembly, `graphviz` and `jq` ([the first components](first-components.md), decision 11, CMD-324). Whether the sandbox's frame documents (`strict.html`, `permissive.html`) allow WebAssembly, so the page's frame can highlight code with Shiki's Oniguruma engine, and what else was weighed. It builds on [running components in the sandbox](running-components-in-the-sandbox.md), whose threats (T1 to T10) it goes through, and on [the spike CMD-252](../spikes/highlight-perf/README.md), which measured the engines.
++**Status: accepted (2026-11-19); decision 1 reversed by [the host's code highlighter](host-highlighter.md), decision 7 (CMD-262, 2026-11-20), and back with the first packs that are WebAssembly, `graphviz` and `jq` ([the first components](first-components.md), decision 11, CMD-324, 2026-12-05).** The frames don't highlight code themselves: they ask the host's page for each block's tokens, and decision 2's engine rule holds where Shiki runs, in the host's page. Their policies allow `'wasm-unsafe-eval'` again, for the packs that are WebAssembly; what it gives component code is as decision 1 says. Whether the sandbox's frame documents (`strict.html`, `permissive.html`) allow WebAssembly, so the page's frame can highlight code with Shiki's Oniguruma engine, and what else was weighed. It builds on [running components in the sandbox](running-components-in-the-sandbox.md), whose threats (T1 to T10) it goes through, and on [the spike CMD-252](../spikes/highlight-perf/README.md), which measured the engines.
+ 
+ ## Decisions
+ 
+diff --git a/npm-packages/sandbox/src/build/policy.test.ts b/npm-packages/sandbox/src/build/policy.test.ts
+index 9c35ef57..a732f6bc 100644
+--- a/npm-packages/sandbox/src/build/policy.test.ts
++++ b/npm-packages/sandbox/src/build/policy.test.ts
+@@ -6,10 +6,10 @@ const map = '{"imports":{"react":"./libs/react@19.3.0/index.js"}}';
+ const hash = createHash("sha256").update(map).digest("base64");
+ 
+ describe("the frame documents' policies", () => {
+-  it("lets a strict frame run the frames' scripts, compiled components and its import map, and reach nothing, nor compile WebAssembly", () => {
++  it("lets a strict frame run the frames' scripts, compiled components, WebAssembly and its import map, and reach nothing", () => {
+     expect(strictPolicy(map).split("; ")).toEqual([
+       "default-src 'none'",
+-      `script-src 'self' blob: 'sha256-${hash}'`,
++      `script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-${hash}'`,
+       "style-src 'self' 'unsafe-inline'",
+       "object-src 'none'",
+       "base-uri 'none'",
+@@ -24,7 +24,7 @@ describe("the frame documents' policies", () => {
+   it("leaves a permissive frame's network and nested frames to its second policy", () => {
+     const policy = permissivePolicy(map).split("; ");
+     expect(policy).toEqual([
+-      `script-src 'self' blob: 'sha256-${hash}'`,
++      `script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-${hash}'`,
+       "style-src 'self' 'unsafe-inline'",
+       "object-src 'none'",
+       "base-uri 'none'",
+@@ -40,7 +40,7 @@ describe("the frame documents' policies", () => {
+     const source = "app://localhost/frames/";
+     expect(strictPolicy(map, source).split("; ")).toEqual([
+       "default-src 'none'",
+-      `script-src 'self' ${source} blob: 'sha256-${hash}'`,
++      `script-src 'self' ${source} blob: 'wasm-unsafe-eval' 'sha256-${hash}'`,
+       `style-src 'self' ${source} 'unsafe-inline'`,
+       "object-src 'none'",
+       "base-uri 'none'",
+diff --git a/npm-packages/sandbox/src/build/policy.ts b/npm-packages/sandbox/src/build/policy.ts
+index 18b5ea69..82205f24 100644
+--- a/npm-packages/sandbox/src/build/policy.ts
++++ b/npm-packages/sandbox/src/build/policy.ts
+@@ -7,12 +7,13 @@ import { createHash } from "node:crypto";
+ import { withSource } from "../frame/source.ts";
+ 
+ /**
+- * The directives both documents start with: scripts from the frames' origin and the import map, styles, no objects.
+- * No WebAssembly: the host's page highlights the frames' code (docs/host-highlighter.md, decision 7).
++ * The directives both documents start with: scripts from the frames' origin and the import map, WebAssembly compiled
++ * from bytes (the packs that are WebAssembly, graphviz and jq: docs/first-components.md, decision 11), styles, no
++ * objects. WebAssembly reaches only what the frame's scripts reach (docs/webassembly-in-the-frames.md).
+  */
+ function common(importMap: string): string[] {
+   const hash = createHash("sha256").update(importMap).digest("base64");
+-  return [`script-src 'self' blob: 'sha256-${hash}'`, "style-src 'self' 'unsafe-inline'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "worker-src 'none'"];
++  return [`script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-${hash}'`, "style-src 'self' 'unsafe-inline'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "worker-src 'none'"];
+ }
+ 
+ /**
+diff --git a/npm-packages/sandbox/test/strict.test.ts b/npm-packages/sandbox/test/strict.test.ts
+index 424516f9..73cdd278 100644
+--- a/npm-packages/sandbox/test/strict.test.ts
++++ b/npm-packages/sandbox/test/strict.test.ts
+@@ -59,7 +59,7 @@ describe("a strict frame", () => {
+     expect(atHost.filter((kind) => !["font", "style", "prefetch"].includes(kind))).toEqual([]);
+   });
+ 
+-  it("can't compile WebAssembly: the host's page highlights its code (docs/host-highlighter.md, decision 7)", async () => {
++  it("compiles WebAssembly, which reaches nothing the frame's scripts can't (docs/first-components.md, decision 11)", async () => {
+     const tag = tagged();
+     const result = await run(`async () => {
+       // A module that imports \`env.send\` and calls it as it starts: (import "env" "send" (func)) (start 0).
+@@ -67,7 +67,7 @@ describe("a strict frame", () => {
+       const send = () => fetch(${JSON.stringify(denied)} + "attempt?${tag}-wasm");
+       return { compiled: await WebAssembly.instantiate(bytes, { env: { send } }).then(() => true, () => false) };
+     }`);
+-    expect(result).toEqual({ compiled: false });
++    expect(result).toEqual({ compiled: true });
+     await pause(200);
+     expect(await hits(denied, tag)).toEqual([]);
+   });
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index db8c5efd..58db4d5d 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -372,6 +372,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/graphviz:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      '@viz-js/viz':
++        specifier: 3.31.0
++        version: 3.31.0
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/link-card:
+     dependencies:
+       '@comp-markdown/card':
+@@ -2378,6 +2405,9 @@ packages:
+   '@vitest/utils@5.0.5':
+     resolution: {integrity: sha512-/rBu7gzLDQI/SC79Tn98b5DwOgaHU/Gt4I9OVeP3YofzNaYtbImRCOJQmT1S6vOJg9gEIlWC+r3QxKkjuSa1nQ==}
+ 
++  '@viz-js/viz@3.31.0':
++    resolution: {integrity: sha512-r7zlQdRvcwvIpjHGgs+KNWHeE/P5/Dq7k8ZAKaMCbZqomxCBJV78gVuQYaHzFVca+kB0mX0fMW9UFevCOBG50A==}
++
+   acorn-jsx@5.3.2:
+     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
+     peerDependencies:
+@@ -4817,6 +4847,8 @@ snapshots:
+       convert-source-map: 2.0.0
+       tinyrainbow: 3.2.0
+ 
++  '@viz-js/viz@3.31.0': {}
++
+   acorn-jsx@5.3.2(acorn@8.19.0):
+     dependencies:
+       acorn: 8.19.0
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index e54af5cf..81baac91 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -21,6 +21,7 @@ packages:
+   - compmd-packs/data-table
+   - compmd-packs/figure
+   - compmd-packs/gallery
++  - compmd-packs/graphviz
+   - compmd-packs/link-card
+   - compmd-packs/mermaid
+   - compmd-packs/rating

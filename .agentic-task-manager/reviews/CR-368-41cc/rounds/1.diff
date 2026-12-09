@@ -1,0 +1,95 @@
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 3f9f4a4b..62b589e4 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -286,7 +286,7 @@ impl<'a> Checker<'a> {
+             return Ok(ty);
+         }
+         match ty {
+-            Type::Optional(value) => Ok(value.cel().clone()),
++            Type::Optional(value) => Ok(value.bound().clone()),
+             Type::Dyn => Ok(Type::Dyn),
+             other => Err(Error::type_error(
+                 expr.at(),
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index 0ec0b60a..30f0708c 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -161,7 +161,7 @@ impl Returns {
+                 _ => Type::Dyn,
+             },
+             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
+-            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
++            Self::Unwrapped(i) => unwrapped(arg(i)).bound().clone(),
+             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
+             Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
+         }
+diff --git a/crates/processor/src/cel/tests/profile/optionals.rs b/crates/processor/src/cel/tests/profile/optionals.rs
+index 29975d76..98189382 100644
+--- a/crates/processor/src/cel/tests/profile/optionals.rs
++++ b/crates/processor/src/cel/tests/profile/optionals.rs
+@@ -2,8 +2,42 @@
+ //! macros, and the errors that are left.
+ 
+ use super::{Failed, Refused, V, check};
++use crate::cel::{Program, Scope, Type};
++use crate::md::Signatures;
++use crate::tree::DeclaredType;
+ use serde_json::{Value as Json, json};
+ 
++/// The type `source` checks as, with `d` an optional `date`, as a host's optional date field is, and `ods` a list of
++/// them.
++fn type_of(source: &str) -> String {
++    let date = Type::declared(&DeclaredType::named("date"));
++    let scope = Scope::default()
++        .with("md", Type::of_json(&json!({})))
++        .with("d", Type::optional(date.clone()))
++        .with("ods", Type::list(Type::optional(date)));
++    match Program::parse(source).and_then(|program| program.check(&scope, &Signatures)) {
++        Ok(ty) => ty.to_string(),
++        Err(error) => panic!("{source}: {error}"),
++    }
++}
++
++#[test]
++fn an_optional_s_value_has_its_own_type_a_date_included() {
++    for (source, expected) in [
++        ("d.value()", "date"),
++        ("d.orValue(md.today())", "date"),
++        ("ods.map(x, x.value())", "list(date)"),
++        ("ods.map(x, x.value()).sort()[0]", "date"),
++        ("d.value() < md.today()", "bool"),
++        ("md.date(d.value(), 'long')", "string"),
++        ("[?d][0]", "date"),
++        // `optional.none()`'s value, of no type yet, is `dyn`.
++        ("optional.none().value()", "dyn"),
++    ] {
++        assert_eq!(type_of(source), expected, "{source}");
++    }
++}
++
+ #[test]
+ fn an_optional_is_made_and_read() {
+     check(&[
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 9389e91a..6a6cdd7a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -151,6 +151,17 @@ impl Type {
+         }
+     }
+ 
++    /// The type a value of this one is read as: `dyn` for an unbound type (`optional.none()`'s value); every other
++    /// type, a `date` included, is its own. An optional's value is read by it, so `value()` on an `optional(date)` is a
++    /// `date`.
++    #[must_use]
++    pub fn bound(&self) -> &Self {
++        match self {
++            Self::Unbound => &Self::Dyn,
++            other => other,
++        }
++    }
++
+     /// The type that values of all these types have: see [`Type::join`]. `dyn` when there are none.
+     pub(crate) fn joined(types: impl IntoIterator<Item = Self>) -> Self {
+         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)

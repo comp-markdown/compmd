@@ -1,0 +1,864 @@
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index 95d6769d..d578f7d5 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -13,6 +13,7 @@ pub(crate) mod functions;
+ mod getters;
+ mod lexer;
+ pub(crate) mod library;
++mod object_type;
+ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
+@@ -30,6 +31,7 @@ mod variables;
+ pub(crate) mod zones;
+ 
+ pub use eval::BUDGET;
++pub use object_type::ObjectRef;
+ pub use parser::MAX_DEPTH;
+ pub use paths::{FieldBy, ReadPath, Segment};
+ pub use pure::Pure;
+diff --git a/crates/processor/src/cel/ast.rs b/crates/processor/src/cel/ast.rs
+index 2718aed0..602fba5e 100644
+--- a/crates/processor/src/cel/ast.rs
++++ b/crates/processor/src/cel/ast.rs
+@@ -39,6 +39,22 @@ impl Macro {
+     }
+ }
+ 
++/// An element of a list literal: `x`, or `?x`, an optional left out when it is none (CEL's optional entries).
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct Element {
++    pub(crate) expr: Expr,
++    pub(crate) optional: bool,
++}
++
++/// An entry of a map literal: `key: value`, or `?key: value`, whose optional value leaves the entry out when it is
++/// none (CEL's optional entries).
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct Entry {
++    pub(crate) key: Expr,
++    pub(crate) value: Expr,
++    pub(crate) optional: bool,
++}
++
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) enum Expr {
+     Literal(Literal, At),
+@@ -65,8 +81,8 @@ pub(crate) enum Expr {
+     And(Box<Expr>, Box<Expr>, At),
+     Or(Box<Expr>, Box<Expr>, At),
+     Conditional(Box<Expr>, Box<Expr>, Box<Expr>, At),
+-    List(Vec<Expr>, At),
+-    Map(Vec<(Expr, Expr)>, At),
++    List(Vec<Element>, At),
++    Map(Vec<Entry>, At),
+     /// `has(operand.field)`, at `has`, with where the field's name is.
+     Has(Box<Expr>, String, At, At),
+     /// `range.macro(var, body)`, or `range.map(var, filter, body)`.
+diff --git a/crates/processor/src/cel/check.rs b/crates/processor/src/cel/check.rs
+index 7b706acf..ebd591db 100644
+--- a/crates/processor/src/cel/check.rs
++++ b/crates/processor/src/cel/check.rs
+@@ -1,9 +1,10 @@
+ //! The type-checker: every expression is checked before it is evaluated (spec §8.2), each branch of `&&`, `||` and
+ //! `?:` too, so an error in a branch that isn't taken is still found.
+ 
+-use super::ast::{Expr, Literal, Macro, OPTIONAL};
++use super::ast::{Entry, Expr, Literal, Macro, OPTIONAL};
+ use super::functions::{Function, LEFT_OUT};
+ use super::library::{self, INT_HINT};
++use super::object_type::ObjectRef;
+ use super::ops::BinaryOp;
+ use super::optionals::OptionalFunction;
+ use super::patterns;
+@@ -143,13 +144,14 @@ impl<'a> Checker<'a> {
+             Expr::List(items, _) => {
+                 let types = items
+                     .iter()
+-                    .map(|item| self.check(item))
++                    .map(|item| self.entry(&item.expr, item.optional))
+                     .collect::<Result<Vec<_>, _>>()?;
+                 Ok(Type::list(Type::joined(types)))
+             }
+             Expr::Map(entries, _) => self.map(entries),
+-            Expr::Has(operand, _, at, _) => match self.check(operand)? {
++            Expr::Has(operand, field, at, field_at) => match self.check(operand)? {
+                 Type::Record(_) | Type::Map(..) | Type::Dyn => Ok(Type::Bool),
++                Type::Object(object) => object_field(&object, field, *field_at).map(|_| Type::Bool),
+                 other => Err(Error::type_error(
+                     *at,
+                     format!("has() needs a map, not {other}"),
+@@ -218,10 +220,32 @@ impl<'a> Checker<'a> {
+         })
+     }
+ 
++    /// A literal's element, or a map entry's value: its type, or for an optional entry (`?x`), which must be an
++    /// optional, its value's.
++    fn entry(&mut self, expr: &'a Expr, optional: bool) -> Result<Type, Error> {
++        let ty = self.check(expr)?;
++        if !optional {
++            return Ok(ty);
++        }
++        match ty {
++            Type::Optional(value) => Ok(value.cel().clone()),
++            Type::Dyn => Ok(Type::Dyn),
++            other => Err(Error::type_error(
++                expr.at(),
++                format!("an optional entry needs an optional, not {other}"),
++            )),
++        }
++    }
++
+     /// A map literal: CEL's map keys are `int`, `uint`, `bool` and `string`.
+-    fn map(&mut self, entries: &'a [(Expr, Expr)]) -> Result<Type, Error> {
++    fn map(&mut self, entries: &'a [Entry]) -> Result<Type, Error> {
+         let (mut keys, mut values) = (Vec::new(), Vec::new());
+-        for (key, value) in entries {
++        for Entry {
++            key,
++            value,
++            optional,
++        } in entries
++        {
+             let key_type = self.check(key)?;
+             if !matches!(
+                 key_type.cel(),
+@@ -233,7 +257,7 @@ impl<'a> Checker<'a> {
+                 ));
+             }
+             keys.push(key_type);
+-            values.push(self.check(value)?);
++            values.push(self.entry(value, *optional)?);
+         }
+         Ok(Type::map(Type::joined(keys), Type::joined(values)))
+     }
+@@ -288,6 +312,7 @@ impl<'a> Checker<'a> {
+                 )),
+             },
+             Type::Map(key, value) if Type::String.fits(key) => Ok((**value).clone()),
++            Type::Object(object) => object_field(object, field, at),
+             Type::Dyn => Ok(Type::Dyn),
+             other => Err(Error::type_error(at, format!("{other} has no fields"))),
+         }
+@@ -409,7 +434,7 @@ fn unwrapped(ty: Type) -> (Type, bool) {
+ 
+ /// The type of `expr`, a select or an index whose operand has type `operand` and gives `found`: optional when it is
+ /// `.?` or `[?…]`, or reads an optional (`on_optional`). `.?` and `[?…]` read a field a record of known fields lacks
+-/// as `dyn`, which is none when evaluated rather than an error.
++/// as `dyn`, which is none when evaluated rather than an error; a host's object has no field it lacks.
+ fn read(
+     expr: &Expr,
+     found: Result<Type, Error>,
+@@ -426,6 +451,8 @@ fn read(
+     }
+     match (found, operand) {
+         (Err(_), Type::Record(_)) => Ok(Type::optional(Type::Dyn)),
++        // An object's optional field is the field's own optional: `.?` doesn't nest it (spec §8.6).
++        (Ok(optional @ Type::Optional(_)), Type::Object(_)) => Ok(optional),
+         (found, _) => found.map(Type::optional),
+     }
+ }
+@@ -480,6 +507,18 @@ fn index(operand: &Type, index_type: &Type, index: &Expr, at: usize) -> Result<T
+     }
+ }
+ 
++/// The type a read of `object`'s field `field` gives, or an error at `at` naming the type and its nearest field: the
++/// type says what fields there are, so an unknown one is a mistake, for `x.f`, `has(x.f)` and `x.?f` alike.
++fn object_field(object: &ObjectRef, field: &str, at: usize) -> Result<Type, Error> {
++    object.field(field).map(|(_, ty)| ty).ok_or_else(|| {
++        let message = match nearest(field, object.field_names()) {
++            Some(near) => format!("`{object}` has no field `{field}`; did you mean `{near}`?"),
++            None => format!("`{object}` has no field `{field}`"),
++        };
++        Error::type_error(at, message)
++    })
++}
++
+ /// An unknown name, field or function, with the nearest known one when one is close enough.
+ fn unknown<'n>(
+     at: usize,
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 77b69f82..4a6b17b2 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -130,25 +130,29 @@ impl<'a> Evaluator<'a> {
+                 }
+             }
+             Expr::List(items, at) => {
+-                let items = items
+-                    .iter()
+-                    .map(|item| self.eval(item))
+-                    .collect::<Result<_, _>>()?;
+-                self.built(*at, Value::list(items))
++                let mut values = Vec::with_capacity(items.len());
++                for item in items {
++                    if let Some(value) = self.entry(&item.expr, item.optional)? {
++                        values.push(value);
++                    }
++                }
++                self.built(*at, Value::list(values))
+             }
+             Expr::Map(entries, _) => {
+                 let mut map = IndexMap::new();
+-                for (key, value) in entries {
+-                    let key_value = self.eval(key)?;
++                for entry in entries {
++                    let key_value = self.eval(&entry.key)?;
+                     let Some(map_key) = Key::of(&key_value) else {
+                         return Err(Error::evaluation(
+-                            key.at(),
++                            entry.key.at(),
+                             format!("a map key can't be a {}", key_value.kind()),
+                         ));
+                     };
+-                    let value = self.eval(value)?;
++                    let Some(value) = self.entry(&entry.value, entry.optional)? else {
++                        continue;
++                    };
+                     if map.insert(map_key, value).is_some() {
+-                        return Err(Error::evaluation(key.at(), "the same key twice"));
++                        return Err(Error::evaluation(entry.key.at(), "the same key twice"));
+                     }
+                 }
+                 Ok(Value::Map(Rc::new(map)))
+@@ -210,6 +214,22 @@ impl<'a> Evaluator<'a> {
+         local.or_else(|| self.values.get(name)).cloned()
+     }
+ 
++    /// A literal's element, or a map entry's value: `expr`'s value, or for an `optional` one (`?x`), the optional's
++    /// value, `None` when it is none and the entry is left out.
++    fn entry(&mut self, expr: &'a Expr, optional: bool) -> Result<Option<Value>, Error> {
++        let value = self.eval(expr)?;
++        if !optional {
++            return Ok(Some(value));
++        }
++        match value {
++            Value::Optional(inner) => Ok(inner.map(|inner| (*inner).clone())),
++            other => Err(Error::evaluation(
++                expr.at(),
++                format!("an optional entry needs an optional, not {}", other.kind()),
++            )),
++        }
++    }
++
+     fn boolean(&mut self, expr: &'a Expr, at: usize) -> Result<bool, Error> {
+         match self.eval(expr)? {
+             Value::Bool(b) => Ok(b),
+diff --git a/crates/processor/src/cel/object_type.rs b/crates/processor/src/cel/object_type.rs
+new file mode 100644
+index 00000000..254127a1
+--- /dev/null
++++ b/crates/processor/src/cel/object_type.rs
+@@ -0,0 +1,166 @@
++//! A host's object type as the checker types an expression by it (spec §8.6): the host's declarations and the type's
++//! identifier, so a field's type, an object type itself, is found in the same declarations.
++
++use super::types::Type;
++use crate::host::{Field, FieldType, ObjectType, ObjectTypes};
++use crate::tree::TypeName;
++use std::fmt;
++use std::rc::Rc;
++
++/// One of a host's object types, with the declarations it is one of.
++#[derive(Clone, Debug)]
++pub struct ObjectRef {
++    types: Rc<ObjectTypes>,
++    id: String,
++}
++
++impl ObjectRef {
++    /// The type `id` of `types`, or `None` when they declare none of that identifier.
++    #[must_use]
++    pub fn new(types: &Rc<ObjectTypes>, id: &str) -> Option<Self> {
++        types.get(id).map(|_| Self {
++            types: Rc::clone(types),
++            id: id.to_string(),
++        })
++    }
++
++    /// Its identifier, `Book`.
++    #[must_use]
++    pub fn id(&self) -> &str {
++        &self.id
++    }
++
++    /// Its declaration.
++    fn declared(&self) -> &ObjectType {
++        self.types
++            .get(&self.id)
++            .expect("an ObjectRef names a declared type")
++    }
++
++    /// The field `name`, and the type a read of it gives: an optional field's is `optional(T)`.
++    #[must_use]
++    pub fn field(&self, name: &str) -> Option<(&Field, Type)> {
++        let field = self.declared().field(name)?;
++        let ty = self.type_of(&field.field_type);
++        Some((
++            field,
++            if field.optional {
++                Type::optional(ty)
++            } else {
++                ty
++            },
++        ))
++    }
++
++    /// Every field's identifier, in declared order.
++    pub(crate) fn field_names(&self) -> impl Iterator<Item = &str> {
++        self.declared().fields.iter().map(|field| field.id.as_str())
++    }
++
++    /// The CEL type of a field's type, an object type found in the same declarations.
++    fn type_of(&self, field_type: &FieldType) -> Type {
++        match field_type {
++            FieldType::String => Type::String,
++            FieldType::Number => Type::Double,
++            FieldType::Boolean => Type::Bool,
++            FieldType::Grammar(TypeName::Date) => Type::Date,
++            FieldType::Grammar(name) => Type::Grammar(name.name()),
++            FieldType::List(element) => Type::list(self.type_of(element)),
++            FieldType::Map(value) => Type::map(Type::String, self.type_of(value)),
++            FieldType::Object(id) => Self::new(&self.types, id).map_or(Type::Dyn, Type::Object),
++        }
++    }
++}
++
++/// Two are one type when they have one identifier in one set of declarations.
++impl PartialEq for ObjectRef {
++    fn eq(&self, other: &Self) -> bool {
++        self.id == other.id && (Rc::ptr_eq(&self.types, &other.types) || self.types == other.types)
++    }
++}
++
++/// By its label, with its identifier beside it when they differ: `Reading list (ReadingList)`.
++impl fmt::Display for ObjectRef {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        let label = &self.declared().label;
++        if *label == self.id {
++            f.write_str(label)
++        } else {
++            write!(f, "{label} ({})", self.id)
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::host::TypeDeclaration;
++    use serde_json::json;
++
++    pub(crate) fn library() -> Rc<ObjectTypes> {
++        let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++            { "id": "Book", "label": "Book", "fields": [
++                { "id": "title", "label": "Title", "type": "string" },
++                { "id": "author", "label": "Author", "type": "Author" },
++                { "id": "rating", "label": "Rating", "type": "number?" },
++                { "id": "due", "label": "Due", "type": "date?" },
++                { "id": "tint", "label": "Tint", "type": "color", "default": "red" },
++                { "id": "tags", "label": "Tags", "type": "map<list<boolean>>" } ] },
++            { "id": "Author", "label": "Writer", "fields": [
++                { "id": "books", "label": "Books", "type": "list<Book>" } ] }
++        ]))
++        .expect("declarations");
++        Rc::new(ObjectTypes::new(&declared).expect("well declared"))
++    }
++
++    #[test]
++    fn fields_have_the_types_of_their_declarations() {
++        let types = library();
++        let book = ObjectRef::new(&types, "Book").expect("Book");
++        let author = ObjectRef::new(&types, "Author").expect("Author");
++        let ty = |name: &str| book.field(name).map(|(_, ty)| ty);
++        assert_eq!(ty("title"), Some(Type::String));
++        assert_eq!(ty("author"), Some(Type::Object(author.clone())));
++        assert_eq!(ty("rating"), Some(Type::optional(Type::Double)));
++        assert_eq!(ty("due"), Some(Type::optional(Type::Date)));
++        assert_eq!(ty("tint"), Some(Type::Grammar("color")));
++        assert_eq!(
++            ty("tags"),
++            Some(Type::map(Type::String, Type::list(Type::Bool)))
++        );
++        assert_eq!(ty("autor"), None);
++        assert_eq!(
++            author.field("books").map(|(_, ty)| ty),
++            Some(Type::list(Type::Object(book.clone())))
++        );
++        assert_eq!(
++            book.field_names().collect::<Vec<_>>(),
++            ["title", "author", "rating", "due", "tint", "tags"]
++        );
++        assert_eq!(ObjectRef::new(&types, "Shelf"), None);
++        assert_eq!(book.id(), "Book");
++    }
++
++    #[test]
++    fn a_type_is_written_by_its_label_with_its_identifier_when_they_differ() {
++        let types = library();
++        assert_eq!(
++            ObjectRef::new(&types, "Book").expect("Book").to_string(),
++            "Book"
++        );
++        assert_eq!(
++            ObjectRef::new(&types, "Author")
++                .expect("Author")
++                .to_string(),
++            "Writer (Author)"
++        );
++    }
++
++    #[test]
++    fn two_are_one_type_by_identifier_in_the_same_declarations() {
++        let (one, other) = (library(), library());
++        let book = ObjectRef::new(&one, "Book");
++        assert_eq!(book, ObjectRef::new(&other, "Book"), "declarations alike");
++        assert_ne!(book, ObjectRef::new(&one, "Author"));
++    }
++}
+diff --git a/crates/processor/src/cel/ops.rs b/crates/processor/src/cel/ops.rs
+index a16f4d7a..40c60564 100644
+--- a/crates/processor/src/cel/ops.rs
++++ b/crates/processor/src/cel/ops.rs
+@@ -271,6 +271,10 @@ fn ordered(a: &Type, b: &Type) -> bool {
+ 
+ /// Whether `==` compares these types: one fits the other, both are numbers, or one is `null`.
+ fn equatable(a: &Type, b: &Type) -> bool {
++    // A host's object is compared with one of its own type alone, by identity (spec §8.6): not with `null`.
++    if matches!(a, Type::Object(_)) || matches!(b, Type::Object(_)) {
++        return a.fits(b);
++    }
+     a.fits(b)
+         || b.fits(a)
+         || (a.is_numeric() && b.is_numeric())
+diff --git a/crates/processor/src/cel/parser.rs b/crates/processor/src/cel/parser.rs
+index 707a95a3..60ece50e 100644
+--- a/crates/processor/src/cel/parser.rs
++++ b/crates/processor/src/cel/parser.rs
+@@ -2,7 +2,7 @@
+ //! the profile's macros.
+ 
+ use super::Error;
+-use super::ast::{Expr, Literal, Macro};
++use super::ast::{Element, Entry, Expr, Literal, Macro};
+ use super::lexer::{Token, tokens};
+ use super::ops::{BinaryOp, UnaryOp};
+ 
+@@ -294,7 +294,7 @@ impl Parser {
+                 self.expect(")")?;
+                 inner
+             }
+-            Token::Punct("[") => Expr::List(self.list_until("]")?, at),
++            Token::Punct("[") => Expr::List(self.elements()?, at),
+             Token::Punct("{") => Expr::Map(self.entries()?, at),
+             other => return Err(unexpected(&other, at)),
+         })
+@@ -313,13 +313,35 @@ impl Parser {
+         Ok(items)
+     }
+ 
+-    /// A map's entries up to `}`, which is consumed.
+-    fn entries(&mut self) -> Result<Vec<(Expr, Expr)>, Error> {
++    /// A list literal's elements up to `]`, which is consumed, each optional after `?`.
++    fn elements(&mut self) -> Result<Vec<Element>, Error> {
++        let mut elements = Vec::new();
++        while self.eat("]").is_none() {
++            let optional = self.eat("?").is_some();
++            elements.push(Element {
++                expr: self.expr()?,
++                optional,
++            });
++            if self.eat(",").is_none() {
++                self.expect("]")?;
++                break;
++            }
++        }
++        Ok(elements)
++    }
++
++    /// A map's entries up to `}`, which is consumed, each optional after `?`.
++    fn entries(&mut self) -> Result<Vec<Entry>, Error> {
+         let mut entries = Vec::new();
+         while self.eat("}").is_none() {
++            let optional = self.eat("?").is_some();
+             let key = self.expr()?;
+             self.expect(":")?;
+-            entries.push((key, self.expr()?));
++            entries.push(Entry {
++                key,
++                value: self.expr()?,
++                optional,
++            });
+             if self.eat(",").is_none() {
+                 self.expect("}")?;
+                 break;
+@@ -437,11 +459,26 @@ mod tests {
+                 Expr::And(a, b, _) => format!("(&& {} {})", walk(a), walk(b)),
+                 Expr::Or(a, b, _) => format!("(|| {} {})", walk(a), walk(b)),
+                 Expr::Conditional(c, t, o, _) => format!("(? {} {} {})", walk(c), walk(t), walk(o)),
+-                Expr::List(items, _) => format!("[{}]", all(items)),
++                Expr::List(items, _) => {
++                    let items: Vec<String> = items
++                        .iter()
++                        .map(|item| {
++                            format!(
++                                "{}{}",
++                                if item.optional { "?" } else { "" },
++                                walk(&item.expr)
++                            )
++                        })
++                        .collect();
++                    format!("[{}]", items.join(" "))
++                }
+                 Expr::Map(entries, _) => {
+                     let entries: Vec<String> = entries
+                         .iter()
+-                        .map(|(k, v)| format!("{}: {}", walk(k), walk(v)))
++                        .map(|entry| {
++                            let optional = if entry.optional { "?" } else { "" };
++                            format!("{optional}{}: {}", walk(&entry.key), walk(&entry.value))
++                        })
+                         .collect();
+                     format!("{{{}}}", entries.join(", "))
+                 }
+@@ -499,6 +536,12 @@ mod tests {
+         );
+         assert_eq!(shape("{'a': 1, 2: [],}"), "{String(\"a\"): 1, 2: []}");
+         assert_eq!(shape("{}"), "{}");
++        assert_eq!(shape("[?a, b, ?c.d]"), "[?a b ?c.d]");
++        assert_eq!(
++            shape("{'t': a, ?'r': b}"),
++            "{String(\"t\"): a, ?String(\"r\"): b}"
++        );
++        assert!(parse("f(?a)").is_err(), "an argument isn't an entry");
+     }
+ 
+     #[test]
+diff --git a/crates/processor/src/cel/paths.rs b/crates/processor/src/cel/paths.rs
+index fd3b1acc..12c7fa46 100644
+--- a/crates/processor/src/cel/paths.rs
++++ b/crates/processor/src/cel/paths.rs
+@@ -250,13 +250,13 @@ impl Walk<'_> {
+             }
+             Expr::List(items, _) => {
+                 for item in items {
+-                    self.walk(item);
++                    self.walk(&item.expr);
+                 }
+             }
+             Expr::Map(entries, _) => {
+-                for (key, value) in entries {
+-                    self.walk(key);
+-                    self.walk(value);
++                for entry in entries {
++                    self.walk(&entry.key);
++                    self.walk(&entry.value);
+                 }
+             }
+             Expr::Comprehension {
+diff --git a/crates/processor/src/cel/selections.rs b/crates/processor/src/cel/selections.rs
+index 5c4105bd..499b7bbe 100644
+--- a/crates/processor/src/cel/selections.rs
++++ b/crates/processor/src/cel/selections.rs
+@@ -102,13 +102,13 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads)
+         }
+         Expr::List(items, _) => {
+             for item in items {
+-                walk(item, path, bound, found);
++                walk(&item.expr, path, bound, found);
+             }
+         }
+         Expr::Map(entries, _) => {
+-            for (key, value) in entries {
+-                walk(key, path, bound, found);
+-                walk(value, path, bound, found);
++            for entry in entries {
++                walk(&entry.key, path, bound, found);
++                walk(&entry.value, path, bound, found);
+             }
+         }
+         Expr::Comprehension {
+diff --git a/crates/processor/src/cel/tests/profile.rs b/crates/processor/src/cel/tests/profile.rs
+index 070edac7..f230b8e2 100644
+--- a/crates/processor/src/cel/tests/profile.rs
++++ b/crates/processor/src/cel/tests/profile.rs
+@@ -1,5 +1,6 @@
+ //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
+ 
++mod objects;
+ mod optionals;
+ mod patterns;
+ mod reading_and_showing;
+diff --git a/crates/processor/src/cel/tests/profile/objects.rs b/crates/processor/src/cel/tests/profile/objects.rs
+new file mode 100644
+index 00000000..d7b8d948
+--- /dev/null
++++ b/crates/processor/src/cel/tests/profile/objects.rs
+@@ -0,0 +1,179 @@
++//! A host's object types as the checker types them (spec §8.6): a field's type, an optional field, an unknown field
++//! with the nearest, `has()` and `.?`, equality between one type only, and an object that isn't a map.
++
++use crate::cel::{ObjectRef, Program, Scope, Type};
++use crate::host::{ObjectTypes, TypeDeclaration};
++use crate::md::Signatures;
++use serde_json::json;
++use std::rc::Rc;
++
++/// What checking an expression gives: its type as written, or the 1-based column and message it is refused with.
++#[derive(Debug, PartialEq)]
++enum Checked {
++    Typed(&'static str),
++    Refused(usize, &'static str),
++}
++
++use Checked::{Refused, Typed};
++
++/// A library's books and their authors, and tasks that link to their parents.
++fn declarations() -> Rc<ObjectTypes> {
++    let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++        { "id": "Book", "label": "Book", "fields": [
++            { "id": "title", "label": "Title", "type": "string" },
++            { "id": "author", "label": "Author", "type": "Author" },
++            { "id": "rating", "label": "Rating", "type": "number?" },
++            { "id": "due_date", "label": "Due date", "type": "date?" } ] },
++        { "id": "Author", "label": "Author", "fields": [
++            { "id": "name", "label": "Name", "type": "string" },
++            { "id": "books", "label": "Books", "type": "list<Book>" } ] },
++        { "id": "ReadingList", "label": "Reading list", "fields": [
++            { "id": "books", "label": "Books", "type": "list<Book>" } ] }
++    ]))
++    .expect("declarations");
++    Rc::new(ObjectTypes::new(&declared).expect("well declared"))
++}
++
++fn check(source: &str) -> Result<Type, (usize, String)> {
++    let types = declarations();
++    let object = |id: &str| Type::Object(ObjectRef::new(&types, id).expect("declared"));
++    let scope = Scope::default()
++        .with("book", object("Book"))
++        .with("other", object("Book"))
++        .with("author", object("Author"))
++        .with("list", object("ReadingList"))
++        .with("anything", Type::Dyn);
++    Program::parse(source)
++        .and_then(|program| program.check(&scope, &Signatures))
++        .map_err(|error| (error.at() + 1, error.message().to_string()))
++}
++
++/// Checks each row, and lists the ones that give something else. A refusal's message is compared when the row gives
++/// one, and only its column otherwise.
++fn rows(rows: &[(&str, Checked)]) {
++    let wrong: Vec<String> = rows
++        .iter()
++        .filter(|(source, expected)| match (check(source), expected) {
++            (Ok(ty), Typed(written)) => ty.to_string() != *written,
++            (Err((at, message)), Refused(column, expected)) => {
++                at != *column || (!expected.is_empty() && message != *expected)
++            }
++            _ => true,
++        })
++        .map(|(source, expected)| {
++            format!(
++                "{source}\n    expected {expected:?}\n    got      {:?}",
++                check(source)
++            )
++        })
++        .collect();
++    assert!(
++        wrong.is_empty(),
++        "{} of {} rows:\n{}",
++        wrong.len(),
++        rows.len(),
++        wrong.join("\n")
++    );
++}
++
++#[test]
++fn a_field_has_its_declared_type_through_links() {
++    rows(&[
++        ("book", Typed("Book")),
++        ("book.title", Typed("string")),
++        ("book.author", Typed("Author")),
++        ("book.author.name", Typed("string")),
++        ("book.author.books", Typed("list(Book)")),
++        (
++            "book.author.books[0].author.books[0].title",
++            Typed("string"),
++        ),
++        ("book.due_date", Typed("optional(date)")),
++        ("book.rating", Typed("optional(double)")),
++        ("book.rating.orValue(0.0)", Typed("double")),
++        ("list", Typed("Reading list (ReadingList)")),
++    ]);
++}
++
++#[test]
++fn an_unknown_field_is_refused_where_it_is_written_with_the_nearest() {
++    rows(&[
++        (
++            "book.autor",
++            Refused(6, "`Book` has no field `autor`; did you mean `author`?"),
++        ),
++        (
++            "has(book.autor)",
++            Refused(10, "`Book` has no field `autor`; did you mean `author`?"),
++        ),
++        (
++            "book.?autor",
++            Refused(7, "`Book` has no field `autor`; did you mean `author`?"),
++        ),
++        (
++            "book.author.zzz",
++            Refused(13, "`Author` has no field `zzz`"),
++        ),
++        (
++            "list.bocks",
++            Refused(
++                6,
++                "`Reading list (ReadingList)` has no field `bocks`; did you mean `books`?",
++            ),
++        ),
++    ]);
++}
++
++#[test]
++fn has_asks_whether_a_field_is_set_and_dot_question_reads_it_as_an_optional() {
++    rows(&[
++        ("has(book.author)", Typed("bool")),
++        ("has(book.author.name)", Typed("bool")),
++        ("book.?author", Typed("optional(Author)")),
++        ("book.?author.optMap(a, a.name)", Typed("optional(string)")),
++        // An optional field's own optional: `.?` doesn't nest it.
++        ("book.?rating", Typed("optional(double)")),
++        ("book.?author.name", Typed("optional(string)")),
++    ]);
++}
++
++#[test]
++fn equality_is_between_one_object_type_alone() {
++    rows(&[
++        ("book == other", Typed("bool")),
++        ("book.author != other.author", Typed("bool")),
++        ("book == anything", Typed("bool")),
++        ("book in author.books", Typed("bool")),
++        (
++            "author.books.filter(b, b.author == author)",
++            Typed("list(Book)"),
++        ),
++        (
++            "book == \"book-17\"",
++            Refused(1, "'==' can't be applied to Book and string"),
++        ),
++        ("book == author", Refused(1, "")),
++        ("book.author == null", Refused(1, "")),
++        ("\"book-17\" in author.books", Refused(1, "")),
++    ]);
++}
++
++#[test]
++fn an_object_isnt_a_map() {
++    rows(&[
++        ("\"title\" in book", Refused(1, "")),
++        ("size(book)", Refused(1, "")),
++        ("book.exists(f, f == \"title\")", Refused(6, "")),
++        ("book[\"title\"]", Refused(5, "")),
++        ("author.books.map(b, b.title)", Typed("list(string)")),
++        (
++            "author.books.exists(b, has(b.rating) && b.rating.value() > 4.0)",
++            Typed("bool"),
++        ),
++        ("size(author.books)", Typed("int")),
++        (
++            "{\"title\": book.title, ?\"rating\": book.rating}",
++            Typed("map(string, dyn)"),
++        ),
++    ]);
++}
+diff --git a/crates/processor/src/cel/tests/profile/optionals.rs b/crates/processor/src/cel/tests/profile/optionals.rs
+index fd381336..29975d76 100644
+--- a/crates/processor/src/cel/tests/profile/optionals.rs
++++ b/crates/processor/src/cel/tests/profile/optionals.rs
+@@ -106,6 +106,31 @@ fn what_the_checker_cant_tell_fails_when_evaluated() {
+     ]);
+ }
+ 
++#[test]
++fn an_optional_entry_is_left_out_when_it_is_none() {
++    check(&[
++        (
++            "{\"title\": \"Dune\", ?\"rating\": optional.none()}",
++            V(json!({ "title": "Dune" })),
++        ),
++        (
++            "{?\"rating\": optional.of(4.5)}",
++            V(json!({ "rating": 4.5 })),
++        ),
++        ("[?optional.none(), ?optional.of(1), 2]", V(json!([1, 2]))),
++        ("[?rows[?7], ?rows[?0]]", V(json!([1.0]))),
++        ("size([?md.doc.?subtitle])", V(json!(0))),
++        // The entry's value, not an optional, is the list's or the map's.
++        ("[?optional.of(1)][0] + 1", V(json!(2))),
++        // An optional entry needs an optional.
++        ("[?1]", Refused(3)),
++        ("{?\"a\": 1}", Refused(8)),
++        // What the checker can't tell fails when evaluated.
++        ("[?{\"a\": 1, \"b\": \"x\"}[\"a\"]]", Failed(21)),
++        ("{?\"a\": {\"a\": 1, \"b\": \"x\"}[\"a\"]}", Failed(26)),
++    ]);
++}
++
+ #[test]
+ fn none_read_into_is_none() {
+     check(&[
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index cbb3096a..7dfc3a10 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -1,6 +1,7 @@
+ //! The profile's types (spec §8.2): the type of a JSON value as frontmatter and data give it, and the type of a
+ //! declared param. Nested types are shared, so a type is cheap to clone when a scope is extended for each `each`.
+ 
++use super::object_type::ObjectRef;
+ use crate::tree::{DeclaredType, TypeName};
+ use serde_json::Value as Json;
+ use std::collections::BTreeMap;
+@@ -40,6 +41,8 @@ pub enum Type {
+     Record(Rc<BTreeMap<String, Type>>),
+     /// `optional(value)`: a value of the type, or none (CEL's optional types).
+     Optional(Rc<Type>),
++    /// One of a host's object types (spec §8.6): its fields are its declaration's; it is no map.
++    Object(ObjectRef),
+     /// Any type, checked when evaluated.
+     Dyn,
+     /// No type yet: the value of `optional.none()`, which has none. It is `dyn` wherever it is used ([`Type::cel`]),
+@@ -216,6 +219,7 @@ impl fmt::Display for Type {
+             Self::Map(key, value) => write!(f, "map({key}, {value})"),
+             Self::Record(_) => f.write_str("map(string, dyn)"),
+             Self::Optional(value) => write!(f, "optional({value})"),
++            Self::Object(object) => object.fmt(f),
+             // As CEL writes a type it doesn't know: `optional.none()` is an `optional(dyn)` on its own.
+             Self::Dyn | Self::Unbound => f.write_str("dyn"),
+         }
+diff --git a/crates/processor/src/cel/variables.rs b/crates/processor/src/cel/variables.rs
+index 72a12ba8..f652cc76 100644
+--- a/crates/processor/src/cel/variables.rs
++++ b/crates/processor/src/cel/variables.rs
+@@ -47,13 +47,13 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
+         }
+         Expr::List(items, _) => {
+             for item in items {
+-                read(item, bound, found);
++                read(&item.expr, bound, found);
+             }
+         }
+         Expr::Map(entries, _) => {
+-            for (key, value) in entries {
+-                read(key, bound, found);
+-                read(value, bound, found);
++            for entry in entries {
++                read(&entry.key, bound, found);
++                read(&entry.value, bound, found);
+             }
+         }
+         Expr::Comprehension {

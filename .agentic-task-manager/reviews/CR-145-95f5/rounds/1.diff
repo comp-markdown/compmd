@@ -1,0 +1,3806 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0f5f5b0..7b9919b 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -205,6 +205,15 @@ version = "0.3.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "37b2a672a2cb129a2e41c10b1224bb368f9f37a2b16b612598138befd7b37eb5"
+ 
++[[package]]
++name = "castaway"
++version = "0.2.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dec551ab6e7578819132c713a93c022a05d60159dc86e7a7050223577484c55a"
++dependencies = [
++ "rustversion",
++]
++
+ [[package]]
+ name = "cc"
+ version = "1.10.0"
+@@ -275,7 +284,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3"
+ dependencies = [
+  "chrono",
+- "phf",
++ "phf 0.12.1",
+ ]
+ 
+ [[package]]
+@@ -330,6 +339,20 @@ version = "1.1.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
+ 
++[[package]]
++name = "compact_str"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9dfdd1c2274d9aa354115b09dc9a901d6c5576818cdf70d14cae2bdb47df00ab"
++dependencies = [
++ "castaway",
++ "cfg-if",
++ "itoa",
++ "rustversion",
++ "ryu",
++ "static_assertions",
++]
++
+ [[package]]
+ name = "compmd"
+ version = "0.11.0"
+@@ -355,6 +378,28 @@ dependencies = [
+  "yaml-rust2",
+ ]
+ 
++[[package]]
++name = "compmd-components"
++version = "0.11.0"
++dependencies = [
++ "compmd",
++ "oxc_allocator",
++ "oxc_ast",
++ "oxc_parser",
++ "oxc_span",
++ "serde_json",
++]
++
++[[package]]
++name = "compmd-components-wasm"
++version = "0.0.1"
++dependencies = [
++ "compmd",
++ "compmd-components",
++ "serde_json",
++ "wasm-bindgen",
++]
++
+ [[package]]
+ name = "compmd-host"
+ version = "0.11.0"
+@@ -453,6 +498,12 @@ dependencies = [
+  "libm",
+ ]
+ 
++[[package]]
++name = "cow-utils"
++version = "0.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "417bef24afe1460300965a25ff4a24b8b45ad011948302ec221e8a0a81eb2c79"
++
+ [[package]]
+ name = "cpufeatures"
+ version = "0.3.1"
+@@ -539,6 +590,12 @@ dependencies = [
+  "syn 3.0.9",
+ ]
+ 
++[[package]]
++name = "dragonbox_ecma"
++version = "0.1.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fd8e701084c37e7ef62d3f9e453b618130cbc0ef3573847785952a3ac3f746bf"
++
+ [[package]]
+ name = "either"
+ version = "1.19.0"
+@@ -580,6 +637,12 @@ dependencies = [
+  "regex-syntax",
+ ]
+ 
++[[package]]
++name = "fastrand"
++version = "2.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
++
+ [[package]]
+ name = "find-msvc-tools"
+ version = "0.1.15"
+@@ -695,6 +758,15 @@ dependencies = [
+  "zerocopy",
+ ]
+ 
++[[package]]
++name = "hashbrown"
++version = "0.16.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
++dependencies = [
++ "allocator-api2",
++]
++
+ [[package]]
+ name = "hashbrown"
+ version = "0.17.1"
+@@ -712,7 +784,7 @@ version = "0.12.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
+ dependencies = [
+- "hashbrown",
++ "hashbrown 0.17.1",
+ ]
+ 
+ [[package]]
+@@ -1207,7 +1279,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+ dependencies = [
+  "equivalent",
+- "hashbrown",
++ "hashbrown 0.17.1",
+ ]
+ 
+ [[package]]
+@@ -1372,6 +1444,12 @@ dependencies = [
+  "minimal-lexical",
+ ]
+ 
++[[package]]
++name = "nonmax"
++version = "0.5.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "610a5acd306ec67f907abe5567859a3c693fb9886eb1f012ab8f2a47bef3db51"
++
+ [[package]]
+ name = "num"
+ version = "0.4.3"
+@@ -1468,6 +1546,200 @@ version = "0.5.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
+ 
++[[package]]
++name = "owo-colors"
++version = "4.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c45bb4a6ae1280ec0803b1ef9d3455eb50f01efbbe1447ab020f1d54fba9d8"
++
++[[package]]
++name = "oxc-miette"
++version = "2.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4356a61f2ed4c9b3610245215fbf48970eb277126919f87db9d0efa93a74245c"
++dependencies = [
++ "cfg-if",
++ "owo-colors",
++ "oxc-miette-derive",
++ "textwrap",
++ "thiserror",
++ "unicode-segmentation",
++ "unicode-width",
++]
++
++[[package]]
++name = "oxc-miette-derive"
++version = "2.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b237422b014f8f8fff75bb9379e697d13f8d57551a22c88bebb39f073c1bf696"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "oxc_allocator"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2174c7c8f77137b1bd1c653d7a5a531ae41f3b8fec1dd0251c801689784e7a2e"
++dependencies = [
++ "allocator-api2",
++ "hashbrown 0.16.1",
++ "oxc_data_structures",
++ "rustc-hash",
++]
++
++[[package]]
++name = "oxc_ast"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "62f1902f97a5cac8767b76a1d8a1b3124e9db80c176ebbc98f75143dcc124a15"
++dependencies = [
++ "bitflags",
++ "oxc_allocator",
++ "oxc_ast_macros",
++ "oxc_data_structures",
++ "oxc_diagnostics",
++ "oxc_estree",
++ "oxc_regular_expression",
++ "oxc_span",
++ "oxc_syntax",
++]
++
++[[package]]
++name = "oxc_ast_macros"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c5a31bd55516a98a35b2d99fa5813a3d3a5b798bad3262c819dfe7344bc6f390"
++dependencies = [
++ "phf 0.13.1",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "oxc_data_structures"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a42840ce8d83a08a92823dda6189e4d97359feca24a4fa732f3256c4614bb5a4"
++
++[[package]]
++name = "oxc_diagnostics"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b4f7b09c1563a67ede53af131f717b31ba89a992959ebad188b5158c21d4dc0a"
++dependencies = [
++ "cow-utils",
++ "oxc-miette",
++ "percent-encoding",
++]
++
++[[package]]
++name = "oxc_ecmascript"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4813b352bd5b0b05badf0c9e6c5ec7ea58a6a7ab49bec8d18ead262624c6ef8d"
++dependencies = [
++ "cow-utils",
++ "num-bigint",
++ "num-traits",
++ "oxc_allocator",
++ "oxc_ast",
++ "oxc_regular_expression",
++ "oxc_span",
++ "oxc_syntax",
++]
++
++[[package]]
++name = "oxc_estree"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e54fb3effe995e6538d68070bf0a450b5ffd11dd41b62f11a4d01efa1f40e278"
++
++[[package]]
++name = "oxc_index"
++version = "4.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "eb3e6120999627ec9703025eab7c9f410ebb7e95557632a8902ca48210416c2b"
++dependencies = [
++ "nonmax",
++ "serde",
++]
++
++[[package]]
++name = "oxc_parser"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5592bf8b64743944eb46528f9eabdde2b2435c8293cd502f5c183f9dff644e16"
++dependencies = [
++ "bitflags",
++ "cow-utils",
++ "memchr",
++ "num-bigint",
++ "num-traits",
++ "oxc_allocator",
++ "oxc_ast",
++ "oxc_data_structures",
++ "oxc_diagnostics",
++ "oxc_ecmascript",
++ "oxc_regular_expression",
++ "oxc_span",
++ "oxc_syntax",
++ "rustc-hash",
++ "seq-macro",
++]
++
++[[package]]
++name = "oxc_regular_expression"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09de7f7e0fb82f54750e3a95346a828fd354b9aeac00f131719008733e66a18d"
++dependencies = [
++ "bitflags",
++ "oxc_allocator",
++ "oxc_ast_macros",
++ "oxc_diagnostics",
++ "oxc_span",
++ "phf 0.13.1",
++ "rustc-hash",
++ "unicode-id-start",
++]
++
++[[package]]
++name = "oxc_span"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2a42c0759b745eca0fe776890af46ce12e79e61796995e51a8eb9dcdf5516ab0"
++dependencies = [
++ "compact_str",
++ "oxc-miette",
++ "oxc_allocator",
++ "oxc_ast_macros",
++ "oxc_estree",
++]
++
++[[package]]
++name = "oxc_syntax"
++version = "0.110.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b63eac2e04a75a10c5714aeb753cdfa06b1abc66bbaa748b7994700f52c9b184"
++dependencies = [
++ "bitflags",
++ "cow-utils",
++ "dragonbox_ecma",
++ "nonmax",
++ "oxc_allocator",
++ "oxc_ast_macros",
++ "oxc_data_structures",
++ "oxc_estree",
++ "oxc_index",
++ "oxc_span",
++ "phf 0.13.1",
++ "unicode-id-start",
++]
++
+ [[package]]
+ name = "page_size"
+ version = "0.6.0"
+@@ -1519,7 +1791,41 @@ version = "0.12.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "913273894cec178f401a31ec4b656318d95473527be05c0752cc41cdc32be8b7"
+ dependencies = [
+- "phf_shared",
++ "phf_shared 0.12.1",
++]
++
++[[package]]
++name = "phf"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
++dependencies = [
++ "phf_macros",
++ "phf_shared 0.13.1",
++ "serde",
++]
++
++[[package]]
++name = "phf_generator"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
++dependencies = [
++ "fastrand",
++ "phf_shared 0.13.1",
++]
++
++[[package]]
++name = "phf_macros"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "812f032b54b1e759ccd5f8b6677695d5268c588701effba24601f6932f8269ef"
++dependencies = [
++ "phf_generator",
++ "phf_shared 0.13.1",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -1531,6 +1837,15 @@ dependencies = [
+  "siphasher",
+ ]
+ 
++[[package]]
++name = "phf_shared"
++version = "0.13.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266"
++dependencies = [
++ "siphasher",
++]
++
+ [[package]]
+ name = "pin-project-lite"
+ version = "0.2.17"
+@@ -1666,7 +1981,7 @@ dependencies = [
+  "ahash",
+  "fluent-uri",
+  "getrandom 0.3.4",
+- "hashbrown",
++ "hashbrown 0.17.1",
+  "itoa",
+  "micromap",
+  "parking_lot",
+@@ -1703,6 +2018,12 @@ version = "0.8.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+ 
++[[package]]
++name = "rustc-hash"
++version = "2.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
++
+ [[package]]
+ name = "rustversion"
+ version = "1.0.23"
+@@ -1740,6 +2061,12 @@ dependencies = [
+  "serde_core",
+ ]
+ 
++[[package]]
++name = "seq-macro"
++version = "0.3.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1bc711410fbe7399f390ca1c3b60ad0f53f80e95c5eb935e52268a0e2cd49acc"
++
+ [[package]]
+ name = "serde"
+ version = "1.0.229"
+@@ -1818,12 +2145,24 @@ version = "1.16.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
+ 
++[[package]]
++name = "smawk"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
++
+ [[package]]
+ name = "stable_deref_trait"
+ version = "1.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+ 
++[[package]]
++name = "static_assertions"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
++
+ [[package]]
+ name = "strum"
+ version = "0.28.0"
+@@ -1878,6 +2217,17 @@ dependencies = [
+  "syn 3.0.9",
+ ]
+ 
++[[package]]
++name = "textwrap"
++version = "0.16.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49"
++dependencies = [
++ "icu_segmenter",
++ "smawk",
++ "unicode-width",
++]
++
+ [[package]]
+ name = "thiserror"
+ version = "2.0.21"
+@@ -2013,12 +2363,30 @@ version = "0.3.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "65dd75ab2d9d379dbe86d4059e91d8b5a6e7054865eaba1ddbfc7a817ff96392"
+ 
++[[package]]
++name = "unicode-id-start"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0825d2e09dcae814a4273c1e1435979d414ede25b2ee235b1545da6682483765"
++
+ [[package]]
+ name = "unicode-ident"
+ version = "1.0.27"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+ 
++[[package]]
++name = "unicode-segmentation"
++version = "1.13.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
++
++[[package]]
++name = "unicode-width"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
++
+ [[package]]
+ name = "url"
+ version = "2.5.9"
+diff --git a/Cargo.toml b/Cargo.toml
+index 782ed22..3b2822c 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,11 +2,13 @@
+ resolver = "3"
+ members = [
+   "crates/processor",
++  "crates/components",
+   "crates/macros",
+   "crates/host",
+   "crates/pack-types",
+   "crates/project",
+   "npm-packages/wasm",
++  "npm-packages/wasm/components",
+   "npm-packages/host-js",
+ ]
+ # The markdown-rs fork and the editors' grammars, submodules with their own workspaces.
+@@ -30,6 +32,7 @@ rust-version = "1.99"
+ [workspace.dependencies]
+ # The workspace's own crates, at the version they are released at together (docs/releases.md).
+ compmd = { path = "crates/processor", version = "0.11.0" }
++compmd-components = { path = "crates/components", version = "0.11.0" }
+ compmd-host = { path = "crates/host", version = "0.11.0" }
+ compmd-macros = { path = "crates/macros", version = "0.11.0" }
+ compmd-pack = { path = "crates/pack-types", version = "0.11.0" }
+@@ -46,6 +49,11 @@ icu = "2.4.0"
+ icu_experimental = "=0.7.0"
+ indexmap = "2.14.2"
+ jsonschema = { version = "0.60.2", default-features = false }
++# oxc, a parser for JavaScript and TypeScript: `compmd-components` reads components' props with it.
++oxc_allocator = "0.110.0"
++oxc_ast = "0.110.0"
++oxc_parser = "0.110.0"
++oxc_span = "0.110.0"
+ # `compmd-macros`, the processor's own macros.
+ proc-macro2 = "1.0.107"
+ quote = "1.0.47"
+diff --git a/Makefile.toml b/Makefile.toml
+index 3b072e7..008d2f1 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -48,10 +48,10 @@ args = [
+ ]
+ 
+ [tasks.wasm]
+-description = "Build the processor, and compmd-project, as WebAssembly, size-optimized; `pnpm wasm` in `npm-packages/wasm/` adds wasm-bindgen's JavaScript"
++description = "Build the processor, the component reader and compmd-project as WebAssembly, size-optimized; `pnpm wasm` in `npm-packages/wasm/` adds wasm-bindgen's JavaScript"
+ clear = true
+ command = "cargo"
+-args = ["build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "-p", "compmd-wasm", "-p", "compmd-project"]
++args = ["build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "-p", "compmd-wasm", "-p", "compmd-components-wasm", "-p", "compmd-project"]
+ 
+ [tasks.deny]
+ description = "Check dependencies: licenses, advisories, sources"
+@@ -63,10 +63,11 @@ args = ["deny", "check"]
+ description = "Measure line coverage of the workspace's crates; fails below 99%"
+ clear = true
+ command = "cargo"
+-# The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly binding's
+-# exports and `Intl` run only as WebAssembly, where `@compmd/processor`'s tests cover them; its request is tested
+-# natively. The macros' entry point runs only inside the compiler; what it calls is tested natively.
+-args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/lib\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
++# The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly bindings'
++# exports, `Intl` and the host's component reader run only as WebAssembly, where `@compmd/processor`'s tests cover
++# them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls is tested
++# natively.
++args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/(lib|reader)\\.rs|wasm/components/src/lib\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
+ 
+ [tasks.packages]
+ description = "Build, lint (eslint, the type check, svelte-check; after the build, since packages check against each other's built output) and test the TypeScript packages: the renderer, the processor as WebAssembly, the sandbox (its browser tests in Chrome and WebKit), the registry (against a local registry, and in Chrome and WebKit), the Vite plugin (its example app in Chrome and WebKit), `@compmd/pack`, create-pack (a written pack, on `@compmd/pack`, in Chrome and WebKit), the Developer Tools, and the playground (its document of a pack from npm, against a local registry, in Chrome); the renderer's tests check it against the processor's `conformance/params.json`"
+diff --git a/README.md b/README.md
+index 0bed544..1122c90 100644
+--- a/README.md
++++ b/README.md
+@@ -32,6 +32,7 @@ Each top-level folder holds one kind of thing.
+ | [processor/](crates/processor/README.md) | `compmd`: the processor, which parses, validates and expands documents (in development) |
+ | [host/](crates/host/README.md) | `compmd-host`: what every host shares: the bundle it builds, the store of packs it gets later, and `respond`, the serving contract |
+ | [pack-types/](crates/pack-types/README.md) | `compmd-pack`: the names packs and their files are known by (spec §6.4), each checked once, when it is made |
++| [components/](crates/components/README.md) | `compmd-components`: the component reader, what a JSX, TSX or Svelte component takes, read from its source with oxc, for W104 |
+ | [project/](crates/project/README.md) | `compmd-project`: reading a project as its hosts do: a document's root, its configuration, its folder and installed packs, and their integrity from the lock file |
+ | [macros/](crates/macros/README.md) | `compmd-macros`: the processor's own macros; `#[library]` writes each expression function once, with its documentation, examples and overloads |
+ | [tauri/](crates/tauri/README.md) | `tauri-plugin-compmd`: CompMD in a Tauri app; its example app, the plugin's test in a real webview, is in `examples/tauri-app/` |
+diff --git a/crates/components/Cargo.toml b/crates/components/Cargo.toml
+new file mode 100644
+index 0000000..ac6316a
+--- /dev/null
++++ b/crates/components/Cargo.toml
+@@ -0,0 +1,29 @@
++[package]
++name = "compmd-components"
++version = "0.11.0"
++description = "The component reader for CompMD: what a JSX, TSX or Svelte component takes, read from its source with oxc, for component analysis (W104). In development."
++readme = "README.md"
++homepage = "https://compmd.dev/"
++keywords = ["compmd", "markdown", "components", "jsx", "svelte"]
++categories = ["development-tools", "parser-implementations"]
++edition.workspace = true
++license.workspace = true
++repository.workspace = true
++rust-version.workspace = true
++include = ["/src/**", "/README.md", "/LICENSE"]
++# Published with the language server, the first published crate that depends on it (CMD-32).
++publish = false
++
++[dependencies]
++# The processor's `ComponentProps`, which the reader implements, and its `Props`.
++compmd.workspace = true
++oxc_allocator.workspace = true
++oxc_ast.workspace = true
++oxc_parser.workspace = true
++oxc_span.workspace = true
++
++[dev-dependencies]
++serde_json.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/components/LICENSE b/crates/components/LICENSE
+new file mode 100644
+index 0000000..e19f7e2
+--- /dev/null
++++ b/crates/components/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/crates/components/README.md b/crates/components/README.md
+new file mode 100644
+index 0000000..f1b7c3d
+--- /dev/null
++++ b/crates/components/README.md
+@@ -0,0 +1,28 @@
++# compmd-components
++
++The component reader of [CompMD](https://compmd.dev/): what a host-language component takes, read from its source with [oxc](https://oxc.rs/), for component analysis (spec §7.1, W104).
++
++- **React** (JSX, TSX): the default export's first parameter, the names it destructures and a `...rest`, or the props a type literal, an interface or a type alias of the file lists.
++- **Svelte 5**: what the instance `<script>` gives `$props()`, the same way.
++- **Types**, where TypeScript states one a signature's type can be checked against: `string`, `number`, `boolean`, string literals and their unions, and a slot's `ReactNode`, `ReactElement`, `JSX.Element` or `Snippet`.
++
++It reads what the source states, and guesses nothing: a component whose props it can't read is left unchecked. `ComponentReader` implements the processor's `compmd::analysis::ComponentProps`:
++
++```rust
++use compmd::{Ambient, ParseOptions, Processor};
++use compmd_components::ComponentReader;
++
++let resolved = Processor::new("a.comp.md", text)
++    .parse(&ParseOptions::default())
++    .analysing(ComponentReader)
++    .resolve(files, packs, &Ambient::default());
++```
++
++`@compmd/processor/components` is the same reader as WebAssembly.
++
++## Status
++
++In development, released with CompMD's packages at the same version.
++
++**Versions:**
++- **0.11.0:** the first version.
+diff --git a/crates/components/src/binding.rs b/crates/components/src/binding.rs
+new file mode 100644
+index 0000000..8df5a9b
+--- /dev/null
++++ b/crates/components/src/binding.rs
+@@ -0,0 +1,40 @@
++//! What a binding of props takes: a component's first parameter, or the variable `$props()` is given to.
++
++use compmd::analysis::{Prop, Props};
++use oxc_ast::ast::{BindingPattern, Program, TSTypeAnnotation};
++
++use crate::types::{key_name, members_of};
++
++/// What `pattern`, typed by `annotation`, takes. A type the file states lists every prop; without one, the names
++/// destructured are the props, and a `...rest` takes any others. `None` when neither says: an untyped `props`.
++pub(crate) fn props_of(
++    program: &Program<'_>,
++    pattern: &BindingPattern<'_>,
++    annotation: Option<&TSTypeAnnotation<'_>>,
++) -> Option<Props> {
++    if let Some(typed) =
++        annotation.and_then(|annotation| members_of(program, &annotation.type_annotation))
++    {
++        return Some(Props {
++            props: typed,
++            rest: false,
++        });
++    }
++    let BindingPattern::ObjectPattern(object) = pattern else {
++        return None;
++    };
++    let props: Option<Vec<Prop>> = object
++        .properties
++        .iter()
++        .map(|property| {
++            let name = (!property.computed)
++                .then(|| key_name(&property.key))
++                .flatten()?;
++            Some(Prop { name, kind: None })
++        })
++        .collect();
++    Some(Props {
++        props: props?,
++        rest: object.rest.is_some(),
++    })
++}
+diff --git a/crates/components/src/lib.rs b/crates/components/src/lib.rs
+new file mode 100644
+index 0000000..0d20fb6
+--- /dev/null
++++ b/crates/components/src/lib.rs
+@@ -0,0 +1,49 @@
++//! `compmd-components`: the component reader of [CompMD](https://compmd.dev/) ([the language server], decision 11,
++//! Q5): what a host-language component takes, read from its source with `oxc`, for component analysis (spec §7.1,
++//! §13.1, W104).
++//!
++//! It reads what the source states, and nothing it would have to guess: a React component's props from its default
++//! export's first parameter (JSX or TSX), a Svelte 5 component's from what its instance script gives `$props()`, each
++//! with its type where TypeScript states one a signature's type can be checked against. A component whose props it
++//! can't read is left unchecked.
++//!
++//! ```
++//! use compmd::{Ambient, Language, ParseOptions, Processor};
++//! use compmd::analysis::ComponentProps;
++//! use compmd_components::ComponentReader;
++//!
++//! let props = ComponentReader.props(Language::Jsx, "export default function Badge({ label }) { return null; }");
++//! assert_eq!(props.map(|props| props.props.len()), Some(1));
++//!
++//! let text = "```jsx component=badge\nexport default function Badge({ label }) { return null; }\n```\n\n```compmd component=badge signature\nparams:\n  label: string\n  size: number\n```\n";
++//! let resolved = Processor::new("a.comp.md", text).parse(&ParseOptions::default()).analysing(ComponentReader).resolve((), (), &Ambient::default());
++//! assert_eq!(resolved.diagnostics()[0].message, "the signature declares `size`, which a.comp.md has no prop for (`size`)");
++//! ```
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++mod binding;
++mod react;
++mod svelte;
++mod types;
++
++use compmd::Language;
++use compmd::analysis::{ComponentProps, Props};
++
++/// The component reader: JSX, TSX and Svelte 5. Plain JavaScript and TypeScript components take no props from a
++/// binding (spec §7.6), so it reads none.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct ComponentReader;
++
++impl ComponentProps for ComponentReader {
++    fn props(&self, language: Language, code: &str) -> Option<Props> {
++        match language {
++            Language::Jsx | Language::Tsx => react::props(code, language == Language::Tsx),
++            Language::Svelte => svelte::props(code),
++            Language::Js | Language::Ts => None,
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/components/src/react.rs b/crates/components/src/react.rs
+new file mode 100644
+index 0000000..5a516ac
+--- /dev/null
++++ b/crates/components/src/react.rs
+@@ -0,0 +1,96 @@
++//! What a React component (JSX, TSX) takes: its default export's first parameter.
++
++use compmd::analysis::Props;
++use oxc_allocator::Allocator;
++use oxc_ast::ast::{
++    Declaration, ExportDefaultDeclarationKind, Expression, FormalParameters, Program, Statement,
++};
++use oxc_parser::Parser;
++use oxc_span::SourceType;
++
++use crate::binding::props_of;
++
++/// The parameters of the function `expression` is: an arrow, a function, one in parentheses, or one the file names.
++fn function_of<'p, 'a>(
++    program: &'p Program<'a>,
++    expression: &'p Expression<'a>,
++) -> Option<&'p FormalParameters<'a>> {
++    match expression.without_parentheses() {
++        Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),
++        Expression::FunctionExpression(function) => Some(&function.params),
++        Expression::Identifier(identifier) => named(program, &identifier.name),
++        _ => None,
++    }
++}
++
++/// The parameters of the function the file declares at its top level as `name`: a function, or a variable whose
++/// value is one.
++fn named<'p, 'a>(program: &'p Program<'a>, name: &str) -> Option<&'p FormalParameters<'a>> {
++    for statement in &program.body {
++        let declaration = match statement {
++            Statement::FunctionDeclaration(function) => {
++                if function.id.as_ref().is_some_and(|id| id.name == name) {
++                    return Some(&function.params);
++                }
++                continue;
++            }
++            Statement::VariableDeclaration(variables) => variables,
++            Statement::ExportNamedDeclaration(export) => match &export.declaration {
++                Some(Declaration::FunctionDeclaration(function)) => {
++                    if function.id.as_ref().is_some_and(|id| id.name == name) {
++                        return Some(&function.params);
++                    }
++                    continue;
++                }
++                Some(Declaration::VariableDeclaration(variables)) => variables,
++                _ => continue,
++            },
++            _ => continue,
++        };
++        for declarator in &declaration.declarations {
++            if declarator
++                .id
++                .get_identifier_name()
++                .is_some_and(|id| id == name)
++                && let Some(init) = &declarator.init
++            {
++                return function_of(program, init);
++            }
++        }
++    }
++    None
++}
++
++/// The parameters of the function the file exports as its default.
++fn default_export<'p, 'a>(program: &'p Program<'a>) -> Option<&'p FormalParameters<'a>> {
++    program.body.iter().find_map(|statement| match statement {
++        Statement::ExportDefaultDeclaration(export) => match &export.declaration {
++            ExportDefaultDeclarationKind::FunctionDeclaration(function) => Some(&*function.params),
++            declaration => function_of(program, declaration.as_expression()?),
++        },
++        _ => None,
++    })
++}
++
++/// What the React component whose source is `code` takes; `None` when it can't be read.
++pub(crate) fn props(code: &str, tsx: bool) -> Option<Props> {
++    let allocator = Allocator::default();
++    let source_type = if tsx {
++        SourceType::tsx()
++    } else {
++        SourceType::jsx()
++    };
++    let parsed = Parser::new(&allocator, code, source_type).parse();
++    if parsed.panicked {
++        return None;
++    }
++    let params = default_export(&parsed.program)?;
++    let Some(first) = params.items.first() else {
++        return Some(Props::default());
++    };
++    props_of(
++        &parsed.program,
++        &first.pattern,
++        first.type_annotation.as_deref(),
++    )
++}
+diff --git a/crates/components/src/svelte.rs b/crates/components/src/svelte.rs
+new file mode 100644
+index 0000000..95c477f
+--- /dev/null
++++ b/crates/components/src/svelte.rs
+@@ -0,0 +1,100 @@
++//! What a Svelte 5 component takes: what its instance script gives `$props()`.
++
++use compmd::analysis::Props;
++use oxc_allocator::Allocator;
++use oxc_ast::ast::{Expression, Statement};
++use oxc_parser::Parser;
++use oxc_span::SourceType;
++
++use crate::binding::props_of;
++
++/// Whether a `<script>` tag's attributes make it the module script, which runs once per module, not per instance:
++/// `module`, or Svelte 4's `context="module"`.
++fn is_module(attributes: &str) -> bool {
++    attributes.split_whitespace().any(|attribute| {
++        matches!(
++            attribute,
++            "module" | "context=\"module\"" | "context='module'"
++        )
++    })
++}
++
++/// The instance script of a component's source: the content of its first `<script>` that isn't the module script.
++/// `Some("")` when it has none; `None` when a script is never closed.
++fn instance_script(code: &str) -> Option<&str> {
++    let mut rest = code;
++    while let Some(start) = rest.find("<script") {
++        let after = &rest[start + "<script".len()..];
++        if !after.starts_with(|c: char| c.is_whitespace() || c == '>') {
++            rest = after;
++            continue;
++        }
++        let open = after.find('>')?;
++        let body = &after[open + 1..];
++        let close = body.find("</script>")?;
++        if !is_module(&after[..open]) {
++            return Some(&body[..close]);
++        }
++        rest = &body[close..];
++    }
++    Some("")
++}
++
++/// What the Svelte component whose source is `code` takes; `None` when it can't be read.
++pub(crate) fn props(code: &str) -> Option<Props> {
++    let script = instance_script(code)?;
++    let allocator = Allocator::default();
++    let parsed = Parser::new(&allocator, script, SourceType::ts()).parse();
++    if parsed.panicked {
++        return None;
++    }
++    for statement in &parsed.program.body {
++        let Statement::VariableDeclaration(variables) = statement else {
++            continue;
++        };
++        for declarator in &variables.declarations {
++            let Some(Expression::CallExpression(call)) = &declarator.init else {
++                continue;
++            };
++            if matches!(&call.callee, Expression::Identifier(callee) if callee.name == "$props") {
++                return props_of(
++                    &parsed.program,
++                    &declarator.id,
++                    declarator.type_annotation.as_deref(),
++                );
++            }
++        }
++    }
++    Some(Props::default())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_instance_script_is_the_first_that_isnt_the_modules() {
++        assert_eq!(instance_script("<script>let a;</script>"), Some("let a;"));
++        assert_eq!(
++            instance_script(
++                "<script module>export const m = 1;</script>\n<script lang=\"ts\">let b;</script>"
++            ),
++            Some("let b;")
++        );
++        assert_eq!(
++            instance_script("<script context=\"module\">x</script><script>let c;</script>"),
++            Some("let c;")
++        );
++        assert_eq!(
++            instance_script("<scripts>no</scripts><p>static</p>"),
++            Some("")
++        );
++        assert_eq!(instance_script("<script>let d;"), None, "never closed");
++        assert_eq!(instance_script("<p><script"), Some(""), "not a tag");
++        assert_eq!(
++            instance_script("<script lang=\"ts\""),
++            None,
++            "a tag never ended"
++        );
++    }
++}
+diff --git a/crates/components/src/tests.rs b/crates/components/src/tests.rs
+new file mode 100644
+index 0000000..b6eae0a
+--- /dev/null
++++ b/crates/components/src/tests.rs
+@@ -0,0 +1,350 @@
++//! The same cases as `@compmd/vite`'s `props.test.ts` and `analysis.test.ts` had, and the conformance cases that need
++//! component analysis.
++
++use std::collections::HashMap;
++use std::path::Path;
++
++use compmd::analysis::{Prop, PropType};
++use compmd::{Ambient, ParseOptions, Processor};
++use serde_json::Value;
++
++use super::*;
++
++fn react(code: &str, tsx: bool) -> Option<Props> {
++    ComponentReader.props(if tsx { Language::Tsx } else { Language::Jsx }, code)
++}
++
++fn svelte(code: &str) -> Option<Props> {
++    ComponentReader.props(Language::Svelte, code)
++}
++
++fn prop(name: &str) -> Prop {
++    Prop {
++        name: name.into(),
++        kind: None,
++    }
++}
++
++fn typed(name: &str, kind: PropType) -> Prop {
++    Prop {
++        name: name.into(),
++        kind: Some(kind),
++    }
++}
++
++fn names(props: Option<Props>) -> Option<Vec<String>> {
++    props.map(|props| props.props.into_iter().map(|prop| prop.name).collect())
++}
++
++#[test]
++fn reads_the_names_a_default_export_destructures_and_a_rest() {
++    assert_eq!(
++        react(
++            "export default function Badge({ label, tone = 'info', ...more }) { return null; }",
++            false
++        ),
++        Some(Props {
++            props: vec![prop("label"), prop("tone")],
++            rest: true
++        })
++    );
++    assert_eq!(
++        react("export default () => null;", false),
++        Some(Props::default())
++    );
++    assert_eq!(
++        names(react("export default (({ a, 'b-c': b }) => null);", false)),
++        Some(vec!["a".into(), "b-c".into()])
++    );
++    assert_eq!(
++        names(react(
++            "export default function ({ a }) { return null; }",
++            false
++        )),
++        Some(vec!["a".into()])
++    );
++}
++
++#[test]
++fn takes_the_types_a_type_literal_an_interface_or_an_alias_states() {
++    let source = [
++        "import type { ReactNode } from 'react';",
++        "interface Props { title: string; count?: number; tone: 'info' | 'warn'; open: boolean | undefined; footer: ReactNode; meta: object }",
++        "const Card = ({ title }: Props) => null;",
++        "export default Card;",
++    ]
++    .join("\n");
++    assert_eq!(
++        react(&source, true),
++        Some(Props {
++            props: vec![
++                typed("title", PropType::String),
++                typed("count", PropType::Number),
++                typed(
++                    "tone",
++                    PropType::Enum {
++                        members: vec!["info".into(), "warn".into()]
++                    }
++                ),
++                typed("open", PropType::Boolean),
++                typed("footer", PropType::Slot),
++                prop("meta"),
++            ],
++            rest: false,
++        })
++    );
++    assert_eq!(
++        names(react(
++            "type P = { a: string } & { b: number };\nexport default function X(props: P) { return null; }",
++            true
++        )),
++        Some(vec!["a".into(), "b".into()])
++    );
++}
++
++#[test]
++fn reads_the_other_types_it_knows_and_leaves_the_rest_untyped() {
++    let source = "export interface Props { a: (string); b: 'x'; c: true | false; d: null | number; e: React.ReactNode; f: JSX.Element; g: 1 | 2; h: Array<string>; i: 'x' | 1 }\nexport default function Card(props: Props) { return null; }";
++    assert_eq!(
++        react(source, true).map(|props| props.props),
++        Some(vec![
++            typed("a", PropType::String),
++            typed(
++                "b",
++                PropType::Enum {
++                    members: vec!["x".into()]
++                }
++            ),
++            typed("c", PropType::Boolean),
++            typed("d", PropType::Number),
++            typed("e", PropType::Slot),
++            typed("f", PropType::Slot),
++            prop("g"),
++            prop("h"),
++            prop("i"),
++        ])
++    );
++    let alias = "export type Props = ({ a: string });\nexport const Card = (props: Props) => null;\nexport default Card;";
++    assert_eq!(names(react(alias, true)), Some(vec!["a".into()]));
++}
++
++#[test]
++fn cant_read_what_it_doesnt_see() {
++    assert_eq!(
++        react("export function Badge() { return null; }", false),
++        None,
++        "no default export"
++    );
++    assert_eq!(
++        react(
++            "export default memo(function Badge({ a }) { return null; });",
++            false
++        ),
++        None,
++        "a wrapped one"
++    );
++    assert_eq!(
++        react(
++            "export default function Badge(props) { return null; }",
++            false
++        ),
++        None,
++        "an untyped props object"
++    );
++    assert_eq!(
++        react(
++            "export default function Badge({ [key]: a }) { return null; }",
++            false
++        ),
++        None,
++        "a computed key"
++    );
++    assert_eq!(react("export default Missing;", false), None);
++    let generic =
++        "interface P<T> { a: T }\nexport default function X(props: P<string>) { return null; }";
++    assert_eq!(react(generic, true), None, "a generic type");
++    let extended = "interface Base { a: string }\ninterface P extends Base { b: string }\nexport default function X(props: P) { return null; }";
++    assert_eq!(
++        react(extended, true),
++        None,
++        "an interface that extends another"
++    );
++    assert_eq!(
++        react(
++            "interface P { [key: string]: string }\nexport default function X(props: P) { return null; }",
++            true
++        ),
++        None
++    );
++    assert_eq!(
++        react("export default function (", false),
++        None,
++        "can't be parsed"
++    );
++}
++
++#[test]
++fn reads_what_props_is_given_typed_or_not() {
++    assert_eq!(
++        svelte(
++            "<script>\n  let { title, icon = 'info', children, footer } = $props();\n</script>\n<h3>{title}</h3>"
++        ),
++        Some(Props {
++            props: vec![
++                prop("title"),
++                prop("icon"),
++                prop("children"),
++                prop("footer")
++            ],
++            rest: false
++        })
++    );
++    let typed_script = "<script lang=\"ts\">\n  import type { Snippet } from 'svelte';\n  interface Props { value: number; children?: Snippet }\n  let { value, children }: Props = $props();\n</script>\n";
++    assert_eq!(
++        svelte(typed_script),
++        Some(Props {
++            props: vec![
++                typed("value", PropType::Number),
++                typed("children", PropType::Slot)
++            ],
++            rest: false
++        })
++    );
++}
++
++#[test]
++fn gives_no_props_for_a_component_without_props_and_none_for_one_it_cant_read() {
++    assert_eq!(svelte("<p>static</p>"), Some(Props::default()));
++    assert_eq!(
++        svelte("<script>let x = 1;\nlet y = other();</script>"),
++        Some(Props::default())
++    );
++    assert_eq!(
++        svelte("<script>let { a } = $props();"),
++        None,
++        "never closed"
++    );
++    assert_eq!(
++        svelte("<script>let props = $props();</script>"),
++        None,
++        "an untyped props object"
++    );
++    assert_eq!(
++        ComponentReader.props(Language::Js, "export default () => null;"),
++        None
++    );
++    assert_eq!(
++        ComponentReader.props(Language::Ts, "export default () => null;"),
++        None
++    );
++}
++
++/// The W104s of the document `a.comp.md` among `files`, processed with the reader, each `line:column message`.
++fn analysed(files: &[(&str, &str)]) -> Vec<String> {
++    let files: HashMap<String, String> = files
++        .iter()
++        .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
++        .collect();
++    let text = files["a.comp.md"].clone();
++    let resolved = Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .analysing(ComponentReader)
++        .resolve(files, (), &Ambient::default());
++    resolved
++        .diagnostics()
++        .iter()
++        .filter(|diagnostic| diagnostic.code.to_string() == "W104")
++        .map(|diagnostic| {
++            format!(
++                "{}:{} {}",
++                diagnostic.range.start.line, diagnostic.range.start.column, diagnostic.message
++            )
++        })
++        .collect()
++}
++
++#[test]
++fn checks_an_imported_component_file_by_the_name_its_import_gives_it_and_leaves_one_it_cant_read() {
++    let document = "---\nmd:\n  import:\n    - from: ./Card.svelte\n      names: [{name: Card, as: card}]\n    - from: ./Gauge.jsx\n      names: [{name: Gauge, as: gauge}]\n---\n\n```compmd component=card signature\nparams:\n  title: string\nslots: [default]\n```\n\n```compmd component=gauge signature\nparams:\n  value: number\n```\n";
++    let found = analysed(&[
++        ("a.comp.md", document),
++        (
++            "Card.svelte",
++            "<script>\n  let { title } = $props();\n</script>\n",
++        ),
++        (
++            "Gauge.jsx",
++            "export default function Gauge(props) { return null; }",
++        ),
++    ]);
++    assert_eq!(
++        found,
++        [
++            "10:1 the signature declares the slot `default`, which Card.svelte has no prop for (`children`)"
++        ]
++    );
++}
++
++#[test]
++fn leaves_a_component_whose_code_isnt_there() {
++    let document = "```svelte component=empty\n```\n\n```compmd component=empty signature\nparams:\n  value: number\n```\n";
++    assert_eq!(analysed(&[("a.comp.md", document)]), Vec::<String>::new());
++}
++
++/// Each conformance case that needs component analysis gives its diagnostics, processed with the reader.
++#[test]
++fn passes_the_conformance_cases_that_need_component_analysis() {
++    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/resolve");
++    let mut ran = 0;
++    for entry in std::fs::read_dir(&cases).expect("the cases") {
++        let case = entry.expect("a case").path();
++        let Ok(meta) = std::fs::read_to_string(case.join("case.json")) else {
++            continue;
++        };
++        if !meta.contains("component-analysis") {
++            continue;
++        }
++        let text = std::fs::read_to_string(case.join("input.comp.md")).expect("its document");
++        let expected: Value = serde_json::from_str(
++            &std::fs::read_to_string(case.join("diagnostics.json")).expect("its diagnostics"),
++        )
++        .expect("JSON");
++        let resolved = Processor::new("input.comp.md", text)
++            .parse(&ParseOptions::default())
++            .analysing(ComponentReader)
++            .resolve((), (), &Ambient::default());
++        let found: Vec<(String, usize, usize)> = resolved
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| {
++                (
++                    diagnostic.code.to_string(),
++                    diagnostic.range.start.line,
++                    diagnostic.range.start.column,
++                )
++            })
++            .collect();
++        let wanted: Vec<(String, usize, usize)> = expected
++            .as_array()
++            .expect("a list")
++            .iter()
++            .map(|diagnostic| {
++                let number = |key: &str| {
++                    usize::try_from(diagnostic[key].as_u64().expect("a number")).expect("small")
++                };
++                (
++                    diagnostic["code"].as_str().expect("a code").to_owned(),
++                    number("line"),
++                    number("column"),
++                )
++            })
++            .collect();
++        let mut found = found;
++        found.sort();
++        let mut wanted = wanted;
++        wanted.sort();
++        assert_eq!(found, wanted, "{}", case.display());
++        ran += 1;
++    }
++    assert_eq!(ran, 1, "the cases that need component analysis");
++}
+diff --git a/crates/components/src/types.rs b/crates/components/src/types.rs
+new file mode 100644
+index 0000000..cebca83
+--- /dev/null
++++ b/crates/components/src/types.rs
+@@ -0,0 +1,180 @@
++//! The types TypeScript states, as far as a signature's type can be checked against them, and the props a type lists.
++
++use compmd::analysis::{Prop, PropType};
++use oxc_ast::ast::{
++    Declaration, Program, PropertyKey, Statement, TSInterfaceDeclaration, TSLiteral, TSSignature,
++    TSType, TSTypeAliasDeclaration, TSTypeName,
++};
++
++/// The type names that are a slot's: the node or the snippet a binding gives for one (spec §7.6).
++const SLOT_TYPES: [&str; 4] = ["ReactNode", "ReactElement", "JSX.Element", "Snippet"];
++
++/// A type name as written: `ReactNode`, `React.ReactNode`, `JSX.Element`.
++fn name_of(name: &TSTypeName<'_>) -> Option<String> {
++    match name {
++        TSTypeName::IdentifierReference(identifier) => Some(identifier.name.to_string()),
++        TSTypeName::QualifiedName(qualified) => Some(format!(
++            "{}.{}",
++            name_of(&qualified.left)?,
++            qualified.right.name
++        )),
++        TSTypeName::ThisExpression(_) => None,
++    }
++}
++
++/// Whether `member` of a union adds no value a prop can be given: `undefined` or `null`.
++fn is_nothing(member: &TSType<'_>) -> bool {
++    matches!(
++        member,
++        TSType::TSUndefinedKeyword(_) | TSType::TSNullKeyword(_)
++    )
++}
++
++/// The literal `member` is, when it is one.
++fn literal_of<'t, 'a>(member: &'t TSType<'a>) -> Option<&'t TSLiteral<'a>> {
++    match member {
++        TSType::TSLiteralType(literal) => Some(&literal.literal),
++        _ => None,
++    }
++}
++
++/// The type `node` states, when it is one a signature's type can be checked against.
++pub(crate) fn type_of(node: &TSType<'_>) -> Option<PropType> {
++    match node {
++        TSType::TSStringKeyword(_) => Some(PropType::String),
++        TSType::TSNumberKeyword(_) => Some(PropType::Number),
++        TSType::TSBooleanKeyword(_) => Some(PropType::Boolean),
++        TSType::TSParenthesizedType(inner) => type_of(&inner.type_annotation),
++        TSType::TSTypeReference(reference) => {
++            let name = name_of(&reference.type_name)?;
++            let name = name.strip_prefix("React.").unwrap_or(&name);
++            SLOT_TYPES.contains(&name).then_some(PropType::Slot)
++        }
++        TSType::TSLiteralType(literal) => match &literal.literal {
++            TSLiteral::StringLiteral(string) => Some(PropType::Enum {
++                members: vec![string.value.to_string()],
++            }),
++            _ => None,
++        },
++        TSType::TSUnionType(union) => {
++            let members: Vec<&TSType<'_>> = union
++                .types
++                .iter()
++                .filter(|member| !is_nothing(member))
++                .collect();
++            if let [only] = members.as_slice() {
++                return type_of(only);
++            }
++            let literals: Option<Vec<&TSLiteral<'_>>> =
++                members.iter().map(|member| literal_of(member)).collect();
++            let literals = literals?;
++            let strings: Option<Vec<String>> = literals
++                .iter()
++                .map(|literal| match literal {
++                    TSLiteral::StringLiteral(string) => Some(string.value.to_string()),
++                    _ => None,
++                })
++                .collect();
++            if let Some(members) = strings {
++                return Some(PropType::Enum { members });
++            }
++            literals
++                .iter()
++                .all(|literal| matches!(literal, TSLiteral::BooleanLiteral(_)))
++                .then_some(PropType::Boolean)
++        }
++        _ => None,
++    }
++}
++
++/// The name of a property key a source writes as a name or a string, never computed.
++pub(crate) fn key_name(key: &PropertyKey<'_>) -> Option<String> {
++    match key {
++        PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
++        PropertyKey::StringLiteral(string) => Some(string.value.to_string()),
++        _ => None,
++    }
++}
++
++/// The props of a type's members: its properties, by name; `None` when one isn't a property with a plain key.
++fn props_of_members(members: &[TSSignature<'_>]) -> Option<Vec<Prop>> {
++    members
++        .iter()
++        .map(|member| match member {
++            TSSignature::TSPropertySignature(property) if !property.computed => Some(Prop {
++                name: key_name(&property.key)?,
++                kind: property
++                    .type_annotation
++                    .as_ref()
++                    .and_then(|annotation| type_of(&annotation.type_annotation)),
++            }),
++            _ => None,
++        })
++        .collect()
++}
++
++/// The members of the interface or type alias `name` declares at the top level of `program`, exported or not, as
++/// props.
++fn named_members(program: &Program<'_>, name: &str) -> Option<Vec<Prop>> {
++    for statement in &program.body {
++        let declaration = match statement {
++            Statement::TSInterfaceDeclaration(interface) => Some(Declared::Interface(interface)),
++            Statement::TSTypeAliasDeclaration(alias) => Some(Declared::Alias(alias)),
++            Statement::ExportNamedDeclaration(export) => match &export.declaration {
++                Some(Declaration::TSInterfaceDeclaration(interface)) => {
++                    Some(Declared::Interface(interface))
++                }
++                Some(Declaration::TSTypeAliasDeclaration(alias)) => Some(Declared::Alias(alias)),
++                _ => None,
++            },
++            _ => None,
++        };
++        match declaration {
++            Some(Declared::Interface(interface)) if interface.id.name == name => {
++                return (interface.extends.is_empty() && interface.type_parameters.is_none())
++                    .then(|| props_of_members(&interface.body.body))
++                    .flatten();
++            }
++            Some(Declared::Alias(alias)) if alias.id.name == name => {
++                return alias
++                    .type_parameters
++                    .is_none()
++                    .then(|| members_of(program, &alias.type_annotation))
++                    .flatten();
++            }
++            _ => {}
++        }
++    }
++    None
++}
++
++/// A type a file declares, which props may be named by.
++enum Declared<'d, 'a> {
++    Interface(&'d TSInterfaceDeclaration<'a>),
++    Alias(&'d TSTypeAliasDeclaration<'a>),
++}
++
++/// The props a type lists: a type literal, an interface or a type alias of the file, or an intersection of them.
++pub(crate) fn members_of(program: &Program<'_>, node: &TSType<'_>) -> Option<Vec<Prop>> {
++    match node {
++        TSType::TSTypeLiteral(literal) => props_of_members(&literal.members),
++        TSType::TSParenthesizedType(inner) => members_of(program, &inner.type_annotation),
++        TSType::TSIntersectionType(intersection) => {
++            let parts: Option<Vec<Vec<Prop>>> = intersection
++                .types
++                .iter()
++                .map(|part| members_of(program, part))
++                .collect();
++            parts.map(|parts| parts.into_iter().flatten().collect())
++        }
++        TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
++            match &reference.type_name {
++                TSTypeName::IdentifierReference(identifier) => {
++                    named_members(program, &identifier.name)
++                }
++                _ => None,
++            }
++        }
++        _ => None,
++    }
++}
+diff --git a/crates/processor/src/analysis.rs b/crates/processor/src/analysis.rs
+new file mode 100644
+index 0000000..db4a4a4
+--- /dev/null
++++ b/crates/processor/src/analysis.rs
+@@ -0,0 +1,247 @@
++//! Component analysis (spec §7.1, §13.1): each host-language component checked against its signature fence, W104
++//! where they disagree. The processor reads no JavaScript: the host gives what a component takes, read from its code
++//! ([`ComponentProps`]), and only what the code states is checked: a prop's name always, its type where the code
++//! gives one.
++//!
++//! ```
++//! use compmd::analysis::{ComponentProps, Prop, PropType, Props};
++//! use compmd::Language;
++//!
++//! /// A reader that knows one component: a badge taking a `label`.
++//! struct Badge;
++//!
++//! impl ComponentProps for Badge {
++//!     fn props(&self, _language: Language, code: &str) -> Option<Props> {
++//!         let label = Prop { name: "label".into(), kind: Some(PropType::String) };
++//!         code.contains("Badge").then(|| Props { props: vec![label], rest: false })
++//!     }
++//! }
++//! ```
++
++use serde::{Deserialize, Serialize};
++
++use crate::resolve::Language;
++use crate::tree::{DeclaredType, Signature, TypeName};
++
++/// What a host-language component takes, read from its code by the host: a component reader.
++pub trait ComponentProps {
++    /// What the component of `language` whose code is `code` takes, or `None` when its props can't be read, which
++    /// leaves it unchecked.
++    fn props(&self, language: Language, code: &str) -> Option<Props>;
++}
++
++/// A reader a host shares.
++impl<T: ComponentProps + ?Sized> ComponentProps for std::rc::Rc<T> {
++    fn props(&self, language: Language, code: &str) -> Option<Props> {
++        (**self).props(language, code)
++    }
++}
++
++/// No reader: no component is analysed.
++impl ComponentProps for () {
++    fn props(&self, _language: Language, _code: &str) -> Option<Props> {
++        None
++    }
++}
++
++/// What a component takes. In JSON, `{"props": [{"name", "type"}], "rest"}`.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Props {
++    /// Its props, by name.
++    pub props: Vec<Prop>,
++    /// Whether it also takes props it doesn't name (a `...rest` with no type), so any param fits.
++    #[serde(default)]
++    pub rest: bool,
++}
++
++/// A prop a component takes.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Prop {
++    /// Its name, as the binding passes it: camelCase, `children` for the default slot (spec §7.6).
++    pub name: String,
++    /// Its type, when the code states one this check knows.
++    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
++    pub kind: Option<PropType>,
++}
++
++/// A prop's type, where the code states one a signature's type can be checked against. In JSON,
++/// `{"kind": "string"}`, or `{"kind": "enum", "members": [...]}`.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(tag = "kind", rename_all = "lowercase")]
++pub enum PropType {
++    /// Text.
++    String,
++    /// A number.
++    Number,
++    /// `true` or `false`.
++    Boolean,
++    /// A node or a snippet: what a binding gives for a slot.
++    Slot,
++    /// One of these strings.
++    Enum {
++        /// The strings.
++        members: Vec<String>,
++    },
++}
++
++/// A way a component disagrees with its signature.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct Mismatch {
++    /// What is wrong.
++    pub(crate) message: String,
++    /// The declared param it is about, where the warning goes; the fence when there is none.
++    pub(crate) param: Option<String>,
++}
++
++/// The binding's own prop, which no signature declares (spec §7.6).
++const CONTEXT_PROP: &str = "compmd";
++
++/// A param's or a slot's prop in the React and Svelte bindings: camelCase (spec §7.6).
++fn prop_name(name: &str) -> String {
++    let mut prop = String::with_capacity(name.len());
++    let mut upper = false;
++    for c in name.chars() {
++        match c {
++            '-' => {
++                if upper {
++                    prop.push('-');
++                }
++                upper = true;
++            }
++            c if upper && (c.is_ascii_lowercase() || c.is_ascii_digit()) => {
++                prop.push(c.to_ascii_uppercase());
++                upper = false;
++            }
++            c => {
++                if upper {
++                    prop.push('-');
++                    upper = false;
++                }
++                prop.push(c);
++            }
++        }
++    }
++    if upper {
++        prop.push('-');
++    }
++    prop
++}
++
++/// A slot's prop: `children` for the default slot.
++fn slot_prop(slot: &str) -> String {
++    if slot == "default" {
++        "children".to_owned()
++    } else {
++        prop_name(slot)
++    }
++}
++
++/// A declared type as a prop's type, when there is one to compare with: `input<…>` and others are passed unchecked.
++fn expected(declared: &DeclaredType) -> Option<PropType> {
++    match declared {
++        DeclaredType::Name(TypeName::Number) => Some(PropType::Number),
++        DeclaredType::Name(TypeName::Boolean) => Some(PropType::Boolean),
++        DeclaredType::Name(
++            TypeName::String
++            | TypeName::Length
++            | TypeName::Space
++            | TypeName::Color
++            | TypeName::Tracks
++            | TypeName::Areas
++            | TypeName::Surface
++            | TypeName::Border
++            | TypeName::Radius
++            | TypeName::Name,
++        ) => Some(PropType::String),
++        DeclaredType::Enum { members } => Some(PropType::Enum {
++            members: members.clone(),
++        }),
++        DeclaredType::Name(_) | DeclaredType::Other(_) | DeclaredType::Input { .. } => None,
++    }
++}
++
++/// A type as messages write it.
++fn written(kind: &PropType) -> String {
++    match kind {
++        PropType::String => "a string".to_owned(),
++        PropType::Number => "a number".to_owned(),
++        PropType::Boolean => "a boolean".to_owned(),
++        PropType::Slot => "a slot".to_owned(),
++        PropType::Enum { members } => format!("one of {}", members.join(", ")),
++    }
++}
++
++/// Whether a prop of type `actual` takes every value of the declared `wanted`.
++fn fits(wanted: &PropType, actual: &PropType) -> bool {
++    match (wanted, actual) {
++        (PropType::String | PropType::Enum { .. }, PropType::String) => true,
++        (PropType::Enum { members: wanted }, PropType::Enum { members: actual }) => {
++            wanted.iter().all(|member| actual.contains(member))
++        }
++        (_, PropType::Enum { .. } | PropType::String) => false,
++        (wanted, actual) => wanted == actual,
++    }
++}
++
++/// How `props`, what the component in `file` takes, disagrees with its `signature`: a declared param or slot it has
++/// no prop for, a prop whose type doesn't take the declared one, and a prop the signature doesn't declare.
++pub(crate) fn mismatches(file: &str, signature: &Signature, props: &Props) -> Vec<Mismatch> {
++    let mut found = Vec::new();
++    let mut declared = vec![CONTEXT_PROP.to_owned()];
++    let prop = |name: &str| props.props.iter().find(|prop| prop.name == name);
++    for param in &signature.params {
++        let name = prop_name(&param.name);
++        declared.push(name.clone());
++        let Some(prop) = prop(&name) else {
++            if !props.rest {
++                found.push(Mismatch {
++                    param: Some(param.name.clone()),
++                    message: format!(
++                        "the signature declares `{}`, which {file} has no prop for (`{name}`)",
++                        param.name
++                    ),
++                });
++            }
++            continue;
++        };
++        if let (Some(wanted), Some(actual)) = (expected(&param.declared), &prop.kind)
++            && !fits(&wanted, actual)
++        {
++            found.push(Mismatch {
++                param: Some(param.name.clone()),
++                message: format!(
++                    "the signature declares `{}` as {}, which {file}'s prop takes as {}",
++                    param.name,
++                    written(&wanted),
++                    written(actual)
++                ),
++            });
++        }
++    }
++    for slot in signature.slots.iter().flatten() {
++        let name = slot.name();
++        let slot_name = slot_prop(name);
++        if prop(&slot_name).is_none() && !props.rest {
++            found.push(Mismatch {
++                param: None,
++                message: format!("the signature declares the slot `{name}`, which {file} has no prop for (`{slot_name}`)"),
++            });
++        }
++        declared.push(slot_name);
++    }
++    for prop in &props.props {
++        if !declared.contains(&prop.name) {
++            found.push(Mismatch {
++                param: None,
++                message: format!(
++                    "{file} has the prop `{}`, which the signature doesn't declare",
++                    prop.name
++                ),
++            });
++        }
++    }
++    found
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/analysis/tests.rs b/crates/processor/src/analysis/tests.rs
+new file mode 100644
+index 0000000..0df6554
+--- /dev/null
++++ b/crates/processor/src/analysis/tests.rs
+@@ -0,0 +1,172 @@
++//! The same cases as `@compmd/vite`'s `analysis.test.ts` had, so W104 says what it said there.
++
++use super::*;
++use crate::tree::Node;
++use crate::{ParseOptions, Processor};
++
++/// The signature of a fence whose YAML is `yaml`.
++fn signature(yaml: &str) -> Signature {
++    let text = format!("```compmd component=c signature\n{yaml}\n```\n");
++    let parsed = Processor::new("a.comp.md", &text).parse(&ParseOptions::default());
++    parsed
++        .tree()
++        .children
++        .iter()
++        .find_map(|node| match node {
++            Node::ComponentSignature(fence) => fence.signature.clone(),
++            _ => None,
++        })
++        .expect("a signature")
++}
++
++fn prop(name: &str) -> Prop {
++    Prop {
++        name: name.into(),
++        kind: None,
++    }
++}
++
++fn typed(name: &str, kind: PropType) -> Prop {
++    Prop {
++        name: name.into(),
++        kind: Some(kind),
++    }
++}
++
++fn messages(found: Vec<Mismatch>) -> Vec<String> {
++    found.into_iter().map(|mismatch| mismatch.message).collect()
++}
++
++#[test]
++fn finds_a_declared_param_with_no_prop_a_prop_not_declared_and_a_slot_with_no_prop() {
++    let props = Props {
++        props: vec![prop("label"), prop("emphasis"), prop("children")],
++        rest: false,
++    };
++    let found = mismatches(
++        "Badge.jsx",
++        &signature("params:\n  label: string\n  size: number\nslots: [default, side-panel]"),
++        &props,
++    );
++    assert_eq!(
++        found,
++        [
++            Mismatch {
++                param: Some("size".into()),
++                message: "the signature declares `size`, which Badge.jsx has no prop for (`size`)".into(),
++            },
++            Mismatch {
++                param: None,
++                message: "the signature declares the slot `side-panel`, which Badge.jsx has no prop for (`sidePanel`)".into(),
++            },
++            Mismatch { param: None, message: "Badge.jsx has the prop `emphasis`, which the signature doesn't declare".into() },
++        ]
++    );
++}
++
++#[test]
++fn names_params_and_slots_as_the_bindings_do_and_takes_the_bindings_own_prop() {
++    let props = Props {
++        props: vec![prop("alignItems"), prop("sidePanel"), prop("compmd")],
++        rest: false,
++    };
++    assert_eq!(
++        mismatches(
++            "Grid.tsx",
++            &signature("params:\n  align-items: string\nslots: [side-panel]"),
++            &props
++        ),
++        []
++    );
++    assert_eq!(prop_name("a--b"), "a-B");
++    assert_eq!(prop_name("x-"), "x-");
++    assert_eq!(prop_name("a-B"), "a-B");
++    assert_eq!(prop_name("col-2"), "col2");
++}
++
++#[test]
++fn checks_a_props_type_where_the_source_states_one() {
++    let props = Props {
++        props: vec![
++            typed("count", PropType::String),
++            typed(
++                "tone",
++                PropType::Enum {
++                    members: vec!["info".into()],
++                },
++            ),
++            typed("title", PropType::String),
++            typed("pad", PropType::String),
++            prop("bound"),
++            typed("open", PropType::Boolean),
++            typed(
++                "size",
++                PropType::Enum {
++                    members: vec!["s".into(), "m".into()],
++                },
++            ),
++            typed("body", PropType::Slot),
++        ],
++        rest: false,
++    };
++    let declared = signature(
++        "params:\n  count: number\n  tone: info | warn\n  title: a | b\n  pad: space\n  bound: input<number>\n  open: boolean\n  size: s\n  body: string",
++    );
++    assert_eq!(
++        messages(mismatches("Card.tsx", &declared, &props)),
++        [
++            "the signature declares `count` as a number, which Card.tsx's prop takes as a string",
++            "the signature declares `tone` as one of info, warn, which Card.tsx's prop takes as one of info",
++            "the signature declares `body` as a string, which Card.tsx's prop takes as a slot",
++        ]
++    );
++}
++
++#[test]
++fn takes_any_declared_param_when_the_component_takes_props_it_doesnt_name() {
++    assert_eq!(
++        mismatches(
++            "Box.jsx",
++            &signature("params:\n  a: string\nslots: [default]"),
++            &Props {
++                props: Vec::new(),
++                rest: true
++            }
++        ),
++        []
++    );
++}
++
++#[test]
++fn no_reader_reads_nothing_and_props_are_json_as_hosts_write_them() {
++    assert_eq!(().props(Language::Jsx, "export default () => null"), None);
++    assert_eq!(
++        std::rc::Rc::new(()).props(Language::Svelte, "<p>shared</p>"),
++        None
++    );
++    let props: Props = serde_json::from_str(
++        r#"{"props": [{"name": "tone", "type": {"kind": "enum", "members": ["info"]}}, {"name": "label"}]}"#,
++    )
++    .expect("props");
++    assert_eq!(
++        props,
++        Props {
++            props: vec![
++                typed(
++                    "tone",
++                    PropType::Enum {
++                        members: vec!["info".into()]
++                    }
++                ),
++                prop("label")
++            ],
++            rest: false
++        }
++    );
++    assert_eq!(
++        serde_json::to_string(&props).expect("JSON"),
++        r#"{"props":[{"name":"tone","type":{"kind":"enum","members":["info"]}},{"name":"label"}],"rest":false}"#
++    );
++    assert_eq!(written(&PropType::Number), "a number");
++    assert_eq!(written(&PropType::Boolean), "a boolean");
++}
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index 38eb345..b94a219 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -91,6 +91,8 @@ named! {
+         W102 = "W102",
+         /// An `each` whose default slot is a single list item, with `join` unset.
+         W103 = "W103",
++        /// A signature fence and the component it attaches to disagree (component analysis).
++        W104 = "W104",
+         /// A local host-language component whose params can't be typed.
+         W105 = "W105",
+         /// `{{` followed by something that isn't a path.
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index aff1dd6..0245471 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -21,6 +21,7 @@
+ //! ```
+ 
+ mod allowed_origins;
++pub mod analysis;
+ mod breakpoint;
+ pub mod cel;
+ pub mod components;
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index c9c1b4c..0b8777b 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -45,6 +45,7 @@
+ //! ```
+ 
+ use crate::AllowedOrigins;
++use crate::analysis::ComponentProps;
+ use crate::context::RenderContext;
+ use crate::diagnostic::Diagnostic;
+ use crate::expanded::{self, Inputs};
+@@ -85,6 +86,8 @@ pub struct Parsed {
+     options: ParseOptions,
+     /// Whether the document is an example (spec §7.8), whose own ` ```compmd ` blocks show their source (W123).
+     example: bool,
++    /// What reads host-language components' props for resolving: none, unless the host gave one.
++    props: Rc<dyn ComponentProps>,
+ }
+ 
+ /// After stage 2: the document, everything it imports, and what each name stands for.
+@@ -98,10 +101,11 @@ pub struct Resolved {
+     edit_context: EditContext,
+ }
+ 
+-/// The host's files and packs, which stages 2 and 4a read.
++/// The host's files and packs, which stages 2 and 4a read, and its component reader, which stage 2 asks.
+ struct HostFiles {
+     files: Rc<dyn Files>,
+     packs: Rc<dyn Packs>,
++    props: Rc<dyn ComponentProps>,
+ }
+ 
+ impl HostFiles {
+@@ -109,6 +113,7 @@ impl HostFiles {
+         Store {
+             files: &*self.files,
+             packs: &*self.packs,
++            props: &*self.props,
+         }
+     }
+ }
+@@ -287,6 +292,7 @@ impl Parsed {
+             document,
+             options,
+             example: false,
++            props: Rc::new(()),
+         }
+     }
+ }
+@@ -298,6 +304,40 @@ impl Processor<Parsed> {
+         &self.state.document.root
+     }
+ 
++    /// Component analysis (spec §7.1, §13.1) when resolving: `reader` reads each host-language component's props
++    /// from its code, and a component with a signature fence that disagrees with them is W104. Without a reader, no
++    /// component is analysed. Edits keep it.
++    ///
++    /// ```
++    /// use compmd::analysis::{ComponentProps, Prop, Props};
++    /// use compmd::{Ambient, Language, ParseOptions, Processor};
++    ///
++    /// /// Every component takes `label`, whatever its code.
++    /// struct Labelled;
++    ///
++    /// impl ComponentProps for Labelled {
++    ///     fn props(&self, _language: Language, _code: &str) -> Option<Props> {
++    ///         Some(Props { props: vec![Prop { name: "label".into(), kind: None }], rest: false })
++    ///     }
++    /// }
++    ///
++    /// let text = "```jsx component=badge\nexport default () => null;\n```\n\n```compmd component=badge signature\nparams:\n  size: number\n```\n";
++    /// let resolved = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .analysing(Labelled)
++    ///     .resolve((), (), &Ambient::default());
++    /// let messages: Vec<String> = resolved.diagnostics().iter().map(|diagnostic| format!("{} {}", diagnostic.code, diagnostic.message)).collect();
++    /// assert_eq!(messages, [
++    ///     "W104 the signature declares `size`, which a.comp.md has no prop for (`size`)",
++    ///     "W104 a.comp.md has the prop `label`, which the signature doesn't declare",
++    /// ]);
++    /// ```
++    #[must_use]
++    pub fn analysing(mut self, reader: impl ComponentProps + 'static) -> Self {
++        self.state.props = Rc::new(reader);
++        self
++    }
++
+     /// Stage 2, resolving, with the host's `files` and `packs`, which loading reads data files from too, and the
+     /// `ambient` packs: loads the document's imports and their imports, `@compmd/core` and the ambient packs, and
+     /// binds every name. The processor keeps `files` and `packs`; a host that needs them too passes an `Rc` it keeps
+@@ -325,6 +365,7 @@ impl Processor<Parsed> {
+         let store = HostFiles {
+             files: Rc::new(files),
+             packs: Rc::new(packs),
++            props: Rc::clone(&self.state.props),
+         };
+         self.resolve_in(
+             store,
+@@ -348,6 +389,7 @@ impl Processor<Parsed> {
+                 document,
+                 options,
+                 example,
++                props: _,
+             } = parsed;
+             let resolved = resolve::resolve(
+                 &path,
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index bcf4edf..47c12c5 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -222,6 +222,7 @@ impl Examples {
+                             HostFiles {
+                                 files: Rc::clone(&store.files),
+                                 packs: Rc::clone(&store.packs),
++                                props: Rc::clone(&store.props),
+                             },
+                             context.ambient.clone(),
+                             context.policy.clone(),
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 1fcfe44..d1a421a 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -23,6 +23,7 @@ pub(crate) use origin::Origin;
+ pub(crate) use source::range;
+ pub(crate) use uses::{code_blocks, invocations};
+ 
++use crate::analysis::ComponentProps;
+ use crate::diagnostic::Diagnostic;
+ use crate::host::{Files, NeededPack, Packs, Release};
+ use crate::line_index::LineIndex;
+@@ -62,6 +63,8 @@ pub struct Ambient {
+ pub(crate) struct Store<'h> {
+     pub(crate) files: &'h dyn Files,
+     pub(crate) packs: &'h dyn Packs,
++    /// What reads a host-language component's props, for component analysis (W104).
++    pub(crate) props: &'h dyn ComponentProps,
+ }
+ 
+ impl Store<'_> {
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 6cddf63..a051ad9 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -1,7 +1,9 @@
+ //! Loads a document and everything it imports, and binds the names of each (spec §6): F013, F020–F022, F026 for
+-//! imports, F029, F035, W105, W112, W117, F002 for a signature fence with nothing to attach to, F037 for a
+-//! declaration whose type isn't a type name, and W121 for a pack that needs what the host doesn't have.
++//! imports, F029, F035, W104 (component analysis), W105, W112, W117, F002 for a signature fence with nothing to
++//! attach to, F037 for a declaration whose type isn't a type name, and W121 for a pack that needs what the host
++//! doesn't have.
+ 
++mod analysis;
+ mod definitions;
+ mod exports;
+ mod fonts;
+@@ -181,6 +183,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+         let exports = self.exports(id, &names);
+         let font_exports = self.export_fonts(id, &fonts);
+         self.untyped(id, &exports);
++        self.analyse(id);
+         let renderers = renderers(&names, &self.components);
+         let document = &mut self.documents[id.0];
+         document.names = names;
+diff --git a/crates/processor/src/resolve/load/analysis.rs b/crates/processor/src/resolve/load/analysis.rs
+new file mode 100644
+index 0000000..e111ce2
+--- /dev/null
++++ b/crates/processor/src/resolve/load/analysis.rs
+@@ -0,0 +1,141 @@
++//! Component analysis (spec §7.1, §13.1): W104 for each host-language component of a document whose signature fence
++//! disagrees with what the host's reader finds in its code.
++
++use super::{Loader, location};
++use crate::analysis::mismatches;
++use crate::diagnostic::{Code, Location};
++use crate::resolve::{Body, DocumentId, Language, Origin};
++use crate::tree::Position;
++
++/// The languages whose components take props: a binding passes params to them (spec §7.6).
++const ANALYSED: [Language; 3] = [Language::Jsx, Language::Tsx, Language::Svelte];
++
++/// A file's name as W104 writes it: its path in the root folder or in its pack.
++fn file_name(origin: &Origin) -> String {
++    match origin {
++        Origin::File(path) => path.as_str().to_owned(),
++        Origin::Pack(place) => place.path.as_str().to_owned(),
++        Origin::Unplaced(path) => path.clone(),
++    }
++}
++
++/// Where `param` is declared inside the signature fence at `fence`, in `text`: its line, at its name; the fence when
++/// it isn't found there, or for a mismatch about no param.
++fn place_of(text: &str, fence: Option<Position>, param: Option<&str>) -> Location {
++    let (Some(fence), Some(param)) = (fence, param) else {
++        return location(fence);
++    };
++    let declared = |line: &str| {
++        let name = line.trim_start();
++        let indent = line.chars().count() - name.chars().count();
++        let rest = name.strip_prefix(param)?;
++        (indent > 0 && rest.trim_start().starts_with(':')).then_some(indent)
++    };
++    text.split('\n')
++        .enumerate()
++        .map(|(index, line)| (index + 1, line))
++        .filter(|(number, _)| *number > fence.start.line && *number < fence.end.line)
++        .find_map(|(number, line)| declared(line).map(|indent| Location::new(number, indent + 1)))
++        .unwrap_or_else(|| location(Some(fence)))
++}
++
++impl Loader<'_, '_> {
++    /// W104 for each host-language component the document `id` gives a signature fence, where the host's reader
++    /// finds that its code disagrees: one defined in a fence, or a component file the document imports.
++    pub(super) fn analyse(&mut self, id: DocumentId) {
++        let document = self.document(id);
++        let mut found = Vec::new();
++        for component in self
++            .components
++            .iter()
++            .filter(|component| component.document == id)
++        {
++            let Some(signature) = &component.signature else {
++                continue;
++            };
++            let (language, code, file) = match &component.body {
++                Body::Host {
++                    language, source, ..
++                } => (
++                    Language::from_name(language),
++                    Some(source.clone()),
++                    file_name(&document.origin),
++                ),
++                Body::File { origin, language } => {
++                    (Some(*language), self.store.read(origin), file_name(origin))
++                }
++                Body::Compmd(_) | Body::Processor => continue,
++            };
++            // Empty code is a component the host gives the renderer otherwise (compiled ahead, a built module): there
++            // is nothing to read.
++            let (Some(language), Some(code)) = (
++                language.filter(|language| ANALYSED.contains(language)),
++                code.filter(|code| !code.trim().is_empty()),
++            ) else {
++                continue;
++            };
++            let Some(props) = self.store.props.props(language, &code) else {
++                continue;
++            };
++            for mismatch in mismatches(&file, signature, &props) {
++                let at = place_of(
++                    &document.text,
++                    component.signature_at,
++                    mismatch.param.as_deref(),
++                );
++                found.push((at, mismatch.message));
++            }
++        }
++        for (at, message) in found {
++            self.report(id, Code::W104, at, message);
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::tree::Point;
++
++    /// The fence of lines 2 to 6.
++    const FENCE: Option<Position> = Some(Position {
++        start: Point {
++            line: 2,
++            column: 1,
++            offset: 0,
++        },
++        end: Point {
++            line: 6,
++            column: 1,
++            offset: 0,
++        },
++    });
++
++    const TEXT: &str = "# A\n```compmd component=c signature\nparams:\n  label: string\n  labelled : number\n```\nlabel: x\n";
++
++    #[test]
++    fn a_param_is_placed_at_its_name_in_the_fence() {
++        assert_eq!(place_of(TEXT, FENCE, Some("label")), Location::new(4, 3));
++        assert_eq!(place_of(TEXT, FENCE, Some("labelled")), Location::new(5, 3));
++    }
++
++    #[test]
++    fn anything_else_is_placed_at_the_fence() {
++        assert_eq!(place_of(TEXT, FENCE, Some("size")), Location::new(2, 1));
++        assert_eq!(place_of(TEXT, FENCE, None), Location::new(2, 1));
++        assert_eq!(
++            place_of(TEXT, FENCE, Some("params")),
++            Location::new(2, 1),
++            "not indented"
++        );
++        assert_eq!(place_of(TEXT, None, Some("label")), Location::new(1, 1));
++    }
++
++    #[test]
++    fn a_file_is_named_by_its_path() {
++        assert_eq!(
++            file_name(&Origin::Unplaced("./a.comp.md".into())),
++            "./a.comp.md"
++        );
++    }
++}
+diff --git a/crates/processor/src/resolve/tests.rs b/crates/processor/src/resolve/tests.rs
+index c14b81c..b85562a 100644
+--- a/crates/processor/src/resolve/tests.rs
++++ b/crates/processor/src/resolve/tests.rs
+@@ -28,6 +28,7 @@ fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolved
+     let store = Store {
+         files: &files,
+         packs: &packs,
++        props: &(),
+     };
+     let host = Host {
+         ambient: &ambient,
+@@ -63,6 +64,7 @@ fn a_document_is_parsed_again_only_when_its_text_changed() {
+         let store = Store {
+             files: &files,
+             packs: &(),
++            props: &(),
+         };
+         let parsed = parse(text, &ParseOptions::default());
+         let resolved = resolve(
+@@ -109,6 +111,7 @@ fn core_is_built_in_even_when_the_host_has_a_pack_of_its_name() {
+     let store = Store {
+         files: &(),
+         packs: &packs,
++        props: &(),
+     };
+     let manifest = Origin::Pack("@compmd/core@1.0.0/package.json".parse().expect("a place"));
+     assert_eq!(store.read(&manifest), None, "the host isn't asked");
+diff --git a/docs/language-server.md b/docs/language-server.md
+index d97b15c..c21adf7 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -205,7 +205,7 @@ The server never installs a pack nor runs a package manager, which would run a p
+ 
+ **Q5. W104 for a document's own components.** *Settled in the review: now.* The component reader (decision 11) gives the processor W104 for a document's own `./Chart.jsx`, not only for listed packs:
+ - the processor gains an optional input, a component's props as the reader found them, which it checks against the component's signature (W104), as `@compmd/vite` does today for listed packs;
+-- the reader is a crate of its own (`compmd-components`, on `oxc`), which the server uses natively and the WebAssembly package exposes, so the Developer Tools and the Playground report W104 for a document's own components too;
++- the reader is a crate of its own (`compmd-components`, on `oxc`), which the server uses natively and the WebAssembly package exposes, so the Developer Tools and the Playground report W104 for a document's own components too. *Settled with the user (CMD-415):* its WebAssembly is a module of its own, `@compmd/processor/components`, loaded only by what checks components (the Developer Tools, the Playground, `@compmd/vite`): the processor's module, which every reader's page loads, stays within its budget (808 KB of 1 MB gzipped), and the processor's new input is in it, so W104 works wherever the props are given;
+ - `@compmd/vite`'s analysis (`analysis.ts`, on TypeScript's compiler and Svelte's) moves to the same reader, so W104 has one implementation. What the reader reads is what the source states, as today; a prop whose type it can't map is left unchecked, never guessed.
+ - It is a task of its own, before the code actions that generate a signature, which use the same reader.
+ 
+diff --git a/docs/vite.md b/docs/vite.md
+index d32e865..19b1429 100644
+--- a/docs/vite.md
++++ b/docs/vite.md
+@@ -71,11 +71,11 @@
+ 3. For each pack, reads `package.json`, its document and the files it imports, as the processor's `PackRelease`: version from `package.json`, integrity from the app's lock file (below), and its files, except built modules (`.js` files a pack document imports), which the processor names by place and the frames load by URL.
+ 4. Packs larger than `maxPackSize` become `refused`, with the reason.
+ 5. Processes each listed pack's document alone, and reports its diagnostics (decision 7). Then checks each of its
+-   React and Svelte components against its signature fence (component analysis, spec §7.1), with the app's TypeScript
+-   and Svelte's compiler: W104 for a declared param or slot the component has no prop for, a prop whose TypeScript type
+-   doesn't take the declared one, and a prop the signature doesn't declare. Only what the source states is checked: a
+-   component whose props can't be read (no default export it can follow, an untyped props object) isn't, nor are
+-   built modules; and without TypeScript in the app, the check is left out.
++   React and Svelte components against its signature fence (component analysis, spec §7.1), with the processor's
++   component reader (`@compmd/processor/components`, [the language server](language-server.md), Q5): W104 for a
++   declared param or slot the component has no prop for, a prop whose TypeScript type doesn't take the declared one,
++   and a prop the signature doesn't declare. Only what the source states is checked: a component whose props can't be
++   read (no default export it can follow, an untyped props object) isn't, nor are built modules.
+ 6. Writes the bundle (decision 6) into a cache folder, or into `out`: the frames with `buildFrames` and the `libraries` with `buildLibraries` once; the packs' files, their source components compiled beside them (not a trusted pack's, which the app's bundler compiles; [hosting](hosting.md), decision 3), and the manifest each time. A component that doesn't compile stops the build.
+ 
+ **`virtual:compmd`**, for the app:
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index c871cc3..3924ef7 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -118,7 +118,7 @@ assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
+ - `message`, for people;
+ - `file`, the document it is in when it isn't the processed one; `range`, its `start` and maybe `end` (`Location { line, column }`, from 1, columns in code points); `related` places; `stage`, a `Stage`; and `fix`, an edit, when the message suggests one.
+ 
+-A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](22-the-diagnostics.md). Two things differ from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115, and its `Code` has no W104, which no package reports yet.
++A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](22-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
+ 
+ ## Checking documents in CI
+ 
+@@ -210,7 +210,7 @@ assert_eq!(value.to_json(), "2026-11-08");
+ 
+ ## What the crate doesn't do
+ 
+-It implements stages 1 to 4b, and is a "compmd/1 processor with remote data and origins" in the spec's [conformance](https://compmd.dev/spec/#131-what-conforms) terms. It doesn't run host-language components: it gives their code (`host_components`) to a renderer that does, such as `@compmd/sandbox` in a browser, and W118, found only by running one, is a renderer's. It doesn't analyse a component's code against its signature fence (W104). And it renders no HTML, but for what a plain CommonMark renderer shows, `compmd::plain::html`.
++It implements stages 1 to 4b, and is a "compmd/1 processor with remote data and origins" in the spec's [conformance](https://compmd.dev/spec/#131-what-conforms) terms. It doesn't run host-language components: it gives their code (`host_components`) to a renderer that does, such as `@compmd/sandbox` in a browser, and W118, found only by running one, is a renderer's. It reads no component's code itself: given a component reader (`Processor::analysing`), it checks each component against its signature fence (W104), the spec's *component analysis* feature. And it renders no HTML, but for what a plain CommonMark renderer shows, `compmd::plain::html`.
+ 
+ ## A host in Rust: `compmd-host`
+ 
+diff --git a/guides/developers/22-the-diagnostics.md b/guides/developers/22-the-diagnostics.md
+index b715769..0b023a3 100644
+--- a/guides/developers/22-the-diagnostics.md
++++ b/guides/developers/22-the-diagnostics.md
+@@ -152,6 +152,6 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
+ 
+-W104 needs the spec's *component analysis* feature, reading a component's code for its props, which no package implements yet: a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+ 
+ Next: [a glossary](23-a-glossary.md).
+diff --git a/npm-packages/devtools/src/worker.ts b/npm-packages/devtools/src/worker.ts
+index 6aa72dd..c8843b0 100644
+--- a/npm-packages/devtools/src/worker.ts
++++ b/npm-packages/devtools/src/worker.ts
+@@ -1,17 +1,20 @@
+ // The editor's worker: processing never runs in the text area's input handler, so each key press is painted first. It
+ // also fetches the packs a document imports from the registries the page says the playground's configuration names,
+-// and tells the page the remote URLs a document needs, which the page asks the reader about and fetches.
++// and tells the page the remote URLs a document needs, which the page asks the reader about and fetches. Its
++// documents' components are analysed (W104) with the processor's component reader, a module the worker loads beside
++// the processor's.
+ 
+ import { init, OpenDocumentJson } from "@compmd/processor";
++import { init as initComponents, readProps } from "@compmd/processor/components";
+ import { defaultCache, NpmRegistry, resolvePacks } from "@compmd/registry";
+ import { Processing } from "./processing.ts";
+ import type { FromWorker, RegistryConfig, ToWorker } from "./protocol.ts";
+ 
+-const ready = init();
++const ready = Promise.all([init(), initComponents()]);
+ const post = (message: FromWorker) => {
+   postMessage(message);
+ };
+-const processing = new Processing((request) => new OpenDocumentJson(request), {
++const processing = new Processing((request) => new OpenDocumentJson(request, { componentReader: readProps }), {
+   onFetched: (fetched) => {
+     post({ type: "fetched", ...fetched });
+   },
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index 03cd1c7..747e2a7 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
+ It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+ 
+ **Versions:**
+-- **Unreleased:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was.
++- **Unreleased:** a page with a configuration of its own, in its folder ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md)): the nearest configuration above a module that imports `virtual:compmd`. A project with one configuration is as it was. The configuration takes `editor.suggest`, the scopes an editor suggests packs from. W104 comes from the processor's component reader, which the app no longer needs TypeScript or Svelte's compiler for: `typescript` isn't a peer dependency any more.
+ - **0.11.0:** a pack's files are confined to the pack, read by one module (`@compmd/vite/pack-folder`): a path with `\`, `:` or NUL, or one that leaves the pack, is refused; `files` is read as npm reads it, globs and folders, and deny ranges as the processor reads them. Dev rebuilds are queued one after another (`serialized`), their errors logged, and adding or removing a file reloads. On the sandbox's 0.11.0, whose frames speak its protocol's version 4. Breaking, for an app's packs: a folder pack without `files` publishes only what its documents name; a definition path that interpolates after literal text needs `files`, or the build stops; an installed package whose `name` isn't its dependency's name is a `PackError`; an app's page and the frames are upgraded together.
+ - **0.10.0:** `loadApp(root, given, { analysis: false })` leaves out the analysis of the listed packs' components (W104), which loads TypeScript, for a caller that only processes documents with the app's `request`; on the sandbox's 0.10.0, whose frames speak its protocol's version 3 and lay a use out as in the page, with a document's own fonts and a pack's images, and which shows a registry pack's images from `packImages` (`resolvePacks`'s `images`; `packFiles` and `files` from 0.11.0, as the example below gives it).
+ - **0.9.0:** `origins` in `compmd.config.json`, the origins a host allows its documents' images and data from, or `"any"` for a host's own documents, given to the processor and to `virtual:compmd`'s sandbox; on the sandbox's 0.9.0, whose frames ask the page to highlight their code, so a page in frame mode loads `highlight.js` too, which `cspFor` allows.
+@@ -153,7 +153,7 @@ At build start, and when the configuration, `package.json` or a pack's files cha
+ - the configuration, with every problem at once;
+ - that each listed pack is installed, at the version the configuration asks, and each library;
+ - each listed pack's documents, through the processor: an error stops the build, a warning is Vite's;
+-- each listed pack's React and Svelte components against their signature fences, with the app's TypeScript (and Svelte's compiler for Svelte): a declared param or slot with no prop, a prop whose TypeScript type doesn't take the declared one, or a prop the signature doesn't declare is a W104 warning. A component whose props it can't read is left unchecked, and so is everything without TypeScript in the app.
++- each listed pack's React and Svelte components against their signature fences, with the processor's component reader (`@compmd/processor/components`): a declared param or slot with no prop, a prop whose TypeScript type doesn't take the declared one, or a prop the signature doesn't declare is a W104 warning. A component whose props it can't read is left unchecked.
+ 
+ Installed packs come from `node_modules`. Each one's `integrity` comes from the app's lock file (`pnpm-lock.yaml`, every one of its documents, or `package-lock.json`), for documents that pin one; a pack installed from a registry that the lock file has no integrity for is a warning, since documents that pin its `integrity` won't load it (F035). Without `registries`, a document that imports a pack the app doesn't install gets F026.
+ 
+diff --git a/npm-packages/vite/package.json b/npm-packages/vite/package.json
+index 6e5ee5f..54a7c2a 100644
+--- a/npm-packages/vite/package.json
++++ b/npm-packages/vite/package.json
+@@ -70,7 +70,6 @@
+     "react": "^19",
+     "react-dom": "^19",
+     "svelte": "^5",
+-    "typescript": ">=5",
+     "vite": ">=8"
+   },
+   "peerDependenciesMeta": {
+@@ -82,9 +81,6 @@
+     },
+     "svelte": {
+       "optional": true
+-    },
+-    "typescript": {
+-      "optional": true
+     }
+   },
+   "devDependencies": {
+diff --git a/npm-packages/vite/src/analysis.test.ts b/npm-packages/vite/src/analysis.test.ts
+deleted file mode 100644
+index 1d0f9a3..0000000
+--- a/npm-packages/vite/src/analysis.test.ts
++++ /dev/null
+@@ -1,96 +0,0 @@
+-import { readFileSync } from "node:fs";
+-import { initSync, type Signature } from "@compmd/processor";
+-import * as svelte from "svelte/compiler";
+-import ts from "typescript";
+-import { beforeAll, describe, expect, it } from "vitest";
+-import { analysePack, mismatches } from "./analysis.ts";
+-import type { Pack } from "./packs.ts";
+-import type { Compilers } from "./props.ts";
+-
+-const compilers: Compilers = { ts, svelte };
+-
+-beforeAll(() => {
+-  initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
+-});
+-
+-/** A signature with `params`, as `name: type` pairs, and `slots`. */
+-function signature(params: Record<string, Signature["params"][number]["type"]>, slots: Signature["slots"] = null): Signature {
+-  return { params: Object.entries(params).map(([name, type]) => ({ name, type, optional: false, default: null, doc: null })), slots, headings: "relative" };
+-}
+-
+-describe("mismatches", () => {
+-  it("finds a declared param with no prop, a prop not declared, and a slot with no prop", () => {
+-    const found = mismatches("Badge.jsx", signature({ label: "string", size: "number" }, ["default", "side-panel"]), { props: [{ name: "label" }, { name: "emphasis" }, { name: "children" }], rest: false });
+-    expect(found).toEqual([
+-      { param: "size", message: "the signature declares `size`, which Badge.jsx has no prop for (`size`)" },
+-      { message: "the signature declares the slot `side-panel`, which Badge.jsx has no prop for (`sidePanel`)" },
+-      { message: "Badge.jsx has the prop `emphasis`, which the signature doesn't declare" },
+-    ]);
+-  });
+-
+-  it("names params and slots as the bindings do, and takes the binding's own prop", () => {
+-    const props = { props: [{ name: "alignItems" }, { name: "sidePanel" }, { name: "compmd" }], rest: false };
+-    expect(mismatches("Grid.tsx", signature({ "align-items": "string" }, ["side-panel"]), props)).toEqual([]);
+-  });
+-
+-  it("checks a prop's type where the source states one", () => {
+-    const props = {
+-      props: [
+-        { name: "count", type: { kind: "string" as const } },
+-        { name: "tone", type: { kind: "enum" as const, members: ["info"] } },
+-        { name: "title", type: { kind: "string" as const } },
+-        { name: "pad", type: { kind: "string" as const } },
+-        { name: "bound" },
+-      ],
+-      rest: false,
+-    };
+-    const declared = signature({ count: "number", tone: { enum: ["info", "warn"] }, title: { enum: ["a", "b"] }, pad: "space", bound: { input: "number" } });
+-    expect(mismatches("Card.tsx", declared, props).map(({ message }) => message)).toEqual([
+-      "the signature declares `count` as a number, which Card.tsx's prop takes as a string",
+-      "the signature declares `tone` as one of info, warn, which Card.tsx's prop takes as one of info",
+-    ]);
+-  });
+-
+-  it("takes any declared param when the component takes props it doesn't name", () => {
+-    expect(mismatches("Box.jsx", signature({ a: "string" }, ["default"]), { props: [], rest: true })).toEqual([]);
+-  });
+-});
+-
+-/** A pack with `files`, its document `index.comp.md`. */
+-function pack(files: Record<string, string>): Pack {
+-  const components = Object.keys(files)
+-    .filter((path) => /\.(jsx|tsx|svelte)$/.test(path))
+-    .map((path) => ({ path, language: path.slice(path.lastIndexOf(".") + 1) as "jsx" | "tsx" | "svelte" }));
+-  return { name: "@kit/badge", version: "1.0.0", dir: "/kit", document: "index.comp.md", files, assets: [], unlisted: [], components, size: 0 };
+-}
+-
+-describe("analysePack", () => {
+-  it("checks a definition fence's component, as the conformance case has it, at the fence and at the param", () => {
+-    const document = [
+-      "```jsx component=badge runtime=react@19",
+-      "export default function Badge({ label, tone, emphasis }) {",
+-      "  return <b className={tone}>{label}</b>;",
+-      "}",
+-      "```",
+-      "",
+-      "```compmd component=badge signature",
+-      "params:",
+-      "  label: string",
+-      "  tone: info | warn = info",
+-      "  size: number?",
+-      "```",
+-      "",
+-    ].join("\n");
+-    expect(analysePack(pack({ "index.comp.md": document }), {}, compilers)).toEqual([
+-      "@kit/badge@1.0.0/index.comp.md:11:3: W104 the signature declares `size`, which index.comp.md has no prop for (`size`)",
+-      "@kit/badge@1.0.0/index.comp.md:7:1: W104 index.comp.md has the prop `emphasis`, which the signature doesn't declare",
+-    ]);
+-  });
+-
+-  it("checks an imported component file by the name its import gives it, and leaves one it can't read", () => {
+-    const document = "---\nmd:\n  import:\n    - from: ./Card.svelte\n      names: [{name: Card, as: card}]\n    - from: ./Gauge.jsx\n      names: [{name: Gauge, as: gauge}]\n---\n\n```compmd component=card signature\nparams:\n  title: string\nslots: [default]\n```\n\n```compmd component=gauge signature\nparams:\n  value: number\n```\n";
+-    const files = { "index.comp.md": document, "Card.svelte": "<script>\n  let { title } = $props();\n</script>\n", "Gauge.jsx": "export default function Gauge(props) { return null; }" };
+-    const md = { import: [{ from: "./Card.svelte", names: [{ name: "Card", as: "card" }] }, { from: "./Gauge.jsx", names: [{ name: "Gauge", as: "gauge" }] }] };
+-    expect(analysePack(pack(files), md, compilers)).toEqual(["@kit/badge@1.0.0/index.comp.md:10:1: W104 the signature declares the slot `default`, which Card.svelte has no prop for (`children`)"]);
+-  });
+-});
+diff --git a/npm-packages/vite/src/analysis.ts b/npm-packages/vite/src/analysis.ts
+deleted file mode 100644
+index ae9ba74..0000000
+--- a/npm-packages/vite/src/analysis.ts
++++ /dev/null
+@@ -1,155 +0,0 @@
+-// Component analysis (spec §7.1, §13.1): each host-language component of an app's listed packs checked against its
+-// signature fence, W104 where they disagree (docs/vite.md). Only what the source states is checked: a prop's name
+-// always, its type where TypeScript gives one; a component whose props can't be read isn't checked.
+-
+-import { process as processDocument, type DeclaredType, type Definition, type Signature, type SignatureFence } from "@compmd/processor";
+-import { localComponents, type ComponentFile, type Pack } from "./packs.ts";
+-import { reactProps, svelteProps, type Compilers, type PropType, type Props, type SvelteCompiler } from "./props.ts";
+-
+-/** Where in a document, 1-based. */
+-interface Place {
+-  line: number;
+-  column: number;
+-}
+-
+-/** A way a component disagrees with its signature. */
+-export interface Mismatch {
+-  message: string;
+-  /** The declared param it is about, which the warning is placed at; the fence when there is none. */
+-  param?: string;
+-}
+-
+-/** A host-language component a pack's document gives a signature fence to, with its source. */
+-interface Analysed {
+-  name: string;
+-  /** Its file in the pack, or the pack's document for a definition fence. */
+-  file: string;
+-  language: ComponentFile["language"];
+-  source: string;
+-}
+-
+-/** A param's or a slot's prop in the React and Svelte bindings: camelCase, and `children` for the default slot (spec §7.6). */
+-const propName = (name: string): string => name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
+-const slotProp = (slot: string): string => (slot === "default" ? "children" : propName(slot));
+-
+-/** The binding's own prop, which no signature declares (spec §7.6). */
+-const CONTEXT_PROP = "compmd";
+-
+-const STRING_TYPES = new Set(["string", "length", "space", "color", "tracks", "areas", "surface", "border", "radius", "name"]);
+-
+-/** A declared type as a prop's type, when there is one to compare with: `input<…>` and others are passed unchecked. */
+-function expected(declared: DeclaredType): PropType | undefined {
+-  if (typeof declared === "string") {
+-    if (STRING_TYPES.has(declared)) return { kind: "string" };
+-    return declared === "number" || declared === "boolean" ? { kind: declared } : undefined;
+-  }
+-  return "enum" in declared ? { kind: "enum", members: declared.enum } : undefined;
+-}
+-
+-/** A type as messages write it. */
+-const written = (type: PropType): string => (type.kind === "enum" ? `one of ${type.members.join(", ")}` : `a ${type.kind}`);
+-
+-/** Whether a prop of type `actual` takes every value of the declared `wanted`. */
+-function fits(wanted: PropType, actual: PropType): boolean {
+-  if (actual.kind === "string") return wanted.kind === "string" || wanted.kind === "enum";
+-  if (actual.kind === "enum") return wanted.kind === "enum" && wanted.members.every((member) => actual.members.includes(member));
+-  return wanted.kind === actual.kind;
+-}
+-
+-/**
+- * How `props`, what the component in `file` takes, disagrees with its `signature`: a declared param or slot it has no
+- * prop for, a prop whose type doesn't take the declared one, and a prop the signature doesn't declare.
+- */
+-export function mismatches(file: string, signature: Signature, { props, rest }: Props): Mismatch[] {
+-  const found: Mismatch[] = [];
+-  const byName = new Map(props.map((prop) => [prop.name, prop]));
+-  const declared = new Set<string>([CONTEXT_PROP]);
+-  for (const param of signature.params) {
+-    const name = propName(param.name);
+-    declared.add(name);
+-    const prop = byName.get(name);
+-    if (!prop) {
+-      if (!rest) found.push({ param: param.name, message: `the signature declares \`${param.name}\`, which ${file} has no prop for (\`${name}\`)` });
+-      continue;
+-    }
+-    const wanted = expected(param.type);
+-    if (wanted && prop.type && !fits(wanted, prop.type)) found.push({ param: param.name, message: `the signature declares \`${param.name}\` as ${written(wanted)}, which ${file}'s prop takes as ${written(prop.type)}` });
+-  }
+-  for (const slot of signature.slots ?? []) {
+-    const name = typeof slot === "string" ? slot : slot.name;
+-    const prop = slotProp(name);
+-    declared.add(prop);
+-    if (!byName.has(prop) && !rest) found.push({ message: `the signature declares the slot \`${name}\`, which ${file} has no prop for (\`${prop}\`)` });
+-  }
+-  for (const prop of props) {
+-    if (!declared.has(prop.name)) found.push({ message: `${file} has the prop \`${prop.name}\`, which the signature doesn't declare` });
+-  }
+-  return found;
+-}
+-
+-/** Where `param` is declared inside the fence at `fence`, in `lines`; the fence when it can't be found. */
+-function placeOf(lines: readonly string[], fence: NonNullable<SignatureFence["position"]>, param: string | undefined): Place {
+-  const declaration = new RegExp(`^(\\s+)${param?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") ?? ""}\\s*:`);
+-  for (let line = fence.start.line + 1; param !== undefined && line < fence.end.line; line++) {
+-    const indent = declaration.exec(lines[line - 1] ?? "")?.[1];
+-    if (indent !== undefined) return { line, column: indent.length + 1 };
+-  }
+-  return { line: fence.start.line, column: fence.start.column };
+-}
+-
+-const HOST_LANGUAGES = new Set<string>(["jsx", "tsx", "svelte"]);
+-
+-/** What a component of `language` takes, from its source; `undefined` for a binding without props or a source that can't be read. */
+-function propsOf(compilers: Compilers, { language, source }: Analysed): Props | undefined {
+-  if (language === "jsx" || language === "tsx") return reactProps(compilers.ts, source, language);
+-  return language === "svelte" ? svelteProps(compilers, source) : undefined;
+-}
+-
+-/**
+- * The W104 warnings of `pack`, whose document's frontmatter is `md`, as lines of the build's output. The processor's
+- * module must be loaded.
+- */
+-export function analysePack(pack: Pack, md: Record<string, unknown>, compilers: Compilers): string[] {
+-  const text = pack.files[pack.document] ?? "";
+-  const { parse } = processDocument({ path: pack.document, files: pack.files, now: new Date(0).toISOString() });
+-  const local = localComponents(pack, md);
+-  const defined = new Map<string, Analysed>();
+-  for (const node of parse.children) {
+-    if (node.type !== "componentDefinition") continue;
+-    const definition = node as Definition;
+-    if (definition.source !== undefined && HOST_LANGUAGES.has(definition.language)) {
+-      defined.set(definition.name, { name: definition.name, file: pack.document, language: definition.language as ComponentFile["language"], source: definition.source });
+-    }
+-  }
+-  const lines = text.split(/\r?\n/);
+-  const warnings: string[] = [];
+-  for (const node of parse.children) {
+-    if (node.type !== "componentSignature") continue;
+-    const fence = node as SignatureFence;
+-    if (!fence.signature || !fence.position) continue;
+-    const file = local.get(fence.name);
+-    const component = defined.get(fence.name) ?? (file && { name: fence.name, file: file.path, language: file.language, source: pack.files[file.path] ?? "" });
+-    const props = component && propsOf(compilers, component);
+-    if (!component || !props) continue;
+-    for (const { param, message } of mismatches(component.file, fence.signature, props)) {
+-      const { line, column } = placeOf(lines, fence.position, param);
+-      warnings.push(`${pack.name}@${pack.version}/${pack.document}:${String(line)}:${String(column)}: W104 ${message}`);
+-    }
+-  }
+-  return warnings;
+-}
+-
+-/** The compilers the analysis needs, when the app has them: TypeScript, and Svelte's for Svelte components. */
+-export async function loadCompilers(): Promise<Compilers | undefined> {
+-  let ts: Compilers["ts"];
+-  try {
+-    ts = (await import("typescript")).default;
+-  } catch {
+-    return undefined;
+-  }
+-  try {
+-    return { ts, svelte: (await import("svelte/compiler")) as unknown as SvelteCompiler };
+-  } catch {
+-    return { ts };
+-  }
+-}
+diff --git a/npm-packages/vite/src/app.ts b/npm-packages/vite/src/app.ts
+index 9b54a15..051db80 100644
+--- a/npm-packages/vite/src/app.ts
++++ b/npm-packages/vite/src/app.ts
+@@ -6,11 +6,11 @@ import { createHash } from "node:crypto";
+ import { existsSync, readFileSync } from "node:fs";
+ import { readFile } from "node:fs/promises";
+ import { join, relative, sep } from "node:path";
+-import { initSync, process as processDocument, type Diagnostic, type PackRelease } from "@compmd/processor";
++import { initSync, process as processDocument, type ComponentReader, type Diagnostic, type PackRelease } from "@compmd/processor";
++import { initSync as initComponents, readProps } from "@compmd/processor/components";
+ import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
+ import semver from "semver";
+ import { isFolder, policyOf, readConfig, type ReadConfig, type Translated } from "./config.ts";
+-import { analysePack, loadCompilers } from "./analysis.ts";
+ import { messageOf } from "./message-of.ts";
+ import { mdOf } from "./pack-folder.ts";
+ import { findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
+@@ -117,21 +117,34 @@ function loadProcessor(): void {
+   processorLoaded = true;
+ }
+ 
++let readerLoaded = false;
++
++/** The component reader, its module loaded once. */
++function componentReader(): ComponentReader {
++  if (!readerLoaded) {
++    initComponents({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_components_wasm_bg.wasm"))) });
++    readerLoaded = true;
++  }
++  return readProps;
++}
++
+ /** A diagnostic as a line of the build's output. */
+ const lineOf = ({ code, message, file, range }: Diagnostic): string => `${file ?? "the check"}:${String(range.start.line)}:${String(range.start.column)}: ${code} ${message}`;
+ 
+ /**
+  * Processes each listed pack's document, by importing all of each listed pack in one document (docs/vite.md,
+- * decision 7): what's in error stops the build; warnings, and packs left out (F026), are reported.
++ * decision 7): what's in error stops the build; warnings, and packs left out (F026), are reported. With a `reader`,
++ * its host-language components are analysed too (W104), from their sources: `request`'s packs must hold them.
+  *
+  * @throws AppError with every error.
+  */
+-function check(listed: readonly Pack[], request: App["request"], warnings: string[]): void {
++function check(listed: readonly Pack[], request: App["request"], warnings: string[], reader: ComponentReader | undefined): void {
+   if (listed.length === 0) return;
+   loadProcessor();
+   const imports = listed.map((pack) => `    - from: "${pack.name}@${pack.version}"\n      names: "*"`).join("\n");
+   const text = `---\nmd:\n  import:\n${imports}\n---\n`;
+-  const { diagnostics } = processDocument({ path: "check.comp.md", files: { "check.comp.md": text }, ...request, now: new Date(0).toISOString() });
++  const document = { path: "check.comp.md", files: { "check.comp.md": text }, ...request, now: new Date(0).toISOString() };
++  const { diagnostics } = processDocument(document, reader ? { componentReader: reader } : {});
+   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === "error" && diagnostic.code !== "F026");
+   warnings.push(...diagnostics.filter((diagnostic) => !errors.includes(diagnostic)).map(lineOf));
+   if (errors.length > 0) throw new AppError(`the listed packs have errors:\n${errors.map((error) => `- ${lineOf(error)}`).join("\n")}`);
+@@ -140,8 +153,8 @@ function check(listed: readonly Pack[], request: App["request"], warnings: strin
+ /** How much of the app {@link loadApp} looks at. */
+ export interface LoadOptions {
+   /**
+-   * Whether to analyse the listed packs' components for W104 (default `true`). It loads TypeScript, most of what loading
+-   * the app takes, so a caller that only processes documents with the app's `request` leaves it out.
++   * Whether to analyse the listed packs' components for W104 (default `true`), with the processor's component reader
++   * (`@compmd/processor/components`). A caller that only processes documents with the app's `request` leaves it out.
+    */
+   analysis?: boolean;
+   /**
+@@ -198,11 +211,11 @@ export async function loadApp(root: string, given?: unknown, { analysis = true,
+   }
+   const warnings: string[] = [];
+   const listed = packs.filter((pack) => [...config.packs.keys()].some((key) => byKey(key) === pack) && !(pack.name in refused));
+-  check(listed, request, warnings);
+-  // Component analysis (W104) needs the app's TypeScript, and Svelte's compiler for Svelte components; without them,
+-  // it is left out, as the optional feature it is (spec §13.1).
+-  const compilers = analysis && listed.length > 0 ? await loadCompilers() : undefined;
+-  if (compilers) for (const pack of listed) warnings.push(...analysePack(pack, mdOf(pack.files[pack.document] ?? ""), compilers));
++  // Component analysis (W104, spec §13.1) reads the trusted packs' sources too, which the request leaves empty.
++  const sources: Record<string, PackRelease[]> = {};
++  for (const pack of packs.filter((pack) => !(pack.name in refused))) (sources[pack.name] ??= []).push(releaseOf(pack, { trusted: false }));
++  if (analysis) check(listed, { ...request, packs: sources }, warnings, componentReader());
++  else check(listed, request, warnings, undefined);
+   for (const [name, why] of Object.entries(refused)) warnings.push(`${name} is left out: ${why}`);
+   // docs/vite.md, V1: the lock file holds every package installed from a registry, so a pack it lacks is a sign the
+   // plugin didn't read it right, which would otherwise show only as documents that pin the pack failing to load it.
+diff --git a/npm-packages/vite/src/props.test.ts b/npm-packages/vite/src/props.test.ts
+deleted file mode 100644
+index f6f99c4..0000000
+--- a/npm-packages/vite/src/props.test.ts
++++ /dev/null
+@@ -1,61 +0,0 @@
+-import * as svelte from "svelte/compiler";
+-import ts from "typescript";
+-import { describe, expect, it } from "vitest";
+-import { reactProps, svelteProps, type Compilers } from "./props.ts";
+-
+-const compilers: Compilers = { ts, svelte };
+-
+-describe("reactProps", () => {
+-  it("reads the names a default export destructures, and a rest", () => {
+-    expect(reactProps(ts, "export default function Badge({ label, tone = 'info', ...more }) { return null; }", "jsx")).toEqual({
+-      props: [{ name: "label" }, { name: "tone" }],
+-      rest: true,
+-    });
+-    expect(reactProps(ts, "export default () => null;", "jsx")).toEqual({ props: [], rest: false });
+-  });
+-
+-  it("takes the types a type literal, an interface or an alias states", () => {
+-    const source = [
+-      "import type { ReactNode } from 'react';",
+-      "interface Props { title: string; count?: number; tone: 'info' | 'warn'; open: boolean | undefined; footer: ReactNode; meta: object }",
+-      "const Card = ({ title }: Props) => null;",
+-      "export default Card;",
+-    ].join("\n");
+-    expect(reactProps(ts, source, "tsx")).toEqual({
+-      props: [
+-        { name: "title", type: { kind: "string" } },
+-        { name: "count", type: { kind: "number" } },
+-        { name: "tone", type: { kind: "enum", members: ["info", "warn"] } },
+-        { name: "open", type: { kind: "boolean" } },
+-        { name: "footer", type: { kind: "slot" } },
+-        { name: "meta" },
+-      ],
+-      rest: false,
+-    });
+-    expect(reactProps(ts, "type P = { a: string } & { b: number };\nexport default function X(props: P) { return null; }", "tsx")?.props.map(({ name }) => name)).toEqual(["a", "b"]);
+-  });
+-
+-  it("can't read what it doesn't see: no default export, a wrapped one, an untyped props object", () => {
+-    expect(reactProps(ts, "export function Badge() { return null; }", "jsx")).toBeUndefined();
+-    expect(reactProps(ts, "export default memo(function Badge({ a }) { return null; });", "jsx")).toBeUndefined();
+-    expect(reactProps(ts, "export default function Badge(props) { return null; }", "jsx")).toBeUndefined();
+-  });
+-});
+-
+-describe("svelteProps", () => {
+-  it("reads what `$props()` is given, typed or not", () => {
+-    expect(svelteProps(compilers, "<script>\n  let { title, icon = 'info', children, footer } = $props();\n</script>\n<h3>{title}</h3>")).toEqual({
+-      props: [{ name: "title" }, { name: "icon" }, { name: "children" }, { name: "footer" }],
+-      rest: false,
+-    });
+-    const typed = "<script lang=\"ts\">\n  import type { Snippet } from 'svelte';\n  interface Props { value: number; children?: Snippet }\n  let { value, children }: Props = $props();\n</script>\n";
+-    expect(svelteProps(compilers, typed)).toEqual({ props: [{ name: "value", type: { kind: "number" } }, { name: "children", type: { kind: "slot" } }], rest: false });
+-  });
+-
+-  it("gives no props for a component without `$props()`, and nothing without Svelte's compiler or for a source it can't parse", () => {
+-    expect(svelteProps(compilers, "<p>static</p>")).toEqual({ props: [], rest: false });
+-    expect(svelteProps(compilers, "<script>let x = 1;</script>")).toEqual({ props: [], rest: false });
+-    expect(svelteProps({ ts }, "<script>let { a } = $props();</script>")).toBeUndefined();
+-    expect(svelteProps(compilers, "<p>{</p>")).toBeUndefined();
+-  });
+-});
+diff --git a/npm-packages/vite/src/props.ts b/npm-packages/vite/src/props.ts
+deleted file mode 100644
+index 8f366ec..0000000
+--- a/npm-packages/vite/src/props.ts
++++ /dev/null
+@@ -1,159 +0,0 @@
+-// What a host-language component takes, read from its source for component analysis (spec §7.1, W104): a React
+-// component's props from its default export's first parameter, a Svelte component's from `$props()`, each with its
+-// type where TypeScript states one. The TypeScript and Svelte compilers are the app's own, given by the caller.
+-
+-import type TS from "typescript";
+-
+-/** A prop's type, where the source states one that a signature's type can be checked against. */
+-export type PropType = { kind: "string" | "number" | "boolean" | "slot" } | { kind: "enum"; members: string[] };
+-
+-/** A prop a component takes. */
+-export interface Prop {
+-  name: string;
+-  /** Its type, when the source states one this check knows. */
+-  type?: PropType;
+-}
+-
+-/** What a component takes. */
+-export interface Props {
+-  props: Prop[];
+-  /** Whether it also takes props it doesn't name (`...rest` with no type), so any param fits. */
+-  rest: boolean;
+-}
+-
+-/** The part of Svelte's compiler this reads: its modern AST's instance script, where `$props()` is. */
+-export interface SvelteCompiler {
+-  parse(source: string, options: { modern: true }): { instance: { content: unknown } | null };
+-}
+-
+-/** The compilers the analysis reads sources with: TypeScript for both, Svelte's for a Svelte component's script. */
+-export interface Compilers {
+-  ts: typeof TS;
+-  svelte?: SvelteCompiler;
+-}
+-
+-/** The type names that are a slot's: the node or the snippet a binding gives for one (spec §7.6). */
+-const SLOT_TYPES = new Set(["ReactNode", "ReactElement", "JSX.Element", "Snippet"]);
+-
+-/** The type `node` states, when it is one a signature's type can be checked against. */
+-function typeOf(ts: typeof TS, node: TS.TypeNode): PropType | undefined {
+-  if (node.kind === ts.SyntaxKind.StringKeyword) return { kind: "string" };
+-  if (node.kind === ts.SyntaxKind.NumberKeyword) return { kind: "number" };
+-  if (node.kind === ts.SyntaxKind.BooleanKeyword) return { kind: "boolean" };
+-  if (ts.isParenthesizedTypeNode(node)) return typeOf(ts, node.type);
+-  if (ts.isTypeReferenceNode(node)) return SLOT_TYPES.has(node.typeName.getText().replace(/^React\./, "")) ? { kind: "slot" } : undefined;
+-  if (ts.isLiteralTypeNode(node) && ts.isStringLiteral(node.literal)) return { kind: "enum", members: [node.literal.text] };
+-  if (!ts.isUnionTypeNode(node)) return undefined;
+-  const isNothing = (member: TS.TypeNode) => member.kind === ts.SyntaxKind.UndefinedKeyword || (ts.isLiteralTypeNode(member) && member.literal.kind === ts.SyntaxKind.NullKeyword);
+-  const members = node.types.filter((member) => !isNothing(member));
+-  if (members.length === 1 && members[0]) return typeOf(ts, members[0]);
+-  const literals = members.map((member) => (ts.isLiteralTypeNode(member) ? member.literal : undefined));
+-  if (literals.every((literal) => literal !== undefined && ts.isStringLiteral(literal))) return { kind: "enum", members: literals.map((literal) => literal.text) };
+-  if (literals.every((literal) => literal?.kind === ts.SyntaxKind.TrueKeyword || literal?.kind === ts.SyntaxKind.FalseKeyword)) return { kind: "boolean" };
+-  return undefined;
+-}
+-
+-/** The props a type node lists: a type literal, an interface or a type alias of the file, or an intersection of them. */
+-function membersOf(ts: typeof TS, file: TS.SourceFile, node: TS.TypeNode): Prop[] | undefined {
+-  if (ts.isTypeLiteralNode(node)) return propsOfMembers(ts, node.members);
+-  if (ts.isParenthesizedTypeNode(node)) return membersOf(ts, file, node.type);
+-  if (ts.isIntersectionTypeNode(node)) {
+-    const parts = node.types.map((part) => membersOf(ts, file, part));
+-    return parts.every((part) => part !== undefined) ? parts.flat() : undefined;
+-  }
+-  if (!ts.isTypeReferenceNode(node) || !ts.isIdentifier(node.typeName) || node.typeArguments) return undefined;
+-  const name = node.typeName.text;
+-  for (const statement of file.statements) {
+-    if (ts.isInterfaceDeclaration(statement) && statement.name.text === name && !statement.heritageClauses && !statement.typeParameters) return propsOfMembers(ts, statement.members);
+-    if (ts.isTypeAliasDeclaration(statement) && statement.name.text === name && !statement.typeParameters) return membersOf(ts, file, statement.type);
+-  }
+-  return undefined;
+-}
+-
+-/** The props of a type's members: its properties, by name. */
+-function propsOfMembers(ts: typeof TS, members: TS.NodeArray<TS.TypeElement>): Prop[] | undefined {
+-  const props: Prop[] = [];
+-  for (const member of members) {
+-    if (!ts.isPropertySignature(member) || !(ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))) return undefined;
+-    const type = member.type && typeOf(ts, member.type);
+-    props.push(type ? { name: member.name.text, type } : { name: member.name.text });
+-  }
+-  return props;
+-}
+-
+-/**
+- * What a binding of props takes: a component's first parameter, or the variable `$props()` is given to. A type the
+- * file states lists them all; without one, the names destructured are the props, and a `...rest` takes any others.
+- */
+-function propsOfBinding(ts: typeof TS, file: TS.SourceFile, name: TS.BindingName, type: TS.TypeNode | undefined): Props | undefined {
+-  const typed = type && membersOf(ts, file, type);
+-  if (typed) return { props: typed, rest: false };
+-  if (!ts.isObjectBindingPattern(name)) return undefined;
+-  const props: Prop[] = [];
+-  let rest = false;
+-  for (const element of name.elements) {
+-    if (element.dotDotDotToken) rest = true;
+-    else {
+-      const key = element.propertyName ?? element.name;
+-      if (!ts.isIdentifier(key) && !ts.isStringLiteral(key)) return undefined;
+-      props.push({ name: key.text });
+-    }
+-  }
+-  return { props, rest };
+-}
+-
+-/** The function a file exports as its default: a declaration, an expression, or a function the file names. */
+-function defaultExport(ts: typeof TS, file: TS.SourceFile): TS.SignatureDeclaration | undefined {
+-  const isDefault = (statement: TS.Statement) => ts.getModifiers(statement as TS.HasModifiers)?.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword) === true;
+-  const named = (name: string): TS.SignatureDeclaration | undefined => {
+-    for (const statement of file.statements) {
+-      if (ts.isFunctionDeclaration(statement) && statement.name?.text === name) return statement;
+-      if (!ts.isVariableStatement(statement)) continue;
+-      for (const declaration of statement.declarationList.declarations) {
+-        if (ts.isIdentifier(declaration.name) && declaration.name.text === name && declaration.initializer) return functionOf(declaration.initializer);
+-      }
+-    }
+-    return undefined;
+-  };
+-  const functionOf = (expression: TS.Expression): TS.SignatureDeclaration | undefined => {
+-    if (ts.isParenthesizedExpression(expression)) return functionOf(expression.expression);
+-    if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) return expression;
+-    return ts.isIdentifier(expression) ? named(expression.text) : undefined;
+-  };
+-  for (const statement of file.statements) {
+-    if (ts.isFunctionDeclaration(statement) && isDefault(statement)) return statement;
+-    if (ts.isExportAssignment(statement) && !statement.isExportEquals) return functionOf(statement.expression);
+-  }
+-  return undefined;
+-}
+-
+-/** What a React component (`jsx`, `tsx`) takes: its default export's first parameter; `undefined` when it can't be read. */
+-export function reactProps(ts: typeof TS, source: string, language: "jsx" | "tsx"): Props | undefined {
+-  const file = ts.createSourceFile(`component.${language}`, source, ts.ScriptTarget.Latest, true, language === "tsx" ? ts.ScriptKind.TSX : ts.ScriptKind.JSX);
+-  const component = defaultExport(ts, file);
+-  if (!component) return undefined;
+-  const [param] = component.parameters;
+-  return param ? propsOfBinding(ts, file, param.name, param.type) : { props: [], rest: false };
+-}
+-
+-/** What a Svelte 5 component takes: what its instance script gives `$props()`; `undefined` when it can't be read. */
+-export function svelteProps({ ts, svelte }: Compilers, source: string): Props | undefined {
+-  if (!svelte) return undefined;
+-  let content: { start?: unknown; end?: unknown } | undefined;
+-  try {
+-    content = svelte.parse(source, { modern: true }).instance?.content as typeof content;
+-  } catch {
+-    return undefined;
+-  }
+-  if (!content) return { props: [], rest: false };
+-  if (typeof content.start !== "number" || typeof content.end !== "number") return undefined;
+-  const file = ts.createSourceFile("component.ts", source.slice(content.start, content.end), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+-  for (const statement of file.statements) {
+-    if (!ts.isVariableStatement(statement)) continue;
+-    for (const declaration of statement.declarationList.declarations) {
+-      const call = declaration.initializer;
+-      if (call && ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === "$props") return propsOfBinding(ts, file, declaration.name, declaration.type);
+-    }
+-  }
+-  return { props: [], rest: false };
+-}
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 0047bda..98ee794 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -16,6 +16,7 @@ npm install @compmd/processor @compmd/render
+ It implements version **1.0-draft.20** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
++- **Unreleased:** component analysis (W104): `process` and `OpenDocument` take a `componentReader`, and `@compmd/processor/components` gives one, `readProps`, in a module of its own.
+ - **0.11.0:** the spec's draft `1.0-draft.20` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 19 and 20), which `SPEC_VERSION` names: a release whose `package.json` isn't the pack and version its import names is F026; an expansion does up to 1,000,000 iterations of `each` and template slots and invocations, then stops with F034; blocks and invocations nest up to 100 deep, F038 (new) beyond; W109 for an interpolation anywhere before a URL's scheme ends; `hostComponents` lists the components the host implements (a signature fence alone in an ambient pack, §7.1), with their pack's trust and no `language` or code, and every host component names its `pack`. `Request.path` is a `/`-separated path in the document's root; an unplaced document has F026 for each relative path it writes. An open document moves only its nodes' origins, so data with an `origin` key no longer breaks the edits after it. Bounded work on hostile input, as the crate's; a data `from: @scope/pack/file` reads only a pack the document imports; diagnostics of a document with CR line endings have their right lines. Breaking, for documents: as the crate's (one past the work limit or nested deeper than 100 stops; a URL whose scheme an interpolation finishes renders its text; F026 for a pack file read through a pack the document doesn't import, and for a release that isn't the pack it was imported as). Breaking, for TypeScript: `HostComponent.language` may be absent, for a component the host implements.
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)), which `SPEC_VERSION` names: ten common params for a box's type (`font-size`, `font-weight`, `font-family`, `color`, `text-align` and the others), with W126 for a `color` and a `background` that contrast below 4.5:1; fonts of a document's own, `md.fonts`, and `fonts` in a pack's exports and imports, which the expanded root lists in `fonts`, and an open document's splices too; gradients in `background`, with logical directions and angles; `grid-auto-rows`; `object-fit` and `object-position` for a component's drawing, and an image box, a `box` around one image, which they crop (W125 on any other box); a signature fence's param list as its box's defaults (the parse tree's `componentSignature` has `params`); `stretch-link` (W124), `shadow`, `rotate` and `border`'s logical sides; in a definition's body, `md.fallback`, `md.slots.<name>`, interpolation in an image's alt (`altParts`), and a destination from the caller resolved against the caller; an inline invocation of a `compmd` component as one box; a pack's links and images by their place with `pack: true`, which a renderer maps; the expanded root's `lang` and `dir`; W119 only for a box whose blocks are all placed. After an edit between a component's definition and its signature fence, the fence's params move with it, so an open document gives what a new one does. Breaking, for documents: a signature that declares a common param (the type params, `object-fit`, `object-position`, `stretch-link`, `shadow`, `rotate` and `border`'s sides among them), `lang` or `dir` is F013, the param dropped; a box around one image with `object-fit` or `object-position` now fits its image, and any other box with them that isn't a component's has W125; an inline definition fenced with params now applies them.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, which `SPEC_VERSION` names: a host may allow every origin for documents it publishes itself, `allowedOrigins: "any"` (§8.6, §15). `hostComponents` lists only the components a document uses (invokes or draws a code block with, in any branch, through its `compmd` definitions), no longer every one an ambient pack gives, so a host builds and loads no more than the document needs.
+@@ -92,9 +93,25 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
+ 
+ Time zone offsets come from the page's `Intl`, so the module carries no zone data. Formatting has all of ICU4X's locales.
+ 
++## Component analysis
++
++**`@compmd/processor/components`** is the component reader, a module of its own (about 160 KB gzipped), so a page that only renders never loads it. It reads what a JSX, TSX or Svelte 5 component takes from its source: a React component's default export's first parameter, a Svelte component's `$props()`, each prop with its type where TypeScript states one. Give its `readProps` to `process` or an open document, and each host-language component with a signature fence is checked against it (spec §7.1, component analysis): W104 for a declared param or slot with no prop, a prop whose type doesn't take the declared one, and a prop the signature doesn't declare. A component whose props it can't read is left unchecked.
++
++```ts
++import { init, process, OpenDocument } from "@compmd/processor";
++import { init as initComponents, readProps } from "@compmd/processor/components";
++
++await Promise.all([init(), initComponents()]);
++const { diagnostics } = process(request, { componentReader: readProps });
++const document = new OpenDocument(request, { componentReader: readProps }); // each edit is checked too
++```
++
++A host may give its own reader instead: any `(language, code) => Props | undefined`.
++
+ ## How it is built
+ 
+-- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the class `Document` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through.
++- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the class `Document` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through, and `src/reader.rs` calls a host's component reader.
++- The crate `compmd-components-wasm` in `components/` is the component reader's binding (`compmd-components`), written to `pkg/components/`; `src/components.ts` types it.
+ - The text kept with an open document has each line's start in bytes, UTF-16 units and code points, so a position is found in its line. An edit that removes a leading byte order mark, or writes text before it, changes where the processor starts counting, so it is sent as an edit of the whole text.
+ - It is built size-optimized: the workspace's `wasm` profile, with `opt-level = "z"`, LTO and one codegen unit.
+ - `wasm-bindgen --target web` writes the JavaScript glue to `pkg/`. The `package.json` it writes there is removed, since it has no `"type": "module"`, which made TypeScript read the glue as CommonJS and `init` as no function.
+diff --git a/npm-packages/wasm/components/Cargo.toml b/npm-packages/wasm/components/Cargo.toml
+new file mode 100644
+index 0000000..1b05ba6
+--- /dev/null
++++ b/npm-packages/wasm/components/Cargo.toml
+@@ -0,0 +1,21 @@
++[package]
++name = "compmd-components-wasm"
++version = "0.0.1"
++description = "The CompMD component reader as WebAssembly: the binding behind @compmd/processor/components, a module of its own so a reader's page never loads the parser."
++edition.workspace = true
++license.workspace = true
++repository.workspace = true
++rust-version.workspace = true
++publish = false
++
++[lib]
++crate-type = ["cdylib"]
++
++[dependencies]
++compmd.workspace = true
++compmd-components.workspace = true
++serde_json.workspace = true
++wasm-bindgen.workspace = true
++
++[lints]
++workspace = true
+diff --git a/npm-packages/wasm/components/src/lib.rs b/npm-packages/wasm/components/src/lib.rs
+new file mode 100644
+index 0000000..0666217
+--- /dev/null
++++ b/npm-packages/wasm/components/src/lib.rs
+@@ -0,0 +1,18 @@
++//! The CompMD component reader as WebAssembly (`compmd-components`), a module of its own beside the processor's: only
++//! what checks components loads it ([the language server], Q5). `@compmd/processor/components` wraps it with types.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use compmd::Language;
++use compmd::analysis::ComponentProps;
++use compmd_components::ComponentReader;
++use wasm_bindgen::prelude::*;
++
++/// What the component of `language` (`jsx`, `tsx`, `svelte`) whose source is `code` takes, as JSON text
++/// (`{props: [{name, type}], rest}`); `undefined` when its props can't be read, or the language takes none.
++#[wasm_bindgen(js_name = readProps)]
++#[must_use]
++pub fn read_props(language: &str, code: &str) -> Option<String> {
++    let props = ComponentReader.props(Language::from_name(language)?, code)?;
++    serde_json::to_string(&props).ok()
++}
+diff --git a/npm-packages/wasm/package.json b/npm-packages/wasm/package.json
+index af96db7..3614f98 100644
+--- a/npm-packages/wasm/package.json
++++ b/npm-packages/wasm/package.json
+@@ -17,10 +17,12 @@
+   "files": ["dist", "pkg"],
+   "exports": {
+     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+-    "./compmd_wasm_bg.wasm": "./pkg/compmd_wasm_bg.wasm"
++    "./compmd_wasm_bg.wasm": "./pkg/compmd_wasm_bg.wasm",
++    "./components": { "types": "./dist/components.d.ts", "default": "./dist/components.js" },
++    "./compmd_components_wasm_bg.wasm": "./pkg/components/compmd_components_wasm_bg.wasm"
+   },
+   "scripts": {
+-    "wasm": "cargo build --locked --profile wasm --target wasm32-unknown-unknown -p compmd-wasm && wasm-bindgen --target web --out-dir pkg ../../target/wasm32-unknown-unknown/wasm/compmd_wasm.wasm && node -e \"require('node:fs').rmSync('pkg/package.json', { force: true })\"",
++    "wasm": "cargo build --locked --profile wasm --target wasm32-unknown-unknown -p compmd-wasm -p compmd-components-wasm && wasm-bindgen --target web --out-dir pkg ../../target/wasm32-unknown-unknown/wasm/compmd_wasm.wasm && wasm-bindgen --target web --out-dir pkg/components ../../target/wasm32-unknown-unknown/wasm/compmd_components_wasm.wasm && node -e \"for (const file of ['pkg/package.json', 'pkg/components/package.json']) require('node:fs').rmSync(file, { force: true })\"",
+     "build": "pnpm wasm && tsc -p tsconfig.build.json",
+     "lint": "pnpm wasm && eslint . && tsc --noEmit",
+     "test": "pnpm wasm && vitest run",
+diff --git a/npm-packages/wasm/src/components.test.ts b/npm-packages/wasm/src/components.test.ts
+new file mode 100644
+index 0000000..a16dfcc
+--- /dev/null
++++ b/npm-packages/wasm/src/components.test.ts
+@@ -0,0 +1,73 @@
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { beforeAll, describe, expect, it } from "vitest";
++import { initSync as initComponents, readProps } from "./components.ts";
++import { initSync, OpenDocument, process, type Request } from "./index.ts";
++
++beforeAll(() => {
++  initSync({ module: readFileSync(join(import.meta.dirname, "../pkg/compmd_wasm_bg.wasm")) });
++  initComponents({ module: readFileSync(join(import.meta.dirname, "../pkg/components/compmd_components_wasm_bg.wasm")) });
++});
++
++/** A badge whose code takes `label`, `tone` and `emphasis`, and whose signature declares `label`, `tone` and `size`. */
++const BADGE = [
++  "```jsx component=badge runtime=react@19",
++  "export default function Badge({ label, tone, emphasis }) {",
++  "  return <b className={tone}>{label}</b>;",
++  "}",
++  "```",
++  "",
++  "```compmd component=badge signature",
++  "params:",
++  "  label: string",
++  "  tone: info | warn = info",
++  "  size: number?",
++  "```",
++  "",
++  ':: badge[New] {label="New"}',
++  "",
++].join("\n");
++
++const request = (text: string): Request => ({ path: "a.comp.md", files: { "a.comp.md": text }, now: "2026-10-22T09:00:00Z" });
++
++/** The W104s, each `line:column message`. */
++const w104 = (diagnostics: readonly { code: string; message: string; range: { start: { line: number; column: number } } }[]) =>
++  diagnostics.filter(({ code }) => code === "W104").map(({ message, range }) => `${String(range.start.line)}:${String(range.start.column)} ${message}`);
++
++describe("readProps", () => {
++  it("reads a React or a Svelte component's props, with their types where the source states them", () => {
++    expect(readProps("jsx", "export default function Badge({ label, ...more }) { return null; }")).toEqual({ props: [{ name: "label" }], rest: true });
++    expect(readProps("svelte", '<script lang="ts">\n  let { value }: { value: number } = $props();\n</script>')).toEqual({
++      props: [{ name: "value", type: { kind: "number" } }],
++      rest: false,
++    });
++  });
++
++  it("reads nothing it can't, nor a language without props", () => {
++    expect(readProps("jsx", "export default function Badge(props) { return null; }")).toBeUndefined();
++    expect(readProps("js", "export default () => null;")).toBeUndefined();
++    expect(readProps("vue", "<template></template>")).toBeUndefined();
++  });
++});
++
++describe("component analysis", () => {
++  it("is W104 where a component and its signature disagree, at the param or the fence, given a reader", () => {
++    expect(w104(process(request(BADGE), { componentReader: readProps }).diagnostics)).toEqual([
++      "11:3 the signature declares `size`, which a.comp.md has no prop for (`size`)",
++      "7:1 a.comp.md has the prop `emphasis`, which the signature doesn't declare",
++    ]);
++  });
++
++  it("is nothing without a reader", () => {
++    expect(w104(process(request(BADGE)).diagnostics)).toEqual([]);
++  });
++
++  it("follows an open document's edits", () => {
++    const document = new OpenDocument(request(BADGE), { componentReader: readProps });
++    expect(w104(document.diagnostics)).toHaveLength(2);
++    const at = BADGE.indexOf(", emphasis");
++    document.edit(at, at + ", emphasis".length, ", size");
++    expect(w104(document.diagnostics)).toEqual([]);
++    document.free();
++  });
++});
+diff --git a/npm-packages/wasm/src/components.ts b/npm-packages/wasm/src/components.ts
+new file mode 100644
+index 0000000..1f09d18
+--- /dev/null
++++ b/npm-packages/wasm/src/components.ts
+@@ -0,0 +1,22 @@
++// The component reader as WebAssembly (`@compmd/processor/components`): what a JSX, TSX or Svelte component takes,
++// read from its source, for component analysis (W104). A module of its own, so a page that only renders never loads
++// the parser: give its `readProps` to `process` or an open document as `componentReader`.
++
++import { readProps as readPropsJson } from "../pkg/components/compmd_components_wasm.js";
++import type { ComponentReader, Props } from "./index.ts";
++
++export { default as init, initSync } from "../pkg/components/compmd_components_wasm.js";
++
++/**
++ * What the component of `language` (`jsx`, `tsx`, `svelte`) whose source is `code` takes: a React component's default
++ * export's first parameter, a Svelte 5 component's `$props()`, each prop with its type where TypeScript states one.
++ * `undefined` when its props can't be read, which leaves the component unchecked. The module must be loaded first,
++ * with {@link init} or {@link initSync}.
++ *
++ * @example
++ * readProps("jsx", "export default function Badge({ label }) { return null; }"); // { props: [{ name: "label" }], rest: false }
++ */
++export const readProps: ComponentReader = (language: string, code: string): Props | undefined => {
++  const json = readPropsJson(language, code);
++  return json === undefined ? undefined : (JSON.parse(json) as Props);
++};
+diff --git a/npm-packages/wasm/src/document.rs b/npm-packages/wasm/src/document.rs
+index 06e1917..f6d2bbb 100644
+--- a/npm-packages/wasm/src/document.rs
++++ b/npm-packages/wasm/src/document.rs
+@@ -5,6 +5,7 @@
+ 
+ use crate::request::{self, Error};
+ use crate::text::Text;
++use compmd::analysis::ComponentProps;
+ use compmd::host::{Fetched, Time, WithPending};
+ use compmd::processor::{Expanded, HostComponent};
+ use compmd::{Processor, TextEdit, context::RenderContext, expanded};
+@@ -87,9 +88,13 @@ impl Data {
+ }
+ 
+ impl Document {
+-    /// The request in `json`, processed.
+-    pub(crate) fn open(json: &str, time: Rc<dyn Time>) -> Result<Self, Error> {
+-        let mut prepared = request::prepare(json, time)?;
++    /// The request in `json`, processed, its components analysed by `reader`.
++    pub(crate) fn open(
++        json: &str,
++        time: Rc<dyn Time>,
++        reader: Rc<dyn ComponentProps>,
++    ) -> Result<Self, Error> {
++        let mut prepared = request::prepare(json, time, reader)?;
+         let text = Text::new(std::mem::take(&mut prepared.text));
+         let context = prepared.context.clone();
+         let processor = prepared.expand();
+@@ -229,7 +234,7 @@ mod tests {
+             "now": "2026-10-22T09:00:00Z",
+             "origins": true
+         });
+-        Document::open(&request.to_string(), Rc::new(())).expect("opened")
++        Document::open(&request.to_string(), Rc::new(()), Rc::new(())).expect("opened")
+     }
+ 
+     /// The last change's three pieces, `components` null when they didn't change.
+@@ -252,7 +257,7 @@ mod tests {
+         assert_eq!(changes["diagnostics"], json!([]));
+         assert!(splice.get("inputs").is_none());
+         assert!(splice.get("edit").is_none(), "opening isn't an edit");
+-        assert!(Document::open("{}", Rc::new(())).is_err());
++        assert!(Document::open("{}", Rc::new(()), Rc::new(())).is_err());
+         let with_inputs = open("---\nmd:\n  inputs:\n    n: number = 1\n---\n");
+         assert_eq!(
+             self::changes(&with_inputs)["splice"]["inputs"]["n"]["value"],
+@@ -365,7 +370,8 @@ mod tests {
+             "policy": { "packs": { "@acme/maps": { "level": "permissive", "network": ["https://tiles.example.com"] } } },
+             "now": "2026-10-22T09:00:00Z"
+         });
+-        let document = Document::open(&request.to_string(), Rc::new(())).expect("opened");
++        let document =
++            Document::open(&request.to_string(), Rc::new(()), Rc::new(())).expect("opened");
+         assert_eq!(
+             changes(&document)["components"],
+             json!([{
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index d23b3d3..52961e6 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -12,6 +12,7 @@ import {
+   sources as sourcesJson,
+ } from "../pkg/compmd_wasm.js";
+ import type { ParseRoot, Signature } from "./parse-tree.ts";
++import { readerJson } from "./reader-json.ts";
+ 
+ export { default as init, initSync } from "../pkg/compmd_wasm.js";
+ export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
+@@ -186,14 +187,51 @@ export interface NeededPack {
+   library?: true;
+ }
+ 
++/** What a component takes, as a component reader found it in its source (spec §7.1, component analysis). */
++export interface Props {
++  /** Its props, by name as the binding passes them: camelCase, `children` for the default slot. */
++  props: Prop[];
++  /** Whether it also takes props it doesn't name (a `...rest` with no type), so any param fits. */
++  rest: boolean;
++}
++
++/** A prop a component takes. */
++export interface Prop {
++  name: string;
++  /** Its type, when the source states one a signature's type can be checked against. */
++  type?: PropType;
++}
++
++/** A prop's type, where the source states one. */
++export type PropType = { kind: "string" | "number" | "boolean" | "slot" } | { kind: "enum"; members: string[] };
++
++/**
++ * A component reader: what the component of `language` (`jsx`, `tsx`, `svelte`) whose source is `code` takes, or
++ * `undefined` when it can't be read. `@compmd/processor/components` gives one, `readProps`.
++ */
++export type ComponentReader = (language: string, code: string) => Props | undefined;
++
++/** How {@link process} and an open document process a request, besides the request itself. */
++export interface ProcessOptions {
++  /**
++   * Component analysis (spec §7.1): each host-language component with a signature fence is checked against what the
++   * reader finds in its source, W104 where they disagree. Without one, no component is analysed.
++   */
++  componentReader?: ComponentReader;
++}
++
+ /**
+  * Runs stages 1 to 4b on `request`'s document. The module must be loaded first, with {@link init} or
+  * {@link initSync}.
+  *
++ * @example
++ * import { readProps } from "@compmd/processor/components";
++ * const { diagnostics } = process(request, { componentReader: readProps }); // W104 where a component and its signature disagree
++ *
+  * @throws Error when the request isn't valid (such as a `now` that isn't RFC 3339) or `path` isn't one of its files.
+  */
+-export function process(request: Request): Processed {
+-  return JSON.parse(processJson(JSON.stringify(request))) as Processed;
++export function process(request: Request, { componentReader }: ProcessOptions = {}): Processed {
++  return JSON.parse(processJson(JSON.stringify(request), readerJson(componentReader))) as Processed;
+ }
+ 
+ /**
+diff --git a/npm-packages/wasm/src/lib.rs b/npm-packages/wasm/src/lib.rs
+index 7268b78..49bb6bc 100644
+--- a/npm-packages/wasm/src/lib.rs
++++ b/npm-packages/wasm/src/lib.rs
+@@ -4,13 +4,24 @@
+ //! types.
+ 
+ mod document;
++mod reader;
+ mod request;
+ mod text;
+ 
++use compmd::analysis::ComponentProps;
+ use compmd::host::Time;
++use reader::{ReadProps, Reader};
+ use std::rc::Rc;
+ use wasm_bindgen::prelude::*;
+ 
++/// The host's component reader for the processor: none when it gave none, so no component is analysed.
++fn analysis(reader: Option<ReadProps>) -> Rc<dyn ComponentProps> {
++    reader.map_or_else(
++        || Rc::new(()) as Rc<dyn ComponentProps>,
++        |reader| Rc::new(Reader(reader)),
++    )
++}
++
+ #[wasm_bindgen(module = "/src/zones.js")]
+ extern "C" {
+     /// The offset of an IANA zone from UTC at a time in seconds since 1970, in seconds east of UTC; `undefined` for
+@@ -33,14 +44,15 @@ impl Time for Intl {
+     }
+ }
+ 
+-/// Runs stages 1 to 4b on `request`: `{parse, expanded, diagnostics, failed, cacheKeys, pending}`.
++/// Runs stages 1 to 4b on `request`: `{parse, expanded, diagnostics, failed, cacheKeys, pending}`; with `reader`,
++/// each host-language component with a signature fence is analysed (W104).
+ ///
+ /// # Errors
+ ///
+ /// A request that isn't one, or whose document isn't one of its files.
+ #[wasm_bindgen]
+-pub fn process(request: &str) -> Result<String, JsError> {
+-    Ok(request::process(request, Rc::new(Intl))?)
++pub fn process(request: &str, reader: Option<ReadProps>) -> Result<String, JsError> {
++    Ok(request::process(request, Rc::new(Intl), analysis(reader))?)
+ }
+ 
+ /// The remote and `host:` sources a render of `request` needs, the remote ones not fetched because the host doesn't
+@@ -112,16 +124,18 @@ pub struct Handle(Option<document::Document>);
+ 
+ #[wasm_bindgen(js_class = Document)]
+ impl Handle {
+-    /// Processes `request`'s document and keeps it open.
++    /// Processes `request`'s document and keeps it open; with `reader`, its components are analysed (W104), at each
++    /// edit too.
+     ///
+     /// # Errors
+     ///
+     /// A request that isn't one, or whose document isn't one of its files.
+     #[wasm_bindgen(constructor)]
+-    pub fn open(request: &str) -> Result<Handle, JsError> {
++    pub fn open(request: &str, reader: Option<ReadProps>) -> Result<Handle, JsError> {
+         Ok(Self(Some(document::Document::open(
+             request,
+             Rc::new(Intl),
++            analysis(reader),
+         )?)))
+     }
+ 
+diff --git a/npm-packages/wasm/src/open-document.ts b/npm-packages/wasm/src/open-document.ts
+index 472beea..c390c93 100644
+--- a/npm-packages/wasm/src/open-document.ts
++++ b/npm-packages/wasm/src/open-document.ts
+@@ -3,7 +3,8 @@
+ 
+ import type { ExpandedInput, ExpandedRoot, Origin, Splice } from "@compmd/render";
+ import { Document as Kept } from "../pkg/compmd_wasm.js";
+-import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, Needed, Pending, PositionalHint, Request } from "./index.ts";
++import { readerJson } from "./reader-json.ts";
++import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, Needed, Pending, PositionalHint, ProcessOptions, Request } from "./index.ts";
+ 
+ /**
+  * What holds nodes or has an origin: a node, a named slot, a template slot's instance. Only these fields are walked,
+@@ -50,8 +51,9 @@ function move(holders: readonly Holder[], lines: number, offset: number): void {
+ export class OpenDocumentJson {
+   readonly #kept: Kept;
+ 
+-  constructor(request: Request) {
+-    this.#kept = new Kept(JSON.stringify(request));
++  /** `options.componentReader` analyses its components (W104), at each edit too. */
++  constructor(request: Request, { componentReader }: ProcessOptions = {}) {
++    this.#kept = new Kept(JSON.stringify(request), readerJson(componentReader));
+   }
+ 
+   /** What the last change gave; after opening, the whole tree as one splice, and every component. */
+@@ -134,8 +136,9 @@ export class OpenDocument {
+   #diagnostics: Diagnostic[] = [];
+   #components: HostComponent[] = [];
+ 
+-  constructor(request: Request) {
+-    this.#json = new OpenDocumentJson(request);
++  /** `options.componentReader` analyses its components (W104), at each edit too. */
++  constructor(request: Request, options: ProcessOptions = {}) {
++    this.#json = new OpenDocumentJson(request, options);
+     this.#origins = request.origins ?? false;
+     this.#apply(this.#json.changes());
+   }
+diff --git a/npm-packages/wasm/src/reader-json.ts b/npm-packages/wasm/src/reader-json.ts
+new file mode 100644
+index 0000000..06c18ed
+--- /dev/null
++++ b/npm-packages/wasm/src/reader-json.ts
+@@ -0,0 +1,12 @@
++// A component reader as the processor's module calls it: the props as JSON text, as every value crosses into it.
++
++import type { ComponentReader } from "./index.ts";
++
++/** `reader`, giving its props as JSON text; `undefined` without one. */
++export function readerJson(reader: ComponentReader | undefined): ((language: string, code: string) => string | undefined) | undefined {
++  if (!reader) return undefined;
++  return (language, code) => {
++    const props = reader(language, code);
++    return props === undefined ? undefined : JSON.stringify(props);
++  };
++}
+diff --git a/npm-packages/wasm/src/reader.rs b/npm-packages/wasm/src/reader.rs
+new file mode 100644
+index 0000000..80509f4
+--- /dev/null
++++ b/npm-packages/wasm/src/reader.rs
+@@ -0,0 +1,27 @@
++//! A host's component reader, a JavaScript function, as the processor's `ComponentProps` (component analysis, W104).
++
++use compmd::Language;
++use compmd::analysis::{ComponentProps, Props};
++use wasm_bindgen::prelude::*;
++
++#[wasm_bindgen]
++extern "C" {
++    /// A component reader: what the component of a language with some code takes, as `Props`' JSON, or `undefined`
++    /// when it can't be read. `@compmd/processor/components` gives one.
++    #[wasm_bindgen(typescript_type = "(language: string, code: string) => string | undefined")]
++    pub type ReadProps;
++
++    /// Calls the reader.
++    #[wasm_bindgen(method, structural, js_name = call)]
++    fn call(this: &ReadProps, this_arg: &JsValue, language: &str, code: &str) -> Option<String>;
++}
++
++/// The host's reader, for the processor.
++pub(crate) struct Reader(pub(crate) ReadProps);
++
++impl ComponentProps for Reader {
++    fn props(&self, language: Language, code: &str) -> Option<Props> {
++        let json = self.0.call(&JsValue::NULL, language.name(), code)?;
++        serde_json::from_str(&json).ok()
++    }
++}
+diff --git a/npm-packages/wasm/src/request.rs b/npm-packages/wasm/src/request.rs
+index bcda04f..313b697 100644
+--- a/npm-packages/wasm/src/request.rs
++++ b/npm-packages/wasm/src/request.rs
+@@ -1,6 +1,7 @@
+ //! The request `process`, `sources` and an open document take, and what `process` and `sources` give: JSON
+ //! (`camelCase`), as `src/index.ts` types it.
+ 
++use compmd::analysis::ComponentProps;
+ use compmd::context::{RenderContext, parse_time};
+ use compmd::diagnostic::{Diagnostic, Mode};
+ use compmd::expand::Options;
+@@ -118,9 +119,14 @@ pub(crate) enum Error {
+     NoDocument(String),
+ }
+ 
+-/// Runs stages 1 to 4b on the request in `json`: `{parse, expanded, diagnostics, failed, cacheKeys, pending}`.
+-pub(crate) fn process(json: &str, time: Rc<dyn Time>) -> Result<String, Error> {
+-    let processor = prepare(json, time)?.expand();
++/// Runs stages 1 to 4b on the request in `json`, its components analysed by `reader`:
++/// `{parse, expanded, diagnostics, failed, cacheKeys, pending}`.
++pub(crate) fn process(
++    json: &str,
++    time: Rc<dyn Time>,
++    reader: Rc<dyn ComponentProps>,
++) -> Result<String, Error> {
++    let processor = prepare(json, time, reader)?.expand();
+     let processed = Processed {
+         parse: processor.tree(),
+         expanded: processor.expanded(),
+@@ -134,21 +140,21 @@ pub(crate) fn process(json: &str, time: Rc<dyn Time>) -> Result<String, Error> {
+ 
+ /// What the frontmatter of the request in `json` gives its render: `{doc, settings, data, inputs}`.
+ pub(crate) fn frontmatter(json: &str, time: Rc<dyn Time>) -> Result<String, Error> {
+-    let processor = prepare(json, time)?.expand();
++    let processor = prepare(json, time, Rc::new(()))?.expand();
+     Ok(serde_json::to_string(&processor.frontmatter())?)
+ }
+ 
+ /// The components the request's document in `json` can name, and the names it uses that stand for none:
+ /// `{groups, unknown}`.
+ pub(crate) fn components(json: &str, time: Rc<dyn Time>) -> Result<String, Error> {
+-    let processor = prepare(json, time)?.expand();
++    let processor = prepare(json, time, Rc::new(()))?.expand();
+     Ok(serde_json::to_string(&processor.components())?)
+ }
+ 
+ /// The remote and `host:` sources a render of the request in `json` needs, and the packs it has no release of:
+ /// `{remote, host, packs}`.
+ pub(crate) fn sources(json: &str, time: Rc<dyn Time>) -> Result<String, Error> {
+-    let prepared = prepare(json, time)?;
++    let prepared = prepare(json, time, Rc::new(()))?;
+     let needed = prepared.validated.sources(&prepared.context);
+     Ok(serde_json::to_string(&needed)?)
+ }
+@@ -163,14 +169,22 @@ pub(crate) fn newest_matching(range: &str, versions: &[String]) -> Option<String
+     compmd::host::newest_matching(range, &versions).map(ToString::to_string)
+ }
+ 
+-/// The request in `json` through stage 3.
+-pub(crate) fn prepare(json: &str, time: Rc<dyn Time>) -> Result<Prepared, Error> {
++/// The request in `json` through stage 3, its components analysed by `reader`.
++pub(crate) fn prepare(
++    json: &str,
++    time: Rc<dyn Time>,
++    reader: Rc<dyn ComponentProps>,
++) -> Result<Prepared, Error> {
+     let request: Request = serde_json::from_str(json)?;
+-    request.prepare(time)
++    request.prepare(time, reader)
+ }
+ 
+ impl Request {
+-    fn prepare(self, time: Rc<dyn Time>) -> Result<Prepared, Error> {
++    fn prepare(
++        self,
++        time: Rc<dyn Time>,
++        reader: Rc<dyn ComponentProps>,
++    ) -> Result<Prepared, Error> {
+         let text = self
+             .files
+             .get(&self.path)
+@@ -191,6 +205,7 @@ impl Request {
+         };
+         let validated = Processor::new(self.path, text.as_str())
+             .parse(&ParseOptions::default())
++            .analysing(reader)
+             .resolve_with(self.files, packs, &ambient, &self.policy)
+             .validate(&self.allowed_origins);
+         Ok(Prepared {
+@@ -272,14 +287,18 @@ mod tests {
+ 
+     #[test]
+     fn requests_need_a_time_and_their_document() {
+-        let late =
+-            process(r#"{"path": "a", "now": "yesterday"}"#, Rc::new(())).expect_err("an error");
++        let late = process(
++            r#"{"path": "a", "now": "yesterday"}"#,
++            Rc::new(()),
++            Rc::new(()),
++        )
++        .expect_err("an error");
+         assert!(
+             late.to_string()
+                 .contains("`yesterday` isn't an RFC 3339 time")
+         );
+         let missing = json!({ "path": "a.comp.md", "now": "2026-10-22T09:00:00Z" }).to_string();
+-        let error = process(&missing, Rc::new(())).expect_err("an error");
++        let error = process(&missing, Rc::new(()), Rc::new(())).expect_err("an error");
+         assert_eq!(
+             error.to_string(),
+             "`a.comp.md` isn't one of the request's files"
+@@ -327,9 +346,10 @@ mod tests {
+             "now": "2026-10-22T09:00:00Z",
+             "origins": true
+         });
+-        let processed: Json =
+-            serde_json::from_str(&process(&request.to_string(), Rc::new(())).expect("processed"))
+-                .expect("JSON");
++        let processed: Json = serde_json::from_str(
++            &process(&request.to_string(), Rc::new(()), Rc::new(())).expect("processed"),
++        )
++        .expect("JSON");
+         assert_eq!(processed["parse"]["children"][0]["type"], "paragraph");
+         assert_eq!(processed["expanded"]["children"][0]["type"], "paragraph");
+         assert!(processed["expanded"]["children"][0]["origin"].is_object());
+@@ -369,7 +389,7 @@ mod tests {
+             files: HashMap::from([("a.comp.md".into(), String::new())]),
+             ..request
+         }
+-        .prepare(Rc::new(()))
++        .prepare(Rc::new(()), Rc::new(()))
+         .expect("prepared")
+         .context;
+         assert_eq!(context.now, 1_000_000_000);
+@@ -392,6 +412,7 @@ mod tests {
+             })
+             .to_string(),
+             Rc::new(()),
++            Rc::new(()),
+         )
+         .expect("processed");
+         let processed: Json = serde_json::from_str(&processed).expect("JSON");
+@@ -417,9 +438,10 @@ mod tests {
+             "now": "2026-10-22T09:00:00Z",
+             "pending": { "packs": ["@kit/charts"], "remote": ["https://a.org/x.json"], "host": ["tasks"] }
+         });
+-        let processed: Json =
+-            serde_json::from_str(&process(&request.to_string(), Rc::new(())).expect("processed"))
+-                .expect("JSON");
++        let processed: Json = serde_json::from_str(
++            &process(&request.to_string(), Rc::new(()), Rc::new(())).expect("processed"),
++        )
++        .expect("JSON");
+         assert_eq!(processed["diagnostics"], json!([]));
+         assert_eq!(
+             processed["expanded"]["children"][0]["type"],
+@@ -442,7 +464,7 @@ mod tests {
+                 "remote": { "https://a.org/x.json": { "text": "{\"v\": \"fetched\"}" } },
+                 "now": "2026-10-22T09:00:00Z"
+             });
+-            process(&request.to_string(), Rc::new(()))
++            process(&request.to_string(), Rc::new(()), Rc::new(()))
+                 .map(|text| serde_json::from_str(&text).expect("JSON"))
+                 .map_err(|error| error.to_string())
+         };
+@@ -501,8 +523,10 @@ mod tests {
+                 "inputs": { "region": "us" },
+                 "mode": mode
+             });
+-            serde_json::from_str(&process(&request.to_string(), Rc::new(())).expect("processed"))
+-                .expect("JSON")
++            serde_json::from_str(
++                &process(&request.to_string(), Rc::new(()), Rc::new(())).expect("processed"),
++            )
++            .expect("JSON")
+         };
+         let lenient = processed("lenient");
+         let strict = processed("strict");
+diff --git a/website/app/index.comp.md b/website/app/index.comp.md
+index f2b3807..dad3b86 100644
+--- a/website/app/index.comp.md
++++ b/website/app/index.comp.md
+@@ -13,6 +13,7 @@ md:
+ params:
+   value: input<number>
+   of: number = 5
++  readonly: boolean = false
+ ```
+ 
+ ```compmd component=rating signature
+diff --git a/website/playground/test/diagnostics.test.ts b/website/playground/test/diagnostics.test.ts
+index f61db30..ae6fa69 100644
+--- a/website/playground/test/diagnostics.test.ts
++++ b/website/playground/test/diagnostics.test.ts
+@@ -62,6 +62,35 @@ async function opened(width: number, scheme: "light" | "dark"): Promise<Page> {
+   return page;
+ }
+ 
++/** A badge whose code takes a prop its signature fence doesn't declare. */
++const BADGE = [
++  "```jsx component=badge runtime=react@19",
++  "export default function Badge({ label, emphasis }) {",
++  "  return <b>{label}</b>;",
++  "}",
++  "```",
++  "",
++  "```compmd component=badge signature",
++  "params:",
++  "  label: string",
++  "```",
++  "",
++  ':: badge[New] {label="New"}',
++  "",
++].join("\n");
++
++describe("a component and its signature fence", () => {
++  it("disagreeing is W104 in the list, from the component reader the worker loads", async () => {
++    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    await page.locator(".text-area textarea").fill(BADGE);
++    const diagnostics = page.locator(".diagnostics li");
++    await expect.poll(() => diagnostics.allTextContents(), { timeout: 20_000 }).toEqual([expect.stringContaining("W104")]);
++    expect(await diagnostics.textContent()).toContain("has the prop `emphasis`, which the signature doesn't declare");
++    await page.close();
++  });
++});
++
+ describe.each([
+   [1280, "light"],
+   [1280, "dark"],

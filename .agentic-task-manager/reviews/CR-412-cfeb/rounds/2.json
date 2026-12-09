@@ -1,0 +1,51 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "2413250277136a5e6fced974d9e7c31cac7641ba",
+    "head": "0e44dc448a70b0402e1b74b1f9a266fc38312c59",
+    "commits": [
+      "b0e80aeefcbb2e80e5207c0e20225f1ade92c01d",
+      "0e44dc448a70b0402e1b74b1f9a266fc38312c59"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/music-abc/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/cursor.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/cursor.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/src/music-abc.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-09T08:36:07Z"
+}

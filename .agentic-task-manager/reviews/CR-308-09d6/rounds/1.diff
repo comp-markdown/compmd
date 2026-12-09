@@ -1,0 +1,453 @@
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index d5994109..9764460d 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -13,6 +13,6 @@
+   "sticky-note": "0.4.0",
+   "timeline": "0.3.0",
+   "weather": "0.1.0",
+-  "wireframe": "0.3.0",
++  "wireframe": "0.4.0",
+   "word-cloud": "0.1.0"
+ }
+diff --git a/compmd-packs/wireframe/README.md b/compmd-packs/wireframe/README.md
+index 47f109ed..1681da46 100644
+--- a/compmd-packs/wireframe/README.md
++++ b/compmd-packs/wireframe/README.md
+@@ -42,6 +42,25 @@ annotation "Shows an error under the field that failed" target="email" position=
+ - **A source with a mistake** shows its code, and the host reports the first mistake as W118, with its line and column
+   in the block (`line 2, column 3: no part `butn`: did you mean `button`?`).
+ 
++## In editors
++
++The pack ships grammars of the wireframe language, so an editor or a highlighter that reads a pack's content
++languages (`compmd.languages` in `package.json`) colours a ```` ```wireframe ```` block: a part's name, its strings,
++numbers, attributes and flags, and comments. A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope
++`source.wireframe`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`, with
++`grammars/tree-sitter-wireframe/queries/highlights.scm`) for Neovim, Helix and Zed; the files `.wireframe` too. Both
++are written here from the language's grammar ([LANGUAGE.md](LANGUAGE.md)), and read a line at a time: the nesting is
++the parser's.
++
++The tree-sitter grammar's source is `grammars/tree-sitter-wireframe/grammar.js`. After a change to it, build the
++WebAssembly again with the tree-sitter CLI 0.27.2 (the grammars' `tree-sitter-cli`, with Docker or Emscripten), from
++the repository's root:
++
++```sh
++tree-sitter generate compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js --output compmd-packs/wireframe/grammars/tree-sitter-wireframe/src
++tree-sitter build --wasm --output compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm compmd-packs/wireframe/grammars/tree-sitter-wireframe
++```
++
+ ## Size
+ 
+ `dist/wireframe.js` is 28 KB, 9 KB gzipped (measured 2026-11-17): the parser, the drawing and its stylesheet, with no
+@@ -79,3 +98,5 @@ The pack has its own version, for its language and its component's params.
+ - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo
+   and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from
+   this version (MIT before). Nothing else changed.
++- **0.4.0:** grammars of the wireframe language for editors and highlighters, a TextMate and a tree-sitter one, in
++  `compmd.languages`. Nothing else changed.
+diff --git a/compmd-packs/wireframe/eslint.config.js b/compmd-packs/wireframe/eslint.config.js
+index b9cb20f8..54b13564 100644
+--- a/compmd-packs/wireframe/eslint.config.js
++++ b/compmd-packs/wireframe/eslint.config.js
+@@ -1,3 +1,4 @@
+ import { lintConfig } from "../../eslint.shared.js";
+ 
+-export default lintConfig(import.meta.dirname);
++// The tree-sitter grammar's source is the tree-sitter CLI's input, in its own DSL, with what it generates.
++export default lintConfig(import.meta.dirname, ["grammars/tree-sitter-wireframe"]);
+diff --git a/compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm b/compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm
+new file mode 100755
+index 00000000..a14323fc
+Binary files /dev/null and b/compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm differ
+diff --git a/compmd-packs/wireframe/grammars/tree-sitter-wireframe/.gitignore b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/.gitignore
+new file mode 100644
+index 00000000..d2918f9f
+--- /dev/null
++++ b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/.gitignore
+@@ -0,0 +1,2 @@
++# The parser tree-sitter generates from grammar.js, which builds tree-sitter-wireframe.wasm; not kept.
++src/
+diff --git a/compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js
+new file mode 100644
+index 00000000..d6b305af
+--- /dev/null
++++ b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js
+@@ -0,0 +1,40 @@
++/**
++ * The wireframe language (LANGUAGE.md, *Grammar*) as a tree-sitter grammar, for highlighting: one part per line, its
++ * name, then its arguments. Which lines are whose children is set by their indentation, which highlighting doesn't
++ * need, so the grammar reads lines and leaves the nesting to the pack's parser.
++ */
++export default grammar({
++  name: "wireframe",
++
++  // Indentation and the spaces between arguments; a line break ends a line.
++  extras: () => [/[ \t]/],
++
++  rules: {
++    // Lines, each a comment, a part or blank, between line breaks.
++    source: ($) => seq(optional($._line), repeat(seq($._line_break, optional($._line)))),
++
++    _line: ($) => choice($.comment, $.part),
++
++    _line_break: () => /\r?\n/,
++
++    comment: () => token(seq("#", /[^\r\n]*/)),
++
++    part: ($) => seq(field("name", $.identifier), repeat($._argument), optional(":")),
++
++    _argument: ($) => choice($.string, $.range, $.number, $.attribute, $.flag),
++
++    attribute: ($) => seq(field("key", $.identifier), "=", field("value", choice($.string, $.range, $.number, $.word))),
++
++    flag: ($) => $.identifier,
++
++    word: ($) => $.identifier,
++
++    identifier: () => /[A-Za-z][A-Za-z0-9_-]*/,
++
++    string: () => token(seq('"', repeat(choice(/[^"\\\r\n]/, /\\[n"\\]/)), '"')),
++
++    number: () => /\d+(\.\d+)?(px|%|fr)?/,
++
++    range: () => /\d+-\d+/,
++  },
++});
+diff --git a/compmd-packs/wireframe/grammars/tree-sitter-wireframe/queries/highlights.scm b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/queries/highlights.scm
+new file mode 100644
+index 00000000..e4fac993
+--- /dev/null
++++ b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/queries/highlights.scm
+@@ -0,0 +1,17 @@
++; The wireframe language's highlights: a part's name, an attribute's key and value, a flag, strings, numbers, comments.
++
++(comment) @comment
++
++(part name: (identifier) @tag)
++
++(attribute key: (identifier) @attribute)
++(attribute "=" @operator)
++(attribute value: (word) @string.special)
++
++(flag) @constant
++
++(string) @string
++(number) @number
++(range) @number
++
++(part ":" @punctuation.delimiter)
+diff --git a/compmd-packs/wireframe/grammars/tree-sitter-wireframe/tree-sitter.json b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/tree-sitter.json
+new file mode 100644
+index 00000000..d0cb66ba
+--- /dev/null
++++ b/compmd-packs/wireframe/grammars/tree-sitter-wireframe/tree-sitter.json
+@@ -0,0 +1,20 @@
++{
++  "grammars": [
++    {
++      "name": "wireframe",
++      "camelcase": "Wireframe",
++      "scope": "source.wireframe",
++      "path": ".",
++      "file-types": ["wireframe"],
++      "highlights": "queries/highlights.scm"
++    }
++  ],
++  "metadata": {
++    "version": "0.1.0",
++    "license": "Apache-2.0",
++    "description": "The wireframe language of @comp-markdown/wireframe, for highlighting",
++    "links": {
++      "repository": "https://github.com/comp-markdown/compmd"
++    }
++  }
++}
+diff --git a/compmd-packs/wireframe/grammars/wireframe.tmLanguage.json b/compmd-packs/wireframe/grammars/wireframe.tmLanguage.json
+new file mode 100644
+index 00000000..28472ad7
+--- /dev/null
++++ b/compmd-packs/wireframe/grammars/wireframe.tmLanguage.json
+@@ -0,0 +1,57 @@
++{
++  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
++  "name": "Wireframe",
++  "scopeName": "source.wireframe",
++  "fileTypes": ["wireframe"],
++  "patterns": [{ "include": "#comment" }, { "include": "#part" }],
++  "repository": {
++    "comment": {
++      "match": "^\\s*(#).*$",
++      "name": "comment.line.number-sign.wireframe",
++      "captures": { "1": { "name": "punctuation.definition.comment.wireframe" } }
++    },
++    "part": {
++      "begin": "^\\s*([A-Za-z][A-Za-z0-9-]*)",
++      "beginCaptures": { "1": { "name": "entity.name.tag.wireframe" } },
++      "end": "$",
++      "patterns": [
++        { "include": "#string" },
++        { "include": "#attribute" },
++        { "include": "#range" },
++        { "include": "#number" },
++        { "match": "(:)\\s*$", "captures": { "1": { "name": "punctuation.separator.children.wireframe" } } },
++        { "match": "\\b[A-Za-z][A-Za-z0-9_-]*\\b", "name": "constant.language.flag.wireframe" }
++      ]
++    },
++    "attribute": {
++      "begin": "\\b([A-Za-z][A-Za-z0-9-]*)(=)",
++      "beginCaptures": {
++        "1": { "name": "entity.other.attribute-name.wireframe" },
++        "2": { "name": "punctuation.separator.key-value.wireframe" }
++      },
++      "end": "(?=\\s|:\\s*$|$)",
++      "patterns": [
++        { "include": "#string" },
++        { "include": "#range" },
++        { "include": "#number" },
++        { "match": "[A-Za-z][A-Za-z0-9_-]*", "name": "string.unquoted.wireframe" }
++      ]
++    },
++    "string": {
++      "begin": "\"",
++      "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.wireframe" } },
++      "end": "\"|$",
++      "endCaptures": { "0": { "name": "punctuation.definition.string.end.wireframe" } },
++      "name": "string.quoted.double.wireframe",
++      "patterns": [{ "match": "\\\\[n\"\\\\]", "name": "constant.character.escape.wireframe" }]
++    },
++    "range": {
++      "match": "\\b\\d+-\\d+\\b",
++      "name": "constant.numeric.range.wireframe"
++    },
++    "number": {
++      "match": "\\b\\d+(?:\\.\\d+)?(?:px|%|fr)?(?![\\w-])",
++      "name": "constant.numeric.wireframe"
++    }
++  }
++}
+diff --git a/compmd-packs/wireframe/index.comp.md b/compmd-packs/wireframe/index.comp.md
+index 3c4e57cb..f16e78b7 100644
+--- a/compmd-packs/wireframe/index.comp.md
++++ b/compmd-packs/wireframe/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [wireframe]
+   export:
+     pack: "@comp-markdown/wireframe"
+-    version: "0.3.0"
++    version: "0.4.0"
+     names: [wireframe]
+ ---
+ 
+diff --git a/compmd-packs/wireframe/package.json b/compmd-packs/wireframe/package.json
+index f1bb5e73..214782e6 100644
+--- a/compmd-packs/wireframe/package.json
++++ b/compmd-packs/wireframe/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/wireframe",
+-  "version": "0.3.0",
++  "version": "0.4.0",
+   "description": "A CompMD pack that draws wireframes from ```wireframe blocks, as HTML and CSS, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "wireframe", "mockup"],
+   "homepage": "https://compmd.dev/",
+@@ -13,8 +13,24 @@
+   "author": "Hakan Serce",
+   "license": "Apache-2.0",
+   "type": "module",
+-  "compmd": { "document": "./index.comp.md", "category": "diagrams", "demo": "./demo.comp.md", "preview": "./preview.png" },
+-  "files": ["dist", "index.comp.md", "README.md", "LANGUAGE.md", "demo.comp.md", "preview.png"],
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "diagrams",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png",
++    "languages": [{ "id": "wireframe", "textmate": "grammars/wireframe.tmLanguage.json", "treeSitter": "grammars/tree-sitter-wireframe.wasm", "extensions": [".wireframe"] }]
++  },
++  "files": [
++    "dist",
++    "grammars/wireframe.tmLanguage.json",
++    "grammars/tree-sitter-wireframe.wasm",
++    "grammars/tree-sitter-wireframe/queries",
++    "index.comp.md",
++    "README.md",
++    "LANGUAGE.md",
++    "demo.comp.md",
++    "preview.png"
++  ],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+@@ -29,6 +45,9 @@
+     "playwright": "1.64.1",
+     "typescript": "6.0.3",
+     "vite": "8.3.4",
+-    "vitest": "5.0.5"
++    "vitest": "5.0.5",
++    "vscode-oniguruma": "2.0.1",
++    "vscode-textmate": "9.3.2",
++    "web-tree-sitter": "0.27.2"
+   }
+ }
+diff --git a/compmd-packs/wireframe/test/grammars.test.ts b/compmd-packs/wireframe/test/grammars.test.ts
+new file mode 100644
+index 00000000..f70a3479
+--- /dev/null
++++ b/compmd-packs/wireframe/test/grammars.test.ts
+@@ -0,0 +1,107 @@
++// The pack's grammars of the wireframe language (`compmd.languages`), on every example of LANGUAGE.md and the demo:
++// the TextMate grammar as VS Code tokenizes it, and the tree-sitter grammar's WebAssembly with its highlights query.
++
++import { readFileSync } from "node:fs";
++import { createRequire } from "node:module";
++import { describe, expect, it } from "vitest";
++import { loadWASM, OnigScanner, OnigString } from "vscode-oniguruma";
++import { INITIAL, Registry, type IGrammar } from "vscode-textmate";
++import { Language, Parser, Query } from "web-tree-sitter";
++
++const pack = new URL("../", import.meta.url);
++const read = (path: string) => readFileSync(new URL(path, pack), "utf8");
++
++/** The text of every ```` ```wireframe ```` block of `markdown`. */
++function wireframes(markdown: string): string[] {
++  return [...markdown.matchAll(/^```wireframe[^\n]*\n([\s\S]*?)^```$/gm)].map(([, source = ""]) => source);
++}
++
++const EXAMPLES = [...wireframes(read("LANGUAGE.md")), ...wireframes(read("demo.comp.md"))];
++
++/** Every kind of line and argument, once. */
++const KINDS = '# a comment\nwindow "Settings \\"A\\"":\n  col 30%:\n    progress value=2 max=3 label="Step"\n    image width=0-100 type=password\n    tab "General" active\n';
++
++async function textmate(): Promise<IGrammar> {
++  const require = createRequire(import.meta.url);
++  await loadWASM(readFileSync(require.resolve("vscode-oniguruma/release/onig.wasm")).buffer);
++  const registry = new Registry({
++    onigLib: Promise.resolve({ createOnigScanner: (patterns) => new OnigScanner(patterns), createOnigString: (text) => new OnigString(text) }),
++    loadGrammar: () => Promise.resolve(JSON.parse(read("grammars/wireframe.tmLanguage.json")) as never),
++  });
++  const grammar = await registry.loadGrammar("source.wireframe");
++  if (!grammar) throw new Error("no grammar");
++  return grammar;
++}
++
++/** Each token of `source` with its innermost scope, by the TextMate grammar. */
++function scopes(grammar: IGrammar, source: string): [text: string, scope: string][] {
++  let stack = INITIAL;
++  return source.split("\n").flatMap((line) => {
++    const { tokens, ruleStack } = grammar.tokenizeLine(line, stack);
++    stack = ruleStack;
++    return tokens.map(({ startIndex, endIndex, scopes }): [string, string] => [line.slice(startIndex, endIndex), scopes.at(-1) ?? ""]);
++  });
++}
++
++describe("the TextMate grammar", () => {
++  it("gives each kind of line and argument its scope", async () => {
++    const tokens = scopes(await textmate(), KINDS);
++    const scope = (text: string) => tokens.find(([written]) => written === text)?.[1];
++    expect(scope("# a comment".slice(1))).toBe("comment.line.number-sign.wireframe");
++    expect(scope("window")).toBe("entity.name.tag.wireframe");
++    expect(scope('\\"')).toBe("constant.character.escape.wireframe");
++    expect(scope("30%")).toBe("constant.numeric.wireframe");
++    expect(scope("value")).toBe("entity.other.attribute-name.wireframe");
++    expect(scope("0-100")).toBe("constant.numeric.range.wireframe");
++    expect(scope("password")).toBe("string.unquoted.wireframe");
++    expect(scope("active")).toBe("constant.language.flag.wireframe");
++    expect(scope(":")).toBe("punctuation.separator.children.wireframe");
++  });
++
++  it("names the part on every line of the examples", async () => {
++    const grammar = await textmate();
++    expect(EXAMPLES.length).toBeGreaterThan(3);
++    for (const example of EXAMPLES) {
++      for (const line of example.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))) {
++        const [first] = scopes(grammar, line.trimStart());
++        expect(first?.[1], line).toBe("entity.name.tag.wireframe");
++      }
++    }
++  });
++});
++
++describe("the tree-sitter grammar", async () => {
++  await Parser.init();
++  const language = await Language.load(new URL("grammars/tree-sitter-wireframe.wasm", pack).pathname);
++  const parser = new Parser();
++  parser.setLanguage(language);
++  const query = new Query(language, read("grammars/tree-sitter-wireframe/queries/highlights.scm"));
++  const captured = (source: string) => {
++    const tree = parser.parse(source);
++    if (!tree) throw new Error("no tree");
++    return { tree, captures: query.captures(tree.rootNode).map(({ name, node }) => [node.text, name] as const) };
++  };
++
++  it("captures each kind of line and argument", () => {
++    const { captures } = captured(KINDS);
++    const capture = (text: string) => captures.find(([written]) => written === text)?.[1];
++    expect(capture("# a comment")).toBe("comment");
++    expect(capture("window")).toBe("tag");
++    expect(capture('"Settings \\"A\\""')).toBe("string");
++    expect(capture("30%")).toBe("number");
++    expect(capture("value")).toBe("attribute");
++    expect(capture("0-100")).toBe("number");
++    expect(capture("password")).toBe("string.special");
++    expect(capture("active")).toBe("constant");
++  });
++
++  it("reads every example without an error, each part's name a tag", () => {
++    for (const example of EXAMPLES) {
++      const { tree, captures } = captured(example);
++      expect(tree.rootNode.hasError, example).toBe(false);
++      const tags = captures.filter(([, name]) => name === "tag").length;
++      const parts = example.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#")).length;
++      expect(tags, example).toBe(parts);
++    }
++  });
++});
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 74aaa2ec..90ad69f0 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -561,6 +561,15 @@ importers:
+       vitest:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++      vscode-oniguruma:
++        specifier: 2.0.1
++        version: 2.0.1
++      vscode-textmate:
++        specifier: 9.3.2
++        version: 9.3.2
++      web-tree-sitter:
++        specifier: 0.27.2
++        version: 0.27.2
+ 
+   compmd-packs/word-cloud:
+     devDependencies:
+@@ -3918,6 +3927,15 @@ packages:
+       jsdom:
+         optional: true
+ 
++  vscode-oniguruma@2.0.1:
++    resolution: {integrity: sha512-poJU8iHIWnC3vgphJnrLZyI3YdqRlR27xzqDmpPXYzA93R4Gk8z7T6oqDzDoHjoikA2aS82crdXFkjELCdJsjQ==}
++
++  vscode-textmate@9.3.2:
++    resolution: {integrity: sha512-n2uGbUcrjhUEBH16uGA0TvUfhWwliFZ1e3+pTjrkim1Mt7ydB41lV08aUvsi70OlzDWp6X7Bx3w/x3fAXIsN0Q==}
++
++  web-tree-sitter@0.27.2:
++    resolution: {integrity: sha512-ZRo86GKI4aOSBAqOrPmCtriExI3xIzu1sNw/V6v3b4QGxrEmO19FGwbMNdyhw3MJLAZIw0xAV0oSpqX361eAyQ==}
++
+   whatwg-mimetype@3.0.0:
+     resolution: {integrity: sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==}
+     engines: {node: '>=12'}
+@@ -6175,6 +6193,12 @@ snapshots:
+     transitivePeerDependencies:
+       - msw
+ 
++  vscode-oniguruma@2.0.1: {}
++
++  vscode-textmate@9.3.2: {}
++
++  web-tree-sitter@0.27.2: {}
++
+   whatwg-mimetype@3.0.0: {}
+ 
+   which-module@2.0.1: {}

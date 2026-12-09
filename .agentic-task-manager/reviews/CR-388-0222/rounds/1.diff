@@ -1,0 +1,22 @@
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+index c6d52dfa..9e3ad0fe 100644
+--- a/compmd-packs/data-table/test/page.test.ts
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -142,12 +142,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const button = folded.locator(".compmd-data-table-more");
+     expect(await shownRows(folded)).toBe(10);
+     expect(await button.innerText()).toBe("Show 10 more rows (total 325)");
+-    // Its border whole, inside the frame, not cut off by the frame's bottom edge.
++    // Its border whole, inside the frame, not cut off by the frame's bottom edge, at first and after a click.
++    const buttonInside = () => button.evaluate((element) => ({ bottom: element.getBoundingClientRect().bottom, frame: window.innerHeight }));
+     await frameFitted(folded);
+-    expect(await button.evaluate((element) => element.getBoundingClientRect().bottom <= document.documentElement.clientHeight)).toBe(true);
++    expect(await buttonInside()).toSatisfy(({ bottom, frame }: { bottom: number; frame: number }) => bottom <= frame);
+     await button.click();
+     await expect.poll(() => shownRows(folded)).toBe(20);
+     await frameFitted(folded);
++    expect(await buttonInside()).toSatisfy(({ bottom, frame }: { bottom: number; frame: number }) => bottom <= frame);
++    await frameFitted(folded);
+     await button.click();
+     await expect.poll(() => shownRows(folded)).toBe(30);
+   }, 60_000);

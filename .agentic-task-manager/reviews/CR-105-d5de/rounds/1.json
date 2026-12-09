@@ -1,0 +1,37 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "4149af1e51921c3850b85905ca1505004f863df6",
+    "head": "8aa5dd00d6c058b98629591a6720ac6e39bc0530"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/releases.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:e419ca2a",
+  "at": "2026-11-24T05:40:04Z"
+}

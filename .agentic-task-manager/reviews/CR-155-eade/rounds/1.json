@@ -1,0 +1,177 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "c7716d9d82090d06bc9e4e4bf995ba21f36fe493",
+    "head": "481c519efee9ee5320225f34f285c1646b434acf"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/registry/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/registry/checks.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/registry/library.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/registry/newest-matching.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/fixtures/registry/policy.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/metadata.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/resolution/tests/fixtures.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/host/src/registry/step.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/hosting.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/registry-rules.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/lib.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/registry.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/host-js/src/resolution.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/file-types.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/intake.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/intake.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/integrity.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/integrity.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/registry.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/resolve.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/rules.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/tar.test.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/registry/src/tar.ts",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T23:21:18Z"
+}

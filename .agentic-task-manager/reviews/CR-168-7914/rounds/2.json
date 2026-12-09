@@ -1,0 +1,37 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "6d0acf18c3a20dece3008570f91a124aff71d36e",
+    "head": "504e800f8f06f19f477b052c0a73f196e8768f95"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/check.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/interactive.lua",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/test/setup.lua",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T07:35:10Z"
+}

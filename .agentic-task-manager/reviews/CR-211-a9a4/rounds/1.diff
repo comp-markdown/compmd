@@ -1,0 +1,90 @@
+diff --git a/.github/scripts/publish-crates.sh b/.github/scripts/publish-crates.sh
+index 12067e92..79b7f074 100755
+--- a/.github/scripts/publish-crates.sh
++++ b/.github/scripts/publish-crates.sh
+@@ -72,7 +72,9 @@ publish compmd-host Cargo.toml
+ # The language server and the crates it depends on (docs/releases.md, decision 9).
+ publish compmd-project Cargo.toml
+ publish compmd-components Cargo.toml
+-publish compmd-lsp Cargo.toml
++# Its preview is the build's (release.yml's `preview` job), ignored by git, so cargo counts it as uncommitted:
++# `--allow-dirty` lets it in.
++publish compmd-lsp Cargo.toml --allow-dirty
+ # Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built and tested this commit
+ # before the release went on (release.yml).
+ publish tauri-plugin-compmd crates/tauri/Cargo.toml --no-verify
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 040ba27c..ddc13ed2 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -37,10 +37,30 @@ jobs:
+   tauri:
+     uses: ./.github/workflows/tauri.yml
+ 
+-  # The language server's binary for each platform (docs/releases.md, decision 9), each on a runner of its own. Like
+-  # `build`, it runs the repository's code, so it has no `id-token` and no write permission: it uploads the binaries.
++  # The language server's preview, the page and bundle its `build.rs` embeds (docs/editor-support.md, decision 8), built
++  # once for the binaries and the crate: the same on every platform. Git ignores it, so no checkout has it. Like `build`,
++  # it runs the repository's code, so it has no `id-token` and no write permission: it uploads the preview.
++  preview:
++    runs-on: ubuntu-24.04
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          submodules: recursive
++      - uses: ./.github/actions/setup
++      - run: pnpm install --frozen-lockfile
++      - run: pnpm --filter @compmd/lsp-preview... build
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: lsp-preview
++          path: crates/lsp/preview
++          if-no-files-found: error
++          retention-days: 7
++
++  # The language server's binary for each platform (docs/releases.md, decision 9), each on a runner of its own, with
++  # the preview. Like `build`, it runs the repository's code, so it has no `id-token` and no write permission: it
++  # uploads the binaries.
+   lsp:
+-    needs: tauri
++    needs: [tauri, preview]
+     strategy:
+       matrix:
+         include:
+@@ -66,6 +86,10 @@ jobs:
+       # musl, so one binary runs on every distribution, whatever its glibc.
+       - if: contains(matrix.target, 'linux-musl')
+         run: sudo apt-get install -y musl-tools
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: lsp-preview
++          path: crates/lsp/preview
+       - run: cargo build --release --locked -p compmd-lsp --target "${{ matrix.target }}"
+       - name: The binary, named as the release names it
+         run: |
+@@ -238,6 +262,11 @@ jobs:
+           submodules: recursive
+       - name: Rust toolchain (rust-toolchain.toml)
+         run: rustup toolchain install
++      # compmd-lsp's preview, which its crate holds, as its binaries do.
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: lsp-preview
++          path: crates/lsp/preview
+       # A token for this job alone, which the action revokes when the job ends.
+       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+         id: auth
+diff --git a/docs/releases.md b/docs/releases.md
+index f0e3b8b7..0b592850 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -21,7 +21,8 @@ What this repository releases, how each is versioned, and what a release does. T
+    The Mermaid and wireframe packs are released the same way: `release-mermaid.yml` and `release-wireframe.yml` go, and their trusted publishers are revoked (`npm trust revoke`) and set again for `release-packs.yml`, since a package has one and its workflow can't be changed. The commands run a pinned npm with staging and `npm trust` (11.15 or newer), as the release workflow does.
+ 
+ 9. **The language server, `compmd-lsp`, is released with the implementation, as binaries an editor installs** (decided 2026-11-25, CR-150; built in CMD-32; [editor support](editor-support.md), decision 9). The same tag `v<version>`, the same version.
+-   - **Six binaries**, one per platform, each built on a runner of its own: `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS, both on `macos-15`, which cross-compiles to Intel), `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` (Linux, on `ubuntu-24.04` and `ubuntu-24.04-arm`; musl, so one binary runs on every distribution, whatever its glibc), `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` (on `windows-2025` and `windows-11-arm`). A job `lsp`, a matrix of the six, runs `cargo build --release --locked -p compmd-lsp` and checks the binary answers `--version` with the release's version; like `build`, it has no `id-token` and no write permission, and uploads the binaries as an artifact.
++   - **Six binaries**, one per platform, each built on a runner of its own: `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS, both on `macos-15`, which cross-compiles to Intel), `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` (Linux, on `ubuntu-24.04` and `ubuntu-24.04-arm`; musl, so one binary runs on every distribution, whatever its glibc), `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc` (on `windows-2025` and `windows-11-arm`). A job `lsp`, a matrix of the six, downloads the preview and runs `cargo build --release --locked -p compmd-lsp` and checks the binary answers `--version` with the release's version; like `build`, it has no `id-token` and no write permission, and uploads the binaries as an artifact.
++   - **The preview is built once** (added 2026-11-28, CMD-474): its page and bundle, which `build.rs` embeds ([editor support](editor-support.md), decision 8), are built output that git ignores, so no checkout has them. A job `preview` builds them (`pnpm --filter @compmd/lsp-preview... build`) and uploads them; the `lsp` jobs and the `crates` job download them, so the binaries and the crate hold the same preview. cargo counts the ignored files as uncommitted, so `compmd-lsp` is packaged and published with `--allow-dirty`, as `tauri-plugin-compmd` once was with its frames.
+    - **On the GitHub release**, a job `github-release`, once `stage` and `crates` have run: the release `v<version>` with each binary as `compmd-lsp-<version>-<target>` (`.exe` on Windows, each a bare binary, not an archive) and `SHA256SUMS`, the sums of all six. It has `contents: write` and nothing else, checks nothing out and runs nothing of the repository's, as `stage` does: it downloads the artifact, writes the sums with `sha256sum` and runs `gh release create`. A dry run builds the binaries and creates no release.
+    - **On npm, `@compmd/lsp`** with a package per platform as optional dependencies, as esbuild and Biome ship theirs: `@compmd/lsp-darwin-arm64`, `@compmd/lsp-darwin-x64`, `@compmd/lsp-linux-arm64`, `@compmd/lsp-linux-x64`, `@compmd/lsp-win32-arm64`, `@compmd/lsp-win32-x64`, each with its `os` and `cpu` and the binary, so npm installs only the one that runs. `@compmd/lsp` holds a `bin` script, `compmd-lsp`, which finds the platform's package and runs its binary with the same arguments and stdio. The platform packages are written by the `build` job from one template in `npm-packages/lsp/` and the `lsp` job's binaries, and staged with the others, before `@compmd/lsp` (`PACKAGES` lists `lsp`; the platform packages go before it). Each is created on npm by a placeholder `0.0.0`, with its trusted publisher (staging only), before the first release: the author's step, as `@compmd/devtools`' was, run with `cargo make release-placeholders` (added 2026-11-27), which creates the crates' placeholders too.
+    - **On crates.io, `compmd-lsp`** (`cargo install compmd-lsp`), with the crates it depends on: `compmd-project` and `compmd-components`, published from the same release in the `crates` job, after `compmd` and `compmd-host` and before `compmd-lsp`. Each is created by a placeholder `0.0.0`, as `tauri-plugin-compmd` was, with its trusted publisher.

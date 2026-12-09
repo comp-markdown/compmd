@@ -1,0 +1,92 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "b478fcec6b165e5f09c28c4c0a3e170bad6ce91e",
+    "head": "e1886217e56422c2ff64ebddc411e03b8c6e68f9"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chart/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/preview.png",
+      "status": "modified",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/chart/src/chart.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/look.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/look.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/params.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/pie.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/pie.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/plot-options.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/plot-options.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T00:57:03Z"
+}

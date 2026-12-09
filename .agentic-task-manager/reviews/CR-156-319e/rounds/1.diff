@@ -1,0 +1,2308 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 62e4591..7aa1efe 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -536,6 +536,7 @@ dependencies = [
+  "crossbeam-channel",
+  "lsp-server",
+  "lsp-types",
++ "proptest",
+  "serde",
+  "serde_json",
+  "thiserror",
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 9fd676b..745ba3c 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -31,5 +31,8 @@ serde_json.workspace = true
+ thiserror.workspace = true
+ url.workspace = true
+ 
++[dev-dependencies]
++proptest.workspace = true
++
+ [lints]
+ workspace = true
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 8de83f5..5560eb0 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -4,6 +4,7 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#the-features
+ 
+ pub(crate) mod blocks;
++pub(crate) mod code_actions;
+ mod completion;
+ mod definition;
+ mod folding;
+@@ -19,12 +20,13 @@ mod testing;
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+-    Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition, HoverRequest,
+-    Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
++    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition,
++    HoverRequest, Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest,
++    SignatureHelpRequest,
+ };
+ use lsp_types::{
+-    Position, Range, SemanticTokensParams, SemanticTokensRangeParams, TextDocumentIdentifier,
+-    TextDocumentPositionParams, Uri,
++    CodeActionKind, CodeActionParams, Position, Range, SemanticTokensParams,
++    SemanticTokensRangeParams, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
+ };
+ use serde::Deserialize;
+ use serde_json::Value;
+@@ -52,6 +54,11 @@ pub(crate) enum DocumentRequest {
+     Folding,
+     /// The code blocks its code renderers render (`compmd/blocks`).
+     Blocks,
++    /// What the server offers to do at a range, of the kinds `only` names (any when `None`).
++    CodeActions {
++        range: Range,
++        only: Option<Vec<CodeActionKind>>,
++    },
+ }
+ 
+ /// A request's parameters when it is about a document as a whole.
+@@ -110,6 +117,17 @@ impl DocumentRequest {
+             DocumentSymbolRequest::METHOD => of_document(params, Self::Symbols),
+             FoldingRangeRequest::METHOD => of_document(params, Self::Folding),
+             blocks::METHOD => of_document(params, Self::Blocks),
++            CodeActionRequest::METHOD => serde_json::from_value(params).map(
++                |CodeActionParams {
++                     text_document,
++                     range,
++                     context,
++                     ..
++                 }| {
++                    let only = context.only;
++                    (text_document.uri, Self::CodeActions { range, only })
++                },
++            ),
+             _ => return None,
+         };
+         Some(read)
+@@ -188,6 +206,9 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+                 .map(|processor| blocks::blocks(processor, text, encoding))
+                 .unwrap_or_default(),
+         ),
++        DocumentRequest::CodeActions { range, only } => {
++            serde_json::to_value(code_actions::code_actions(*range, only.as_deref(), asked))
++        }
+     };
+     answer.unwrap_or(Value::Null)
+ }
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+new file mode 100644
+index 0000000..d419d34
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -0,0 +1,107 @@
++//! Code actions ([the language server], *Templates, code actions, refactorings*): what the server offers to do at a
++//! range, each of a kind an editor groups, and only those of the kinds the client asks for.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
++
++mod diagnostic_fixes;
++mod frontmatter;
++mod frontmatter_keys;
++mod frontmatter_syntax;
++mod organize_frontmatter;
++mod organize_imports;
++mod pack_imports;
++
++use std::collections::HashMap;
++
++use compmd::diagnostic::Diagnostic;
++use lsp_types::{CodeAction, CodeActionKind, Range, TextEdit, WorkspaceEdit};
++
++use super::Asked;
++use crate::diagnostics::lsp_diagnostic;
++
++/// The kinds of the actions the server offers.
++pub(crate) fn kinds() -> Vec<CodeActionKind> {
++    vec![
++        CodeActionKind::QUICKFIX,
++        CodeActionKind::SOURCE_ORGANIZE_IMPORTS,
++        CodeActionKind::new(organize_frontmatter::KIND),
++        CodeActionKind::new(frontmatter_keys::KIND),
++        CodeActionKind::REFACTOR_REWRITE,
++    ]
++}
++
++/// The actions at `range` of the document `asked` is about, of the kinds `only` names (any kind when `None`).
++pub(crate) fn code_actions(
++    range: Range,
++    only: Option<&[CodeActionKind]>,
++    asked: &Asked,
++) -> Vec<CodeAction> {
++    let mut actions = diagnostic_fixes::fixes(range, asked);
++    actions.extend(pack_imports::imports(range, asked));
++    actions.extend(organize_imports::organize(asked));
++    actions.extend(organize_frontmatter::organize(asked));
++    actions.extend(frontmatter_keys::offered(range, asked));
++    actions.extend(frontmatter_syntax::convert(range, asked));
++    actions
++        .into_iter()
++        .filter(|action| only.is_none_or(|only| asked_for(action, only)))
++        .collect()
++}
++
++/// Whether `action`'s kind is one of `only`, or under one (`source.organizeImports` is under `source`).
++fn asked_for(action: &CodeAction, only: &[CodeActionKind]) -> bool {
++    let Some(kind) = &action.kind else {
++        return false;
++    };
++    only.iter().any(|asked| {
++        kind.as_str() == asked.as_str()
++            || kind
++                .as_str()
++                .strip_prefix(asked.as_str())
++                .is_some_and(|rest| rest.starts_with('.'))
++    })
++}
++
++/// The diagnostics of the document itself (not of one it imports) that meet `range`: their own range, or the text
++/// their fix replaces, which a diagnostic at a point (a name's start) is about.
++fn diagnostics_at<'a>(range: Range, asked: &'a Asked) -> impl Iterator<Item = &'a Diagnostic> + 'a {
++    let meets = move |at: &compmd::diagnostic::Range| {
++        let at = asked.encoding.range(asked.text, at);
++        at.start <= range.end && range.start <= at.end
++    };
++    asked
++        .processor
++        .into_iter()
++        .flat_map(|processor| processor.diagnostics().iter())
++        .filter(|diagnostic| diagnostic.file.is_none())
++        .filter(move |diagnostic| {
++            meets(&diagnostic.range) || diagnostic.fix.as_ref().is_some_and(|fix| meets(&fix.range))
++        })
++}
++
++/// A quick fix titled `title`, fixing `diagnostic` with `edit`.
++fn quick_fix(title: String, diagnostic: &Diagnostic, edit: TextEdit, asked: &Asked) -> CodeAction {
++    CodeAction {
++        title,
++        kind: Some(CodeActionKind::QUICKFIX),
++        diagnostics: Some(vec![lsp_diagnostic(
++            diagnostic,
++            asked.uri,
++            asked.text,
++            asked.encoding,
++        )]),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    }
++}
++
++/// The workspace edit that makes `edits` to the document `asked` is about.
++fn editing(asked: &Asked, edits: Vec<TextEdit>) -> WorkspaceEdit {
++    WorkspaceEdit {
++        changes: Some(HashMap::from([(asked.uri.clone(), edits)])),
++        ..WorkspaceEdit::default()
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/diagnostic_fixes.rs b/crates/lsp/src/features/code_actions/diagnostic_fixes.rs
+new file mode 100644
+index 0000000..0c0bedb
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/diagnostic_fixes.rs
+@@ -0,0 +1,22 @@
++//! The quick fix of a diagnostic that suggests one (its `fix`, spec §10.5): a "did you mean" made.
++
++use lsp_types::{CodeAction, Range, TextEdit};
++
++use super::{Asked, diagnostics_at, quick_fix};
++
++/// The fixes of the diagnostics at `range` that have one.
++pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    diagnostics_at(range, asked)
++        .filter_map(|diagnostic| {
++            let fix = diagnostic.fix.as_ref()?;
++            let edit = TextEdit {
++                range: asked.encoding.range(asked.text, &fix.range),
++                new_text: fix.text.clone(),
++            };
++            let mut action =
++                quick_fix(format!("Change to `{}`", fix.text), diagnostic, edit, asked);
++            action.is_preferred = Some(true);
++            Some(action)
++        })
++        .collect()
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter.rs b/crates/lsp/src/features/code_actions/frontmatter.rs
+new file mode 100644
+index 0000000..9e29e91
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter.rs
+@@ -0,0 +1,101 @@
++//! The frontmatter rewritten (spec §2.1): read as written, changed, and written again in YAML or TOML, with the
++//! comments on lines of their own kept above their keys. The organize actions and the change of syntax share it; the
++//! frontmatter they write is laid out as these writers lay it out.
++
++mod comments;
++#[cfg(test)]
++mod testing;
++mod toml_writer;
++mod yaml_writer;
++
++use std::collections::HashMap;
++
++use compmd::frontmatter::{Syntax, Written};
++use compmd::tree::Node;
++use lsp_types::{Position, Range, TextEdit};
++use serde_json::{Map, Value};
++
++use super::Asked;
++use comments::Comments;
++pub(super) use toml_writer::Unwritable;
++
++/// A document's frontmatter, as written, with its comments and where it is.
++pub(super) struct Frontmatter {
++    /// What it is written in.
++    pub(super) syntax: Syntax,
++    /// Its value, each mapping's keys in written order.
++    pub(super) value: Map<String, Value>,
++    /// The line each key is on, from 0 as the client counts, by JSON pointer.
++    pub(super) key_lines: HashMap<String, u32>,
++    comments: Comments,
++    /// The whole of it, with its fences.
++    range: Range,
++}
++
++impl Frontmatter {
++    /// The frontmatter of the document `asked` is about; `None` when it has none, or one that isn't a mapping or
++    /// doesn't read.
++    pub(super) fn of(asked: &Asked) -> Option<Self> {
++        let position = match asked.processor?.tree().children.first()? {
++            Node::Yaml(frontmatter) | Node::Toml(frontmatter) => frontmatter.position?,
++            _ => return None,
++        };
++        let written = Written::of(asked.text)?;
++        let comments = Comments::of(
++            asked.text,
++            &written,
++            position.start.line + 1,
++            position.end.line - 1,
++        );
++        let Value::Object(value) = written.value else {
++            return None;
++        };
++        let key_lines = written
++            .key_lines
++            .into_iter()
++            .filter_map(|(pointer, line)| Some((pointer, u32::try_from(line - 1).ok()?)))
++            .collect();
++        Some(Self {
++            syntax: written.syntax,
++            value,
++            key_lines,
++            comments,
++            range: asked.encoding.span(asked.text, &position),
++        })
++    }
++
++    /// Whether `position` is in it, its fences included.
++    pub(super) fn holds(&self, position: Position) -> bool {
++        self.range.start <= position && position <= self.range.end
++    }
++
++    /// The first line of its text, after its opening fence.
++    pub(super) fn first_line(&self) -> u32 {
++        self.range.start.line + 1
++    }
++
++    /// The line of its closing fence.
++    pub(super) fn closing_line(&self) -> u32 {
++        self.range.end.line
++    }
++
++    /// The edit that writes `value` in `syntax` in its place, with its comments; an error for a value `syntax` can't
++    /// hold.
++    pub(super) fn rewritten(
++        &self,
++        syntax: Syntax,
++        value: &Map<String, Value>,
++    ) -> Result<TextEdit, Unwritable> {
++        let (fence, text) = match syntax {
++            Syntax::Yaml => ("---", yaml_writer::write(value, &self.comments)),
++            Syntax::Toml => ("+++", toml_writer::write(value, &self.comments)?),
++        };
++        Ok(TextEdit {
++            range: self.range,
++            new_text: format!("{fence}\n{text}{fence}"),
++        })
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/comments.rs b/crates/lsp/src/features/code_actions/frontmatter/comments.rs
+new file mode 100644
+index 0000000..a4677cc
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/comments.rs
+@@ -0,0 +1,84 @@
++//! A frontmatter's comments on lines of their own, each kept with the key that follows it, so that a rewrite writes
++//! it above that key again, in YAML or TOML (both comment with `#`). A comment after a key on its line isn't kept.
++
++use std::collections::HashMap;
++
++use compmd::frontmatter::Written;
++
++/// The comments of a frontmatter.
++#[derive(Debug, Default, PartialEq, Eq)]
++pub(crate) struct Comments {
++    /// The comments above each key, by its pointer, each without its `#` and the space after it.
++    pub(crate) above: HashMap<String, Vec<String>>,
++    /// Those after the last key.
++    pub(crate) end: Vec<String>,
++}
++
++impl Comments {
++    /// The comments of the frontmatter `written`, whose text is the document's lines `first..=last` (from 1) of `text`.
++    pub(crate) fn of(text: &str, written: &Written, first: usize, last: usize) -> Self {
++        let mut keys: Vec<(usize, &String)> = written
++            .key_lines
++            .iter()
++            .map(|(pointer, line)| (*line, pointer))
++            .collect();
++        // On a line with several keys (a flow mapping), the comment is the outermost's.
++        keys.sort_by_key(|(line, pointer)| (*line, pointer.len()));
++        let mut comments = Self::default();
++        for (index, line) in text.split('\n').enumerate().take(last).skip(first - 1) {
++            let Some(comment) = line.trim().strip_prefix('#') else {
++                continue;
++            };
++            let number = index + 1;
++            if in_text_above(written, &keys, number, line.trim()) {
++                continue;
++            }
++            let comment = comment.strip_prefix(' ').unwrap_or(comment).to_owned();
++            match keys.iter().find(|(line, _)| *line > number) {
++                Some((_, pointer)) => comments
++                    .above
++                    .entry((*pointer).clone())
++                    .or_default()
++                    .push(comment),
++                None => comments.end.push(comment),
++            }
++        }
++        comments
++    }
++
++    /// The comment lines above the key at `pointer`, written with `indent`.
++    pub(crate) fn write_above(&self, pointer: &str, indent: &str, out: &mut String) {
++        for comment in self.above.get(pointer).into_iter().flatten() {
++            write_comment(comment, indent, out);
++        }
++    }
++
++    /// The comment lines after the last key.
++    pub(crate) fn write_end(&self, out: &mut String) {
++        for comment in &self.end {
++            write_comment(comment, "", out);
++        }
++    }
++}
++
++/// Whether `line`, the document's line `number`, is a line of the text of several lines that the key above it holds
++/// (a YAML block scalar, a TOML multi-line string), not a comment.
++fn in_text_above(written: &Written, keys: &[(usize, &String)], number: usize, line: &str) -> bool {
++    keys.iter()
++        .rev()
++        .find(|(key_line, _)| *key_line < number)
++        .and_then(|(_, pointer)| written.value.pointer(pointer))
++        .and_then(serde_json::Value::as_str)
++        .is_some_and(|text| text.contains('\n') && text.lines().any(|held| held.trim() == line))
++}
++
++/// `comment` on a line of its own, with `indent`.
++fn write_comment(comment: &str, indent: &str, out: &mut String) {
++    out.push_str(indent);
++    out.push('#');
++    if !comment.is_empty() {
++        out.push(' ');
++        out.push_str(comment);
++    }
++    out.push('\n');
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/testing.rs b/crates/lsp/src/features/code_actions/frontmatter/testing.rs
+new file mode 100644
+index 0000000..d40664b
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/testing.rs
+@@ -0,0 +1,76 @@
++//! What the writers' tests share: frontmatter values of every shape, and reading a written frontmatter back with the
++//! processor.
++
++use compmd::frontmatter::Written;
++use proptest::prelude::*;
++use serde_json::{Map, Value};
++
++/// Strings a writer could get wrong: syntax, look-alikes of other types, white space, what must be escaped.
++const TRICKY: [&str; 20] = [
++    "",
++    " ",
++    "a: b",
++    "# no",
++    "@myorg/ui@1",
++    "./chart.jsx",
++    "no",
++    "true",
++    "null",
++    "~",
++    "1.10",
++    "0x1f",
++    ".inf",
++    "2026-10-21",
++    "a\nb",
++    "tab\there",
++    "\u{7f}\u{85}\u{9f}",
++    "\"'\\",
++    "- x",
++    "...",
++];
++
++/// A frontmatter key.
++fn keys() -> impl Strategy<Value = String> {
++    prop_oneof![
++        "[a-z][a-z0-9_-]{0,6}",
++        ".{0,6}",
++        proptest::sample::select(TRICKY.as_slice()).prop_map(str::to_owned),
++    ]
++}
++
++/// A value at the end of a branch: `null` only when `nulls`.
++fn leaves(nulls: bool) -> BoxedStrategy<Value> {
++    let leaf = prop_oneof![
++        any::<bool>().prop_map(Value::Bool),
++        any::<i64>().prop_map(Value::from),
++        any::<f64>()
++            .prop_filter("finite", |float| float.is_finite())
++            .prop_map(Value::from),
++        keys().prop_map(Value::String),
++        ".{0,16}".prop_map(Value::String),
++    ];
++    if nulls {
++        prop_oneof![leaf, Just(Value::Null)].boxed()
++    } else {
++        leaf.boxed()
++    }
++}
++
++/// A frontmatter's mapping, three levels deep at most, with `null`s only when `nulls`.
++pub(super) fn mappings(nulls: bool) -> impl Strategy<Value = Map<String, Value>> {
++    let values = leaves(nulls).prop_recursive(3, 24, 4, |inner| {
++        prop_oneof![
++            prop::collection::vec(inner.clone(), 0..4).prop_map(Value::Array),
++            prop::collection::vec((keys(), inner), 0..4)
++                .prop_map(|entries| Value::Object(entries.into_iter().collect())),
++        ]
++    });
++    prop::collection::vec((keys(), values), 0..5).prop_map(|entries| entries.into_iter().collect())
++}
++
++/// The value of the frontmatter whose text is `text`, between `fence`s, as the processor reads it.
++pub(super) fn read_back(fence: &str, text: &str) -> Value {
++    Written::of(&format!("{fence}\n{text}{fence}\n"))
++        .unwrap_or_else(|| panic!("doesn't read:\n{text}"))
++        .value
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/tests.rs b/crates/lsp/src/features/code_actions/frontmatter/tests.rs
+new file mode 100644
+index 0000000..a17e03d
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/tests.rs
+@@ -0,0 +1,74 @@
++use compmd::frontmatter::Syntax;
++use lsp_types::{Position, Range};
++
++use super::Frontmatter;
++use crate::features::testing::{asking, processed};
++
++/// The frontmatter of `text`, given to `check`.
++fn with_frontmatter(text: &str, check: impl FnOnce(Option<&Frontmatter>)) {
++    let processor = processed(text);
++    asking(text, &processor, &[], |asked| {
++        check(Frontmatter::of(asked).as_ref());
++    });
++}
++
++#[test]
++fn comments_on_lines_of_their_own_stay_with_the_key_after_them() {
++    let text = "---\n# The post's\ntitle: Notes # not kept\nbody: |\n  # a heading, not a comment\n\n# CompMD's\nmd:\n  # its language\n  lang: de\n# the end\n---\n\n# Notes\n";
++    with_frontmatter(text, |frontmatter| {
++        let frontmatter = frontmatter.expect("a frontmatter");
++        let comments = &frontmatter.comments;
++        assert_eq!(comments.above["/title"], ["The post's"]);
++        assert_eq!(comments.above["/md"], ["CompMD's"]);
++        assert_eq!(comments.above["/md/lang"], ["its language"]);
++        assert_eq!(comments.above.len(), 3);
++        assert_eq!(comments.end, ["the end"]);
++    });
++}
++
++#[test]
++fn the_rewrite_replaces_the_whole_frontmatter_in_either_syntax() {
++    let text = "---\n# The post's\ntitle: Notes\n---\n\n# Notes\n";
++    with_frontmatter(text, |frontmatter| {
++        let frontmatter = frontmatter.expect("a frontmatter");
++        assert_eq!(frontmatter.syntax, Syntax::Yaml);
++        assert_eq!(frontmatter.key_lines["/title"], 2);
++        assert!(frontmatter.holds(Position {
++            line: 3,
++            character: 3
++        }));
++        assert!(!frontmatter.holds(Position {
++            line: 4,
++            character: 0
++        }));
++        assert_eq!(
++            (frontmatter.first_line(), frontmatter.closing_line()),
++            (1, 3)
++        );
++        let edit = frontmatter
++            .rewritten(Syntax::Toml, &frontmatter.value)
++            .expect("TOML holds it");
++        assert_eq!(
++            edit.range,
++            Range {
++                start: Position {
++                    line: 0,
++                    character: 0
++                },
++                end: Position {
++                    line: 3,
++                    character: 3
++                },
++            }
++        );
++        assert_eq!(edit.new_text, "+++\n# The post's\ntitle = \"Notes\"\n+++");
++    });
++}
++
++#[test]
++fn none_without_a_frontmatter_that_is_a_mapping() {
++    with_frontmatter("# Notes\n", |frontmatter| assert!(frontmatter.is_none()));
++    with_frontmatter("---\njust text\n---\n", |frontmatter| {
++        assert!(frontmatter.is_none());
++    });
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/toml_writer.rs b/crates/lsp/src/features/code_actions/frontmatter/toml_writer.rs
+new file mode 100644
+index 0000000..e1d484c
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/toml_writer.rs
+@@ -0,0 +1,172 @@
++//! A frontmatter's value written as TOML (spec §2.1): each table's plain values first, as TOML needs, then its tables
++//! (`[md]`) and its lists of tables (`[[md.import]]`); a list that holds anything else, and a mapping inside one, on
++//! one line (`{ name = "badge", as = "tag" }`).
++
++use std::fmt::Write as _;
++
++use serde_json::{Map, Value};
++
++use super::comments::Comments;
++
++/// A value TOML can't hold: an empty one (YAML's `null`), or an integer past 64 bits; at its pointer.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) struct Unwritable(pub(crate) String);
++
++/// `mapping` as the text of a TOML frontmatter, with `comments` above their keys.
++pub(crate) fn write(
++    mapping: &Map<String, Value>,
++    comments: &Comments,
++) -> Result<String, Unwritable> {
++    let mut out = String::new();
++    write_table(mapping, &[], "", comments, &mut out)?;
++    comments.write_end(&mut out);
++    Ok(out)
++}
++
++/// Whether `value` is written as a table of its own, under a header.
++fn is_table(value: &Value) -> bool {
++    matches!(value, Value::Object(entries) if !entries.is_empty())
++}
++
++/// Whether `value` is written as a list of tables, each under a `[[…]]` header.
++fn is_table_list(value: &Value) -> bool {
++    matches!(value, Value::Array(items) if !items.is_empty() && items.iter().all(is_table))
++}
++
++/// The table `mapping` at `path` (its keys from the root) and `pointer`: its values, then its tables.
++fn write_table(
++    mapping: &Map<String, Value>,
++    path: &[&str],
++    pointer: &str,
++    comments: &Comments,
++    out: &mut String,
++) -> Result<(), Unwritable> {
++    let (nested, values): (Vec<_>, Vec<_>) = mapping
++        .iter()
++        .partition(|(_, value)| is_table(value) || is_table_list(value));
++    for (key, value) in values {
++        let at = format!("{pointer}/{key}");
++        comments.write_above(&at, "", out);
++        out.push_str(&key_text(key));
++        out.push_str(" = ");
++        out.push_str(&inline(value, &at)?);
++        out.push('\n');
++    }
++    for (key, value) in nested {
++        let at = format!("{pointer}/{key}");
++        let mut inner = path.to_vec();
++        inner.push(key);
++        let header = inner
++            .iter()
++            .map(|key| key_text(key))
++            .collect::<Vec<_>>()
++            .join(".");
++        match value {
++            Value::Object(entries) => {
++                separate(out);
++                comments.write_above(&at, "", out);
++                // A table of tables only needs no header of its own.
++                if entries
++                    .values()
++                    .any(|value| !is_table(value) && !is_table_list(value))
++                {
++                    let _ = writeln!(out, "[{header}]");
++                }
++                write_table(entries, &inner, &at, comments, out)?;
++            }
++            Value::Array(items) => {
++                for (index, item) in items.iter().enumerate() {
++                    let Value::Object(entries) = item else {
++                        continue;
++                    };
++                    separate(out);
++                    if index == 0 {
++                        comments.write_above(&at, "", out);
++                    }
++                    let _ = writeln!(out, "[[{header}]]");
++                    write_table(entries, &inner, &format!("{at}/{index}"), comments, out)?;
++                }
++            }
++            _ => {}
++        }
++    }
++    Ok(())
++}
++
++/// A blank line before a header, unless it is the first line.
++fn separate(out: &mut String) {
++    if !out.is_empty() && !out.ends_with("\n\n") {
++        out.push('\n');
++    }
++}
++
++/// `value`, at `pointer`, on one line.
++fn inline(value: &Value, pointer: &str) -> Result<String, Unwritable> {
++    let unwritable = || Unwritable(pointer.to_owned());
++    Ok(match value {
++        Value::Null => return Err(unwritable()),
++        Value::Bool(boolean) => boolean.to_string(),
++        Value::Number(number) => {
++            if number.is_u64() && number.as_i64().is_none() {
++                return Err(unwritable());
++            }
++            number.to_string()
++        }
++        Value::String(text) => string_text(text),
++        Value::Array(items) => {
++            let items = items
++                .iter()
++                .enumerate()
++                .map(|(index, item)| inline(item, &format!("{pointer}/{index}")))
++                .collect::<Result<Vec<_>, _>>()?;
++            format!("[{}]", items.join(", "))
++        }
++        Value::Object(entries) if entries.is_empty() => "{}".into(),
++        Value::Object(entries) => {
++            let entries = entries
++                .iter()
++                .map(|(key, value)| {
++                    let value = inline(value, &format!("{pointer}/{key}"))?;
++                    Ok(format!("{} = {value}", key_text(key)))
++                })
++                .collect::<Result<Vec<_>, _>>()?;
++            format!("{{ {} }}", entries.join(", "))
++        }
++    })
++}
++
++/// `key`, bare when TOML allows it, else quoted.
++fn key_text(key: &str) -> String {
++    let bare = !key.is_empty()
++        && key
++            .chars()
++            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
++    if bare {
++        key.to_owned()
++    } else {
++        string_text(key)
++    }
++}
++
++/// `text` as a TOML basic string.
++fn string_text(text: &str) -> String {
++    let mut out = String::from("\"");
++    for c in text.chars() {
++        match c {
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            '\n' => out.push_str("\\n"),
++            '\t' => out.push_str("\\t"),
++            '\r' => out.push_str("\\r"),
++            c if c.is_control() => {
++                let _ = write!(out, "\\u{:04X}", u32::from(c));
++            }
++            c => out.push(c),
++        }
++    }
++    out.push('"');
++    out
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/toml_writer/tests.rs b/crates/lsp/src/features/code_actions/frontmatter/toml_writer/tests.rs
+new file mode 100644
+index 0000000..eb9d7b8
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/toml_writer/tests.rs
+@@ -0,0 +1,76 @@
++use proptest::prelude::*;
++use serde_json::{Value, json};
++
++use super::{Unwritable, write};
++use crate::features::code_actions::frontmatter::comments::Comments;
++use crate::features::code_actions::frontmatter::testing::{mappings, read_back};
++
++fn written(value: &Value) -> Result<String, Unwritable> {
++    write(value.as_object().expect("a mapping"), &Comments::default())
++}
++
++#[test]
++fn values_come_first_then_tables_and_lists_of_tables() {
++    let value = json!({
++        "md": {
++            "version": 1,
++            "import": [
++                { "from": "@myorg/ui@1", "names": ["card", { "name": "chart", "as": "trend" }] },
++                { "from": "./a.comp.md", "names": "*" },
++            ],
++        },
++        "title": "Release notes",
++        "tags": [],
++        "seo": { "image": { "alt": "A harbour" } },
++    });
++    assert_eq!(
++        written(&value),
++        Ok("title = \"Release notes\"\ntags = []\n\n[md]\nversion = 1\n\n[[md.import]]\nfrom = \"@myorg/ui@1\"\nnames = [\"card\", { name = \"chart\", as = \"trend\" }]\n\n[[md.import]]\nfrom = \"./a.comp.md\"\nnames = \"*\"\n\n[seo.image]\nalt = \"A harbour\"\n".into())
++    );
++}
++
++#[test]
++fn keys_and_strings_are_quoted_and_escaped_as_toml_needs() {
++    let value = json!({ "a b": "say \"hi\"\n\\", "x": {}, "c": "\u{1}" });
++    assert_eq!(
++        written(&value),
++        Ok("\"a b\" = \"say \\\"hi\\\"\\n\\\\\"\nx = {}\nc = \"\\u0001\"\n".into())
++    );
++}
++
++#[test]
++fn an_empty_value_or_a_large_integer_is_unwritable_where_it_is() {
++    assert_eq!(
++        written(&json!({ "md": { "inputs": { "x": null } } })),
++        Err(Unwritable("/md/inputs/x".into()))
++    );
++    assert_eq!(
++        written(&json!({ "n": [u64::MAX] })),
++        Err(Unwritable("/n/0".into()))
++    );
++}
++
++#[test]
++fn comments_go_above_keys_and_headers() {
++    let value = json!({ "a": 1, "md": { "lang": "de" } });
++    let comments = Comments {
++        above: [
++            ("/a".to_owned(), vec!["first".to_owned()]),
++            ("/md".to_owned(), vec!["CompMD's".to_owned()]),
++        ]
++        .into(),
++        end: Vec::new(),
++    };
++    assert_eq!(
++        write(value.as_object().expect("a mapping"), &comments),
++        Ok("# first\na = 1\n\n# CompMD's\n[md]\nlang = \"de\"\n".into())
++    );
++}
++
++proptest! {
++    #[test]
++    fn what_is_written_reads_back_the_same(mapping in mappings(false)) {
++        let text = write(&mapping, &Comments::default()).expect("TOML holds it");
++        prop_assert_eq!(read_back("+++", &text), Value::Object(mapping), "{}", text);
++    }
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/yaml_writer.rs b/crates/lsp/src/features/code_actions/frontmatter/yaml_writer.rs
+new file mode 100644
+index 0000000..623a42f
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/yaml_writer.rs
+@@ -0,0 +1,197 @@
++//! A frontmatter's value written as YAML 1.2 core (spec §2.1): mappings in block style, a list of plain values in
++//! flow style (`[card, callout]`) and other lists in block style, a string plain where it reads back as the same string
++//! and double-quoted otherwise.
++
++use std::fmt::Write as _;
++
++use serde_json::{Map, Value};
++
++use super::comments::Comments;
++
++/// `mapping` as the text of a YAML frontmatter, with `comments` above their keys.
++pub(crate) fn write(mapping: &Map<String, Value>, comments: &Comments) -> String {
++    let mut out = String::new();
++    write_mapping(mapping, "", 0, comments, &mut out);
++    comments.write_end(&mut out);
++    out
++}
++
++/// The entries of `mapping` at `pointer`, each on lines of its own with `indent` spaces.
++fn write_mapping(
++    mapping: &Map<String, Value>,
++    pointer: &str,
++    indent: usize,
++    comments: &Comments,
++    out: &mut String,
++) {
++    let pad = " ".repeat(indent);
++    for (key, value) in mapping {
++        let at = format!("{pointer}/{key}");
++        comments.write_above(&at, &pad, out);
++        out.push_str(&pad);
++        write_entry(key, value, &at, indent, comments, out);
++    }
++}
++
++/// `key: value`, whose line's indentation is written, the value's lines indented under it.
++fn write_entry(
++    key: &str,
++    value: &Value,
++    pointer: &str,
++    indent: usize,
++    comments: &Comments,
++    out: &mut String,
++) {
++    out.push_str(&scalar_text(key));
++    out.push(':');
++    match value {
++        Value::Object(entries) if !entries.is_empty() => {
++            out.push('\n');
++            write_mapping(entries, pointer, indent + 2, comments, out);
++        }
++        Value::Array(items) if !flows(items) => {
++            out.push('\n');
++            write_items(items, pointer, indent + 2, comments, out);
++        }
++        _ => {
++            out.push(' ');
++            out.push_str(&flow(value));
++            out.push('\n');
++        }
++    }
++}
++
++/// The items of a list in block style, each a `- ` line with `indent` spaces, a mapping's first entry on it.
++fn write_items(
++    items: &[Value],
++    pointer: &str,
++    indent: usize,
++    comments: &Comments,
++    out: &mut String,
++) {
++    let pad = " ".repeat(indent);
++    for (index, item) in items.iter().enumerate() {
++        let at = format!("{pointer}/{index}");
++        match item {
++            Value::Object(entries) if !entries.is_empty() => {
++                let mut entries = entries.iter();
++                if let Some((key, value)) = entries.next() {
++                    let first = format!("{at}/{key}");
++                    comments.write_above(&first, &pad, out);
++                    out.push_str(&pad);
++                    out.push_str("- ");
++                    write_entry(key, value, &first, indent + 2, comments, out);
++                }
++                let rest: Map<String, Value> = entries
++                    .map(|(key, value)| (key.clone(), value.clone()))
++                    .collect();
++                write_mapping(&rest, &at, indent + 2, comments, out);
++            }
++            Value::Array(inner) if !flows(inner) => {
++                out.push_str(&pad);
++                out.push_str("-\n");
++                write_items(inner, &at, indent + 2, comments, out);
++            }
++            _ => {
++                out.push_str(&pad);
++                out.push_str("- ");
++                out.push_str(&flow(item));
++                out.push('\n');
++            }
++        }
++    }
++}
++
++/// Whether a list is written in flow style: when none of its items is a mapping or a list with something in it.
++fn flows(items: &[Value]) -> bool {
++    items.iter().all(|item| match item {
++        Value::Object(entries) => entries.is_empty(),
++        Value::Array(inner) => inner.is_empty(),
++        _ => true,
++    })
++}
++
++/// `value` in flow style, on one line.
++fn flow(value: &Value) -> String {
++    match value {
++        Value::Null => "null".into(),
++        Value::Bool(boolean) => boolean.to_string(),
++        Value::Number(number) => number.to_string(),
++        Value::String(text) => scalar_text(text),
++        Value::Array(items) => {
++            let items: Vec<String> = items.iter().map(flow).collect();
++            format!("[{}]", items.join(", "))
++        }
++        Value::Object(entries) => {
++            let entries: Vec<String> = entries
++                .iter()
++                .map(|(key, value)| format!("{}: {}", scalar_text(key), flow(value)))
++                .collect();
++            format!("{{{}}}", entries.join(", "))
++        }
++    }
++}
++
++/// `text` as a YAML string: plain when it reads back as that string, in a block or in a flow, else double-quoted.
++fn scalar_text(text: &str) -> String {
++    if plain(text) {
++        text.to_owned()
++    } else {
++        quoted(text)
++    }
++}
++
++/// Whether `text` can be written plain: it starts with a letter, a digit, `.`, `/` or `_`, holds nothing YAML reads as
++/// syntax nor anything YAML can't hold as it is, and doesn't read as a null, a boolean or a number in the core schema.
++fn plain(text: &str) -> bool {
++    let Some(first) = text.chars().next() else {
++        return false;
++    };
++    let starts_well =
++        (first.is_alphanumeric() || matches!(first, '.' | '/' | '_')) && !text.starts_with("..");
++    let syntax_free = !text.contains([
++        ':', '#', ',', '[', ']', '{', '}', '"', '\'', '\\', '\n', '\r', '\t',
++    ]) && text.trim() == text
++        && text.chars().all(printable);
++    starts_well && syntax_free && !other_than_a_string(text)
++}
++
++/// `text` double-quoted, with what YAML can't hold as it is escaped.
++fn quoted(text: &str) -> String {
++    let mut out = String::from("\"");
++    for c in text.chars() {
++        match c {
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            '\n' => out.push_str("\\n"),
++            '\t' => out.push_str("\\t"),
++            '\r' => out.push_str("\\r"),
++            c if !printable(c) => {
++                let _ = write!(out, "\\u{:04X}", u32::from(c));
++            }
++            c => out.push(c),
++        }
++    }
++    out.push('"');
++    out
++}
++
++/// Whether YAML 1.2 holds `c` as it is (its printable characters, §5.1).
++fn printable(c: char) -> bool {
++    matches!(c, '\t' | '\n' | '\r' | ' '..='~' | '\u{85}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}')
++        || u32::from(c) >= 0x1_0000
++}
++
++/// Whether the core schema reads `text`, written plain, as something other than a string.
++fn other_than_a_string(text: &str) -> bool {
++    let lower = text.to_ascii_lowercase();
++    matches!(lower.as_str(), "null" | "true" | "false" | "~")
++        || lower.starts_with("0x")
++        || lower.starts_with("0o")
++        || lower.starts_with(".inf")
++        || lower.starts_with(".nan")
++        || text.parse::<f64>().is_ok()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/frontmatter/yaml_writer/tests.rs b/crates/lsp/src/features/code_actions/frontmatter/yaml_writer/tests.rs
+new file mode 100644
+index 0000000..b8cb7e4
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter/yaml_writer/tests.rs
+@@ -0,0 +1,64 @@
++use proptest::prelude::*;
++use serde_json::{Value, json};
++
++use super::write;
++use crate::features::code_actions::frontmatter::comments::Comments;
++use crate::features::code_actions::frontmatter::testing::{mappings, read_back};
++
++fn written(value: &Value) -> String {
++    write(value.as_object().expect("a mapping"), &Comments::default())
++}
++
++#[test]
++fn mappings_are_blocks_and_lists_of_plain_values_flow() {
++    let value = json!({
++        "title": "Release notes",
++        "md": {
++            "version": 1,
++            "import": [
++                { "from": "@myorg/ui@1", "names": ["card", "callout"] },
++                { "from": "./chart.jsx", "names": [{ "name": "chart", "as": "trend" }] },
++            ],
++            "inputs": {},
++        },
++        "tags": [],
++        "draft": null,
++    });
++    assert_eq!(
++        written(&value),
++        "title: Release notes\nmd:\n  version: 1\n  import:\n    - from: \"@myorg/ui@1\"\n      names: [card, callout]\n    - from: ./chart.jsx\n      names:\n        - name: chart\n          as: trend\n  inputs: {}\ntags: []\ndraft: null\n"
++    );
++}
++
++#[test]
++fn a_string_is_quoted_when_plain_it_would_read_otherwise() {
++    let value =
++        json!({ "a": "no", "b": "1.10", "c": "true", "d": "a: b", "e": " x", "f": "\u{7f}" });
++    assert_eq!(
++        written(&value),
++        "a: no\nb: \"1.10\"\nc: \"true\"\nd: \"a: b\"\ne: \" x\"\nf: \"\\u007F\"\n"
++    );
++}
++
++#[test]
++fn lists_in_lists_and_comments_above_their_keys() {
++    let value = json!({ "grid": [[1, [2]], { "a": [] }], "b": 1 });
++    let comments = Comments {
++        above: [("/b".to_owned(), vec!["the last".to_owned(), String::new()])].into(),
++        end: vec!["done".into()],
++    };
++    assert_eq!(
++        write(value.as_object().expect("a mapping"), &comments),
++        "grid:\n  -\n    - 1\n    - [2]\n  - a: []\n# the last\n#\nb: 1\n# done\n"
++    );
++}
++
++proptest! {
++    #[test]
++    fn what_is_written_reads_back_the_same(mapping in mappings(true)) {
++        // An empty frontmatter reads as no keys, which the processor takes for an empty mapping.
++        prop_assume!(!mapping.is_empty());
++        let text = write(&mapping, &Comments::default());
++        prop_assert_eq!(read_back("---", &text), Value::Object(mapping), "{}", text);
++    }
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter_keys.rs b/crates/lsp/src/features/code_actions/frontmatter_keys.rs
+new file mode 100644
+index 0000000..1fd32ac
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter_keys.rs
+@@ -0,0 +1,147 @@
++//! The common frontmatter keys a document lacks, offered one by one and never added unasked ([the language server],
++//! Q7): `title`, `description`, `date` and `tags`, the author's, and `md.lang`. Each is added with an empty value (the
++//! language `en`, its default) at the top of the frontmatter, or of `md`; a document without a frontmatter gets one.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#:~:text=Q7.
++
++use compmd::frontmatter::Syntax;
++use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
++use serde_json::Value;
++
++use super::frontmatter::Frontmatter;
++use super::{Asked, editing};
++
++/// The kind of these actions: a source action, apart from organizing, so that organizing on save adds nothing.
++pub(crate) const KIND: &str = "source.addFrontmatterKey.compmd";
++
++/// The author's common keys, each with the value it gets, written alike in YAML and TOML.
++const AUTHOR_KEYS: [(&str, &str); 4] = [
++    ("title", "\"\""),
++    ("description", "\"\""),
++    ("date", "\"\""),
++    ("tags", "[]"),
++];
++
++/// The actions that add the common keys the document lacks, when `range` starts in its frontmatter or, without one,
++/// on its first line.
++pub(super) fn offered(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    let Some(frontmatter) = Frontmatter::of(asked) else {
++        return without_frontmatter(range, asked);
++    };
++    if !frontmatter.holds(range.start) {
++        return Vec::new();
++    }
++    let mut actions: Vec<CodeAction> = AUTHOR_KEYS
++        .iter()
++        .filter(|(name, _)| !frontmatter.value.contains_key(*name))
++        .map(|(name, value)| {
++            let entry = match frontmatter.syntax {
++                Syntax::Yaml => format!("{name}: {value}\n"),
++                Syntax::Toml => format!("{name} = {value}\n"),
++            };
++            adding(name, inserted(frontmatter.first_line(), entry), asked)
++        })
++        .collect();
++    let md = frontmatter.value.get("md");
++    if md.and_then(|md| md.get("lang")).is_none()
++        && let Some(edit) = adding_lang(&frontmatter, md, asked)
++    {
++        actions.push(adding("md.lang", edit, asked));
++    }
++    actions
++}
++
++/// The keys offered to a document without a frontmatter, each in a YAML frontmatter of its own.
++fn without_frontmatter(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    if range.start.line != 0 || asked.processor.is_none() {
++        return Vec::new();
++    }
++    let author = AUTHOR_KEYS
++        .iter()
++        .map(|(name, value)| (*name, format!("{name}: {value}\n")));
++    author
++        .chain([("md.lang", "md:\n  lang: en\n".to_owned())])
++        .map(|(name, entry)| adding(name, inserted(0, format!("---\n{entry}---\n\n")), asked))
++        .collect()
++}
++
++/// The edit that adds `md.lang`: under `md`'s line or its `[md]` table, a new `md` at the end, or the frontmatter
++/// rewritten when `md` is written on one line.
++fn adding_lang(frontmatter: &Frontmatter, md: Option<&Value>, asked: &Asked) -> Option<TextEdit> {
++    let lines: Vec<&str> = asked.text.split('\n').collect();
++    let md_line = frontmatter.key_lines.get("/md").copied();
++    let text_of = |line: u32| lines.get(line as usize).copied().unwrap_or_default();
++    match (frontmatter.syntax, md_line) {
++        (Syntax::Yaml, None) => Some(inserted(
++            frontmatter.closing_line(),
++            "md:\n  lang: en\n".into(),
++        )),
++        (Syntax::Yaml, Some(line)) if text_of(line).trim_end() == "md:" => {
++            let indent = first_child_indent(frontmatter, &lines).unwrap_or(2);
++            Some(inserted(
++                line + 1,
++                format!("{}lang: en\n", " ".repeat(indent)),
++            ))
++        }
++        (Syntax::Toml, _) => {
++            let header = (frontmatter.first_line()..frontmatter.closing_line())
++                .find(|line| text_of(*line).trim() == "[md]");
++            match header {
++                Some(line) => Some(inserted(line + 1, "lang = \"en\"\n".into())),
++                None if md_line
++                    .is_none_or(|line| !text_of(line).trim_start().starts_with("md =")) =>
++                {
++                    Some(inserted(
++                        frontmatter.first_line(),
++                        "md.lang = \"en\"\n".into(),
++                    ))
++                }
++                None => rewritten_with_lang(frontmatter, md),
++            }
++        }
++        (Syntax::Yaml, Some(_)) => rewritten_with_lang(frontmatter, md),
++    }
++}
++
++/// The indentation of the first key under `md`, as written.
++fn first_child_indent(frontmatter: &Frontmatter, lines: &[&str]) -> Option<usize> {
++    let line = frontmatter
++        .key_lines
++        .iter()
++        .filter(|(pointer, _)| pointer.starts_with("/md/") && pointer[4..].find('/').is_none())
++        .map(|(_, line)| *line)
++        .min()?;
++    let text = lines.get(line as usize)?;
++    Some(text.len() - text.trim_start_matches(' ').len())
++}
++
++/// The frontmatter rewritten with `md.lang`, for an `md` an insertion can't extend.
++fn rewritten_with_lang(frontmatter: &Frontmatter, md: Option<&Value>) -> Option<TextEdit> {
++    let mut value = frontmatter.value.clone();
++    let mut md = md.and_then(Value::as_object).cloned().unwrap_or_default();
++    md.insert("lang".into(), Value::String("en".into()));
++    value.insert("md".into(), Value::Object(md));
++    frontmatter.rewritten(frontmatter.syntax, &value).ok()
++}
++
++/// The edit that inserts `text` at the start of `line`.
++fn inserted(line: u32, text: String) -> TextEdit {
++    let at = Position { line, character: 0 };
++    TextEdit {
++        range: Range { start: at, end: at },
++        new_text: text,
++    }
++}
++
++/// The action that adds the key `name` with `edit`.
++fn adding(name: &str, edit: TextEdit, asked: &Asked) -> CodeAction {
++    CodeAction {
++        title: format!("Add `{name}` to the frontmatter"),
++        kind: Some(CodeActionKind::new(KIND)),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/frontmatter_keys/tests.rs b/crates/lsp/src/features/code_actions/frontmatter_keys/tests.rs
+new file mode 100644
+index 0000000..dc0438b
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter_keys/tests.rs
+@@ -0,0 +1,105 @@
++use compmd::frontmatter::Written;
++use lsp_types::CodeAction;
++
++use super::KIND;
++use crate::features::code_actions::tests::{actions_of, applied, caret_at};
++
++/// The actions that add keys to `text`, at `line`.
++fn offered(text: &str, line: u32) -> Vec<CodeAction> {
++    actions_of(KIND, text, caret_at(line, 0))
++}
++
++/// `text` with the key `name` added.
++fn with_key(text: &str, name: &str) -> String {
++    let title = format!("Add `{name}` to the frontmatter");
++    let action = offered(text, 1)
++        .into_iter()
++        .find(|action| action.title == title)
++        .unwrap_or_else(|| panic!("{title}"));
++    let added = applied(text, &action);
++    assert!(Written::of(&added).is_some(), "doesn't read:\n{added}");
++    added
++}
++
++fn titles(actions: &[CodeAction]) -> Vec<&str> {
++    actions.iter().map(|action| action.title.as_str()).collect()
++}
++
++#[test]
++fn the_common_keys_a_document_lacks_are_offered() {
++    let text = "---\ntitle: Notes\ntags: [a]\n---\n";
++    assert_eq!(
++        titles(&offered(text, 1)),
++        [
++            "Add `description` to the frontmatter",
++            "Add `date` to the frontmatter",
++            "Add `md.lang` to the frontmatter",
++        ]
++    );
++    assert_eq!(offered(text, 4), []);
++    let complete = "---\ntitle: a\ndescription: b\ndate: c\ntags: []\nmd:\n  lang: de\n---\n";
++    assert_eq!(offered(complete, 1), []);
++}
++
++#[test]
++fn a_key_goes_at_the_top_and_md_lang_under_md() {
++    let yaml = "---\ntitle: Notes\nmd:\n    version: 1\n---\n";
++    assert_eq!(
++        with_key(yaml, "date"),
++        "---\ndate: \"\"\ntitle: Notes\nmd:\n    version: 1\n---\n"
++    );
++    assert_eq!(
++        with_key(yaml, "md.lang"),
++        "---\ntitle: Notes\nmd:\n    lang: en\n    version: 1\n---\n"
++    );
++    assert_eq!(
++        with_key("---\ntitle: Notes\n---\n", "md.lang"),
++        "---\ntitle: Notes\nmd:\n  lang: en\n---\n"
++    );
++    assert_eq!(
++        with_key("---\nmd: {version: 1}\n---\n", "md.lang"),
++        "---\nmd:\n  version: 1\n  lang: en\n---\n"
++    );
++}
++
++#[test]
++fn toml_gets_its_own_syntax() {
++    assert_eq!(
++        with_key("+++\ntitle = \"Notes\"\n+++\n", "tags"),
++        "+++\ntags = []\ntitle = \"Notes\"\n+++\n"
++    );
++    assert_eq!(
++        with_key(
++            "+++\ntitle = \"Notes\"\n[md]\nversion = 1\n+++\n",
++            "md.lang"
++        ),
++        "+++\ntitle = \"Notes\"\n[md]\nlang = \"en\"\nversion = 1\n+++\n"
++    );
++    assert_eq!(
++        with_key(
++            "+++\ntitle = \"Notes\"\n[[md.import]]\nfrom = \"./a.comp.md\"\nnames = [\"a\"]\n+++\n",
++            "md.lang"
++        ),
++        "+++\nmd.lang = \"en\"\ntitle = \"Notes\"\n[[md.import]]\nfrom = \"./a.comp.md\"\nnames = [\"a\"]\n+++\n"
++    );
++    assert_eq!(
++        with_key("+++\nmd = { version = 1 }\n+++\n", "md.lang"),
++        "+++\n[md]\nversion = 1\nlang = \"en\"\n+++\n"
++    );
++}
++
++#[test]
++fn a_document_without_a_frontmatter_gets_one_from_its_first_line() {
++    let text = "# Notes\n";
++    let actions = offered(text, 0);
++    assert_eq!(actions.len(), 5);
++    assert_eq!(
++        applied(text, &actions[0]),
++        "---\ntitle: \"\"\n---\n\n# Notes\n"
++    );
++    assert_eq!(
++        applied(text, &actions[4]),
++        "---\nmd:\n  lang: en\n---\n\n# Notes\n"
++    );
++    assert_eq!(offered(text, 1), []);
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter_syntax.rs b/crates/lsp/src/features/code_actions/frontmatter_syntax.rs
+new file mode 100644
+index 0000000..acabd69
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter_syntax.rs
+@@ -0,0 +1,40 @@
++//! `refactor.rewrite`: the frontmatter from YAML to TOML and back (spec §2.1 reads both alike), with its comments.
++//! A value TOML can't hold (YAML's empty value) makes the action disabled, saying which.
++
++use compmd::frontmatter::Syntax;
++use lsp_types::{CodeAction, CodeActionDisabled, CodeActionKind, Range};
++
++use super::frontmatter::{Frontmatter, Unwritable};
++use super::{Asked, editing};
++
++/// The action that writes the frontmatter in the other syntax, when `range` starts in it.
++pub(super) fn convert(range: Range, asked: &Asked) -> Option<CodeAction> {
++    let frontmatter = Frontmatter::of(asked)?;
++    if !frontmatter.holds(range.start) {
++        return None;
++    }
++    let (other, name) = match frontmatter.syntax {
++        Syntax::Yaml => (Syntax::Toml, "TOML"),
++        Syntax::Toml => (Syntax::Yaml, "YAML"),
++    };
++    let mut action = CodeAction {
++        title: format!("Write the frontmatter in {name}"),
++        kind: Some(CodeActionKind::REFACTOR_REWRITE),
++        ..CodeAction::default()
++    };
++    match frontmatter.rewritten(other, &frontmatter.value) {
++        Ok(edit) => action.edit = Some(editing(asked, vec![edit])),
++        Err(Unwritable(pointer)) => {
++            action.disabled = Some(CodeActionDisabled {
++                reason: format!(
++                    "{name} has no value for `{}`, which is empty or too large",
++                    pointer.trim_start_matches('/').replace('/', ".")
++                ),
++            });
++        }
++    }
++    Some(action)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/frontmatter_syntax/tests.rs b/crates/lsp/src/features/code_actions/frontmatter_syntax/tests.rs
+new file mode 100644
+index 0000000..b2d856a
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/frontmatter_syntax/tests.rs
+@@ -0,0 +1,47 @@
++use lsp_types::CodeAction;
++
++use crate::features::code_actions::tests::{actions_of, applied, caret_at};
++
++/// The action that writes the frontmatter of `text` in the other syntax, at `line`.
++fn converting(text: &str, line: u32) -> Option<CodeAction> {
++    let [action] = actions_of("refactor.rewrite", text, caret_at(line, 0))
++        .try_into()
++        .ok()?;
++    Some(action)
++}
++
++#[test]
++fn yaml_becomes_toml_and_back_with_its_comments() {
++    let yaml = "---\n# The post's\ntitle: Release notes\nmd:\n  # CompMD's\n  import:\n    - from: \"@myorg/ui@1\"\n      names: [card, callout]\n  lang: en\n---\n\n# Release notes\n";
++    let to_toml = converting(yaml, 1).expect("in the frontmatter");
++    assert_eq!(to_toml.title, "Write the frontmatter in TOML");
++    let toml = applied(yaml, &to_toml);
++    assert_eq!(
++        toml,
++        "+++\n# The post's\ntitle = \"Release notes\"\n\n[md]\nlang = \"en\"\n\n# CompMD's\n[[md.import]]\nfrom = \"@myorg/ui@1\"\nnames = [\"card\", \"callout\"]\n+++\n\n# Release notes\n"
++    );
++    let to_yaml = converting(&toml, 1).expect("in the frontmatter");
++    assert_eq!(to_yaml.title, "Write the frontmatter in YAML");
++    assert_eq!(
++        applied(&toml, &to_yaml),
++        "---\n# The post's\ntitle: Release notes\nmd:\n  lang: en\n  # CompMD's\n  import:\n    - from: \"@myorg/ui@1\"\n      names: [card, callout]\n---\n\n# Release notes\n"
++    );
++}
++
++#[test]
++fn only_in_the_frontmatter() {
++    let text = "---\ntitle: Notes\n---\n\n# Notes\n";
++    assert!(converting(text, 4).is_none());
++    assert!(converting("# Notes\n", 0).is_none());
++}
++
++#[test]
++fn an_empty_value_makes_it_disabled_saying_which() {
++    let text = "---\ntitle: Notes\nmd:\n  tz:\n---\n";
++    let action = converting(text, 1).expect("offered");
++    assert_eq!(action.edit, None);
++    assert_eq!(
++        action.disabled.map(|disabled| disabled.reason).as_deref(),
++        Some("TOML has no value for `md.tz`, which is empty or too large")
++    );
++}
+diff --git a/crates/lsp/src/features/code_actions/organize_frontmatter.rs b/crates/lsp/src/features/code_actions/organize_frontmatter.rs
+new file mode 100644
+index 0000000..33b1174
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/organize_frontmatter.rs
+@@ -0,0 +1,69 @@
++//! `source.organizeFrontmatter.compmd`: the frontmatter's keys in a canonical order, the author's first as they are
++//! written, then `md` with its keys in the order spec §2.1 lists them (a key it doesn't list last, as written).
++
++use lsp_types::{CodeAction, CodeActionKind};
++use serde_json::{Map, Value};
++
++use super::frontmatter::Frontmatter;
++use super::{Asked, editing};
++
++/// The kind of the action.
++pub(crate) const KIND: &str = "source.organizeFrontmatter.compmd";
++
++/// The action that puts the frontmatter's keys in order, when they aren't in order yet.
++pub(super) fn organize(asked: &Asked) -> Option<CodeAction> {
++    let frontmatter = Frontmatter::of(asked)?;
++    let ordered = ordered(&frontmatter.value);
++    let keys = |value: &Map<String, Value>| -> Vec<String> {
++        let md = value.get("md").and_then(Value::as_object);
++        value
++            .keys()
++            .chain(md.into_iter().flat_map(Map::keys))
++            .cloned()
++            .collect()
++    };
++    if keys(&ordered) == keys(&frontmatter.value) {
++        return None;
++    }
++    let edit = frontmatter.rewritten(frontmatter.syntax, &ordered).ok()?;
++    Some(CodeAction {
++        title: "Organize the frontmatter".into(),
++        kind: Some(CodeActionKind::new(KIND)),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    })
++}
++
++/// `value`'s keys in order.
++fn ordered(value: &Map<String, Value>) -> Map<String, Value> {
++    let mut ordered: Map<String, Value> = value
++        .iter()
++        .filter(|(key, _)| *key != "md")
++        .map(|(key, value)| (key.clone(), value.clone()))
++        .collect();
++    match value.get("md") {
++        Some(Value::Object(md)) => {
++            let rank = |key: &str| {
++                compmd::frontmatter::md_keys()
++                    .position(|known| known == key)
++                    .unwrap_or(usize::MAX)
++            };
++            let mut entries: Vec<(&String, &Value)> = md.iter().collect();
++            // A stable sort: keys it doesn't list stay in written order.
++            entries.sort_by_key(|(key, _)| rank(key));
++            let md = entries
++                .into_iter()
++                .map(|(key, value)| (key.clone(), value.clone()))
++                .collect();
++            ordered.insert("md".into(), Value::Object(md));
++        }
++        Some(other) => {
++            ordered.insert("md".into(), other.clone());
++        }
++        None => {}
++    }
++    ordered
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/organize_frontmatter/tests.rs b/crates/lsp/src/features/code_actions/organize_frontmatter/tests.rs
+new file mode 100644
+index 0000000..efa9b60
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/organize_frontmatter/tests.rs
+@@ -0,0 +1,33 @@
++use super::KIND;
++use crate::features::code_actions::tests::{actions_of, applied, caret_at};
++
++/// The document `text` with its frontmatter organized; `None` when there is nothing to organize.
++fn organized(text: &str) -> Option<String> {
++    let [action] = actions_of(KIND, text, caret_at(5, 0)).try_into().ok()?;
++    assert_eq!(action.title, "Organize the frontmatter");
++    Some(applied(text, &action))
++}
++
++#[test]
++fn the_authors_keys_come_first_then_md_in_the_specs_order() {
++    let text = "---\nmd:\n  lang: en\n  # its own\n  import:\n    - from: ./a.comp.md\n      names: [card]\n  unknown: 1\n  version: 1\ntitle: Release notes\nversion: \"1.4\"\n---\n\n:: card[x]\n";
++    assert_eq!(
++        organized(text).as_deref(),
++        Some(
++            "---\ntitle: Release notes\nversion: \"1.4\"\nmd:\n  version: 1\n  # its own\n  import:\n    - from: ./a.comp.md\n      names: [card]\n  lang: en\n  unknown: 1\n---\n\n:: card[x]\n"
++        )
++    );
++}
++
++#[test]
++fn keys_in_order_offer_nothing() {
++    assert_eq!(
++        organized("---\ntitle: Notes\nmd:\n  version: 1\n  lang: de\n---\n"),
++        None
++    );
++    assert_eq!(
++        organized("---\nmd: 1\ntitle: x\n---\n").as_deref(),
++        Some("---\ntitle: x\nmd: 1\n---\n")
++    );
++    assert_eq!(organized("# No frontmatter\n"), None);
++}
+diff --git a/crates/lsp/src/features/code_actions/organize_imports.rs b/crates/lsp/src/features/code_actions/organize_imports.rs
+new file mode 100644
+index 0000000..137de29
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/organize_imports.rs
+@@ -0,0 +1,151 @@
++//! `source.organizeImports`: `md.import` sorted by source, the imports of one source merged, their names sorted by
++//! the local name and those the document uses nowhere dropped (spec §6.1), written in the frontmatter's syntax.
++//!
++//! A name is used when the document invokes it or exports it (§6.2, a re-export). Fonts are merged and sorted, never
++//! dropped. An import left with neither names nor fonts goes; imports of one source that differ in anything else (an
++//! `integrity`) stay apart.
++
++use std::collections::HashSet;
++
++use compmd::tokens::TokenKind;
++use lsp_types::{CodeAction, CodeActionKind};
++use serde_json::{Map, Value};
++
++use super::frontmatter::Frontmatter;
++use super::{Asked, editing};
++
++/// The action that organizes the imports, when they aren't organized yet.
++pub(super) fn organize(asked: &Asked) -> Option<CodeAction> {
++    let frontmatter = Frontmatter::of(asked)?;
++    let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
++    let used = used_names(asked, &frontmatter.value);
++    let organized = organized(imports, &used);
++    if &organized == imports {
++        return None;
++    }
++    let mut value = frontmatter.value.clone();
++    value
++        .get_mut("md")
++        .and_then(Value::as_object_mut)?
++        .insert("import".into(), Value::Array(organized));
++    let edit = frontmatter.rewritten(frontmatter.syntax, &value).ok()?;
++    Some(CodeAction {
++        title: "Organize imports".into(),
++        kind: Some(CodeActionKind::SOURCE_ORGANIZE_IMPORTS),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    })
++}
++
++/// The names the document invokes, and those its `md.export` lists.
++fn used_names(asked: &Asked, frontmatter: &Map<String, Value>) -> HashSet<String> {
++    let lines: Vec<&str> = asked.text.split('\n').collect();
++    let mut used: HashSet<String> = asked
++        .processor
++        .into_iter()
++        .flat_map(compmd::Processor::tokens)
++        .filter(|token| token.kind == TokenKind::ComponentName)
++        .filter_map(|token| {
++            let line = lines.get(token.range.start.line.checked_sub(1)?)?;
++            let start = token.range.start.column.checked_sub(1)?;
++            let length = token.range.end?.column.checked_sub(start + 1)?;
++            Some(line.chars().skip(start).take(length).collect())
++        })
++        .collect();
++    let exported = frontmatter
++        .get("md")
++        .and_then(|md| md.get("export"))
++        .and_then(|export| export.get("names"))
++        .and_then(Value::as_array);
++    used.extend(exported.into_iter().flatten().filter_map(|entry| {
++        entry
++            .as_str()
++            .or_else(|| entry.get("name").and_then(Value::as_str))
++            .map(str::to_owned)
++    }));
++    used
++}
++
++/// `imports` organized, keeping the names `used` holds.
++fn organized(imports: &[Value], used: &HashSet<String>) -> Vec<Value> {
++    let mut merged: Vec<Map<String, Value>> = Vec::new();
++    for import in imports {
++        let Value::Object(import) = import else {
++            // What isn't an import is left for its diagnostic, where it is.
++            return imports.to_vec();
++        };
++        match merged.iter_mut().find(|kept| same_source(kept, import)) {
++            Some(kept) => {
++                for key in ["names", "fonts"] {
++                    merge_names(kept, import, key);
++                }
++            }
++            None => merged.push(import.clone()),
++        }
++    }
++    for import in &mut merged {
++        if let Some(Value::Array(names)) = import.get_mut("names") {
++            names.retain(|entry| local_name(entry).is_some_and(|name| used.contains(name)));
++            if names.is_empty() {
++                import.remove("names");
++            }
++        }
++        for key in ["names", "fonts"] {
++            if let Some(Value::Array(names)) = import.get_mut(key) {
++                names.sort_by(|a, b| local_name(a).cmp(&local_name(b)));
++                names.dedup();
++            }
++        }
++    }
++    merged.retain(|import| import.contains_key("names") || import.contains_key("fonts"));
++    merged.sort_by(|a, b| from(a).cmp(from(b)));
++    merged.into_iter().map(Value::Object).collect()
++}
++
++/// Whether two imports take from one source alike: the same `from`, and the same in all but their names and fonts.
++fn same_source(a: &Map<String, Value>, b: &Map<String, Value>) -> bool {
++    let rest = |import: &Map<String, Value>| {
++        import
++            .iter()
++            .filter(|(key, _)| !matches!(key.as_str(), "names" | "fonts"))
++            .map(|(key, value)| (key.clone(), value.clone()))
++            .collect::<Map<String, Value>>()
++    };
++    rest(a) == rest(b)
++}
++
++/// `kept`'s names (or fonts, by `key`) with `import`'s: `"*"` when either takes all.
++fn merge_names(kept: &mut Map<String, Value>, import: &Map<String, Value>, key: &str) {
++    let Some(more) = import.get(key) else {
++        return;
++    };
++    let merged = match (kept.get(key), more) {
++        (None, more) => more.clone(),
++        (Some(Value::Array(names)), Value::Array(more)) => {
++            Value::Array(names.iter().chain(more).cloned().collect())
++        }
++        _ => Value::String("*".into()),
++    };
++    kept.insert(key.into(), merged);
++}
++
++/// The local name an entry of `names` gives: the string, or its `as`, else its `name`.
++fn local_name(entry: &Value) -> Option<&str> {
++    entry.as_str().or_else(|| {
++        entry
++            .get("as")
++            .or_else(|| entry.get("name"))
++            .and_then(Value::as_str)
++    })
++}
++
++/// An import's `from`.
++fn from(import: &Map<String, Value>) -> &str {
++    import
++        .get("from")
++        .and_then(Value::as_str)
++        .unwrap_or_default()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/organize_imports/tests.rs b/crates/lsp/src/features/code_actions/organize_imports/tests.rs
+new file mode 100644
+index 0000000..3fa81ca
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/organize_imports/tests.rs
+@@ -0,0 +1,57 @@
++use crate::features::code_actions::tests::{actions_of, applied, caret_at};
++
++/// The document `text` with its imports organized; `None` when there is nothing to organize.
++fn organized(text: &str) -> Option<String> {
++    let actions = actions_of("source.organizeImports", text, caret_at(0, 0));
++    let [action] = actions.try_into().ok()?;
++    assert_eq!(action.title, "Organize imports");
++    Some(applied(text, &action))
++}
++
++#[test]
++fn imports_are_sorted_by_source_merged_and_unused_names_drop() {
++    let text = "---\ntitle: Notes\nmd:\n  import:\n    - from: \"@kit/ui@1\"\n      names: [card]\n    - from: ./local.comp.md\n      names: [note, gone]\n    - from: \"@kit/ui@1\"\n      names: [badge]\n---\n\n::: card\n:: note[x]\n:: badge[y]\n:::\n";
++    assert_eq!(
++        organized(text).as_deref(),
++        Some(
++            "---\ntitle: Notes\nmd:\n  import:\n    - from: ./local.comp.md\n      names: [note]\n    - from: \"@kit/ui@1\"\n      names: [badge, card]\n---\n\n::: card\n:: note[x]\n:: badge[y]\n:::\n"
++        )
++    );
++}
++
++#[test]
++fn organized_imports_offer_nothing() {
++    let text =
++        "---\nmd:\n  import:\n    - from: ./a.comp.md\n      names: [card]\n---\n\n:: card[x]\n";
++    assert_eq!(organized(text), None);
++    assert_eq!(organized("# No frontmatter\n"), None);
++    assert_eq!(organized("---\ntitle: No imports\n---\n"), None);
++}
++
++#[test]
++fn all_names_fonts_renames_and_re_exports_are_kept() {
++    let text = "---\nmd:\n  import:\n    - from: ./b.comp.md\n      names: [{name: chart, as: trend}, unused]\n      fonts: [serif]\n    - from: ./a.comp.md\n      names: [card]\n    - from: ./a.comp.md\n      names: \"*\"\n    - from: ./c.comp.md\n      names: [gone]\n    - from: ./d.comp.md\n      names: [shared]\n  export:\n    names: [shared]\n---\n\n:: trend[x]\n";
++    assert_eq!(
++        organized(text).as_deref(),
++        Some(
++            "---\nmd:\n  import:\n    - from: ./a.comp.md\n      names: \"*\"\n    - from: ./b.comp.md\n      names:\n        - name: chart\n          as: trend\n      fonts: [serif]\n    - from: ./d.comp.md\n      names: [shared]\n  export:\n    names: [shared]\n---\n\n:: trend[x]\n"
++        )
++    );
++}
++
++#[test]
++fn imports_that_differ_in_more_than_names_stay_apart_and_toml_stays_toml() {
++    let text = "+++\n[[md.import]]\nfrom = \"@kit/ui@1.0.0\"\nintegrity = \"sha512-a\"\nnames = [\"card\"]\n\n[[md.import]]\nfrom = \"@kit/ui@1.0.0\"\nnames = [\"badge\"]\n\n[[md.import]]\nfrom = \"./b.comp.md\"\nnames = [\"note\"]\n+++\n\n:: card[x]\n:: badge[y]\n:: note[z]\n";
++    assert_eq!(
++        organized(text).as_deref(),
++        Some(
++            "+++\n[[md.import]]\nfrom = \"./b.comp.md\"\nnames = [\"note\"]\n\n[[md.import]]\nfrom = \"@kit/ui@1.0.0\"\nintegrity = \"sha512-a\"\nnames = [\"card\"]\n\n[[md.import]]\nfrom = \"@kit/ui@1.0.0\"\nnames = [\"badge\"]\n+++\n\n:: card[x]\n:: badge[y]\n:: note[z]\n"
++        )
++    );
++}
++
++#[test]
++fn what_isnt_an_import_is_left_for_its_diagnostic() {
++    let text = "---\nmd:\n  import:\n    - ./a.comp.md\n    - from: ./b.comp.md\n      names: [gone]\n---\n";
++    assert_eq!(organized(text), None);
++}
+diff --git a/crates/lsp/src/features/code_actions/pack_imports.rs b/crates/lsp/src/features/code_actions/pack_imports.rs
+new file mode 100644
+index 0000000..f548efa
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/pack_imports.rs
+@@ -0,0 +1,46 @@
++//! The quick fix of an unknown component (F002) that one of the project's packs exports: the import that names it.
++
++use compmd::diagnostic::Code;
++use compmd::hints::Subject;
++use lsp_types::{CodeAction, Range};
++
++use super::{Asked, diagnostics_at, quick_fix};
++use crate::features::import_edit::adding_import;
++
++/// When `range` starts on a name that stands for no component, the imports of the packs that export one of that name.
++pub(super) fn imports(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    let Some(hint) = processor.hint_at(asked.offset(range.start)) else {
++        return Vec::new();
++    };
++    let Some(Subject::Component {
++        name,
++        component: None,
++    }) = hint.subject
++    else {
++        return Vec::new();
++    };
++    let name_range = asked.encoding.range(asked.text, &hint.range);
++    let Some(unknown) =
++        diagnostics_at(name_range, asked).find(|diagnostic| diagnostic.code == Code::F002)
++    else {
++        return Vec::new();
++    };
++    asked
++        .pack_components
++        .iter()
++        .filter(|component| component.name == name)
++        .filter_map(|component| {
++            let edit = adding_import(
++                asked.text,
++                processor.tree(),
++                &component.from,
++                &component.name,
++            )?;
++            let title = format!("Import `{}` from `{}`", component.name, component.from);
++            Some(quick_fix(title, unknown, edit, asked))
++        })
++        .collect()
++}
+diff --git a/crates/lsp/src/features/code_actions/tests.rs b/crates/lsp/src/features/code_actions/tests.rs
+new file mode 100644
+index 0000000..057da2d
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/tests.rs
+@@ -0,0 +1,164 @@
++//! The actions' tests: what they share, and the quick fixes'.
++
++use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
++
++use super::code_actions;
++use crate::features::testing::{asking, processed};
++use crate::pack_components::PackComponent;
++
++/// The actions at `range` of `text`, with the packs' `components`, of the kinds `only` names.
++pub(super) fn actions(
++    text: &str,
++    range: Range,
++    components: &[PackComponent],
++    only: Option<&[CodeActionKind]>,
++) -> Vec<CodeAction> {
++    let processor = processed(text);
++    asking(text, &processor, components, |asked| {
++        code_actions(range, only, asked)
++    })
++}
++
++/// The actions of `kind` at `range` of `text`.
++pub(super) fn actions_of(kind: &str, text: &str, range: Range) -> Vec<CodeAction> {
++    actions(
++        text,
++        range,
++        &[],
++        Some(&[CodeActionKind::from(kind.to_owned())]),
++    )
++}
++
++/// The edits `action` makes to the document.
++pub(super) fn edits(action: &CodeAction) -> Vec<TextEdit> {
++    action
++        .edit
++        .iter()
++        .flat_map(|edit| edit.changes.iter().flat_map(|changes| changes.values()))
++        .flatten()
++        .cloned()
++        .collect()
++}
++
++/// `text` with `action`'s one edit made (positions in a text of ASCII).
++pub(super) fn applied(text: &str, action: &CodeAction) -> String {
++    let [edit] = edits(action).try_into().expect("one edit");
++    let offset = |position: Position| {
++        let line_start: usize = text
++            .split_inclusive('\n')
++            .take(position.line as usize)
++            .map(str::len)
++            .sum();
++        line_start + position.character as usize
++    };
++    let (start, end) = (offset(edit.range.start), offset(edit.range.end));
++    format!("{}{}{}", &text[..start], edit.new_text, &text[end..])
++}
++
++pub(super) fn at(line: u32, character: u32) -> Position {
++    Position { line, character }
++}
++
++/// The caret at `line` and `character`, as a range.
++pub(super) fn caret_at(line: u32, character: u32) -> Range {
++    Range {
++        start: at(line, character),
++        end: at(line, character),
++    }
++}
++
++/// The quick fixes at `range` of `text`, with the packs' `components`.
++fn quick_fixes(text: &str, range: Range, components: &[PackComponent]) -> Vec<CodeAction> {
++    actions(text, range, components, Some(&[CodeActionKind::QUICKFIX]))
++}
++
++fn notes() -> Vec<PackComponent> {
++    vec![PackComponent {
++        name: "aside".into(),
++        from: "@kit/notes@1".into(),
++    }]
++}
++
++#[test]
++fn a_did_you_mean_is_a_preferred_quick_fix() {
++    let text = "# A\n\n::: gird\nText.\n:::\n";
++    let [fix] = quick_fixes(text, caret_at(2, 4), &[])
++        .try_into()
++        .expect("one");
++    assert_eq!(fix.title, "Change to `grid`");
++    assert_eq!(fix.kind, Some(CodeActionKind::QUICKFIX));
++    assert_eq!(fix.is_preferred, Some(true));
++    assert_eq!(
++        edits(&fix),
++        [TextEdit {
++            range: Range {
++                start: at(2, 4),
++                end: at(2, 8),
++            },
++            new_text: "grid".into(),
++        }]
++    );
++    let diagnostics = fix.diagnostics.expect("its diagnostic");
++    assert_eq!(diagnostics.len(), 1);
++}
++
++#[test]
++fn only_the_diagnostics_at_the_range_are_fixed() {
++    let text = "# A\n\n::: gird\nText.\n:::\n";
++    let elsewhere = Range {
++        start: at(0, 0),
++        end: at(0, 3),
++    };
++    assert_eq!(quick_fixes(text, elsewhere, &[]), []);
++    assert_eq!(quick_fixes(text, caret_at(2, 6), &[]).len(), 1);
++}
++
++#[test]
++fn an_unknown_name_a_pack_exports_is_imported() {
++    let text = "# A\n\n:: aside[A note.]\n";
++    let [import] = quick_fixes(text, caret_at(2, 5), &notes())
++        .try_into()
++        .expect("one");
++    assert_eq!(import.title, "Import `aside` from `@kit/notes@1`");
++    assert_eq!(import.kind, Some(CodeActionKind::QUICKFIX));
++    let [edit] = edits(&import).try_into().expect("one edit");
++    assert_eq!(edit.range.start, at(0, 0));
++    assert!(edit.new_text.contains("@kit/notes@1"), "{}", edit.new_text);
++}
++
++#[test]
++fn a_pack_that_exports_no_such_name_offers_nothing() {
++    let text = "# A\n\n:: margin[A note.]\n";
++    assert_eq!(quick_fixes(text, caret_at(2, 5), &notes()), []);
++    // Away from the name, and on a name that stands for a component.
++    let unknown = "# A\n\n:: aside[A note.]\n";
++    assert_eq!(quick_fixes(unknown, caret_at(0, 1), &notes()), []);
++    let known = "# A\n\n::: grid\nText.\n:::\n";
++    let grid = [PackComponent {
++        name: "grid".into(),
++        from: "@kit/notes@1".into(),
++    }];
++    assert_eq!(quick_fixes(known, caret_at(2, 5), &grid), []);
++}
++
++#[test]
++fn only_the_kinds_asked_for_are_offered() {
++    let text = "# A\n\n::: gird\nText.\n:::\n";
++    let everything = actions(text, caret_at(2, 5), &[], None);
++    assert_eq!(everything.len(), 1);
++    assert_eq!(actions_of("source", text, caret_at(2, 5)), []);
++}
++
++#[test]
++fn a_kind_under_one_asked_for_is_offered() {
++    let action = CodeAction {
++        kind: Some(CodeActionKind::SOURCE_ORGANIZE_IMPORTS),
++        ..CodeAction::default()
++    };
++    assert!(super::asked_for(&action, &[CodeActionKind::SOURCE]));
++    assert!(!super::asked_for(&action, &[CodeActionKind::new("sour")]));
++    assert!(!super::asked_for(
++        &CodeAction::default(),
++        &[CodeActionKind::SOURCE]
++    ));
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 40191fe..56a0ce1 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -18,20 +18,21 @@ use lsp_types::notification::{
+ };
+ use lsp_types::request::{RegisterCapability, WorkspaceConfiguration};
+ use lsp_types::{
+-    ClientCapabilities, CompletionOptions, ConfigurationItem, ConfigurationParams,
+-    DidChangeConfigurationParams, DidChangeTextDocumentParams, DidCloseTextDocumentParams,
+-    DidOpenTextDocumentParams, FoldingRangeProviderCapability, HoverProviderCapability,
+-    InitializeParams, InitializeResult, LogMessageParams, MessageType, OneOf,
+-    PublishDiagnosticsParams, RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
+-    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, SignatureHelpOptions,
+-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
++    ClientCapabilities, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
++    ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
++    DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
++    FoldingRangeProviderCapability, HoverProviderCapability, InitializeParams, InitializeResult,
++    LogMessageParams, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
++    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
++    ServerCapabilities, ServerInfo, SignatureHelpOptions, TextDocumentSyncCapability,
++    TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+ 
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+-use crate::features::{DocumentRequest, semantic_tokens};
++use crate::features::{DocumentRequest, code_actions, semantic_tokens};
+ use crate::files::OpenTexts;
+ use crate::settings::{Settings, Trace};
+ use crate::watched_files;
+@@ -97,6 +98,10 @@ fn capabilities(encoding: Encoding) -> ServerCapabilities {
+         definition_provider: Some(OneOf::Left(true)),
+         document_symbol_provider: Some(OneOf::Left(true)),
+         folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
++        code_action_provider: Some(CodeActionProviderCapability::Options(CodeActionOptions {
++            code_action_kinds: Some(code_actions::kinds()),
++            ..CodeActionOptions::default()
++        })),
+         // `compmd/blocks`, a request of CompMD's own (content languages in editors, decision 3).
+         experimental: Some(serde_json::json!({ "compmdBlocks": true })),
+         signature_help_provider: Some(SignatureHelpOptions {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index d9dd051..21b8e29 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -412,6 +412,23 @@ fn a_folder_packs_component_completes_with_its_import() {
+             .as_str()
+             .is_some_and(|text| text.starts_with("---\nmd:\n  import:\n"))
+     );
++    let unknown = uri_of(&dir.join("b.comp.md"));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": unknown, "languageId": "compmd", "version": 1, "text": ":: note[x]\n" } }));
++    let caret =
++        json!({ "start": { "line": 0, "character": 4 }, "end": { "line": 0, "character": 4 } });
++    let actions = client
++        .ask(
++            4,
++            "textDocument/codeAction",
++            json!({ "textDocument": { "uri": unknown }, "range": caret, "context": { "diagnostics": [] } }),
++        )
++        .result
++        .expect("actions");
++    assert_eq!(
++        actions[0]["title"],
++        "Import `note` from `@site/components@2`"
++    );
++    assert_eq!(actions[0]["kind"], "quickfix");
+     client.stop();
+ }
+ 
+@@ -431,6 +448,10 @@ fn symbols_folding_and_rendered_blocks_of_a_document() {
+         (&json!(true), &json!(true))
+     );
+     assert_eq!(capabilities["experimental"]["compmdBlocks"], json!(true));
++    assert_eq!(
++        capabilities["codeActionProvider"]["codeActionKinds"][0],
++        json!("quickfix")
++    );
+     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": text } }));
+     let document = json!({ "textDocument": { "uri": uri } });
+     let symbols = client
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 2589ccb..a36333a 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -281,8 +281,10 @@ pub(crate) fn run(
+             Job::Change { version, changes } => worker.change(version, changes),
+             Job::Reload => worker.process_whole(),
+             Job::Request { id, request } => {
+-                if matches!(request, DocumentRequest::Completion(_))
+-                    && worker.pack_components.is_none()
++                if matches!(
++                    request,
++                    DocumentRequest::Completion(_) | DocumentRequest::CodeActions { .. }
++                ) && worker.pack_components.is_none()
+                 {
+                     worker.pack_components = Some(pack_components(&worker.document.root));
+                 }
+diff --git a/crates/processor/src/frontmatter.rs b/crates/processor/src/frontmatter.rs
+index 8eecb5e..b8220db 100644
+--- a/crates/processor/src/frontmatter.rs
++++ b/crates/processor/src/frontmatter.rs
+@@ -1,6 +1,21 @@
+ //! What a document's frontmatter gives a render (spec §2.1, §6, §8.6, §8.7), for a tool that shows it: the author's
+ //! own fields (`md.doc`), the settings under `md`, each data import with what was loaded for it, and the inputs with
+-//! their values.
++//! their values; and the frontmatter as written, for a tool that rewrites it ([`Written`]).
++
++mod written;
++
++pub use written::{Syntax, Written};
++
++/// The keys under `md`, in the order spec §2.1 lists them.
++///
++/// ```
++/// assert_eq!(compmd::frontmatter::md_keys().next(), Some("version"));
++/// ```
++pub fn md_keys() -> impl Iterator<Item = &'static str> {
++    crate::parse::frontmatter::MD_KEYS
++        .iter()
++        .map(|(name, _)| *name)
++}
+ 
+ use crate::expanded::Inputs;
+ use crate::load;
+diff --git a/crates/processor/src/frontmatter/written.rs b/crates/processor/src/frontmatter/written.rs
+new file mode 100644
+index 0000000..3547bc7
+--- /dev/null
++++ b/crates/processor/src/frontmatter/written.rs
+@@ -0,0 +1,83 @@
++//! A document's frontmatter as written (spec §2.1), for a tool that rewrites it: its syntax, its value with each
++//! mapping's keys in the order they are written, and the line each key is on.
++
++use std::collections::HashMap;
++
++use serde_json::Value;
++
++use crate::parse::frontmatter::{find, parse};
++
++pub use crate::parse::frontmatter::Format as Syntax;
++
++/// A frontmatter as written.
++///
++/// ```
++/// use compmd::frontmatter::{Syntax, Written};
++///
++/// let written = Written::of("---\ntitle: Notes\nmd:\n  lang: de\n---\n\n# Notes\n").expect("a frontmatter");
++/// assert_eq!(written.syntax, Syntax::Yaml);
++/// assert_eq!(written.value["md"]["lang"], "de");
++/// assert_eq!(written.key_lines["/md/lang"], 4);
++/// ```
++#[derive(Clone, Debug, PartialEq)]
++pub struct Written {
++    /// What it is written in.
++    pub syntax: Syntax,
++    /// Its value, each mapping's keys in written order; data imports' `from` as written.
++    pub value: Value,
++    /// The line each key is on, from 1 in the document, by JSON pointer (`/md/import/0/from`), whose steps are the
++    /// keys and indexes as they are.
++    pub key_lines: HashMap<String, usize>,
++}
++
++impl Written {
++    /// The frontmatter at the start of the document `text`; `None` when it has none, or one that doesn't read (F033).
++    #[must_use]
++    pub fn of(text: &str) -> Option<Self> {
++        let found = find(text)?;
++        let document = parse(found).ok()?;
++        // The frontmatter's text starts on the document's second line.
++        let key_lines = document
++            .keys
++            .into_iter()
++            .map(|(pointer, mark)| (pointer, mark.line + 1))
++            .collect();
++        Some(Self {
++            syntax: found.format,
++            value: document.value,
++            key_lines,
++        })
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn toml_keys_have_their_lines_and_their_order() {
++        let written =
++            Written::of("+++\nzebra = 1\napple = 2\n[md]\nlang = \"de\"\n+++\n").expect("TOML");
++        assert_eq!(written.syntax, Syntax::Toml);
++        assert_eq!(
++            written.value,
++            json!({ "zebra": 1, "apple": 2, "md": { "lang": "de" } })
++        );
++        let keys: Vec<&String> = written
++            .value
++            .as_object()
++            .expect("a mapping")
++            .keys()
++            .collect();
++        assert_eq!(keys, ["zebra", "apple", "md"]);
++        assert_eq!(written.key_lines["/apple"], 3);
++        assert_eq!(written.key_lines["/md/lang"], 5);
++    }
++
++    #[test]
++    fn none_without_one_or_with_one_that_doesnt_read() {
++        assert_eq!(Written::of("# Notes\n"), None);
++        assert_eq!(Written::of("---\na: [\n---\n"), None);
++    }
++}
+diff --git a/crates/processor/src/parse/frontmatter.rs b/crates/processor/src/parse/frontmatter.rs
+index c130f59..cadc392 100644
+--- a/crates/processor/src/parse/frontmatter.rs
++++ b/crates/processor/src/parse/frontmatter.rs
+@@ -68,7 +68,7 @@ pub(crate) const SYNTAX_NAMES: [&str; 1] = ["wiki-links"];
+ 
+ /// What a frontmatter is written in (spec §2.1).
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub(crate) enum Format {
++pub enum Format {
+     /// YAML, between `---` lines.
+     Yaml,
+     /// TOML, between `+++` lines.
+@@ -138,11 +138,11 @@ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> + Clone {
+ /// Reads the frontmatter, YAML or TOML, with where each key and value is; `None` when CompMD processing doesn't
+ /// apply (F001, F033).
+ pub(crate) fn read(found: Found<'_>, diagnostics: &mut Vec<Diagnostic>) -> Option<yaml::Document> {
+-    let (parsed, written) = match found.format {
+-        Format::Yaml => (yaml::parse(found.text), "YAML 1.2 core"),
+-        Format::Toml => (toml::parse(found.text), "TOML"),
++    let written = match found.format {
++        Format::Yaml => "YAML 1.2 core",
++        Format::Toml => "TOML",
+     };
+-    match parsed {
++    match parse(found) {
+         Ok(document) => checked(document, diagnostics),
+         Err(Refused(mark, why)) => {
+             diagnostics.push(Diagnostic::new(
+@@ -157,6 +157,14 @@ pub(crate) fn read(found: Found<'_>, diagnostics: &mut Vec<Diagnostic>) -> Optio
+     }
+ }
+ 
++/// The frontmatter `found`, parsed in its format, with where each key and value is.
++pub(crate) fn parse(found: Found<'_>) -> Result<yaml::Document, Refused> {
++    match found.format {
++        Format::Yaml => yaml::parse(found.text),
++        Format::Toml => toml::parse(found.text),
++    }
++}
++
+ /// A host's metadata as a frontmatter (spec §2.1): the same keys, with no place in the text, so that what is said of
+ /// them is at line 1.
+ pub(crate) fn metadata(value: &Value, diagnostics: &mut Vec<Diagnostic>) -> Option<yaml::Document> {

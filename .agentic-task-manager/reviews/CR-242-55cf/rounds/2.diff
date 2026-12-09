@@ -1,0 +1,69 @@
+diff --git a/compmd-packs/calendar/test/page.test.ts b/compmd-packs/calendar/test/page.test.ts
+index d0d28a94..242fe6f7 100644
+--- a/compmd-packs/calendar/test/page.test.ts
++++ b/compmd-packs/calendar/test/page.test.ts
+@@ -103,6 +103,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
+   }, 60_000);
+ 
++  it("circles its event days in marker in the Hand-drawn host style, a pill again in the reference one", async () => {
++    const [month] = await framesNow();
++    const day = month.locator(".compmd-calendar td.compmd-event span").first();
++    const mark = () =>
++      day.evaluate((span) => {
++        const own = getComputedStyle(span);
++        return { pill: own.backgroundColor !== "rgba(0, 0, 0, 0)", loop: getComputedStyle(span, "::before").getPropertyValue("mask-image").includes("svg") };
++      });
++    expect(await mark()).toEqual({ pill: true, loop: false });
++    const hostStyle = page.getByLabel("Host style");
++    await hostStyle.selectOption("sketch");
++    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: false, loop: true });
++    await hostStyle.selectOption("reference");
++    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: true, loop: false });
++  }, 60_000);
++
+   it("prints its months whole", async () => {
+     await page.emulateMedia({ media: "print" });
+     try {
+diff --git a/npm-packages/devtools/src/host-styles/sketch.css b/npm-packages/devtools/src/host-styles/sketch.css
+index 5b9de60a..0f63824e 100644
+--- a/npm-packages/devtools/src/host-styles/sketch.css
++++ b/npm-packages/devtools/src/host-styles/sketch.css
+@@ -145,3 +145,37 @@ body,
+   border-radius: var(--sketch-wobble);
+   accent-color: var(--sketch-orange);
+ }
++
++/* A calendar's marked days (`@comp-markdown/calendar`) circled in marker: a loop that overshoots where it started, as a
++   hand draws it, each tilted its own way. The loop is a mask, so it takes the accent in light and dark. In a use's own
++   frame, the calendar's sheet comes after this one: `:root` makes this rule the stronger. */
++:root .compmd-calendar td.compmd-event span {
++  position: relative;
++  background: none;
++}
++
++:root .compmd-calendar td.compmd-event span::before {
++  --sketch-loop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M70 11C33 3 6 25 8 53C10 83 46 98 77 86C97 77 99 40 81 21C67 7 42 6 22 22' fill='none' stroke='black' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E");
++  content: "";
++  position: absolute;
++  inset: -0.25em -0.4em;
++  background: var(--compmd-accent);
++  mask: var(--sketch-loop) center / 100% 100% no-repeat;
++  transform: rotate(var(--sketch-tilt, -7deg)) scale(var(--sketch-flip, 1), var(--sketch-squash, 1));
++  pointer-events: none;
++}
++
++/* No two neighbours drawn alike: the tilt by the week, the loop's direction by the day. */
++:root .compmd-calendar tr:nth-child(3n + 2) td.compmd-event span::before {
++  --sketch-tilt: 5deg;
++  --sketch-squash: 0.92;
++}
++
++:root .compmd-calendar tr:nth-child(3n) td.compmd-event span::before {
++  --sketch-tilt: -2deg;
++  --sketch-squash: 1.06;
++}
++
++:root .compmd-calendar td.compmd-event:nth-child(even) span::before {
++  --sketch-flip: -1;
++}

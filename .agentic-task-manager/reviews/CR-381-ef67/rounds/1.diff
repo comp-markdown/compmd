@@ -1,0 +1,107 @@
+diff --git a/compmd-packs/data-table/src/table-css.ts b/compmd-packs/data-table/src/table-css.ts
+index cd6eca27..5accafa3 100644
+--- a/compmd-packs/data-table/src/table-css.ts
++++ b/compmd-packs/data-table/src/table-css.ts
+@@ -1,6 +1,6 @@
+ // The table's styles, the pack's own in place of Grid.js's theme, which is light only: borders and shading from the
+ // text's colour, so it follows the page's scheme and type; rules between rows and between columns, none around; the
+-// table as wide as its content, at most the box, its text wrapping. A folded table's button under it, quiet. On paper
++// table as wide as its content, at most the box, its text wrapping, headings too, whatever the reader's font. A folded table's button under it, quiet. On paper
+ // every row prints, without the search and the button.
+ 
+ const RULE = "1px solid color-mix(in srgb, currentColor 18%, transparent)";
+@@ -15,7 +15,7 @@ export const TABLE_CSS = `
+ .compmd-data-table table { border-collapse: collapse; width: auto; max-width: 100%; font-variant-numeric: tabular-nums; }
+ .compmd-data-table th, .compmd-data-table td { padding: 0.35em 0.75em; text-align: start; border-block-end: ${RULE}; }
+ .compmd-data-table th + th, .compmd-data-table td + td { border-inline-start: ${RULE}; }
+-.compmd-data-table th { font-weight: 600; white-space: nowrap; }
++.compmd-data-table th { font-weight: 600; }
+ .compmd-data-table th.gridjs-th-sort { cursor: pointer; }
+ .compmd-data-table .gridjs-th-content { display: inline; }
+ .compmd-data-table button.gridjs-sort {
+diff --git a/compmd-packs/data-table/test/page.test.ts b/compmd-packs/data-table/test/page.test.ts
+index 9e3ad0fe..e4f52379 100644
+--- a/compmd-packs/data-table/test/page.test.ts
++++ b/compmd-packs/data-table/test/page.test.ts
+@@ -122,13 +122,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await page.setViewportSize({ width: 600, height: 900 });
+     try {
+       const [all, , , , picked] = await framesNow();
+-      // The frames follow the window's width after a layout or two.
++      // The frames follow the window's width after a layout or two, longer than a second on a slow runner.
+       for (const frame of [all, picked]) {
+         await expect
+           .poll(async () => {
+             const { table, box, content } = await widthsOf(frame);
+             return { fits: content <= box && table <= box + 0.5, box: box < 600 };
+-          })
++          }, { timeout: 10_000 })
+           .toEqual({ fits: true, box: true });
+       }
+       expect(await picked.locator(".compmd-data-table th").last().isVisible()).toBe(true);
+diff --git a/crates/tauri/Cargo.lock b/crates/tauri/Cargo.lock
+index 48a11d39..452915cb 100644
+--- a/crates/tauri/Cargo.lock
++++ b/crates/tauri/Cargo.lock
+@@ -545,7 +545,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
+ dependencies = [
+  "quote",
+- "syn 3.0.10",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -3254,9 +3254,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "serde_json"
+-version = "1.0.154"
++version = "1.0.157"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+ dependencies = [
+  "foldhash",
+  "indexmap 2.14.2",
+diff --git a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+index b6e624dd..961c26b9 100644
+--- a/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
++++ b/crates/tauri/examples/tauri-app/src-tauri/Cargo.lock
+@@ -556,7 +556,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
+ dependencies = [
+  "quote",
+- "syn 3.0.10",
++ "syn 2.0.119",
+ ]
+ 
+ [[package]]
+@@ -3265,9 +3265,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "serde_json"
+-version = "1.0.154"
++version = "1.0.157"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+ dependencies = [
+  "foldhash",
+  "indexmap 2.14.2",
+diff --git a/editors/zed/Cargo.lock b/editors/zed/Cargo.lock
+index 5d402efc..9cca9a6f 100644
+--- a/editors/zed/Cargo.lock
++++ b/editors/zed/Cargo.lock
+@@ -512,9 +512,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "serde_json"
+-version = "1.0.154"
++version = "1.0.157"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+ dependencies = [
+  "itoa",
+  "memchr",

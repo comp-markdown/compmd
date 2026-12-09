@@ -1,0 +1,255 @@
+diff --git a/conformance/resolve/built-in-listed/acme/index.comp.md b/conformance/resolve/built-in-listed/acme/index.comp.md
+new file mode 100644
+index 00000000..cd153696
+--- /dev/null
++++ b/conformance/resolve/built-in-listed/acme/index.comp.md
+@@ -0,0 +1,11 @@
++---
++md:
++  export:
++    names: "*"
++---
++
++```compmd component=foldable signature
++params:
++  title: string
++slots: [default]
++```
+diff --git a/conformance/resolve/built-in-listed/acme/package.json b/conformance/resolve/built-in-listed/acme/package.json
+new file mode 100644
+index 00000000..dd3b60dc
+--- /dev/null
++++ b/conformance/resolve/built-in-listed/acme/package.json
+@@ -0,0 +1 @@
++{"name": "@acme/folds", "version": "1.0.0"}
+diff --git a/conformance/resolve/built-in-listed/case.json b/conformance/resolve/built-in-listed/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/resolve/built-in-listed/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/built-in-listed/context.json b/conformance/resolve/built-in-listed/context.json
+new file mode 100644
+index 00000000..6766a217
+--- /dev/null
++++ b/conformance/resolve/built-in-listed/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@compmd/basics": null, "@acme/folds": "acme"}}
+diff --git a/conformance/resolve/built-in-listed/input.comp.md b/conformance/resolve/built-in-listed/input.comp.md
+new file mode 100644
+index 00000000..1f1b05ba
+--- /dev/null
++++ b/conformance/resolve/built-in-listed/input.comp.md
+@@ -0,0 +1,12 @@
++---
++md:
++  import:
++    - from: "@compmd/basics"
++      names: [foldable]
++---
++
++Two packs the host provides give `foldable`; listing it from `@compmd/basics`, which the host lists as ambient, chooses that one, with nothing reported.
++
++::: foldable {summary="Tide tables"}
++High water at 06:12, low water at 12:30.
++::: /foldable
+diff --git a/crates/processor/src/resolve/load/packs.rs b/crates/processor/src/resolve/load/packs.rs
+index dff1ad0a..d1d3a09a 100644
+--- a/crates/processor/src/resolve/load/packs.rs
++++ b/crates/processor/src/resolve/load/packs.rs
+@@ -6,7 +6,7 @@ use crate::diagnostic::{Code, Location};
+ use crate::host::NeededPack;
+ use crate::resolve::libraries::Ask;
+ use crate::resolve::source::PackSpec;
+-use crate::resolve::{DocumentId, Origin, built_in};
++use crate::resolve::{DocumentId, Origin};
+ use crate::settings::Import;
+ use compmd_pack::{FilePath, Integrity, PackName, Place, ReleaseId};
+ use semver::VersionReq;
+@@ -21,13 +21,13 @@ impl Loader<'_, '_> {
+         import: &Import,
+     ) -> Result<DocumentId, Refusal> {
+         let from = &import.from;
+-        // A pack the processor builds in is the host's to give: only when it lists it as ambient (spec §6.4).
+-        if built_in::is_built_in(&spec.name) && !self.ambient_names.contains(&spec.name) {
++        // A `@compmd/` pack is never fetched: the processor serves it only when its host lists it (spec §6.4).
++        if spec.name.is_reserved() && !self.ambient_names.contains(&spec.name) {
+             return Err(Refusal::new(
+                 Code::F026,
+                 from.at,
+                 format!(
+-                    "`{}` is built into the processor, and this host doesn't give it; the import is dropped",
++                    "`@compmd/` is reserved: this host doesn't give `{}`, so the import is dropped",
+                     spec.name
+                 ),
+             ));
+diff --git a/crates/processor/src/resolve/source.rs b/crates/processor/src/resolve/source.rs
+index dfcf4a7f..e98bf6ee 100644
+--- a/crates/processor/src/resolve/source.rs
++++ b/crates/processor/src/resolve/source.rs
+@@ -40,8 +40,8 @@ pub(crate) enum Unloadable {
+         "`{0}` isn't a relative path or a scoped pack (`@scope/name`); pack names are always scoped"
+     )]
+     Unscoped(String),
+-    #[error("`@compmd/` is reserved: processors build `@compmd/core` in, and it is never imported")]
+-    Reserved,
++    #[error("`@compmd/core` is built into every processor, and it is never imported")]
++    Core,
+     #[error("{0}")]
+     Name(compmd_pack::Invalid),
+     #[error("`{0}` isn't a version or a version range")]
+@@ -73,8 +73,8 @@ impl<'a> Source<'a> {
+         if parts.len() != 2 || parts.iter().any(|part| part.is_empty()) {
+             return Err(Unloadable::Unscoped(from.to_string()));
+         }
+-        if parts[0] == "compmd" {
+-            return Err(Unloadable::Reserved);
++        if name == "compmd/core" {
++            return Err(Unloadable::Core);
+         }
+         let name = PackName::new(format!("@{name}")).map_err(Unloadable::Name)?;
+         let (range, exact) = match version {
+@@ -163,7 +163,7 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn unscoped_reserved_and_broken_sources_are_unloadable() {
++    fn unscoped_core_and_broken_sources_are_unloadable() {
+         assert!(matches!(
+             Source::parse("chartkit"),
+             Err(Unloadable::Unscoped(_))
+@@ -176,7 +176,11 @@ mod tests {
+             Source::parse("@a/b/c"),
+             Err(Unloadable::Unscoped(_))
+         ));
+-        assert_eq!(Source::parse("@compmd/extras"), Err(Unloadable::Reserved));
++        assert_eq!(Source::parse("@compmd/core@1"), Err(Unloadable::Core));
++        assert!(
++            pack("@compmd/basics").is_some(),
++            "another `@compmd/` pack is imported when its host gives it"
++        );
+         let named = Source::parse("@Acme/Kit");
+         assert!(matches!(named, Err(Unloadable::Name(_))));
+         assert!(
+@@ -190,6 +194,6 @@ mod tests {
+             Source::parse("@a/b@soon"),
+             Err(Unloadable::Version(_))
+         ));
+-        assert!(Unloadable::Reserved.to_string().contains("reserved"));
++        assert!(Unloadable::Core.to_string().contains("never imported"));
+     }
+ }
+diff --git a/crates/processor/tests/expand/host_components.rs b/crates/processor/tests/expand/host_components.rs
+index 488b6106..b5fd1ce4 100644
+--- a/crates/processor/tests/expand/host_components.rs
++++ b/crates/processor/tests/expand/host_components.rs
+@@ -182,6 +182,45 @@ fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code()
+     assert_eq!(components[0].language, None);
+ }
+ 
++#[test]
++fn a_basic_is_listed_trusted_with_no_code_when_the_host_lists_its_built_in_pack() {
++    let ambient = Ambient {
++        packs: vec![compmd::BASICS.parse().expect("a pack name")],
++        report: false,
++    };
++    // No policy names the pack: the processor builds it in, so it is the host's own code (spec §6.4).
++    let input = "::: foldable {summary=\"Tide tables\"}\nHigh water at 06:12.\n::: /foldable\n";
++    let expanded = Processor::new("input.comp.md", input)
++        .parse(&ParseOptions::default())
++        .resolve_with((), (), &ambient, &Policy::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&expand::Options::default());
++    assert_eq!(expanded.diagnostics(), []);
++    assert_eq!(
++        serde_json::to_value(expanded.host_components()).expect("serializes"),
++        json!([{ "name": "foldable", "code": "", "trust": { "level": "trusted" }, "pack": "@compmd/basics" }])
++    );
++}
++
++#[test]
++fn a_basic_is_unknown_when_the_host_doesnt_list_its_pack() {
++    let input = "::: foldable {summary=\"Tide tables\"}\nHigh water at 06:12.\n::: /foldable\n";
++    let expanded = Processor::new("input.comp.md", input)
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&expand::Options::default());
++    let codes: Vec<String> = expanded
++        .diagnostics()
++        .iter()
++        .map(|diagnostic| diagnostic.code.to_string())
++        .collect();
++    assert_eq!(codes, ["F002"]);
++    assert_eq!(expanded.host_components(), []);
++}
++
+ #[test]
+ fn host_components_are_those_the_document_uses_in_any_branch() {
+     let components = ["chart", "map", "rating", "stars", "unused"]
+diff --git a/guides/developers/25-the-configurations-reference.md b/guides/developers/25-the-configurations-reference.md
+index 7015eff6..2f6c65cd 100644
+--- a/guides/developers/25-the-configurations-reference.md
++++ b/guides/developers/25-the-configurations-reference.md
+@@ -82,6 +82,16 @@ A semver range the installed version must satisfy. Default: none, any version.
+ 
+ Checked when the app builds: a pack at a version outside it stops the build. It says nothing about which version a document gets; the document's import does.
+ 
++### `basics`
++
++`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it. Default: `true`.
++
++```json
++{ "basics": false }
++```
++
++The processor builds the pack in, so it is never installed or fetched, and its components are the host's own, at the trusted level, in either page mode. Like any ambient pack, a document may import it by name to choose its names over another pack's. With `false`, the uses show their fallbacks, and an import of it is F026. Adds `@compmd/basics` to the request's `ambient`.
++
+ ### `imports`
+ 
+ `"any"` or `"listed"`. Default: `"any"`.
+diff --git a/guides/test/part-3.test.ts b/guides/test/part-3.test.ts
+index 4c661558..d1b9677e 100644
+--- a/guides/test/part-3.test.ts
++++ b/guides/test/part-3.test.ts
+@@ -83,7 +83,7 @@ describe("the app's own components", () => {
+       ["stars", "react"],
+       ["spoiler", "svelte"],
+     ]);
+-    expect(app.request.ambient).toEqual(["@you/app"]);
++    expect(app.request.ambient).toEqual(["@you/app", "@compmd/basics"]);
+     expect(app.request.policy.packs).toEqual({ "@you/app": { level: "trusted" }, "@you/reviews": { level: "permissive", network: [], host: true } });
+   });
+ 
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 50e798eb..6b2b5c18 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,7 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
+-- **`@compmd/` packs a processor builds in besides `@compmd/core` (§6.4, §7.4).** A processor serves the `@compmd/` packs it builds in: `@compmd/core` always, and others only when its host lists them as ambient, such as a sandbox's own components (`@compmd/basics` in this repository's processor); importing one the host doesn't list is F026. Such a pack's components are ones the host implements, trusted, since their code ships with the processor. Before, no `@compmd/` pack but `@compmd/core` could reach a document. Not breaking. Also, as §7.4 already said, a component the host implements gets the defaults of the params its use doesn't give, as any host-language component does; a processor that left them out now fills them. Conformance: `expand/built-in-basics`, `resolve/built-in-not-given-F026`, and `expand/code-renderer` and `expand/code-renderer-render`, whose host-implemented renderer now has its declared `theme` default.
++- **`@compmd/` packs a processor builds in besides `@compmd/core` (§6.4, §7.4).** A processor serves the `@compmd/` packs it builds in: `@compmd/core` always, and others only when its host lists them as ambient, such as a sandbox's own components (`@compmd/basics` in this repository's processor); importing one the host doesn't list is F026, and importing one it lists chooses its names over another ambient pack's, as for any ambient pack. Such a pack's components are ones the host implements, trusted, since their code ships with the processor. Before, no `@compmd/` pack but `@compmd/core` could reach a document. Not breaking. Also, as §7.4 already said, a component the host implements gets the defaults of the params its use doesn't give, as any host-language component does; a processor that left them out now fills them. Conformance: `expand/built-in-basics`, `resolve/built-in-listed`, `resolve/built-in-not-given-F026`, and `expand/code-renderer` and `expand/code-renderer-render`, whose host-implemented renderer now has its declared `theme` default.
+ 
+ - **Who calls through `host` (§7.4).** A processor knows which component a call through `host` comes from, its pack and its use, from its own records, never from what the component says about itself, so it can name the component when it shows the reader what an action will do (§15, *Acting*). Before, the spec didn't say, and a host serving every component through one object couldn't tell them apart, while a component naming itself could claim to be another pack's. Not breaking: what `host` holds is still the processor's.
+ 
+diff --git a/website/playground/src/documents.test.ts b/website/playground/src/documents.test.ts
+index d632b498..3f09286c 100644
+--- a/website/playground/src/documents.test.ts
++++ b/website/playground/src/documents.test.ts
+@@ -128,9 +128,9 @@ describe("EXAMPLES", () => {
+     }
+   });
+ 
+-  it("gives every document the playground's packs from its configuration, the charts and the website's stars ambient", () => {
++  it("gives every document the playground's packs from its configuration, the charts, the website's stars and the basics ambient", () => {
+     for (const example of EXAMPLES) {
+-      expect(example.request.ambient, example.id).toEqual(["@preview/charts", "@site/app"]);
++      expect(example.request.ambient, example.id).toEqual(["@preview/charts", "@site/app", "@compmd/basics"]);
+       expect(Object.keys(example.request.packs ?? {}), example.id).toEqual(expect.arrayContaining(["@preview/charts", "@preview/minimermaid", "@site/app"]));
+       // The website trusts its own pack; in the playground it is sandboxed, as every pack there is.
+       expect(example.request.policy?.packs, example.id).toEqual({ "@preview/charts": { level: "strict" }, "@preview/minimermaid": { level: "strict" }, "@site/app": { level: "strict" } });

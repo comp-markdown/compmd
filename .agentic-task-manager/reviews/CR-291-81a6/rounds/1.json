@@ -1,0 +1,62 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d7915726ae04f54a8de023d837adbd1c059b876f",
+    "head": "01771c4bdf0fa7812d86af0120a860704631d127"
+  },
+  "files": [
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/compmd-is-coming-to-your-editor.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/compmd-is-coming-to-your-editor/social.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "website/blog/posts/component-index-is-live.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/component-index-is-live/social.png",
+      "status": "modified",
+      "binary": true
+    },
+    {
+      "path": "website/blog/posts/first-packs.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/first-packs/social.png",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "website/blog/posts/hello-world.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/blog/posts/hello-world/social.png",
+      "status": "added",
+      "binary": true
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T00:13:42Z"
+}

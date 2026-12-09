@@ -1,0 +1,31 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "d0ea3840087c28db57e5eac06ba3173741b299d0",
+    "head": "dbe387b0c917107b87e72460381e56601fd66b3d",
+    "commits": [
+      "a482aa19290b3f55373977a8a4bfecd1fa68d534",
+      "dbe387b0c917107b87e72460381e56601fd66b3d"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/jq/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/facts.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:20:40Z"
+}

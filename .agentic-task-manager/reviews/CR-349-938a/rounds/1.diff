@@ -1,0 +1,169 @@
+diff --git a/compmd-packs/mermaid/test/page.test.ts b/compmd-packs/mermaid/test/page.test.ts
+index 6b61b871..5729ed56 100644
+--- a/compmd-packs/mermaid/test/page.test.ts
++++ b/compmd-packs/mermaid/test/page.test.ts
+@@ -108,13 +108,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     const { page } = await lightPage();
+     const label = LABELS[5] ?? "";
+     const frame = await frameWith(page, drawing(label));
+-    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
+-      const scroller = svg.parentElement as HTMLElement;
+-      return { svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth), box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
+-    });
+-    expect(sizes.natural).toBeGreaterThan(sizes.box);
++    const sizes = await frame.locator(drawing(label)).evaluate((svg) => ({ svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth) }));
+     expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
+-    expect(sizes.scrolls).toBe(true);
++    // A rendered block has controls (spec §7.7): the frame takes the diagram's natural width, and the box's view, in
++    // the page, scrolls it.
++    const view = await (await frame.frameElement()).evaluate((element) => {
++      const scroller = element.closest(".compmd-view") as HTMLElement;
++      return { box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
++    });
++    expect(sizes.natural).toBeGreaterThan(view.box);
++    expect(view.scrolls).toBe(true);
+     // A diagram that fits is placed as before: no wider than its box.
+     const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
+     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
+diff --git a/npm-packages/render/src/control-rules.ts b/npm-packages/render/src/control-rules.ts
+index c6abb57f..1178fa25 100644
+--- a/npm-packages/render/src/control-rules.ts
++++ b/npm-packages/render/src/control-rules.ts
+@@ -15,6 +15,9 @@ export const COMPONENT_INSIDE = "compmd-component-inside";
+ export const TOOLBAR = "compmd-toolbar";
+ /** A toolbar button's tooltip, in the button. */
+ export const TOOLTIP = "compmd-tooltip";
++
++/** On a button whose tooltip the reader closed with Escape, until the pointer leaves it or focus does. */
++export const TOOLTIP_DISMISSED = "compmd-tooltip-dismissed";
+ /** The hand tool's layer over the view. */
+ export const HAND = "compmd-hand";
+ /** On the hand tool's layer while it drags. */
+@@ -50,7 +53,7 @@ export const CONTROL_RULES = `
+ .${TOOLBAR} > button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+ .${TOOLBAR} svg { inline-size: 1rem; block-size: 1rem; }
+ .${TOOLTIP} { display: none; position: absolute; inset-block: 0; inset-inline-end: calc(100% + 0.25rem); block-size: fit-content; margin-block: auto; padding: 0.125rem 0.375rem; background: var(--compmd-control-background, Canvas); color: var(--compmd-control-color, CanvasText); border: var(--compmd-control-border, 1px solid color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--compmd-radius-s, 4px); font-size: 0.75rem; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+-.${TOOLBAR} > button:hover > .${TOOLTIP}, .${TOOLBAR} > button:focus-visible > .${TOOLTIP} { display: block; }
++.${TOOLBAR} > button:not(.${TOOLTIP_DISMISSED}):hover > .${TOOLTIP}, .${TOOLBAR} > button:not(.${TOOLTIP_DISMISSED}):focus-visible > .${TOOLTIP} { display: block; }
+ .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
+ .${HAND}.${GRABBING} { cursor: grabbing; }
+ .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
+diff --git a/npm-packages/render/src/control-toolbar.ts b/npm-packages/render/src/control-toolbar.ts
+index d408901d..21b35a2d 100644
+--- a/npm-packages/render/src/control-toolbar.ts
++++ b/npm-packages/render/src/control-toolbar.ts
+@@ -3,7 +3,7 @@
+ // (a roving `tabindex`), the arrow keys moving along it; and a polite live region that says the view's scale after
+ // each zoom.
+ import { iconOf } from "./control-icons.ts";
+-import { STATUS, TOOLBAR } from "./control-rules.ts";
++import { STATUS, TOOLBAR, TOOLTIP_DISMISSED } from "./control-rules.ts";
+ import { tooltipOf } from "./control-tooltip.ts";
+ import { isRtl } from "./fit.ts";
+ 
+@@ -83,15 +83,32 @@ export class ControlToolbar {
+       const tooltip = tooltipOf(document);
+       this.#tooltips.set(name, tooltip);
+       element.append(iconOf(document, name), tooltip);
++      // A click closes the button's tooltip, as Escape does: it has been read, and Escape then reaches the tool.
+       element.addEventListener("click", () => {
++        element.classList.add(TOOLTIP_DISMISSED);
+         actions[name]();
+       });
++      // A tooltip the reader closed shows again once the pointer, or focus, comes back.
++      const undismiss = () => {
++        element.classList.remove(TOOLTIP_DISMISSED);
++      };
++      element.addEventListener("pointerleave", undismiss);
++      element.addEventListener("focusout", undismiss);
+       return element;
+     };
+     this.#buttons = { zoomIn: button("zoomIn"), zoomOut: button("zoomOut"), fit: button("fit"), pan: button("pan"), expand: button("expand") };
+     this.#buttons.pan.setAttribute("aria-pressed", "false");
+     this.element.addEventListener("keydown", this.#onKey);
+     this.element.addEventListener("focusin", this.#onFocus);
++    // Escape closes a shown tooltip before anything else takes it (WCAG 1.4.13): from a focused button, and while the
++    // pointer is over the toolbar, from wherever focus is.
++    this.element.addEventListener("keydown", this.#onEscape, { capture: true });
++    this.element.addEventListener("pointerenter", () => {
++      document.addEventListener("keydown", this.#onEscape, { capture: true });
++    });
++    this.element.addEventListener("pointerleave", () => {
++      document.removeEventListener("keydown", this.#onEscape, { capture: true });
++    });
+   }
+ 
+   /** Shows the buttons the box has, named for its drawing, in the tools' state. */
+@@ -134,6 +151,16 @@ export class ControlToolbar {
+     if (Object.values(this.#buttons).includes(button)) this.#rove(button);
+   };
+ 
++  /** Escape closes the tooltips shown and goes no further; with none shown it is the hand tool's, or the box's. */
++  readonly #onEscape = (event: KeyboardEvent): void => {
++    if (event.key !== "Escape") return;
++    const shown = this.#shown().filter((button) => !button.classList.contains(TOOLTIP_DISMISSED) && button.matches(":hover, :focus-visible"));
++    if (shown.length === 0) return;
++    for (const button of shown) button.classList.add(TOOLTIP_DISMISSED);
++    event.preventDefault();
++    event.stopPropagation();
++  };
++
+   readonly #onKey = (event: KeyboardEvent): void => {
+     const shown = this.#shown();
+     const at = shown.indexOf(event.target as HTMLButtonElement);
+diff --git a/npm-packages/render/test/browser/box-control-tooltips.test.ts b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+index abfa4860..89155f6b 100644
+--- a/npm-packages/render/test/browser/box-control-tooltips.test.ts
++++ b/npm-packages/render/test/browser/box-control-tooltips.test.ts
+@@ -64,6 +64,51 @@ describe("a toolbar button's tooltip", () => {
+     expect(shows(tooltipOf(button("Zoom in")))).toBe(false);
+   });
+ 
++  it("closes with Escape, focus staying, and shows again once focus comes back", async () => {
++    const { before, button } = open();
++    before.focus();
++    await userEvent.tab();
++    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(true);
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(false);
++    expect(document.activeElement).toBe(button("Zoom in"));
++    await userEvent.keyboard("{ArrowRight}");
++    await expect.poll(() => shows(tooltipOf(button("Zoom out")))).toBe(true);
++    await userEvent.keyboard("{ArrowLeft}");
++    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(true);
++  });
++
++  it("closes with Escape while the pointer stays over it, wherever focus is, and shows again once the pointer comes back", async () => {
++    const { before, button } = open();
++    before.focus();
++    await userEvent.hover(button("Fit"));
++    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(true);
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(false);
++    await userEvent.hover(button("Pan"));
++    await userEvent.hover(button("Fit"));
++    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(true);
++  });
++
++  it("takes Escape before the expanded box does: a click closes it, and once shown again, the first Escape closes it, the next the box", async () => {
++    const { box, button } = open();
++    await userEvent.click(button("Expand"));
++    await expect.poll(() => box.matches(":popover-open")).toBe(true);
++    const close = button("Close");
++    // The click closed the button's tooltip; focus leaves it along the toolbar and comes back.
++    expect(shows(tooltipOf(close))).toBe(false);
++    close.focus();
++    await userEvent.keyboard("{ArrowLeft}");
++    await userEvent.keyboard("{ArrowRight}");
++    expect(document.activeElement).toBe(close);
++    await expect.poll(() => shows(tooltipOf(close))).toBe(true);
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => shows(tooltipOf(close))).toBe(false);
++    expect(box.matches(":popover-open")).toBe(true);
++    await userEvent.keyboard("{Escape}");
++    await expect.poll(() => box.matches(":popover-open")).toBe(false);
++  });
++
+   it("takes the controls' look from the host's custom properties", async () => {
+     const { root, button } = open();
+     root.style.setProperty("--compmd-control-background", "rgb(1, 2, 3)");

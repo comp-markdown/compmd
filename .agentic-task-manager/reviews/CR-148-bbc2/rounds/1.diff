@@ -1,0 +1,2882 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0539eff..d738fb3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2,6 +2,12 @@
+ # It is not intended for manual editing.
+ version = 4
+ 
++[[package]]
++name = "adler2"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
++
+ [[package]]
+ name = "ahash"
+ version = "0.8.12"
+@@ -135,6 +141,15 @@ version = "2.13.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+ 
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
+ [[package]]
+ name = "borrow-or-share"
+ version = "0.2.4"
+@@ -261,7 +276,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+ dependencies = [
+  "cfg-if",
+- "cpufeatures",
++ "cpufeatures 0.3.1",
+  "rand_core",
+ ]
+ 
+@@ -404,14 +419,18 @@ dependencies = [
+ name = "compmd-host"
+ version = "0.11.0"
+ dependencies = [
++ "base64",
+  "compmd",
+  "compmd-pack",
+  "http",
++ "miniz_oxide",
+  "semver",
+  "serde",
+  "serde_json",
++ "sha2",
+  "thiserror",
+  "tracing",
++ "url",
+ ]
+ 
+ [[package]]
+@@ -506,6 +525,15 @@ version = "0.1.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "417bef24afe1460300965a25ff4a24b8b45ad011948302ec221e8a0a81eb2c79"
+ 
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
+ [[package]]
+ name = "cpufeatures"
+ version = "0.3.1"
+@@ -554,6 +582,16 @@ version = "0.2.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
+ 
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
+ [[package]]
+ name = "csv"
+ version = "1.4.0"
+@@ -581,6 +619,16 @@ version = "2.11.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
+ 
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer",
++ "crypto-common",
++]
++
+ [[package]]
+ name = "displaydoc"
+ version = "0.2.7"
+@@ -723,6 +771,16 @@ dependencies = [
+  "slab",
+ ]
+ 
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+@@ -1427,6 +1485,15 @@ version = "0.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
+ 
++[[package]]
++name = "miniz_oxide"
++version = "0.8.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
++dependencies = [
++ "adler2",
++]
++
+ [[package]]
+ name = "murmur3"
+ version = "0.4.1"
+@@ -2123,6 +2190,17 @@ dependencies = [
+  "serde_core",
+ ]
+ 
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.2.17",
++ "digest",
++]
++
+ [[package]]
+ name = "shlex"
+ version = "2.0.1"
+@@ -2347,6 +2425,12 @@ version = "2.0.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
+ 
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
+ [[package]]
+ name = "unarray"
+ version = "0.1.4"
+diff --git a/Cargo.toml b/Cargo.toml
+index 3b2822c..97819e0 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -39,6 +39,8 @@ compmd-pack = { path = "crates/pack-types", version = "0.11.0" }
+ compmd-project = { path = "crates/project", version = "0.11.0" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.2.0" }
++# An integrity's digest, as npm writes it (`compmd-host`'s registry rules).
++base64 = "0.22.1"
+ cel = { version = "0.15.0", default-features = false }
+ criterion = { version = "0.8.2", default-features = false }
+ csv = "1.3.1"
+@@ -49,6 +51,8 @@ icu = "2.4.0"
+ icu_experimental = "=0.7.0"
+ indexmap = "2.14.2"
+ jsonschema = { version = "0.60.2", default-features = false }
++# A pack's tarball, gunzipped: raw deflate, in pure Rust (`compmd-host`'s registry rules).
++miniz_oxide = "0.8.9"
+ # oxc, a parser for JavaScript and TypeScript: `compmd-components` reads components' props with it.
+ oxc_allocator = "0.110.0"
+ oxc_ast = "0.110.0"
+@@ -63,6 +67,8 @@ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+ semver = "1.0.28"
+ serde = "1.0.228"
+ serde_json = "1.0.145"
++# A tarball's SHA-512, against the integrity its registry publishes (`compmd-host`'s registry rules).
++sha2 = "0.10.9"
+ thiserror = "2.0.18"
+ toml = { version = "0.9", default-features = false }
+ # The libraries' spans and events (docs/code/rust.md); only a binary installs a subscriber.
+diff --git a/crates/host/Cargo.toml b/crates/host/Cargo.toml
+index 4317a68..fe519cd 100644
+--- a/crates/host/Cargo.toml
++++ b/crates/host/Cargo.toml
+@@ -18,13 +18,20 @@ include = ["/src/**", "/fixtures/**", "/README.md", "/LICENSE"]
+ # `compmd::host::Packs` over the bundle and the store, for hosts that process documents in Rust. Off by default, so an
+ # adapter that only serves (the Tauri plugin) doesn't build the processor.
+ processor = ["dep:compmd"]
++# The registry rules (docs/registry-rules.md): resolving, the policy before a download, checking a tarball and reading
++# it, as a state machine a host drives with its own I/O. Off by default, so an adapter that only serves builds none.
++registry = ["dep:base64", "dep:miniz_oxide", "dep:sha2", "dep:url"]
+ 
+ # docs.rs documents `HostPacks` too, which the crate's docs link to.
+ [package.metadata.docs.rs]
+ all-features = true
+ 
+ [dependencies]
++base64 = { workspace = true, optional = true }
+ compmd = { workspace = true, optional = true }
++miniz_oxide = { workspace = true, optional = true }
++sha2 = { workspace = true, optional = true }
++url = { workspace = true, optional = true }
+ # The names packs and their files are known by, as the processor has them.
+ compmd-pack.workspace = true
+ # Requests and responses, as every Rust web stack and Tauri's custom schemes speak them.
+diff --git a/crates/host/README.md b/crates/host/README.md
+index 29c83d3..170480f 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -14,6 +14,7 @@ let response = respond(&bundle, &store, &request); // for a request on the adapt
+ - **`Store`** is where a host keeps packs beyond the bundle; `FolderStore` keeps them in a folder, by their place, with their integrity. Each release is written whole beside the one kept, then renamed into place, so a keep that fails halfway leaves the release that was there.
+ - **`respond`** answers `GET /frames/<hash>/<path>` and `GET /packs/<name>@<version>/<path>`, with the headers that sandbox them, and refuses anything else, saying why.
+ - **`HostPacks`** (the `processor` feature) gives the processor, `compmd`, the same packs the frames load.
++- **`registry::Resolution`** (the `registry` feature) resolves a request's packs from registries: the version each import takes, the policy before any download, the tarball checked against its integrity and read. It does no I/O: it says what it needs next (the processor's missing packs, a cache's files, a registry's metadata or tarball), and the host does it its own way and answers ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)).
+ - **`tracing`**: `respond` is a span (`compmd_host::respond`, with the path) with an event of the status it answered, and `FolderStore::keep` one (`compmd_host::keep`, with the release) with a warning when the release isn't kept. The crate installs no subscriber: a host that wants them installs its own.
+ 
+ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/main/crates/tauri/README.md) for Tauri.
+@@ -23,6 +24,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
++- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`).
+ - **0.11.0:** a request's path is percent-decoded segment by segment before it is read, and a decoded `..` is still refused; `refused` and `Bundle::pack_file_or` are public, so Rust and JavaScript hosts serve a bundle the same way. `FolderStore::keep` writes a release whole, then moves it into place, so a store never holds half a release. With the `processor` feature, `HostPacks::policy()` and `ambient()` give the bundle's policy and ambient packs for `resolve_with`, and a policy the processor can't read is `ManifestError::Policy`. `tracing` spans `compmd_host::respond` and `compmd_host::keep`. Breaking, for Rust code: `compmd_host::Files` is no longer public; `ManifestError` has a new variant.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+diff --git a/crates/host/src/lib.rs b/crates/host/src/lib.rs
+index 925bb5e..de546e8 100644
+--- a/crates/host/src/lib.rs
++++ b/crates/host/src/lib.rs
+@@ -20,7 +20,9 @@
+ //! # Ok::<(), Box<dyn std::error::Error>>(())
+ //! ```
+ //!
+-//! With the `processor` feature, [`HostPacks`] gives the processor (`compmd`) the same packs the frames load.
++//! With the `processor` feature, [`HostPacks`] gives the processor (`compmd`) the same packs the frames load. With the
++//! `registry` feature, [`registry`] has the registry rules: resolving packs from registries, as a state machine the
++//! host drives with its own I/O.
+ //! Packs, releases, places and integrities are `compmd-pack`'s types, re-exported here as [`pack`], the same the
+ //! processor uses.
+ //!
+@@ -45,6 +47,8 @@ mod no_store;
+ #[cfg(feature = "processor")]
+ mod packs;
+ mod refusal;
++#[cfg(feature = "registry")]
++pub mod registry;
+ mod respond;
+ mod route;
+ mod store;
+diff --git a/crates/host/src/registry.rs b/crates/host/src/registry.rs
+new file mode 100644
+index 0000000..4204fb7
+--- /dev/null
++++ b/crates/host/src/registry.rs
+@@ -0,0 +1,46 @@
++//! The registry rules ([the registry rules]; [hosting], H1): resolving a request's packs from registries, the policy
++//! before any download, checking a tarball and reading it, once, for every host. The rules do no I/O: a [`Resolution`]
++//! says what it needs next, and the host does it its own way, synchronously on a thread of its own or awaited, and
++//! gives the answer back.
++//!
++//! ```
++//! use std::collections::BTreeMap;
++//! use compmd_host::registry::{Answer, Next, Options, Resolution, Step};
++//!
++//! let options = Options::new(BTreeMap::from([("*".to_owned(), "https://registry.npmjs.org/".to_owned())]));
++//! let mut resolution = Resolution::new(options);
++//! let resolved = loop {
++//!     match resolution.next_steps() {
++//!         Next::Steps(steps) => {
++//!             for step in steps {
++//!                 // The host's I/O: here, a request that imports nothing.
++//!                 let answer = match step {
++//!                     Step::Missing { .. } => Answer::Missing { packs: Vec::new() },
++//!                     _ => Answer::Done,
++//!                 };
++//!                 resolution.give(step.id(), answer);
++//!             }
++//!         }
++//!         Next::Done(resolved) => break resolved,
++//!     }
++//! };
++//! assert!(resolved.releases.is_empty());
++//! ```
++//!
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
++//! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
++
++mod file_types;
++mod integrity;
++mod metadata;
++mod options;
++mod resolution;
++mod resolved;
++mod step;
++mod tar;
++
++pub use metadata::{ABBREVIATED, VersionInfo};
++pub use options::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
++pub use resolution::{Next, Resolution};
++pub use resolved::{FrameFile, Problem, Release, Resolved};
++pub use step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+diff --git a/crates/host/src/registry/file_types.rs b/crates/host/src/registry/file_types.rs
+new file mode 100644
+index 0000000..f7a7554
+--- /dev/null
++++ b/crates/host/src/registry/file_types.rs
+@@ -0,0 +1,46 @@
++//! The media type of a pack's file a frame may load, by its extension: an image (an SVG as `image/svg+xml`) or a font's
++//! file (spec §9.4). Only these are given to a frame: a link opened from a `blob:` URL would run a pack's page or
++//! script with the host's page's origin, so a pack's other files never are.
++
++/// The types, by extension in lower case.
++const FILE_TYPES: [(&str, &str); 12] = [
++    ("svg", "image/svg+xml"),
++    ("png", "image/png"),
++    ("jpg", "image/jpeg"),
++    ("jpeg", "image/jpeg"),
++    ("gif", "image/gif"),
++    ("webp", "image/webp"),
++    ("avif", "image/avif"),
++    ("ico", "image/x-icon"),
++    ("woff2", "font/woff2"),
++    ("woff", "font/woff"),
++    ("ttf", "font/ttf"),
++    ("otf", "font/otf"),
++];
++
++/// The media type of the file at `path` when a frame may load it, by its extension; `None` for any other file.
++pub(crate) fn file_type_of(path: &str) -> Option<&'static str> {
++    let (_, extension) = path.rsplit('/').next()?.rsplit_once('.')?;
++    let extension = extension.to_ascii_lowercase();
++    FILE_TYPES
++        .iter()
++        .find(|(known, _)| *known == extension)
++        .map(|(_, kind)| *kind)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn images_and_fonts_have_their_type_and_nothing_else_has_one() {
++        assert_eq!(file_type_of("icons/star.svg"), Some("image/svg+xml"));
++        assert_eq!(file_type_of("fonts/harbour.WOFF2"), Some("font/woff2"));
++        assert_eq!(file_type_of("a.b/photo.jpeg"), Some("image/jpeg"));
++        assert_eq!(file_type_of(".png"), Some("image/png"));
++        assert_eq!(file_type_of("guide.comp.md"), None);
++        assert_eq!(file_type_of("dist/mermaid.js"), None);
++        assert_eq!(file_type_of("png"), None);
++        assert_eq!(file_type_of("icons.svg/readme"), None);
++    }
++}
+diff --git a/crates/host/src/registry/integrity.rs b/crates/host/src/registry/integrity.rs
+new file mode 100644
+index 0000000..d3b303e
+--- /dev/null
++++ b/crates/host/src/registry/integrity.rs
+@@ -0,0 +1,34 @@
++//! A tarball's integrity, as npm publishes it (`dist.integrity`): `sha512-` and the SHA-512 of its bytes in base64
++//! ([resolving registry packs], decision 5).
++//!
++//! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++
++use base64::Engine;
++use base64::engine::general_purpose::STANDARD;
++use sha2::{Digest, Sha512};
++
++/// The `sha512-…` integrity of `bytes`.
++pub(crate) fn integrity_of(bytes: &[u8]) -> String {
++    format!("sha512-{}", STANDARD.encode(Sha512::digest(bytes)))
++}
++
++/// Whether `integrity` is one the rules check: a SHA-512, the only algorithm npm publishes for current packages.
++pub(crate) fn is_checked(integrity: Option<&str>) -> bool {
++    integrity.is_some_and(|integrity| integrity.starts_with("sha512-"))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn an_integrity_is_the_sha512_in_base64() {
++        assert_eq!(
++            integrity_of(b"abc"),
++            "sha512-3a81oZNherrMQXNJriBBMRLm+k6JqX6iCp7u5ktV05ohkpkqJ0/BqDa6PCOj/uu9RU1EI2Q86A4qmslPpUyknw=="
++        );
++        assert!(is_checked(Some("sha512-x")));
++        assert!(!is_checked(Some("sha1-x")));
++        assert!(!is_checked(None));
++    }
++}
+diff --git a/crates/host/src/registry/metadata.rs b/crates/host/src/registry/metadata.rs
+new file mode 100644
+index 0000000..ffe7b3a
+--- /dev/null
++++ b/crates/host/src/registry/metadata.rs
+@@ -0,0 +1,146 @@
++//! npm's protocol, as far as the rules read it ([resolving registry packs], decision 7): a pack's versions from its
++//! abbreviated metadata, and where a version's tarball is, on its registry's origin only.
++//!
++//! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++
++use compmd_pack::PackName;
++use semver::Version;
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++use url::Url;
++
++/// The abbreviated form of npm's metadata, which lists every version with its tarball and integrity.
++pub const ABBREVIATED: &str = "application/vnd.npm.install-v1+json";
++
++/// A version of a pack, as a registry's metadata lists it.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct VersionInfo {
++    /// The version.
++    pub version: Version,
++    /// Where its tarball is, in full.
++    pub tarball: String,
++    /// The integrity the registry publishes for the tarball, `sha512-…`.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub integrity: Option<String>,
++    /// Its unpacked size in bytes, which the host's size cap is checked against before anything is downloaded.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub unpacked_size: Option<u64>,
++}
++
++/// The URL of `pack`'s metadata at the registry `registry` (a URL ending in `/`): its name with its `/` escaped.
++pub(crate) fn metadata_url(registry: &str, pack: &PackName) -> String {
++    format!("{registry}{}", pack.as_str().replacen('/', "%2f", 1))
++}
++
++/// The versions `body`, a registry's abbreviated metadata, lists, each with a tarball, its URL resolved against the
++/// registry's.
++///
++/// # Errors
++///
++/// When `body` isn't JSON.
++pub(crate) fn versions_of(body: &str, registry: &str) -> Result<Vec<VersionInfo>, String> {
++    let metadata: Value = serde_json::from_str(body)
++        .map_err(|error| format!("{registry} gave metadata that isn't JSON: {error}"))?;
++    let base = Url::parse(registry).ok();
++    let versions = metadata["versions"]
++        .as_object()
++        .into_iter()
++        .flatten()
++        .filter_map(|(version, entry)| {
++            let dist = &entry["dist"];
++            let tarball = dist["tarball"].as_str()?;
++            let tarball = base
++                .as_ref()
++                .and_then(|base| base.join(tarball).ok())
++                .map(String::from)?;
++            Some(VersionInfo {
++                version: Version::parse(version).ok()?,
++                tarball,
++                integrity: dist["integrity"].as_str().map(str::to_owned),
++                unpacked_size: dist["unpackedSize"].as_u64(),
++            })
++        });
++    Ok(versions.collect())
++}
++
++/// Why `tarball` may not be fetched for the registry `registry`, if so: a tarball is fetched only from its
++/// registry's origin, so a host's headers for it (a private registry's token) go nowhere else.
++pub(crate) fn off_origin(tarball: &str, registry: &str) -> Option<String> {
++    let origin = |url: &str| {
++        Url::parse(url)
++            .ok()
++            .map(|url| url.origin().ascii_serialization())
++    };
++    let registry_origin = origin(registry).unwrap_or_default();
++    (origin(tarball).as_deref() != Some(registry_origin.as_str()))
++        .then(|| format!("{tarball} isn't on its registry's origin, {registry_origin}: a tarball is fetched only from there"))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const NPM: &str = "https://registry.npmjs.org/";
++
++    #[test]
++    fn versions_have_their_tarball_integrity_and_size() {
++        let body = r#"{"name": "@kit/mermaid", "versions": {
++            "1.0.0": {"dist": {"tarball": "https://registry.npmjs.org/@kit/mermaid/-/mermaid-1.0.0.tgz", "integrity": "sha512-a", "unpackedSize": 1200}},
++            "1.1.0": {"dist": {"tarball": "/@kit/mermaid/-/mermaid-1.1.0.tgz"}},
++            "1.2.0": {"dist": {}},
++            "not semver": {"dist": {"tarball": "x.tgz"}}
++        }}"#;
++        let versions = versions_of(body, NPM).expect("versions");
++        assert_eq!(
++            versions,
++            [
++                VersionInfo {
++                    version: Version::new(1, 0, 0),
++                    tarball: "https://registry.npmjs.org/@kit/mermaid/-/mermaid-1.0.0.tgz".into(),
++                    integrity: Some("sha512-a".into()),
++                    unpacked_size: Some(1200),
++                },
++                VersionInfo {
++                    version: Version::new(1, 1, 0),
++                    tarball: "https://registry.npmjs.org/@kit/mermaid/-/mermaid-1.1.0.tgz".into(),
++                    integrity: None,
++                    unpacked_size: None,
++                },
++            ]
++        );
++        assert_eq!(versions_of("{}", NPM), Ok(Vec::new()));
++        assert!(versions_of("{", NPM).is_err_and(|error| {
++            error.starts_with("https://registry.npmjs.org/ gave metadata that isn't JSON")
++        }));
++        assert_eq!(
++            versions_of(
++                r#"{"versions": {"1.0.0": {"dist": {"tarball": "x.tgz"}}}}"#,
++                "not a url"
++            ),
++            Ok(Vec::new())
++        );
++    }
++
++    #[test]
++    fn a_packs_metadata_is_at_its_escaped_name() {
++        let pack: PackName = "@kit/mermaid".parse().expect("a name");
++        assert_eq!(
++            metadata_url(NPM, &pack),
++            "https://registry.npmjs.org/@kit%2fmermaid"
++        );
++    }
++
++    #[test]
++    fn a_tarball_is_fetched_only_from_its_registrys_origin() {
++        assert_eq!(
++            off_origin("https://registry.npmjs.org/@kit/x/-/x-1.0.0.tgz", NPM),
++            None
++        );
++        assert_eq!(
++            off_origin("https://evil.example/x.tgz", NPM),
++            Some("https://evil.example/x.tgz isn't on its registry's origin, https://registry.npmjs.org: a tarball is fetched only from there".into())
++        );
++        assert!(off_origin("not a url", NPM).is_some());
++    }
++}
+diff --git a/crates/host/src/registry/options.rs b/crates/host/src/registry/options.rs
+new file mode 100644
+index 0000000..73fc349
+--- /dev/null
++++ b/crates/host/src/registry/options.rs
+@@ -0,0 +1,88 @@
++//! What a host sets for its resolutions: its registries, its size cap, and the packs its policy denies.
++
++use std::collections::BTreeMap;
++
++use compmd_pack::PackName;
++use serde::{Deserialize, Serialize};
++
++/// The size cap when the host sets none: Mermaid 12's module as one file is 7 MB, with its layout engines.
++pub const DEFAULT_MAX_PACK_SIZE: u64 = 10_000_000;
++
++/// A pack the host's policy denies, all versions or those in `version`, as its configuration's `deny` writes it.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Denied {
++    /// The pack.
++    pub pack: PackName,
++    /// The range denied, read as an import's is; all versions when absent.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub version: Option<String>,
++}
++
++/// A host's settings for resolving.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct Options {
++    /// The registries by scope, `@kit`, with `*` for every other scope, each a URL ending in `/`.
++    pub registries: BTreeMap<String, String>,
++    /// The largest unpacked size of a pack, in bytes.
++    #[serde(default = "default_max_pack_size")]
++    pub max_pack_size: u64,
++    /// The packs the host's policy denies: a denied version is downloaded for nothing, so it never is.
++    #[serde(default)]
++    pub deny: Vec<Denied>,
++}
++
++/// The size cap when the host sets none.
++const fn default_max_pack_size() -> u64 {
++    DEFAULT_MAX_PACK_SIZE
++}
++
++impl Options {
++    /// The options with `registries`, the default size cap and no pack denied.
++    #[must_use]
++    pub fn new(registries: BTreeMap<String, String>) -> Self {
++        Self {
++            registries,
++            max_pack_size: DEFAULT_MAX_PACK_SIZE,
++            deny: Vec::new(),
++        }
++    }
++
++    /// The registry of `pack`: its scope's, else `*`'s.
++    pub(crate) fn registry_of(&self, pack: &PackName) -> Option<&str> {
++        self.registries
++            .get(&format!("@{}", pack.scope()))
++            .or_else(|| self.registries.get("*"))
++            .map(String::as_str)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_pack_gets_its_scopes_registry_else_every_other_scopes() {
++        let mut options = Options::new(BTreeMap::from([
++            ("@kit".to_owned(), "https://npm.kit.example/".to_owned()),
++            ("*".to_owned(), "https://registry.npmjs.org/".to_owned()),
++        ]));
++        let pack = |name: &str| name.parse::<PackName>().expect("a name");
++        assert_eq!(
++            options.registry_of(&pack("@kit/mermaid")),
++            Some("https://npm.kit.example/")
++        );
++        assert_eq!(
++            options.registry_of(&pack("@acme/maps")),
++            Some("https://registry.npmjs.org/")
++        );
++        options.registries.remove("*");
++        assert_eq!(options.registry_of(&pack("@acme/maps")), None);
++        assert_eq!(options.max_pack_size, DEFAULT_MAX_PACK_SIZE);
++        let read: Options = serde_json::from_str(r#"{"registries": {}}"#).expect("options");
++        assert_eq!(
++            (read.max_pack_size, read.deny),
++            (DEFAULT_MAX_PACK_SIZE, Vec::new())
++        );
++    }
++}
+diff --git a/crates/host/src/registry/resolution.rs b/crates/host/src/registry/resolution.rs
+new file mode 100644
+index 0000000..cce0667
+--- /dev/null
++++ b/crates/host/src/registry/resolution.rs
+@@ -0,0 +1,637 @@
++//! Resolving a request's packs from registries ([the registry rules]; [resolving registry packs], decisions 1 to 6
++//! and 8): ask what is missing, resolve each import once (a library pack's to the version every range asked for it
++//! matches), apply the policy before downloading, check each tarball, add the releases, and ask again. A state
++//! machine: it says what it needs ([`Step`]), and the host does it and answers ([`Answer`]).
++//!
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
++//! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++
++use std::collections::{BTreeMap, HashSet};
++
++use compmd_pack::{PackName, newest_matching};
++use semver::Version;
++
++use super::file_types::file_type_of;
++use super::integrity::{integrity_of, is_checked};
++use super::metadata::{ABBREVIATED, VersionInfo, metadata_url, off_origin, versions_of};
++use super::options::Options;
++use super::resolved::{FrameFile, Problem, Release, Resolved};
++use super::step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
++use super::tar::{gunzip, split, untar};
++
++/// A megabyte, as the size cap's messages count them.
++const MB: f64 = 1_000_000.0;
++
++/// What [`Resolution::next_steps`] gives: steps for the host, or what the resolution gave.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Next {
++    /// Do each, and give each its answer, before asking again; they don't depend on each other.
++    Steps(Vec<Step>),
++    /// Nothing is missing, or nothing more can be got.
++    Done(Resolved),
++}
++
++/// What resolving one import gave.
++#[derive(Clone, Debug, PartialEq, Eq)]
++enum Outcome {
++    /// A release, for the request's packs.
++    Release(Release),
++    /// The size cap refuses it, for `policy.refused`.
++    Refused(String),
++    /// It couldn't be got.
++    Problem(String),
++    /// No release matches: the processor's F026.
++    Nothing,
++}
++
++/// An import being resolved.
++#[derive(Clone, Debug)]
++struct Need {
++    needed: Needed,
++    outcome: Option<Outcome>,
++}
++
++/// What a step's answer goes to.
++#[derive(Clone, Debug)]
++enum Waiting {
++    /// The processor's list of what is missing.
++    Missing,
++    /// A pinned import's files, kept.
++    PinnedFiles(usize),
++    /// An import's versions, kept.
++    KeptVersions(usize),
++    /// An import's versions from its registry, with the stale list kept, if any.
++    FetchedVersions(usize, Option<Vec<VersionInfo>>),
++    /// A release's files, kept, by its key.
++    ReleaseFiles(String),
++    /// A release's tarball, by its key.
++    Tarball(String),
++    /// A step that gives nothing back.
++    Nothing,
++}
++
++/// A release being got, for every import that resolves to it at once.
++#[derive(Clone, Debug)]
++struct Fetch {
++    release: KeptRelease,
++    info: VersionInfo,
++    /// The imports waiting for it.
++    waiters: Vec<usize>,
++}
++
++/// One resolution of a request's packs.
++#[derive(Debug)]
++pub struct Resolution {
++    options: Options,
++    next_id: StepId,
++    started: bool,
++    finished: bool,
++    queued: Vec<Step>,
++    waiting: BTreeMap<StepId, Waiting>,
++    /// Every import asked, by its key, so each is resolved once.
++    asked: HashSet<String>,
++    /// Every import, across rounds.
++    needs: Vec<Need>,
++    /// The imports of the round being resolved.
++    round: Vec<usize>,
++    /// Every range asked for each library pack, of which the processor takes the version all match.
++    library_ranges: BTreeMap<PackName, Vec<String>>,
++    /// The releases being got, by key.
++    fetching: BTreeMap<String, Fetch>,
++    resolved: Resolved,
++}
++
++/// One import's key: its pack, range and pinned integrity.
++fn key_of(needed: &Needed) -> String {
++    let integrity = needed
++        .integrity
++        .as_ref()
++        .map(ToString::to_string)
++        .unwrap_or_default();
++    format!("{}@{}#{integrity}", needed.pack, needed.range)
++}
++
++/// `info` as a release with no files, for a version the processor refuses before it reads a pack.
++fn fileless(info: &VersionInfo) -> Release {
++    Release {
++        version: info.version.clone(),
++        integrity: info.integrity.clone(),
++        files: BTreeMap::new(),
++        broken: None,
++    }
++}
++
++impl Resolution {
++    /// A resolution with the host's `options`.
++    #[must_use]
++    pub fn new(options: Options) -> Self {
++        Self {
++            options,
++            next_id: 0,
++            started: false,
++            finished: false,
++            queued: Vec::new(),
++            waiting: BTreeMap::new(),
++            asked: HashSet::new(),
++            needs: Vec::new(),
++            round: Vec::new(),
++            library_ranges: BTreeMap::new(),
++            fetching: BTreeMap::new(),
++            resolved: Resolved::default(),
++        }
++    }
++
++    /// What the host is to do next: the steps ready, or what the resolution gave once nothing is missing.
++    pub fn next_steps(&mut self) -> Next {
++        if !self.started {
++            self.started = true;
++            self.ask_missing(Vec::new(), BTreeMap::new());
++        }
++        if self.finished {
++            return Next::Done(std::mem::take(&mut self.resolved));
++        }
++        Next::Steps(std::mem::take(&mut self.queued))
++    }
++
++    /// The host's answer to the step `id`. An answer to no step waiting, or of the wrong kind, changes nothing.
++    pub fn give(&mut self, id: StepId, answer: Answer) {
++        let Some(waiting) = self.waiting.remove(&id) else {
++            return;
++        };
++        match (waiting, answer) {
++            (Waiting::Missing, Answer::Missing { packs }) => self.start_round(packs),
++            (Waiting::PinnedFiles(need), Answer::Kept { files }) => self.pinned_kept(need, files),
++            (Waiting::KeptVersions(need), Answer::KeptVersions { kept }) => {
++                self.versions_kept(need, kept);
++            }
++            (Waiting::FetchedVersions(need, stale), answer) => {
++                self.versions_fetched(need, stale, answer);
++            }
++            (Waiting::ReleaseFiles(key), Answer::Kept { files }) => self.release_kept(&key, files),
++            (Waiting::Tarball(key), answer) => self.tarball_fetched(&key, answer),
++            _ => {}
++        }
++    }
++
++    /// Gives up on `pack`, which hasn't come within `seconds`: each of its imports not resolved yet is a problem, and
++    /// stays missing, so a host that shows it as pending meanwhile (spec §6.4) stops, and the processor reports F026.
++    pub fn give_up(&mut self, pack: &PackName, seconds: u64) {
++        let late: Vec<usize> = self
++            .round
++            .iter()
++            .copied()
++            .filter(|&need| {
++                self.needs[need].needed.pack == *pack && self.needs[need].outcome.is_none()
++            })
++            .collect();
++        for need in late {
++            self.finish(
++                need,
++                Outcome::Problem(format!("`{pack}` didn't come within {seconds} s")),
++            );
++        }
++    }
++
++    /// Queues `step` made from its number, waiting for `waiting`.
++    fn queue(&mut self, waiting: Waiting, step: impl FnOnce(StepId) -> Step) {
++        let id = self.next_id;
++        self.next_id += 1;
++        self.waiting.insert(id, waiting);
++        self.queued.push(step(id));
++    }
++
++    /// Asks the host for what is missing, once it added `releases` and `refused`.
++    fn ask_missing(
++        &mut self,
++        releases: Vec<(PackName, Release)>,
++        refused: BTreeMap<PackName, String>,
++    ) {
++        self.queue(Waiting::Missing, |id| Step::Missing {
++            id,
++            releases,
++            refused,
++        });
++    }
++
++    /// Starts resolving each of `packs` not asked before; with none, the resolution is done.
++    fn start_round(&mut self, packs: Vec<Needed>) {
++        let new: Vec<Needed> = packs
++            .into_iter()
++            .filter(|needed| self.asked.insert(key_of(needed)))
++            .collect();
++        if new.is_empty() {
++            self.finished = true;
++            return;
++        }
++        for needed in new.iter().filter(|needed| needed.library) {
++            let ranges = self.library_ranges.entry(needed.pack.clone()).or_default();
++            if !ranges.contains(&needed.range) {
++                ranges.push(needed.range.clone());
++            }
++        }
++        self.round.clear();
++        for needed in new {
++            self.needs.push(Need {
++                needed,
++                outcome: None,
++            });
++            self.round.push(self.needs.len() - 1);
++        }
++        for need in self.round.clone() {
++            self.start(need);
++        }
++    }
++
++    /// Starts resolving one import: a pinned one from the cache if it keeps it, else from its registry.
++    fn start(&mut self, need: usize) {
++        let needed = self.needs[need].needed.clone();
++        if self.options.registry_of(&needed.pack).is_none() {
++            let message = format!("no registry is configured for `{}`'s scope", needed.pack);
++            return self.finish(need, Outcome::Problem(message));
++        }
++        // A pinned import names an exact version, and its files never change: kept for this pack, they need no
++        // registry, and the host's policy holds for them as for a download.
++        if let (Some(pinned), Ok(version)) = (&needed.integrity, Version::parse(&needed.range)) {
++            let release = KeptRelease {
++                pack: needed.pack,
++                version,
++                integrity: pinned.to_string(),
++            };
++            return self.queue(Waiting::PinnedFiles(need), |id| Step::Kept { id, release });
++        }
++        self.ask_versions(need);
++    }
++
++    /// Asks the cache for an import's pack's versions.
++    fn ask_versions(&mut self, need: usize) {
++        let pack = self.needs[need].needed.pack.clone();
++        let registry = self
++            .options
++            .registry_of(&pack)
++            .unwrap_or_default()
++            .to_owned();
++        self.queue(Waiting::KeptVersions(need), |id| Step::KeptVersions {
++            id,
++            registry,
++            pack,
++        });
++    }
++
++    fn pinned_kept(&mut self, need: usize, files: Option<Files>) {
++        if self.needs[need].outcome.is_some() {
++            return;
++        }
++        let Some(files) = files else {
++            return self.ask_versions(need);
++        };
++        let needed = &self.needs[need].needed;
++        let info = VersionInfo {
++            version: Version::parse(&needed.range).unwrap_or_else(|_| Version::new(0, 0, 0)),
++            tarball: String::new(),
++            integrity: needed.integrity.as_ref().map(ToString::to_string),
++            unpacked_size: Some(files.size()),
++        };
++        let pack = needed.pack.clone();
++        let outcome = self
++            .withheld(&pack, &info)
++            .unwrap_or_else(|| self.release(&pack, &info, &files));
++        self.finish(need, outcome);
++    }
++
++    fn versions_kept(&mut self, need: usize, kept: Option<KeptVersions>) {
++        if self.needs[need].outcome.is_some() {
++            return;
++        }
++        match kept {
++            Some(kept) if kept.fresh => self.choose(need, &kept.versions),
++            stale => {
++                let pack = self.needs[need].needed.pack.clone();
++                let registry = self.options.registry_of(&pack).unwrap_or_default();
++                let url = metadata_url(registry, &pack);
++                let stale = stale.map(|kept| kept.versions);
++                self.queue(Waiting::FetchedVersions(need, stale), |id| {
++                    Step::FetchVersions {
++                        id,
++                        url,
++                        accept: ABBREVIATED.to_owned(),
++                    }
++                });
++            }
++        }
++    }
++
++    fn versions_fetched(&mut self, need: usize, stale: Option<Vec<VersionInfo>>, answer: Answer) {
++        if self.needs[need].outcome.is_some() {
++            return;
++        }
++        let pack = self.needs[need].needed.pack.clone();
++        let registry = self
++            .options
++            .registry_of(&pack)
++            .unwrap_or_default()
++            .to_owned();
++        let fetched = match answer {
++            Answer::Metadata {
++                status: 404,
++                max_age,
++                ..
++            } => Ok((Vec::new(), max_age)),
++            Answer::Metadata {
++                status: 200..=299,
++                body,
++                max_age,
++            } => versions_of(&body, &registry).map(|versions| (versions, max_age)),
++            Answer::Metadata { status, .. } => {
++                Err(format!("{registry} answered {status} for `{pack}`"))
++            }
++            Answer::Failed { message } => Err(message),
++            _ => return,
++        };
++        match (fetched, stale) {
++            (Ok((versions, max_age)), _) => {
++                let kept = versions.clone();
++                self.queue(Waiting::Nothing, |id| Step::KeepVersions {
++                    id,
++                    registry,
++                    pack,
++                    versions: kept,
++                    max_age,
++                });
++                self.choose(need, &versions);
++            }
++            (Err(_), Some(stale)) => self.choose(need, &stale),
++            (Err(message), None) => self.finish(need, Outcome::Problem(message)),
++        }
++    }
++
++    /// The newest of `versions` that every range asked for the library `pack` matches.
++    fn every_range<'v>(&self, pack: &PackName, versions: &'v [Version]) -> Option<&'v Version> {
++        let ranges = self.library_ranges.get(pack)?;
++        versions
++            .iter()
++            .filter(|version| {
++                ranges
++                    .iter()
++                    .all(|range| newest_matching(range, std::slice::from_ref(version)).is_some())
++            })
++            .max()
++    }
++
++    /// Chooses an import's release among `versions`, applies the policy, and gets its files.
++    fn choose(&mut self, need: usize, versions: &[VersionInfo]) {
++        let Need { needed, .. } = self.needs[need].clone();
++        let known: Vec<Version> = versions.iter().map(|info| info.version.clone()).collect();
++        let chosen = needed
++            .library
++            .then(|| self.every_range(&needed.pack, &known))
++            .flatten()
++            .or_else(|| newest_matching(&needed.range, &known))
++            .cloned();
++        // None matching stays F026 (no release matches), in the processor.
++        let Some(info) =
++            chosen.and_then(|version| versions.iter().find(|info| info.version == version))
++        else {
++            return self.finish(need, Outcome::Nothing);
++        };
++        // A pinned integrity the registry's doesn't equal is the processor's F035: it checks it before it reads a
++        // pack, so the release needs no files.
++        if needed
++            .integrity
++            .as_ref()
++            .is_some_and(|pinned| info.integrity.as_deref() != Some(&pinned.to_string()))
++        {
++            return self.finish(need, Outcome::Release(fileless(info)));
++        }
++        if let Some(withheld) = self.withheld(&needed.pack, info) {
++            return self.finish(need, withheld);
++        }
++        self.files_of(need, &needed.pack, info.clone());
++    }
++
++    /// What the host's policy gives instead of `info`'s files, if anything: a denied version is the processor's F026,
++    /// which it checks before it reads a pack, so the release needs no files; a refused one is for `policy.refused`.
++    fn withheld(&self, pack: &PackName, info: &VersionInfo) -> Option<Outcome> {
++        let denied = self.options.deny.iter().any(|deny| {
++            deny.pack == *pack
++                && deny.version.as_deref().is_none_or(|range| {
++                    newest_matching(range, std::slice::from_ref(&info.version)).is_some()
++                })
++        });
++        if denied {
++            return Some(Outcome::Release(fileless(info)));
++        }
++        self.refusal(pack, info).map(Outcome::Refused)
++    }
++
++    /// Why the host's size cap refuses `info` before it is downloaded, or its having no hash to check it by.
++    fn refusal(&self, pack: &PackName, info: &VersionInfo) -> Option<String> {
++        let version = &info.version;
++        #[allow(
++            clippy::cast_precision_loss,
++            reason = "sizes in messages, to a tenth of a megabyte"
++        )]
++        let (cap, max) = (
++            self.options.max_pack_size as f64 / MB,
++            self.options.max_pack_size,
++        );
++        let Some(size) = info.unpacked_size else {
++            return Some(format!(
++                "its registry doesn't say how large `{pack}@{version}` is, and this host takes packs up to {cap} MB"
++            ));
++        };
++        if size > max {
++            #[allow(
++                clippy::cast_precision_loss,
++                reason = "sizes in messages, to a tenth of a megabyte"
++            )]
++            let unpacked = size as f64 / MB;
++            return Some(format!(
++                "`{pack}@{version}` is {unpacked:.1} MB unpacked, more than this host's {cap} MB"
++            ));
++        }
++        (!is_checked(info.integrity.as_deref()))
++            .then(|| format!("its registry publishes no SHA-512 integrity for `{pack}@{version}`, so it can't be checked"))
++    }
++
++    /// Gets the checked files of `info`, once in a resolution however many imports resolve to it at once.
++    fn files_of(&mut self, need: usize, pack: &PackName, info: VersionInfo) {
++        let release = KeptRelease {
++            pack: pack.clone(),
++            version: info.version.clone(),
++            integrity: info.integrity.clone().unwrap_or_default(),
++        };
++        let key = release.key();
++        if let Some(fetch) = self.fetching.get_mut(&key) {
++            fetch.waiters.push(need);
++            return;
++        }
++        self.fetching.insert(
++            key.clone(),
++            Fetch {
++                release: release.clone(),
++                info,
++                waiters: vec![need],
++            },
++        );
++        self.queue(Waiting::ReleaseFiles(key), |id| Step::Kept { id, release });
++    }
++
++    fn release_kept(&mut self, key: &str, files: Option<Files>) {
++        let Some(fetch) = self.fetching.get(key).cloned() else {
++            return;
++        };
++        if let Some(files) = files {
++            return self.fetched(key, Ok(Some(files)));
++        }
++        let registry = self
++            .options
++            .registry_of(&fetch.release.pack)
++            .unwrap_or_default();
++        if let Some(problem) = off_origin(&fetch.info.tarball, registry) {
++            return self.fetched(key, Err(problem));
++        }
++        let (url, max_bytes) = (fetch.info.tarball.clone(), self.options.max_pack_size);
++        self.queue(Waiting::Tarball(key.to_owned()), |id| Step::FetchTarball {
++            id,
++            url,
++            max_bytes,
++        });
++    }
++
++    fn tarball_fetched(&mut self, key: &str, answer: Answer) {
++        let Some(fetch) = self.fetching.get(key).cloned() else {
++            return;
++        };
++        let checked = match answer {
++            Answer::Tarball { bytes } => self.intake(&fetch, &bytes),
++            Answer::Failed { message } => Err(message),
++            _ => return,
++        };
++        if let Ok(Some(files)) = &checked {
++            let (release, files) = (fetch.release.clone(), files.clone());
++            self.queue(Waiting::Nothing, |id| Step::Keep { id, release, files });
++        }
++        self.fetched(key, checked);
++    }
++
++    /// `bytes`, `fetch`'s tarball, taken in (audit A9): refused past the size cap, hashed, gunzipped up to the cap,
++    /// and read as a tar whose files may take no more than the unpacked size the registry declares. `None` when it
++    /// doesn't match its integrity.
++    fn intake(&self, fetch: &Fetch, bytes: &[u8]) -> Result<Option<Files>, String> {
++        let max = self.options.max_pack_size;
++        let cap = usize::try_from(max).unwrap_or(usize::MAX);
++        if bytes.len() > cap {
++            return Err(format!("{} is larger than {max} bytes", fetch.info.tarball));
++        }
++        if integrity_of(bytes) != fetch.release.integrity {
++            return Ok(None);
++        }
++        let declared = fetch.info.unpacked_size.map_or(max, |size| size.min(max));
++        let files = untar(
++            &gunzip(bytes, cap)?,
++            usize::try_from(declared).unwrap_or(cap),
++        )?;
++        let (text, binary) = split(files);
++        Ok(Some(Files { text, binary }))
++    }
++
++    /// A release got: each import waiting for it resolves to it, or to a broken release, or to the problem.
++    fn fetched(&mut self, key: &str, checked: Result<Option<Files>, String>) {
++        let Some(fetch) = self.fetching.remove(key) else {
++            return;
++        };
++        let outcome = match checked {
++            Ok(Some(files)) => self.release(&fetch.release.pack, &fetch.info, &files),
++            Ok(None) => Outcome::Release(Release {
++                broken: Some(
++                    "its tarball doesn't match the integrity its registry publishes".to_owned(),
++                ),
++                ..fileless(&fetch.info)
++            }),
++            Err(message) => Outcome::Problem(message),
++        };
++        for need in fetch.waiters {
++            self.finish(need, outcome.clone());
++        }
++    }
++
++    /// The release of `info` with its checked files, keeping its built modules, its images and its fonts' files.
++    fn release(&mut self, pack: &PackName, info: &VersionInfo, files: &Files) -> Outcome {
++        let place_of = |path: &str| format!("{pack}@{}/{path}", info.version);
++        #[allow(
++            clippy::case_sensitive_file_extension_comparisons,
++            reason = "a built module is a `.js` file, as the processor reads one (spec §6.4)"
++        )]
++        let modules = files.text.iter().filter(|(path, _)| path.ends_with(".js"));
++        for (path, code) in modules {
++            self.resolved.modules.insert(place_of(path), code.clone());
++        }
++        let texts = files
++            .text
++            .iter()
++            .map(|(path, text)| (path, text.as_bytes()));
++        let binaries = files
++            .binary
++            .iter()
++            .map(|(path, bytes)| (path, bytes.as_slice()));
++        for (path, bytes) in texts.chain(binaries) {
++            if let Some(media_type) = file_type_of(path) {
++                let file = FrameFile {
++                    media_type: media_type.to_owned(),
++                    bytes: bytes.to_vec(),
++                };
++                self.resolved.files.insert(place_of(path), file);
++            }
++        }
++        Outcome::Release(Release {
++            version: info.version.clone(),
++            integrity: info.integrity.clone(),
++            files: files.text.clone(),
++            broken: None,
++        })
++    }
++
++    /// One import resolved; once the round's all are, its releases and refusals go to the host, which asks again.
++    fn finish(&mut self, need: usize, outcome: Outcome) {
++        if self.needs[need].outcome.is_some() {
++            return;
++        }
++        self.needs[need].outcome = Some(outcome);
++        if self
++            .round
++            .iter()
++            .any(|&need| self.needs[need].outcome.is_none())
++        {
++            return;
++        }
++        let mut releases: Vec<(PackName, Release)> = Vec::new();
++        let mut refused = BTreeMap::new();
++        for &need in &self.round {
++            let Need { needed, outcome } = &self.needs[need];
++            let pack = needed.pack.clone();
++            match outcome {
++                Some(Outcome::Release(release)) => {
++                    let known = self.resolved.releases.entry(pack.clone()).or_default();
++                    if !known.iter().any(|kept| kept.version == release.version) {
++                        known.push(release.clone());
++                        releases.push((pack, release.clone()));
++                    }
++                }
++                Some(Outcome::Refused(why)) => {
++                    self.resolved.refused.insert(pack.clone(), why.clone());
++                    refused.insert(pack, why.clone());
++                }
++                Some(Outcome::Problem(message)) => self.resolved.problems.push(Problem {
++                    pack,
++                    message: message.clone(),
++                }),
++                Some(Outcome::Nothing) | None => {}
++            }
++        }
++        self.round.clear();
++        self.ask_missing(releases, refused);
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/host/src/registry/resolution/tests.rs b/crates/host/src/registry/resolution/tests.rs
+new file mode 100644
+index 0000000..be33c4b
+--- /dev/null
++++ b/crates/host/src/registry/resolution/tests.rs
+@@ -0,0 +1,646 @@
++//! The resolution driven by a host in memory: a registry's metadata and tarballs, a cache, and a stand-in for the
++//! processor's `sources`, as `@compmd/registry`'s `resolve.test.ts` drives the TypeScript resolver.
++
++use std::collections::{BTreeMap, BTreeSet};
++
++use serde_json::json;
++
++use super::*;
++use crate::registry::integrity::integrity_of;
++use crate::registry::step::KeptVersions;
++use crate::registry::tar::tests::tarball;
++use crate::registry::{DEFAULT_MAX_PACK_SIZE, Denied};
++
++const NPM: &str = "https://registry.npmjs.org/";
++
++fn name(text: &str) -> PackName {
++    text.parse().expect("a pack's name")
++}
++
++fn import(pack: &str, range: &str) -> Needed {
++    Needed {
++        pack: name(pack),
++        range: range.into(),
++        integrity: None,
++        library: false,
++    }
++}
++
++/// A release in the registry: its pack, its version, and its files by path.
++type ReleaseFiles<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u8])]);
++
++/// A host: what the request imports, the registry's metadata and tarballs, the cache, and what it did.
++#[derive(Default)]
++struct Host {
++    imports: Vec<Needed>,
++    /// What a pack's release brings in turn, once added: its library packs.
++    brings: BTreeMap<String, Vec<Needed>>,
++    metadata: BTreeMap<String, Answer>,
++    tarballs: BTreeMap<String, Answer>,
++    kept_versions: BTreeMap<String, KeptVersions>,
++    kept_files: BTreeMap<String, Files>,
++    have: BTreeSet<PackName>,
++    refused: BTreeSet<PackName>,
++    /// Each fetch and keep, in order.
++    log: Vec<String>,
++    /// Packs to give up on at the first step that touches them.
++    give_up: Vec<PackName>,
++}
++
++impl Host {
++    /// A registry with each of `releases`: a pack, its version, its files, and the metadata to change.
++    fn with_releases(mut self, releases: &[ReleaseFiles<'_>]) -> Self {
++        let mut by_pack: BTreeMap<String, serde_json::Map<String, serde_json::Value>> =
++            BTreeMap::new();
++        for (pack, version, files) in releases {
++            let bytes = tarball(files);
++            let url = format!("{NPM}{pack}/-/{version}.tgz");
++            let size: usize = files.iter().map(|(_, data)| data.len()).sum();
++            by_pack.entry((*pack).to_owned()).or_default().insert(
++                (*version).to_owned(),
++                json!({ "dist": { "tarball": url, "integrity": integrity_of(&bytes), "unpackedSize": size } }),
++            );
++            self.tarballs.insert(url, Answer::Tarball { bytes });
++        }
++        for (pack, versions) in by_pack {
++            let body = json!({ "name": pack, "versions": versions }).to_string();
++            self.metadata.insert(
++                metadata_url(NPM, &name(&pack)),
++                Answer::Metadata {
++                    status: 200,
++                    body,
++                    max_age: 300,
++                },
++            );
++        }
++        self
++    }
++
++    /// The metadata of `pack` as `edit` changes it.
++    fn edit_metadata(&mut self, pack: &str, edit: impl FnOnce(&mut serde_json::Value)) {
++        let url = metadata_url(NPM, &name(pack));
++        let Some(Answer::Metadata { body, .. }) = self.metadata.get_mut(&url) else {
++            panic!("no metadata for {pack}");
++        };
++        let mut value: serde_json::Value = serde_json::from_str(body).expect("JSON");
++        edit(&mut value);
++        *body = value.to_string();
++    }
++
++    fn perform(&mut self, step: &Step, resolution: &mut Resolution) -> Answer {
++        match step {
++            Step::Missing {
++                releases, refused, ..
++            } => {
++                self.have
++                    .extend(releases.iter().map(|(pack, _)| pack.clone()));
++                self.refused.extend(refused.keys().cloned());
++                let brought = self
++                    .have
++                    .iter()
++                    .filter_map(|pack| self.brings.get(pack.as_str()))
++                    .flatten()
++                    .cloned();
++                let packs = self
++                    .imports
++                    .iter()
++                    .cloned()
++                    .chain(brought)
++                    .filter(|needed| {
++                        !self.have.contains(&needed.pack) && !self.refused.contains(&needed.pack)
++                    })
++                    .collect();
++                Answer::Missing { packs }
++            }
++            Step::KeptVersions { registry, pack, .. } => {
++                if let Some(late) = self.give_up.iter().position(|late| late == pack) {
++                    resolution.give_up(&self.give_up.remove(late), 30);
++                }
++                Answer::KeptVersions {
++                    kept: self
++                        .kept_versions
++                        .get(&format!("{registry}{pack}"))
++                        .cloned(),
++                }
++            }
++            Step::FetchVersions { url, accept, .. } => {
++                assert_eq!(accept, ABBREVIATED);
++                self.log.push(format!("versions {url}"));
++                self.metadata.get(url).cloned().unwrap_or(Answer::Metadata {
++                    status: 404,
++                    body: String::new(),
++                    max_age: 0,
++                })
++            }
++            Step::KeepVersions {
++                pack,
++                versions,
++                max_age,
++                ..
++            } => {
++                self.log
++                    .push(format!("keep versions {pack} {} {max_age}", versions.len()));
++                Answer::Done
++            }
++            Step::Kept { release, .. } => Answer::Kept {
++                files: self.kept_files.get(&release.key()).cloned(),
++            },
++            Step::FetchTarball { url, max_bytes, .. } => {
++                assert_eq!(*max_bytes, DEFAULT_MAX_PACK_SIZE);
++                self.log.push(format!("tarball {url}"));
++                self.tarballs.get(url).cloned().unwrap_or(Answer::Failed {
++                    message: format!("{url} answered 404"),
++                })
++            }
++            Step::Keep { release, .. } => {
++                self.log
++                    .push(format!("keep {}@{}", release.pack, release.version));
++                Answer::Done
++            }
++        }
++    }
++
++    /// Resolves with `options`, as a host drives it.
++    fn resolve(&mut self, options: Options) -> Resolved {
++        let mut resolution = Resolution::new(options);
++        loop {
++            match resolution.next_steps() {
++                Next::Steps(steps) => {
++                    assert!(!steps.is_empty(), "a resolution that isn't done has steps");
++                    for step in steps {
++                        let answer = self.perform(&step, &mut resolution);
++                        resolution.give(step.id(), answer);
++                    }
++                }
++                Next::Done(resolved) => return resolved,
++            }
++        }
++    }
++}
++
++fn npm() -> Options {
++    Options::new(BTreeMap::from([("*".to_owned(), NPM.to_owned())]))
++}
++
++/// A pack with a document and a built module, and an icon.
++const MERMAID: &[(&str, &[u8])] = &[
++    (
++        "package.json",
++        br#"{"name": "@kit/mermaid", "version": "1.2.0"}"#,
++    ),
++    ("index.comp.md", b"# Mermaid"),
++    ("dist/mermaid.js", b"export default 1;"),
++    ("icons/logo.png", &[0x89, 0x50, 0xff, 0x00]),
++];
++
++#[test]
++fn resolves_an_import_to_its_newest_matching_release_with_its_files_checked() {
++    let mut host = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[
++        ("@kit/mermaid", "1.2.0", MERMAID),
++        ("@kit/mermaid", "1.1.0", MERMAID),
++        ("@kit/mermaid", "2.0.0", MERMAID),
++    ]);
++    let resolved = host.resolve(npm());
++    let release = &resolved.releases[&name("@kit/mermaid")][0];
++    assert_eq!(release.version, Version::new(1, 2, 0));
++    assert!(
++        release
++            .integrity
++            .as_deref()
++            .is_some_and(|integrity| integrity.starts_with("sha512-"))
++    );
++    assert_eq!(
++        release.files.keys().collect::<Vec<_>>(),
++        ["dist/mermaid.js", "index.comp.md", "package.json"]
++    );
++    assert_eq!(
++        resolved.modules["@kit/mermaid@1.2.0/dist/mermaid.js"],
++        "export default 1;"
++    );
++    assert_eq!(
++        resolved.files["@kit/mermaid@1.2.0/icons/logo.png"].media_type,
++        "image/png"
++    );
++    assert_eq!(resolved.problems, []);
++    assert_eq!(
++        host.log,
++        [
++            "versions https://registry.npmjs.org/@kit%2fmermaid",
++            "keep versions @kit/mermaid 3 300",
++            "tarball https://registry.npmjs.org/@kit/mermaid/-/1.2.0.tgz",
++            "keep @kit/mermaid@1.2.0",
++        ]
++    );
++}
++
++#[test]
++fn takes_kept_versions_and_files_without_the_registry() {
++    let mut host = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let Some(Answer::Metadata { body, .. }) = host.metadata.values().next().cloned() else {
++        panic!("metadata");
++    };
++    let versions = versions_of(&body, NPM).expect("versions");
++    let release = KeptRelease {
++        pack: name("@kit/mermaid"),
++        version: Version::new(1, 2, 0),
++        integrity: versions[0].integrity.clone().expect("an integrity"),
++    };
++    host.kept_versions.insert(
++        format!("{NPM}@kit/mermaid"),
++        KeptVersions {
++            versions,
++            fresh: true,
++        },
++    );
++    host.kept_files.insert(
++        release.key(),
++        Files {
++            text: BTreeMap::from([("index.comp.md".into(), "# Kept".into())]),
++            binary: BTreeMap::new(),
++        },
++    );
++    let resolved = host.resolve(npm());
++    assert_eq!(
++        resolved.releases[&name("@kit/mermaid")][0].files["index.comp.md"],
++        "# Kept"
++    );
++    assert_eq!(host.log, Vec::<String>::new(), "nothing fetched");
++}
++
++#[test]
++fn a_registry_that_fails_gives_the_stale_list_or_a_problem() {
++    let mut host = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let Some(Answer::Metadata { body, .. }) = host.metadata.values().next().cloned() else {
++        panic!("metadata");
++    };
++    host.kept_versions.insert(
++        format!("{NPM}@kit/mermaid"),
++        KeptVersions {
++            versions: versions_of(&body, NPM).expect("versions"),
++            fresh: false,
++        },
++    );
++    host.metadata.insert(
++        metadata_url(NPM, &name("@kit/mermaid")),
++        Answer::Failed {
++            message: "offline".into(),
++        },
++    );
++    assert_eq!(
++        host.resolve(npm()).releases[&name("@kit/mermaid")].len(),
++        1,
++        "the stale list"
++    );
++    let mut failing = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    };
++    failing.metadata.insert(
++        metadata_url(NPM, &name("@kit/mermaid")),
++        Answer::Metadata {
++            status: 500,
++            body: String::new(),
++            max_age: 0,
++        },
++    );
++    assert_eq!(
++        failing.resolve(npm()).problems,
++        [Problem {
++            pack: name("@kit/mermaid"),
++            message: "https://registry.npmjs.org/ answered 500 for `@kit/mermaid`".into()
++        }]
++    );
++    let mut broken = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    };
++    broken.metadata.insert(
++        metadata_url(NPM, &name("@kit/mermaid")),
++        Answer::Metadata {
++            status: 200,
++            body: "{".into(),
++            max_age: 0,
++        },
++    );
++    assert!(
++        broken.resolve(npm()).problems[0]
++            .message
++            .contains("isn't JSON")
++    );
++}
++
++#[test]
++fn a_pack_the_registry_doesnt_have_or_no_release_matches_stays_missing() {
++    let mut host = Host {
++        imports: vec![import("@kit/none", "1"), import("@kit/mermaid", "^3")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let resolved = host.resolve(npm());
++    assert_eq!(
++        (resolved.releases.len(), resolved.problems.len()),
++        (0, 0),
++        "the processor's F026"
++    );
++    let mut unscoped = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    };
++    let options = Options::new(BTreeMap::from([("@other".to_owned(), NPM.to_owned())]));
++    assert_eq!(
++        unscoped.resolve(options).problems,
++        [Problem {
++            pack: name("@kit/mermaid"),
++            message: "no registry is configured for `@kit/mermaid`'s scope".into()
++        }]
++    );
++}
++
++#[test]
++fn the_policy_holds_before_any_download() {
++    let mut host = Host {
++        imports: vec![
++            import("@kit/big", "1"),
++            import("@kit/unsized", "1"),
++            import("@kit/sha1", "1"),
++            import("@kit/old", "1"),
++        ],
++        ..Host::default()
++    }
++    .with_releases(&[
++        ("@kit/big", "1.0.0", MERMAID),
++        ("@kit/unsized", "1.0.0", MERMAID),
++        ("@kit/sha1", "1.0.0", MERMAID),
++        ("@kit/old", "1.0.0", MERMAID),
++    ]);
++    host.edit_metadata("@kit/big", |metadata| {
++        metadata["versions"]["1.0.0"]["dist"]["unpackedSize"] = json!(25_000_000);
++    });
++    host.edit_metadata("@kit/unsized", |metadata| {
++        metadata["versions"]["1.0.0"]["dist"]
++            .as_object_mut()
++            .expect("dist")
++            .remove("unpackedSize");
++    });
++    host.edit_metadata("@kit/sha1", |metadata| {
++        metadata["versions"]["1.0.0"]["dist"]["integrity"] = json!("sha1-abc");
++    });
++    let mut options = npm();
++    options.deny.push(Denied {
++        pack: name("@kit/old"),
++        version: Some("<2".into()),
++    });
++    let resolved = host.resolve(options);
++    assert_eq!(
++        resolved.refused,
++        BTreeMap::from([
++            (name("@kit/big"), "`@kit/big@1.0.0` is 25.0 MB unpacked, more than this host's 10 MB".to_owned()),
++            (name("@kit/sha1"), "its registry publishes no SHA-512 integrity for `@kit/sha1@1.0.0`, so it can't be checked".to_owned()),
++            (
++                name("@kit/unsized"),
++                "its registry doesn't say how large `@kit/unsized@1.0.0` is, and this host takes packs up to 10 MB".to_owned()
++            ),
++        ])
++    );
++    assert_eq!(
++        resolved.releases[&name("@kit/old")][0].files,
++        BTreeMap::new(),
++        "denied: the processor's F026, no files"
++    );
++    assert!(
++        host.log.iter().all(|line| !line.starts_with("tarball")),
++        "nothing downloaded: {:?}",
++        host.log
++    );
++}
++
++#[test]
++fn a_tarball_is_checked_against_its_integrity_and_its_registry() {
++    let mut host = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    host.tarballs.insert(
++        format!("{NPM}@kit/mermaid/-/1.2.0.tgz"),
++        Answer::Tarball {
++            bytes: tarball(&[("index.comp.md", b"# Changed")]),
++        },
++    );
++    let release = &host.resolve(npm()).releases[&name("@kit/mermaid")][0];
++    assert_eq!(
++        release.broken.as_deref(),
++        Some("its tarball doesn't match the integrity its registry publishes")
++    );
++    assert_eq!(release.files, BTreeMap::new());
++    let mut elsewhere = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    elsewhere.edit_metadata("@kit/mermaid", |metadata| {
++        metadata["versions"]["1.2.0"]["dist"]["tarball"] = json!("https://evil.example/x.tgz");
++    });
++    assert!(
++        elsewhere.resolve(npm()).problems[0]
++            .message
++            .contains("isn't on its registry's origin")
++    );
++}
++
++#[test]
++fn a_tarball_past_the_cap_or_unreadable_is_a_problem() {
++    let mut large = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let url = format!("{NPM}@kit/mermaid/-/1.2.0.tgz");
++    large.tarballs.insert(
++        url.clone(),
++        Answer::Tarball {
++            bytes: vec![0; 10_000_001],
++        },
++    );
++    assert_eq!(
++        large.resolve(npm()).problems[0].message,
++        format!("{url} is larger than 10000000 bytes")
++    );
++    let mut failed = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    failed.tarballs.insert(
++        url.clone(),
++        Answer::Failed {
++            message: "reset".into(),
++        },
++    );
++    assert_eq!(failed.resolve(npm()).problems[0].message, "reset");
++    let mut not_gzip = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let bytes = b"not gzip".to_vec();
++    not_gzip.edit_metadata("@kit/mermaid", |metadata| {
++        metadata["versions"]["1.2.0"]["dist"]["integrity"] = json!(integrity_of(&bytes));
++    });
++    not_gzip.tarballs.insert(url, Answer::Tarball { bytes });
++    assert_eq!(
++        not_gzip.resolve(npm()).problems[0].message,
++        "the tarball isn't gzip"
++    );
++}
++
++#[test]
++fn a_pinned_integrity_is_checked_and_a_kept_pinned_release_needs_no_registry() {
++    let mut host = Host::default().with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    let pinned = Needed {
++        integrity: Some("sha512-other".parse().expect("an integrity")),
++        ..import("@kit/mermaid", "1.2.0")
++    };
++    host.imports = vec![pinned.clone()];
++    let release = &host.resolve(npm()).releases[&name("@kit/mermaid")][0];
++    assert_eq!(release.files, BTreeMap::new(), "the processor's F035");
++    let mut kept = Host {
++        imports: vec![pinned],
++        ..Host::default()
++    };
++    let key = KeptRelease {
++        pack: name("@kit/mermaid"),
++        version: Version::new(1, 2, 0),
++        integrity: "sha512-other".into(),
++    }
++    .key();
++    kept.kept_files.insert(
++        key,
++        Files {
++            text: BTreeMap::from([("index.comp.md".into(), "# Pinned".into())]),
++            binary: BTreeMap::new(),
++        },
++    );
++    let resolved = kept.resolve(npm());
++    assert_eq!(
++        resolved.releases[&name("@kit/mermaid")][0].files["index.comp.md"],
++        "# Pinned"
++    );
++    assert_eq!(kept.log, Vec::<String>::new());
++}
++
++#[test]
++fn a_library_resolves_to_the_version_every_range_matches_and_a_release_is_fetched_once() {
++    let library = |range: &str| Needed {
++        library: true,
++        ..import("@kit/d3", range)
++    };
++    let mut host = Host {
++        imports: vec![import("@kit/charts", "1"), import("@kit/maps", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[
++        ("@kit/charts", "1.0.0", MERMAID),
++        ("@kit/maps", "1.0.0", MERMAID),
++        ("@kit/d3", "7.8.0", MERMAID),
++        ("@kit/d3", "7.9.0", MERMAID),
++        ("@kit/d3", "8.0.0", MERMAID),
++    ]);
++    host.brings
++        .insert("@kit/charts".into(), vec![library("^7")]);
++    host.brings
++        .insert("@kit/maps".into(), vec![library(">=7.8")]);
++    let resolved = host.resolve(npm());
++    assert_eq!(
++        resolved.releases[&name("@kit/d3")]
++            .iter()
++            .map(|release| release.version.to_string())
++            .collect::<Vec<_>>(),
++        ["7.9.0"]
++    );
++    assert_eq!(
++        host.log
++            .iter()
++            .filter(|line| line.contains("@kit/d3/-/"))
++            .count(),
++        1,
++        "fetched once: {:?}",
++        host.log
++    );
++}
++
++#[test]
++fn a_pack_given_up_on_is_a_problem_and_answers_after_change_nothing() {
++    let mut host = Host {
++        imports: vec![import("@kit/mermaid", "1")],
++        ..Host::default()
++    }
++    .with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
++    host.give_up = vec![name("@kit/mermaid")];
++    let resolved = host.resolve(npm());
++    assert_eq!(
++        resolved.problems,
++        [Problem {
++            pack: name("@kit/mermaid"),
++            message: "`@kit/mermaid` didn't come within 30 s".into()
++        }]
++    );
++    assert_eq!(resolved.releases, BTreeMap::new());
++    let mut resolution = Resolution::new(npm());
++    resolution.give(99, Answer::Done);
++    let Next::Steps(steps) = resolution.next_steps() else {
++        panic!("steps");
++    };
++    resolution.give(steps[0].id(), Answer::Done);
++    assert!(
++        matches!(resolution.next_steps(), Next::Steps(steps) if steps.is_empty()),
++        "the wrong answer, ignored"
++    );
++}
++
++#[test]
++fn steps_and_answers_are_json_a_host_in_javascript_passes() {
++    let step = Step::FetchTarball {
++        id: 3,
++        url: "https://registry.npmjs.org/x.tgz".into(),
++        max_bytes: 10,
++    };
++    assert_eq!(
++        serde_json::to_value(&step).expect("JSON"),
++        json!({ "kind": "fetchTarball", "id": 3, "url": "https://registry.npmjs.org/x.tgz", "maxBytes": 10 })
++    );
++    let answer: Answer = serde_json::from_value(
++        json!({ "kind": "metadata", "status": 200, "body": "{}", "maxAge": 60 }),
++    )
++    .expect("an answer");
++    assert_eq!(
++        answer,
++        Answer::Metadata {
++            status: 200,
++            body: "{}".into(),
++            max_age: 60
++        }
++    );
++    let missing: Answer = serde_json::from_value(json!({ "kind": "missing", "packs": [{ "pack": "@kit/d3", "range": "^7", "library": true }] })).expect("an answer");
++    assert_eq!(
++        missing,
++        Answer::Missing {
++            packs: vec![Needed {
++                library: true,
++                ..import("@kit/d3", "^7")
++            }]
++        }
++    );
++}
+diff --git a/crates/host/src/registry/resolved.rs b/crates/host/src/registry/resolved.rs
+new file mode 100644
+index 0000000..b393b12
+--- /dev/null
++++ b/crates/host/src/registry/resolved.rs
+@@ -0,0 +1,58 @@
++//! What a resolution gives ([the registry rules], decision 6): the releases for the request, the packs the size cap
++//! refuses, the built modules and the files a frame may load, by place, and what couldn't be got.
++//!
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
++
++use std::collections::BTreeMap;
++
++use compmd_pack::PackName;
++use semver::Version;
++use serde::{Deserialize, Serialize};
++
++/// A release for the request's packs, as the processor takes one (`PackRelease`).
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Release {
++    /// Its version.
++    pub version: Version,
++    /// The integrity its registry publishes, `null` for none.
++    pub integrity: Option<String>,
++    /// Its text files, by path; none for a release the processor refuses before it reads a pack.
++    pub files: BTreeMap<String, String>,
++    /// Why its files can't be used: its tarball doesn't match its integrity (F035).
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub broken: Option<String>,
++}
++
++/// A file a frame may load, an image or a font's file, with its media type.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct FrameFile {
++    /// `image/svg+xml`, `font/woff2`.
++    pub media_type: String,
++    /// Its bytes.
++    pub bytes: Vec<u8>,
++}
++
++/// Something that couldn't be got, for the host's logs; the document is told by the processor's diagnostics.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Problem {
++    /// The pack.
++    pub pack: PackName,
++    /// What happened.
++    pub message: String,
++}
++
++/// What a resolution gave.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Resolved {
++    /// Every release it added, by pack.
++    pub releases: BTreeMap<PackName, Vec<Release>>,
++    /// The packs the size cap refuses, each with why.
++    pub refused: BTreeMap<PackName, String>,
++    /// Each built module's checked text, by its place, `@kit/mermaid@1.2.0/dist/mermaid.js`.
++    pub modules: BTreeMap<String, String>,
++    /// Each image and font's file of the packs it fetched, by its place.
++    pub files: BTreeMap<String, FrameFile>,
++    /// What couldn't be got.
++    pub problems: Vec<Problem>,
++}
+diff --git a/crates/host/src/registry/step.rs b/crates/host/src/registry/step.rs
+new file mode 100644
+index 0000000..4e0cbf6
+--- /dev/null
++++ b/crates/host/src/registry/step.rs
+@@ -0,0 +1,219 @@
++//! What a resolution asks its host to do, and what the host answers ([the registry rules], decision 2): the I/O of
++//! resolving, and nothing else. Both are plain data, so a host in JavaScript passes them as JSON.
++//!
++//! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
++
++use std::collections::BTreeMap;
++
++use compmd_pack::{Integrity, PackName};
++use semver::Version;
++use serde::{Deserialize, Serialize};
++
++use super::metadata::VersionInfo;
++use super::resolved::Release;
++
++/// A step, by the number the resolution gave it: the host answers it with the same number.
++pub type StepId = u64;
++
++/// A pack an import, or a pack's `peerDependencies`, names that the request has no release of: what the processor's
++/// `sources` lists (`NeededPack`).
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Needed {
++    /// The pack.
++    pub pack: PackName,
++    /// The version or range, as written; `*` for none.
++    pub range: String,
++    /// The integrity an import pins with an exact version.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub integrity: Option<Integrity>,
++    /// Whether it is a library pack, whose version every range asked for it matches.
++    #[serde(default)]
++    pub library: bool,
++}
++
++/// A release as a host's cache keeps it: its pack, version and tarball's integrity, so one pack's files are never
++/// given as another's, whatever integrity an import pins (audit S4).
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct KeptRelease {
++    /// The pack.
++    pub pack: PackName,
++    /// The exact version.
++    pub version: Version,
++    /// The tarball's integrity, `sha512-…`.
++    pub integrity: String,
++}
++
++impl KeptRelease {
++    /// The release as one key: two are the same only when their pack, version and integrity are.
++    pub(crate) fn key(&self) -> String {
++        format!("{}@{}#{}", self.pack, self.version, self.integrity)
++    }
++}
++
++/// A release's checked files: its text, which the processor reads, and the rest as bytes, its images among them.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++pub struct Files {
++    /// The UTF-8 files, by path in the package.
++    pub text: BTreeMap<String, String>,
++    /// The other files, by path in the package.
++    #[serde(default)]
++    pub binary: BTreeMap<String, Vec<u8>>,
++}
++
++impl Files {
++    /// Their size in bytes, as a registry's `unpackedSize` counts it: each file's bytes.
++    pub(crate) fn size(&self) -> u64 {
++        let text: usize = self.text.values().map(String::len).sum();
++        let binary: usize = self.binary.values().map(Vec::len).sum();
++        u64::try_from(text + binary).unwrap_or(u64::MAX)
++    }
++}
++
++/// A pack's versions as a host's cache keeps them, and whether the list is fresh enough to use without asking the
++/// registry: the host's clock says.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub struct KeptVersions {
++    /// The versions.
++    pub versions: Vec<VersionInfo>,
++    /// Whether they may be used as they are.
++    pub fresh: bool,
++}
++
++/// What the resolution needs the host to do.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(
++    tag = "kind",
++    rename_all = "camelCase",
++    rename_all_fields = "camelCase"
++)]
++pub enum Step {
++    /// Add `releases` to the request's packs and `refused` to its policy's, then ask the processor which packs the
++    /// request still imports that it has no release of (`sources`): [`Answer::Missing`].
++    Missing {
++        /// The step's number.
++        id: StepId,
++        /// The releases resolved since the last time, by pack.
++        releases: Vec<(PackName, Release)>,
++        /// The packs the host's size cap refuses, each with why, for `policy.refused`.
++        refused: BTreeMap<PackName, String>,
++    },
++    /// Read the cache's list of `pack`'s versions at `registry`: [`Answer::KeptVersions`].
++    KeptVersions {
++        /// The step's number.
++        id: StepId,
++        /// The registry's URL.
++        registry: String,
++        /// The pack.
++        pack: PackName,
++    },
++    /// GET `url`, sending `accept`, and the host's own headers for the registry: [`Answer::Metadata`], or
++    /// [`Answer::Failed`] when there is no answer.
++    FetchVersions {
++        /// The step's number.
++        id: StepId,
++        /// The metadata's URL.
++        url: String,
++        /// The `Accept` header: npm's abbreviated metadata.
++        accept: String,
++    },
++    /// Keep `pack`'s `versions` at `registry` in the cache, for `max_age` seconds: [`Answer::Done`].
++    KeepVersions {
++        /// The step's number.
++        id: StepId,
++        /// The registry's URL.
++        registry: String,
++        /// The pack.
++        pack: PackName,
++        /// The versions.
++        versions: Vec<VersionInfo>,
++        /// How long they may be kept, from the registry's `Cache-Control`.
++        max_age: u64,
++    },
++    /// Read the cache's files of `release`: [`Answer::Kept`].
++    Kept {
++        /// The step's number.
++        id: StepId,
++        /// The release.
++        release: KeptRelease,
++    },
++    /// GET the tarball at `url`, stopping past `max_bytes`: [`Answer::Tarball`], or [`Answer::Failed`].
++    FetchTarball {
++        /// The step's number.
++        id: StepId,
++        /// The tarball's URL, on its registry's origin.
++        url: String,
++        /// The most bytes it may have.
++        max_bytes: u64,
++    },
++    /// Keep `release`'s checked `files` in the cache: [`Answer::Done`].
++    Keep {
++        /// The step's number.
++        id: StepId,
++        /// The release.
++        release: KeptRelease,
++        /// Its files.
++        files: Files,
++    },
++}
++
++impl Step {
++    /// Its number, which the answer goes with.
++    #[must_use]
++    pub fn id(&self) -> StepId {
++        match self {
++            Self::Missing { id, .. }
++            | Self::KeptVersions { id, .. }
++            | Self::FetchVersions { id, .. }
++            | Self::KeepVersions { id, .. }
++            | Self::Kept { id, .. }
++            | Self::FetchTarball { id, .. }
++            | Self::Keep { id, .. } => *id,
++        }
++    }
++}
++
++/// What the host did.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(
++    tag = "kind",
++    rename_all = "camelCase",
++    rename_all_fields = "camelCase"
++)]
++pub enum Answer {
++    /// The packs the request still imports that it has no release of.
++    Missing {
++        /// The packs, as the processor lists them.
++        packs: Vec<Needed>,
++    },
++    /// The cache's list, if it has one.
++    KeptVersions {
++        /// The list.
++        kept: Option<KeptVersions>,
++    },
++    /// The registry answered: its status, the body, and the `max-age` of its `Cache-Control` (0 without one).
++    Metadata {
++        /// The HTTP status.
++        status: u16,
++        /// The body.
++        body: String,
++        /// The seconds it may be kept.
++        max_age: u64,
++    },
++    /// The cache's files of a release, if it has them all (its binary files too, when it keeps them).
++    Kept {
++        /// The files.
++        files: Option<Files>,
++    },
++    /// The tarball's bytes, as they came.
++    Tarball {
++        /// The bytes.
++        bytes: Vec<u8>,
++    },
++    /// A fetch that got no answer, or one larger than allowed, with why.
++    Failed {
++        /// Why.
++        message: String,
++    },
++    /// A step that gives nothing back was done.
++    Done,
++}
+diff --git a/crates/host/src/registry/tar.rs b/crates/host/src/registry/tar.rs
+new file mode 100644
+index 0000000..aad4bbf
+--- /dev/null
++++ b/crates/host/src/registry/tar.rs
+@@ -0,0 +1,191 @@
++//! A pack's tarball, read ([resolving registry packs], decisions 6 and 11): a gzipped tar of the package under
++//! `package/`. Its regular files are kept, by their path in the package: those that are UTF-8 text for the processor,
++//! and the others as bytes, for the host to show. It is read only after its hash is checked, and every step is bounded
++//! (audit S10, S11): the gunzip by a cap, the entries by sizes that are whole numbers, and the files by the size their
++//! registry declares.
++//!
++//! [resolving registry packs]: https://github.com/comp-markdown/compmd/blob/main/docs/resolving-registry-packs.md
++
++use std::collections::BTreeMap;
++
++use miniz_oxide::inflate::decompress_to_vec_with_limit;
++
++/// A tar block.
++const BLOCK: usize = 512;
++
++/// Where npm puts a package in its tarball.
++const PACKAGE: &str = "package/";
++
++/// The gzip header's flags (RFC 1952).
++const FHCRC: u8 = 0b0010;
++const FEXTRA: u8 = 0b0100;
++const FNAME: u8 = 0b1000;
++const FCOMMENT: u8 = 0b1_0000;
++
++/// Where the deflate stream starts in a gzip member: after its header and the optional fields its flags name.
++fn deflate_start(bytes: &[u8]) -> Option<usize> {
++    let [0x1f, 0x8b, 8, flags, ..] = *bytes else {
++        return None;
++    };
++    let mut at = 10;
++    if flags & FEXTRA != 0 {
++        let length = usize::from(u16::from_le_bytes([*bytes.get(at)?, *bytes.get(at + 1)?]));
++        at += 2 + length;
++    }
++    for flag in [FNAME, FCOMMENT] {
++        if flags & flag != 0 {
++            at += bytes.get(at..)?.iter().position(|&byte| byte == 0)? + 1;
++        }
++    }
++    if flags & FHCRC != 0 {
++        at += 2;
++    }
++    (at <= bytes.len()).then_some(at)
++}
++
++/// `bytes`, gunzipped, at most `cap` bytes of them.
++///
++/// # Errors
++///
++/// When it isn't gzip, or it unzips to more than `cap` bytes.
++pub(crate) fn gunzip(bytes: &[u8], cap: usize) -> Result<Vec<u8>, String> {
++    let start = deflate_start(bytes).ok_or_else(|| "the tarball isn't gzip".to_owned())?;
++    decompress_to_vec_with_limit(&bytes[start..], cap).map_err(|error| match error.status {
++        miniz_oxide::inflate::TINFLStatus::HasMoreOutput => {
++            format!("it unzips to more than {cap} bytes")
++        }
++        _ => "the tarball isn't gzip".to_owned(),
++    })
++}
++
++/// The text of a header field: up to its first NUL.
++fn field(header: &[u8], start: usize, length: usize) -> String {
++    let bytes = &header[start..start + length];
++    let end = bytes
++        .iter()
++        .position(|&byte| byte == 0)
++        .unwrap_or(bytes.len());
++    String::from_utf8_lossy(&bytes[..end]).into_owned()
++}
++
++/// An entry's size, its header's octal field: a whole number of bytes, `0` when the field is blank.
++fn size_of(header: &[u8]) -> Result<usize, String> {
++    let written = field(header, 124, 12);
++    let written = written.trim();
++    if !written.bytes().all(|byte| (b'0'..=b'7').contains(&byte)) {
++        return Err(format!(
++            "a tar entry's size isn't a whole number of bytes: `{written}`"
++        ));
++    }
++    if written.is_empty() {
++        return Ok(0);
++    }
++    usize::from_str_radix(written, 8)
++        .map_err(|_| format!("a tar entry's size isn't a whole number of bytes: `{written}`"))
++}
++
++/// The `path` record of a PAX extended header (`<length> path=<value>\n`), if it has one.
++fn pax_path(data: &[u8]) -> Option<String> {
++    let text = String::from_utf8_lossy(data);
++    text.split('\n').find_map(|record| {
++        let (length, rest) = record.split_once(' ')?;
++        (length.bytes().all(|byte| byte.is_ascii_digit()) && !length.is_empty())
++            .then(|| rest.strip_prefix("path="))
++            .flatten()
++            .map(str::to_owned)
++    })
++}
++
++/// The path of an entry in the package, or `None` for one outside `package/` or one that would leave it.
++fn package_path(name: &str) -> Option<&str> {
++    let path = name.strip_prefix(PACKAGE)?;
++    let unsafe_path = path.is_empty()
++        || path.contains('\\')
++        || path
++            .split('/')
++            .any(|part| part == ".." || part == "." || part.is_empty());
++    (!unsafe_path).then_some(path)
++}
++
++/// The regular files of a tar archive, by their path in the package.
++///
++/// # Errors
++///
++/// For an entry whose size isn't a whole number, one that runs past the archive's end, or files that take more than
++/// `max_size` bytes together.
++pub(crate) fn untar(archive: &[u8], max_size: usize) -> Result<BTreeMap<String, Vec<u8>>, String> {
++    let mut files = BTreeMap::new();
++    let mut offset = 0;
++    let mut total = 0usize;
++    let mut long_name: Option<String> = None;
++    while offset + BLOCK <= archive.len() {
++        let header = &archive[offset..offset + BLOCK];
++        if header.iter().all(|&byte| byte == 0) {
++            break;
++        }
++        let size = size_of(header)?;
++        let kind = header[156];
++        let end = offset
++            .checked_add(BLOCK + size)
++            .filter(|end| *end <= archive.len())
++            .ok_or_else(|| "a tar entry runs past the tarball's end".to_owned())?;
++        let data = &archive[offset + BLOCK..end];
++        offset += BLOCK + size.div_ceil(BLOCK) * BLOCK;
++        let regular = kind == b'0' || kind == 0;
++        if regular {
++            total += size;
++            if total > max_size {
++                return Err(format!(
++                    "its files take more than the {max_size} bytes its registry declares"
++                ));
++            }
++        }
++        match kind {
++            b'x' => {
++                long_name = pax_path(data);
++                continue;
++            }
++            b'L' => {
++                long_name = Some(field(data, 0, data.len()));
++                continue;
++            }
++            _ => {}
++        }
++        let prefix = field(header, 345, 155);
++        let short = field(header, 0, 100);
++        let name = long_name.take().unwrap_or_else(|| {
++            if prefix.is_empty() {
++                short
++            } else {
++                format!("{prefix}/{short}")
++            }
++        });
++        if let (true, Some(path)) = (regular, package_path(&name)) {
++            files.insert(path.to_owned(), data.to_vec());
++        }
++    }
++    Ok(files)
++}
++
++/// A release's files, split: the UTF-8 ones as text, what the processor reads, and the others as bytes, an image or
++/// a font's file the host shows.
++pub(crate) fn split(
++    files: BTreeMap<String, Vec<u8>>,
++) -> (BTreeMap<String, String>, BTreeMap<String, Vec<u8>>) {
++    let mut text = BTreeMap::new();
++    let mut binary = BTreeMap::new();
++    for (path, bytes) in files {
++        match String::from_utf8(bytes) {
++            Ok(content) => {
++                text.insert(path, content);
++            }
++            Err(error) => {
++                binary.insert(path, error.into_bytes());
++            }
++        }
++    }
++    (text, binary)
++}
++
++#[cfg(test)]
++pub(crate) mod tests;
+diff --git a/crates/host/src/registry/tar/tests.rs b/crates/host/src/registry/tar/tests.rs
+new file mode 100644
+index 0000000..13ca70f
+--- /dev/null
++++ b/crates/host/src/registry/tar/tests.rs
+@@ -0,0 +1,189 @@
++use std::collections::BTreeMap;
++
++use miniz_oxide::deflate::compress_to_vec;
++
++use super::*;
++
++/// A tar header for `name`, of `size` bytes and `kind`, its size written as `size_field` when given.
++fn header(name: &str, size: usize, kind: u8, size_field: Option<&str>) -> Vec<u8> {
++    let mut header = vec![0u8; BLOCK];
++    header[..name.len()].copy_from_slice(name.as_bytes());
++    let size = size_field.map_or_else(|| format!("{size:011o}"), str::to_owned);
++    header[124..124 + size.len()].copy_from_slice(size.as_bytes());
++    header[156] = kind;
++    header
++}
++
++/// A tar of `entries`: each a name, its bytes and its type.
++pub(crate) fn tar(entries: &[(&str, &[u8], u8)]) -> Vec<u8> {
++    let mut archive = Vec::new();
++    for (name, data, kind) in entries {
++        archive.extend(header(name, data.len(), *kind, None));
++        archive.extend(*data);
++        archive.resize(archive.len().div_ceil(BLOCK) * BLOCK, 0);
++    }
++    archive.extend(vec![0u8; BLOCK * 2]);
++    archive
++}
++
++/// `bytes` gzipped, with a file name in the header, as npm's tarballs have none but others may.
++pub(crate) fn gzip(bytes: &[u8]) -> Vec<u8> {
++    let mut gzipped = vec![0x1f, 0x8b, 8, FNAME, 0, 0, 0, 0, 0, 3];
++    gzipped.extend(b"package.tar\0");
++    gzipped.extend(compress_to_vec(bytes, 6));
++    gzipped.extend([0; 8]);
++    gzipped
++}
++
++/// A pack's tarball, of `files` by their path in the package.
++pub(crate) fn tarball(files: &[(&str, &[u8])]) -> Vec<u8> {
++    let entries: Vec<(String, &[u8], u8)> = files
++        .iter()
++        .map(|(path, data)| (format!("package/{path}"), *data, b'0'))
++        .collect();
++    let entries: Vec<(&str, &[u8], u8)> = entries
++        .iter()
++        .map(|(name, data, kind)| (name.as_str(), *data, *kind))
++        .collect();
++    gzip(&tar(&entries))
++}
++
++#[test]
++fn a_tarball_gives_its_packages_regular_files() {
++    let archive = tar(&[
++        ("package/package.json", b"{}", b'0'),
++        ("package/docs", b"", b'5'),
++        ("package/docs/a.comp.md", b"# A", 0),
++        ("other/x", b"outside", b'0'),
++        ("package/../x", b"escapes", b'0'),
++        ("package/./x", b"dot", b'0'),
++        ("package/a\\b", b"backslash", b'0'),
++        ("package/", b"", b'0'),
++    ]);
++    let files = untar(&archive, 1000).expect("files");
++    assert_eq!(
++        files.keys().collect::<Vec<_>>(),
++        ["docs/a.comp.md", "package.json"]
++    );
++    assert_eq!(files["package.json"], b"{}");
++}
++
++#[test]
++fn long_names_come_from_pax_and_gnu_headers_and_the_prefix() {
++    let long = format!("package/{}/file.txt", "deep".repeat(30));
++    let pax = format!("{} path={long}\n", long.len() + 12);
++    let mut archive = tar(&[("pax", pax.as_bytes(), b'x'), ("short", b"from pax", b'0')]);
++    archive.truncate(archive.len() - BLOCK * 2);
++    archive.extend(tar(&[
++        ("././@LongLink", format!("{long}2").as_bytes(), b'L'),
++        ("short", b"from gnu", b'0'),
++    ]));
++    let files = untar(&archive, 1000).expect("files");
++    assert_eq!(
++        files[&format!("{}/file.txt", "deep".repeat(30))],
++        b"from pax"
++    );
++    assert_eq!(
++        files[&format!("{}/file.txt2", "deep".repeat(30))],
++        b"from gnu"
++    );
++    let mut prefixed = header("file.txt", 2, b'0', None);
++    prefixed[345..352].copy_from_slice(b"package");
++    prefixed.extend(b"hi");
++    prefixed.resize(BLOCK * 2, 0);
++    prefixed.extend(vec![0u8; BLOCK * 2]);
++    assert_eq!(untar(&prefixed, 10).expect("files")["file.txt"], b"hi");
++    assert_eq!(pax_path(b"12 mtime=1\n"), None);
++    assert_eq!(pax_path(b"x path=a\n"), None);
++}
++
++#[test]
++fn every_step_is_bounded() {
++    assert_eq!(
++        untar(
++            &tar(&[("package/a", b"12345", b'0'), ("package/b", b"6789", b'0')]),
++            8
++        ),
++        Err("its files take more than the 8 bytes its registry declares".into())
++    );
++    let mut bad_size = header("package/a", 0, b'0', Some("-1"));
++    bad_size.extend(vec![0u8; BLOCK * 2]);
++    assert_eq!(
++        untar(&bad_size, 8),
++        Err("a tar entry's size isn't a whole number of bytes: `-1`".into())
++    );
++    let mut past_end = header("package/a", 4000, b'0', None);
++    past_end.extend(vec![0u8; BLOCK]);
++    assert_eq!(
++        untar(&past_end, 10_000),
++        Err("a tar entry runs past the tarball's end".into())
++    );
++    let mut blank = header("package/a", 0, b'0', Some(" "));
++    blank.extend(vec![0u8; BLOCK * 2]);
++    assert_eq!(untar(&blank, 0).expect("files")["a"], b"");
++    let mut huge = header("package/a", 0, b'0', Some("77777777777"));
++    huge.extend(vec![0u8; BLOCK]);
++    assert_eq!(
++        untar(&huge, usize::MAX),
++        Err("a tar entry runs past the tarball's end".into())
++    );
++}
++
++#[test]
++fn gunzip_reads_gzip_up_to_its_cap() {
++    let gzipped = gzip(b"hello, packs");
++    assert_eq!(gunzip(&gzipped, 100).expect("bytes"), b"hello, packs");
++    assert_eq!(
++        gunzip(&gzipped, 5),
++        Err("it unzips to more than 5 bytes".into())
++    );
++    assert_eq!(
++        gunzip(b"not gzip", 100),
++        Err("the tarball isn't gzip".into())
++    );
++    let mut broken = gzip(b"hello");
++    broken.truncate(14);
++    broken.extend([0xff; 4]);
++    assert_eq!(gunzip(&broken, 100), Err("the tarball isn't gzip".into()));
++    let mut fields = vec![
++        0x1f,
++        0x8b,
++        8,
++        FEXTRA | FCOMMENT | FHCRC,
++        0,
++        0,
++        0,
++        0,
++        0,
++        3,
++        2,
++        0,
++        b'x',
++        b'y',
++    ];
++    fields.extend(b"a comment\0");
++    fields.extend([0, 0]);
++    fields.extend(compress_to_vec(b"fields", 6));
++    assert_eq!(gunzip(&fields, 100).expect("bytes"), b"fields");
++    assert_eq!(
++        deflate_start(&[0x1f, 0x8b, 8, FEXTRA, 0, 0, 0, 0, 0, 3, 200, 0]),
++        None
++    );
++}
++
++#[test]
++fn text_and_binary_files_are_apart() {
++    let files = BTreeMap::from([
++        ("a.md".to_owned(), b"# A".to_vec()),
++        ("b.png".to_owned(), vec![0x89, 0xff, 0x00]),
++    ]);
++    let (text, binary) = split(files);
++    assert_eq!(text["a.md"], "# A");
++    assert_eq!(binary["b.png"], [0x89, 0xff, 0x00]);
++    let built = untar(
++        &gunzip(&tarball(&[("index.comp.md", b"# I")]), 10_000).expect("tar"),
++        100,
++    )
++    .expect("files");
++    assert_eq!(built["index.comp.md"], b"# I");
++}
+diff --git a/crates/pack-types/src/lib.rs b/crates/pack-types/src/lib.rs
+index f6b745a..2afaaea 100644
+--- a/crates/pack-types/src/lib.rs
++++ b/crates/pack-types/src/lib.rs
+@@ -23,6 +23,7 @@ mod integrity;
+ mod invalid;
+ mod name;
+ mod place;
++mod range;
+ mod release;
+ 
+ pub use algorithm::Algorithm;
+@@ -31,4 +32,5 @@ pub use integrity::Integrity;
+ pub use invalid::Invalid;
+ pub use name::PackName;
+ pub use place::Place;
++pub use range::{newest_matching, range};
+ pub use release::ReleaseId;
+diff --git a/crates/pack-types/src/range.rs b/crates/pack-types/src/range.rs
+new file mode 100644
+index 0000000..fcbc9db
+--- /dev/null
++++ b/crates/pack-types/src/range.rs
+@@ -0,0 +1,63 @@
++//! A version or range after a pack's name in an import's `from` (spec §6.1), as the processor and every host read it.
++
++use semver::{Version, VersionReq};
++
++/// The range `text` is, and whether it is one exact version: `1.4.2` is exactly that release, unlike Cargo's
++/// requirements, where it would be `^1.4.2`. `None` when it isn't a range.
++///
++/// ```
++/// use compmd_pack::range;
++///
++/// assert_eq!(range("1.4.2").map(|(_, exact)| exact), Some(true));
++/// assert_eq!(range("^1.4").map(|(_, exact)| exact), Some(false));
++/// assert_eq!(range("latest!"), None);
++/// ```
++#[must_use]
++pub fn range(text: &str) -> Option<(VersionReq, bool)> {
++    if let Ok(version) = Version::parse(text) {
++        let exact = VersionReq::parse(&format!("={version}")).ok()?;
++        return Some((exact, true));
++    }
++    VersionReq::parse(text).ok().map(|range| (range, false))
++}
++
++/// The newest of `versions` that `range` takes, as the processor reads the version or range after a pack's name in
++/// an import's `from` (spec §6.1): `1.4.2` is exactly that version, `1` and `^1.4` ranges, `*` any. `None` when none
++/// matches, or `range` isn't one. A host that fetches the packs a document needs picks a version with this, so the
++/// processor takes the release it was given.
++///
++/// ```
++/// use compmd_pack::newest_matching;
++/// use semver::Version;
++///
++/// let versions = ["1.4.2", "1.5.0", "2.0.0"].map(|v| Version::parse(v).unwrap());
++/// assert_eq!(newest_matching("1", &versions), Some(&versions[1]));
++/// assert_eq!(newest_matching("1.4.2", &versions), Some(&versions[0]));
++/// assert_eq!(newest_matching("^3", &versions), None);
++/// ```
++#[must_use]
++pub fn newest_matching<'v>(range_text: &str, versions: &'v [Version]) -> Option<&'v Version> {
++    let (range, _) = range(range_text)?;
++    versions
++        .iter()
++        .filter(|version| range.matches(version))
++        .max()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn an_exact_version_is_only_itself_and_a_range_its_matches() {
++        let versions: Vec<Version> = ["1.4.2", "1.4.3", "1.5.0"]
++            .iter()
++            .map(|v| Version::parse(v).expect("a version"))
++            .collect();
++        assert_eq!(newest_matching("1.4.2", &versions), Some(&versions[0]));
++        assert_eq!(newest_matching("~1.4", &versions), Some(&versions[1]));
++        assert_eq!(newest_matching("*", &versions), Some(&versions[2]));
++        assert_eq!(newest_matching("not a range", &versions), None);
++        assert_eq!(newest_matching("2", &versions), None);
++    }
++}
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 4f53dea..5c4cf70 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -173,28 +173,10 @@ pub struct NeededPack {
+     pub library: bool,
+ }
+ 
+-/// The newest of `versions` that `range` takes, as the processor reads the version or range after a pack's name in
+-/// an import's `from` (spec §6.1): `1.4.2` is exactly that version, `1` and `^1.4` ranges, `*` any. `None` when none
+-/// matches, or `range` isn't one. A host that fetches the packs [`Needed`] lists picks a version with this, so the
+-/// processor takes the release it was given.
+-///
+-/// ```
+-/// use compmd::host::newest_matching;
+-/// use semver::Version;
+-///
+-/// let versions = ["1.4.2", "1.5.0", "2.0.0"].map(|v| Version::parse(v).unwrap());
+-/// assert_eq!(newest_matching("1", &versions), Some(&versions[1]));
+-/// assert_eq!(newest_matching("1.4.2", &versions), Some(&versions[0]));
+-/// assert_eq!(newest_matching("^3", &versions), None);
+-/// ```
+-#[must_use]
+-pub fn newest_matching<'v>(range: &str, versions: &'v [Version]) -> Option<&'v Version> {
+-    let (range, _) = crate::resolve::range(range)?;
+-    versions
+-        .iter()
+-        .filter(|version| range.matches(version))
+-        .max()
+-}
++/// The newest of the versions a range takes, as the processor reads an import's: a host that fetches the packs
++/// [`Needed`] lists picks a version with this, so the processor takes the release it was given. It is `compmd-pack`'s,
++/// which hosts that don't link the processor have too.
++pub use compmd_pack::newest_matching;
+ 
+ /// What a remote source gave.
+ #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index d1a421a..1de394c 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -20,7 +20,6 @@ pub use language::Language;
+ use libraries::Libraries;
+ pub(crate) use names::{Binding, Names, Renderer};
+ pub(crate) use origin::Origin;
+-pub(crate) use source::range;
+ pub(crate) use uses::{code_blocks, invocations};
+ 
+ use crate::analysis::ComponentProps;
+diff --git a/crates/processor/src/resolve/libraries.rs b/crates/processor/src/resolve/libraries.rs
+index c68f43f..d59db16 100644
+--- a/crates/processor/src/resolve/libraries.rs
++++ b/crates/processor/src/resolve/libraries.rs
+@@ -2,11 +2,11 @@
+ //! libraries the packs a document loads name in `peerDependencies`, one version of each per document, and W121 for
+ //! one that can't be had.
+ 
+-use super::source::range;
+ use super::{DocumentId, LibraryModule, Origin, Store};
+ use crate::diagnostic::Location;
+ use crate::host::{NeededPack, Release};
+ use crate::policy::Policy;
++use compmd_pack::range;
+ use compmd_pack::{FilePath, PackName, Place, ReleaseId};
+ use indexmap::IndexSet;
+ use semver::VersionReq;
+diff --git a/crates/processor/src/resolve/source.rs b/crates/processor/src/resolve/source.rs
+index b95b551..dfcf4a7 100644
+--- a/crates/processor/src/resolve/source.rs
++++ b/crates/processor/src/resolve/source.rs
+@@ -2,8 +2,8 @@
+ //! registry with a version or range.
+ 
+ use super::language::Language;
+-use compmd_pack::PackName;
+-use semver::{Version, VersionReq};
++use compmd_pack::{PackName, range};
++use semver::VersionReq;
+ use thiserror::Error;
+ 
+ /// What an import's `from` names.
+@@ -107,19 +107,10 @@ fn relative(path: &str) -> Result<Source<'_>, Unloadable> {
+     })
+ }
+ 
+-/// A version range, and whether it is one exact version: `1.4.2` is exactly that release, unlike Cargo's
+-/// requirements, where it would be `^1.4.2`.
+-pub(crate) fn range(text: &str) -> Option<(VersionReq, bool)> {
+-    if let Ok(version) = Version::parse(text) {
+-        let exact = VersionReq::parse(&format!("={version}")).ok()?;
+-        return Some((exact, true));
+-    }
+-    VersionReq::parse(text).ok().map(|range| (range, false))
+-}
+-
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    use semver::Version;
+ 
+     fn pack(from: &str) -> Option<PackSpec> {
+         match Source::parse(from) {
+diff --git a/docs/README.md b/docs/README.md
+index fb53bdf..6ae6e8c 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -38,7 +38,7 @@ The designs behind the spec and its implementation. Each starts with its status
+ - [Pack settings by page in `@compmd/vite`](vite-per-page-config.md): each page of a Vite project gets the nearest `compmd.config.json`, so pages of readers' documents and pages of the app's own run with different trust.
+ - [`@compmd/create-pack`, the pack template](create-pack.md): `npm create @compmd/pack`; builds S2 of *components from apps and packs*.
+ - [Resolving registry packs](resolving-registry-packs.md): how `@compmd/registry` resolves, fetches and checks packs; builds decisions 1 to 3 and 5 of *packs from a registry*.
+-- [The registry rules in `compmd-host`](registry-rules.md) (proposed): those rules once, in Rust, as a state machine every host drives with its own I/O; hosting's H1, option (c).
++- [The registry rules in `compmd-host`](registry-rules.md): those rules once, in Rust, as a state machine every host drives with its own I/O; hosting's H1, option (c).
+ - [Sharing library packs](sharing-library-packs.md): how the processor, `@compmd/registry` and `@compmd/sandbox` let packs share a library pack; builds decision 8 of *packs from a registry*.
+ - [Writing a pack](writing-a-pack.md): [`@compmd/pack`](../npm-packages/pack/README.md), which holds what every pack would otherwise copy (the build, the publish check, the test page, component helpers and a testing kit), and the host contract's `scheme` and `fail`.
+   - [Sizing a component in its box](sizing-components.md): proposed, a component fitting its box, which the use's common params size, a pack's box defaults on its signature fence, and the sandbox's frames giving a use exactly its box.
+diff --git a/docs/hosting.md b/docs/hosting.md
+index 37c7348..d77938c 100644
+--- a/docs/hosting.md
++++ b/docs/hosting.md
+@@ -101,11 +101,11 @@ Two hosts built so far (a Vite web app and a Tauri app) did the same work twice,
+ 
+ - **`@compmd/vite`:** the layout of decision 3 (`frames/<hash>/`, `packs/<place>`, `manifest.json`); packs' sources compiled at build; `buildBundle` for hosts without Vite; `cspFor`; a headers file (`_headers`) for static hosts that read one (H2); paths in `virtual:compmd` relative to the origin.
+ - **`@compmd/sandbox`:** `createSandbox` takes the origin from `__COMPMD__` and the rest from `virtual:compmd`; `CompiledCache`; stored registry packs by URL (decision 5); the check page.
+-- **`@compmd/registry`:** its rules from `compmd-host`'s WebAssembly build (H1, not built yet: they are its own JavaScript today), its API unchanged; `PackCache` keeps the place a release belongs to; a folder-backed cache for Node and desktop adapters.
++- **`@compmd/registry`:** its rules from `compmd-host`'s WebAssembly build (H1: the rules are built in `compmd-host`, the package on them is CMD-422; they are its own JavaScript until then), its API unchanged; `PackCache` keeps the place a release belongs to; a folder-backed cache for Node and desktop adapters.
+ - **`@compmd/host`** (new, JavaScript): `respond` over the Fetch API, with the dev server, workers and Node using it. What a request asks for and the headers are `compmd-host`'s `route`, compiled to WebAssembly (`compmd-host-wasm`, in `npm-packages/host-js/`); the package reads the file and makes the `Response`.
+ - **`compmd-pack`** (new crate): the names packs and their files are known by (`PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`), each checked once, when it is made; the processor uses them in its host API (`Packs`, `Release`, `Module`, `LibraryModule`, `NeededPack`, `Ambient`, the policy) and re-exports them as `compmd::pack`, and `compmd-host` uses the same, so a pack's name or a file's place means one thing in every crate. The processor's JSON is unchanged.
+ - **The processor:** a pack's source component's `HostComponent` names its place too, beside its `code`, so a frame loads its built module when the host has one (decision 3), and compiles the code otherwise.
+-- **`compmd-host`** (new crate): the manifest, the bundle's files, the cache, `respond`, `compmd::host::Packs` over them, and the registry rules (H1), with its WebAssembly build. Built so far (2026-11-24): the manifest (`Manifest`), the bundle (`Bundle`), the store (`Store`, `FolderStore`, `NoStore`), `route` and `respond`, `HostPacks` (the `processor` feature), and the WebAssembly build of `route`, the headers and the manifest's reading (`compmd-host-wasm`, for `@compmd/host`). Not yet: the registry rules (H1), which `@compmd/registry` still has in JavaScript.
++- **`compmd-host`** (new crate): the manifest, the bundle's files, the cache, `respond`, `compmd::host::Packs` over them, and the registry rules (H1), with its WebAssembly build. Built so far (2026-11-24): the manifest (`Manifest`), the bundle (`Bundle`), the store (`Store`, `FolderStore`, `NoStore`), `route` and `respond`, `HostPacks` (the `processor` feature), and the WebAssembly build of `route`, the headers and the manifest's reading (`compmd-host-wasm`, for `@compmd/host`). Built 2026-11-25: the registry rules (H1, the `registry` feature, [the registry rules](registry-rules.md)). Not yet: `@compmd/registry` on their WebAssembly build, which still has them in JavaScript (CMD-422).
+ - **`tauri-plugin-compmd`:** the Tauri adapter ([its design](tauri-plugin.md)).
+ - **The spec:** decision 12's clarification of §6.4.
+ - **The guides:** a chapter on hosting, from the hosts above, with each adapter's page.
+diff --git a/docs/registry-rules.md b/docs/registry-rules.md
+index 0781b55..8763f8d 100644
+--- a/docs/registry-rules.md
++++ b/docs/registry-rules.md
+@@ -1,6 +1,6 @@
+ # The registry rules in `compmd-host`
+ 
+-**Status:** proposed (CMD-19), for review. [Hosting](hosting.md), H1 option (c): the rules `@compmd/registry` has in TypeScript move into `compmd-host`, once, for every host: the language server and a command line natively, `@compmd/registry` as WebAssembly (CMD-422), the Tauri plugin (CMD-423).
++**Status:** accepted (CR-146), built in CMD-19. [Hosting](hosting.md), H1 option (c): the rules `@compmd/registry` has in TypeScript move into `compmd-host`, once, for every host: the language server and a command line natively, `@compmd/registry` as WebAssembly (CMD-422), the Tauri plugin (CMD-423).
+ 
+ ## Decisions
+ 
+@@ -35,7 +35,7 @@
+ ```rust
+ let mut resolution = Resolution::new(Options { registries, max_pack_size, .. });
+ loop {
+-    match resolution.next() {
++    match resolution.next_steps() {
+         Next::Steps(steps) => for step in steps {
+             let answer = host.perform(&step);        // the host's I/O, synchronous or awaited
+             resolution.give(step.id(), answer);

@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "fd948d9f21a261836116d8425b14e710cc88a267",
+    "head": "f276efe924dc93135275475fa1c55e8e0fcfb8ab"
+  },
+  "files": [
+    {
+      "path": "editors/emacs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-drawing.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/terminal.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-29T05:59:48Z"
+}

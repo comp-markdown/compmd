@@ -1,0 +1,3341 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index ee0dc98..0f5f5b0 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -407,6 +407,19 @@ dependencies = [
+  "thiserror",
+ ]
+ 
++[[package]]
++name = "compmd-project"
++version = "0.11.0"
++dependencies = [
++ "compmd",
++ "compmd-pack",
++ "semver",
++ "serde_json",
++ "thiserror",
++ "url",
++ "yaml-rust2",
++]
++
+ [[package]]
+ name = "compmd-wasm"
+ version = "0.0.1"
+@@ -602,6 +615,15 @@ version = "0.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+ 
++[[package]]
++name = "form_urlencoded"
++version = "1.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
++dependencies = [
++ "percent-encoding",
++]
++
+ [[package]]
+ name = "fraction"
+ version = "0.17.0"
+@@ -1157,6 +1179,27 @@ version = "2.4.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a6d7d711f44237fa9300406ab6e521148594056862343370b5df265a0d15c088"
+ 
++[[package]]
++name = "idna"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
++dependencies = [
++ "idna_adapter",
++ "smallvec",
++ "utf8_iter",
++]
++
++[[package]]
++name = "idna_adapter"
++version = "1.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
++dependencies = [
++ "icu_normalizer",
++ "icu_properties",
++]
++
+ [[package]]
+ name = "indexmap"
+ version = "2.14.2"
+@@ -1976,6 +2019,18 @@ version = "1.0.27"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+ 
++[[package]]
++name = "url"
++version = "2.5.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
++dependencies = [
++ "form_urlencoded",
++ "idna",
++ "percent-encoding",
++ "serde",
++]
++
+ [[package]]
+ name = "utf16_iter"
+ version = "1.0.5"
+diff --git a/Cargo.toml b/Cargo.toml
+index 73194eb..782ed22 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -5,6 +5,7 @@ members = [
+   "crates/macros",
+   "crates/host",
+   "crates/pack-types",
++  "crates/project",
+   "npm-packages/wasm",
+   "npm-packages/host-js",
+ ]
+@@ -32,6 +33,7 @@ compmd = { path = "crates/processor", version = "0.11.0" }
+ compmd-host = { path = "crates/host", version = "0.11.0" }
+ compmd-macros = { path = "crates/macros", version = "0.11.0" }
+ compmd-pack = { path = "crates/pack-types", version = "0.11.0" }
++compmd-project = { path = "crates/project", version = "0.11.0" }
+ # The fork of markdown-rs with CompMD's syntax: `crates/markdown-rs/`, a submodule, here; `compmd-markdown` on crates.io.
+ markdown = { package = "compmd-markdown", path = "crates/markdown-rs", version = "0.2.0" }
+ cel = { version = "0.15.0", default-features = false }
+@@ -57,6 +59,8 @@ thiserror = "2.0.18"
+ toml = { version = "0.9", default-features = false }
+ # The libraries' spans and events (docs/code/rust.md); only a binary installs a subscriber.
+ tracing = { version = "0.1.44", default-features = false, features = ["std"] }
++# WHATWG URLs, as JavaScript's `URL` reads them: a configuration's origins and registries.
++url = "2.5.9"
+ # Must match the `wasm-bindgen` CLI that builds the WebAssembly packages, which CI's setup action and
+ # `tools/linux-ci/Dockerfile` install at this version.
+ wasm-bindgen = "=0.2.129"
+diff --git a/Makefile.toml b/Makefile.toml
+index c8ef1e4..3b072e7 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -48,10 +48,10 @@ args = [
+ ]
+ 
+ [tasks.wasm]
+-description = "Build the processor as WebAssembly, size-optimized; `pnpm wasm` in `npm-packages/wasm/` adds wasm-bindgen's JavaScript"
++description = "Build the processor, and compmd-project, as WebAssembly, size-optimized; `pnpm wasm` in `npm-packages/wasm/` adds wasm-bindgen's JavaScript"
+ clear = true
+ command = "cargo"
+-args = ["build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "-p", "compmd-wasm"]
++args = ["build", "--locked", "--profile", "wasm", "--target", "wasm32-unknown-unknown", "-p", "compmd-wasm", "-p", "compmd-project"]
+ 
+ [tasks.deny]
+ description = "Check dependencies: licenses, advisories, sources"
+diff --git a/README.md b/README.md
+index 2e20501..0bed544 100644
+--- a/README.md
++++ b/README.md
+@@ -32,6 +32,7 @@ Each top-level folder holds one kind of thing.
+ | [processor/](crates/processor/README.md) | `compmd`: the processor, which parses, validates and expands documents (in development) |
+ | [host/](crates/host/README.md) | `compmd-host`: what every host shares: the bundle it builds, the store of packs it gets later, and `respond`, the serving contract |
+ | [pack-types/](crates/pack-types/README.md) | `compmd-pack`: the names packs and their files are known by (spec §6.4), each checked once, when it is made |
++| [project/](crates/project/README.md) | `compmd-project`: reading a project as its hosts do: a document's root, its configuration, its folder and installed packs, and their integrity from the lock file |
+ | [macros/](crates/macros/README.md) | `compmd-macros`: the processor's own macros; `#[library]` writes each expression function once, with its documentation, examples and overloads |
+ | [tauri/](crates/tauri/README.md) | `tauri-plugin-compmd`: CompMD in a Tauri app; its example app, the plugin's test in a real webview, is in `examples/tauri-app/` |
+ | [markdown-rs/](https://github.com/comp-markdown/markdown-rs/tree/compmd) | The processor's parser: a fork of markdown-rs with CompMD's syntax, a git submodule (clone with `--recurse-submodules`) |
+diff --git a/crates/project/Cargo.toml b/crates/project/Cargo.toml
+new file mode 100644
+index 0000000..ae736e7
+--- /dev/null
++++ b/crates/project/Cargo.toml
+@@ -0,0 +1,29 @@
++[package]
++name = "compmd-project"
++version = "0.11.0"
++description = "Reading a CompMD project: a document's root, its compmd.config.json, its folder and installed packs, and their integrity from the lock file. In development."
++readme = "README.md"
++homepage = "https://compmd.dev/"
++keywords = ["compmd", "markdown", "packs", "configuration"]
++categories = ["config", "development-tools"]
++edition.workspace = true
++license.workspace = true
++repository.workspace = true
++rust-version.workspace = true
++include = ["/src/**", "/README.md", "/LICENSE"]
++# Published with the language server, the first published crate that depends on it (CMD-32).
++publish = false
++
++[dependencies]
++# The processor's `Packs`, `Policy` and `Trust`, which the sources and the configuration give it.
++compmd.workspace = true
++compmd-pack.workspace = true
++semver.workspace = true
++serde_json.workspace = true
++thiserror.workspace = true
++url.workspace = true
++# `pnpm-lock.yaml`, whose packages hold their integrity.
++yaml-rust2.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/project/LICENSE b/crates/project/LICENSE
+new file mode 100644
+index 0000000..e19f7e2
+--- /dev/null
++++ b/crates/project/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Hakan Serce
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/crates/project/README.md b/crates/project/README.md
+new file mode 100644
+index 0000000..3dd1f56
+--- /dev/null
++++ b/crates/project/README.md
+@@ -0,0 +1,16 @@
++# compmd-project
++
++Reading a [CompMD](https://compmd.dev/) project as its hosts do, one implementation for the language server, a command line, the Tauri plugin and `@compmd/vite` (as WebAssembly):
++
++- `root_of`: a document's root folder, the nearest above it with a configuration, else the editor's workspace folder, else its own ([the language server](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md), decision 3).
++- `config_of` and `read_config`: the configuration, `compmd.config.json` or `package.json`'s `compmd` object, checked as `@compmd/vite` checks it, and `Config::translated`, what the processor takes from it: its policy, the ambient packs and the origins.
++- `PackFolders`: the installed packs and the folder packs as the processor's `compmd::host::Packs`, with their integrity from the lock file (`integrities`).
++
++The crate does no I/O of its own: it reads through `ProjectFiles`, which `DiskFiles` implements with `std::fs`.
++
++## Status
++
++In development, released with CompMD's packages at the same version.
++
++**Versions:**
++- **0.11.0:** the first version.
+diff --git a/crates/project/src/config.rs b/crates/project/src/config.rs
+new file mode 100644
+index 0000000..5483836
+--- /dev/null
++++ b/crates/project/src/config.rs
+@@ -0,0 +1,496 @@
++//! The configuration ([the Vite plugin], decisions 1 and 2): `compmd.config.json`, or `package.json`'s `compmd` object,
++//! written for people, read and checked as `@compmd/vite`'s `readConfig` reads it, with every default filled in.
++//!
++//! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
++
++use std::collections::BTreeMap;
++
++use compmd::policy::{Deny, Imports, Trust};
++use semver::VersionReq;
++use serde_json::{Map, Value};
++
++use crate::config_error::ConfigError;
++use crate::names::{is_pack_name, is_package_name, is_scope};
++use crate::origin::{origin_of, registry_url_of};
++use crate::size::bytes_of;
++
++/// The configuration's keys, in the order its schema lists them.
++const KEYS: [&str; 10] = [
++    "$schema",
++    "packs",
++    "imports",
++    "deny",
++    "maxPackSize",
++    "libraries",
++    "registries",
++    "fetch",
++    "origins",
++    "editor",
++];
++
++/// A pack's options.
++const PACK_KEYS: [&str; 5] = ["trust", "network", "host", "ambient", "version"];
++
++/// The editor's options.
++const EDITOR_KEYS: [&str; 1] = ["suggest"];
++
++/// The configuration, read and checked.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct Config {
++    /// The packs it lists, by pack name (`@acme/maps`) or folder path (`./components`), in the order it writes them.
++    pub packs: Vec<(String, ListedPack)>,
++    /// Which packs a document may import: any installed one (the default), or only those listed.
++    pub imports: Imports,
++    /// The packs denied, all versions or those in a range, with the reason readers see.
++    pub deny: Vec<Deny>,
++    /// In bytes: a pack whose files are larger is left out. `None` for no limit.
++    pub max_pack_size: Option<f64>,
++    /// The npm packages the frames offer through their import map, besides React and Svelte.
++    pub libraries: Vec<Library>,
++    /// Each registry's URL, ending in `/`, by scope (`@kit`) or `*` for every other scope.
++    pub registries: BTreeMap<String, String>,
++    /// Who fetches from the registries.
++    pub fetch: Fetch,
++    /// The origins documents' remote data and images may come from without asking the reader.
++    pub origins: Origins,
++    /// What the editor offers ([the language server], Q2).
++    ///
++    /// [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++    pub editor: Editor,
++}
++
++/// A pack the configuration lists.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct ListedPack {
++    /// How far its code is trusted: strict by default.
++    pub trust: Trust,
++    /// Whether every document gets its names without importing it.
++    pub ambient: bool,
++    /// The range its installed version must be in.
++    pub version: Option<VersionReq>,
++}
++
++/// A library the frames offer components: an npm package and the import names it gives.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Library {
++    /// The package, `d3`.
++    pub name: String,
++    /// What components import it by, `d3` or `d3/scale`.
++    pub imports: Vec<String>,
++}
++
++/// Who fetches packs from the registries.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum Fetch {
++    /// The app's own proxy: the default.
++    #[default]
++    Host,
++    /// The reader's browser.
++    Direct,
++}
++
++/// The origins documents' data and images need no question for (spec §15).
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Origins {
++    /// These, normalized: `https://host[:port]`. None by default: the reader is asked about each.
++    Listed(Vec<String>),
++    /// Every origin, for documents the app publishes itself.
++    Any,
++}
++
++impl Default for Origins {
++    fn default() -> Self {
++        Self::Listed(Vec::new())
++    }
++}
++
++/// What the editor offers for the project's documents.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Editor {
++    /// The scopes whose packs completion and auto-import offer, besides CompMD's own, `@acme`.
++    pub suggest: Vec<String>,
++}
++
++/// Whether a pack key is a folder path, `./components`, rather than a pack name.
++#[must_use]
++pub fn is_folder(key: &str) -> bool {
++    key.starts_with("./") || key.starts_with("../")
++}
++
++/// Whether `value` is a list of strings.
++fn strings(value: &Value) -> Option<Vec<String>> {
++    value
++        .as_array()?
++        .iter()
++        .map(|item| item.as_str().map(str::to_owned))
++        .collect()
++}
++
++/// Whether `range` is a range the processor matches versions against.
++fn is_range(range: &Value) -> bool {
++    range
++        .as_str()
++        .is_some_and(|text| VersionReq::parse(text).is_ok())
++}
++
++/// The origins `written` names, adding what's wrong with them to `problems`, each after `at`.
++fn origins_in(written: &[String], at: &str, problems: &mut Vec<String>) -> Vec<String> {
++    written
++        .iter()
++        .filter_map(|origin| {
++            origin_of(origin)
++                .map_err(|problem| problems.push(format!("{at}: {problem}")))
++                .ok()
++        })
++        .collect()
++}
++
++/// The pack `key`'s options, read, adding what's wrong with them to `problems`.
++fn read_pack(key: &str, options: &Value, problems: &mut Vec<String>) -> ListedPack {
++    let at = format!("packs[\"{key}\"]");
++    if !is_folder(key) && !is_pack_name(key) {
++        problems.push(format!(
++            "{at}: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)"
++        ));
++    }
++    let Some(options) = options.as_object() else {
++        problems.push(format!("{at}: its options are an object, `{{}}` for none"));
++        return ListedPack::default();
++    };
++    for name in options
++        .keys()
++        .filter(|name| !PACK_KEYS.contains(&name.as_str()))
++    {
++        problems.push(format!(
++            "{at}.{name}: not an option; a pack takes {}",
++            PACK_KEYS.join(", ")
++        ));
++    }
++    let trust = options.get("trust").map_or(Some("strict"), Value::as_str);
++    let permissive = trust == Some("permissive");
++    if !matches!(trust, Some("strict" | "permissive" | "trusted")) {
++        problems.push(format!("{at}.trust: `strict`, `permissive` or `trusted`"));
++    }
++    if trust == Some("trusted") && !is_folder(key) {
++        problems.push(format!(
++            "{at}.trust: only a folder in the app may be trusted, never a registry pack; a registry pack that needs more is `permissive`"
++        ));
++    }
++    let network = options.get("network");
++    let host = options.get("host");
++    if network.is_some() && !permissive {
++        problems.push(format!(
++            "{at}.network: only a permissive pack reaches the network"
++        ));
++    }
++    if host.is_some() && !permissive {
++        problems.push(format!("{at}.host: only a permissive pack is given `host`"));
++    }
++    if host.is_some_and(|host| !host.is_boolean()) {
++        problems.push(format!("{at}.host: true or false"));
++    }
++    let ambient = options.get("ambient").unwrap_or(&Value::Bool(false));
++    if !ambient.is_boolean() {
++        problems.push(format!("{at}.ambient: true or false"));
++    }
++    let version = options.get("version");
++    if version.is_some_and(|version| !is_range(version)) {
++        problems.push(format!("{at}.version: a semver range, such as `^1.2.0`"));
++    }
++    let written = network.map(|network| {
++        strings(network).unwrap_or_else(|| {
++            problems.push(format!("{at}.network: a list of origins"));
++            Vec::new()
++        })
++    });
++    let origins = origins_in(
++        &written.unwrap_or_default(),
++        &format!("{at}.network"),
++        problems,
++    );
++    ListedPack {
++        trust: match trust {
++            Some("permissive") => Trust::Permissive {
++                network: origins,
++                host: host == Some(&Value::Bool(true)),
++            },
++            Some("trusted") => Trust::Trusted,
++            _ => Trust::Strict,
++        },
++        ambient: ambient == &Value::Bool(true),
++        version: version
++            .and_then(Value::as_str)
++            .and_then(|range| VersionReq::parse(range).ok()),
++    }
++}
++
++/// The packs denied, read, adding what's wrong with them to `problems`.
++fn read_deny(deny: &Value, problems: &mut Vec<String>) -> Vec<Deny> {
++    let Some(entries) = deny.as_array() else {
++        problems.push("deny: a list of `{pack, version?, reason}`".to_owned());
++        return Vec::new();
++    };
++    let mut denied = Vec::new();
++    for (i, entry) in entries.iter().enumerate() {
++        let at = format!("deny[{i}]");
++        let pack = entry.get("pack").and_then(Value::as_str);
++        let reason = entry.get("reason").and_then(Value::as_str);
++        let (Some(pack), Some(reason)) = (pack, reason.filter(|reason| !reason.trim().is_empty()))
++        else {
++            problems.push(format!(
++                "{at}: `{{pack, reason}}`, and `version` for some versions only"
++            ));
++            continue;
++        };
++        let name = pack.parse().ok();
++        if name.is_none() {
++            problems.push(format!("{at}.pack: a scoped name, `@scope/pack`"));
++        }
++        let version = entry.get("version");
++        if version.is_some_and(|version| !is_range(version)) {
++            problems.push(format!("{at}.version: a semver range, such as `<2`"));
++        }
++        if let Some(pack) = name {
++            denied.push(Deny {
++                pack,
++                version: version
++                    .and_then(Value::as_str)
++                    .and_then(|range| VersionReq::parse(range).ok()),
++                reason: reason.to_owned(),
++            });
++        }
++    }
++    denied
++}
++
++/// The libraries, read, adding what's wrong with them to `problems`.
++fn read_libraries(libraries: &Value, problems: &mut Vec<String>) -> Vec<Library> {
++    let Some(entries) = libraries.as_array() else {
++        problems.push("libraries: a list of npm package names, or `{name, imports}`".to_owned());
++        return Vec::new();
++    };
++    let library_of = |entry: &Value| match entry {
++        Value::String(name) => Some(Library {
++            name: name.clone(),
++            imports: vec![name.clone()],
++        }),
++        Value::Object(fields) => Some(Library {
++            name: fields.get("name")?.as_str()?.to_owned(),
++            imports: strings(fields.get("imports")?)?,
++        }),
++        _ => None,
++    };
++    let mut read = Vec::new();
++    for (i, entry) in entries.iter().enumerate() {
++        match library_of(entry) {
++            Some(library) if is_package_name(&library.name) && !library.imports.is_empty() => read.push(library),
++            _ => problems.push(format!(
++                "libraries[{i}]: an npm package name, such as `\"d3\"`, or `{{ \"name\": \"d3\", \"imports\": [\"d3\"] }}`"
++            )),
++        }
++    }
++    read
++}
++
++/// The registries, read, adding what's wrong with them to `problems`.
++fn read_registries(registries: &Value, problems: &mut Vec<String>) -> BTreeMap<String, String> {
++    let Some(registries) = registries.as_object() else {
++        problems.push(
++            "registries: an object, by scope (`@kit`), with `*` for every other scope".to_owned(),
++        );
++        return BTreeMap::new();
++    };
++    let mut read = BTreeMap::new();
++    for (scope, url) in registries {
++        let at = format!("registries[\"{scope}\"]");
++        if scope != "*" && !is_scope(scope) {
++            problems.push(format!(
++                "{at}: a scope, such as `@kit`, or `*` for every other scope"
++            ));
++        }
++        match url.as_str().map(registry_url_of) {
++            Some(Ok(url)) => {
++                read.insert(scope.clone(), url);
++            }
++            Some(Err(problem)) => problems.push(format!("{at}: {problem}")),
++            None => problems.push(format!("{at}: a registry's URL")),
++        }
++    }
++    read
++}
++
++/// The origins documents may reach without a question, read, adding what's wrong with them to `problems`.
++fn read_origins(origins: &Value, problems: &mut Vec<String>) -> Origins {
++    if origins == "any" {
++        return Origins::Any;
++    }
++    let Some(written) = strings(origins) else {
++        problems.push(
++            "origins: a list of origins, such as `[\"https://cdn.example.com\"]`, or `\"any\"` for every origin".to_owned(),
++        );
++        return Origins::default();
++    };
++    Origins::Listed(origins_in(&written, "origins", problems))
++}
++
++/// What the editor offers, read, adding what's wrong with it to `problems`.
++fn read_editor(editor: &Value, problems: &mut Vec<String>) -> Editor {
++    let Some(editor) = editor.as_object() else {
++        problems.push("editor: an object, such as `{ \"suggest\": [\"@acme\"] }`".to_owned());
++        return Editor::default();
++    };
++    for name in editor
++        .keys()
++        .filter(|name| !EDITOR_KEYS.contains(&name.as_str()))
++    {
++        problems.push(format!(
++            "editor.{name}: not a key of `editor`; it takes {}",
++            EDITOR_KEYS.join(", ")
++        ));
++    }
++    let Some(suggest) = editor.get("suggest") else {
++        return Editor::default();
++    };
++    let Some(scopes) = strings(suggest) else {
++        problems.push("editor.suggest: a list of scopes, such as `[\"@acme\"]`".to_owned());
++        return Editor::default();
++    };
++    for scope in scopes.iter().filter(|scope| !is_scope(scope)) {
++        problems.push(format!(
++            "editor.suggest: `{scope}` isn't a scope, such as `@acme`"
++        ));
++    }
++    Editor { suggest: scopes }
++}
++
++/// The packs, read, adding what's wrong with them to `problems`.
++fn read_packs(packs: &Value, problems: &mut Vec<String>) -> Vec<(String, ListedPack)> {
++    let Some(packs) = packs.as_object() else {
++        problems.push("packs: an object, by pack name or folder path".to_owned());
++        return Vec::new();
++    };
++    packs
++        .iter()
++        .map(|(key, options)| (key.clone(), read_pack(key, options, problems)))
++        .collect()
++}
++
++/// `object`'s `key`, read with `read`, or `default` when it has none.
++fn read_key<T>(
++    object: &Map<String, Value>,
++    key: &str,
++    default: T,
++    problems: &mut Vec<String>,
++    read: impl FnOnce(&Value, &mut Vec<String>) -> T,
++) -> T {
++    object
++        .get(key)
++        .map_or(default, |value| read(value, problems))
++}
++
++/// Reads and checks a configuration, as `@compmd/vite`'s `readConfig` does.
++///
++/// `value` is the parsed JSON: `compmd.config.json`'s content, or `package.json`'s `compmd` object. `source` says
++/// where it came from, for the error.
++///
++/// # Errors
++///
++/// [`ConfigError`] with every problem found.
++///
++/// # Examples
++///
++/// ```
++/// use compmd_project::{read_config, Origins};
++///
++/// let value = serde_json::json!({ "packs": { "./components": { "trust": "trusted", "ambient": true } }, "origins": "any" });
++/// let config = read_config(&value, "compmd.config.json")?;
++/// assert_eq!(config.packs[0].0, "./components");
++/// assert_eq!(config.origins, Origins::Any);
++/// # Ok::<(), compmd_project::ConfigError>(())
++/// ```
++pub fn read_config(value: &Value, source: &str) -> Result<Config, ConfigError> {
++    let error = |problems| ConfigError {
++        source: source.to_owned(),
++        problems,
++    };
++    let Some(object) = value.as_object() else {
++        return Err(error(vec!["the configuration is an object".to_owned()]));
++    };
++    let mut problems = Vec::new();
++    for key in object.keys().filter(|key| !KEYS.contains(&key.as_str())) {
++        problems.push(format!(
++            "{key}: not a key of the configuration; it takes {}",
++            KEYS.join(", ")
++        ));
++    }
++    let packs = read_key(object, "packs", Vec::new(), &mut problems, read_packs);
++    let imports = match object.get("imports").map_or(Some("any"), Value::as_str) {
++        Some("listed") => Imports::Listed,
++        Some("any") => Imports::Any,
++        _ => {
++            problems.push("imports: `any` or `listed`".to_owned());
++            Imports::Any
++        }
++    };
++    let deny = read_key(object, "deny", Vec::new(), &mut problems, read_deny);
++    let max_pack_size = object.get("maxPackSize").map(|size| {
++        let bytes = bytes_of(size);
++        if bytes.is_none() {
++            problems.push("maxPackSize: bytes, or a size such as `\"5 MB\"`".to_owned());
++        }
++        bytes
++    });
++    let libraries = read_key(
++        object,
++        "libraries",
++        Vec::new(),
++        &mut problems,
++        read_libraries,
++    );
++    let registries = read_key(
++        object,
++        "registries",
++        BTreeMap::new(),
++        &mut problems,
++        read_registries,
++    );
++    let fetch = match object.get("fetch").map_or(Some("host"), Value::as_str) {
++        Some("direct") => Fetch::Direct,
++        Some("host") => Fetch::Host,
++        _ => {
++            problems.push("fetch: `host` or `direct`".to_owned());
++            Fetch::Host
++        }
++    };
++    let origins = read_key(
++        object,
++        "origins",
++        Origins::default(),
++        &mut problems,
++        read_origins,
++    );
++    let editor = read_key(
++        object,
++        "editor",
++        Editor::default(),
++        &mut problems,
++        read_editor,
++    );
++    if !problems.is_empty() {
++        return Err(error(problems));
++    }
++    Ok(Config {
++        packs,
++        imports,
++        deny,
++        max_pack_size: max_pack_size.flatten(),
++        libraries,
++        registries,
++        fetch,
++        origins,
++        editor,
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/project/src/config/tests.rs b/crates/project/src/config/tests.rs
+new file mode 100644
+index 0000000..4217def
+--- /dev/null
++++ b/crates/project/src/config/tests.rs
+@@ -0,0 +1,402 @@
++//! The same cases as `@compmd/vite`'s `config.test.ts`, so the two readings agree, and the editor's key.
++
++use serde_json::{Value, json};
++
++use super::*;
++
++/// `value` read as `compmd.config.json`.
++fn read(value: &Value) -> Config {
++    read_config(value, "compmd.config.json").expect("a configuration")
++}
++
++/// The problems `value` has, as `read_config` lists them; none when it reads.
++fn problems_of(value: &Value) -> Vec<String> {
++    read_config(value, "compmd.config.json")
++        .err()
++        .map(|error| error.problems)
++        .unwrap_or_default()
++}
++
++/// The pack listed as `key` in `config`.
++fn pack<'c>(config: &'c Config, key: &str) -> &'c ListedPack {
++    &config
++        .packs
++        .iter()
++        .find(|(listed, _)| listed == key)
++        .expect("listed")
++        .1
++}
++
++fn range(text: &str) -> VersionReq {
++    VersionReq::parse(text).expect("a range")
++}
++
++#[test]
++fn fills_in_every_default() {
++    assert_eq!(read(&json!({})), Config::default());
++    let config = Config::default();
++    assert_eq!(
++        (config.imports, config.fetch, config.origins),
++        (Imports::Any, Fetch::Host, Origins::Listed(Vec::new()))
++    );
++}
++
++#[test]
++fn reads_the_origins_documents_may_reach_without_a_question_a_list_of_https_origins_or_every_origin()
++ {
++    assert_eq!(
++        read(&json!({ "origins": ["https://cdn.example.com/", "http://localhost:8080"] })).origins,
++        Origins::Listed(vec![
++            "https://cdn.example.com".into(),
++            "http://localhost:8080".into()
++        ])
++    );
++    assert_eq!(read(&json!({ "origins": "any" })).origins, Origins::Any);
++    assert_eq!(
++        problems_of(&json!({ "origins": "all" })),
++        [
++            "origins: a list of origins, such as `[\"https://cdn.example.com\"]`, or `\"any\"` for every origin"
++        ]
++    );
++    assert_eq!(
++        problems_of(&json!({ "origins": ["http://cdn.example.com", "https://*.example.com"] })),
++        [
++            "origins: `http://cdn.example.com` must be `https:` (`http:` only for localhost)",
++            "origins: `https://*.example.com` has a wildcard: name each origin",
++        ]
++    );
++}
++
++#[test]
++fn reads_the_registries_by_scope_each_url_ending_in_a_slash_and_who_fetches() {
++    let config = read(&json!({
++        "registries": { "@kit": "https://npm.kit.example/npm", "*": "https://registry.npmjs.org/" },
++        "fetch": "direct"
++    }));
++    assert_eq!(
++        config.registries,
++        BTreeMap::from([
++            ("*".to_owned(), "https://registry.npmjs.org/".to_owned()),
++            ("@kit".to_owned(), "https://npm.kit.example/npm/".to_owned()),
++        ])
++    );
++    assert_eq!(config.fetch, Fetch::Direct);
++    assert_eq!(
++        read(&json!({ "registries": { "*": "http://localhost:4873" } })).registries["*"],
++        "http://localhost:4873/"
++    );
++}
++
++#[test]
++fn takes_registries_named_in_full_on_https_with_nothing_secret_in_their_urls() {
++    let registry = |url: Value| problems_of(&json!({ "registries": { "*": url } }));
++    assert_eq!(
++        registry(json!("/compmd/registry/")),
++        [
++            "registries[\"*\"]: `/compmd/registry/` isn't a URL: a registry is named in full, such as `https://registry.npmjs.org/`"
++        ]
++    );
++    assert_eq!(
++        registry(json!("http://npm.kit.example/")),
++        [
++            "registries[\"*\"]: `http://npm.kit.example/` must be `https:` (`http:` only for localhost)"
++        ]
++    );
++    assert_eq!(
++        registry(json!("https://me:token@npm.kit.example/")),
++        [
++            "registries[\"*\"]: `https://me:token@npm.kit.example/` must have no credentials, query or fragment: a registry's token belongs to the host's proxy"
++        ]
++    );
++    assert_eq!(
++        registry(json!("https://npm.kit.example/?token=x")),
++        [
++            "registries[\"*\"]: `https://npm.kit.example/?token=x` must have no credentials, query or fragment: a registry's token belongs to the host's proxy"
++        ]
++    );
++    assert_eq!(registry(json!(42)), ["registries[\"*\"]: a registry's URL"]);
++    assert_eq!(
++        problems_of(&json!({ "registries": { "kit": "https://npm.kit.example/" } })),
++        ["registries[\"kit\"]: a scope, such as `@kit`, or `*` for every other scope"]
++    );
++    assert_eq!(
++        problems_of(&json!({ "registries": ["https://registry.npmjs.org/"], "fetch": "proxy" })),
++        [
++            "registries: an object, by scope (`@kit`), with `*` for every other scope",
++            "fetch: `host` or `direct`"
++        ]
++    );
++}
++
++#[test]
++fn reads_each_kind_of_pack_with_its_trust() {
++    let config = read(&json!({
++        "$schema": "./node_modules/@compmd/vite/compmd.config.schema.json",
++        "packs": {
++            "@kit/mermaid": {},
++            "@acme/maps": { "trust": "permissive", "network": ["https://tiles.example.com/", "http://localhost:8080"], "version": "^3.0.0" },
++            "@acme/reviews": { "trust": "permissive", "host": true },
++            "./components": { "trust": "trusted", "ambient": true }
++        },
++        "imports": "listed",
++        "deny": [{ "pack": "@bad/pack", "version": "<2", "reason": "a flaw found in 1.x" }, { "pack": "@games/kit", "reason": "not for school" }],
++        "maxPackSize": "5 MB",
++        "libraries": ["d3", { "name": "chart.js", "imports": ["chart.js", "chart.js/auto"] }]
++    }));
++    let keys: Vec<&str> = config.packs.iter().map(|(key, _)| key.as_str()).collect();
++    assert_eq!(
++        keys,
++        [
++            "@kit/mermaid",
++            "@acme/maps",
++            "@acme/reviews",
++            "./components"
++        ],
++        "in the order written"
++    );
++    assert_eq!(*pack(&config, "@kit/mermaid"), ListedPack::default());
++    assert_eq!(
++        *pack(&config, "@acme/maps"),
++        ListedPack {
++            trust: Trust::Permissive {
++                network: vec![
++                    "https://tiles.example.com".into(),
++                    "http://localhost:8080".into()
++                ],
++                host: false,
++            },
++            ambient: false,
++            version: Some(range("^3.0.0")),
++        }
++    );
++    assert_eq!(
++        pack(&config, "@acme/reviews").trust,
++        Trust::Permissive {
++            network: Vec::new(),
++            host: true
++        }
++    );
++    assert_eq!(
++        *pack(&config, "./components"),
++        ListedPack {
++            trust: Trust::Trusted,
++            ambient: true,
++            version: None,
++        }
++    );
++    assert_eq!(config.imports, Imports::Listed);
++    let denied: Vec<(String, Option<VersionReq>, String)> = config
++        .deny
++        .iter()
++        .map(|deny| {
++            (
++                deny.pack.to_string(),
++                deny.version.clone(),
++                deny.reason.clone(),
++            )
++        })
++        .collect();
++    assert_eq!(
++        denied,
++        [
++            (
++                "@bad/pack".to_owned(),
++                Some(range("<2")),
++                "a flaw found in 1.x".to_owned()
++            ),
++            ("@games/kit".to_owned(), None, "not for school".to_owned()),
++        ]
++    );
++    assert_eq!(config.max_pack_size, Some(5e6));
++    assert_eq!(
++        config.libraries,
++        [
++            Library {
++                name: "d3".into(),
++                imports: vec!["d3".into()]
++            },
++            Library {
++                name: "chart.js".into(),
++                imports: vec!["chart.js".into(), "chart.js/auto".into()]
++            },
++        ]
++    );
++}
++
++#[test]
++fn takes_a_size_in_bytes_or_with_a_unit() {
++    let size = |value: Value| read(&json!({ "maxPackSize": value })).max_pack_size;
++    assert_eq!(size(json!(1200)), Some(1200.0));
++    assert_eq!(size(json!("800 KB")), Some(800_000.0));
++    assert_eq!(size(json!("1.5gb")), Some(1_500_000_000.0));
++    assert_eq!(size(json!("12B")), Some(12.0));
++}
++
++#[test]
++fn refuses_trust_it_cant_give_and_says_why() {
++    assert_eq!(
++        problems_of(&json!({ "packs": { "@acme/app": { "trust": "trusted" } } })),
++        [
++            "packs[\"@acme/app\"].trust: only a folder in the app may be trusted, never a registry pack; a registry pack that needs more is `permissive`"
++        ]
++    );
++    assert_eq!(
++        problems_of(
++            &json!({ "packs": { "@acme/maps": { "network": ["https://tiles.example.com"], "host": true } } })
++        ),
++        [
++            "packs[\"@acme/maps\"].network: only a permissive pack reaches the network",
++            "packs[\"@acme/maps\"].host: only a permissive pack is given `host`",
++        ]
++    );
++    assert_eq!(
++        problems_of(&json!({ "packs": { "@acme/maps": { "trust": "open" } } })),
++        ["packs[\"@acme/maps\"].trust: `strict`, `permissive` or `trusted`"]
++    );
++}
++
++#[test]
++fn takes_origins_only_for_the_network() {
++    let network = |origin: &str| {
++        problems_of(
++            &json!({ "packs": { "@acme/maps": { "trust": "permissive", "network": [origin] } } }),
++        )
++    };
++    assert_eq!(
++        network("http://tiles.example.com"),
++        [
++            "packs[\"@acme/maps\"].network: `http://tiles.example.com` must be `https:` (`http:` only for localhost)"
++        ]
++    );
++    assert_eq!(
++        network("https://*.example.com"),
++        ["packs[\"@acme/maps\"].network: `https://*.example.com` has a wildcard: name each origin"]
++    );
++    assert_eq!(
++        network("https://tiles.example.com/v2"),
++        [
++            "packs[\"@acme/maps\"].network: `https://tiles.example.com/v2` must be an origin alone, without a path"
++        ]
++    );
++    assert_eq!(
++        network("tiles"),
++        ["packs[\"@acme/maps\"].network: `tiles` isn't a URL"]
++    );
++    assert_eq!(
++        problems_of(
++            &json!({ "packs": { "@acme/maps": { "trust": "permissive", "network": "https://a.org" } } })
++        ),
++        ["packs[\"@acme/maps\"].network: a list of origins"]
++    );
++}
++
++#[test]
++fn lists_every_problem_at_once() {
++    assert_eq!(
++        problems_of(&json!({
++            "pack": {},
++            "packs": { "acme-maps": { "trsut": "permissive", "ambient": "yes", "version": "latest!" }, "@a/b": "strict" },
++            "imports": "some",
++            "deny": [{ "pack": "bad", "version": "~~", "reason": "x" }, { "pack": "@a/c" }],
++            "maxPackSize": "large",
++            "libraries": ["D3!", { "name": "d3" }]
++        })),
++        [
++            "pack: not a key of the configuration; it takes $schema, packs, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
++            "packs[\"acme-maps\"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)",
++            "packs[\"acme-maps\"].trsut: not an option; a pack takes trust, network, host, ambient, version",
++            "packs[\"acme-maps\"].ambient: true or false",
++            "packs[\"acme-maps\"].version: a semver range, such as `^1.2.0`",
++            "packs[\"@a/b\"]: its options are an object, `{}` for none",
++            "imports: `any` or `listed`",
++            "deny[0].pack: a scoped name, `@scope/pack`",
++            "deny[0].version: a semver range, such as `<2`",
++            "deny[1]: `{pack, reason}`, and `version` for some versions only",
++            "maxPackSize: bytes, or a size such as `\"5 MB\"`",
++            "libraries[0]: an npm package name, such as `\"d3\"`, or `{ \"name\": \"d3\", \"imports\": [\"d3\"] }`",
++            "libraries[1]: an npm package name, such as `\"d3\"`, or `{ \"name\": \"d3\", \"imports\": [\"d3\"] }`",
++        ]
++    );
++}
++
++#[test]
++fn names_a_pack_as_the_processor_and_the_registry_do() {
++    assert_eq!(
++        problems_of(
++            &json!({ "packs": { "@-x/y": {} }, "deny": [{ "pack": "@~kit/old", "reason": "it is old" }] })
++        ),
++        Vec::<String>::new()
++    );
++    assert_eq!(
++        problems_of(
++            &json!({ "packs": { "@_x/y": {} }, "deny": [{ "pack": format!("@kit/{}", "a".repeat(210)), "reason": "too long" }] })
++        ),
++        [
++            "packs[\"@_x/y\"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)",
++            "deny[0].pack: a scoped name, `@scope/pack`",
++        ]
++    );
++}
++
++#[test]
++fn refuses_what_isnt_the_shape_it_takes() {
++    assert_eq!(problems_of(&json!([])), ["the configuration is an object"]);
++    assert_eq!(
++        problems_of(&json!({ "packs": [], "deny": {}, "libraries": "d3", "maxPackSize": 0 })),
++        [
++            "packs: an object, by pack name or folder path",
++            "deny: a list of `{pack, version?, reason}`",
++            "maxPackSize: bytes, or a size such as `\"5 MB\"`",
++            "libraries: a list of npm package names, or `{name, imports}`",
++        ]
++    );
++    assert_eq!(
++        problems_of(
++            &json!({ "packs": { "@acme/maps": { "trust": "permissive", "host": "yes" } } })
++        ),
++        ["packs[\"@acme/maps\"].host: true or false"]
++    );
++}
++
++#[test]
++fn names_where_the_configuration_came_from() {
++    let error = read_config(&json!({ "imports": "some" }), "package.json (`compmd`)")
++        .expect_err("a problem");
++    assert_eq!(
++        error.to_string(),
++        "package.json (`compmd`):\n- imports: `any` or `listed`"
++    );
++}
++
++#[test]
++fn reads_the_scopes_the_editor_suggests() {
++    assert_eq!(
++        read(&json!({ "editor": { "suggest": ["@acme", "@kit"] } })).editor,
++        Editor {
++            suggest: vec!["@acme".into(), "@kit".into()]
++        }
++    );
++    assert_eq!(read(&json!({ "editor": {} })).editor, Editor::default());
++    assert_eq!(
++        problems_of(&json!({ "editor": { "suggest": ["acme", "@ok"], "offer": true } })),
++        [
++            "editor.offer: not a key of `editor`; it takes suggest",
++            "editor.suggest: `acme` isn't a scope, such as `@acme`"
++        ]
++    );
++    assert_eq!(
++        problems_of(&json!({ "editor": { "suggest": "@acme" } })),
++        ["editor.suggest: a list of scopes, such as `[\"@acme\"]`"]
++    );
++    assert_eq!(
++        problems_of(&json!({ "editor": ["@acme"] })),
++        ["editor: an object, such as `{ \"suggest\": [\"@acme\"] }`"]
++    );
++}
++
++#[test]
++fn tells_a_folder_path_from_a_pack_name() {
++    assert!(is_folder("./components"));
++    assert!(is_folder("../shared/kit"));
++    assert!(!is_folder("@acme/app"));
++}
+diff --git a/crates/project/src/config_error.rs b/crates/project/src/config_error.rs
+new file mode 100644
+index 0000000..4bf3e28
+--- /dev/null
++++ b/crates/project/src/config_error.rs
+@@ -0,0 +1,46 @@
++//! What is wrong with a configuration.
++
++use std::fmt;
++
++/// Every problem found in a configuration, each saying where it is (`packs["./components"].trust: …`), and where the
++/// configuration came from.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ConfigError {
++    /// Where the configuration came from: `compmd.config.json`, or `package.json (`compmd`)`.
++    pub source: String,
++    /// The problems, in the order the configuration writes what they are about.
++    pub problems: Vec<String>,
++}
++
++/// `compmd.config.json:`, then each problem on a line of its own, as `@compmd/vite` writes it.
++impl fmt::Display for ConfigError {
++    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(formatter, "{}:", self.source)?;
++        for problem in &self.problems {
++            write!(formatter, "\n- {problem}")?;
++        }
++        Ok(())
++    }
++}
++
++impl std::error::Error for ConfigError {}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn says_where_and_each_problem_on_a_line() {
++        let error = ConfigError {
++            source: "compmd.config.json".into(),
++            problems: vec![
++                "imports: `any` or `listed`".into(),
++                "fetch: `host` or `direct`".into(),
++            ],
++        };
++        assert_eq!(
++            error.to_string(),
++            "compmd.config.json:\n- imports: `any` or `listed`\n- fetch: `host` or `direct`"
++        );
++    }
++}
+diff --git a/crates/project/src/config_file.rs b/crates/project/src/config_file.rs
+new file mode 100644
+index 0000000..478f8a8
+--- /dev/null
++++ b/crates/project/src/config_file.rs
+@@ -0,0 +1,132 @@
++//! Where a folder's configuration is: `compmd.config.json`, or `package.json`'s `compmd` object ([the Vite plugin],
++//! decision 1). A pack's `package.json` names its document in `compmd` (spec §6.4): a string there isn't one.
++//!
++//! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
++
++use std::path::Path;
++
++use serde_json::Value;
++
++use crate::config::{Config, read_config};
++use crate::project_error::ProjectError;
++use crate::project_files::ProjectFiles;
++
++/// The configuration's own file.
++pub(crate) const CONFIG_FILE: &str = "compmd.config.json";
++
++/// The JSON at `path`, if there is a file there.
++fn json_at(path: &Path, files: &impl ProjectFiles) -> Result<Option<Value>, ProjectError> {
++    files
++        .text(path)
++        .map(|text| {
++            serde_json::from_str(&text).map_err(|error| ProjectError::NotJson {
++                path: path.to_owned(),
++                message: error.to_string(),
++            })
++        })
++        .transpose()
++}
++
++/// The configuration `package.json`'s `compmd` key holds: an object, not a pack's document.
++fn manifest_config(manifest: Option<Value>) -> Option<Value> {
++    manifest?
++        .get("compmd")
++        .filter(|compmd| compmd.is_object())
++        .cloned()
++}
++
++/// Whether `dir` holds a configuration: `compmd.config.json`, or an object under `package.json`'s `compmd` key. A
++/// `package.json` that isn't JSON holds none.
++#[must_use]
++pub fn holds_config(dir: &Path, files: &impl ProjectFiles) -> bool {
++    files.text(&dir.join(CONFIG_FILE)).is_some()
++        || manifest_config(json_at(&dir.join("package.json"), files).ok().flatten()).is_some()
++}
++
++/// The configuration of `folder`: `compmd.config.json` there, or its `package.json`'s `compmd` object; with neither,
++/// the default configuration.
++///
++/// # Errors
++///
++/// [`ProjectError::NotJson`] when either file isn't JSON, [`ProjectError::TwoConfigurations`] when both have one,
++/// and [`ProjectError::Config`] when the configuration is wrong.
++pub fn config_of(folder: &Path, files: &impl ProjectFiles) -> Result<Config, ProjectError> {
++    let in_manifest = manifest_config(json_at(&folder.join("package.json"), files)?);
++    match (json_at(&folder.join(CONFIG_FILE), files)?, in_manifest) {
++        (Some(_), Some(_)) => Err(ProjectError::TwoConfigurations),
++        (Some(config), None) => Ok(read_config(&config, CONFIG_FILE)?),
++        (None, Some(config)) => Ok(read_config(&config, "package.json (`compmd`)")?),
++        (None, None) => Ok(Config::default()),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::path::Path;
++
++    use crate::config::Fetch;
++    use crate::project_files::tests::Memory;
++
++    use super::*;
++
++    #[test]
++    fn a_folder_holds_a_configuration_in_its_own_file_or_its_manifests_object() {
++        let files = Memory::of([
++            ("/site/compmd.config.json", "{}"),
++            ("/app/package.json", r#"{"compmd": {"fetch": "direct"}}"#),
++            (
++                "/pack/package.json",
++                r#"{"name": "@acme/kit", "compmd": "./index.comp.md"}"#,
++            ),
++            ("/broken/package.json", "{"),
++        ]);
++        assert!(holds_config(Path::new("/site"), &files));
++        assert!(holds_config(Path::new("/app"), &files));
++        assert!(
++            !holds_config(Path::new("/pack"), &files),
++            "a pack's document"
++        );
++        assert!(!holds_config(Path::new("/broken"), &files));
++        assert!(!holds_config(Path::new("/none"), &files));
++    }
++
++    #[test]
++    fn the_configuration_is_its_files_its_manifests_or_the_default() {
++        let files = Memory::of([
++            ("/site/compmd.config.json", r#"{"fetch": "direct"}"#),
++            ("/site/package.json", r#"{"name": "site"}"#),
++            ("/app/package.json", r#"{"compmd": {"fetch": "direct"}}"#),
++        ]);
++        assert_eq!(
++            config_of(Path::new("/site"), &files).map(|config| config.fetch),
++            Ok(Fetch::Direct)
++        );
++        assert_eq!(
++            config_of(Path::new("/app"), &files).map(|config| config.fetch),
++            Ok(Fetch::Direct)
++        );
++        assert_eq!(config_of(Path::new("/none"), &files), Ok(Config::default()));
++    }
++
++    #[test]
++    fn a_configuration_in_two_places_or_not_json_or_wrong_is_an_error() {
++        let files = Memory::of([
++            ("/two/compmd.config.json", "{}"),
++            ("/two/package.json", r#"{"compmd": {}}"#),
++            ("/broken/compmd.config.json", "{"),
++            ("/wrong/package.json", r#"{"compmd": {"fetch": "proxy"}}"#),
++        ]);
++        assert_eq!(
++            config_of(Path::new("/two"), &files),
++            Err(ProjectError::TwoConfigurations)
++        );
++        assert!(matches!(
++            config_of(Path::new("/broken"), &files),
++            Err(ProjectError::NotJson { path, .. }) if path == Path::new("/broken/compmd.config.json")
++        ));
++        assert_eq!(
++            config_of(Path::new("/wrong"), &files).map_err(|error| error.to_string()),
++            Err("package.json (`compmd`):\n- fetch: `host` or `direct`".to_owned())
++        );
++    }
++}
+diff --git a/crates/project/src/disk_files.rs b/crates/project/src/disk_files.rs
+new file mode 100644
+index 0000000..00f7abd
+--- /dev/null
++++ b/crates/project/src/disk_files.rs
+@@ -0,0 +1,40 @@
++//! A project's files on the disk.
++
++use std::fs;
++use std::path::Path;
++
++use crate::project_files::ProjectFiles;
++
++/// The files on the disk, read with `std::fs`, following links (a pnpm `node_modules` is links).
++#[derive(Clone, Copy, Debug, Default)]
++pub struct DiskFiles;
++
++impl ProjectFiles for DiskFiles {
++    fn text(&self, path: &Path) -> Option<String> {
++        fs::read_to_string(path).ok()
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        path.is_dir()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::path::Path;
++
++    use super::*;
++
++    #[test]
++    fn reads_the_disks_files_and_knows_its_folders() {
++        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
++        assert!(
++            DiskFiles
++                .text(&manifest)
++                .is_some_and(|text| text.contains("compmd-project"))
++        );
++        assert!(DiskFiles.is_dir(Path::new(env!("CARGO_MANIFEST_DIR"))));
++        assert!(!DiskFiles.is_dir(&manifest));
++        assert_eq!(DiskFiles.text(Path::new(env!("CARGO_MANIFEST_DIR"))), None);
++    }
++}
+diff --git a/crates/project/src/lib.rs b/crates/project/src/lib.rs
+new file mode 100644
+index 0000000..2ee51ce
+--- /dev/null
++++ b/crates/project/src/lib.rs
+@@ -0,0 +1,51 @@
++//! `compmd-project`: reading a [CompMD](https://compmd.dev/) project as its hosts do ([the language server], decisions 3
++//! and 5): a document's root folder, the configuration there (`compmd.config.json`, or `package.json`'s `compmd`
++//! object, [the Vite plugin], decisions 1 and 2), its folder packs and installed packs, and their integrity from the
++//! lock file.
++//!
++//! The crate does no I/O of its own: it reads through [`ProjectFiles`], which [`DiskFiles`] implements with `std::fs`,
++//! and a WebAssembly host with the functions it is given. The pack sources are the processor's own `Packs`, so a
++//! document processed with them resolves its imports as the site will.
++//!
++//! ```no_run
++//! use std::path::Path;
++//! use compmd_project::{config_of, integrities, root_of, DiskFiles, PackFolders};
++//!
++//! let document = Path::new("/site/posts/hello.comp.md");
++//! let root = root_of(document, &[], &DiskFiles);
++//! let config = config_of(&root, &DiskFiles)?;
++//! let installed = PackFolders::installed(&root, DiskFiles, &integrities(&root, &DiskFiles))?;
++//! let listed = PackFolders::listed(&config, &root, DiskFiles)?;
++//! let translated = config.translated(|key| listed.name_of(key).or_else(|| key.parse().ok()), &Default::default());
++//! # Ok::<(), compmd_project::ProjectError>(())
++//! ```
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++//! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
++
++mod config;
++mod config_error;
++mod config_file;
++mod disk_files;
++mod lock_file;
++mod names;
++mod origin;
++mod pack_folder;
++mod pack_folders;
++mod project_error;
++mod project_files;
++mod root;
++mod size;
++mod translated;
++
++pub use config::{Config, Editor, Fetch, Library, ListedPack, Origins, is_folder, read_config};
++pub use config_error::ConfigError;
++pub use config_file::{config_of, holds_config};
++pub use disk_files::DiskFiles;
++pub use lock_file::{Integrities, integrities, lock_file_of};
++pub use pack_folder::PackFolder;
++pub use pack_folders::PackFolders;
++pub use project_error::ProjectError;
++pub use project_files::ProjectFiles;
++pub use root::root_of;
++pub use translated::Translated;
+diff --git a/crates/project/src/lock_file.rs b/crates/project/src/lock_file.rs
+new file mode 100644
+index 0000000..fefe5f7
+--- /dev/null
++++ b/crates/project/src/lock_file.rs
+@@ -0,0 +1,192 @@
++//! The integrity the registry published for each installed package, from the project's lock file ([the Vite plugin],
++//! V1): `pnpm-lock.yaml` or `package-lock.json`, the nearest above the root, as a workspace keeps one for all its
++//! packages.
++//!
++//! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
++
++use std::collections::BTreeMap;
++use std::path::{Path, PathBuf};
++
++use compmd_pack::{Integrity, ReleaseId};
++use serde_json::Value;
++use yaml_rust2::YamlLoader;
++
++use crate::project_files::ProjectFiles;
++
++/// Each installed release's integrity, by the release.
++pub type Integrities = BTreeMap<ReleaseId, Integrity>;
++
++/// The lock files a project may have, in the order they are looked for in a folder.
++const LOCK_FILES: [&str; 2] = ["pnpm-lock.yaml", "package-lock.json"];
++
++/// The lock file nearest above `root`, at it or in a folder above, and its text.
++#[must_use]
++pub fn lock_file_of(root: &Path, files: &impl ProjectFiles) -> Option<(PathBuf, String)> {
++    root.ancestors().find_map(|dir| {
++        LOCK_FILES.iter().find_map(|name| {
++            let path = dir.join(name);
++            files.text(&path).map(|text| (path, text))
++        })
++    })
++}
++
++/// `id` and `integrity` as an entry, when both are a scoped package's release and an integrity.
++fn entry(id: &str, integrity: Option<&str>) -> Option<(ReleaseId, Integrity)> {
++    Some((id.parse().ok()?, integrity?.parse().ok()?))
++}
++
++/// The integrities in `pnpm-lock.yaml`. pnpm may write documents of its own before the project's lock (its settings,
++/// or an environment lock for a toolchain pinned with `devEngines`); each document's packages count.
++fn pnpm_integrities(text: &str) -> Integrities {
++    let documents = YamlLoader::load_from_str(text).unwrap_or_default();
++    documents
++        .iter()
++        .filter_map(|document| document["packages"].as_hash())
++        .flatten()
++        .filter_map(|(key, package)| {
++            // `@kit/mermaid@1.0.0`, or `/@kit/mermaid@1.0.0` in older lock files; a peer suffix `(react@19.0.0)` follows.
++            let key = key.as_str()?;
++            let id = key.strip_prefix('/').unwrap_or(key);
++            let id = id.split_once('(').map_or(id, |(id, _)| id);
++            entry(id, package["resolution"]["integrity"].as_str())
++        })
++        .collect()
++}
++
++/// The integrities in `package-lock.json`, whose packages are keyed by their folder, `node_modules/@kit/mermaid`.
++fn npm_integrities(text: &str) -> Integrities {
++    let Ok(lock) = serde_json::from_str::<Value>(text) else {
++        return Integrities::new();
++    };
++    lock["packages"]
++        .as_object()
++        .into_iter()
++        .flatten()
++        .filter_map(|(path, package)| {
++            let name = package["name"]
++                .as_str()
++                .or_else(|| path.rsplit("node_modules/").next())?;
++            let version = package["version"].as_str()?;
++            entry(&format!("{name}@{version}"), package["integrity"].as_str())
++        })
++        .collect()
++}
++
++/// The integrity the registry published for each package the project's lock file holds: empty without one, or with
++/// one that can't be read.
++#[must_use]
++pub fn integrities(root: &Path, files: &impl ProjectFiles) -> Integrities {
++    match lock_file_of(root, files) {
++        Some((path, text))
++            if path
++                .extension()
++                .is_some_and(|extension| extension == "yaml") =>
++        {
++            pnpm_integrities(&text)
++        }
++        Some((_, text)) => npm_integrities(&text),
++        None => Integrities::new(),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use crate::project_files::tests::Memory;
++
++    use super::*;
++
++    fn release(text: &str) -> ReleaseId {
++        text.parse().expect("a release")
++    }
++
++    const PNPM: &str = "\
++---
++settings:
++  autoInstallPeers: true
++---
++lockfileVersion: '9.0'
++packages:
++  '@kit/mermaid@1.0.0':
++    resolution: {integrity: sha512-mermaid}
++  '/@kit/old@0.1.0':
++    resolution: {integrity: sha512-old}
++  '@kit/charts@2.0.0(react@19.0.0)':
++    resolution: {integrity: sha512-charts}
++  'd3@7.9.0':
++    resolution: {integrity: sha512-d3}
++  '@kit/linked@1.0.0':
++    resolution: {directory: ../kit}
++";
++
++    #[test]
++    fn reads_pnpms_packages_in_every_document_without_peer_suffixes() {
++        let files = Memory::of([("/work/pnpm-lock.yaml", PNPM)]);
++        let found = integrities(Path::new("/work/site"), &files);
++        assert_eq!(
++            found.keys().map(ToString::to_string).collect::<Vec<_>>(),
++            ["@kit/charts@2.0.0", "@kit/mermaid@1.0.0", "@kit/old@0.1.0"],
++            "scoped releases with an integrity"
++        );
++        assert_eq!(
++            found[&release("@kit/mermaid@1.0.0")].to_string(),
++            "sha512-mermaid"
++        );
++    }
++
++    #[test]
++    fn reads_npms_packages_by_their_folder_or_their_name() {
++        let lock = r#"{"packages": {
++            "": {"name": "site"},
++            "node_modules/@kit/mermaid": {"version": "1.0.0", "integrity": "sha512-mermaid"},
++            "node_modules/@kit/charts/node_modules/@kit/base": {"version": "0.2.0", "integrity": "sha512-base"},
++            "packs/notes": {"name": "@site/notes", "version": "1.0.0", "integrity": "sha512-notes"},
++            "node_modules/@kit/unlocked": {"version": "1.0.0"}
++        }}"#;
++        let files = Memory::of([("/site/package-lock.json", lock)]);
++        let found = integrities(Path::new("/site"), &files);
++        assert_eq!(
++            found.keys().map(ToString::to_string).collect::<Vec<_>>(),
++            ["@kit/base@0.2.0", "@kit/mermaid@1.0.0", "@site/notes@1.0.0"]
++        );
++    }
++
++    #[test]
++    fn the_nearest_lock_file_counts_pnpms_first() {
++        let files = Memory::of([
++            ("/work/pnpm-lock.yaml", PNPM),
++            ("/work/package-lock.json", "{}"),
++            (
++                "/work/site/package-lock.json",
++                r#"{"packages": {"node_modules/@kit/x": {"version": "1.0.0", "integrity": "sha512-x"}}}"#,
++            ),
++        ]);
++        assert_eq!(
++            lock_file_of(Path::new("/work/site/posts"), &files).map(|(path, _)| path),
++            Some(PathBuf::from("/work/site/package-lock.json"))
++        );
++        assert_eq!(
++            lock_file_of(Path::new("/work"), &files).map(|(path, _)| path),
++            Some(PathBuf::from("/work/pnpm-lock.yaml"))
++        );
++        assert_eq!(integrities(Path::new("/work/site"), &files).len(), 1);
++    }
++
++    #[test]
++    fn none_or_one_that_cant_be_read_holds_nothing() {
++        assert!(integrities(Path::new("/site"), &Memory::default()).is_empty());
++        assert!(
++            integrities(
++                Path::new("/site"),
++                &Memory::of([("/site/package-lock.json", "{")])
++            )
++            .is_empty()
++        );
++        assert!(
++            integrities(
++                Path::new("/site"),
++                &Memory::of([("/site/pnpm-lock.yaml", "packages: [")])
++            )
++            .is_empty()
++        );
++    }
++}
+diff --git a/crates/project/src/names.rs b/crates/project/src/names.rs
+new file mode 100644
+index 0000000..6ecdd1e
+--- /dev/null
++++ b/crates/project/src/names.rs
+@@ -0,0 +1,83 @@
++//! The names a configuration writes: npm packages, scopes and packs.
++
++use compmd_pack::PackName;
++
++/// Whether `c` may be in an npm name after its first character: `a-z`, `0-9`, `.`, `_`, `~` or `-`.
++const fn is_name_char(c: char) -> bool {
++    matches!(c, 'a'..='z' | '0'..='9' | '.' | '_' | '~' | '-')
++}
++
++/// Whether `part` is an npm name's part: a lowercase letter or digit, then name characters.
++fn is_name_part(part: &str) -> bool {
++    let mut chars = part.chars();
++    chars
++        .next()
++        .is_some_and(|first| first.is_ascii_lowercase() || first.is_ascii_digit())
++        && chars.all(is_name_char)
++}
++
++/// Whether `name` is an npm package's name: `d3`, or scoped, `@acme/charts`.
++pub(crate) fn is_package_name(name: &str) -> bool {
++    match name.strip_prefix('@') {
++        Some(scoped) => scoped
++            .split_once('/')
++            .is_some_and(|(scope, rest)| is_name_part(scope) && is_name_part(rest)),
++        None => is_name_part(name),
++    }
++}
++
++/// Whether `scope` is an npm scope, `@acme`.
++pub(crate) fn is_scope(scope: &str) -> bool {
++    scope.strip_prefix('@').is_some_and(|rest| {
++        let mut chars = rest.chars();
++        chars.next().is_some_and(|first| {
++            first.is_ascii_lowercase() || first.is_ascii_digit() || matches!(first, '~' | '-')
++        }) && chars.all(is_name_char)
++    })
++}
++
++/// Whether `name` is a pack's name, as the processor reads one: a scoped npm name.
++pub(crate) fn is_pack_name(name: &str) -> bool {
++    name.parse::<PackName>().is_ok()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn package_names_are_npms() {
++        for name in ["d3", "react-dom", "@acme/charts", "lodash.merge", "0x"] {
++            assert!(is_package_name(name), "{name}");
++        }
++        for name in [
++            "",
++            "D3",
++            "-a",
++            "@acme",
++            "@acme/",
++            "@/a",
++            "a/b",
++            "@acme/charts/x",
++            "é",
++        ] {
++            assert!(!is_package_name(name), "{name}");
++        }
++    }
++
++    #[test]
++    fn scopes_start_with_an_at() {
++        for scope in ["@acme", "@a.b", "@-x", "@~x"] {
++            assert!(is_scope(scope), "{scope}");
++        }
++        for scope in ["acme", "@", "@.x", "@Acme", "@acme/x"] {
++            assert!(!is_scope(scope), "{scope}");
++        }
++    }
++
++    #[test]
++    fn pack_names_are_scoped() {
++        assert!(is_pack_name("@acme/charts"));
++        assert!(!is_pack_name("charts"));
++    }
++}
+diff --git a/crates/project/src/origin.rs b/crates/project/src/origin.rs
+new file mode 100644
+index 0000000..5a18fd6
+--- /dev/null
++++ b/crates/project/src/origin.rs
+@@ -0,0 +1,158 @@
++//! The origins and registries a configuration names, read as JavaScript's `URL` reads them, so the crate and
++//! `@compmd/vite` agree on what is one.
++
++use url::Url;
++
++/// Whether `url`'s host is this machine's: `localhost`, `127.0.0.1` or `[::1]`, which may be reached over `http:`.
++fn is_local(url: &Url) -> bool {
++    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
++}
++
++/// Why `url`'s scheme is wrong, if it is: it must be `https:`, or `http:` for this machine.
++fn scheme_problem(url: &Url, written: &str) -> Option<String> {
++    let secure = url.scheme() == "https" || (url.scheme() == "http" && is_local(url));
++    (!secure).then(|| format!("`{written}` must be `https:` (`http:` only for localhost)"))
++}
++
++/// Whether `url` has a query or a fragment with something in it, as `URL`'s `search` and `hash` say.
++fn has_query_or_fragment(url: &Url) -> bool {
++    url.query().is_some_and(|query| !query.is_empty())
++        || url.fragment().is_some_and(|fragment| !fragment.is_empty())
++}
++
++/// `written` as `https://host[:port]`, or why it isn't an origin a pack may reach or a document's data may come from.
++pub(crate) fn origin_of(written: &str) -> Result<String, String> {
++    let url = Url::parse(written).map_err(|_| format!("`{written}` isn't a URL"))?;
++    if let Some(problem) = scheme_problem(&url, written) {
++        return Err(problem);
++    }
++    if written.contains('*') || url.host_str().is_some_and(|host| host.contains('*')) {
++        return Err(format!("`{written}` has a wildcard: name each origin"));
++    }
++    if url.path() != "/" || has_query_or_fragment(&url) || !url.username().is_empty() {
++        return Err(format!(
++            "`{written}` must be an origin alone, without a path"
++        ));
++    }
++    Ok(url.origin().ascii_serialization())
++}
++
++/// `written` as a registry's URL, ending in `/`, or why it can't be one.
++pub(crate) fn registry_url_of(written: &str) -> Result<String, String> {
++    let url = Url::parse(written).map_err(|_| {
++        format!("`{written}` isn't a URL: a registry is named in full, such as `https://registry.npmjs.org/`")
++    })?;
++    if let Some(problem) = scheme_problem(&url, written) {
++        return Err(problem);
++    }
++    if !url.username().is_empty() || url.password().is_some() || has_query_or_fragment(&url) {
++        return Err(format!(
++            "`{written}` must have no credentials, query or fragment: a registry's token belongs to the host's proxy"
++        ));
++    }
++    let href = url.as_str();
++    Ok(if href.ends_with('/') {
++        href.to_owned()
++    } else {
++        format!("{href}/")
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn an_origin_is_normalized_as_url_writes_it() {
++        assert_eq!(
++            origin_of("https://CDN.Example.com"),
++            Ok("https://cdn.example.com".into())
++        );
++        assert_eq!(
++            origin_of("https://cdn.example.com:443/"),
++            Ok("https://cdn.example.com".into())
++        );
++        assert_eq!(
++            origin_of("https://cdn.example.com:8443"),
++            Ok("https://cdn.example.com:8443".into())
++        );
++        assert_eq!(
++            origin_of("http://localhost:5173"),
++            Ok("http://localhost:5173".into())
++        );
++        assert_eq!(
++            origin_of("http://[::1]:5173"),
++            Ok("http://[::1]:5173".into())
++        );
++        assert_eq!(
++            origin_of("https://bücher.example"),
++            Ok("https://xn--bcher-kva.example".into())
++        );
++    }
++
++    #[test]
++    fn an_origin_is_secure_named_and_alone() {
++        assert_eq!(
++            origin_of("cdn.example.com"),
++            Err("`cdn.example.com` isn't a URL".into())
++        );
++        assert_eq!(
++            origin_of("http://cdn.example.com"),
++            Err("`http://cdn.example.com` must be `https:` (`http:` only for localhost)".into())
++        );
++        assert_eq!(
++            origin_of("https://*.example.com"),
++            Err("`https://*.example.com` has a wildcard: name each origin".into())
++        );
++        for written in [
++            "https://cdn.example.com/x",
++            "https://cdn.example.com?a=1",
++            "https://cdn.example.com#a",
++            "https://me@cdn.example.com",
++        ] {
++            assert_eq!(
++                origin_of(written),
++                Err(format!(
++                    "`{written}` must be an origin alone, without a path"
++                ))
++            );
++        }
++    }
++
++    #[test]
++    fn a_registry_is_a_secure_url_ending_in_a_slash() {
++        assert_eq!(
++            registry_url_of("https://registry.npmjs.org"),
++            Ok("https://registry.npmjs.org/".into())
++        );
++        assert_eq!(
++            registry_url_of("https://npm.example.com/api/npm/"),
++            Ok("https://npm.example.com/api/npm/".into())
++        );
++        assert_eq!(
++            registry_url_of("http://localhost:4873"),
++            Ok("http://localhost:4873/".into())
++        );
++        assert_eq!(
++            registry_url_of("registry.npmjs.org"),
++            Err("`registry.npmjs.org` isn't a URL: a registry is named in full, such as `https://registry.npmjs.org/`".into())
++        );
++        assert_eq!(
++            registry_url_of("http://registry.npmjs.org"),
++            Err("`http://registry.npmjs.org` must be `https:` (`http:` only for localhost)".into())
++        );
++        for written in [
++            "https://me:token@npm.example.com",
++            "https://:token@npm.example.com",
++            "https://npm.example.com/?token=x",
++            "https://npm.example.com/#x",
++        ] {
++            assert_eq!(
++                registry_url_of(written),
++                Err(format!(
++                    "`{written}` must have no credentials, query or fragment: a registry's token belongs to the host's proxy"
++                ))
++            );
++        }
++    }
++}
+diff --git a/crates/project/src/pack_folder.rs b/crates/project/src/pack_folder.rs
+new file mode 100644
+index 0000000..2640263
+--- /dev/null
++++ b/crates/project/src/pack_folder.rs
+@@ -0,0 +1,194 @@
++//! A pack's folder (spec §6.4): a `package.json` with a pack's name and a semver version, and a CompMD document.
++
++use std::path::{Path, PathBuf};
++
++use compmd_pack::{Integrity, ReleaseId};
++use semver::Version;
++use serde_json::Value;
++
++use crate::project_error::ProjectError;
++use crate::project_files::ProjectFiles;
++
++/// A pack found in the project.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PackFolder {
++    /// Its name and version, from its `package.json`.
++    pub release: ReleaseId,
++    /// Where its files are.
++    pub dir: PathBuf,
++    /// The configuration's key that lists it, `./components`, for a folder pack.
++    pub key: Option<String>,
++    /// The integrity the registry published for it, from the lock file, for an installed pack.
++    pub integrity: Option<Integrity>,
++}
++
++/// The `package.json` at `dir`, when there is one and it is a JSON object.
++pub(crate) fn manifest_at(dir: &Path, files: &impl ProjectFiles) -> Option<Value> {
++    let manifest: Value = serde_json::from_str(&files.text(&dir.join("package.json"))?).ok()?;
++    manifest.is_object().then_some(manifest)
++}
++
++/// Whether the package at `dir` is a pack: its manifest names a document, or it has `index.comp.md`.
++pub(crate) fn is_pack(dir: &Path, files: &impl ProjectFiles) -> bool {
++    manifest_at(dir, files).is_some_and(|manifest| {
++        manifest["compmd"].is_string() || files.text(&dir.join("index.comp.md")).is_some()
++    })
++}
++
++/// A version as JavaScript's `String` writes it: a string as it is, anything else as JSON.
++fn written(version: &Value) -> String {
++    version
++        .as_str()
++        .map_or_else(|| version.to_string(), str::to_owned)
++}
++
++impl PackFolder {
++    /// The pack at `dir`, by its `package.json`. `dependency` is the name the project installed it by, for a package
++    /// in `node_modules`; its version is `0.0.0` when it has none.
++    ///
++    /// # Errors
++    ///
++    /// [`ProjectError::NotAPack`] when `dir` has no `package.json` with a name, [`ProjectError::PackName`] when its
++    /// name isn't a pack's, [`ProjectError::PackVersion`] when its version isn't semver, and
++    /// [`ProjectError::Renamed`] when its name isn't `dependency`.
++    pub fn read(
++        dir: &Path,
++        dependency: Option<&str>,
++        files: &impl ProjectFiles,
++    ) -> Result<Self, ProjectError> {
++        let not_a_pack = || ProjectError::NotAPack {
++            dir: dir.to_owned(),
++        };
++        let manifest = manifest_at(dir, files).ok_or_else(not_a_pack)?;
++        let name = manifest["name"].as_str().ok_or_else(not_a_pack)?;
++        let pack = name.parse().map_err(|_| ProjectError::PackName {
++            dir: dir.to_owned(),
++            name: name.to_owned(),
++        })?;
++        let version = manifest.get("version").map_or_else(
++            || Some(Version::new(0, 0, 0)),
++            |version| {
++                let text = version.as_str()?;
++                Version::parse(text)
++                    .ok()
++                    .filter(|parsed| parsed.to_string() == text)
++            },
++        );
++        let version = version.ok_or_else(|| ProjectError::PackVersion {
++            name: name.to_owned(),
++            version: written(&manifest["version"]),
++        })?;
++        if let Some(dependency) = dependency.filter(|dependency| *dependency != name) {
++            return Err(ProjectError::Renamed {
++                dependency: dependency.to_owned(),
++                name: name.to_owned(),
++            });
++        }
++        Ok(Self {
++            release: ReleaseId::new(pack, version),
++            dir: dir.to_owned(),
++            key: None,
++            integrity: None,
++        })
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use crate::project_files::tests::Memory;
++
++    use super::*;
++
++    fn read(manifest: &str, dependency: Option<&str>) -> Result<PackFolder, ProjectError> {
++        PackFolder::read(
++            Path::new("/kit"),
++            dependency,
++            &Memory::of([("/kit/package.json", manifest)]),
++        )
++    }
++
++    #[test]
++    fn a_pack_has_a_scoped_name_and_a_semver_version() {
++        let pack = read(
++            r#"{"name": "@acme/kit", "version": "1.2.0"}"#,
++            Some("@acme/kit"),
++        )
++        .expect("a pack");
++        assert_eq!(pack.release.to_string(), "@acme/kit@1.2.0");
++        assert_eq!(pack.dir, Path::new("/kit"));
++        assert_eq!(
++            read(r#"{"name": "@acme/kit"}"#, None).map(|pack| pack.release.to_string()),
++            Ok("@acme/kit@0.0.0".into())
++        );
++    }
++
++    #[test]
++    fn anything_else_says_what_is_wrong() {
++        let dir = PathBuf::from("/kit");
++        assert_eq!(
++            read("[]", None),
++            Err(ProjectError::NotAPack { dir: dir.clone() })
++        );
++        assert_eq!(
++            read(r#"{"version": "1.0.0"}"#, None),
++            Err(ProjectError::NotAPack { dir: dir.clone() })
++        );
++        assert_eq!(
++            PackFolder::read(&dir, None, &Memory::default()),
++            Err(ProjectError::NotAPack { dir: dir.clone() })
++        );
++        assert_eq!(
++            read(r#"{"name": "kit"}"#, None),
++            Err(ProjectError::PackName {
++                dir,
++                name: "kit".into()
++            })
++        );
++        for (version, written) in [
++            (r#""1.0""#, "1.0"),
++            (r#""v1.0.0""#, "v1.0.0"),
++            ("1", "1"),
++            ("null", "null"),
++        ] {
++            assert_eq!(
++                read(
++                    &format!(r#"{{"name": "@acme/kit", "version": {version}}}"#),
++                    None
++                ),
++                Err(ProjectError::PackVersion {
++                    name: "@acme/kit".into(),
++                    version: written.into()
++                })
++            );
++        }
++        assert_eq!(
++            read(
++                r#"{"name": "@acme/other", "version": "1.0.0"}"#,
++                Some("@acme/kit")
++            ),
++            Err(ProjectError::Renamed {
++                dependency: "@acme/kit".into(),
++                name: "@acme/other".into()
++            })
++        );
++    }
++
++    #[test]
++    fn a_package_is_a_pack_with_a_document() {
++        let files = Memory::of([
++            (
++                "/named/package.json",
++                r#"{"name": "@acme/named", "compmd": "./docs/kit.comp.md"}"#,
++            ),
++            ("/index/package.json", r#"{"name": "@acme/index"}"#),
++            ("/index/index.comp.md", "# Kit"),
++            ("/library/package.json", r#"{"name": "@acme/library"}"#),
++            ("/broken/package.json", "{"),
++        ]);
++        assert!(is_pack(Path::new("/named"), &files));
++        assert!(is_pack(Path::new("/index"), &files));
++        assert!(!is_pack(Path::new("/library"), &files));
++        assert!(!is_pack(Path::new("/broken"), &files));
++        assert!(!is_pack(Path::new("/none"), &files));
++    }
++}
+diff --git a/crates/project/src/pack_folders.rs b/crates/project/src/pack_folders.rs
+new file mode 100644
+index 0000000..b2fe1a2
+--- /dev/null
++++ b/crates/project/src/pack_folders.rs
+@@ -0,0 +1,155 @@
++//! The project's packs on its disk, as the processor's `Packs` ([the language server], decision 5): the installed
++//! packs, found as `@compmd/vite` finds them, and the folder packs the configuration lists. A host chains them with
++//! its other sources in the configuration's order.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::path::{Component, Path, PathBuf};
++
++use compmd::host::{Packs, Release};
++use compmd_pack::{PackName, Place};
++use serde_json::Value;
++
++use crate::config::{Config, is_folder};
++use crate::lock_file::Integrities;
++use crate::pack_folder::{PackFolder, is_pack, manifest_at};
++use crate::project_error::ProjectError;
++use crate::project_files::ProjectFiles;
++
++/// Packs in folders of the project, read through `F` when the processor asks for their files.
++#[derive(Clone, Debug)]
++pub struct PackFolders<F> {
++    files: F,
++    packs: Vec<PackFolder>,
++}
++
++/// The project's direct dependencies, `dependencies` and `devDependencies`, by name, sorted.
++fn dependencies_of(root: &Path, files: &impl ProjectFiles) -> Vec<String> {
++    let manifest = manifest_at(root, files).unwrap_or(Value::Null);
++    let mut names: Vec<String> = ["dependencies", "devDependencies"]
++        .iter()
++        .filter_map(|field| manifest[field].as_object())
++        .flat_map(|dependencies| dependencies.keys().cloned())
++        .collect();
++    names.sort();
++    names.dedup();
++    names
++}
++
++/// `base` joined with `relative`, its `.` and `..` resolved without reading the disk.
++fn joined(base: &Path, relative: &str) -> PathBuf {
++    let mut path = base.to_owned();
++    for component in Path::new(relative).components() {
++        match component {
++            Component::ParentDir => {
++                path.pop();
++            }
++            Component::CurDir => {}
++            other => path.push(other),
++        }
++    }
++    path
++}
++
++impl<F: ProjectFiles> PackFolders<F> {
++    /// The installed packs of the project at `root`: every scoped dependency in its `node_modules` that is a pack
++    /// ([the Vite plugin], decision 3), each with its integrity from `integrities`.
++    ///
++    /// # Errors
++    ///
++    /// A [`ProjectError`] when an installed pack's `package.json` isn't a pack's ([`PackFolder::read`]).
++    ///
++    /// [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
++    pub fn installed(
++        root: &Path,
++        files: F,
++        integrities: &Integrities,
++    ) -> Result<Self, ProjectError> {
++        let mut packs = Vec::new();
++        for name in dependencies_of(root, &files)
++            .iter()
++            .filter(|name| name.starts_with('@'))
++        {
++            let dir = name
++                .split('/')
++                .fold(root.join("node_modules"), |dir, part| dir.join(part));
++            if files.is_dir(&dir) && is_pack(&dir, &files) {
++                let mut pack = PackFolder::read(&dir, Some(name), &files)?;
++                pack.integrity = integrities.get(&pack.release).cloned();
++                packs.push(pack);
++            }
++        }
++        Ok(Self { files, packs })
++    }
++
++    /// The folder packs `config` lists, relative to `folder`, the configuration's.
++    ///
++    /// # Errors
++    ///
++    /// [`ProjectError::NoFolder`] when a listed folder isn't one, and a [`ProjectError`] when it isn't a pack
++    /// ([`PackFolder::read`]).
++    pub fn listed(config: &Config, folder: &Path, files: F) -> Result<Self, ProjectError> {
++        let mut packs = Vec::new();
++        for key in config
++            .packs
++            .iter()
++            .map(|(key, _)| key)
++            .filter(|key| is_folder(key))
++        {
++            let dir = joined(folder, key);
++            if !files.is_dir(&dir) {
++                return Err(ProjectError::NoFolder {
++                    folder: key.clone(),
++                });
++            }
++            let mut pack = PackFolder::read(&dir, None, &files)?;
++            pack.key = Some(key.clone());
++            packs.push(pack);
++        }
++        Ok(Self { files, packs })
++    }
++
++    /// The packs found.
++    #[must_use]
++    pub fn packs(&self) -> &[PackFolder] {
++        &self.packs
++    }
++
++    /// The pack name of the folder pack the configuration lists as `key`, `./components`.
++    #[must_use]
++    pub fn name_of(&self, key: &str) -> Option<PackName> {
++        self.packs
++            .iter()
++            .find(|pack| pack.key.as_deref() == Some(key))
++            .map(|pack| pack.release.pack.clone())
++    }
++}
++
++impl<F: ProjectFiles> Packs for PackFolders<F> {
++    fn releases(&self, pack: &PackName) -> Vec<Release> {
++        self.packs
++            .iter()
++            .filter(|found| found.release.pack == *pack)
++            .map(|found| Release {
++                version: found.release.version.clone(),
++                integrity: found.integrity.clone(),
++                broken: None,
++            })
++            .collect()
++    }
++
++    fn pack_file(&self, place: &Place) -> Option<String> {
++        let found = self
++            .packs
++            .iter()
++            .find(|found| found.release == place.release)?;
++        let path = place
++            .path
++            .parts()
++            .fold(found.dir.clone(), |path, part| path.join(part));
++        self.files.text(&path)
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/project/src/pack_folders/tests.rs b/crates/project/src/pack_folders/tests.rs
+new file mode 100644
+index 0000000..d7914c7
+--- /dev/null
++++ b/crates/project/src/pack_folders/tests.rs
+@@ -0,0 +1,266 @@
++use std::collections::BTreeMap;
++use std::path::Path;
++use std::sync::Arc;
++
++use compmd::{Ambient, ParseOptions, Processor};
++use serde_json::json;
++
++use crate::disk_files::DiskFiles;
++use crate::lock_file::integrities;
++use crate::project_files::tests::Memory;
++use crate::{config_of, read_config};
++
++use super::*;
++
++/// A site with three installed packs (one only for development), a library and a dependency it hasn't installed, and
++/// a folder pack of its own.
++fn site() -> Memory {
++    Memory::of([
++        (
++            "/site/package.json",
++            r#"{"dependencies": {"@kit/mermaid": "^1", "d3": "^7", "@kit/missing": "^1", "@kit/library": "^1"}, "devDependencies": {"@kit/notes": "^2", "@kit/mermaid": "^1"}}"#,
++        ),
++        (
++            "/site/node_modules/@kit/mermaid/package.json",
++            r#"{"name": "@kit/mermaid", "version": "1.2.0", "compmd": "./docs/mermaid.comp.md"}"#,
++        ),
++        (
++            "/site/node_modules/@kit/mermaid/docs/mermaid.comp.md",
++            "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=diagram\n---\nA diagram.\n```\n",
++        ),
++        (
++            "/site/node_modules/@kit/notes/package.json",
++            r#"{"name": "@kit/notes", "version": "2.0.0"}"#,
++        ),
++        ("/site/node_modules/@kit/notes/index.comp.md", "# Notes"),
++        (
++            "/site/node_modules/@kit/library/package.json",
++            r#"{"name": "@kit/library", "version": "1.0.0"}"#,
++        ),
++        (
++            "/site/node_modules/d3/package.json",
++            r#"{"name": "d3", "version": "7.9.0"}"#,
++        ),
++        (
++            "/site/package-lock.json",
++            r#"{"packages": {"node_modules/@kit/mermaid": {"version": "1.2.0", "integrity": "sha512-mermaid"}}}"#,
++        ),
++        (
++            "/site/components/package.json",
++            r#"{"name": "@site/components", "version": "1.0.0"}"#,
++        ),
++        ("/site/components/index.comp.md", "# Components"),
++        ("/shared/kit/package.json", r#"{"name": "@shared/kit"}"#),
++    ])
++}
++
++fn name(text: &str) -> PackName {
++    text.parse().expect("a pack's name")
++}
++
++fn installed(files: &Memory) -> PackFolders<&Memory> {
++    PackFolders::installed(
++        Path::new("/site"),
++        files,
++        &integrities(Path::new("/site"), files),
++    )
++    .expect("the packs")
++}
++
++#[test]
++fn the_installed_packs_are_the_scoped_dependencies_that_are_packs() {
++    let files = site();
++    let packs = installed(&files);
++    let found: Vec<String> = packs
++        .packs()
++        .iter()
++        .map(|pack| pack.release.to_string())
++        .collect();
++    assert_eq!(found, ["@kit/mermaid@1.2.0", "@kit/notes@2.0.0"]);
++    assert_eq!(
++        packs.packs()[0].dir,
++        Path::new("/site/node_modules/@kit/mermaid")
++    );
++    assert_eq!(
++        packs.packs()[0].integrity,
++        Some("sha512-mermaid".parse().expect("an integrity"))
++    );
++    assert_eq!(packs.packs()[1].integrity, None, "not in the lock file");
++    assert_eq!(
++        PackFolders::installed(Path::new("/empty"), &files, &Integrities::new())
++            .expect("none")
++            .packs(),
++        []
++    );
++}
++
++#[test]
++fn an_installed_pack_named_otherwise_is_an_error() {
++    let files = Memory::of([
++        (
++            "/site/package.json",
++            r#"{"dependencies": {"@kit/mermaid": "^1"}}"#,
++        ),
++        (
++            "/site/node_modules/@kit/mermaid/package.json",
++            r#"{"name": "@kit/other", "compmd": "./a.comp.md"}"#,
++        ),
++    ]);
++    assert_eq!(
++        PackFolders::installed(Path::new("/site"), &files, &Integrities::new())
++            .map(|packs| packs.packs().len()),
++        Err(ProjectError::Renamed {
++            dependency: "@kit/mermaid".into(),
++            name: "@kit/other".into()
++        })
++    );
++}
++
++#[test]
++fn the_folder_packs_are_the_configurations_relative_to_its_folder() {
++    let files = site();
++    let config = read_config(
++        &json!({ "packs": { "./components": { "trust": "trusted" }, "../shared/kit": {}, "@kit/mermaid": {} } }),
++        "compmd.config.json",
++    )
++    .expect("a configuration");
++    let packs = PackFolders::listed(&config, Path::new("/site"), &files).expect("the packs");
++    let found: Vec<(String, Option<&str>)> = packs
++        .packs()
++        .iter()
++        .map(|pack| (pack.release.to_string(), pack.key.as_deref()))
++        .collect();
++    assert_eq!(
++        found,
++        [
++            ("@site/components@1.0.0".to_owned(), Some("./components")),
++            ("@shared/kit@0.0.0".to_owned(), Some("../shared/kit"))
++        ]
++    );
++    assert_eq!(packs.packs()[1].dir, Path::new("/shared/kit"));
++    assert_eq!(
++        packs.name_of("./components"),
++        Some(name("@site/components"))
++    );
++    assert_eq!(packs.name_of("@kit/mermaid"), None);
++}
++
++#[test]
++fn a_listed_folder_that_isnt_one_or_isnt_a_pack_is_an_error() {
++    let files = Memory::of([("/site/kit/readme.md", "# Kit")]);
++    let listing = |key: &str| {
++        read_config(&json!({ "packs": { key: {} } }), "compmd.config.json")
++            .expect("a configuration")
++    };
++    assert_eq!(
++        PackFolders::listed(&listing("./components"), Path::new("/site"), &files)
++            .map(|packs| packs.packs().len()),
++        Err(ProjectError::NoFolder {
++            folder: "./components".into()
++        })
++    );
++    assert_eq!(
++        PackFolders::listed(&listing("./kit"), Path::new("/site"), &files)
++            .map(|packs| packs.packs().len()),
++        Err(ProjectError::NotAPack {
++            dir: "/site/kit".into()
++        })
++    );
++}
++
++#[test]
++fn gives_the_processor_each_packs_release_and_its_files() {
++    let files = site();
++    let packs = installed(&files);
++    assert_eq!(
++        packs.releases(&name("@kit/mermaid")),
++        [Release {
++            version: "1.2.0".parse().expect("a version"),
++            integrity: Some("sha512-mermaid".parse().expect("an integrity")),
++            broken: None
++        }]
++    );
++    assert_eq!(packs.releases(&name("@kit/missing")), []);
++    let place = |text: &str| text.parse::<Place>().expect("a place");
++    assert_eq!(
++        packs
++            .pack_file(&place("@kit/notes@2.0.0/index.comp.md"))
++            .as_deref(),
++        Some("# Notes")
++    );
++    assert_eq!(
++        packs.pack_file(&place("@kit/notes@1.0.0/index.comp.md")),
++        None,
++        "another version"
++    );
++    assert_eq!(
++        packs.pack_file(&place("@kit/notes@2.0.0/none.comp.md")),
++        None
++    );
++}
++
++#[test]
++fn a_document_imports_an_installed_pack_as_the_site_does() {
++    let files = Arc::new(site());
++    let packs = PackFolders::installed(
++        Path::new("/site"),
++        Arc::clone(&files),
++        &integrities(Path::new("/site"), &files),
++    )
++    .expect("the packs");
++    let translated = Config::default().translated(|key| key.parse().ok(), &BTreeMap::new());
++    let diagnostics = |text: &str| -> Vec<String> {
++        Processor::new("a.comp.md", text)
++            .parse(&ParseOptions::default())
++            .resolve_with((), packs.clone(), &Ambient::default(), &translated.policy)
++            .diagnostics()
++            .iter()
++            .map(|diagnostic| diagnostic.code.to_string())
++            .collect()
++    };
++    let import = |from: &str| {
++        format!(
++            "---\nmd:\n  import:\n    - from: \"{from}\"\n      names: [diagram]\n---\n\n:: diagram[A diagram]\n"
++        )
++    };
++    assert_eq!(diagnostics(&import("@kit/mermaid@1")), Vec::<String>::new());
++    assert_eq!(diagnostics(&import("@kit/mermaid@2")), ["F026"]);
++}
++
++#[test]
++fn reads_the_vite_plugins_example_app_as_the_plugin_does() {
++    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../npm-packages/vite/example");
++    let config = config_of(&example, &DiskFiles).expect("its configuration");
++    let installed = PackFolders::installed(&example, DiskFiles, &integrities(&example, &DiskFiles))
++        .expect("its installed packs");
++    let found: Vec<String> = installed
++        .packs()
++        .iter()
++        .map(|pack| pack.release.to_string())
++        .collect();
++    assert_eq!(found, ["@example/charts@1.0.0", "@example/old@1.0.0"]);
++    let listed = PackFolders::listed(&config, &example, DiskFiles).expect("its folder packs");
++    assert_eq!(listed.name_of("./components"), Some(name("@example/app")));
++    let translated = config.translated(
++        |key| listed.name_of(key).or_else(|| key.parse().ok()),
++        &BTreeMap::new(),
++    );
++    assert_eq!(translated.ambient, [name("@example/app")]);
++    assert_eq!(
++        translated.policy.trust(&name("@example/app")),
++        compmd::policy::Trust::Trusted
++    );
++    assert_eq!(translated.policy.deny[0].pack, name("@example/old"));
++}
++
++#[test]
++fn a_folder_path_resolves_its_dots_without_the_disk() {
++    assert_eq!(
++        joined(Path::new("/site/readers"), "../components"),
++        Path::new("/site/components")
++    );
++    assert_eq!(
++        joined(Path::new("/site"), "./notes/./kit"),
++        Path::new("/site/notes/kit")
++    );
++}
+diff --git a/crates/project/src/project_error.rs b/crates/project/src/project_error.rs
+new file mode 100644
+index 0000000..1829740
+--- /dev/null
++++ b/crates/project/src/project_error.rs
+@@ -0,0 +1,131 @@
++//! What stops a project from being read: its configuration, or its packs.
++
++use std::path::PathBuf;
++
++use crate::config_error::ConfigError;
++
++/// Why a project can't be read, saying what to fix, in the words `@compmd/vite` uses.
++#[derive(Debug, thiserror::Error, PartialEq, Eq)]
++pub enum ProjectError {
++    /// A file that holds JSON doesn't.
++    #[error("{} isn't JSON: {message}", path.display())]
++    NotJson {
++        /// The file.
++        path: PathBuf,
++        /// What the JSON reader found.
++        message: String,
++    },
++    /// The folder has both `compmd.config.json` and `package.json`'s `compmd` object.
++    #[error(
++        "the configuration is in both compmd.config.json and package.json's `compmd` key: keep one"
++    )]
++    TwoConfigurations,
++    /// The configuration is wrong.
++    #[error(transparent)]
++    Config(#[from] ConfigError),
++    /// A pack's folder has no `package.json` with a name.
++    #[error("{} isn't a pack: it has no package.json with a name", dir.display())]
++    NotAPack {
++        /// The folder.
++        dir: PathBuf,
++    },
++    /// A pack's `package.json` names it with a name that isn't a pack's.
++    #[error("{}: `{name}` isn't a pack's name: a pack is a scoped npm name, `@scope/pack`", dir.display())]
++    PackName {
++        /// The pack's folder.
++        dir: PathBuf,
++        /// The name it has.
++        name: String,
++    },
++    /// A pack's version isn't semver.
++    #[error("{name}: its version, `{version}`, isn't a semver version such as `1.2.0`")]
++    PackVersion {
++        /// The pack.
++        name: String,
++        /// The version it has, as written.
++        version: String,
++    },
++    /// An installed pack's `package.json` names it otherwise than the dependency that installed it.
++    #[error(
++        "{dependency} is installed, but its package.json names it `{name}`: a pack is served by its own name"
++    )]
++    Renamed {
++        /// The name the project depends on it by.
++        dependency: String,
++        /// The name its `package.json` gives.
++        name: String,
++    },
++    /// A folder pack the configuration lists isn't a folder.
++    #[error("{folder} is listed in the configuration, but it isn't a folder of the app")]
++    NoFolder {
++        /// The configuration's key, `./components`.
++        folder: String,
++    },
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn each_says_what_to_fix() {
++        let not_json = ProjectError::NotJson {
++            path: "/site/compmd.config.json".into(),
++            message: "EOF while parsing".into(),
++        };
++        assert_eq!(
++            not_json.to_string(),
++            "/site/compmd.config.json isn't JSON: EOF while parsing"
++        );
++        assert_eq!(
++            ProjectError::TwoConfigurations.to_string(),
++            "the configuration is in both compmd.config.json and package.json's `compmd` key: keep one"
++        );
++        let config = ConfigError {
++            source: "compmd.config.json".into(),
++            problems: vec!["fetch: `host` or `direct`".into()],
++        };
++        assert_eq!(
++            ProjectError::from(config).to_string(),
++            "compmd.config.json:\n- fetch: `host` or `direct`"
++        );
++        assert_eq!(
++            ProjectError::NotAPack {
++                dir: "/site/kit".into()
++            }
++            .to_string(),
++            "/site/kit isn't a pack: it has no package.json with a name"
++        );
++        assert_eq!(
++            ProjectError::PackName {
++                dir: "/site/kit".into(),
++                name: "kit".into()
++            }
++            .to_string(),
++            "/site/kit: `kit` isn't a pack's name: a pack is a scoped npm name, `@scope/pack`"
++        );
++        assert_eq!(
++            ProjectError::PackVersion {
++                name: "@acme/kit".into(),
++                version: "1.0".into()
++            }
++            .to_string(),
++            "@acme/kit: its version, `1.0`, isn't a semver version such as `1.2.0`"
++        );
++        assert_eq!(
++            ProjectError::Renamed {
++                dependency: "@acme/kit".into(),
++                name: "@acme/other".into()
++            }
++            .to_string(),
++            "@acme/kit is installed, but its package.json names it `@acme/other`: a pack is served by its own name"
++        );
++        assert_eq!(
++            ProjectError::NoFolder {
++                folder: "./components".into()
++            }
++            .to_string(),
++            "./components is listed in the configuration, but it isn't a folder of the app"
++        );
++    }
++}
+diff --git a/crates/project/src/project_files.rs b/crates/project/src/project_files.rs
+new file mode 100644
+index 0000000..ea2d8eb
+--- /dev/null
++++ b/crates/project/src/project_files.rs
+@@ -0,0 +1,101 @@
++//! How the crate reads a project's files: through its host, so the same code reads a disk, an editor's open files or
++//! what a WebAssembly host passes in.
++
++use std::path::Path;
++use std::rc::Rc;
++use std::sync::Arc;
++
++/// A project's files, as its host reads them.
++pub trait ProjectFiles {
++    /// The text of the file at `path`, or `None` when there is none, it is a folder, or it isn't UTF-8.
++    fn text(&self, path: &Path) -> Option<String>;
++
++    /// Whether `path` is a folder.
++    fn is_dir(&self, path: &Path) -> bool;
++}
++
++impl<T: ProjectFiles + ?Sized> ProjectFiles for &T {
++    fn text(&self, path: &Path) -> Option<String> {
++        (**self).text(path)
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        (**self).is_dir(path)
++    }
++}
++
++impl<T: ProjectFiles + ?Sized> ProjectFiles for Rc<T> {
++    fn text(&self, path: &Path) -> Option<String> {
++        (**self).text(path)
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        (**self).is_dir(path)
++    }
++}
++
++impl<T: ProjectFiles + ?Sized> ProjectFiles for Arc<T> {
++    fn text(&self, path: &Path) -> Option<String> {
++        (**self).text(path)
++    }
++
++    fn is_dir(&self, path: &Path) -> bool {
++        (**self).is_dir(path)
++    }
++}
++
++#[cfg(test)]
++pub(crate) mod tests {
++    use std::collections::BTreeMap;
++    use std::path::{Path, PathBuf};
++    use std::rc::Rc;
++    use std::sync::Arc;
++
++    use super::ProjectFiles;
++
++    /// A project in memory: its files by path; every folder above a file is a folder.
++    #[derive(Default)]
++    pub(crate) struct Memory(BTreeMap<PathBuf, String>);
++
++    impl Memory {
++        /// The project of `files`, by path and text.
++        pub(crate) fn of<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
++            Self(
++                files
++                    .into_iter()
++                    .map(|(path, text)| (PathBuf::from(path), text.to_owned()))
++                    .collect(),
++            )
++        }
++    }
++
++    impl ProjectFiles for Memory {
++        fn text(&self, path: &Path) -> Option<String> {
++            self.0.get(path).cloned()
++        }
++
++        fn is_dir(&self, path: &Path) -> bool {
++            self.0
++                .keys()
++                .any(|file| file != path && file.starts_with(path))
++        }
++    }
++
++    /// What `files` holds at `path`, and whether `folder` is a folder, read through `files` as given.
++    fn read(files: impl ProjectFiles, path: &str, folder: &str) -> (Option<String>, bool) {
++        (files.text(Path::new(path)), files.is_dir(Path::new(folder)))
++    }
++
++    #[test]
++    fn a_reference_and_a_shared_pointer_read_what_they_point_to() {
++        let files = Memory::of([("/a/b.txt", "B")]);
++        assert_eq!(read(&files, "/a/b.txt", "/a"), (Some("B".into()), true));
++        let shared = Rc::new(files);
++        assert_eq!(
++            read(Rc::clone(&shared), "/a/b.txt", "/a/b.txt"),
++            (Some("B".into()), false)
++        );
++        let shared = Arc::new(Memory::of([("/a/b.txt", "B")]));
++        assert_eq!(read(shared, "/a", "/"), (None, true));
++    }
++}
+diff --git a/crates/project/src/root.rs b/crates/project/src/root.rs
+new file mode 100644
+index 0000000..85c2c16
+--- /dev/null
++++ b/crates/project/src/root.rs
+@@ -0,0 +1,129 @@
++//! A document's root folder ([the language server], decision 3): the folder its relative paths resolve in, whose
++//! configuration is the document's.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::path::{Path, PathBuf};
++
++use crate::config_file::holds_config;
++use crate::project_files::ProjectFiles;
++
++/// The root folder of the document at `document`, the first that applies:
++///
++/// 1. the nearest folder above it that holds a configuration ([`holds_config`]);
++/// 2. the deepest of `workspace_folders` (the editor's) that holds it;
++/// 3. its own folder.
++///
++/// # Examples
++///
++/// ```
++/// use std::path::{Path, PathBuf};
++/// use compmd_project::{root_of, DiskFiles};
++///
++/// let root = root_of(Path::new("/nowhere/notes/a.comp.md"), &[PathBuf::from("/nowhere")], &DiskFiles);
++/// assert_eq!(root, Path::new("/nowhere"));
++/// ```
++#[must_use]
++pub fn root_of(
++    document: &Path,
++    workspace_folders: &[PathBuf],
++    files: &impl ProjectFiles,
++) -> PathBuf {
++    let folder = document.parent().unwrap_or(document);
++    if let Some(configured) = folder.ancestors().find(|dir| holds_config(dir, files)) {
++        return configured.to_owned();
++    }
++    workspace_folders
++        .iter()
++        .filter(|workspace| document.starts_with(workspace))
++        .max_by_key(|workspace| workspace.components().count())
++        .cloned()
++        .unwrap_or_else(|| folder.to_owned())
++}
++
++#[cfg(test)]
++mod tests {
++    use crate::project_files::tests::Memory;
++
++    use super::*;
++
++    /// A site whose `blog/` has a configuration of its own, in a workspace with a folder of notes.
++    fn files() -> Memory {
++        Memory::of([
++            ("/work/site/compmd.config.json", "{}"),
++            ("/work/site/blog/package.json", r#"{"compmd": {}}"#),
++            (
++                "/work/site/packs/kit/package.json",
++                r#"{"name": "@acme/kit", "compmd": "./index.comp.md"}"#,
++            ),
++        ])
++    }
++
++    #[test]
++    fn the_nearest_configuration_above_comes_first() {
++        let workspace = [PathBuf::from("/work")];
++        assert_eq!(
++            root_of(
++                Path::new("/work/site/posts/a.comp.md"),
++                &workspace,
++                &files()
++            ),
++            Path::new("/work/site")
++        );
++        assert_eq!(
++            root_of(
++                Path::new("/work/site/blog/2026/a.comp.md"),
++                &workspace,
++                &files()
++            ),
++            Path::new("/work/site/blog")
++        );
++        assert_eq!(
++            root_of(Path::new("/work/site/a.comp.md"), &workspace, &files()),
++            Path::new("/work/site")
++        );
++        assert_eq!(
++            root_of(
++                Path::new("/work/site/packs/kit/index.comp.md"),
++                &workspace,
++                &files()
++            ),
++            Path::new("/work/site"),
++            "a pack's manifest holds no configuration"
++        );
++    }
++
++    #[test]
++    fn then_the_deepest_workspace_folder_that_holds_it() {
++        let workspaces = [
++            PathBuf::from("/work"),
++            PathBuf::from("/work/notes"),
++            PathBuf::from("/elsewhere"),
++        ];
++        assert_eq!(
++            root_of(
++                Path::new("/work/notes/2026/a.comp.md"),
++                &workspaces,
++                &files()
++            ),
++            Path::new("/work/notes")
++        );
++        assert_eq!(
++            root_of(Path::new("/work/other/a.comp.md"), &workspaces, &files()),
++            Path::new("/work")
++        );
++    }
++
++    #[test]
++    fn then_its_own_folder() {
++        assert_eq!(
++            root_of(
++                Path::new("/tmp/drafts/a.comp.md"),
++                &[PathBuf::from("/work")],
++                &files()
++            ),
++            Path::new("/tmp/drafts")
++        );
++        assert_eq!(root_of(Path::new("/"), &[], &files()), Path::new("/"));
++    }
++}
+diff --git a/crates/project/src/size.rs b/crates/project/src/size.rs
+new file mode 100644
+index 0000000..b0c96cb
+--- /dev/null
++++ b/crates/project/src/size.rs
+@@ -0,0 +1,76 @@
++//! A size as a configuration writes it: bytes, or text such as `"5 MB"`.
++
++use serde_json::Value;
++
++/// The bytes in a unit, by its name in upper case.
++fn unit_bytes(unit: &str) -> Option<f64> {
++    match unit.to_ascii_uppercase().as_str() {
++        "B" => Some(1.0),
++        "KB" => Some(1e3),
++        "MB" => Some(1e6),
++        "GB" => Some(1e9),
++        _ => None,
++    }
++}
++
++/// Whether `number` is digits, with a decimal part of digits or none: `5`, `1.5`.
++fn is_decimal(number: &str) -> bool {
++    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
++    match number.split_once('.') {
++        Some((whole, fraction)) => digits(whole) && digits(fraction),
++        None => digits(number),
++    }
++}
++
++/// `size` in bytes, or `None` when it isn't a size: a positive number, or a decimal and a unit (`B`, `KB`, `MB` or
++/// `GB`, in any case), with spaces or none between them.
++pub(crate) fn bytes_of(size: &Value) -> Option<f64> {
++    match size {
++        Value::Number(number) => number.as_f64().filter(|bytes| *bytes > 0.0),
++        Value::String(text) => {
++            let text = text.trim();
++            let split = text.find(|c: char| !(c.is_ascii_digit() || c == '.'))?;
++            let (number, unit) = text.split_at(split);
++            if !is_decimal(number) {
++                return None;
++            }
++            let bytes: f64 = number.parse().ok()?;
++            Some(bytes * unit_bytes(unit.trim_start())?)
++        }
++        _ => None,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    #[test]
++    fn a_size_is_bytes_or_a_number_and_a_unit() {
++        assert_eq!(bytes_of(&json!(5000)), Some(5000.0));
++        assert_eq!(bytes_of(&json!("5 MB")), Some(5e6));
++        assert_eq!(bytes_of(&json!(" 1.5kb ")), Some(1500.0));
++        assert_eq!(bytes_of(&json!("2GB")), Some(2e9));
++        assert_eq!(bytes_of(&json!("10 B")), Some(10.0));
++    }
++
++    #[test]
++    fn anything_else_is_not_a_size() {
++        for size in [
++            json!(0),
++            json!(-1),
++            json!("5"),
++            json!("MB"),
++            json!("5 TB"),
++            json!(".5 MB"),
++            json!("5. MB"),
++            json!("1.2.3 MB"),
++            json!(true),
++            json!(null),
++        ] {
++            assert_eq!(bytes_of(&size), None, "{size}");
++        }
++    }
++}
+diff --git a/crates/project/src/translated.rs b/crates/project/src/translated.rs
+new file mode 100644
+index 0000000..f03544d
+--- /dev/null
++++ b/crates/project/src/translated.rs
+@@ -0,0 +1,162 @@
++//! What the processor takes from a configuration: its policy, the ambient packs and the origins remote data may come
++//! from, as `@compmd/vite`'s `policyOf` gives them.
++
++use std::collections::BTreeMap;
++
++use compmd::policy::Policy;
++use compmd_pack::PackName;
++
++use crate::config::{Config, Origins};
++
++/// A configuration as the processor takes it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Translated {
++    /// The packs' trust, what may be imported, and what is denied or left out.
++    pub policy: Policy,
++    /// The packs every document gets without importing them.
++    pub ambient: Vec<PackName>,
++    /// The origins documents' remote data may come from without asking the reader.
++    pub allowed_origins: Origins,
++}
++
++impl Config {
++    /// What the processor takes from the configuration.
++    ///
++    /// `name_of` gives a pack key's pack name: a folder pack's `package.json` name, a pack name its own; a key it
++    /// gives none for is left out. `refused` are the packs the host leaves out, each with why, such as being larger
++    /// than [`Config::max_pack_size`].
++    ///
++    /// # Examples
++    ///
++    /// ```
++    /// use compmd_project::read_config;
++    ///
++    /// let config = read_config(&serde_json::json!({ "packs": { "./components": { "ambient": true } } }), "compmd.config.json")?;
++    /// let translated = config.translated(|key| if key == "./components" { "@acme/app".parse().ok() } else { key.parse().ok() }, &Default::default());
++    /// assert_eq!(translated.ambient[0], "@acme/app");
++    /// # Ok::<(), compmd_project::ConfigError>(())
++    /// ```
++    #[must_use]
++    pub fn translated(
++        &self,
++        name_of: impl Fn(&str) -> Option<PackName>,
++        refused: &BTreeMap<PackName, String>,
++    ) -> Translated {
++        let mut packs = BTreeMap::new();
++        let mut ambient = Vec::new();
++        for (key, pack) in &self.packs {
++            let Some(name) = name_of(key) else {
++                continue;
++            };
++            if pack.ambient {
++                ambient.push(name.clone());
++            }
++            packs.insert(name, pack.trust.clone());
++        }
++        Translated {
++            policy: Policy {
++                packs,
++                imports: self.imports,
++                deny: self.deny.clone(),
++                refused: refused.clone(),
++                ..Policy::default()
++            },
++            ambient,
++            allowed_origins: self.origins.clone(),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::policy::{Imports, Trust};
++    use serde_json::json;
++
++    use crate::config::is_folder;
++    use crate::read_config;
++
++    use super::*;
++
++    fn name(text: &str) -> PackName {
++        text.parse().expect("a pack's name")
++    }
++
++    #[test]
++    fn gives_the_processors_policy_and_ambient_packs_folder_packs_by_their_names() {
++        let config = read_config(
++            &json!({
++                "packs": {
++                    "@kit/mermaid": {},
++                    "@acme/maps": { "trust": "permissive", "network": ["https://tiles.example.com"] },
++                    "./components": { "trust": "trusted", "ambient": true }
++                },
++                "deny": [{ "pack": "@bad/pack", "reason": "misuse" }]
++            }),
++            "compmd.config.json",
++        )
++        .expect("a configuration");
++        let refused = BTreeMap::from([(name("@huge/pack"), "larger than 5 MB".to_owned())]);
++        let translated = config.translated(
++            |key| {
++                if is_folder(key) {
++                    Some(name("@acme/app"))
++                } else {
++                    key.parse().ok()
++                }
++            },
++            &refused,
++        );
++        assert_eq!(
++            translated.policy.packs,
++            BTreeMap::from([
++                (name("@kit/mermaid"), Trust::Strict),
++                (
++                    name("@acme/maps"),
++                    Trust::Permissive {
++                        network: vec!["https://tiles.example.com".into()],
++                        host: false
++                    }
++                ),
++                (name("@acme/app"), Trust::Trusted),
++            ])
++        );
++        assert_eq!(translated.policy.imports, Imports::Any);
++        assert_eq!(translated.policy.deny, config.deny);
++        assert_eq!(translated.policy.refused, refused);
++        assert_eq!(translated.ambient, [name("@acme/app")]);
++        assert_eq!(
++            Config::default()
++                .translated(|key| key.parse().ok(), &BTreeMap::new())
++                .policy,
++            Policy::default()
++        );
++    }
++
++    #[test]
++    fn leaves_out_a_key_with_no_name() {
++        let config = read_config(
++            &json!({ "packs": { "./unnamed": { "ambient": true } } }),
++            "compmd.config.json",
++        )
++        .expect("a configuration");
++        let translated = config.translated(|_| None, &BTreeMap::new());
++        assert_eq!(translated.policy.packs, BTreeMap::new());
++        assert_eq!(translated.ambient, Vec::<PackName>::new());
++    }
++
++    #[test]
++    fn gives_the_processor_the_origins_remote_data_may_come_from() {
++        let origins = |value| {
++            read_config(&value, "compmd.config.json")
++                .expect("a configuration")
++                .translated(|key| key.parse().ok(), &BTreeMap::new())
++                .allowed_origins
++        };
++        assert_eq!(origins(json!({})), Origins::Listed(Vec::new()));
++        assert_eq!(
++            origins(json!({ "origins": ["https://cdn.example.com"] })),
++            Origins::Listed(vec!["https://cdn.example.com".into()])
++        );
++        assert_eq!(origins(json!({ "origins": "any" })), Origins::Any);
++    }
++}
+diff --git a/guides/developers/18-other-hosts.md b/guides/developers/18-other-hosts.md
+index ac184c2..fbcf5e3 100644
+--- a/guides/developers/18-other-hosts.md
++++ b/guides/developers/18-other-hosts.md
+@@ -41,7 +41,7 @@ The same `compmd.config.json` a Vite app writes, here with one pack listed, only
+ - **`readConfig(value, where?)`** checks the parsed JSON and gives it with every default filled in, sizes in bytes and origins normalized (`ReadConfig`). What is wrong throws a `ConfigError`, whose `problems` lists every problem at once and whose message starts with `where` (`compmd.config.json` by default). [The configuration's reference](21-the-configurations-reference.md) has every key and every problem.
+ - **`policyOf(config, nameOf, refused?)`** gives what the processor takes: `policy` (the packs with their trust, `imports`, `deny`, and `refused` when you give it) and `ambient`, the names of the ambient packs. `nameOf` turns a key into a pack name: a pack name is its own, and a folder pack (`./components`) is its `package.json`'s `name`. `refused` holds the packs you leave out, each with why; the plugin puts there the packs larger than `maxPackSize`.
+ 
+-The module also exports `isFolder(key)`, which tells a folder key from a pack name, and the types `Config`, `ReadConfig`, `PackOptions`, `Library` and `TrustLevel`. A host on the bundle needs `policyOf` only for documents it processes before it has a bundle: the manifest carries the policy.
++The module also exports `isFolder(key)`, which tells a folder key from a pack name, and the types `Config`, `ReadConfig`, `PackOptions`, `EditorOptions`, `Library` and `TrustLevel`. A host on the bundle needs `policyOf` only for documents it processes before it has a bundle: the manifest carries the policy.
+ 
+ ## The bundle
+ 
+diff --git a/guides/developers/21-the-configurations-reference.md b/guides/developers/21-the-configurations-reference.md
+index be524aa..a30578b 100644
+--- a/guides/developers/21-the-configurations-reference.md
++++ b/guides/developers/21-the-configurations-reference.md
+@@ -174,6 +174,16 @@ const ask: AskOrigin = (origin, _document, kinds) => {
+ const view = createSandbox({ ...sandbox, origins: { ...sandbox.origins, ask, answers: localAnswers() } }).open(container);
+ ```
+ 
++### `editor`
++
++What an editor offers for the project's documents. `suggest` lists the scopes whose packs completion and auto-import offer, besides CompMD's own, `@comp-markdown`, so everyone who opens the project, in any editor, is offered them without a setting of their own. Default: none.
++
++```json
++{ "editor": { "suggest": ["@acme"] } }
++```
++
++Each is a scope, `@acme`. It only suggests: it changes no diagnostic, and doesn't make the app able to load a scope's packs, which `registries` or an install does. Every host but an editor ignores it.
++
+ ## The plugin's options
+ 
+ `compmd(options)`, in `vite.config.ts`. All are optional.
+diff --git a/npm-packages/vite/compmd.config.schema.json b/npm-packages/vite/compmd.config.schema.json
+index f833229..4ec4b83 100644
+--- a/npm-packages/vite/compmd.config.schema.json
++++ b/npm-packages/vite/compmd.config.schema.json
+@@ -72,6 +72,18 @@
+           }
+         ]
+       }
++    },
++    "editor": {
++      "description": "What an editor offers for the project's documents; every other host ignores it.",
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "suggest": {
++          "description": "The scopes whose packs completion and auto-import offer, besides CompMD's own (@comp-markdown), such as @acme. They change no diagnostic: a pack the site can't load stays one it can't.",
++          "type": "array",
++          "items": { "type": "string", "pattern": "^@[a-z0-9~-][a-z0-9._~-]*$" }
++        }
++      }
+     }
+   },
+   "$defs": {
+diff --git a/npm-packages/vite/src/config.test.ts b/npm-packages/vite/src/config.test.ts
+index 10bd6db..a0bc728 100644
+--- a/npm-packages/vite/src/config.test.ts
++++ b/npm-packages/vite/src/config.test.ts
+@@ -15,7 +15,7 @@ function problemsOf(value: unknown): readonly string[] {
+ describe("readConfig", () => {
+   it("fills in every default", () => {
+     const config = readConfig({});
+-    expect(config).toEqual({ packs: new Map(), imports: "any", deny: [], libraries: [], registries: {}, fetch: "host", origins: [] });
++    expect(config).toEqual({ packs: new Map(), imports: "any", deny: [], libraries: [], registries: {}, fetch: "host", origins: [], editor: { suggest: [] } });
+   });
+ 
+   it("reads the origins documents may reach without a question: a list of https origins, or every origin", () => {
+@@ -122,7 +122,7 @@ describe("readConfig", () => {
+         libraries: ["D3!", { name: "d3" }],
+       }),
+     ).toEqual([
+-      "pack: not a key of the configuration; it takes $schema, packs, imports, deny, maxPackSize, libraries, registries, fetch, origins",
++      "pack: not a key of the configuration; it takes $schema, packs, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
+       'packs["acme-maps"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)',
+       'packs["acme-maps"].trsut: not an option; a pack takes trust, network, host, ambient, version',
+       'packs["acme-maps"].ambient: true or false',
+@@ -157,6 +157,17 @@ describe("readConfig", () => {
+     expect(problemsOf({ packs: { "@acme/maps": { trust: "permissive", host: "yes" } } })).toEqual(['packs["@acme/maps"].host: true or false']);
+   });
+ 
++  it("reads the scopes the editor suggests", () => {
++    expect(readConfig({ editor: { suggest: ["@acme", "@kit"] } }).editor).toEqual({ suggest: ["@acme", "@kit"] });
++    expect(readConfig({ editor: {} }).editor).toEqual({ suggest: [] });
++    expect(problemsOf({ editor: { suggest: ["acme", "@ok"], offer: true } })).toEqual([
++      "editor.offer: not a key of `editor`; it takes suggest",
++      "editor.suggest: `acme` isn't a scope, such as `@acme`",
++    ]);
++    expect(problemsOf({ editor: { suggest: "@acme" } })).toEqual(['editor.suggest: a list of scopes, such as `["@acme"]`']);
++    expect(problemsOf({ editor: ["@acme"] })).toEqual(['editor: an object, such as `{ "suggest": ["@acme"] }`']);
++  });
++
+   it("names where the configuration came from", () => {
+     expect(() => readConfig({ imports: "some" }, "package.json (compmd)")).toThrow("package.json (compmd):\n- imports: `any` or `listed`");
+   });
+diff --git a/npm-packages/vite/src/config.ts b/npm-packages/vite/src/config.ts
+index bf220ab..ad7fb24 100644
+--- a/npm-packages/vite/src/config.ts
++++ b/npm-packages/vite/src/config.ts
+@@ -54,6 +54,14 @@ export interface Config {
+    * None by default: the reader is asked about each.
+    */
+   origins?: string[] | "any";
++  /** What an editor offers for the project's documents; every other host ignores it. */
++  editor?: EditorOptions;
++}
++
++/** What an editor offers, as written. */
++export interface EditorOptions {
++  /** The scopes whose packs completion and auto-import offer, besides CompMD's own, such as `@acme`. */
++  suggest?: string[];
+ }
+ 
+ /** A pack's trust, as the processor takes it. */
+@@ -80,6 +88,8 @@ export interface ReadConfig {
+   fetch: "host" | "direct";
+   /** The origins documents' data and images need no question for, normalized; or `"any"`; empty for none. */
+   origins: string[] | "any";
++  /** What an editor offers: the scopes it suggests, empty for none. */
++  editor: { suggest: string[] };
+ }
+ 
+ /** What is wrong with a configuration: every problem found, each with where it is. */
+@@ -100,7 +110,8 @@ const PACKAGE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+ const SIZE = /^(\d+(?:\.\d+)?)\s*(B|KB|MB|GB)$/i;
+ const UNITS: Record<string, number> = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9 };
+ const SCOPE = /^@[a-z0-9~-][a-z0-9._~-]*$/;
+-const TOP_KEYS = new Set(["$schema", "packs", "imports", "deny", "maxPackSize", "libraries", "registries", "fetch", "origins"]);
++const TOP_KEYS = new Set(["$schema", "packs", "imports", "deny", "maxPackSize", "libraries", "registries", "fetch", "origins", "editor"]);
++const EDITOR_KEYS = new Set(["suggest"]);
+ const PACK_KEYS = new Set(["trust", "network", "host", "ambient", "version"]);
+ 
+ const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+@@ -169,6 +180,22 @@ function readOrigins(origins: unknown, problems: string[]): string[] | "any" {
+   });
+ }
+ 
++/** What an editor offers, read, adding what's wrong with it to `problems`. */
++function readEditor(editor: unknown, problems: string[]): { suggest: string[] } {
++  if (!isRecord(editor)) {
++    problems.push('editor: an object, such as `{ "suggest": ["@acme"] }`');
++    return { suggest: [] };
++  }
++  for (const key of Object.keys(editor)) if (!EDITOR_KEYS.has(key)) problems.push(`editor.${key}: not a key of \`editor\`; it takes ${[...EDITOR_KEYS].join(", ")}`);
++  if (editor.suggest === undefined) return { suggest: [] };
++  if (!isStrings(editor.suggest)) {
++    problems.push('editor.suggest: a list of scopes, such as `["@acme"]`');
++    return { suggest: [] };
++  }
++  for (const scope of editor.suggest) if (!SCOPE.test(scope)) problems.push(`editor.suggest: \`${scope}\` isn't a scope, such as \`@acme\``);
++  return { suggest: editor.suggest };
++}
++
+ /** `size` in bytes, or `undefined` when it isn't a size. */
+ function bytesOf(size: unknown): number | undefined {
+   if (typeof size === "number") return Number.isFinite(size) && size > 0 ? size : undefined;
+@@ -262,6 +289,7 @@ export function readConfig(value: unknown, where = "compmd.config.json"): ReadCo
+   const fetch = value.fetch ?? "host";
+   if (fetch !== "host" && fetch !== "direct") problems.push("fetch: `host` or `direct`");
+   const origins = value.origins === undefined ? [] : readOrigins(value.origins, problems);
++  const editor = value.editor === undefined ? { suggest: [] } : readEditor(value.editor, problems);
+   if (problems.length > 0) throw new ConfigError(where, problems);
+   return {
+     packs,
+@@ -272,6 +300,7 @@ export function readConfig(value: unknown, where = "compmd.config.json"): ReadCo
+     registries,
+     fetch: fetch === "direct" ? "direct" : "host",
+     origins,
++    editor,
+   };
+ }
+ 
+diff --git a/npm-packages/vite/src/schema.test.ts b/npm-packages/vite/src/schema.test.ts
+index be987f0..a9777ad 100644
+--- a/npm-packages/vite/src/schema.test.ts
++++ b/npm-packages/vite/src/schema.test.ts
+@@ -22,6 +22,7 @@ const EVERY_KEY = {
+   libraries: ["d3", { name: "chart.js", imports: ["chart.js/auto"] }],
+   registries: { "@kit": "https://npm.kit.example/", "*": "https://registry.npmjs.org/" },
+   fetch: "direct",
++  editor: { suggest: ["@acme"] },
+ };
+ 
+ describe("compmd.config.schema.json", () => {
+@@ -47,6 +48,9 @@ describe("compmd.config.schema.json", () => {
+       { registries: { "*": "https://token@npm.kit.example/" } },
+       { registries: ["https://registry.npmjs.org/"] },
+       { fetch: "proxy" },
++      { editor: { suggest: ["acme"] } },
++      { editor: { offer: [] } },
++      { editor: ["@acme"] },
+     ]) {
+       expect(() => readConfig(wrong), JSON.stringify(wrong)).toThrow();
+       expect(validate(wrong), JSON.stringify(wrong)).toBe(false);

@@ -1,0 +1,352 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "41d2b0c6d269f1db11e1881d64bf7833580f4797",
+    "head": "b735a2d2861cdaad744c5656ffd689dc7720b87a"
+  },
+  "files": [
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord-sheet/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/columns/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/guitar-tab/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/jq/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/link-card/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/test/registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/music-abc/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/qr-code/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/timeline/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/ci.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/code/playwright.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/blog-watch.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/src/live.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/test/live.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/test/reload.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/blog/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/pack.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/packs.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/packs.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/site-config.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/src/bundle.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/example-config.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/example.build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/example.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/example.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/pages.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/test/registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/vite/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/.gitignore",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/blog.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/dev-server.serve.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/build/dev-server.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/build/dev-server.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/build/dev.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/facts.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/components.build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/components.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/components/test/site-config.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/address.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/data-files.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/diagnostics.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/host-styles.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/npm.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/playground.build.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/playground.setup.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/search-key.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/site-config.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/vitest.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-08T07:51:33Z"
+}

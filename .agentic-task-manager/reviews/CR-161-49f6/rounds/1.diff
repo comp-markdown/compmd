@@ -1,0 +1,2680 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 7aa1efe..f9cb29e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -97,7 +97,7 @@ version = "1.1.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
+ dependencies = [
+- "windows-sys",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -108,7 +108,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
+ dependencies = [
+  "anstyle",
+  "once_cell_polyfill",
+- "windows-sys",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -151,6 +151,12 @@ version = "0.22.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+ 
++[[package]]
++name = "base64"
++version = "0.23.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
++
+ [[package]]
+ name = "bit-set"
+ version = "0.8.0"
+@@ -302,7 +308,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "044e21070125024b84c8058036de182400bd99212cab3faa4f19566f7733b6dc"
+ dependencies = [
+  "antlr4rust",
+- "base64",
++ "base64 0.22.1",
+  "chrono",
+  "chrono-tz",
+  "lazy_static",
+@@ -496,17 +502,18 @@ dependencies = [
+ name = "compmd-host"
+ version = "0.11.0"
+ dependencies = [
+- "base64",
++ "base64 0.22.1",
+  "compmd",
+  "compmd-pack",
+  "http",
+- "miniz_oxide",
++ "miniz_oxide 0.8.9",
+  "semver",
+  "serde",
+  "serde_json",
+  "sha2",
+  "thiserror",
+  "tracing",
++ "ureq",
+  "url",
+ ]
+ 
+@@ -640,6 +647,15 @@ dependencies = [
+  "libc",
+ ]
+ 
++[[package]]
++name = "crc32fast"
++version = "1.5.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
++dependencies = [
++ "cfg-if",
++]
++
+ [[package]]
+ name = "criterion"
+ version = "0.8.2"
+@@ -823,6 +839,17 @@ dependencies = [
+  "writeable",
+ ]
+ 
++[[package]]
++name = "flate2"
++version = "1.1.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
++dependencies = [
++ "crc32fast",
++ "miniz_oxide 0.9.1",
++ "zlib-rs",
++]
++
+ [[package]]
+ name = "fluent-uri"
+ version = "0.1.4"
+@@ -902,6 +929,17 @@ dependencies = [
+  "version_check",
+ ]
+ 
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
+ [[package]]
+ name = "getrandom"
+ version = "0.3.4"
+@@ -984,6 +1022,12 @@ dependencies = [
+  "itoa",
+ ]
+ 
++[[package]]
++name = "httparse"
++version = "1.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
++
+ [[package]]
+ name = "iana-time-zone"
+ version = "0.1.65"
+@@ -1647,6 +1691,16 @@ dependencies = [
+  "adler2",
+ ]
+ 
++[[package]]
++name = "miniz_oxide"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
++dependencies = [
++ "adler2",
++ "simd-adler32",
++]
++
+ [[package]]
+ name = "murmur3"
+ version = "0.4.1"
+@@ -2246,12 +2300,61 @@ version = "0.8.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+ 
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom 0.2.17",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
+ [[package]]
+ name = "rustc-hash"
+ version = "2.1.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+ 
++[[package]]
++name = "rustls"
++version = "0.23.46"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
++dependencies = [
++ "log",
++ "once_cell",
++ "ring",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
++dependencies = [
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
+ [[package]]
+ name = "rustversion"
+ version = "1.0.23"
+@@ -2377,6 +2480,12 @@ version = "2.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+ 
++[[package]]
++name = "simd-adler32"
++version = "0.3.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
++
+ [[package]]
+ name = "siphasher"
+ version = "1.0.4"
+@@ -2440,6 +2549,12 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
+ [[package]]
+ name = "syn"
+ version = "2.0.119"
+@@ -2649,6 +2764,41 @@ version = "0.2.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+ 
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
++[[package]]
++name = "ureq"
++version = "3.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
++dependencies = [
++ "base64 0.23.1",
++ "flate2",
++ "log",
++ "percent-encoding",
++ "rustls",
++ "rustls-pki-types",
++ "ureq-proto",
++ "utf8-zero",
++ "webpki-roots",
++]
++
++[[package]]
++name = "ureq-proto"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
++dependencies = [
++ "base64 0.23.1",
++ "http",
++ "httparse",
++ "log",
++]
++
+ [[package]]
+ name = "url"
+ version = "2.5.9"
+@@ -2667,6 +2817,12 @@ version = "1.0.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246"
+ 
++[[package]]
++name = "utf8-zero"
++version = "0.8.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
++
+ [[package]]
+ name = "utf8_iter"
+ version = "1.0.4"
+@@ -2721,6 +2877,12 @@ dependencies = [
+  "winapi-util",
+ ]
+ 
++[[package]]
++name = "wasi"
++version = "0.11.1+wasi-snapshot-preview1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
++
+ [[package]]
+ name = "wasip2"
+ version = "1.0.4+wasi-0.2.12"
+@@ -2775,6 +2937,15 @@ dependencies = [
+  "unicode-ident",
+ ]
+ 
++[[package]]
++name = "webpki-roots"
++version = "1.0.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
++dependencies = [
++ "rustls-pki-types",
++]
++
+ [[package]]
+ name = "winapi"
+ version = "0.3.9"
+@@ -2797,7 +2968,7 @@ version = "0.1.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -2865,6 +3036,15 @@ dependencies = [
+  "windows-link",
+ ]
+ 
++[[package]]
++name = "windows-sys"
++version = "0.52.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
++dependencies = [
++ "windows-targets",
++]
++
+ [[package]]
+ name = "windows-sys"
+ version = "0.61.2"
+@@ -2874,6 +3054,70 @@ dependencies = [
+  "windows-link",
+ ]
+ 
++[[package]]
++name = "windows-targets"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_gnullvm",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
++
++[[package]]
++name = "windows_i686_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.52.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
++
+ [[package]]
+ name = "winnow"
+ version = "0.7.15"
+@@ -2985,6 +3229,12 @@ dependencies = [
+  "synstructure",
+ ]
+ 
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
++
+ [[package]]
+ name = "zerotrie"
+ version = "0.2.5"
+@@ -3020,6 +3270,12 @@ dependencies = [
+  "syn 3.0.9",
+ ]
+ 
++[[package]]
++name = "zlib-rs"
++version = "0.6.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
++
+ [[package]]
+ name = "zmij"
+ version = "1.0.23"
+diff --git a/Cargo.toml b/Cargo.toml
+index 37081ea..e722095 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -83,6 +83,9 @@ thiserror = "2.0.18"
+ toml = { version = "0.9", default-features = false }
+ # The libraries' spans and events (docs/code/rust.md); only a binary installs a subscriber.
+ tracing = { version = "0.1.44", default-features = false, features = ["std"] }
++# HTTP for the registries a host fetches packs from in Rust: small, synchronous, rustls (the language server, the Tauri
++# plugin's proxy).
++ureq = "3.5.2"
+ # WHATWG URLs, as JavaScript's `URL` reads them: a configuration's origins and registries.
+ url = "2.5.9"
+ # Must match the `wasm-bindgen` CLI that builds the WebAssembly packages, which CI's setup action and
+diff --git a/crates/host/Cargo.toml b/crates/host/Cargo.toml
+index fe519cd..5abec12 100644
+--- a/crates/host/Cargo.toml
++++ b/crates/host/Cargo.toml
+@@ -21,6 +21,11 @@ processor = ["dep:compmd"]
+ # The registry rules (docs/registry-rules.md): resolving, the policy before a download, checking a tarball and reading
+ # it, as a state machine a host drives with its own I/O. Off by default, so an adapter that only serves builds none.
+ registry = ["dep:base64", "dep:miniz_oxide", "dep:sha2", "dep:url"]
++# The registry rules driven on a thread of the host's own, fetching with `ureq` and caching in a folder: for a host in
++# Rust that fetches from registries itself (the language server).
++client = ["registry", "dep:ureq"]
++# A registry on the machine serving given packs over npm's protocol, for hosts' tests.
++local-registry = ["registry"]
+ 
+ # docs.rs documents `HostPacks` too, which the crate's docs link to.
+ [package.metadata.docs.rs]
+@@ -31,6 +36,7 @@ base64 = { workspace = true, optional = true }
+ compmd = { workspace = true, optional = true }
+ miniz_oxide = { workspace = true, optional = true }
+ sha2 = { workspace = true, optional = true }
++ureq = { workspace = true, optional = true }
+ url = { workspace = true, optional = true }
+ # The names packs and their files are known by, as the processor has them.
+ compmd-pack.workspace = true
+diff --git a/crates/host/README.md b/crates/host/README.md
+index 170480f..42578cb 100644
+--- a/crates/host/README.md
++++ b/crates/host/README.md
+@@ -14,7 +14,9 @@ let response = respond(&bundle, &store, &request); // for a request on the adapt
+ - **`Store`** is where a host keeps packs beyond the bundle; `FolderStore` keeps them in a folder, by their place, with their integrity. Each release is written whole beside the one kept, then renamed into place, so a keep that fails halfway leaves the release that was there.
+ - **`respond`** answers `GET /frames/<hash>/<path>` and `GET /packs/<name>@<version>/<path>`, with the headers that sandbox them, and refuses anything else, saying why.
+ - **`HostPacks`** (the `processor` feature) gives the processor, `compmd`, the same packs the frames load.
+-- **`registry::Resolution`** (the `registry` feature) resolves a request's packs from registries: the version each import takes, the policy before any download, the tarball checked against its integrity and read. It does no I/O: it says what it needs next (the processor's missing packs, a cache's files, a registry's metadata or tarball), and the host does it its own way and answers ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)).
++- **`registry::Resolution`** (the `registry` feature) resolves a request's packs from registries: the version each import takes, the policy before any download, the tarball checked against its integrity and read. It does no I/O: it says what it needs next (the processor's missing packs, a cache's files, a registry's metadata or tarball), and the host does it its own way and answers ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). `registry::FolderCache` answers its cache's steps from a folder: the releases, as `FolderStore` keeps them, and each pack's versions for as long as its registry's `Cache-Control` says.
++- **`registry::resolve`** (the `client` feature) drives a resolution to its end on a thread of the host's own: its cache's steps from a `FolderCache`, its registries' with `registry::Client` (`ureq`, from each registry's own origin), or none when the host is off the network.
++- **`registry::LocalRegistry`** (the `local-registry` feature) serves packs over npm's protocol from `http://127.0.0.1`, for a host's tests.
+ - **`tracing`**: `respond` is a span (`compmd_host::respond`, with the path) with an event of the status it answered, and `FolderStore::keep` one (`compmd_host::keep`, with the release) with a warning when the release isn't kept. The crate installs no subscriber: a host that wants them installs its own.
+ 
+ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/main/crates/tauri/README.md) for Tauri.
+@@ -24,7 +26,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
+ In development, released with CompMD's packages at the same version.
+ 
+ **Versions:**
+-- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`).
++- **Unreleased:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve` and `registry::Client`; the `local-registry` feature, `registry::LocalRegistry`. `FolderStore::files_of` gives a kept release's files.
+ - **0.11.0:** a request's path is percent-decoded segment by segment before it is read, and a decoded `..` is still refused; `refused` and `Bundle::pack_file_or` are public, so Rust and JavaScript hosts serve a bundle the same way. `FolderStore::keep` writes a release whole, then moves it into place, so a store never holds half a release. With the `processor` feature, `HostPacks::policy()` and `ambient()` give the bundle's policy and ambient packs for `resolve_with`, and a policy the processor can't read is `ManifestError::Policy`. `tracing` spans `compmd_host::respond` and `compmd_host::keep`. Breaking, for Rust code: `compmd_host::Files` is no longer public; `ManifestError` has a new variant.
+ - **0.10.0:** the same as 0.9.0.
+ - **0.9.0:** the same as 0.8.0.
+diff --git a/crates/host/src/folder_store.rs b/crates/host/src/folder_store.rs
+index 6f858dc..346b2bb 100644
+--- a/crates/host/src/folder_store.rs
++++ b/crates/host/src/folder_store.rs
+@@ -4,6 +4,7 @@
+ //! `files/`. A release is written whole into a hidden folder beside it, then renamed into place, so a keep that fails
+ //! halfway leaves the release that was there; and only a folder with `release.json` is a release.
+ 
++use std::collections::BTreeMap;
+ use std::fs;
+ use std::io;
+ use std::path::{Path, PathBuf};
+@@ -63,6 +64,18 @@ impl FolderStore {
+         replaced
+     }
+ 
++    /// Every file kept for `release`, by its path in the package, when it is kept.
++    #[must_use]
++    pub fn files_of(&self, release: &ReleaseId) -> Option<BTreeMap<String, Vec<u8>>> {
++        let folder = self.folder(release);
++        if !folder.join("release.json").is_file() {
++            return None;
++        }
++        let mut files = BTreeMap::new();
++        read_files(&folder.join("files"), "", &mut files).ok()?;
++        Some(files)
++    }
++
+     /// The folder of `release`: its scope's, then `<name>@<version>`.
+     fn folder(&self, release: &ReleaseId) -> PathBuf {
+         self.root
+@@ -124,6 +137,25 @@ fn write_release(
+     fs::write(folder.join("release.json"), kept)
+ }
+ 
++/// Adds the files under `folder` to `files`, each by its path after `prefix`.
++fn read_files(
++    folder: &Path,
++    prefix: &str,
++    files: &mut BTreeMap<String, Vec<u8>>,
++) -> io::Result<()> {
++    for entry in fs::read_dir(folder)? {
++        let entry = entry?;
++        let name = entry.file_name().to_string_lossy().into_owned();
++        let path = format!("{prefix}{name}");
++        if entry.file_type()?.is_dir() {
++            read_files(&entry.path(), &format!("{path}/"), files)?;
++        } else {
++            files.insert(path, fs::read(entry.path())?);
++        }
++    }
++    Ok(())
++}
++
+ /// Puts `staging` in the place of `folder`: the release kept there, if any, is moved aside first, since a folder
+ /// can't be renamed over another, then removed; put back when `staging` can't take its place.
+ fn replace(folder: &Path, staging: &Path) -> io::Result<()> {
+diff --git a/crates/host/src/folder_store/tests.rs b/crates/host/src/folder_store/tests.rs
+index 03b9954..bbef297 100644
+--- a/crates/host/src/folder_store/tests.rs
++++ b/crates/host/src/folder_store/tests.rs
+@@ -67,6 +67,14 @@ fn a_kept_release_is_read_back() {
+     assert_eq!(store.file(&place("@kit/mermaid@1.2.0/dist")), None);
+     assert_eq!(store.file(&place("@kit/mermaid@1.2.0/missing.js")), None);
+     assert_eq!(store.file(&place("@kit/mermaid@1.3.0/package.json")), None);
++    assert_eq!(
++        store.files_of(&mermaid),
++        Some(BTreeMap::from([
++            ("dist/mermaid.js".to_owned(), b"export {}".to_vec()),
++            ("package.json".to_owned(), b"{}".to_vec()),
++        ]))
++    );
++    assert_eq!(store.files_of(&release("@kit/mermaid@1.3.0")), None);
+ }
+ 
+ #[test]
+diff --git a/crates/host/src/registry.rs b/crates/host/src/registry.rs
+index 6d6477a..2ffa8f6 100644
+--- a/crates/host/src/registry.rs
++++ b/crates/host/src/registry.rs
+@@ -30,19 +30,33 @@
+ //! [the registry rules]: https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md
+ //! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
+ 
++#[cfg(feature = "client")]
++mod client;
+ mod file_types;
++mod folder_cache;
+ mod integrity;
++#[cfg(any(test, feature = "local-registry"))]
++mod local_registry;
+ mod metadata;
+ mod options;
+ mod resolution;
++#[cfg(feature = "client")]
++mod resolve;
+ mod resolved;
+ mod step;
+ mod tar;
+ 
++#[cfg(feature = "client")]
++pub use client::Client;
++pub use folder_cache::FolderCache;
++#[cfg(any(test, feature = "local-registry"))]
++pub use local_registry::{LocalRegistry, ServedPack, tarball};
+ pub use metadata::{
+     ABBREVIATED, VersionInfo, answered_versions, metadata_url, off_origin, versions_of,
+ };
+ pub use options::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
+ pub use resolution::{Next, Resolution};
++#[cfg(feature = "client")]
++pub use resolve::resolve;
+ pub use resolved::{FrameFile, Problem, Release, Resolved};
+ pub use step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+diff --git a/crates/host/src/registry/client.rs b/crates/host/src/registry/client.rs
+new file mode 100644
+index 0000000..f0a50b0
+--- /dev/null
++++ b/crates/host/src/registry/client.rs
+@@ -0,0 +1,113 @@
++//! The registry rules' network steps over npm's protocol, with `ureq` ([the language server], decision 6): a host in
++//! Rust that fetches from registries itself answers [`super::Step::Versions`] and [`super::Step::Tarball`] with these.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::time::Duration;
++
++use compmd_pack::PackName;
++use ureq::Agent;
++
++use super::metadata::{ABBREVIATED, VersionInfo, answered_versions, metadata_url, off_origin};
++use super::step::Answer;
++
++/// A client of npm registries: blocking, so a host runs it on a thread of its own.
++#[derive(Clone, Debug)]
++pub struct Client {
++    agent: Agent,
++}
++
++/// The `max-age` of a `Cache-Control` header, in seconds: 0 without one.
++fn max_age_of(cache_control: Option<&str>) -> u64 {
++    cache_control
++        .into_iter()
++        .flat_map(|header| header.split(','))
++        .find_map(|directive| directive.trim().strip_prefix("max-age=")?.parse().ok())
++        .unwrap_or(0)
++}
++
++impl Client {
++    /// A client whose every request, its body read whole, takes at most `timeout`.
++    #[must_use]
++    pub fn new(timeout: Duration) -> Self {
++        let config = Agent::config_builder()
++            .timeout_global(Some(timeout))
++            .http_status_as_error(false)
++            .build();
++        Self {
++            agent: config.into(),
++        }
++    }
++
++    /// `pack`'s versions at `registry`, from its abbreviated metadata: [`Answer::Versions`], or [`Answer::Failed`].
++    #[must_use]
++    pub fn versions(&self, registry: &str, pack: &PackName) -> Answer {
++        let url = metadata_url(registry, pack);
++        let fetched = self
++            .agent
++            .get(&url)
++            .header("Accept", ABBREVIATED)
++            .call()
++            .and_then(|mut response| {
++                let status = response.status().as_u16();
++                let cache_control = response
++                    .headers()
++                    .get("cache-control")
++                    .and_then(|value| value.to_str().ok())
++                    .map(str::to_owned);
++                let body = response.body_mut().read_to_string()?;
++                Ok((status, cache_control, body))
++            });
++        let read = fetched.map_err(|error| format!("{url}: {error}")).and_then(
++            |(status, cache_control, body)| {
++                let versions = answered_versions(registry, pack, status, &body)?;
++                Ok((versions, max_age_of(cache_control.as_deref())))
++            },
++        );
++        match read {
++            Ok((versions, max_age)) => Answer::Versions { versions, max_age },
++            Err(message) => Answer::Failed { message },
++        }
++    }
++
++    /// `version`'s tarball from `registry`'s origin, at most `max_bytes` of it: [`Answer::Tarball`], or
++    /// [`Answer::Failed`].
++    #[must_use]
++    pub fn tarball(&self, registry: &str, version: &VersionInfo, max_bytes: u64) -> Answer {
++        let url = &version.tarball;
++        if let Some(message) = off_origin(url, registry) {
++            return Answer::Failed { message };
++        }
++        let fetched = self.agent.get(url).call().and_then(|mut response| {
++            let status = response.status().as_u16();
++            let bytes = response
++                .body_mut()
++                .with_config()
++                .limit(max_bytes)
++                .read_to_vec()?;
++            Ok((status, bytes))
++        });
++        match fetched {
++            Ok((200..=299, bytes)) => Answer::Tarball { bytes },
++            Ok((status, _)) => Answer::Failed {
++                message: format!("{url} answered {status}"),
++            },
++            Err(error) => Answer::Failed {
++                message: format!("{url}: {error}"),
++            },
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_cache_control_gives_its_max_age() {
++        assert_eq!(max_age_of(Some("public, max-age=300")), 300);
++        assert_eq!(max_age_of(Some("no-cache")), 0);
++        assert_eq!(max_age_of(Some("max-age=soon")), 0);
++        assert_eq!(max_age_of(None), 0);
++    }
++}
+diff --git a/crates/host/src/registry/folder_cache.rs b/crates/host/src/registry/folder_cache.rs
+new file mode 100644
+index 0000000..1d5e182
+--- /dev/null
++++ b/crates/host/src/registry/folder_cache.rs
+@@ -0,0 +1,149 @@
++//! A resolution's cache in a folder ([the language server], decision 6): the releases fetched, in a [`FolderStore`],
++//! and each pack's versions at each registry, kept for as long as the registry's `Cache-Control` says. A version is
++//! fetched once per machine, and a session without the network uses what was kept.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++use std::fs;
++use std::io;
++use std::path::PathBuf;
++use std::time::{SystemTime, UNIX_EPOCH};
++
++use compmd_pack::{FilePath, Integrity, PackName, ReleaseId};
++use serde::{Deserialize, Serialize};
++
++use super::metadata::VersionInfo;
++use super::step::{Files, KeptRelease, KeptVersions};
++use crate::folder_store::FolderStore;
++use crate::store::Store;
++
++/// A pack's versions at one registry, as the cache keeps them.
++#[derive(Serialize, Deserialize)]
++struct Listed {
++    versions: Vec<VersionInfo>,
++    /// Until when they are fresh, in seconds since 1970.
++    until: u64,
++}
++
++/// A folder the registry rules' cache steps are answered from: releases under `@<scope>/`, as [`FolderStore`] keeps
++/// them, and versions under `versions/`.
++///
++/// ```
++/// use compmd_host::registry::FolderCache;
++///
++/// let cache = FolderCache::new(std::env::temp_dir().join("compmd-doc-cache"));
++/// assert_eq!(cache.kept_versions("https://registry.npmjs.org/", &"@kit/none".parse()?), None);
++/// # Ok::<(), compmd_host::pack::Invalid>(())
++/// ```
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct FolderCache {
++    root: PathBuf,
++    store: FolderStore,
++}
++
++/// The seconds since 1970, now.
++fn now() -> u64 {
++    SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map_or(0, |since| since.as_secs())
++}
++
++impl FolderCache {
++    /// The cache in `root`, which needn't exist yet.
++    #[must_use]
++    pub fn new(root: impl Into<PathBuf>) -> Self {
++        let root = root.into();
++        Self {
++            store: FolderStore::new(&root),
++            root,
++        }
++    }
++
++    /// The file of `pack`'s versions, at every registry.
++    fn versions_file(&self, pack: &PackName) -> PathBuf {
++        self.root
++            .join("versions")
++            .join(format!("@{}", pack.scope()))
++            .join(format!("{}.json", pack.name()))
++    }
++
++    /// Every registry's versions of `pack` kept.
++    fn listed(&self, pack: &PackName) -> BTreeMap<String, Listed> {
++        fs::read(self.versions_file(pack))
++            .ok()
++            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
++            .unwrap_or_default()
++    }
++
++    /// `pack`'s versions at `registry`, if kept, and whether they are still fresh: [`super::Step::KeptVersions`].
++    #[must_use]
++    pub fn kept_versions(&self, registry: &str, pack: &PackName) -> Option<KeptVersions> {
++        let listed = self.listed(pack).remove(registry)?;
++        Some(KeptVersions {
++            fresh: now() < listed.until,
++            versions: listed.versions,
++        })
++    }
++
++    /// Keeps `pack`'s `versions` at `registry`, fresh for `max_age` seconds: [`super::Step::KeepVersions`].
++    ///
++    /// # Errors
++    ///
++    /// An I/O error.
++    pub fn keep_versions(
++        &self,
++        registry: &str,
++        pack: &PackName,
++        versions: Vec<VersionInfo>,
++        max_age: u64,
++    ) -> io::Result<()> {
++        let mut listed = self.listed(pack);
++        let until = now().saturating_add(max_age);
++        listed.insert(registry.to_owned(), Listed { versions, until });
++        let file = self.versions_file(pack);
++        if let Some(folder) = file.parent() {
++            fs::create_dir_all(folder)?;
++        }
++        fs::write(file, serde_json::to_vec(&listed)?)
++    }
++
++    /// The files kept of `release`, when the release kept has its integrity: [`super::Step::Kept`].
++    #[must_use]
++    pub fn kept(&self, release: &KeptRelease) -> Option<Files> {
++        let id = ReleaseId::new(release.pack.clone(), release.version.clone());
++        let kept = self
++            .store
++            .releases(&release.pack)
++            .into_iter()
++            .any(|stored| {
++                stored.release == id && stored.integrity.to_string() == release.integrity
++            });
++        kept.then(|| self.store.files_of(&id).map(Files::from))
++            .flatten()
++    }
++
++    /// Keeps `release`'s checked `files`: [`super::Step::Keep`].
++    ///
++    /// # Errors
++    ///
++    /// An I/O error, or a release whose integrity or paths aren't ones a store keeps.
++    pub fn keep(&self, release: &KeptRelease, files: Files) -> io::Result<()> {
++        let invalid =
++            |error: compmd_pack::Invalid| io::Error::new(io::ErrorKind::InvalidInput, error);
++        let integrity: Integrity = release.integrity.parse().map_err(invalid)?;
++        let id = ReleaseId::new(release.pack.clone(), release.version.clone());
++        let texts = files
++            .text
++            .into_iter()
++            .map(|(path, text)| (path, text.into_bytes()));
++        let files = texts
++            .chain(files.binary)
++            .map(|(path, bytes)| Ok((path.parse::<FilePath>().map_err(invalid)?, bytes)))
++            .collect::<io::Result<Vec<_>>>()?;
++        self.store.keep(&id, &integrity, files)
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/host/src/registry/folder_cache/tests.rs b/crates/host/src/registry/folder_cache/tests.rs
+new file mode 100644
+index 0000000..be93b6a
+--- /dev/null
++++ b/crates/host/src/registry/folder_cache/tests.rs
+@@ -0,0 +1,119 @@
++use std::sync::atomic::{AtomicU32, Ordering};
++
++use semver::Version;
++
++use super::*;
++
++const NPM: &str = "https://registry.npmjs.org/";
++const KIT: &str = "https://npm.kit.example/";
++
++/// A folder of its own under the system's temporary folder, removed when dropped.
++struct Temp(PathBuf);
++
++impl Temp {
++    fn new() -> Self {
++        static NEXT: AtomicU32 = AtomicU32::new(0);
++        let n = NEXT.fetch_add(1, Ordering::Relaxed);
++        Self(std::env::temp_dir().join(format!("compmd-host-cache-{}-{n}", std::process::id())))
++    }
++}
++
++impl Drop for Temp {
++    fn drop(&mut self) {
++        drop(fs::remove_dir_all(&self.0));
++        drop(fs::remove_file(&self.0));
++    }
++}
++
++fn pack(name: &str) -> PackName {
++    name.parse().expect("a name")
++}
++
++fn version(text: &str) -> VersionInfo {
++    VersionInfo {
++        version: text.parse().expect("a version"),
++        tarball: format!("{NPM}@kit/mermaid/-/mermaid-{text}.tgz"),
++        integrity: Some("sha512-abc".into()),
++        unpacked_size: Some(10),
++    }
++}
++
++fn release(integrity: &str) -> KeptRelease {
++    KeptRelease {
++        pack: pack("@kit/mermaid"),
++        version: Version::new(1, 2, 0),
++        integrity: integrity.into(),
++    }
++}
++
++#[test]
++fn versions_are_kept_by_registry_fresh_for_their_max_age() {
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let mermaid = pack("@kit/mermaid");
++    assert_eq!(cache.kept_versions(NPM, &mermaid), None);
++    cache
++        .keep_versions(NPM, &mermaid, vec![version("1.2.0")], 300)
++        .expect("kept");
++    cache
++        .keep_versions(KIT, &mermaid, vec![version("2.0.0")], 0)
++        .expect("kept");
++    assert_eq!(
++        cache.kept_versions(NPM, &mermaid),
++        Some(KeptVersions {
++            versions: vec![version("1.2.0")],
++            fresh: true
++        })
++    );
++    assert_eq!(
++        cache.kept_versions(KIT, &mermaid),
++        Some(KeptVersions {
++            versions: vec![version("2.0.0")],
++            fresh: false
++        }),
++        "kept, but stale at once"
++    );
++    assert_eq!(cache.kept_versions(NPM, &pack("@kit/charts")), None);
++}
++
++#[test]
++fn a_release_is_given_back_only_with_the_integrity_it_was_kept_with() {
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let files = Files {
++        text: BTreeMap::from([("index.comp.md".to_owned(), "# Mermaid".to_owned())]),
++        binary: BTreeMap::from([("logo.png".to_owned(), vec![0x89, 0xff])]),
++    };
++    assert_eq!(cache.kept(&release("sha512-abc")), None);
++    cache
++        .keep(&release("sha512-abc"), files.clone())
++        .expect("kept");
++    assert_eq!(cache.kept(&release("sha512-abc")), Some(files));
++    assert_eq!(
++        cache.kept(&release("sha512-other")),
++        None,
++        "another tarball's integrity"
++    );
++}
++
++#[test]
++fn what_a_store_cant_keep_is_an_error() {
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let unsafe_path = Files {
++        text: BTreeMap::from([("../outside.js".to_owned(), String::new())]),
++        binary: BTreeMap::new(),
++    };
++    assert!(
++        cache
++            .keep(&release("not an integrity"), Files::default())
++            .is_err()
++    );
++    assert!(cache.keep(&release("sha512-abc"), unsafe_path).is_err());
++    fs::write(&temp.0, "a file, not a folder").expect("written");
++    assert!(
++        cache
++            .keep_versions(NPM, &pack("@kit/mermaid"), Vec::new(), 0)
++            .is_err()
++    );
++}
+diff --git a/crates/host/src/registry/local_registry.rs b/crates/host/src/registry/local_registry.rs
+new file mode 100644
+index 0000000..33391f9
+--- /dev/null
++++ b/crates/host/src/registry/local_registry.rs
+@@ -0,0 +1,198 @@
++//! A registry on the machine, for tests ([the language server]'s testing): it serves the packs it is given over npm's
++//! protocol, their abbreviated metadata and their tarballs, from `http://127.0.0.1`, and records what it was asked.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++use std::io::{self, BufRead, BufReader, Write};
++use std::net::{TcpListener, TcpStream};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Arc, Mutex, PoisonError};
++use std::thread;
++
++use miniz_oxide::deflate::compress_to_vec;
++use serde_json::{Map, Value, json};
++
++use super::integrity::integrity_of;
++
++/// A tar block.
++const BLOCK: usize = 512;
++
++/// A pack the registry serves: its name, each version with its files by path in the package.
++#[derive(Clone, Debug, Default)]
++pub struct ServedPack {
++    name: String,
++    versions: BTreeMap<String, BTreeMap<String, Vec<u8>>>,
++}
++
++impl ServedPack {
++    /// The pack `name`, `@kit/mermaid`, with no versions yet.
++    #[must_use]
++    pub fn new(name: &str) -> Self {
++        Self {
++            name: name.to_owned(),
++            versions: BTreeMap::new(),
++        }
++    }
++
++    /// The pack with `version` too, `1.2.0`, of `files`, each a path in the package and its text.
++    #[must_use]
++    pub fn version(mut self, version: &str, files: &[(&str, &str)]) -> Self {
++        let files = files
++            .iter()
++            .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec()))
++            .collect();
++        self.versions.insert(version.to_owned(), files);
++        self
++    }
++}
++
++/// What the registry answers a path with.
++type Routes = BTreeMap<String, (&'static str, Vec<u8>)>;
++
++/// A registry serving packs on the machine until it is dropped.
++///
++/// ```
++/// use compmd_host::registry::{LocalRegistry, ServedPack};
++///
++/// let mermaid = ServedPack::new("@kit/mermaid").version("1.2.0", &[("package.json", "{}")]);
++/// let registry = LocalRegistry::serve(&[mermaid])?;
++/// assert!(registry.url().starts_with("http://127.0.0.1:"));
++/// # Ok::<(), std::io::Error>(())
++/// ```
++#[derive(Debug)]
++pub struct LocalRegistry {
++    url: String,
++    asked: Arc<Mutex<Vec<String>>>,
++    stopped: Arc<AtomicBool>,
++}
++
++/// `files` as a pack's tarball: a tar of them under `package/`, gzipped, as npm publishes one.
++#[must_use]
++pub fn tarball(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
++    let mut archive = Vec::new();
++    for (path, bytes) in files {
++        let mut header = vec![0u8; BLOCK];
++        let name = format!("package/{path}");
++        header[..name.len()].copy_from_slice(name.as_bytes());
++        header[124..135].copy_from_slice(format!("{:011o}", bytes.len()).as_bytes());
++        header[156] = b'0';
++        archive.extend(header);
++        archive.extend(bytes);
++        archive.resize(archive.len().div_ceil(BLOCK) * BLOCK, 0);
++    }
++    archive.extend([0u8; BLOCK * 2]);
++    let mut gzipped = vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3];
++    gzipped.extend(compress_to_vec(&archive, 6));
++    gzipped.extend([0; 8]);
++    gzipped
++}
++
++/// The routes of `packs` at `url`: each pack's metadata at its escaped name, each version's tarball under it.
++fn routes_of(packs: &[ServedPack], url: &str) -> Routes {
++    let mut routes = Routes::new();
++    for pack in packs {
++        let file_name = pack.name.rsplit('/').next().unwrap_or_default();
++        let mut versions = Map::new();
++        for (version, files) in &pack.versions {
++            let path = format!("{}/-/{file_name}-{version}.tgz", pack.name);
++            let bytes = tarball(files);
++            let size: usize = files.values().map(Vec::len).sum();
++            let dist = json!({ "tarball": format!("{url}{path}"), "integrity": integrity_of(&bytes), "unpackedSize": size });
++            versions.insert(version.clone(), json!({ "dist": dist }));
++            routes.insert(format!("/{path}"), ("application/octet-stream", bytes));
++        }
++        let metadata = json!({ "name": pack.name, "versions": Value::Object(versions) });
++        let escaped = pack.name.replacen('/', "%2f", 1);
++        routes.insert(
++            format!("/{escaped}"),
++            (
++                "application/vnd.npm.install-v1+json",
++                metadata.to_string().into_bytes(),
++            ),
++        );
++    }
++    routes
++}
++
++/// Answers one request on `stream` from `routes`, recording its path in `asked`.
++fn answer(stream: TcpStream, routes: &Routes, asked: &Mutex<Vec<String>>) -> io::Result<()> {
++    let mut reader = BufReader::new(stream);
++    let mut line = String::new();
++    reader.read_line(&mut line)?;
++    let path = line.split(' ').nth(1).unwrap_or_default().to_owned();
++    let mut header = String::new();
++    while reader.read_line(&mut header)? > 2 {
++        header.clear();
++    }
++    asked
++        .lock()
++        .unwrap_or_else(PoisonError::into_inner)
++        .push(path.clone());
++    let (status, (media_type, body)) = routes
++        .get(&path)
++        .map_or(("404 Not Found", ("text/plain", Vec::new())), |route| {
++            ("200 OK", route.clone())
++        });
++    let mut stream = reader.into_inner();
++    let head = format!(
++        "HTTP/1.1 {status}\r\nContent-Type: {media_type}\r\nContent-Length: {}\r\nCache-Control: public, max-age=300\r\nConnection: close\r\n\r\n",
++        body.len()
++    );
++    stream.write_all(head.as_bytes())?;
++    stream.write_all(&body)
++}
++
++impl LocalRegistry {
++    /// A registry serving `packs` on a port of its own.
++    ///
++    /// # Errors
++    ///
++    /// When no port can be had.
++    pub fn serve(packs: &[ServedPack]) -> io::Result<Self> {
++        let listener = TcpListener::bind("127.0.0.1:0")?;
++        let url = format!("http://{}/", listener.local_addr()?);
++        let routes = routes_of(packs, &url);
++        let asked = Arc::new(Mutex::new(Vec::new()));
++        let stopped = Arc::new(AtomicBool::new(false));
++        let (recorded, stopping) = (Arc::clone(&asked), Arc::clone(&stopped));
++        thread::spawn(move || {
++            for stream in listener.incoming().flatten() {
++                if stopping.load(Ordering::Relaxed) {
++                    break;
++                }
++                drop(answer(stream, &routes, &recorded));
++            }
++        });
++        Ok(Self {
++            url,
++            asked,
++            stopped,
++        })
++    }
++
++    /// Its URL, ending in `/`, as a configuration's `registries` names one.
++    #[must_use]
++    pub fn url(&self) -> &str {
++        &self.url
++    }
++
++    /// The paths it was asked for, in order.
++    #[must_use]
++    pub fn asked(&self) -> Vec<String> {
++        self.asked
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .clone()
++    }
++}
++
++/// Stops serving: the port is closed, so what asks it next can't connect.
++impl Drop for LocalRegistry {
++    fn drop(&mut self) {
++        self.stopped.store(true, Ordering::Relaxed);
++        drop(TcpStream::connect(
++            self.url.trim_start_matches("http://").trim_end_matches('/'),
++        ));
++    }
++}
+diff --git a/crates/host/src/registry/resolution.rs b/crates/host/src/registry/resolution.rs
+index 93b7f2d..aaecb31 100644
+--- a/crates/host/src/registry/resolution.rs
++++ b/crates/host/src/registry/resolution.rs
+@@ -18,7 +18,7 @@ use super::metadata::VersionInfo;
+ use super::options::Options;
+ use super::resolved::{FrameFile, Problem, Release, Resolved};
+ use super::step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+-use super::tar::{gunzip, split, untar};
++use super::tar::{gunzip, untar};
+ 
+ /// A megabyte, as the size cap's messages count them.
+ const MB: f64 = 1_000_000.0;
+@@ -522,8 +522,7 @@ impl Resolution {
+             &gunzip(bytes, cap)?,
+             usize::try_from(declared).unwrap_or(cap),
+         )?;
+-        let (text, binary) = split(files);
+-        Ok(Some(Files { text, binary }))
++        Ok(Some(Files::from(files)))
+     }
+ 
+     /// A release got: each import waiting for it resolves to it, or to a broken release, or to the problem.
+diff --git a/crates/host/src/registry/resolve.rs b/crates/host/src/registry/resolve.rs
+new file mode 100644
+index 0000000..f635e53
+--- /dev/null
++++ b/crates/host/src/registry/resolve.rs
+@@ -0,0 +1,106 @@
++//! A resolution driven to its end on one thread ([the language server], decision 6): the cache's steps answered by a
++//! [`FolderCache`], the network's by a [`Client`], and what is missing by the host.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::BTreeMap;
++
++use compmd_pack::PackName;
++
++use super::client::Client;
++use super::folder_cache::FolderCache;
++use super::options::Options;
++use super::resolution::{Next, Resolution};
++use super::resolved::{Problem, Release, Resolved};
++use super::step::{Answer, Needed, Step};
++
++/// What the network's steps answer when the host is off it.
++const OFFLINE: &str = "the network is off";
++
++/// Resolves the packs `missing` names, with the host's `options`, from `cache` and, unless it is `None`, the
++/// network through `client`. `missing` is the host's [`Step::Missing`]: given the releases and refusals resolved since
++/// it was last asked, it says which packs the request still has no release of.
++///
++/// A cache that can't keep what was fetched is a problem in what it gives, not a failure: the release is used all
++/// the same.
++pub fn resolve(
++    options: Options,
++    client: Option<&Client>,
++    cache: &FolderCache,
++    mut missing: impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<Needed>,
++) -> Resolved {
++    let mut resolution = Resolution::new(options);
++    let mut unkept = Vec::new();
++    let mut resolved = loop {
++        let steps = match resolution.next_steps() {
++            Next::Steps(steps) => steps,
++            Next::Done(resolved) => break resolved,
++        };
++        for step in steps {
++            let id = step.id();
++            let answer = match step {
++                Step::Missing {
++                    releases, refused, ..
++                } => Answer::Missing {
++                    packs: missing(releases, refused),
++                },
++                Step::KeptVersions { registry, pack, .. } => Answer::KeptVersions {
++                    kept: cache.kept_versions(&registry, &pack),
++                },
++                Step::Versions { registry, pack, .. } => {
++                    client.map_or_else(offline, |client| client.versions(&registry, &pack))
++                }
++                Step::KeepVersions {
++                    registry,
++                    pack,
++                    versions,
++                    max_age,
++                    ..
++                } => {
++                    if let Err(error) = cache.keep_versions(&registry, &pack, versions, max_age) {
++                        unkept.push(not_kept(pack, &error));
++                    }
++                    Answer::Done
++                }
++                Step::Kept { release, .. } => Answer::Kept {
++                    files: cache.kept(&release),
++                },
++                Step::Tarball {
++                    registry,
++                    version,
++                    max_bytes,
++                    ..
++                } => client.map_or_else(offline, |client| {
++                    client.tarball(&registry, &version, max_bytes)
++                }),
++                Step::Keep { release, files, .. } => {
++                    if let Err(error) = cache.keep(&release, files) {
++                        unkept.push(not_kept(release.pack, &error));
++                    }
++                    Answer::Done
++                }
++            };
++            resolution.give(id, answer);
++        }
++    };
++    resolved.problems.extend(unkept);
++    resolved
++}
++
++/// A network step's answer off the network.
++fn offline() -> Answer {
++    Answer::Failed {
++        message: OFFLINE.to_owned(),
++    }
++}
++
++/// What the cache couldn't keep of `pack`.
++fn not_kept(pack: PackName, error: &std::io::Error) -> Problem {
++    Problem {
++        pack,
++        message: format!("the cache couldn't keep it: {error}"),
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/host/src/registry/resolve/tests.rs b/crates/host/src/registry/resolve/tests.rs
+new file mode 100644
+index 0000000..25f1321
+--- /dev/null
++++ b/crates/host/src/registry/resolve/tests.rs
+@@ -0,0 +1,213 @@
++use std::fs;
++use std::path::PathBuf;
++use std::sync::atomic::{AtomicU32, Ordering};
++use std::time::Duration;
++
++use semver::Version;
++
++use super::*;
++use crate::registry::{LocalRegistry, ServedPack, VersionInfo};
++
++/// A folder of its own under the system's temporary folder, removed when dropped.
++struct Temp(PathBuf);
++
++impl Temp {
++    fn new() -> Self {
++        static NEXT: AtomicU32 = AtomicU32::new(0);
++        let n = NEXT.fetch_add(1, Ordering::Relaxed);
++        Self(std::env::temp_dir().join(format!("compmd-host-resolve-{}-{n}", std::process::id())))
++    }
++}
++
++impl Drop for Temp {
++    fn drop(&mut self) {
++        drop(fs::remove_dir_all(&self.0));
++        drop(fs::remove_file(&self.0));
++    }
++}
++
++const DOCUMENT: &str = "```compmd component=note\n{{md.slot}}\n```\n";
++
++fn notes() -> ServedPack {
++    ServedPack::new("@kit/notes")
++        .version(
++            "1.0.0",
++            &[
++                ("package.json", r#"{"name": "@kit/notes"}"#),
++                ("index.comp.md", DOCUMENT),
++            ],
++        )
++        .version("2.0.0", &[("package.json", "{}")])
++}
++
++fn pack(name: &str) -> PackName {
++    name.parse().expect("a name")
++}
++
++fn options(registry: &LocalRegistry) -> Options {
++    Options::new(BTreeMap::from([(
++        "@kit".to_owned(),
++        registry.url().to_owned(),
++    )]))
++}
++
++fn client() -> Client {
++    Client::new(Duration::from_secs(5))
++}
++
++/// The host's answer to what is missing: `packs` first, then nothing, as a request that imports only them.
++fn only(
++    packs: &[(&str, &str)],
++) -> impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<Needed> {
++    let mut first: Vec<Needed> = packs
++        .iter()
++        .map(|(name, range)| Needed {
++            pack: pack(name),
++            range: (*range).to_owned(),
++            integrity: None,
++            library: false,
++        })
++        .collect();
++    move |_, _| std::mem::take(&mut first)
++}
++
++#[test]
++fn a_pack_is_fetched_checked_and_kept() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let resolved = resolve(
++        options(&registry),
++        Some(&client()),
++        &cache,
++        only(&[("@kit/notes", "1")]),
++    );
++    assert_eq!(resolved.problems, []);
++    let [release] = resolved.releases[&pack("@kit/notes")].as_slice() else {
++        panic!("one release");
++    };
++    assert_eq!(release.version, Version::new(1, 0, 0));
++    assert_eq!(release.files["index.comp.md"], DOCUMENT);
++    assert_eq!(
++        registry.asked(),
++        ["/@kit%2fnotes", "/@kit/notes/-/notes-1.0.0.tgz"]
++    );
++    assert!(
++        cache
++            .kept_versions(registry.url(), &pack("@kit/notes"))
++            .is_some_and(|kept| kept.fresh)
++    );
++}
++
++#[test]
++fn what_was_kept_needs_no_network() {
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let options = {
++        let registry = LocalRegistry::serve(&[notes()]).expect("served");
++        resolve(
++            options(&registry),
++            Some(&client()),
++            &cache,
++            only(&[("@kit/notes", "1")]),
++        );
++        options(&registry)
++    };
++    let resolved = resolve(options.clone(), None, &cache, only(&[("@kit/notes", "1")]));
++    assert_eq!(resolved.problems, []);
++    assert_eq!(
++        resolved.releases[&pack("@kit/notes")][0].version,
++        Version::new(1, 0, 0)
++    );
++    let unkept = resolve(options, None, &cache, only(&[("@kit/notes", "2")]));
++    assert_eq!(
++        unkept.problems,
++        [Problem {
++            pack: pack("@kit/notes"),
++            message: OFFLINE.to_owned()
++        }],
++        "its versions are kept, but not 2.0.0's files"
++    );
++}
++
++#[test]
++fn a_registry_that_cant_be_reached_or_lacks_the_pack_gives_nothing() {
++    let temp = Temp::new();
++    let cache = FolderCache::new(&temp.0);
++    let gone = {
++        let registry = LocalRegistry::serve(&[]).expect("served");
++        options(&registry)
++    };
++    let unreached = resolve(gone, Some(&client()), &cache, only(&[("@kit/notes", "1")]));
++    assert!(unreached.releases.is_empty());
++    assert_eq!(unreached.problems.len(), 1);
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let unknown = resolve(
++        options(&registry),
++        Some(&client()),
++        &cache,
++        only(&[("@kit/notes", "1")]),
++    );
++    assert!(
++        unknown.releases.is_empty() && unknown.problems.is_empty(),
++        "F026, for the processor"
++    );
++}
++
++#[test]
++fn a_tarball_comes_only_from_its_registrys_origin_and_must_be_there() {
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let version = |tarball: String| VersionInfo {
++        version: Version::new(1, 0, 0),
++        tarball,
++        integrity: None,
++        unpacked_size: None,
++    };
++    let elsewhere = client().tarball(
++        registry.url(),
++        &version("https://elsewhere.example/x.tgz".into()),
++        100,
++    );
++    assert!(
++        matches!(elsewhere, Answer::Failed { message } if message.contains("isn't on its registry's origin"))
++    );
++    let missing = client().tarball(
++        registry.url(),
++        &version(format!("{}x.tgz", registry.url())),
++        100,
++    );
++    assert!(matches!(missing, Answer::Failed { message } if message.ends_with("answered 404")));
++}
++
++#[test]
++fn a_cache_that_cant_keep_is_a_problem_and_the_release_is_used() {
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let temp = Temp::new();
++    fs::write(&temp.0, "a file, not a folder").expect("written");
++    let cache = FolderCache::new(&temp.0);
++    let resolved = resolve(
++        options(&registry),
++        Some(&client()),
++        &cache,
++        only(&[("@kit/notes", "1")]),
++    );
++    assert_eq!(
++        resolved.releases[&pack("@kit/notes")][0].version,
++        Version::new(1, 0, 0)
++    );
++    let messages: Vec<&str> = resolved
++        .problems
++        .iter()
++        .map(|problem| problem.message.as_str())
++        .collect();
++    assert_eq!(
++        messages.len(),
++        2,
++        "its versions and its files: {messages:?}"
++    );
++    assert!(
++        messages
++            .iter()
++            .all(|message| message.starts_with("the cache couldn't keep it"))
++    );
++}
+diff --git a/crates/host/src/registry/step.rs b/crates/host/src/registry/step.rs
+index 2851f44..11a15ea 100644
+--- a/crates/host/src/registry/step.rs
++++ b/crates/host/src/registry/step.rs
+@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
+ 
+ use super::metadata::VersionInfo;
+ use super::resolved::Release;
++use super::tar::split;
+ 
+ /// A step, by the number the resolution gave it: the host answers it with the same number.
+ pub type StepId = u64;
+@@ -60,6 +61,14 @@ pub struct Files {
+     pub binary: BTreeMap<String, Vec<u8>>,
+ }
+ 
++/// A release's files as bytes, split: the UTF-8 ones are its text, the others stay bytes.
++impl From<BTreeMap<String, Vec<u8>>> for Files {
++    fn from(files: BTreeMap<String, Vec<u8>>) -> Self {
++        let (text, binary) = split(files);
++        Self { text, binary }
++    }
++}
++
+ impl Files {
+     /// Their size in bytes, as a registry's `unpackedSize` counts it: each file's bytes.
+     pub(crate) fn size(&self) -> u64 {
+diff --git a/crates/host/src/registry/tar/tests.rs b/crates/host/src/registry/tar/tests.rs
+index 13ca70f..d76c738 100644
+--- a/crates/host/src/registry/tar/tests.rs
++++ b/crates/host/src/registry/tar/tests.rs
+@@ -37,15 +37,11 @@ pub(crate) fn gzip(bytes: &[u8]) -> Vec<u8> {
+ 
+ /// A pack's tarball, of `files` by their path in the package.
+ pub(crate) fn tarball(files: &[(&str, &[u8])]) -> Vec<u8> {
+-    let entries: Vec<(String, &[u8], u8)> = files
++    let files: BTreeMap<String, Vec<u8>> = files
+         .iter()
+-        .map(|(path, data)| (format!("package/{path}"), *data, b'0'))
++        .map(|(path, data)| ((*path).to_owned(), data.to_vec()))
+         .collect();
+-    let entries: Vec<(&str, &[u8], u8)> = entries
+-        .iter()
+-        .map(|(name, data, kind)| (name.as_str(), *data, *kind))
+-        .collect();
+-    gzip(&tar(&entries))
++    crate::registry::tarball(&files)
+ }
+ 
+ #[test]
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 745ba3c..4017b5b 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -21,7 +21,7 @@ anyhow.workspace = true
+ clap.workspace = true
+ compmd.workspace = true
+ compmd-components.workspace = true
+-compmd-host = { workspace = true, features = ["processor"] }
++compmd-host = { workspace = true, features = ["processor", "client"] }
+ compmd-project.workspace = true
+ crossbeam-channel.workspace = true
+ lsp-server.workspace = true
+@@ -32,6 +32,7 @@ thiserror.workspace = true
+ url.workspace = true
+ 
+ [dev-dependencies]
++compmd-host = { workspace = true, features = ["local-registry"] }
+ proptest.workspace = true
+ 
+ [lints]
+diff --git a/crates/lsp/src/fetched_packs.rs b/crates/lsp/src/fetched_packs.rs
+new file mode 100644
+index 0000000..4361e8b
+--- /dev/null
++++ b/crates/lsp/src/fetched_packs.rs
+@@ -0,0 +1,129 @@
++//! A document's registry packs ([the language server], decision 6): the releases fetched for it, the packs on their
++//! way, which it renders pending (spec §6.4), and those the size cap refuses, for its policy. Each import is asked
++//! once: one that can't be had stays missing, F026, until the project is read again.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::collections::{BTreeMap, HashMap, HashSet};
++use std::rc::Rc;
++
++use compmd::host::{LoadedRelease, NeededPack, Packs, Release, WithPending};
++use compmd_host::pack::PackName;
++use compmd_host::registry::{Needed, Problem, Resolved};
++
++/// The releases fetched, by pack, with the packs on their way.
++type Held = WithPending<HashMap<String, Vec<LoadedRelease>>>;
++
++/// A document's registry packs.
++#[derive(Default)]
++pub(crate) struct FetchedPacks {
++    held: Rc<Held>,
++    /// How many asks are on their way for each pack.
++    on_their_way: HashMap<String, usize>,
++    refused: BTreeMap<PackName, String>,
++    /// Each import asked, by its pack, range and integrity.
++    asked: HashSet<String>,
++}
++
++/// An import as one key: its pack, range and pinned integrity.
++fn key_of(needed: &NeededPack) -> String {
++    let integrity = needed
++        .integrity
++        .as_ref()
++        .map(ToString::to_string)
++        .unwrap_or_default();
++    format!("{}@{}#{integrity}", needed.pack, needed.range)
++}
++
++/// A release the registry rules gave, as the processor holds one.
++fn loaded(release: compmd_host::registry::Release) -> LoadedRelease {
++    LoadedRelease {
++        release: Release {
++            version: release.version,
++            integrity: release
++                .integrity
++                .and_then(|integrity| integrity.parse().ok()),
++            broken: release.broken,
++        },
++        files: release.files.into_iter().collect(),
++    }
++}
++
++impl FetchedPacks {
++    /// The packs, as a source the processor reads, after the project's own.
++    pub(crate) fn source(&self) -> Box<dyn Packs> {
++        Box::new(Rc::clone(&self.held))
++    }
++
++    /// The packs the size cap refuses, each with why, for the policy's `refused`.
++    pub(crate) fn refused(&self) -> &BTreeMap<PackName, String> {
++        &self.refused
++    }
++
++    /// The imports of `needed` not asked yet, as the registry rules take them: each is now asked, and its pack on
++    /// its way.
++    pub(crate) fn ask(&mut self, needed: Vec<NeededPack>) -> Vec<Needed> {
++        let new: Vec<NeededPack> = needed
++            .into_iter()
++            .filter(|needed| self.asked.insert(key_of(needed)))
++            .collect();
++        for needed in &new {
++            *self
++                .on_their_way
++                .entry(needed.pack.as_str().to_owned())
++                .or_default() += 1;
++        }
++        self.update_pending();
++        new.into_iter()
++            .map(|needed| Needed {
++                pack: needed.pack,
++                range: needed.range,
++                integrity: needed.integrity,
++                library: needed.library,
++            })
++            .collect()
++    }
++
++    /// What an ask for `packs` got: its releases are held, its refusals kept, and the packs no longer on their way.
++    /// Gives what couldn't be got, for the log.
++    pub(crate) fn add(&mut self, packs: &[PackName], resolved: Resolved) -> Vec<Problem> {
++        for pack in packs {
++            if let Some(count) = self.on_their_way.get_mut(pack.as_str()) {
++                *count -= 1;
++                if *count == 0 {
++                    self.on_their_way.remove(pack.as_str());
++                }
++            }
++        }
++        let held = Rc::make_mut(&mut self.held);
++        for (pack, releases) in resolved.releases {
++            let kept = held.held.entry(pack.as_str().to_owned()).or_default();
++            for release in releases {
++                if !kept
++                    .iter()
++                    .any(|loaded| loaded.release.version == release.version)
++                {
++                    kept.push(loaded(release));
++                }
++            }
++        }
++        self.refused.extend(resolved.refused);
++        self.update_pending();
++        resolved.problems
++    }
++
++    /// Forgets what was asked, so an import still missing is asked again: after the project is read again.
++    pub(crate) fn ask_again(&mut self) {
++        self.asked.clear();
++    }
++
++    fn update_pending(&mut self) {
++        let pending: HashSet<String> = self.on_their_way.keys().cloned().collect();
++        if self.held.pending != pending {
++            Rc::make_mut(&mut self.held).pending = pending;
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/fetched_packs/tests.rs b/crates/lsp/src/fetched_packs/tests.rs
+new file mode 100644
+index 0000000..c5ba6a6
+--- /dev/null
++++ b/crates/lsp/src/fetched_packs/tests.rs
+@@ -0,0 +1,87 @@
++use compmd_host::pack::Place;
++
++use super::*;
++
++fn pack(name: &str) -> PackName {
++    name.parse().expect("a name")
++}
++
++fn import(name: &str, range: &str) -> NeededPack {
++    NeededPack {
++        pack: pack(name),
++        range: range.into(),
++        integrity: None,
++        library: false,
++    }
++}
++
++/// What a fetch of `@kit/notes` gave: its 1.0.0 release, `@kit/huge` refused, `@kit/gone` not got.
++fn resolved() -> Resolved {
++    let release = compmd_host::registry::Release {
++        version: "1.0.0".parse().expect("a version"),
++        integrity: Some("sha512-abc".into()),
++        files: BTreeMap::from([("index.comp.md".to_owned(), "# Notes".to_owned())]),
++        broken: None,
++    };
++    Resolved {
++        releases: BTreeMap::from([(pack("@kit/notes"), vec![release])]),
++        refused: BTreeMap::from([(pack("@kit/huge"), "too large".to_owned())]),
++        problems: vec![Problem {
++            pack: pack("@kit/gone"),
++            message: "no answer".into(),
++        }],
++        ..Resolved::default()
++    }
++}
++
++#[test]
++fn an_import_is_asked_once_and_pending_until_its_answer() {
++    let mut fetched = FetchedPacks::default();
++    let asked = fetched.ask(vec![import("@kit/notes", "1"), import("@kit/notes", "1")]);
++    assert_eq!(asked.len(), 1, "the same import, once");
++    assert_eq!(
++        (asked[0].pack.as_str(), asked[0].range.as_str()),
++        ("@kit/notes", "1")
++    );
++    assert!(fetched.source().pending(&pack("@kit/notes")));
++    assert_eq!(fetched.ask(vec![import("@kit/notes", "1")]), []);
++    let problems = fetched.add(&[pack("@kit/notes")], resolved());
++    assert_eq!(problems.len(), 1);
++    let source = fetched.source();
++    assert!(!source.pending(&pack("@kit/notes")));
++    assert_eq!(
++        source.releases(&pack("@kit/notes"))[0].version.to_string(),
++        "1.0.0"
++    );
++    let place: Place = "@kit/notes@1.0.0/index.comp.md".parse().expect("a place");
++    assert_eq!(source.pack_file(&place).as_deref(), Some("# Notes"));
++    assert_eq!(fetched.refused()[&pack("@kit/huge")], "too large");
++}
++
++#[test]
++fn a_pack_asked_twice_is_pending_until_both_answers_and_held_once() {
++    let mut fetched = FetchedPacks::default();
++    fetched.ask(vec![import("@kit/notes", "1")]);
++    fetched.ask(vec![import("@kit/notes", "^1.0.0")]);
++    fetched.add(&[pack("@kit/notes")], resolved());
++    assert!(
++        fetched.source().pending(&pack("@kit/notes")),
++        "one answer of two"
++    );
++    fetched.add(&[pack("@kit/notes")], resolved());
++    assert!(!fetched.source().pending(&pack("@kit/notes")));
++    assert_eq!(fetched.source().releases(&pack("@kit/notes")).len(), 1);
++    fetched.add(&[pack("@kit/notes")], Resolved::default());
++    assert!(
++        !fetched.source().pending(&pack("@kit/notes")),
++        "an answer no ask waits for"
++    );
++}
++
++#[test]
++fn after_the_project_is_read_again_an_import_is_asked_again() {
++    let mut fetched = FetchedPacks::default();
++    fetched.ask(vec![import("@kit/notes", "1")]);
++    fetched.ask_again();
++    assert_eq!(fetched.ask(vec![import("@kit/notes", "1")]).len(), 1);
++}
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 2009577..3f6da20 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -12,10 +12,12 @@ mod diagnostics;
+ mod encoding;
+ mod error;
+ mod features;
++mod fetched_packs;
+ mod files;
+ mod pack_components;
+ mod places;
+ mod project;
++mod registry_packs;
+ mod server;
+ mod settings;
+ mod watched_files;
+diff --git a/crates/lsp/src/project.rs b/crates/lsp/src/project.rs
+index 4117cf9..166c8ce 100644
+--- a/crates/lsp/src/project.rs
++++ b/crates/lsp/src/project.rs
+@@ -1,12 +1,13 @@
+ //! A document's project, read as its hosts read it (`compmd-project`; [the language server], decision 4): its folder
+-//! packs, its installed packs, and what its configuration gives the processor.
++//! packs, its installed packs, what its configuration gives the processor, and the registries it fetches packs from.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+ use std::collections::BTreeMap;
+ use std::path::Path;
+ 
+-use compmd_project::{DiskFiles, PackFolders, Translated, config_of, integrities};
++use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
++use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
+ 
+ /// A project as its documents are processed in it.
+ pub(crate) struct Project {
+@@ -16,6 +17,36 @@ pub(crate) struct Project {
+     pub(crate) installed: PackFolders<DiskFiles>,
+     /// What its configuration gives the processor: its policy, its ambient packs, its allowed origins.
+     pub(crate) translated: Translated,
++    /// How packs are resolved from its registries; `None` when its configuration names none.
++    pub(crate) registries: Option<Options>,
++}
++
++/// The registry rules' options for `config`: its registries, its size cap and the packs it denies.
++fn registry_options(config: &Config) -> Option<Options> {
++    if config.registries.is_empty() {
++        return None;
++    }
++    #[allow(
++        clippy::cast_possible_truncation,
++        clippy::cast_sign_loss,
++        reason = "a size in bytes, which the configuration checks is a whole, positive number"
++    )]
++    let max_pack_size = config
++        .max_pack_size
++        .map_or(DEFAULT_MAX_PACK_SIZE, |size| size as u64);
++    let deny = config
++        .deny
++        .iter()
++        .map(|deny| Denied {
++            pack: deny.pack.clone(),
++            version: deny.version.as_ref().map(ToString::to_string),
++        })
++        .collect();
++    Some(Options {
++        registries: config.registries.clone(),
++        max_pack_size,
++        deny,
++    })
+ }
+ 
+ impl Project {
+@@ -34,6 +65,40 @@ impl Project {
+             listed,
+             installed,
+             translated,
++            registries: registry_options(&config),
+         })
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use compmd_project::read_config;
++    use serde_json::json;
++
++    use super::*;
++
++    #[test]
++    fn the_registries_options_come_from_the_configuration() {
++        let config = |value| read_config(&value, "compmd.config.json").expect("a configuration");
++        assert_eq!(registry_options(&config(json!({}))), None, "no registry");
++        let written = json!({
++            "registries": { "@kit": "https://npm.kit.example/" },
++            "maxPackSize": "2 MB",
++            "deny": [{ "pack": "@kit/old", "version": "<2", "reason": "unsafe" }, { "pack": "@kit/gone", "reason": "gone" }]
++        });
++        let options = registry_options(&config(written)).expect("options");
++        assert_eq!(options.registries["@kit"], "https://npm.kit.example/");
++        assert_eq!(options.max_pack_size, 2_000_000);
++        let denied: Vec<(&str, Option<&str>)> = options
++            .deny
++            .iter()
++            .map(|denied| (denied.pack.as_str(), denied.version.as_deref()))
++            .collect();
++        assert_eq!(denied, [("@kit/old", Some("<2")), ("@kit/gone", None)]);
++        let unset = json!({ "registries": { "*": "https://registry.npmjs.org/" } });
++        assert_eq!(
++            registry_options(&config(unset)).map(|options| options.max_pack_size),
++            Some(DEFAULT_MAX_PACK_SIZE)
++        );
++    }
++}
+diff --git a/crates/lsp/src/registry_packs.rs b/crates/lsp/src/registry_packs.rs
+new file mode 100644
+index 0000000..aff7346
+--- /dev/null
++++ b/crates/lsp/src/registry_packs.rs
+@@ -0,0 +1,112 @@
++//! The server's thread for registry packs ([the language server], decisions 2 and 6): each document's worker sends it
++//! the packs its document imports that nothing holds, and it resolves them on the registry rules, from the user's cache
++//! or the registries the document's configuration names, then sends the worker what it got. One thread for the
++//! server, so a release is fetched once however many documents import it.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++
++use std::path::PathBuf;
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::thread;
++use std::time::Duration;
++
++use compmd_host::pack::PackName;
++use compmd_host::registry::{Client, FolderCache, Needed, Options, resolve};
++use crossbeam_channel::{Sender, unbounded};
++
++use crate::worker::Job;
++
++/// How long one request to a registry may take, its body read whole.
++const TIMEOUT: Duration = Duration::from_secs(30);
++
++/// Packs a worker asks for.
++struct Asked {
++    /// How its document's configuration resolves them.
++    options: Options,
++    /// The packs.
++    packs: Vec<Needed>,
++    /// Where the worker takes what was got.
++    reply: Sender<Job>,
++}
++
++/// The fetch thread, as the server and its workers reach it.
++#[derive(Clone)]
++pub(crate) struct RegistryPacks {
++    asked: Sender<Asked>,
++    /// Whether the thread may reach the registries, or only the cache (the `compmd.packs.network` setting).
++    network: Arc<AtomicBool>,
++}
++
++/// The user's cache folder for packs: `compmd/packs` in the platform's cache directory, from its environment
++/// (`XDG_CACHE_HOME` or `~/.cache`, `~/Library/Caches`, `%LOCALAPPDATA%`); in the temporary folder without one.
++pub(crate) fn user_cache() -> PathBuf {
++    let home = std::env::var_os("HOME").map(PathBuf::from);
++    let platform = if cfg!(target_os = "macos") {
++        home.map(|home| home.join("Library").join("Caches"))
++    } else if cfg!(windows) {
++        std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
++    } else {
++        std::env::var_os("XDG_CACHE_HOME")
++            .map(PathBuf::from)
++            .or_else(|| home.map(|home| home.join(".cache")))
++    };
++    platform
++        .unwrap_or_else(std::env::temp_dir)
++        .join("compmd")
++        .join("packs")
++}
++
++impl RegistryPacks {
++    /// Starts the thread, its cache in `cache`.
++    pub(crate) fn start(cache: PathBuf) -> Self {
++        let (asked, received) = unbounded::<Asked>();
++        let network = Arc::new(AtomicBool::new(true));
++        let online = Arc::clone(&network);
++        thread::spawn(move || {
++            let (client, cache) = (Client::new(TIMEOUT), FolderCache::new(cache));
++            for Asked {
++                options,
++                packs,
++                reply,
++            } in received
++            {
++                let names: Vec<PackName> = packs.iter().map(|needed| needed.pack.clone()).collect();
++                let reachable = online.load(Ordering::Relaxed).then_some(&client);
++                let mut first = Some(packs);
++                let resolved = resolve(options, reachable, &cache, |_, _| {
++                    first.take().unwrap_or_default()
++                });
++                let _ = reply.send(Job::Fetched {
++                    packs: names,
++                    resolved,
++                });
++            }
++        });
++        Self { asked, network }
++    }
++
++    /// Asks for `packs`, resolved with `options`; what was got comes to `reply` as [`Job::Fetched`].
++    pub(crate) fn fetch(&self, options: Options, packs: Vec<Needed>, reply: Sender<Job>) {
++        let _ = self.asked.send(Asked {
++            options,
++            packs,
++            reply,
++        });
++    }
++
++    /// Lets the thread reach the registries, or only the cache.
++    pub(crate) fn set_network(&self, network: bool) {
++        self.network.store(network, Ordering::Relaxed);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_cache_is_compmds_packs_folder_in_the_users_cache() {
++        assert!(user_cache().ends_with("compmd/packs"));
++    }
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 56a0ce1..8937369 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -34,9 +34,10 @@ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::{DocumentRequest, code_actions, semantic_tokens};
+ use crate::files::OpenTexts;
++use crate::registry_packs::{RegistryPacks, user_cache};
+ use crate::settings::{Settings, Trace};
+ use crate::watched_files;
+-use crate::worker::{self, Document, Job, Output};
++use crate::worker::{self, Document, Job, Output, Queue};
+ 
+ /// A document open in the editor: its worker's queue.
+ struct Open {
+@@ -58,6 +59,8 @@ struct Server {
+     open: OpenTexts,
+     documents: HashMap<String, Open>,
+     output: Sender<Output>,
++    /// The fetch thread for registry packs.
++    registry: RegistryPacks,
+ }
+ 
+ /// The path of a `file:` URI.
+@@ -165,10 +168,16 @@ impl Server {
+         if let Some(Value::Array(sections)) = response.result
+             && let Some(settings) = sections.first().filter(|settings| !settings.is_null())
+         {
+-            self.settings = Settings::from_value(settings);
++            self.set_settings(Settings::from_value(settings));
+         }
+     }
+ 
++    /// Takes the client's `settings`.
++    fn set_settings(&mut self, settings: Settings) {
++        self.registry.set_network(settings.packs.network);
++        self.settings = settings;
++    }
++
+     fn notify<N: lsp_types::notification::Notification>(&self, params: N::Params) {
+         let _ = self.sender.send(Message::Notification(Notification::new(
+             N::METHOD.to_owned(),
+@@ -267,7 +276,7 @@ impl Server {
+             DidChangeConfiguration::METHOD if self.pulls_settings => self.pull_settings(),
+             DidChangeConfiguration::METHOD => {
+                 if let Some(DidChangeConfigurationParams { settings }) = params(notification) {
+-                    self.settings = Settings::from_value(&settings);
++                    self.set_settings(Settings::from_value(&settings));
+                 }
+             }
+             _ => {}
+@@ -298,7 +307,14 @@ impl Server {
+         };
+         let (jobs, received) = unbounded();
+         let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
+-        thread::spawn(move || worker::run(document, encoding, open, &received, output));
++        let (sender, registry) = (jobs.clone(), self.registry.clone());
++        thread::spawn(move || {
++            let queue = Queue {
++                jobs: &received,
++                sender,
++            };
++            worker::run(document, encoding, open, queue, output, registry);
++        });
+         self.documents
+             .insert(text_document.uri.as_str().to_owned(), Open { jobs });
+     }
+@@ -310,12 +326,18 @@ impl Server {
+     }
+ }
+ 
+-/// Serves the client on `connection`: `initialize`, then its messages until `shutdown` and `exit`.
++/// Serves the client on `connection`: `initialize`, then its messages until `shutdown` and `exit`. Registry packs are
++/// kept in the user's cache folder.
+ ///
+ /// # Errors
+ ///
+ /// [`ServerError`] when the connection fails, or `initialize`'s parameters aren't LSP's.
+ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
++    serve_with(connection, user_cache())
++}
++
++/// [`serve`], registry packs kept in `cache`.
++fn serve_with(connection: &Connection, cache: PathBuf) -> Result<(), ServerError> {
+     let (id, params) = connection.initialize_start()?;
+     let initialize: InitializeParams = serde_json::from_value(params)?;
+     let encoding = Encoding::negotiate(&initialize.capabilities);
+@@ -334,15 +356,16 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+         .filter_map(|folder| path_of(&folder.uri))
+         .collect();
+     let (output, posted): (Sender<Output>, Receiver<Output>) = unbounded();
++    let settings = initialize
++        .initialization_options
++        .as_ref()
++        .map(Settings::from_value)
++        .unwrap_or_default();
+     let mut server = Server {
+         sender: connection.sender.clone(),
+         encoding,
+         workspace_folders,
+-        settings: initialize
+-            .initialization_options
+-            .as_ref()
+-            .map(Settings::from_value)
+-            .unwrap_or_default(),
++        settings: Settings::default(),
+         pulls_settings: initialize
+             .capabilities
+             .workspace
+@@ -354,7 +377,9 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+         open: OpenTexts::default(),
+         documents: HashMap::new(),
+         output,
++        registry: RegistryPacks::start(cache),
+     };
++    server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+         server.watch_files();
+     }
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index f9515e1..26977ef 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -16,10 +16,17 @@ struct Client {
+ }
+ 
+ impl Client {
+-    /// A client initialized with `params`, and the server's answer.
++    /// A client initialized with `params`, and the server's answer; registry packs kept in a folder of the test's.
+     fn start(params: Value) -> (Self, Value) {
++        let cache =
++            std::env::temp_dir().join(format!("compmd-lsp-server-{}-cache", std::process::id()));
++        Self::start_with(params, cache)
++    }
++
++    /// A client initialized with `params`, registry packs kept in `cache`, and the server's answer.
++    fn start_with(params: Value, cache: PathBuf) -> (Self, Value) {
+         let (server_side, connection) = Connection::memory();
+-        let server = thread::spawn(move || serve(&server_side));
++        let server = thread::spawn(move || serve_with(&server_side, cache));
+         let client = Self { connection, server };
+         client.send(Message::Request(Request::new(
+             1.into(),
+@@ -139,6 +146,8 @@ fn uri_of(path: &std::path::Path) -> String {
+         .to_string()
+ }
+ 
++mod registry;
++
+ #[test]
+ fn initialize_answers_with_the_encoding_the_client_offers_and_incremental_sync() {
+     let (client, result) = Client::start(
+diff --git a/crates/lsp/src/server/tests/registry.rs b/crates/lsp/src/server/tests/registry.rs
+new file mode 100644
+index 0000000..612fe3c
+--- /dev/null
++++ b/crates/lsp/src/server/tests/registry.rs
+@@ -0,0 +1,117 @@
++//! Packs from a registry served on the machine, as an editor opens documents that import them.
++
++use std::path::Path;
++
++use compmd_host::registry::{LocalRegistry, ServedPack};
++
++use super::*;
++
++/// A document importing `@kit/notes@1`'s `note`, and `absent`, which the pack doesn't export (F021 once it loads).
++const DOCUMENT: &str = "---\nmd:\n  import:\n    - from: \"@kit/notes@1\"\n      names: [note, absent]\n---\n\n:: note[Hi]\n";
++
++fn notes() -> ServedPack {
++    let package = r#"{"name": "@kit/notes", "version": "1.0.0", "compmd": "index.comp.md"}"#;
++    let document = "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=note\n---\nA note.\n```\n";
++    ServedPack::new("@kit/notes").version(
++        "1.0.0",
++        &[("package.json", package), ("index.comp.md", document)],
++    )
++}
++
++/// The project in `dir`, its packs from `registry`, and its document's URI.
++fn project(dir: &Path, registry: &str) -> String {
++    let config = json!({ "registries": { "@kit": registry } });
++    fs::write(dir.join("compmd.config.json"), config.to_string()).expect("written");
++    uri_of(&dir.join("a.comp.md"))
++}
++
++fn open(client: &Client, uri: &str) {
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
++}
++
++#[test]
++fn a_registry_pack_is_pending_then_fetched_and_kept_for_the_next_session() {
++    let dir = folder("registry-fetched");
++    let cache = dir.join("cache");
++    let uri = {
++        let registry = LocalRegistry::serve(&[notes()]).expect("served");
++        let uri = project(&dir, registry.url());
++        let (client, _) = Client::start_with(json!({ "capabilities": {} }), cache.clone());
++        open(&client, &uri);
++        assert_eq!(
++            client.diagnostics(),
++            Vec::<String>::new(),
++            "pending, not F026"
++        );
++        assert_eq!(
++            client.diagnostics(),
++            ["F021"],
++            "loaded: `absent` isn't a name of the pack's"
++        );
++        client.stop();
++        uri
++    };
++    let (client, _) = Client::start_with(json!({ "capabilities": {} }), cache);
++    open(&client, &uri);
++    assert_eq!(client.diagnostics(), Vec::<String>::new());
++    assert_eq!(
++        client.diagnostics(),
++        ["F021"],
++        "from the cache, its registry gone"
++    );
++    client.stop();
++}
++
++#[test]
++fn an_import_typed_in_is_fetched() {
++    let dir = folder("registry-typed");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let uri = project(&dir, registry.url());
++    let (client, _) = Client::start_with(json!({ "capabilities": {} }), dir.join("cache"));
++    let body = DOCUMENT
++        .split_once("---\n\n")
++        .map(|(_, body)| body)
++        .unwrap_or_default();
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": body } }));
++    assert_eq!(client.diagnostics(), ["F002"], "no import yet");
++    let frontmatter = DOCUMENT.trim_end_matches(body);
++    let at =
++        json!({ "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 0 } });
++    client.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "range": at, "text": frontmatter }] }));
++    assert_eq!(client.diagnostics(), Vec::<String>::new(), "pending");
++    assert_eq!(client.diagnostics(), ["F021"]);
++    client.stop();
++}
++
++#[test]
++fn a_registry_pack_that_cant_be_had_is_f026() {
++    let dir = folder("registry-missing");
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let uri = project(&dir, registry.url());
++    let (client, _) = Client::start_with(json!({ "capabilities": {} }), dir.join("cache"));
++    open(&client, &uri);
++    assert_eq!(client.diagnostics(), Vec::<String>::new(), "pending");
++    assert_eq!(client.diagnostics(), ["F026"], "the registry hasn't it");
++    assert_eq!(registry.asked(), ["/@kit%2fnotes"]);
++    client.stop();
++}
++
++#[test]
++fn with_the_network_off_only_the_cache_is_used() {
++    let dir = folder("registry-offline");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let uri = project(&dir, registry.url());
++    let settings =
++        json!({ "capabilities": {}, "initializationOptions": { "packs": { "network": false } } });
++    let (client, _) = Client::start_with(settings, dir.join("cache"));
++    open(&client, &uri);
++    assert_eq!(client.diagnostics(), Vec::<String>::new());
++    let log = client.next_of(LogMessage::METHOD);
++    assert_eq!(
++        log["message"],
++        "`@kit/notes` couldn't be fetched: the network is off"
++    );
++    assert_eq!(client.diagnostics(), ["F026"]);
++    assert_eq!(registry.asked(), Vec::<String>::new());
++    client.stop();
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index a36333a..4b7bbc8 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -15,6 +15,8 @@ use compmd::processor::Expanded;
+ use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor, TextEdit};
+ use compmd_components::ComponentReader;
+ use compmd_host::ChainedPacks;
++use compmd_host::pack::PackName;
++use compmd_host::registry::{Options, Resolved};
+ use compmd_project::Origins;
+ use crossbeam_channel::{Receiver, Sender};
+ use lsp_server::{RequestId, Response};
+@@ -23,10 +25,12 @@ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::encoding::Encoding;
+ use crate::features::{self, Asked, DocumentRequest};
++use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
+ use crate::project::Project;
++use crate::registry_packs::RegistryPacks;
+ 
+ /// What a worker is asked to do.
+ #[derive(Debug)]
+@@ -43,6 +47,11 @@ pub(crate) enum Job {
+         id: RequestId,
+         request: DocumentRequest,
+     },
++    /// The fetch thread got what it could of `packs`: the document is processed again with it.
++    Fetched {
++        packs: Vec<PackName>,
++        resolved: Resolved,
++    },
+     /// The document closed.
+     Close,
+ }
+@@ -99,19 +108,31 @@ fn relative(path: &Path, root: &Path) -> String {
+     parts.join("/")
+ }
+ 
+-/// `text`, the document at `path` in `root`, processed with the project's configuration and packs, its components
+-/// analysed, with where the packs found are; or why the project can't be read.
++/// A document processed.
++struct Processed {
++    processor: Processor<Expanded>,
++    /// Where the packs found are.
++    places: Places,
++    /// How its project resolves packs from registries, if it names any.
++    registries: Option<Options>,
++}
++
++/// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
++/// from registries, its components analysed; or why the project can't be read.
+ fn process(
+     path: &Path,
+     root: &Path,
+     text: &str,
+     open: &OpenTexts,
+-) -> Result<(Processor<Expanded>, Places), String> {
++    fetched: &FetchedPacks,
++) -> Result<Processed, String> {
+     let Project {
+         listed,
+         installed,
+-        translated,
++        mut translated,
++        registries,
+     } = Project::read(root)?;
++    translated.policy.refused.extend(fetched.refused().clone());
+     let ambient = Ambient {
+         packs: translated.ambient,
+         report: false,
+@@ -127,7 +148,11 @@ fn process(
+         inputs: serde_json::Map::new(),
+     };
+     let places = Places::new(root, listed.packs().iter().chain(installed.packs()));
+-    let packs = ChainedPacks::new(vec![Box::new(listed), Box::new(installed)]);
++    let packs = ChainedPacks::new(vec![
++        Box::new(listed),
++        Box::new(installed),
++        fetched.source(),
++    ]);
+     let processor = Processor::new(relative(path, root), text)
+         .parse(&ParseOptions::default())
+         .analysing(ComponentReader)
+@@ -140,7 +165,11 @@ fn process(
+         .validate(allowed)
+         .load(context, (), ())
+         .expand(&ExpandOptions::default());
+-    Ok((processor, places))
++    Ok(Processed {
++        processor,
++        places,
++        registries,
++    })
+ }
+ 
+ /// A document's worker, its processor and what it posts on.
+@@ -155,17 +184,44 @@ struct Worker {
+     /// The components the project's packs export, found when a completion first needs them, and again after the
+     /// project is read again.
+     pack_components: Option<Vec<PackComponent>>,
++    /// The packs fetched for the document from registries, and those on their way.
++    fetched: FetchedPacks,
++    /// How the document's project resolves packs from registries, as it was last read.
++    registries: Option<Options>,
++    /// The fetch thread.
++    registry: RegistryPacks,
++    /// The worker's own queue, which the fetch thread answers on.
++    jobs: Sender<Job>,
+ }
+ 
+ impl Worker {
+-    /// Processes the whole text again, and posts its diagnostics; or, when the project can't be read, why.
++    /// Processes the whole text again, and posts its diagnostics; or, when the project can't be read, why. The packs
++    /// it imports that nothing holds are asked of the registries first, and processed as pending.
+     fn process_whole(&mut self) {
+-        let Document {
+-            path, root, text, ..
+-        } = &self.document;
+-        let processed = catch_unwind(AssertUnwindSafe(|| process(path, root, text, &self.open)));
++        let processed = loop {
++            let Document {
++                path, root, text, ..
++            } = &self.document;
++            let processed = catch_unwind(AssertUnwindSafe(|| {
++                process(path, root, text, &self.open, &self.fetched)
++            }));
++            let Ok(Ok(Processed {
++                processor,
++                registries,
++                ..
++            })) = &processed
++            else {
++                break processed;
++            };
++            self.registries.clone_from(registries);
++            if !self.ask_missing(processor) {
++                break processed;
++            }
++        };
+         let diagnostics = match processed {
+-            Ok(Ok((processor, places))) => {
++            Ok(Ok(Processed {
++                processor, places, ..
++            })) => {
+                 let diagnostics = self.lsp_diagnostics(&processor);
+                 self.processor = Some(processor);
+                 self.places = places;
+@@ -181,6 +237,21 @@ impl Worker {
+         self.post(diagnostics);
+     }
+ 
++    /// Asks the registries for the packs `processor`'s document imports that nothing holds and weren't asked yet, when
++    /// its project names registries; gives whether it asked any, which are now pending.
++    fn ask_missing(&mut self, processor: &Processor<Expanded>) -> bool {
++        let Some(options) = &self.registries else {
++            return false;
++        };
++        let asked = self.fetched.ask(processor.sources().packs);
++        if asked.is_empty() {
++            return false;
++        }
++        self.registry
++            .fetch(options.clone(), asked, self.jobs.clone());
++        true
++    }
++
+     /// The processor's diagnostics as LSP's.
+     fn lsp_diagnostics(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
+         let Document { uri, text, .. } = &self.document;
+@@ -250,20 +321,44 @@ impl Worker {
+         if whole {
+             return self.process_whole();
+         }
+-        if let Some(processor) = &self.processor {
+-            let diagnostics = self.lsp_diagnostics(processor);
+-            self.post(diagnostics);
++        let Some(processor) = self.processor.take() else {
++            return;
++        };
++        if self.ask_missing(&processor) {
++            return self.process_whole();
++        }
++        let diagnostics = self.lsp_diagnostics(&processor);
++        self.processor = Some(processor);
++        self.post(diagnostics);
++    }
++
++    /// What the fetch thread got of `packs`: held, its problems logged, and the document processed again with it.
++    fn fetched(&mut self, packs: &[PackName], resolved: Resolved) {
++        for problem in self.fetched.add(packs, resolved) {
++            let _ = self.output.send(Output::Log(format!(
++                "`{}` couldn't be fetched: {}",
++                problem.pack, problem.message
++            )));
+         }
++        self.process_whole();
+     }
+ }
+ 
+-/// Runs the worker of `document` until it closes: processes it, then each job `jobs` brings, posting on `output`.
++/// A worker's queue: the jobs it takes, and a sender to it, for the fetch thread to answer on.
++pub(crate) struct Queue<'q> {
++    pub(crate) jobs: &'q Receiver<Job>,
++    pub(crate) sender: Sender<Job>,
++}
++
++/// Runs the worker of `document` until it closes: processes it, then each job its `queue` brings, posting on `output`
++/// and asking `registry` for the packs nothing holds.
+ pub(crate) fn run(
+     document: Document,
+     encoding: Encoding,
+     open: OpenTexts,
+-    jobs: &Receiver<Job>,
++    queue: Queue<'_>,
+     output: Sender<Output>,
++    registry: RegistryPacks,
+ ) {
+     open.set(document.path.clone(), document.text.clone());
+     let mut worker = Worker {
+@@ -274,12 +369,20 @@ pub(crate) fn run(
+         processor: None,
+         places: Places::default(),
+         pack_components: None,
++        fetched: FetchedPacks::default(),
++        registries: None,
++        registry,
++        jobs: queue.sender,
+     };
+     worker.process_whole();
+-    for job in jobs {
++    for job in queue.jobs {
+         match job {
+             Job::Change { version, changes } => worker.change(version, changes),
+-            Job::Reload => worker.process_whole(),
++            Job::Reload => {
++                worker.fetched.ask_again();
++                worker.process_whole();
++            }
++            Job::Fetched { packs, resolved } => worker.fetched(&packs, resolved),
+             Job::Request { id, request } => {
+                 if matches!(
+                     request,
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index 7883764..b5e4538 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -37,13 +37,19 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+     };
+     let (jobs, received) = unbounded();
+     let (output, posted) = unbounded();
++    let (sender, registry) = (jobs.clone(), RegistryPacks::start(root.join("cache")));
+     thread::spawn(move || {
++        let queue = Queue {
++            jobs: &received,
++            sender,
++        };
+         run(
+             document,
+             Encoding::Utf16,
+             OpenTexts::default(),
+-            &received,
++            queue,
+             output,
++            registry,
+         );
+     });
+     (jobs, posted)
+diff --git a/deny.toml b/deny.toml
+index b5e71d5..7f08b7c 100644
+--- a/deny.toml
++++ b/deny.toml
+@@ -19,6 +19,9 @@ allow = [
+     "Apache-2.0 WITH LLVM-exception",
+     "BSD-2-Clause",
+     "BSD-3-Clause",
++    # webpki-roots: Mozilla's root certificates, as data, which ureq checks registries' TLS against (decided with
++    # CMD-420).
++    "CDLA-Permissive-2.0",
+     "ISC",
+     "MIT",
+     "Unicode-3.0",
+diff --git a/docs/language-server.md b/docs/language-server.md
+index f40f899..c9a83f0 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -36,7 +36,7 @@
+    | the processor's own | built in (`@compmd/core`) | `compmd` |
+    | `FolderPacks` | folder packs, by the configuration | `compmd-project` |
+    | `InstalledPacks` | installed packs, by `node_modules` and the lock file | `compmd-project` |
+-   | `RegistryPacks` | registry packs: what the cache holds, `pending` while a fetch is on its way | `compmd-host` (H1) |
++   | `FetchedPacks` | registry packs: the releases resolved for a document from the cache or its registries (`compmd-host`'s `registry::resolve`, H1), `pending` while a fetch is on its way | `compmd-lsp` |
+    | `HostPacks` (exists) | a built bundle and its store, for a host that serves one | `compmd-host` |
+    | `ChainedPacks` | the sources above, the first that has a pack giving it | `compmd-host` |
+ 

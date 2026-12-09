@@ -1,0 +1,156 @@
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 55f60191..9aed3f28 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -18,7 +18,7 @@ npm install @compmd/render @compmd/processor
+ It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`: a heading's `anchor` is its `id`, so a `#heading` link reaches it, with no `id` for an empty anchor; an example's headings take its own prefix (`compmd-example-N-…`), and so do its `#` links to them, so they reach the example's own heading. Each top-level block carries `data-line`, the line it starts on, and `page.scrollToLine(line)` scrolls, as little as it takes, to the block that holds a line, without marking it, for a page that follows an editor; a frame takes it as the frame protocol's `scrollToLine` (`FrameConnection.scrollToLine`). `imageSources` lists an example's images too.
++- **0.12.0:** the spec's drafts `1.0-draft.21` and `1.0-draft.22`: a heading's `anchor` is its `id`, so a `#heading` link reaches it, with no `id` for an empty anchor; an example's headings take its own prefix (`compmd-example-N-…`), and so do its `#` links to them, so they reach the example's own heading. Each top-level block carries `data-line`, the line it starts on, and `page.scrollToLine(line)` scrolls, as little as it takes, to the block that holds a line, without marking it, for a page that follows an editor; a frame takes it as the frame protocol's `scrollToLine` (`FrameConnection.scrollToLine`). `imageSources` lists an example's images too. A grid's `grid-template-areas` reaches the page again: 0.11.0 dropped it, so the blocks a grid places by `grid-area` were drawn in one cell, over each other.
+ - **0.11.0:** `safeUrl(url, schemes)`, the rule a page follows a link or shows an image by (relative, a fragment, `https:`, `http:` or `mailto:`, or one of the host's own schemes), for a host that gets a URL from elsewhere, as the sandbox gets a frame's `link`. The spec's draft `1.0-draft.20`. Names a document gives (a component's, a code fence's language, an input's) are looked up as own keys only, so `constructor` or `__proto__` finds nothing every object inherits; raw HTML is tokenized in linear time; a link or image reference becomes a link once its definition is typed; a CSS value with quotes, a comment, `url(` or unbalanced parentheses is refused. A highlighter that never answers is given up after 10 s, a later fallback renders with the latest pass, and an example's footnotes have ids of its own (`compmd-example-N-…`).
+ - **0.10.0:** the spec's draft `1.0-draft.18` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md)): the type params (`font-size`, `font-weight`, `font-family`, `color` and the others), with their tokens as custom properties (`--compmd-text-*`, `--compmd-font-*`, `--compmd-leading-*`, `--compmd-tracking-*`); a document's own fonts as `@font-face` rules with `font-display: swap`, their fallback showing until they load, which a print waits for (`fonts`, for a page that can't load them itself, and `fontSources`); gradients in `background`, a logical direction turned to its physical side and mirrored in right-to-left text; `grid-auto-rows`; `shadow`, `rotate`, `border`'s logical sides and `stretch-link`; an image box, which fits its image by `object-fit` and `object-position`; an inline invocation's box; a document's `lang` and `dir` on the element it renders into, and an example's on its box; a pack's links and images by the URL `packFile` gives their place, which `imageSources` takes too. A host-language component's box is a grid of one column, and the host contract gives the component `fit` (`object-fit` and `object-position`, the box's direction counted in) and `type`, its box's type as it shows, each with an `update` when it changes, which the React and Svelte bindings pass in `compmd`; `restyle()` reads the boxes' type again. Every code block is in a frame, a bar naming its language and its lines, with Copy; a `render=both` block's code is folded under Show code until the reader asks for it, and printed (`CodeFrame`, `followCodeFrames` and `CODE_FRAME_RULES`, for a page of HTML written ahead). Breaking, for a host's own CSS and a harness of its own: a host-language component's box is `display: grid` (`inline-grid` inline), a code block's `pre` is inside `div.compmd-code` after its bar, and `.compmd-both` has no `gap`; a `MountContext` built by hand needs `fit` and `type`.
+ - **0.9.0:** the spec's draft `1.0-draft.17`, whose changes are the processor's and the sandbox's; `codeBlocks`, a tree's code blocks as a highlighter is asked for them, and `nextTask`, for a host that answers its frames' highlighting.
+diff --git a/npm-packages/render/src/styles.test.ts b/npm-packages/render/src/styles.test.ts
+index 15f4eff0..e9aba04d 100644
+--- a/npm-packages/render/src/styles.test.ts
++++ b/npm-packages/render/src/styles.test.ts
+@@ -60,6 +60,16 @@ describe("blockCss", () => {
+     expect(blockCss([p("background", "linear-gradient(to bottom, rgb(0 0 0), blue)")], "block").base).toEqual({ background: "linear-gradient(to bottom, rgb(0 0 0), blue)" });
+   });
+ 
++  it("writes a grid's areas with quotes of its own, and no areas that aren't names in rows of one length", () => {
++    const css = blockCss([p("grid-template-areas", "'map' 'plots' 'notes'"), p("grid-template-areas", `'map notes'  "plots notes"`, "md")], "block", true);
++    expect(css.base).toEqual({ "grid-template-areas": '"map" "plots" "notes"' });
++    expect(css.at).toEqual({ md: { "grid-template-areas": '"map notes" "plots notes"' } });
++    expect(blockCss([p("grid-template-areas", "'head head' '. main'")], "block", true).base).toEqual({ "grid-template-areas": '"head head" ". main"' });
++    for (const value of ["'a\"; color: red; \"'", "'a' b", "'a b' 'c'", "'a", "''", "'a;b'", "'a' 'url(x)'", ""]) {
++      expect(blockCss([p("grid-template-areas", value)], "block", true).base, value).toEqual({});
++    }
++  });
++
+   it("writes a gradient for left-to-right text, and its backgrounds again for right-to-left text when one follows the direction", () => {
+     const css = blockCss([p("background", "linear-gradient(to block-end inline-end, red, blue)"), p("background", "subtle", "md")], "block");
+     expect(css.base).toEqual({ background: "linear-gradient(to bottom right, red, blue)" });
+diff --git a/npm-packages/render/src/styles.ts b/npm-packages/render/src/styles.ts
+index 796d65d7..dd42fff8 100644
+--- a/npm-packages/render/src/styles.ts
++++ b/npm-packages/render/src/styles.ts
+@@ -134,6 +134,33 @@ function balanced(value: string): boolean {
+  */
+ const safe = (value: string): boolean => !/[;{}<>\\"'`]|\/\*|url\s*\(/i.test(value) && balanced(value);
+ 
++const AREA_CELL = /^(?:\.|[A-Za-z_][A-Za-z0-9_-]*)$/;
++
++/**
++ * `grid-template-areas`, whose rows are quoted, written again with quotes of the renderer's own: each row's cells
++ * must be area names or `.`, as many in each row, as the processor checks (spec §9.2); otherwise nothing.
++ *
++ * @example
++ * areasCss("'map notes' 'plots notes'"); // '"map notes" "plots notes"'
++ */
++function areasCss(written: string): string | undefined {
++  const rows: string[][] = [];
++  let rest = written.trim();
++  while (rest !== "") {
++    const quote = rest[0];
++    if (quote !== "'" && quote !== '"') return undefined;
++    const end = rest.indexOf(quote, 1);
++    if (end < 0) return undefined;
++    const cells = rest.slice(1, end).trim().split(/\s+/).filter(Boolean);
++    if (!cells.every((cell) => AREA_CELL.test(cell))) return undefined;
++    rows.push(cells);
++    rest = rest.slice(end + 1).trimStart();
++  }
++  const width = rows[0]?.length ?? 0;
++  if (width === 0 || rows.some((row) => row.length !== width)) return undefined;
++  return rows.map((row) => `"${row.join(" ")}"`).join(" ");
++}
++
+ /** The declarations one param gives. */
+ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Declarations {
+   const written = text(value);
+@@ -183,6 +210,10 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
+       return { order: ORDER[written] ?? written };
+     case "aspect-ratio":
+       return { "aspect-ratio": written === "none" ? "auto" : written };
++    case "grid-template-areas": {
++      const areas = areasCss(written);
++      return areas === undefined ? {} : { "grid-template-areas": areas };
++    }
+     // What a component draws in its box, which the component gets as `fit` (spec §7.4): nothing for the box itself.
+     case "object-fit":
+     case "object-position":
+@@ -220,7 +251,8 @@ export function blockCss(params: readonly ExpandedParam[], parent: ParentLayout,
+       css[key] = text(value);
+       continue;
+     }
+-    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([, v]) => safe(v));
++    // Areas are quoted rows, which `areasCss` rebuilt from names alone, so they are the one value with quotes.
++    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([property, v]) => property === "grid-template-areas" || safe(v));
+     Object.assign(breakpoint === null ? css.base : (css.at[breakpoint] ??= {}), Object.fromEntries(declarations));
+   }
+   const insets: Record<string, string> = {};
+diff --git a/npm-packages/render/test/browser/grid-areas.test.ts b/npm-packages/render/test/browser/grid-areas.test.ts
+new file mode 100644
+index 00000000..7b506b87
+--- /dev/null
++++ b/npm-packages/render/test/browser/grid-areas.test.ts
+@@ -0,0 +1,57 @@
++// A grid's named areas (spec §9.2): each block goes in the area its `grid-area` names, at each width, rather than all
++// in one cell over each other.
++import { afterEach, describe, expect, it } from "vitest";
++import { createPage } from "../../src/page.ts";
++import type { ExpandedNode } from "../../src/tree.ts";
++
++let root: HTMLElement;
++afterEach(() => {
++  root.remove();
++});
++
++const param = (key: string, value: unknown, breakpoint: string | null = null) => ({ key, breakpoint, value });
++
++/** A box in the area `area`, holding its name. */
++const placed = (area: string): ExpandedNode => ({
++  type: "componentContainer",
++  name: "box",
++  params: [param("grid-area", area)],
++  children: [{ type: "paragraph", children: [{ type: "text", value: area }] }],
++});
++
++/** Where the map, the plots and the notes of the Author's Guide's newsletter are, on a page `width` pixels wide. */
++function boxes(width: number): { map: DOMRect; plots: DOMRect; notes: DOMRect } {
++  root = document.body.appendChild(document.createElement("main"));
++  root.style.cssText = `width: ${String(width)}px; font: 16px/1.5 sans-serif`;
++  const grid: ExpandedNode = {
++    type: "componentContainer",
++    name: "box",
++    params: [
++      param("display", "grid"),
++      param("grid-template-areas", "'map' 'plots' 'notes'"),
++      param("grid-template-columns", "2fr 1fr", "md"),
++      param("grid-template-areas", "'map notes' 'plots notes'", "md"),
++    ],
++    children: [placed("map"), placed("plots"), placed("notes")],
++  };
++  createPage(root, {}).render({ type: "root", children: [grid] });
++  const rect = (area: string) => [...root.querySelectorAll("p")].find((p) => p.textContent === area)?.getBoundingClientRect() ?? new DOMRect();
++  return { map: rect("map"), plots: rect("plots"), notes: rect("notes") };
++}
++
++describe("grid-template-areas", () => {
++  it("puts the blocks one under another in a narrow page", () => {
++    const { map, plots, notes } = boxes(480);
++    expect(plots.top).toBeGreaterThanOrEqual(map.bottom);
++    expect(notes.top).toBeGreaterThanOrEqual(plots.bottom);
++    expect(new Set([map.left, plots.left, notes.left]).size).toBe(1);
++  });
++
++  it("puts the notes beside the map and the plots from md up", () => {
++    const { map, plots, notes } = boxes(900);
++    expect(plots.top).toBeGreaterThanOrEqual(map.bottom);
++    expect(plots.left).toBe(map.left);
++    expect(notes.left).toBeGreaterThanOrEqual(map.right);
++    expect(notes.top).toBe(map.top);
++  });
++});

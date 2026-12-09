@@ -1,0 +1,142 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "f14a7f8f28d14f103c09c87511bf3a89751313f3",
+    "head": "edbd40a42373c14ab4ab927cd736fb80ce6faf30"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chart/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/data/cities.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/data/commutes.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/data/sales.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/data/visits.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/chart.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/chart.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/params.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/pie.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/pie.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/plot-options.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/src/plot-options.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/component.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T16:35:42Z"
+}

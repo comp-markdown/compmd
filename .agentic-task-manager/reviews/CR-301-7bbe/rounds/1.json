@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "585efcfef9e38ae3a6ccdd6e3bb25c45be6010f7",
+    "head": "4acd819edee798aee42401005d23015e247481a1"
+  },
+  "files": [
+    {
+      "path": "npm-packages/sandbox/test/highlight-policy.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spikes/highlight-perf/README.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T05:59:53Z"
+}

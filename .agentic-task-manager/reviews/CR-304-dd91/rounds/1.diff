@@ -1,0 +1,3634 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 7e91da89..b514f8ff 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -11,6 +11,11 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+ - Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a passage's first match, a reference's definition), references (on a heading, every link to its anchor and every wiki link to it across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; after `[[`, in a document that has wiki links, the project's pages by name and, after `#`, their headings by text; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a passage that matches nothing in it, a wiki link to a page or a heading that isn't there, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked, and a wiki link's page is checked once the index has read the root; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text and every wiki link to it the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying, and a wiki link given the file's new name; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). **Wiki links** (`[[Page#Heading|label]]`) are links in a CompMD document that opts in with `md.syntax` and, with `compmd.markdown.wikiLinks` (`false`), in a `.md` file: a page is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first, or by the end of its path where it writes folders; a heading is named by its text, any case, or its anchor; `compmd.links.wiki` (`true`) set to `false` leaves them unfollowed. A **passage** link (`#:~:text=[prefix-,]start[,end][,-suffix]`) is matched in its target's source text as written. A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - **Templates**: completions with snippets at the start of a line, from the signatures the document can name: each component as a container when it takes a body (its required params as tab stops, the value its type takes first or a choice of its enum's members, and its other params in a choice; a line for each named slot), else as a leaf, and inline either way; in a container, a line for each slot its signature declares; a `row` of two boxes; a `compmd` component definition and a signature fence for a host-language component.
++- **Refactorings** ([their design](https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md)), each keeping the document valid; one that can't be done is refused with the reason:
++  - **rename a component** (`textDocument/prepareRename` and `rename`, at its name where it is used, closed or defined): every place the document writes it, and its frontmatter entry. An imported component changes only its local name (`as`). A defined one changes its `md.export` entry too, and each project file that imports this one by path is renamed with it, unless the document is published by name (`export.pack`), whose public name stays. A built-in, a name taken with `names: "*"`, and a new name that isn't a name or that the document can already name are refused (`RequestFailed`, with the reason);
++  - **inline** (`refactor.inline`) a use of a `compmd` component the document defines or imports from a `.comp.md` file: its body, with the arguments, defaults, slots and fallback written in, headings shifted under the use's, inside `::: box {…}` when the fence or the use has params for its box; offered disabled when the body needs its definition's scope;
++  - **a leaf into a container, and back** (`refactor.rewrite`), its fallback becoming the default slot's paragraph;
++  - **extract** (`refactor.extract`) a selection (whole blocks, or text in a line) into a new `compmd` component, `myComponent`, in the document or in a file of its own, imported; and a definition into a file of its own. A new file is written by the server (the command `compmd.writeNewFile`, its URI and text, never over a file), since some editors leave a file an edit makes unsaved. In VS Code, the new name's rename starts at once (`compmd.renameAt`, a command of the extension's).
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language, and the pack's TextMate grammar for it (`textmate`, a path on this machine), for an editor that highlights the block with it.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`. The legend also has `keyword`, `comment`, `number`, `function`, `regexp`, `class` and `enumMember`, which an editor package gives a rendered block's tokens from its pack's own grammar.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+diff --git a/crates/lsp/src/client.rs b/crates/lsp/src/client.rs
+new file mode 100644
+index 00000000..7e61d4a8
+--- /dev/null
++++ b/crates/lsp/src/client.rs
+@@ -0,0 +1,33 @@
++//! What the server knows of its client from `initialize`, which every document's worker needs.
++
++use lsp_types::ClientInfo;
++
++use crate::encoding::Encoding;
++
++/// The client, as a document's answers depend on it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Client {
++    /// How it counts positions.
++    pub(crate) encoding: Encoding,
++    /// Whether it runs `editor.action.rename` from a code action (VS Code and the editors built on it), so an
++    /// extraction starts the rename of the name it gave ([refactorings], Q3).
++    ///
++    /// [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++    pub(crate) renames: bool,
++}
++
++impl Client {
++    /// The client that named itself `info`, counting positions in `encoding`.
++    pub(crate) fn new(encoding: Encoding, info: Option<&ClientInfo>) -> Self {
++        let name = info.map_or("", |info| info.name.as_str());
++        Self {
++            encoding,
++            renames: ["Visual Studio Code", "VSCodium", "Code - OSS", "Cursor"]
++                .iter()
++                .any(|editor| name.starts_with(editor)),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/client/tests.rs b/crates/lsp/src/client/tests.rs
+new file mode 100644
+index 00000000..41736d54
+--- /dev/null
++++ b/crates/lsp/src/client/tests.rs
+@@ -0,0 +1,21 @@
++use lsp_types::ClientInfo;
++
++use super::Client;
++use crate::encoding::Encoding;
++
++#[test]
++fn vs_code_and_its_forks_rename_from_a_code_action() {
++    let named = |name: &str| ClientInfo {
++        name: name.to_owned(),
++        version: None,
++    };
++    assert!(
++        Client::new(
++            Encoding::Utf16,
++            Some(&named("Visual Studio Code - Insiders"))
++        )
++        .renames
++    );
++    assert!(!Client::new(Encoding::Utf16, Some(&named("Neovim"))).renames);
++    assert!(!Client::new(Encoding::Utf16, None).renames);
++}
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 55978ac2..0d234890 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -7,6 +7,7 @@ pub(crate) mod blocks;
+ pub(crate) mod broken_links;
+ pub(crate) mod code_actions;
+ mod completion;
++mod component_rename;
+ mod definition;
+ pub(crate) mod drawing;
+ pub(crate) mod file_renames;
+@@ -262,6 +263,9 @@ pub(crate) struct Asked<'a> {
+     pub(crate) version: i32,
+     /// How the client counts positions.
+     pub(crate) encoding: Encoding,
++    /// Whether the client runs `editor.action.rename` from a code action, so an extraction starts the rename of the
++    /// name it gave.
++    pub(crate) editor_renames: bool,
+     /// Where the files the processor names are.
+     pub(crate) places: &'a Places,
+     /// The components the project's packs export, for auto-import.
+@@ -277,8 +281,8 @@ impl Asked<'_> {
+     }
+ }
+ 
+-/// The answer to `request`, from what `asked` holds.
+-pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
++/// The answer to `request`, from what `asked` holds; or why it can't be given, for the writer (a rename refused).
++pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Result<Value, String> {
+     let Asked {
+         processor,
+         text,
+@@ -338,12 +342,8 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+         } else {
+             Vec::new()
+         }),
+-        DocumentRequest::PrepareRename(position) => {
+-            serde_json::to_value(rename::prepare_rename(*position, asked))
+-        }
+-        DocumentRequest::Rename { position, new_name } => {
+-            serde_json::to_value(rename::rename(*position, new_name, asked))
+-        }
++        DocumentRequest::PrepareRename(position) => prepared_rename(*position, asked)?,
++        DocumentRequest::Rename { position, new_name } => renamed(*position, new_name, asked)?,
+         DocumentRequest::Symbols => serde_json::to_value(
+             processor
+                 .map(|processor| symbols::symbols(&processor.tree().children, text, encoding))
+@@ -375,5 +375,26 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+             serde_json::to_value(inlay_hints::inlay_hints(*range, asked))
+         }
+     };
+-    answer.unwrap_or(Value::Null)
++    Ok(answer.unwrap_or(Value::Null))
++}
++
++/// What is renamed at `position`: a component, or else a heading or a label; or why the component can't be.
++fn prepared_rename(position: Position, asked: &Asked) -> Result<serde_json::Result<Value>, String> {
++    Ok(match component_rename::prepare(position, asked) {
++        Some(prepared) => serde_json::to_value(prepared?),
++        None => serde_json::to_value(rename::prepare_rename(position, asked)),
++    })
++}
++
++/// The edits that rename what is at `position` to `new_name`: a component, or else a heading or a label; or why the
++/// component can't be.
++fn renamed(
++    position: Position,
++    new_name: &str,
++    asked: &Asked,
++) -> Result<serde_json::Result<Value>, String> {
++    Ok(match component_rename::rename(position, new_name, asked) {
++        Some(renamed) => serde_json::to_value(renamed?),
++        None => serde_json::to_value(rename::rename(position, new_name, asked)),
++    })
+ }
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index e09e15bb..961a4ac4 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -4,10 +4,14 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
+ 
+ mod diagnostic_fixes;
+-mod frontmatter;
++pub(crate) mod extract_definition;
++pub(crate) mod extract_selection;
++pub(crate) mod frontmatter;
+ mod frontmatter_keys;
+ mod frontmatter_syntax;
++mod inline_use;
+ mod language_imports;
++mod leaf_container;
+ pub(crate) mod open_preview;
+ mod organize_frontmatter;
+ mod organize_imports;
+@@ -35,6 +39,8 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
+         CodeActionKind::new(organize_frontmatter::KIND),
+         CodeActionKind::new(frontmatter_keys::KIND),
+         CodeActionKind::REFACTOR_REWRITE,
++        CodeActionKind::REFACTOR_EXTRACT,
++        CodeActionKind::REFACTOR_INLINE,
+         CodeActionKind::new(open_preview::KIND),
+     ]
+ }
+@@ -76,6 +82,10 @@ fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
+     actions.extend(frontmatter_syntax::convert(range, asked));
+     actions.extend(signatures::signature_action(range, asked));
+     actions.extend(table_actions::table_actions(range, asked));
++    actions.extend(leaf_container::leaf_container(range, asked));
++    actions.extend(extract_definition::extract_definition(range, asked));
++    actions.extend(extract_selection::extract_selection(range, asked));
++    actions.extend(inline_use::inline_use(range, asked));
+     actions.push(open_preview::open_preview(asked));
+     actions
+ }
+diff --git a/crates/lsp/src/features/code_actions/extract_definition.rs b/crates/lsp/src/features/code_actions/extract_definition.rs
+new file mode 100644
+index 00000000..eb7cf8bd
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/extract_definition.rs
+@@ -0,0 +1,179 @@
++//! `refactor.extract` at a `compmd` definition fence ([refactorings], decision 5): the fence moves to `<name>.comp.md`
++//! beside the document, which exports it, with the imports its body uses, and the document imports it. An
++//! `md.export` entry for it in the document stays, as a re-export (spec §6.2). Offered while that file isn't there.
++//!
++//! The document's edit is the action's own; the new file is written by the server (the command
++//! [`WRITE_NEW_FILE`]), since some editors leave a file an edit creates unsaved ([refactorings], Q4).
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use std::collections::HashSet;
++
++use compmd::tokens::TokenKind;
++use compmd::tree::Node;
++use lsp_types::{CodeAction, CodeActionKind, Command, Range, TextEdit};
++use serde_json::{Map, Value, json};
++
++use super::frontmatter::Frontmatter;
++use super::{Asked, editing};
++use crate::features::import_edit::adding_import;
++use crate::features::link_targets::uri_of;
++
++/// The command that writes a new file: its URI and its text, refused when the file is there.
++pub(crate) const WRITE_NEW_FILE: &str = "compmd.writeNewFile";
++
++/// The extraction of the `compmd` definition fence `range` starts in.
++pub(super) fn extract_definition(range: Range, asked: &Asked) -> Option<CodeAction> {
++    let processor = asked.processor?;
++    let line = range.start.line as usize + 1;
++    let definition = processor
++        .tree()
++        .children
++        .iter()
++        .find_map(|node| match node {
++            Node::ComponentDefinition(definition)
++                if definition.language == "compmd"
++                    && definition
++                        .position
++                        .is_some_and(|at| (at.start.line..=at.end.line).contains(&line)) =>
++            {
++                Some(definition)
++            }
++            _ => None,
++        })?;
++    let file_name = format!("{}.comp.md", definition.name);
++    let file = asked.path.parent()?.join(&file_name);
++    if file.exists() {
++        return None;
++    }
++    let position = definition.position?;
++    let lines: Vec<&str> = asked.text.lines().collect();
++    let fence = lines
++        .get(position.start.line - 1..position.end.line)?
++        .join("\n");
++    let used = used_in(
++        processor,
++        asked.text,
++        position.start.line,
++        position.end.line,
++    );
++    let new_text = component_file(&definition.name, &fence, asked, &used);
++    let import = adding_import(
++        asked.text,
++        processor.tree(),
++        &format!("./{file_name}"),
++        &definition.name,
++    )?;
++    // The fence's lines go, with the blank line after them.
++    let last = if lines
++        .get(position.end.line)
++        .is_some_and(|line| line.trim().is_empty())
++    {
++        position.end.line
++    } else {
++        position.end.line - 1
++    };
++    let removed = TextEdit {
++        range: Range {
++            start: lsp_types::Position::new(u32::try_from(position.start.line - 1).ok()?, 0),
++            end: lsp_types::Position::new(u32::try_from(last + 1).ok()?, 0),
++        },
++        new_text: String::new(),
++    };
++    Some(CodeAction {
++        title: format!("Extract `{}` into {file_name}", definition.name),
++        kind: Some(CodeActionKind::REFACTOR_EXTRACT),
++        edit: Some(editing(asked, vec![import, removed])),
++        command: Some(Command {
++            title: format!("Write {file_name}"),
++            command: WRITE_NEW_FILE.to_owned(),
++            arguments: Some(vec![
++                Value::String(uri_of(&file)?.as_str().to_owned()),
++                Value::String(new_text),
++            ]),
++        }),
++        ..CodeAction::default()
++    })
++}
++
++/// The component names written on lines `first` to `last` (from 1) of `text`, which `processor` processed.
++pub(super) fn used_in(
++    processor: &compmd::Processor<compmd::processor::Expanded>,
++    text: &str,
++    first: usize,
++    last: usize,
++) -> HashSet<String> {
++    let lines: Vec<&str> = text.split('\n').collect();
++    processor
++        .tokens()
++        .into_iter()
++        .filter(|token| token.kind == TokenKind::ComponentName)
++        .filter(|token| (first..=last).contains(&token.range.start.line))
++        .filter_map(|token| {
++            let line = lines.get(token.range.start.line.checked_sub(1)?)?;
++            let start = token.range.start.column.checked_sub(1)?;
++            let length = token.range.end?.column.checked_sub(start + 1)?;
++            Some(line.chars().skip(start).take(length).collect())
++        })
++        .collect()
++}
++
++/// The text of the component file of `name`: a frontmatter that exports it and imports what its body uses of the
++/// document's imports (`used`), then its definition `fence`.
++pub(super) fn component_file(
++    name: &str,
++    fence: &str,
++    asked: &Asked,
++    used: &HashSet<String>,
++) -> String {
++    let imports: Vec<Value> = asked
++        .processor
++        .and_then(|processor| Frontmatter::of_text(asked.text, processor.tree(), asked.encoding))
++        .and_then(|frontmatter| {
++            frontmatter
++                .value
++                .get("md")?
++                .get("import")?
++                .as_array()
++                .cloned()
++        })
++        .unwrap_or_default()
++        .into_iter()
++        .filter_map(|import| taking(import, used))
++        .collect();
++    let mut md = Map::new();
++    md.insert("version".into(), json!(1));
++    if !imports.is_empty() {
++        md.insert("import".into(), Value::Array(imports));
++    }
++    md.insert("export".into(), json!({ "names": [name] }));
++    let frontmatter =
++        super::frontmatter::written_yaml(&Map::from_iter([("md".to_owned(), Value::Object(md))]));
++    format!("---\n{frontmatter}---\n\n{fence}\n")
++}
++
++/// `import` with only the names `used` holds; `None` when it keeps none.
++fn taking(mut import: Value, used: &HashSet<String>) -> Option<Value> {
++    let names = import.get_mut("names")?.as_array_mut()?;
++    names.retain(|entry| {
++        entry
++            .as_str()
++            .or_else(|| {
++                entry
++                    .get("as")
++                    .or_else(|| entry.get("name"))
++                    .and_then(Value::as_str)
++            })
++            .is_some_and(|name| used.contains(name))
++    });
++    if names.is_empty() {
++        return None;
++    }
++    if let Some(import) = import.as_object_mut() {
++        import.remove("fonts");
++    }
++    Some(import)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/extract_definition/tests.rs b/crates/lsp/src/features/code_actions/extract_definition/tests.rs
+new file mode 100644
+index 00000000..552a5bf4
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/extract_definition/tests.rs
+@@ -0,0 +1,79 @@
++use lsp_types::{CodeAction, CodeActionKind};
++use serde_json::Value;
++
++use super::super::code_actions;
++use super::super::tests::{applied_all, caret_at};
++use super::WRITE_NEW_FILE;
++use crate::features::testing::{asking, processed};
++
++/// The extraction offered on line `line` of `text`, if any.
++fn extraction(text: &str, line: u32) -> Option<CodeAction> {
++    let processor = processed(text);
++    asking(text, &processor, &[], |asked| {
++        code_actions(caret_at(line, 0), None, asked)
++    })
++    .into_iter()
++    .find(|action| action.kind == Some(CodeActionKind::REFACTOR_EXTRACT))
++}
++
++const DOCUMENT: &str = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [badge, chart]\n---\n\n# Notes\n\n```compmd component=card\nparams:\n  title: string\n---\n# {{title}}\n\n:badge[new]{}\n```\n\n::: card {title=\"A\"}\n::: /card\n";
++
++#[test]
++fn a_definition_moves_to_a_file_of_its_own_which_the_document_imports() {
++    let action = extraction(DOCUMENT, 12).expect("offered");
++    assert_eq!(action.title, "Extract `card` into card.comp.md");
++    assert_eq!(
++        applied_all(DOCUMENT, &action),
++        "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [badge, chart]\n    - from: \"./card.comp.md\"\n      names: [card]\n---\n\n# Notes\n\n::: card {title=\"A\"}\n::: /card\n"
++    );
++    let command = action.command.expect("the file written");
++    assert_eq!(command.command, WRITE_NEW_FILE);
++    let arguments = command.arguments.expect("its arguments");
++    assert_eq!(
++        arguments[0],
++        Value::String("file:///site/card.comp.md".to_owned())
++    );
++    assert_eq!(
++        arguments[1],
++        Value::String(
++            "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [badge]\n  export:\n    names: [card]\n---\n\n```compmd component=card\nparams:\n  title: string\n---\n# {{title}}\n\n:badge[new]{}\n```\n"
++                .to_owned()
++        ),
++        "with the imports its body uses"
++    );
++}
++
++#[test]
++fn only_at_a_compmd_definition() {
++    assert!(extraction(DOCUMENT, 8).is_none(), "a heading");
++    let host = "```jsx component=chart\nexport default () => null;\n```\n";
++    assert!(extraction(host, 1).is_none(), "a host-language definition");
++    let flow = "---\nmd: {version: 1}\n---\n\n```compmd component=card\n---\nx\n```\n";
++    assert!(extraction(flow, 4).is_none(), "a frontmatter on one line");
++    let root = crate::features::testing::project_folder("extract-definition-file");
++    let taken = crate::features::testing::asking_in_project(
++        &root,
++        &[("card.comp.md", "# Taken\n")],
++        ("notes.comp.md", "```compmd component=card\n---\nx\n```\n"),
++        |asked| {
++            code_actions(caret_at(0, 0), None, asked)
++                .into_iter()
++                .any(|action| action.kind == Some(CodeActionKind::REFACTOR_EXTRACT))
++        },
++    );
++    assert!(!taken, "a file of its name");
++}
++
++#[test]
++fn the_new_file_takes_an_aliased_name_without_the_fonts() {
++    let text = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [{ name: pill, as: badge }]\n      fonts: [serif]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n";
++    let action = extraction(text, 9).expect("offered");
++    let arguments = action
++        .command
++        .and_then(|command| command.arguments)
++        .expect("written");
++    assert_eq!(
++        arguments[1],
++        Value::String("---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names:\n        - name: pill\n          as: badge\n  export:\n    names: [card]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n".to_owned())
++    );
++}
+diff --git a/crates/lsp/src/features/code_actions/extract_selection.rs b/crates/lsp/src/features/code_actions/extract_selection.rs
+new file mode 100644
+index 00000000..1a680378
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/extract_selection.rs
+@@ -0,0 +1,369 @@
++//! `refactor.extract` on a selection ([refactorings], decision 4, Q3): the selection becomes a new `compmd`
++//! component, `myComponent` (`myComponent2` when that is taken), and a use of it where it was.
++//!
++//! - **Blocks** (whole lines, whole blocks of the document): a definition fence with `slots: []`, its body the selected
++//!   text, after the document's last definition fence, or before its first block after the frontmatter; the
++//!   selection becomes the leaf `:: myComponent[<its first sentence>]`.
++//! - **Inline text** (within one line): the body is the selected text, and the selection becomes
++//!   `:myComponent[<the selected text>]`.
++//! - **Into a file of its own:** the same definition in `myComponent.comp.md`, which exports it, and an import of it
++//!   (the server writes the file, as for a definition).
++//!
++//! A selection that reads the document's own data (`md.doc`, `md.data`) is offered disabled, since in the new
++//! component that would read the component's. In VS Code the editor's rename starts on the new name at once.
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use compmd::Processor;
++use compmd::processor::Expanded;
++use compmd::tree::Node;
++use lsp_types::{
++    CodeAction, CodeActionDisabled, CodeActionKind, Command, Position, Range, TextEdit,
++};
++use serde_json::{Value, json};
++
++use super::extract_definition::{WRITE_NEW_FILE, component_file, used_in};
++use super::{Asked, editing};
++use crate::features::import_edit::adding_import;
++use crate::features::link_targets::uri_of;
++
++/// The command, run by the VS Code extension, that starts the editor's rename at a place: a document's URI and a
++/// position.
++pub(crate) const RENAME_AT: &str = "compmd.renameAt";
++
++/// The extractions of the selection `range`: into the document, and into a file of its own.
++pub(super) fn extract_selection(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    extractions(range, asked).unwrap_or_default()
++}
++
++fn extractions(range: Range, asked: &Asked) -> Option<Vec<CodeAction>> {
++    let processor = asked.processor.filter(|_| range.start != range.end)?;
++    let selection = Selection::of(range, processor, asked)?;
++    let name = new_name(processor);
++    if selection.text.contains("md.doc") || selection.text.contains("md.data") {
++        return Some(vec![CodeAction {
++            title: format!("Extract into `{name}`"),
++            kind: Some(CodeActionKind::REFACTOR_EXTRACT),
++            disabled: Some(CodeActionDisabled {
++                reason: "the selection reads the document's own data (`md.doc`, `md.data`), which a component would read as its own".to_owned(),
++            }),
++            ..CodeAction::default()
++        }]);
++    }
++    let mut actions = vec![into_document(&selection, &name, processor, asked)];
++    actions.extend(into_file(&selection, &name, processor, asked));
++    Some(actions)
++}
++
++/// What is selected, and how it is used once extracted.
++struct Selection {
++    /// The selected text, as written.
++    text: String,
++    /// Where it is.
++    range: Range,
++    /// Whether it is whole blocks, used as a leaf, or text in a line, used inline.
++    blocks: bool,
++    /// The fallback of its use.
++    fallback: String,
++    /// Its first and last line (from 1).
++    lines: (usize, usize),
++}
++
++impl Selection {
++    /// The selection `range` in the document `processor` processed, when it is whole blocks or text within a line.
++    fn of(range: Range, processor: &Processor<Expanded>, asked: &Asked) -> Option<Self> {
++        let lines: Vec<&str> = asked.text.split('\n').collect();
++        let (first, last) = (range.start.line as usize, range.end.line as usize);
++        let ends_line = |position: Position| {
++            position.character == 0
++                || lines
++                    .get(position.line as usize)
++                    .is_some_and(|line| asked.encoding.units(line) == position.character)
++        };
++        let start = asked.offset(range.start);
++        let end = asked.offset(range.end);
++        let text: String = asked.text.chars().skip(start).take(end - start).collect();
++        let whole_lines =
++            range.start.character == 0 && ends_line(range.end) && !text.trim().is_empty();
++        if whole_lines {
++            // A selection that ends at a line's start ends on the line before it.
++            let last = if range.end.character == 0 {
++                last.checked_sub(1)?
++            } else {
++                last
++            };
++            let nodes = blocks_on(processor, first + 1, last + 1)?;
++            let text = lines.get(first..=last)?.join("\n");
++            let fallback = first_sentence(
++                &nodes
++                    .iter()
++                    .map(|node| plain_text(node))
++                    .collect::<Vec<_>>()
++                    .join(" "),
++            );
++            return Some(Self {
++                text,
++                range: Range {
++                    start: Position::new(range.start.line, 0),
++                    end: Position::new(
++                        u32::try_from(last).ok()?,
++                        asked.encoding.units(lines[last]),
++                    ),
++                },
++                blocks: true,
++                fallback: escaped(&fallback),
++                lines: (first + 1, last + 1),
++            });
++        }
++        if first != last || text.contains(['[', ']']) || text.trim().is_empty() {
++            return None;
++        }
++        let in_text = processor.tree().children.iter().any(|node| {
++            matches!(
++                node,
++                Node::Paragraph(_)
++                    | Node::Heading(_)
++                    | Node::List(_)
++                    | Node::Blockquote(_)
++                    | Node::Table(_)
++            ) && node
++                .position()
++                .is_some_and(|at| (at.start.line..=at.end.line).contains(&(first + 1)))
++        });
++        in_text.then(|| Self {
++            fallback: text.clone(),
++            text,
++            range,
++            blocks: false,
++            lines: (first + 1, first + 1),
++        })
++    }
++
++    /// Its use, named `name`.
++    fn use_of(&self, name: &str) -> String {
++        if self.blocks {
++            format!(":: {name}[{}]", self.fallback)
++        } else {
++            format!(":{name}[{}]", self.fallback)
++        }
++    }
++
++    /// The definition fence of `name` with its body, in a fence longer than any it holds.
++    fn definition(&self, name: &str) -> String {
++        let longest = self
++            .text
++            .lines()
++            .map(|line| line.trim_start().chars().take_while(|c| *c == '`').count())
++            .max()
++            .unwrap_or(0);
++        let fence = "`".repeat((longest + 1).max(3));
++        format!(
++            "{fence}compmd component={name}\nslots: []\n---\n{}\n{fence}",
++            self.text
++        )
++    }
++}
++
++/// The document's top-level blocks on lines `first` to `last` (from 1), when they are whole there and can move into a
++/// component's body.
++fn blocks_on(processor: &Processor<Expanded>, first: usize, last: usize) -> Option<Vec<&Node>> {
++    let nodes: Vec<&Node> = processor
++        .tree()
++        .children
++        .iter()
++        .filter(|node| {
++            node.position()
++                .is_some_and(|at| at.start.line <= last && first <= at.end.line)
++        })
++        .collect();
++    let starts = nodes.first()?.position()?.start.line == first;
++    // A block that ends at a line's start (a list, past its last item's line end) ends on the line before.
++    let end = nodes.last()?.position()?.end;
++    let ends = (if end.column == 1 {
++        end.line - 1
++    } else {
++        end.line
++    }) == last;
++    let movable = nodes.iter().all(|node| {
++        !matches!(
++            node,
++            Node::Yaml(_)
++                | Node::Toml(_)
++                | Node::ComponentDefinition(_)
++                | Node::ComponentSignature(_)
++        )
++    });
++    (starts && ends && movable).then_some(nodes)
++}
++
++/// The text a node holds, without its markup.
++fn plain_text(node: &Node) -> String {
++    match node {
++        Node::Text(text) | Node::InlineCode(text) => text.value.clone(),
++        other => other.children().iter().map(plain_text).collect(),
++    }
++}
++
++/// The first sentence of `text`: up to its first `.`, `!` or `?` before a space, or all of it.
++fn first_sentence(text: &str) -> String {
++    let chars: Vec<char> = text.chars().collect();
++    let end = (0..chars.len())
++        .find(|&at| {
++            matches!(chars[at], '.' | '!' | '?')
++                && chars.get(at + 1).is_none_or(|c| c.is_whitespace())
++        })
++        .map_or(chars.len(), |at| at + 1);
++    chars[..end].iter().collect::<String>().trim().to_owned()
++}
++
++/// `text` with its brackets escaped, for a fallback.
++fn escaped(text: &str) -> String {
++    text.replace('[', "\\[").replace(']', "\\]")
++}
++
++/// `myComponent`, or `myComponent2`, … when the document can name it already.
++fn new_name(processor: &Processor<Expanded>) -> String {
++    let named: Vec<String> = processor
++        .components()
++        .groups
++        .into_iter()
++        .flat_map(|group| group.components)
++        .map(|component| component.name)
++        .collect();
++    // One more than the names it can name is always free.
++    std::iter::once("myComponent".to_owned())
++        .chain((2..=named.len() + 2).map(|n| format!("myComponent{n}")))
++        .find(|name| !named.contains(name))
++        .unwrap_or_default()
++}
++
++/// Where a new definition goes: after the document's last definition fence, with a blank line before it; else before
++/// its first block after the frontmatter, with a blank line after it.
++fn definition_place(processor: &Processor<Expanded>) -> (u32, bool) {
++    let children = &processor.tree().children;
++    let after_definitions = children
++        .iter()
++        .filter(|node| matches!(node, Node::ComponentDefinition(_)))
++        .filter_map(Node::position)
++        .map(|at| at.end.line)
++        .max();
++    if let Some(line) = after_definitions {
++        return (u32::try_from(line).unwrap_or(u32::MAX), true);
++    }
++    let first_block = children
++        .iter()
++        .find(|node| !matches!(node, Node::Yaml(_) | Node::Toml(_)))
++        .and_then(Node::position)
++        .map_or(0, |at| at.start.line - 1);
++    (u32::try_from(first_block).unwrap_or(u32::MAX), false)
++}
++
++/// The extraction into a definition in the document.
++fn into_document(
++    selection: &Selection,
++    name: &str,
++    processor: &Processor<Expanded>,
++    asked: &Asked,
++) -> CodeAction {
++    let (line, after) = definition_place(processor);
++    let definition = selection.definition(name);
++    let use_edit = TextEdit {
++        range: selection.range,
++        new_text: selection.use_of(name),
++    };
++    let edits = if selection.range.start == Position::new(line, 0) && !after {
++        // The definition goes where the selection starts: one edit, the definition then the use.
++        vec![TextEdit {
++            range: selection.range,
++            new_text: format!("{definition}\n\n{}", selection.use_of(name)),
++        }]
++    } else {
++        let at = Position::new(line, 0);
++        let inserted = if after {
++            format!("\n{definition}\n")
++        } else {
++            format!("{definition}\n\n")
++        };
++        vec![
++            TextEdit {
++                range: Range { start: at, end: at },
++                new_text: inserted,
++            },
++            use_edit,
++        ]
++    };
++    let command = asked.editor_renames.then(|| Command {
++        title: format!("Rename `{name}`"),
++        command: RENAME_AT.to_owned(),
++        arguments: Some(vec![
++            Value::String(asked.uri.as_str().to_owned()),
++            json!(renamed_at(selection, line, &definition)),
++        ]),
++    });
++    CodeAction {
++        title: format!("Extract into `{name}`"),
++        kind: Some(CodeActionKind::REFACTOR_EXTRACT),
++        edit: Some(editing(asked, edits)),
++        command,
++        ..CodeAction::default()
++    }
++}
++
++/// Where the use's name is once the edits are made: its line moves down by the definition's lines and a blank line
++/// when the definition goes above it (at `line`); the name follows the use's colons.
++fn renamed_at(selection: &Selection, line: u32, definition: &str) -> Position {
++    let added = u32::try_from(definition.lines().count()).unwrap_or(0) + 1;
++    let moved = if line <= selection.range.start.line {
++        added
++    } else {
++        0
++    };
++    let colons = if selection.blocks { 3 } else { 1 };
++    Position::new(
++        selection.range.start.line + moved,
++        selection.range.start.character + colons,
++    )
++}
++
++/// The extraction into a component file of its own, imported; `None` while that file is there.
++fn into_file(
++    selection: &Selection,
++    name: &str,
++    processor: &Processor<Expanded>,
++    asked: &Asked,
++) -> Option<CodeAction> {
++    let file_name = format!("{name}.comp.md");
++    let file = asked.path.parent()?.join(&file_name);
++    if file.exists() {
++        return None;
++    }
++    let used = used_in(processor, asked.text, selection.lines.0, selection.lines.1);
++    let new_text = component_file(name, &selection.definition(name), asked, &used);
++    let import = adding_import(
++        asked.text,
++        processor.tree(),
++        &format!("./{file_name}"),
++        name,
++    )?;
++    let use_edit = TextEdit {
++        range: selection.range,
++        new_text: selection.use_of(name),
++    };
++    Some(CodeAction {
++        title: format!("Extract into {file_name}"),
++        kind: Some(CodeActionKind::REFACTOR_EXTRACT),
++        edit: Some(editing(asked, vec![import, use_edit])),
++        command: Some(Command {
++            title: format!("Write {file_name}"),
++            command: WRITE_NEW_FILE.to_owned(),
++            arguments: Some(vec![
++                Value::String(uri_of(&file)?.as_str().to_owned()),
++                Value::String(new_text),
++            ]),
++        }),
++        ..CodeAction::default()
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/extract_selection/tests.rs b/crates/lsp/src/features/code_actions/extract_selection/tests.rs
+new file mode 100644
+index 00000000..19585489
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/extract_selection/tests.rs
+@@ -0,0 +1,187 @@
++use lsp_types::{CodeAction, Position, Range};
++use serde_json::{Value, json};
++
++use super::super::code_actions;
++use super::super::tests::applied_all;
++use super::RENAME_AT;
++use crate::features::Asked;
++use crate::features::testing::{asking, processed};
++
++/// The extractions of the selection from `start` to `end` (line, character) of `text`, by their titles; asked as VS
++/// Code asks when `vs_code`.
++fn extractions(text: &str, start: (u32, u32), end: (u32, u32), vs_code: bool) -> Vec<CodeAction> {
++    let processor = processed(text);
++    let range = Range::new(Position::new(start.0, start.1), Position::new(end.0, end.1));
++    asking(text, &processor, &[], |asked| {
++        let asked = Asked {
++            editor_renames: vs_code,
++            ..*asked
++        };
++        code_actions(range, None, &asked)
++    })
++    .into_iter()
++    .filter(|action| action.title.starts_with("Extract into"))
++    .collect()
++}
++
++/// `text` with the selection from `start` to `end` extracted into the document, which processes with no more
++/// diagnostics than before.
++fn extracted(text: &str, start: (u32, u32), end: (u32, u32)) -> String {
++    let actions = extractions(text, start, end, false);
++    let action = actions
++        .iter()
++        .find(|action| action.title == "Extract into `myComponent`")
++        .unwrap_or_else(|| panic!("offered at {start:?}–{end:?} of {text:?}"));
++    let after = applied_all(text, action);
++    assert!(
++        processed(&after).diagnostics().len() <= processed(text).diagnostics().len(),
++        "no new diagnostic in {after:?}: {:?}",
++        processed(&after).diagnostics()
++    );
++    after
++}
++
++#[test]
++fn whole_blocks_become_a_definition_and_a_leaf_with_their_first_sentence() {
++    assert_eq!(
++        extracted(
++            "# Notes\n\nThe tide turns at six. Then the boats.\n\n- one\n- two\n\nAfter.\n",
++            (2, 0),
++            (6, 0)
++        ),
++        "```compmd component=myComponent\nslots: []\n---\nThe tide turns at six. Then the boats.\n\n- one\n- two\n```\n\n# Notes\n\n:: myComponent[The tide turns at six.]\n\nAfter.\n"
++    );
++}
++
++#[test]
++fn text_in_a_line_becomes_an_inline_use() {
++    assert_eq!(
++        extracted("Some text with a phrase in it.\n", (0, 15), (0, 23)),
++        "```compmd component=myComponent\nslots: []\n---\na phrase\n```\n\nSome text with :myComponent[a phrase] in it.\n"
++    );
++}
++
++#[test]
++fn the_definition_goes_after_the_last_one_or_where_the_selection_starts() {
++    let card = "```compmd component=card\n---\n{{md.slot}}\n```\n";
++    assert_eq!(
++        extracted(&format!("{card}\nFirst.\n\nSecond.\n"), (7, 0), (7, 7)),
++        format!(
++            "{card}\n```compmd component=myComponent\nslots: []\n---\nSecond.\n```\n\nFirst.\n\n:: myComponent[Second.]\n"
++        )
++    );
++    assert_eq!(
++        extracted("First.\n\nSecond.\n", (0, 0), (1, 0)),
++        "```compmd component=myComponent\nslots: []\n---\nFirst.\n```\n\n:: myComponent[First.]\n\nSecond.\n"
++    );
++}
++
++#[test]
++fn a_fence_in_the_selection_gets_a_longer_one_around_it() {
++    let after = extracted("```sh\nls\n```\n", (0, 0), (3, 0));
++    assert!(
++        after.starts_with("````compmd component=myComponent\n"),
++        "{after}"
++    );
++}
++
++#[test]
++fn into_a_file_of_its_own_written_by_the_server() {
++    let actions = extractions("# Notes\n\nA paragraph.\n", (2, 0), (2, 12), false);
++    let file = actions
++        .iter()
++        .find(|action| action.title == "Extract into myComponent.comp.md")
++        .expect("offered");
++    assert_eq!(
++        applied_all("# Notes\n\nA paragraph.\n", file),
++        "---\nmd:\n  import:\n    - from: \"./myComponent.comp.md\"\n      names: [myComponent]\n---\n\n# Notes\n\n:: myComponent[A paragraph.]\n"
++    );
++    let arguments = file
++        .command
++        .as_ref()
++        .and_then(|command| command.arguments.clone())
++        .expect("written");
++    assert_eq!(
++        arguments[1],
++        json!(
++            "---\nmd:\n  version: 1\n  export:\n    names: [myComponent]\n---\n\n```compmd component=myComponent\nslots: []\n---\nA paragraph.\n```\n"
++        )
++    );
++}
++
++#[test]
++fn vs_code_renames_the_new_name_at_once() {
++    let actions = extractions("# Notes\n\nA paragraph.\n", (2, 0), (2, 12), true);
++    let command = actions[0].command.as_ref().expect("a rename");
++    assert_eq!(command.command, RENAME_AT);
++    let arguments = command.arguments.as_ref().expect("its place");
++    assert_eq!(
++        arguments[0],
++        Value::String("file:///site/a.comp.md".to_owned())
++    );
++    // Below the definition's five lines and a blank one, after `:: `.
++    assert_eq!(arguments[1], json!({ "line": 8, "character": 3 }));
++    let plain = extractions("# Notes\n\nA paragraph.\n", (2, 0), (2, 12), false);
++    assert_eq!(plain[0].command, None, "another editor renames by hand");
++    // A definition placed below the use leaves its line where it is.
++    let below = extractions(
++        "A paragraph.\n\n```compmd component=card\n---\n{{md.slot}}\n```\n",
++        (0, 0),
++        (0, 12),
++        true,
++    );
++    let arguments = below[0]
++        .command
++        .as_ref()
++        .and_then(|command| command.arguments.clone())
++        .expect("its place");
++    assert_eq!(arguments[1], json!({ "line": 0, "character": 3 }));
++}
++
++#[test]
++fn a_file_of_that_name_or_a_frontmatter_on_one_line_leaves_only_the_document() {
++    let root = crate::features::testing::project_folder("extract-selection-file");
++    let titles = crate::features::testing::asking_in_project(
++        &root,
++        &[("myComponent.comp.md", "# Taken\n")],
++        ("notes.comp.md", "# Notes\n\nA paragraph.\n"),
++        |asked| {
++            let range = Range::new(Position::new(2, 0), Position::new(2, 12));
++            code_actions(range, None, asked)
++                .into_iter()
++                .filter(|action| action.title.starts_with("Extract into"))
++                .map(|action| action.title)
++                .collect::<Vec<_>>()
++        },
++    );
++    assert_eq!(titles, ["Extract into `myComponent`"]);
++    let flow = extractions(
++        "---\nmd: {version: 1}\n---\n\nA paragraph.\n",
++        (4, 0),
++        (4, 12),
++        false,
++    );
++    let titles: Vec<&str> = flow.iter().map(|action| action.title.as_str()).collect();
++    assert_eq!(titles, ["Extract into `myComponent`"]);
++}
++
++#[test]
++fn a_selection_of_the_documents_data_is_offered_disabled() {
++    let actions = extractions("# {{md.doc.title}}\n\nText.\n", (0, 0), (0, 18), false);
++    assert!(actions[0].disabled.is_some(), "{actions:?}");
++}
++
++#[test]
++fn not_offered_for_part_of_several_lines_or_a_definition() {
++    let titles = |text: &str, start, end| -> Vec<String> {
++        extractions(text, start, end, false)
++            .into_iter()
++            .map(|action| action.title)
++            .collect()
++    };
++    let none: [String; 0] = [];
++    assert_eq!(titles("One line.\nAnother.\n", (0, 3), (1, 3)), none);
++    let card = "```compmd component=card\n---\n{{md.slot}}\n```\n";
++    assert_eq!(titles(card, (0, 0), (4, 0)), none);
++    assert_eq!(titles("Text.\n", (0, 2), (0, 2)), none, "nothing selected");
++}
+diff --git a/crates/lsp/src/features/code_actions/frontmatter.rs b/crates/lsp/src/features/code_actions/frontmatter.rs
+index 5ddcbfac..01fa582b 100644
+--- a/crates/lsp/src/features/code_actions/frontmatter.rs
++++ b/crates/lsp/src/features/code_actions/frontmatter.rs
+@@ -11,20 +11,21 @@ mod yaml_writer;
+ use std::collections::HashMap;
+ 
+ use compmd::frontmatter::{Syntax, Written};
+-use compmd::tree::Node;
++use compmd::tree::{Node, Root};
+ use lsp_types::{Position, Range, TextEdit};
+ use serde_json::{Map, Value};
+ 
+ use super::Asked;
++use crate::encoding::Encoding;
+ use comments::Comments;
+-pub(super) use toml_writer::Unwritable;
++pub(crate) use toml_writer::Unwritable;
+ 
+ /// A document's frontmatter, as written, with its comments and where it is.
+-pub(super) struct Frontmatter {
++pub(crate) struct Frontmatter {
+     /// What it is written in.
+-    pub(super) syntax: Syntax,
++    pub(crate) syntax: Syntax,
+     /// Its value, each mapping's keys in written order.
+-    pub(super) value: Map<String, Value>,
++    pub(crate) value: Map<String, Value>,
+     /// The line each key is on, from 0 as the client counts, by JSON pointer.
+     pub(super) key_lines: HashMap<String, u32>,
+     comments: Comments,
+@@ -36,13 +37,18 @@ impl Frontmatter {
+     /// The frontmatter of the document `asked` is about; `None` when it has none, or one that isn't a mapping or
+     /// doesn't read.
+     pub(super) fn of(asked: &Asked) -> Option<Self> {
+-        let position = match asked.processor?.tree().children.first()? {
++        Self::of_text(asked.text, asked.processor?.tree(), asked.encoding)
++    }
++
++    /// The frontmatter of the document whose text is `text` and tree `tree`, its ranges as `encoding` counts them.
++    pub(crate) fn of_text(text: &str, tree: &Root, encoding: Encoding) -> Option<Self> {
++        let position = match tree.children.first()? {
+             Node::Yaml(frontmatter) | Node::Toml(frontmatter) => frontmatter.position?,
+             _ => return None,
+         };
+-        let written = Written::of(asked.text)?;
++        let written = Written::of(text)?;
+         let comments = Comments::of(
+-            asked.text,
++            text,
+             &written,
+             position.start.line + 1,
+             position.end.line - 1,
+@@ -60,7 +66,7 @@ impl Frontmatter {
+             value,
+             key_lines,
+             comments,
+-            range: asked.encoding.span(asked.text, &position),
++            range: encoding.span(text, &position),
+         })
+     }
+ 
+@@ -86,7 +92,7 @@ impl Frontmatter {
+ 
+     /// The edit that writes `value` in `syntax` in its place, with its comments; an error for a value `syntax` can't
+     /// hold.
+-    pub(super) fn rewritten(
++    pub(crate) fn rewritten(
+         &self,
+         syntax: Syntax,
+         value: &Map<String, Value>,
+@@ -102,5 +108,10 @@ impl Frontmatter {
+     }
+ }
+ 
++/// `value` written in YAML as the organize actions write it, for a new frontmatter: no comments, no fences.
++pub(super) fn written_yaml(value: &Map<String, Value>) -> String {
++    yaml_writer::write(value, &Comments::default())
++}
++
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/lsp/src/features/code_actions/inline_use.rs b/crates/lsp/src/features/code_actions/inline_use.rs
+new file mode 100644
+index 00000000..44d28ea2
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/inline_use.rs
+@@ -0,0 +1,587 @@
++//! `refactor.inline` at a use of a `compmd` component the document defines, or imports from a `.comp.md` file
++//! ([refactorings], decision 2): the use is replaced by its definition's body, written as the source it expands to.
++//!
++//! - `{{param}}` becomes the argument's text, or its default; `{{md.slot}}` and `{{md.slot.<name>}}` the slot's content
++//!   as written; `{{md.fallback}}` the fallback.
++//! - Relative headings are shifted to the level the use sits under (spec §7.2), unless the signature has
++//!   `headings: absolute`.
++//! - When the fence or the use has params for the component's box, the body goes inside `::: box {…}`, the fence's
++//!   params first (spec §9.2).
++//! - An inline use becomes its body's paragraph.
++//!
++//! Offered disabled when the body needs the definition's scope: a param or `md.slots` in an expression, an argument
++//! given as an expression, a body with definitions of its own, or an imported body that reads its own document. The
++//! definition is kept, since other uses may need it.
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use compmd::tree::{
++    Container, DefaultValue, Definition, Headings, Leaf, Node, Param, ParamValue, StringPart,
++};
++use lsp_types::{CodeAction, CodeActionDisabled, CodeActionKind, Position, Range, TextEdit};
++use serde_json::Value;
++
++use super::frontmatter::Frontmatter;
++use super::leaf_container::{Component, component_at, container_lines, leaf_lines};
++use super::{Asked, editing};
++use crate::project_index::processed_alone;
++
++/// The inlining of the use at the start of `range`.
++pub(super) fn inline_use(range: Range, asked: &Asked) -> Option<CodeAction> {
++    let processor = asked.processor?;
++    let offset = asked.offset(range.start);
++    let used = match inline_at(&processor.tree().children, offset) {
++        Some(inline) => Use::Inline(inline),
++        None => match component_at(&processor.tree().children, range.start.line as usize + 1)? {
++            Component::Leaf(leaf) => Use::Leaf(leaf),
++            Component::Container(container) => Use::Container(container),
++        },
++    };
++    let source = DefinitionSource::of(used.name(), asked)?;
++    let title = format!("Inline `{}`", used.name());
++    let inlined = match Inlining::new(&used, &source, asked) {
++        Ok(inlining) => inlining.edit(asked),
++        Err(reason) => Err(reason),
++    };
++    Some(match inlined {
++        Ok(edit) => CodeAction {
++            title,
++            kind: Some(CodeActionKind::REFACTOR_INLINE),
++            edit: Some(editing(asked, vec![edit])),
++            ..CodeAction::default()
++        },
++        Err(reason) => CodeAction {
++            title,
++            kind: Some(CodeActionKind::REFACTOR_INLINE),
++            disabled: Some(CodeActionDisabled { reason }),
++            ..CodeAction::default()
++        },
++    })
++}
++
++/// A use of a component.
++enum Use<'a> {
++    Leaf(&'a Leaf),
++    Inline(&'a Leaf),
++    Container(&'a Container),
++}
++
++impl Use<'_> {
++    fn name(&self) -> &str {
++        match self {
++            Self::Leaf(leaf) | Self::Inline(leaf) => &leaf.name,
++            Self::Container(container) => &container.name,
++        }
++    }
++
++    fn params(&self) -> &[Param] {
++        match self {
++            Self::Leaf(leaf) | Self::Inline(leaf) => &leaf.params,
++            Self::Container(container) => &container.params,
++        }
++    }
++
++    /// The line (from 1) it starts on.
++    fn first_line(&self) -> usize {
++        match self {
++            Self::Leaf(leaf) | Self::Inline(leaf) => leaf.position,
++            Self::Container(container) => container.position,
++        }
++        .map_or(1, |at| at.start.line)
++    }
++}
++
++/// The innermost inline component whose text holds the code point `offset`.
++fn inline_at(nodes: &[Node], offset: usize) -> Option<&Leaf> {
++    nodes.iter().find_map(|node| {
++        let holds = node
++            .position()
++            .is_some_and(|at| at.start.offset <= offset && offset < at.end.offset);
++        if !holds {
++            return None;
++        }
++        match node {
++            Node::ComponentContainer(container) => {
++                inline_at(&container.children, offset).or_else(|| {
++                    container
++                        .slots
++                        .iter()
++                        .find_map(|slot| inline_at(&slot.children, offset))
++                })
++            }
++            Node::ComponentInline(inline) => inline_at(&inline.fallback, offset).or(Some(inline)),
++            other => inline_at(other.children(), offset),
++        }
++    })
++}
++
++/// A `compmd` definition and the text of the document it is in.
++struct DefinitionSource {
++    definition: Definition,
++    text: String,
++    /// Whether another file defines it.
++    imported: bool,
++}
++
++impl DefinitionSource {
++    /// The definition of the component the document names `name`: its own, or one an import of a `.comp.md` file
++    /// gives.
++    fn of(name: &str, asked: &Asked) -> Option<Self> {
++        let processor = asked.processor?;
++        if let Some(definition) = compmd_definition(&processor.tree().children, name) {
++            return Some(Self {
++                definition: definition.clone(),
++                text: asked.text.to_owned(),
++                imported: false,
++            });
++        }
++        let (from, exported) = imported_from(name, asked)?;
++        let path = asked.path.parent()?.join(&from);
++        let text = std::fs::read_to_string(&path).ok()?;
++        let other = processed_alone(&path, &text, false);
++        let defined = defined_as(&exported, &text, &other).unwrap_or(exported);
++        let definition = compmd_definition(&other.tree().children, &defined)?.clone();
++        Some(Self {
++            definition,
++            text,
++            imported: true,
++        })
++    }
++
++    /// The body as written, after the signature's `---`.
++    fn body(&self) -> Option<String> {
++        let position = self.definition.position?;
++        let lines: Vec<&str> = self.text.split('\n').collect();
++        let inside = lines.get(position.start.line..position.end.line - 1)?;
++        let rule = inside.iter().position(|line| line.trim_end() == "---")?;
++        Some(inside[rule + 1..].join("\n"))
++    }
++}
++
++/// The `compmd` definition fence of `name` among `nodes`.
++fn compmd_definition<'a>(nodes: &'a [Node], name: &str) -> Option<&'a Definition> {
++    nodes.iter().find_map(|node| match node {
++        Node::ComponentDefinition(definition)
++            if definition.name == name && definition.language == "compmd" =>
++        {
++            Some(definition)
++        }
++        _ => None,
++    })
++}
++
++/// The `.comp.md` file an import of the document takes `name` from, and the name it exports it under.
++fn imported_from(name: &str, asked: &Asked) -> Option<(String, String)> {
++    let frontmatter = Frontmatter::of_text(asked.text, asked.processor?.tree(), asked.encoding)?;
++    let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
++    imports.iter().find_map(|import| {
++        let from = import.get("from")?.as_str()?;
++        if !from.starts_with('.') || !from.ends_with(".comp.md") {
++            return None;
++        }
++        import.get("names")?.as_array()?.iter().find_map(|entry| {
++            let (exported, local) = match entry {
++                Value::String(exported) => (exported.as_str(), exported.as_str()),
++                entry => {
++                    let exported = entry.get("name")?.as_str()?;
++                    (
++                        exported,
++                        entry.get("as").and_then(Value::as_str).unwrap_or(exported),
++                    )
++                }
++            };
++            (local == name).then(|| (from.to_owned(), exported.to_owned()))
++        })
++    })
++}
++
++/// The local definition a file exports as `exported`, when its `md.export` renames it.
++fn defined_as(
++    exported: &str,
++    text: &str,
++    processor: &compmd::Processor<compmd::processor::Expanded>,
++) -> Option<String> {
++    let frontmatter =
++        Frontmatter::of_text(text, processor.tree(), crate::encoding::Encoding::Utf16)?;
++    let names = frontmatter
++        .value
++        .get("md")?
++        .get("export")?
++        .get("names")?
++        .as_array()?
++        .clone();
++    names.iter().find_map(|entry| {
++        let defined = entry.get("name")?.as_str()?;
++        (entry.get("as").and_then(Value::as_str) == Some(exported)).then(|| defined.to_owned())
++    })
++}
++
++/// What the use becomes, before it is written in place.
++struct Inlining<'a> {
++    used: &'a Use<'a>,
++    /// The body, with its interpolations of the use replaced.
++    body: String,
++    /// The box's params as written, the fence's first, when there are any.
++    box_params: Vec<String>,
++}
++
++impl<'a> Inlining<'a> {
++    /// The inlining of `used` by `source`, or why it can't be.
++    fn new(used: &'a Use<'a>, source: &DefinitionSource, asked: &Asked) -> Result<Self, String> {
++        let body = source.body().ok_or("its definition has no body")?;
++        let signature = source.definition.signature.clone().unwrap_or_default();
++        let declared: Vec<&str> = signature
++            .params
++            .iter()
++            .map(|param| param.name.as_str())
++            .collect();
++        if used
++            .params()
++            .iter()
++            .any(|param| matches!(param.value, ParamValue::Expr(_)))
++        {
++            return Err(
++                "an argument is an expression, which its body would read in another scope"
++                    .to_owned(),
++            );
++        }
++        if body.contains("md.slots") {
++            return Err("its body reads `md.slots`, which only an invocation has".to_owned());
++        }
++        if body.contains("component=") {
++            return Err("its body has definitions of its own".to_owned());
++        }
++        if source.imported && body.contains("md.doc") {
++            return Err("its body reads its own document (`md.doc`)".to_owned());
++        }
++        if expressions(&body)
++            .any(|expression| declared.iter().any(|name| has_word(expression, name)))
++        {
++            return Err("its body uses a param in an expression".to_owned());
++        }
++        let argument = |name: &str| -> String {
++            used.params()
++                .iter()
++                .find(|param| param.key.as_deref() == Some(name) && param.breakpoint.is_none())
++                .map(|param| value_text(&param.value))
++                .or_else(|| {
++                    signature
++                        .params
++                        .iter()
++                        .find(|param| param.name == name)
++                        .and_then(|param| param.default.as_ref())
++                        .map(default_text)
++                })
++                .unwrap_or_default()
++        };
++        // The body's own headings are shifted before the slots go in: the caller wrote theirs (spec §7.2).
++        let level = match signature.headings {
++            Headings::Relative => asked.processor.map_or(0, |processor| {
++                heading_level_before(&processor.tree().children, used.first_line())
++            }),
++            Headings::Absolute => 0,
++        };
++        let body = shifted(&body, level).join("\n");
++        let slot = |name: Option<&str>| slot_text(used, name, asked).unwrap_or_default();
++        let fallback = match used {
++            Use::Leaf(leaf) | Use::Inline(leaf) => nodes_text(&leaf.fallback, asked.text),
++            Use::Container(_) => String::new(),
++        };
++        let body = interpolated(&body, |path| match path {
++            "md.slot" => Some(slot(None)),
++            "md.fallback" => Some(fallback.clone()),
++            path => match path.strip_prefix("md.slot.") {
++                Some(name) => Some(slot(Some(name))),
++                None if declared.contains(&path) => Some(argument(path)),
++                None => None,
++            },
++        });
++        let mut box_params: Vec<String> = source
++            .definition
++            .params
++            .iter()
++            .filter_map(|param| written(param, &source.text))
++            .collect();
++        box_params.extend(
++            used.params()
++                .iter()
++                .filter(|param| {
++                    param
++                        .key
++                        .as_deref()
++                        .is_none_or(|key| !declared.contains(&key))
++                })
++                .filter_map(|param| written(param, asked.text)),
++        );
++        if matches!(used, Use::Inline(_)) {
++            if !box_params.is_empty() {
++                return Err(
++                    "an inline use with params for its box can't be written without its component"
++                        .to_owned(),
++                );
++            }
++            if body.trim().contains("\n\n") {
++                return Err("its body isn't one paragraph".to_owned());
++            }
++        }
++        Ok(Self {
++            used,
++            body,
++            box_params,
++        })
++    }
++
++    /// The edit that writes the use as its body.
++    fn edit(self, asked: &Asked) -> Result<TextEdit, String> {
++        let lines: Vec<&str> = asked.text.split('\n').collect();
++        if let Use::Inline(inline) = self.used {
++            let position = inline.position.ok_or("the use has no place")?;
++            let text = self
++                .body
++                .trim()
++                .lines()
++                .map(str::trim)
++                .collect::<Vec<_>>()
++                .join(" ");
++            return Ok(TextEdit {
++                range: asked.encoding.span(asked.text, &position),
++                new_text: text,
++            });
++        }
++        let (first, last, column) = match self.used {
++            // An inline use is written above.
++            Use::Leaf(leaf) | Use::Inline(leaf) => {
++                let (first, last) = leaf_lines(leaf).ok_or("the use has no place")?;
++                (first, last, leaf.position.map_or(1, |at| at.start.column))
++            }
++            Use::Container(container) => {
++                let (first, last) = container_lines(container).ok_or("the use has no place")?;
++                (
++                    first,
++                    last,
++                    container.position.map_or(1, |at| at.start.column),
++                )
++            }
++        };
++        let prefix: String = lines.get(first - 1).map_or(String::new(), |line| {
++            line.chars().take(column - 1).collect()
++        });
++        let mut body: Vec<String> = self.body.split('\n').map(str::to_owned).collect();
++        if !self.box_params.is_empty() {
++            body.insert(0, format!("::: box {{{}}}", self.box_params.join(" ")));
++            body.push("::: /box".to_owned());
++        }
++        let new_text = body
++            .iter()
++            .map(|line| {
++                if line.is_empty() {
++                    line.clone()
++                } else {
++                    format!("{prefix}{line}")
++                }
++            })
++            .collect::<Vec<_>>()
++            .join("\n");
++        let end_line = lines.get(last - 1).ok_or("the use has no place")?;
++        Ok(TextEdit {
++            range: Range {
++                start: Position::new(u32::try_from(first - 1).unwrap_or(u32::MAX), 0),
++                end: Position::new(
++                    u32::try_from(last - 1).unwrap_or(u32::MAX),
++                    asked.encoding.units(end_line),
++                ),
++            },
++            new_text,
++        })
++    }
++}
++
++/// The expressions of `body`'s param lists, `key=(…)`, without their parentheses.
++fn expressions(body: &str) -> impl Iterator<Item = &str> {
++    body.match_indices("=(").filter_map(|(at, _)| {
++        let rest = &body[at + 2..];
++        let mut depth = 1;
++        let end = rest.char_indices().find_map(|(index, c)| {
++            match c {
++                '(' => depth += 1,
++                ')' => depth -= 1,
++                _ => {}
++            }
++            (depth == 0).then_some(index)
++        })?;
++        Some(&rest[..end])
++    })
++}
++
++/// Whether `text` holds `word` on its own, not inside a longer name.
++fn has_word(text: &str, word: &str) -> bool {
++    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '.');
++    text.match_indices(word).any(|(at, _)| {
++        text[..at].chars().next_back().is_none_or(|c| !is_name(c))
++            && text[at + word.len()..]
++                .chars()
++                .next()
++                .is_none_or(|c| !is_name(c))
++    })
++}
++
++/// `body` with each interpolation `{{path}}` that `replace` gives a text for replaced by it.
++fn interpolated(body: &str, replace: impl Fn(&str) -> Option<String>) -> String {
++    let mut out = String::new();
++    let mut rest = body;
++    while let Some(start) = rest.find("{{") {
++        let Some(length) = rest[start..].find("}}") else {
++            break;
++        };
++        let path = rest[start + 2..start + length].trim();
++        out.push_str(&rest[..start]);
++        match replace(path) {
++            Some(text) => out.push_str(&text),
++            None => out.push_str(&rest[start..start + length + 2]),
++        }
++        rest = &rest[start + length + 2..];
++    }
++    out.push_str(rest);
++    out
++}
++
++/// A param value's text, as an interpolation shows it.
++fn value_text(value: &ParamValue) -> String {
++    match value {
++        ParamValue::Bare(text) | ParamValue::Json(text) | ParamValue::Expr(text) => text.clone(),
++        ParamValue::String(parts) => parts
++            .iter()
++            .map(|part| match part {
++                StringPart::Text(text) => text.value.clone(),
++                StringPart::Interpolation(interpolation) => {
++                    format!("{{{{{}}}}}", interpolation.path)
++                }
++            })
++            .collect(),
++        ParamValue::Flag => "true".to_owned(),
++        ParamValue::Class(name) | ParamValue::Id(name) => name.clone(),
++    }
++}
++
++/// A default's text, as an interpolation shows it.
++fn default_text(default: &DefaultValue) -> String {
++    match default {
++        DefaultValue::Param(value) => value_text(value),
++        DefaultValue::Yaml(value) => value
++            .as_str()
++            .map_or_else(|| value.to_string(), str::to_owned),
++    }
++}
++
++/// A param as written in `text`.
++fn written(param: &Param, text: &str) -> Option<String> {
++    let at = param.position?;
++    Some(
++        text.chars()
++            .skip(at.start.offset)
++            .take(at.end.offset - at.start.offset)
++            .collect(),
++    )
++}
++
++/// The source of `nodes` in `text`, from the first's start to the last's end.
++fn nodes_text(nodes: &[Node], text: &str) -> String {
++    let (Some(first), Some(last)) = (
++        nodes.first().and_then(Node::position),
++        nodes.last().and_then(Node::position),
++    ) else {
++        return String::new();
++    };
++    text.chars()
++        .skip(first.start.offset)
++        .take(last.end.offset - first.start.offset)
++        .collect()
++}
++
++/// The content of `used`'s slot `name` (the default slot for `None`), its lines without the use's indentation.
++fn slot_text(used: &Use, name: Option<&str>, asked: &Asked) -> Option<String> {
++    let Use::Container(container) = used else {
++        return None;
++    };
++    let children = match name {
++        None => &container.children,
++        Some(name) => {
++            &container
++                .slots
++                .iter()
++                .find(|slot| slot.name == name)?
++                .children
++        }
++    };
++    let first = children.first()?.position()?.start.line;
++    let end = children.last()?.position()?.end;
++    let last = if end.column == 1 {
++        end.line - 1
++    } else {
++        end.line
++    };
++    let indent = container.position?.start.column - 1;
++    let lines: Vec<&str> = asked.text.split('\n').collect();
++    Some(
++        lines
++            .get(first - 1..last)?
++            .iter()
++            .map(|line| {
++                line.chars()
++                    .skip(indent.min(line.len() - line.trim_start().len()))
++                    .collect::<String>()
++            })
++            .collect::<Vec<_>>()
++            .join("\n"),
++    )
++}
++
++/// The level of the last heading before line `line` (from 1); 0 when there is none.
++fn heading_level_before(nodes: &[Node], line: usize) -> u8 {
++    let mut level = 0;
++    for node in nodes {
++        if node.position().is_some_and(|at| at.start.line >= line) {
++            break;
++        }
++        if let Node::Heading(heading) = node {
++            level = heading.depth;
++        }
++    }
++    level
++}
++
++/// `body`'s lines, its ATX headings outside code shifted down by `level` (at most to 6).
++fn shifted(body: &str, level: u8) -> Vec<String> {
++    let mut fence: Option<String> = None;
++    body.split('\n')
++        .map(|line| {
++            let trimmed = line.trim_start();
++            let marker: String = trimmed
++                .chars()
++                .take_while(|c| matches!(c, '`' | '~'))
++                .collect();
++            if marker.len() >= 3 {
++                match &fence {
++                    Some(open) if marker.starts_with(open.as_str()) => fence = None,
++                    None => fence = Some(marker),
++                    _ => {}
++                }
++                return line.to_owned();
++            }
++            let hashes = trimmed.chars().take_while(|c| *c == '#').count();
++            let is_heading = (1..=6).contains(&hashes)
++                && trimmed[hashes..]
++                    .chars()
++                    .next()
++                    .is_none_or(char::is_whitespace);
++            if fence.is_some() || !is_heading || level == 0 {
++                return line.to_owned();
++            }
++            let depth = (hashes + usize::from(level)).min(6);
++            format!("{}{}", "#".repeat(depth), &trimmed[hashes..])
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/inline_use/tests.rs b/crates/lsp/src/features/code_actions/inline_use/tests.rs
+new file mode 100644
+index 00000000..76aa064e
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/inline_use/tests.rs
+@@ -0,0 +1,256 @@
++use lsp_types::{CodeAction, CodeActionKind, Position, Range};
++use serde_json::Value;
++
++use super::super::code_actions;
++use super::super::tests::applied_all;
++use crate::features::testing::{asking, processed};
++
++/// The inlining offered at `line` and `character` of `text`, if any.
++fn inlining(text: &str, line: u32, character: u32) -> Option<CodeAction> {
++    let processor = processed(text);
++    let at = Position::new(line, character);
++    asking(text, &processor, &[], |asked| {
++        code_actions(Range::new(at, at), None, asked)
++    })
++    .into_iter()
++    .find(|action| action.kind == Some(CodeActionKind::REFACTOR_INLINE))
++}
++
++/// The expanded tree of `text`, without places and origins.
++fn expanded(text: &str) -> Value {
++    fn without_places(value: &mut Value) {
++        match value {
++            Value::Object(object) => {
++                object.retain(|key, _| !matches!(key.as_str(), "position" | "origin"));
++                object.values_mut().for_each(without_places);
++            }
++            Value::Array(items) => items.iter_mut().for_each(without_places),
++            _ => {}
++        }
++    }
++    let mut tree = serde_json::to_value(processed(text).expanded()).expect("JSON");
++    without_places(&mut tree);
++    tree
++}
++
++/// `tree` with each `box` without params replaced by its children.
++fn without_empty_boxes(tree: Value) -> Value {
++    let unwrapped = |children: &Vec<Value>| -> Vec<Value> {
++        children
++            .iter()
++            .cloned()
++            .map(without_empty_boxes)
++            .flat_map(|child| {
++                let empty_box = child["type"] == "componentContainer"
++                    && child["name"] == "box"
++                    && child["params"] == Value::Array(Vec::new());
++                if empty_box {
++                    child["children"].as_array().cloned().unwrap_or_default()
++                } else {
++                    vec![child]
++                }
++            })
++            .collect()
++    };
++    match tree {
++        Value::Object(mut object) => {
++            if let Some(Value::Array(children)) = object.get("children") {
++                let children = unwrapped(children);
++                object.insert("children".into(), Value::Array(children));
++            }
++            Value::Object(object)
++        }
++        other => other,
++    }
++}
++
++/// `text` with the use at `line`, `character` inlined.
++fn inlined(text: &str, line: u32, character: u32) -> String {
++    let action = inlining(text, line, character)
++        .unwrap_or_else(|| panic!("offered at {line}:{character} of {text:?}"));
++    assert_eq!(action.disabled, None, "{text:?}");
++    applied_all(text, &action)
++}
++
++const CARD: &str = "```compmd component=card\nparams:\n  title: string\n  tone: info | warn = info\nslots: [default, footer]\n---\n# {{title}}\n\n{{md.slot}}\n\nTone: {{tone}}.\n\n{{md.slot.footer}}\n```\n\n";
++
++#[test]
++fn a_container_becomes_its_body_with_its_arguments_slots_and_defaults() {
++    let before = format!(
++        "{CARD}## Notes\n\n::: card {{title=\"Tides\"}}\nHigh at six.\n\n:: #footer\nSee the table.\n::: /card\n"
++    );
++    let after = inlined(&before, 17, 0);
++    assert_eq!(
++        expanded(&after),
++        without_empty_boxes(expanded(&before)),
++        "the same expanded tree, but for the box an invocation always is (spec §7.2)"
++    );
++    assert_eq!(
++        after.strip_prefix(CARD).expect("the definition kept"),
++        "## Notes\n\n### Tides\n\nHigh at six.\n\nTone: info.\n\nSee the table.\n"
++    );
++}
++
++#[test]
++fn a_leaf_with_its_fallback_and_an_inline_use_with_its_paragraph() {
++    let badge = "```compmd component=badge\nparams:\n  count: number = 0\n---\n{{md.fallback}} ({{count}})\n```\n\n";
++    let leaf = inlined(&format!("{badge}:: badge[New] {{count=3}}\n"), 7, 0);
++    assert_eq!(leaf.strip_prefix(badge).expect("kept"), "New (3)\n");
++    let inline = inlined(
++        &format!("{badge}Mail :badge[unread]{{count=2}} today.\n"),
++        7,
++        7,
++    );
++    assert_eq!(
++        inline.strip_prefix(badge).expect("kept"),
++        "Mail unread (2) today.\n"
++    );
++    assert_eq!(
++        expanded(&inline),
++        expanded(&format!("{badge}Mail unread (2) today.\n"))
++    );
++}
++
++#[test]
++fn a_box_with_the_fences_params_then_the_uses() {
++    let note = "```compmd component=note {padding=s}\n---\n{{md.slot}}\n```\n\n";
++    assert_eq!(
++        inlined(
++            &format!("{note}::: note {{.wide}}\nText.\n::: /note\n"),
++            5,
++            0
++        )
++        .strip_prefix(note)
++        .expect("kept"),
++        "::: box {padding=s .wide}\nText.\n::: /box\n"
++    );
++}
++
++#[test]
++fn a_component_imported_from_a_comp_md_file_under_its_local_name() {
++    let root = crate::features::testing::project_folder("inline-imported");
++    let kit = "---\nmd:\n  version: 1\n  export:\n    names: [{ name: card, as: panel }]\n---\n\n```compmd component=card\n---\n**{{md.slot}}**\n```\n";
++    let text = "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names: [{ name: panel, as: promo }]\n---\n\n::: promo\nBig news.\n::: /promo\n";
++    let action = crate::features::testing::asking_in_project(
++        &root,
++        &[("kit.comp.md", kit)],
++        ("notes.comp.md", text),
++        |asked| {
++            let at = Position::new(8, 0);
++            code_actions(Range::new(at, at), None, asked)
++                .into_iter()
++                .find(|action| action.kind == Some(CodeActionKind::REFACTOR_INLINE))
++        },
++    )
++    .expect("offered");
++    assert!(applied_all(text, &action).ends_with("\n\n**Big news.**\n"));
++}
++
++#[test]
++fn offered_disabled_where_the_body_needs_its_scope() {
++    let toned = "```compmd component=toned\nparams:\n  tone: string\n---\n::: if {when=(tone == \"warn\")}\nCareful.\n::: /if\n```\n\n";
++    let disabled = |text: &str, line: u32| {
++        inlining(text, line, 0)
++            .and_then(|action| action.disabled)
++            .map(|disabled| disabled.reason)
++    };
++    assert_eq!(
++        disabled(&format!("{toned}:: toned[x] {{tone=warn}}\n"), 9),
++        Some("its body uses a param in an expression".to_owned())
++    );
++    let badge = "```compmd component=badge\nparams:\n  count: number\n---\n{{count}}\n```\n\n";
++    assert_eq!(
++        disabled(&format!("{badge}:: badge[x] {{count=(1 + 2)}}\n"), 7),
++        Some("an argument is an expression, which its body would read in another scope".to_owned())
++    );
++    assert!(
++        inlining("::: box\nText.\n::: /box\n", 0, 0).is_none(),
++        "a built-in"
++    );
++    let slots = "```compmd component=either\nslots: [default, other]\n---\n::: if {when=(md.slots.other)}\n{{md.slot.other}}\n::: /if\n```\n\n";
++    assert_eq!(
++        disabled(&format!("{slots}::: either\nText.\n::: /either\n"), 8),
++        Some("its body reads `md.slots`, which only an invocation has".to_owned())
++    );
++}
++
++#[test]
++fn an_inline_use_needs_a_body_of_one_paragraph_and_no_box() {
++    let reason = |text: &str, character: u32| {
++        let line = u32::try_from(text.matches('\n').count() - 1).expect("a line");
++        inlining(text, line, character)
++            .and_then(|action| action.disabled)
++            .map(|disabled| disabled.reason)
++    };
++    let boxed =
++        "```compmd component=pill {padding=s}\n---\n{{md.fallback}}\n```\n\nA :pill[new]{} one.\n";
++    assert_eq!(
++        reason(boxed, 3),
++        Some(
++            "an inline use with params for its box can't be written without its component"
++                .to_owned()
++        )
++    );
++    let long = "```compmd component=long\n---\nOne.\n\nTwo.\n```\n\nA :long[x]{} one.\n";
++    assert_eq!(
++        reason(long, 3),
++        Some("its body isn't one paragraph".to_owned())
++    );
++}
++
++#[test]
++fn what_an_argument_or_a_default_writes() {
++    let shown = "```compmd component=shown\nparams:\n  label: string\n  open: boolean = false\n  meta:\n    type: object\n    default: {a: 1}\n  name:\n    type: string\n    default: Ann\n---\n{{label}} {{open}} {{meta}} {{name}} {{ md.doc.title }} {{unclosed\n```\n\n";
++    let after = inlined(
++        &format!("{shown}:: shown[x] {{label=\"Hi {{{{md.doc.title}}}}\" open}}\n"),
++        14,
++        0,
++    );
++    assert!(
++        after.ends_with("\nHi {{md.doc.title}} true {\"a\":1} Ann {{ md.doc.title }} {{unclosed\n"),
++        "{after}"
++    );
++}
++
++#[test]
++fn headings_under_the_uses_slot_content_as_written_and_absolute_ones_kept() {
++    let section = "````compmd component=section\nslots: [default]\n---\n# Part\n\n```md\n# not a heading\n```\n\n{{md.slot}}\n````\n\n";
++    let after = inlined(
++        &format!("{section}## Notes\n\n::: section\n# Mine\n\n- a\n- b\n::: /section\n"),
++        14,
++        0,
++    );
++    assert!(
++        after.ends_with(
++            "## Notes\n\n### Part\n\n```md\n# not a heading\n```\n\n# Mine\n\n- a\n- b\n"
++        ),
++        "{after}"
++    );
++    let title = "```compmd component=title\nheadings: absolute\n---\n# Title\n```\n\n";
++    assert!(
++        inlined(&format!("{title}## Notes\n\n:: title[x]\n"), 8, 0)
++            .ends_with("## Notes\n\n# Title\n")
++    );
++}
++
++#[test]
++fn a_leaf_without_a_fallback_and_an_import_by_its_own_name() {
++    let empty = "```compmd component=empty\n---\n[{{md.fallback}}]\n```\n\n";
++    assert!(inlined(&format!("{empty}:: empty\n"), 5, 0).ends_with("\n[]\n"));
++    let root = crate::features::testing::project_folder("inline-plain-import");
++    let kit = "---\nmd:\n  version: 1\n  export:\n    names: [card]\n---\n\n```compmd component=card\n---\n_{{md.slot}}_\n```\n";
++    let text = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [badge]\n    - from: ./kit.comp.md\n      names: [card]\n---\n\n::: card\nNews.\n::: /card\n";
++    let action = crate::features::testing::asking_in_project(
++        &root,
++        &[("kit.comp.md", kit)],
++        ("notes.comp.md", text),
++        |asked| {
++            let at = Position::new(10, 0);
++            code_actions(Range::new(at, at), None, asked)
++                .into_iter()
++                .find(|action| action.kind == Some(CodeActionKind::REFACTOR_INLINE))
++        },
++    )
++    .expect("offered");
++    assert!(applied_all(text, &action).ends_with("\n\n_News._\n"));
++}
+diff --git a/crates/lsp/src/features/code_actions/leaf_container.rs b/crates/lsp/src/features/code_actions/leaf_container.rs
+new file mode 100644
+index 00000000..da94eb17
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/leaf_container.rs
+@@ -0,0 +1,262 @@
++//! `refactor.rewrite`: a leaf into a container and back ([refactorings], decision 3). `:: card[Text] {title="A"}`
++//! becomes `::: card {title="A"}`, `Text` and `::: /card`, the fallback the default slot's content, where the
++//! component takes a default slot (or has no signature to say). A container whose slots hold one paragraph, all in
++//! the default slot, becomes a leaf with that paragraph as its fallback, so nothing written is lost. Params, their
++//! continuation lines and `::: +` lines stay as written.
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use compmd::tree::{Container, Leaf, Node, Param, Position, Signature};
++use lsp_types::{CodeAction, CodeActionKind, Range, TextEdit};
++
++use super::{Asked, editing};
++use crate::features::drawing::Source;
++
++/// The rewrite of the leaf or the container whose component line `range` starts on.
++pub(super) fn leaf_container(range: Range, asked: &Asked) -> Option<CodeAction> {
++    let processor = asked.processor?;
++    let line = range.start.line as usize + 1;
++    let lines = Lines::new(asked.text);
++    let components = processor.components();
++    let signature = |name: &str| {
++        components
++            .groups
++            .iter()
++            .flat_map(|group| &group.components)
++            .find(|component| component.name == name)
++            .map(|component| component.signature.clone())
++    };
++    let (title, (first, last), new_text) = match component_at(&processor.tree().children, line)? {
++        Component::Leaf(leaf) => {
++            let signature = signature(&leaf.name)?;
++            if !takes_default_slot(signature.as_ref()) {
++                return None;
++            }
++            (
++                "Turn into a container",
++                leaf_lines(leaf)?,
++                as_container(leaf, &lines)?,
++            )
++        }
++        Component::Container(container) => (
++            "Turn into a leaf",
++            container_lines(container)?,
++            as_leaf(container, &lines)?,
++        ),
++    };
++    let source = Source::new(asked.text, asked.encoding);
++    let edit = TextEdit {
++        range: source.to_end((first - 1, 0), last - 1),
++        new_text: new_text.join(lines.ending),
++    };
++    Some(CodeAction {
++        title: title.to_owned(),
++        kind: Some(CodeActionKind::REFACTOR_REWRITE),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    })
++}
++
++/// A leaf or a container, at a line.
++pub(super) enum Component<'a> {
++    Leaf(&'a Leaf),
++    Container(&'a Container),
++}
++
++/// The innermost leaf whose lines hold `line` (from 1), or container whose opener or closer is on it.
++pub(super) fn component_at(nodes: &[Node], line: usize) -> Option<Component<'_>> {
++    nodes.iter().find_map(|node| match node {
++        Node::ComponentLeaf(leaf) => leaf_lines(leaf)
++            .is_some_and(|(first, last)| (first..=last).contains(&line))
++            .then_some(Component::Leaf(leaf)),
++        Node::ComponentContainer(container) => {
++            let on_its_lines = opener_lines(container.position, &container.params)
++                .is_some_and(|(first, last)| (first..=last).contains(&line))
++                || container
++                    .close_position
++                    .is_some_and(|closer| closer.start.line == line);
++            if on_its_lines {
++                return Some(Component::Container(container));
++            }
++            component_at(&container.children, line).or_else(|| {
++                container
++                    .slots
++                    .iter()
++                    .find_map(|slot| component_at(&slot.children, line))
++            })
++        }
++        other => component_at(other.children(), line),
++    })
++}
++
++/// Whether a use may have a body: a signature with a default slot, or none, which doesn't say.
++fn takes_default_slot(signature: Option<&Signature>) -> bool {
++    signature.is_none_or(|signature| {
++        signature
++            .slots
++            .as_ref()
++            .is_some_and(|slots| slots.iter().any(|slot| slot.name == "default"))
++    })
++}
++
++/// The first and last line (from 1) of a component line at `position` with `params`: its continuation lines, which
++/// only its params' positions reach, with it.
++pub(super) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
++    let position = position?;
++    let last = params
++        .iter()
++        .filter_map(|param| param.position)
++        .map(|param| param.end.line)
++        .fold(position.end.line, usize::max);
++    Some((position.start.line, last))
++}
++
++/// A leaf's first and last line (from 1), its continuation lines with it.
++pub(super) fn leaf_lines(leaf: &Leaf) -> Option<(usize, usize)> {
++    opener_lines(leaf.position, &leaf.params)
++}
++
++/// A container's lines (from 1), from its opener to its closer; `None` when recovery closed it.
++pub(super) fn container_lines(container: &Container) -> Option<(usize, usize)> {
++    Some((
++        container.position?.start.line,
++        container.close_position?.end.line,
++    ))
++}
++
++/// The lines of `leaf` as a container: its opener (with the leaf's continuation lines), the fallback as the body, and
++/// the closer.
++fn as_container(leaf: &Leaf, lines: &Lines) -> Option<Vec<String>> {
++    let position = leaf.position?;
++    let (first_line, last_line) = leaf_lines(leaf)?;
++    let first = lines.line(first_line)?;
++    let at = position.start.column - 1;
++    let prefix: String = first.chars().take(at).collect();
++    let after_name = name_end(&first, at + 2, &leaf.name)?;
++    let (fallback, after) = bracketed(&first, after_name).unwrap_or((String::new(), after_name));
++    let rest: String = first.chars().skip(after).collect();
++    let mut written = vec![format!("{prefix}::: {}{rest}", leaf.name)];
++    written.extend((first_line + 1..=last_line).filter_map(|line| lines.line(line)));
++    if !fallback.trim().is_empty() {
++        written.push(format!("{prefix}{fallback}"));
++    }
++    written.push(format!("{prefix}::: /{}", leaf.name));
++    Some(written)
++}
++
++/// The lines of `container` as a leaf, when all it holds is one paragraph in its default slot: the opener with the
++/// paragraph as its fallback, and its continuation lines.
++fn as_leaf(container: &Container, lines: &Lines) -> Option<Vec<String>> {
++    if container.slots.iter().any(|slot| !slot.children.is_empty()) {
++        return None;
++    }
++    let [Node::Paragraph(paragraph)] = container.children.as_slice() else {
++        return None;
++    };
++    let span = paragraph.position?;
++    let fallback = (span.start.line..=span.end.line)
++        .filter_map(|line| lines.line(line))
++        .map(|line| line.trim().to_owned())
++        .collect::<Vec<_>>()
++        .join(" ");
++    if !balanced(&fallback) {
++        return None;
++    }
++    let opener = container.position?;
++    let (first_line, last_line) = opener_lines(container.position, &container.params)?;
++    let first = lines.line(first_line)?;
++    let at = opener.start.column - 1;
++    let prefix: String = first.chars().take(at).collect();
++    let after_name = name_end(&first, at + 3, &container.name)?;
++    let rest: String = first.chars().skip(after_name).collect();
++    let mut written = vec![format!("{prefix}:: {}[{fallback}]{rest}", container.name)];
++    written.extend((first_line + 1..=last_line).filter_map(|line| lines.line(line)));
++    Some(written)
++}
++
++/// The column just past `name` in `line`, written after the colons that end at `from` and the spaces after them.
++fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
++    let spaces = line
++        .chars()
++        .skip(from)
++        .take_while(|c| matches!(c, ' ' | '\t'))
++        .count();
++    let start = from + spaces;
++    let written: String = line
++        .chars()
++        .skip(start)
++        .take(name.chars().count())
++        .collect();
++    (written == name).then_some(start + name.chars().count())
++}
++
++/// The text inside the brackets that open at column `at` of `line`, and the column past them.
++fn bracketed(line: &str, at: usize) -> Option<(String, usize)> {
++    let chars: Vec<char> = line.chars().collect();
++    if chars.get(at) != Some(&'[') {
++        return None;
++    }
++    let mut depth = 0;
++    let mut escaped = false;
++    for (index, c) in chars.iter().enumerate().skip(at) {
++        match c {
++            _ if escaped => escaped = false,
++            '\\' => escaped = true,
++            '[' => depth += 1,
++            ']' => {
++                depth -= 1;
++                if depth == 0 {
++                    return Some((chars[at + 1..index].iter().collect(), index + 1));
++                }
++            }
++            _ => {}
++        }
++    }
++    None
++}
++
++/// Whether `text`'s brackets, unescaped, close as they open, so it can stand in a fallback's.
++fn balanced(text: &str) -> bool {
++    let mut depth = 0i32;
++    let mut escaped = false;
++    for c in text.chars() {
++        match c {
++            _ if escaped => escaped = false,
++            '\\' => escaped = true,
++            '[' => depth += 1,
++            ']' => {
++                depth -= 1;
++                if depth < 0 {
++                    return false;
++                }
++            }
++            _ => {}
++        }
++    }
++    depth == 0
++}
++
++/// A document's lines, and the line end it writes.
++struct Lines<'a> {
++    lines: Vec<&'a str>,
++    ending: &'static str,
++}
++
++impl<'a> Lines<'a> {
++    fn new(text: &'a str) -> Self {
++        Self {
++            lines: text.lines().collect(),
++            ending: if text.contains("\r\n") { "\r\n" } else { "\n" },
++        }
++    }
++
++    /// The line `line` (from 1), without its end.
++    fn line(&self, line: usize) -> Option<String> {
++        self.lines
++            .get(line.checked_sub(1)?)
++            .map(|line| (*line).to_owned())
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/leaf_container/tests.rs b/crates/lsp/src/features/code_actions/leaf_container/tests.rs
+new file mode 100644
+index 00000000..f2233865
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/leaf_container/tests.rs
+@@ -0,0 +1,127 @@
++use lsp_types::CodeAction;
++
++use super::super::code_actions;
++use super::super::tests::{applied, caret_at};
++use crate::features::testing::{asking, processed};
++
++/// A card with a default slot, and a badge whose signature declares no slot.
++const DEFINITIONS: &str = "```compmd component=card\nparams:\n  title: string = \"\"\nslots: [default, footer]\n---\n{{md.slot}}\n```\n\n```compmd component=badge\n---\n{{md.fallback}}\n```\n\n";
++
++/// The action titled `title` on line `line` of `DEFINITIONS` and then `text`, if offered.
++fn action(text: &str, line: u32, title: &str) -> Option<(String, CodeAction)> {
++    let text = format!("{DEFINITIONS}{text}");
++    let line = line + u32::try_from(DEFINITIONS.matches('\n').count()).expect("lines");
++    let processor = processed(&text);
++    asking(&text, &processor, &[], |asked| {
++        code_actions(caret_at(line, 0), None, asked)
++    })
++    .into_iter()
++    .find(|action| action.title == title)
++    .map(|action| (text, action))
++}
++
++/// `text` (after `DEFINITIONS`) with `title` applied on line `line`, without `DEFINITIONS`, and whether the result
++/// processes with no more diagnostics than before.
++fn rewritten(text: &str, line: u32, title: &str) -> String {
++    let (whole, action) = action(text, line, title)
++        .unwrap_or_else(|| panic!("{title} offered at {line} of {text:?}"));
++    let after = applied(&whole, &action);
++    let before = processed(&whole).diagnostics().len();
++    assert!(
++        processed(&after).diagnostics().len() <= before,
++        "no new diagnostic: {:?}",
++        processed(&after).diagnostics()
++    );
++    after
++        .strip_prefix(DEFINITIONS)
++        .expect("the definitions")
++        .to_owned()
++}
++
++#[test]
++fn a_leaf_becomes_a_container_its_fallback_the_body() {
++    assert_eq!(
++        rewritten(
++            ":: card[Some text] {title=\"A\"}\n",
++            0,
++            "Turn into a container"
++        ),
++        "::: card {title=\"A\"}\nSome text\n::: /card\n"
++    );
++}
++
++#[test]
++fn brackets_in_a_fallback_and_a_leaf_without_one() {
++    assert_eq!(
++        rewritten(
++            ":: card[See [the tides](t.md) \\] now]\n",
++            0,
++            "Turn into a container"
++        ),
++        "::: card\nSee [the tides](t.md) \\] now\n::: /card\n"
++    );
++    assert_eq!(
++        rewritten(":: card {title=\"A\"}\n", 0, "Turn into a container"),
++        "::: card {title=\"A\"}\n::: /card\n"
++    );
++    assert_eq!(
++        rewritten(
++            "::: card\nAn escaped \\[ bracket.\n::: /card\n",
++            0,
++            "Turn into a leaf"
++        ),
++        ":: card[An escaped \\[ bracket.]\n"
++    );
++}
++
++#[test]
++fn a_leafs_continuation_lines_stay_with_its_opener() {
++    assert_eq!(
++        rewritten(
++            ":: card[Text]\n::: + title=\"A\"\n\nAfter.\n",
++            1,
++            "Turn into a container"
++        ),
++        "::: card\n::: + title=\"A\"\nText\n::: /card\n\nAfter.\n"
++    );
++}
++
++#[test]
++fn a_container_of_one_paragraph_becomes_a_leaf() {
++    assert_eq!(
++        rewritten(
++            "::: card {title=\"A\"}\nSome [linked](x.md)\ntext.\n::: /card\n",
++            3,
++            "Turn into a leaf"
++        ),
++        ":: card[Some [linked](x.md) text.] {title=\"A\"}\n"
++    );
++}
++
++#[test]
++fn and_back_in_a_list_item() {
++    let leaf = "- Item\n\n  :: card[Text]\n";
++    let container = rewritten(leaf, 2, "Turn into a container");
++    assert_eq!(container, "- Item\n\n  ::: card\n  Text\n  ::: /card\n");
++    assert_eq!(rewritten(&container, 2, "Turn into a leaf"), leaf);
++}
++
++#[test]
++fn not_offered_where_content_would_be_lost_or_a_body_isnt_taken() {
++    for (text, line, title) in [
++        ("::: card\nOne.\n\nTwo.\n::: /card\n", 0, "Turn into a leaf"),
++        (
++            "::: card\nText.\n\n:: #footer\nFoot.\n::: /card\n",
++            0,
++            "Turn into a leaf",
++        ),
++        ("::: card\nA ] bracket.\n::: /card\n", 0, "Turn into a leaf"),
++        (":: badge[New]\n", 0, "Turn into a container"),
++        ("Just text.\n", 0, "Turn into a container"),
++    ] {
++        assert!(
++            action(text, line, title).is_none(),
++            "{title} at {line} of {text:?}"
++        );
++    }
++}
+diff --git a/crates/lsp/src/features/code_actions/tests.rs b/crates/lsp/src/features/code_actions/tests.rs
+index f2f507d1..f8328783 100644
+--- a/crates/lsp/src/features/code_actions/tests.rs
++++ b/crates/lsp/src/features/code_actions/tests.rs
+@@ -55,6 +55,27 @@ pub(super) fn applied(text: &str, action: &CodeAction) -> String {
+     format!("{}{}{}", &text[..start], edit.new_text, &text[end..])
+ }
+ 
++/// `text` with every edit of `action` made (positions in a text of ASCII).
++pub(super) fn applied_all(text: &str, action: &CodeAction) -> String {
++    let offset = |position: Position| {
++        text.split_inclusive('\n')
++            .take(position.line as usize)
++            .map(str::len)
++            .sum::<usize>()
++            + position.character as usize
++    };
++    let mut changes = edits(action);
++    changes.sort_by_key(|edit| std::cmp::Reverse(offset(edit.range.start)));
++    let mut text = text.to_owned();
++    for edit in changes {
++        text.replace_range(
++            offset(edit.range.start)..offset(edit.range.end),
++            &edit.new_text,
++        );
++    }
++    text
++}
++
+ pub(super) fn at(line: u32, character: u32) -> Position {
+     Position { line, character }
+ }
+diff --git a/crates/lsp/src/features/component_rename.rs b/crates/lsp/src/features/component_rename.rs
+new file mode 100644
+index 00000000..7a42d18a
+--- /dev/null
++++ b/crates/lsp/src/features/component_rename.rs
+@@ -0,0 +1,472 @@
++//! Rename a component ([refactorings], decisions 1 and 6): at its name where the document uses, closes or defines it,
++//! every such place in the document, and its entry in the frontmatter. An imported component changes only its local
++//! name (`as`), so its source is left alone. A component the document defines changes its `md.export` entry too. When
++//! that changes the name other documents import, each project file that imports this one by path has its import
++//! entry and its uses renamed, except for a document published by name (`export.pack`), whose public name stays
++//! (`{name: <new>, as: <old>}`). A built-in, a name taken with `names: "*"`, a new name that isn't a name, and one the
++//! document can already name are refused, with the reason.
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use std::collections::HashMap;
++use std::path::{Component, Path, PathBuf};
++
++use compmd::Processor;
++use compmd::diagnostic::Range as SourceRange;
++use compmd::processor::Expanded;
++use compmd::tokens::TokenKind;
++use compmd::tree::Node;
++use lsp_types::{Position, Range, TextEdit, Uri, WorkspaceEdit};
++use serde_json::{Map, Value};
++
++use super::Asked;
++use super::code_actions::frontmatter::Frontmatter;
++use super::link_targets::{text_of, uri_of};
++use crate::encoding::Encoding;
++use crate::project_index::processed_alone;
++
++/// Why a rename is refused, as the writer reads it.
++pub(crate) type Refusal = String;
++
++/// The range of the component name at `position`, or why it can't be renamed; `None` where no component is named.
++pub(crate) fn prepare(position: Position, asked: &Asked) -> Option<Result<Range, Refusal>> {
++    let processor = asked.processor?;
++    let (name, range) = name_at(processor, position, asked)?;
++    Some(origin(processor, &name, asked).map(|_| asked.encoding.range(asked.text, &range)))
++}
++
++/// The edits that rename the component named at `position` to `new_name`, or why they can't; `None` where no
++/// component is named.
++pub(crate) fn rename(
++    position: Position,
++    new_name: &str,
++    asked: &Asked,
++) -> Option<Result<WorkspaceEdit, Refusal>> {
++    let processor = asked.processor?;
++    let (name, _) = name_at(processor, position, asked)?;
++    Some(renamed(processor, &name, new_name, asked))
++}
++
++fn renamed(
++    processor: &Processor<Expanded>,
++    name: &str,
++    new_name: &str,
++    asked: &Asked,
++) -> Result<WorkspaceEdit, Refusal> {
++    if !is_name(new_name) {
++        return Err(format!(
++            "`{new_name}` isn't a component name: a letter, then letters, digits, `-` and `_`"
++        ));
++    }
++    if new_name == name {
++        return Ok(WorkspaceEdit::default());
++    }
++    let origin = origin(processor, name, asked)?;
++    let frontmatter = Frontmatter::of_text(asked.text, processor.tree(), asked.encoding);
++    let imported = frontmatter
++        .as_ref()
++        .map(|frontmatter| imported_names(&frontmatter.value))
++        .unwrap_or_default();
++    if nameable(processor)
++        .chain(imported)
++        .any(|named| named == new_name)
++    {
++        return Err(format!("the document can already name `{new_name}`"));
++    }
++    let mut edits = Edits::new(asked.encoding);
++    edits.uses(asked.uri, asked.text, processor, name, new_name);
++    match origin {
++        Origin::Imported => {
++            let frontmatter = frontmatter.ok_or("its import isn't in a frontmatter that reads")?;
++            let mut value = frontmatter.value.clone();
++            rename_import(&mut value, name, new_name)?;
++            edits.frontmatter(asked.uri, &frontmatter, &value)?;
++        }
++        Origin::Defined => {
++            if let Some(frontmatter) = frontmatter {
++                let mut value = frontmatter.value.clone();
++                if rename_export(&mut value, name, new_name)? == Public::Changed {
++                    edits.frontmatter(asked.uri, &frontmatter, &value)?;
++                    rename_in_importers(&mut edits, name, new_name, asked)?;
++                } else if value != frontmatter.value {
++                    edits.frontmatter(asked.uri, &frontmatter, &value)?;
++                }
++            }
++        }
++    }
++    Ok(edits.into_workspace_edit())
++}
++
++/// Where a component the document can name comes from, for a rename.
++enum Origin {
++    /// A definition fence of the document.
++    Defined,
++    /// An import of another file or pack, under a local name.
++    Imported,
++}
++
++/// Where the component `name` comes from, as the document writes it, or why it can't be renamed: a definition fence
++/// of its own, an import that lists it, or else a built-in or a name taken with `names: "*"`.
++fn origin(processor: &Processor<Expanded>, name: &str, asked: &Asked) -> Result<Origin, Refusal> {
++    let defined = processor.tree().children.iter().any(
++        |node| matches!(node, Node::ComponentDefinition(definition) if definition.name == name),
++    );
++    if defined {
++        return Ok(Origin::Defined);
++    }
++    let mut value = Frontmatter::of_text(asked.text, processor.tree(), asked.encoding)
++        .map(|frontmatter| frontmatter.value)
++        .unwrap_or_default();
++    if imported_names(&value)
++        .iter()
++        .any(|imported| imported == name)
++    {
++        return Ok(Origin::Imported);
++    }
++    let built_in = processor.components().groups.iter().any(|group| {
++        group.provided
++            && group
++                .components
++                .iter()
++                .any(|component| component.name == name)
++    });
++    if built_in {
++        return Err(format!("`{name}` is built in, and keeps its name"));
++    }
++    let takes_all = value
++        .get_mut("md")
++        .and_then(|md| md.get("import"))
++        .and_then(Value::as_array)
++        .is_some_and(|imports| {
++            imports
++                .iter()
++                .any(|import| import.get("names").and_then(Value::as_str) == Some("*"))
++        });
++    Err(if takes_all {
++        format!("`{name}` may come with `names: \"*\"`: list it in its import to rename it")
++    } else {
++        format!("`{name}` is no component the document defines or imports")
++    })
++}
++
++/// The local names the frontmatter `value`'s imports list.
++fn imported_names(value: &Map<String, Value>) -> Vec<String> {
++    let mut value = value.clone();
++    names_lists(&mut value, "import")
++        .into_iter()
++        .flat_map(|names| names.iter())
++        .filter_map(local_name)
++        .map(str::to_owned)
++        .collect()
++}
++
++/// The component name at `position`, and its range in the source.
++fn name_at(
++    processor: &Processor<Expanded>,
++    position: Position,
++    asked: &Asked,
++) -> Option<(String, SourceRange)> {
++    names(processor, asked.text).into_iter().find(|(_, range)| {
++        let range = asked.encoding.range(asked.text, range);
++        range.start <= position && position <= range.end
++    })
++}
++
++/// Every component name `processor`'s document writes (used, closed or defined), with its range.
++fn names(processor: &Processor<Expanded>, text: &str) -> Vec<(String, SourceRange)> {
++    let lines: Vec<&str> = text.split('\n').collect();
++    processor
++        .tokens()
++        .into_iter()
++        .filter(|token| token.kind == TokenKind::ComponentName)
++        .filter_map(|token| {
++            let line = lines.get(token.range.start.line.checked_sub(1)?)?;
++            let start = token.range.start.column.checked_sub(1)?;
++            let length = token.range.end?.column.checked_sub(start + 1)?;
++            Some((line.chars().skip(start).take(length).collect(), token.range))
++        })
++        .collect()
++}
++
++/// The names the document can name.
++fn nameable(processor: &Processor<Expanded>) -> impl Iterator<Item = String> {
++    processor
++        .components()
++        .groups
++        .into_iter()
++        .flat_map(|group| group.components)
++        .map(|component| component.name)
++}
++
++/// Whether `name` is a component name (spec §3.1).
++fn is_name(name: &str) -> bool {
++    let mut chars = name.chars();
++    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
++        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
++}
++
++/// The local name an entry of `names` gives: the string, or its `as`, else its `name`.
++fn local_name(entry: &Value) -> Option<&str> {
++    entry.as_str().or_else(|| {
++        entry
++            .get("as")
++            .or_else(|| entry.get("name"))
++            .and_then(Value::as_str)
++    })
++}
++
++/// The entries of `names` lists under `md.<key>` (each import's, or the export's).
++fn names_lists<'a>(value: &'a mut Map<String, Value>, key: &str) -> Vec<&'a mut Vec<Value>> {
++    let Some(md) = value.get_mut("md").and_then(Value::as_object_mut) else {
++        return Vec::new();
++    };
++    match md.get_mut(key) {
++        Some(Value::Array(imports)) => imports
++            .iter_mut()
++            .filter_map(|import| match import.get_mut("names") {
++                Some(Value::Array(names)) => Some(names),
++                _ => None,
++            })
++            .collect(),
++        Some(Value::Object(export)) => match export.get_mut("names") {
++            Some(Value::Array(names)) => vec![names],
++            _ => Vec::new(),
++        },
++        _ => Vec::new(),
++    }
++}
++
++/// The import entry that gives the local name `name` renamed `new_name`: an `as`, dropped when it is the export's own
++/// name. An error when no import lists it.
++fn rename_import(
++    value: &mut Map<String, Value>,
++    name: &str,
++    new_name: &str,
++) -> Result<(), Refusal> {
++    let entry = names_lists(value, "import")
++        .into_iter()
++        .flat_map(|names| names.iter_mut())
++        .find(|entry| local_name(entry) == Some(name))
++        .ok_or_else(|| format!("no import lists `{name}`"))?;
++    let exported = entry
++        .get("name")
++        .and_then(Value::as_str)
++        .unwrap_or(name)
++        .to_owned();
++    *entry = if exported == new_name {
++        Value::String(exported)
++    } else {
++        serde_json::json!({ "name": exported, "as": new_name })
++    };
++    Ok(())
++}
++
++/// Whether a rename changes the name other documents import.
++#[derive(PartialEq)]
++enum Public {
++    Changed,
++    Kept,
++}
++
++/// The export entry of the defined component `name` renamed `new_name`: the public name stays where it has an `as`, or
++/// where the document is published by name (`export.pack`), which gives it one.
++fn rename_export(
++    value: &mut Map<String, Value>,
++    name: &str,
++    new_name: &str,
++) -> Result<Public, Refusal> {
++    let export = value
++        .get("md")
++        .and_then(|md| md.get("export"))
++        .cloned()
++        .unwrap_or(Value::Null);
++    let published = export.get("pack").is_some();
++    if export.get("names").and_then(Value::as_str) == Some("*") {
++        return if published {
++            Err(format!(
++                "the document is published by name and exports `names: \"*\"`: list `{name}` in `md.export` to rename it"
++            ))
++        } else {
++            Ok(Public::Changed)
++        };
++    }
++    let Some(entry) = names_lists(value, "export")
++        .into_iter()
++        .flat_map(|names| names.iter_mut())
++        .find(|entry| {
++            entry.as_str() == Some(name) || entry.get("name").and_then(Value::as_str) == Some(name)
++        })
++    else {
++        return Ok(Public::Kept);
++    };
++    if let Some(public) = entry.get("as").cloned() {
++        *entry = serde_json::json!({ "name": new_name, "as": public });
++        return Ok(Public::Kept);
++    }
++    if published {
++        *entry = serde_json::json!({ "name": new_name, "as": name });
++        return Ok(Public::Kept);
++    }
++    *entry = Value::String(new_name.to_owned());
++    Ok(Public::Changed)
++}
++
++/// The renames in the project's other files that import the document by path: their import entries, and their uses
++/// of the name, where they use it under it.
++fn rename_in_importers(
++    edits: &mut Edits,
++    name: &str,
++    new_name: &str,
++    asked: &Asked,
++) -> Result<(), Refusal> {
++    let Some(index) = asked.index else {
++        return Ok(());
++    };
++    let files: Vec<PathBuf> = index.files().keys().cloned().collect();
++    files
++        .iter()
++        .filter(|file| file.as_path() != asked.path)
++        .filter_map(|file| rename_in_importer(edits, file, name, new_name, asked))
++        .collect()
++}
++
++/// The renames in `file`, when it imports the document by path.
++fn rename_in_importer(
++    edits: &mut Edits,
++    file: &Path,
++    name: &str,
++    new_name: &str,
++    asked: &Asked,
++) -> Option<Result<(), Refusal>> {
++    let text = text_of(file, asked)?;
++    let processor = processed_alone(file, &text, false);
++    let frontmatter = Frontmatter::of_text(&text, processor.tree(), asked.encoding)?;
++    let mut value = frontmatter.value.clone();
++    let uses_it = rename_imported_from(&mut value, file, asked.path, name, new_name)?;
++    let uri = uri_of(file)?;
++    if uses_it {
++        edits.uses(&uri, &text, &processor, name, new_name);
++    }
++    // An import of every name (`"*"`) is left as written.
++    Some(if value == frontmatter.value {
++        Ok(())
++    } else {
++        edits.frontmatter(&uri, &frontmatter, &value)
++    })
++}
++
++/// In the frontmatter `value` of `importer`, the imports of `source` that take `name` renamed: an entry under the
++/// name itself, or its `name` where an `as` keeps the local one. Whether the importer uses it under `name`; `None`
++/// when it doesn't import it.
++fn rename_imported_from(
++    value: &mut Map<String, Value>,
++    importer: &Path,
++    source: &Path,
++    name: &str,
++    new_name: &str,
++) -> Option<bool> {
++    let folder = importer.parent()?;
++    let imports = value.get_mut("md")?.get_mut("import")?.as_array_mut()?;
++    let mut uses_it = None;
++    for import in imports.iter_mut() {
++        let from = import
++            .get("from")
++            .and_then(Value::as_str)
++            .unwrap_or_default();
++        if !from.starts_with('.') || normalized(&folder.join(from)) != normalized(source) {
++            continue;
++        }
++        match import.get_mut("names") {
++            Some(Value::String(all)) if all == "*" => uses_it = Some(true),
++            Some(Value::Array(names)) => {
++                for entry in names.iter_mut() {
++                    if entry.as_str() == Some(name) {
++                        *entry = Value::String(new_name.to_owned());
++                        uses_it = Some(true);
++                    } else if entry.get("name").and_then(Value::as_str) == Some(name) {
++                        let local = entry.get("as").cloned();
++                        *entry = match local {
++                            Some(local) => serde_json::json!({ "name": new_name, "as": local }),
++                            None => Value::String(new_name.to_owned()),
++                        };
++                        uses_it = Some(uses_it.unwrap_or(false) || entry.is_string());
++                    }
++                }
++            }
++            _ => {}
++        }
++    }
++    uses_it
++}
++
++/// `path` with its `.` and `..` resolved, as written.
++fn normalized(path: &Path) -> PathBuf {
++    let mut resolved = PathBuf::new();
++    // An absolute path's components have no `.` past its start.
++    for part in path.components() {
++        if part == Component::ParentDir {
++            resolved.pop();
++        } else {
++            resolved.push(part);
++        }
++    }
++    resolved
++}
++
++/// The edits of a rename, by file, their ranges in the client's encoding.
++struct Edits {
++    encoding: Encoding,
++    changes: HashMap<Uri, Vec<TextEdit>>,
++}
++
++impl Edits {
++    fn new(encoding: Encoding) -> Self {
++        Self {
++            encoding,
++            changes: HashMap::new(),
++        }
++    }
++
++    /// Every place the document at `uri`, `text` processed by `processor`, writes `name`, renamed `new_name`.
++    fn uses(
++        &mut self,
++        uri: &Uri,
++        text: &str,
++        processor: &Processor<Expanded>,
++        name: &str,
++        new_name: &str,
++    ) {
++        let edits = names(processor, text)
++            .into_iter()
++            .filter(|(written, _)| written == name)
++            .map(|(_, range)| TextEdit {
++                range: self.encoding.range(text, &range),
++                new_text: new_name.to_owned(),
++            });
++        self.changes.entry(uri.clone()).or_default().extend(edits);
++    }
++
++    /// The frontmatter of the document at `uri` written again with `value`.
++    fn frontmatter(
++        &mut self,
++        uri: &Uri,
++        frontmatter: &Frontmatter,
++        value: &Map<String, Value>,
++    ) -> Result<(), Refusal> {
++        let edit = frontmatter
++            .rewritten(frontmatter.syntax, value)
++            .map_err(|unwritable| unwritable.0)?;
++        self.changes.entry(uri.clone()).or_default().push(edit);
++        Ok(())
++    }
++
++    fn into_workspace_edit(self) -> WorkspaceEdit {
++        WorkspaceEdit {
++            changes: Some(self.changes),
++            ..WorkspaceEdit::default()
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/component_rename/tests.rs b/crates/lsp/src/features/component_rename/tests.rs
+new file mode 100644
+index 00000000..f2c9881b
+--- /dev/null
++++ b/crates/lsp/src/features/component_rename/tests.rs
+@@ -0,0 +1,231 @@
++use lsp_types::{Position, TextEdit, Uri, WorkspaceEdit};
++
++use super::{prepare, rename};
++use crate::features::testing::{asking, asking_in_project, caret, processed, project_folder};
++
++/// `text` with `edits` made, its positions ASCII.
++fn edited(text: &str, edits: &[TextEdit]) -> String {
++    let offset = |position: Position| {
++        text.split_inclusive('\n')
++            .take(position.line as usize)
++            .map(str::len)
++            .sum::<usize>()
++            + position.character as usize
++    };
++    let mut edits = edits.to_vec();
++    edits
++        .sort_by_key(|edit| std::cmp::Reverse((edit.range.start.line, edit.range.start.character)));
++    let mut text = text.to_owned();
++    for edit in edits {
++        text.replace_range(
++            offset(edit.range.start)..offset(edit.range.end),
++            &edit.new_text,
++        );
++    }
++    text
++}
++
++/// The position of the code point `at` of `text`, its lines ASCII.
++fn position_of(text: &str, at: usize) -> Position {
++    let before = &text[..at];
++    Position {
++        line: u32::try_from(before.matches('\n').count()).expect("a line"),
++        character: u32::try_from(at - before.rfind('\n').map_or(0, |newline| newline + 1))
++            .expect("a column"),
++    }
++}
++
++/// `marked` (a document with the caret `|` on a name) renamed `new_name`, or why not.
++fn renamed(marked: &str, new_name: &str) -> Result<String, String> {
++    let (text, at) = caret(marked);
++    let processor = processed(&text);
++    asking(&text, &processor, &[], |asked| {
++        let edit = rename(position_of(&text, at), new_name, asked).expect("a component named")?;
++        Ok(edited(&text, edit_of(&edit, asked.uri)))
++    })
++}
++
++fn edit_of<'a>(edit: &'a WorkspaceEdit, uri: &Uri) -> &'a [TextEdit] {
++    edit.changes
++        .as_ref()
++        .and_then(|changes| changes.get(uri))
++        .map_or(&[], Vec::as_slice)
++}
++
++const CARD: &str = "```compmd component=card\n---\n{{md.slot}}\n```\n\n";
++
++#[test]
++fn a_defined_component_where_it_is_defined_used_and_closed() {
++    assert_eq!(
++        renamed(&format!("{CARD}::: ca|rd\nText with :card[a]{{}}.\n::: /card\n"), "panel"),
++        Ok("```compmd component=panel\n---\n{{md.slot}}\n```\n\n::: panel\nText with :panel[a]{}.\n::: /panel\n".to_owned())
++    );
++}
++
++#[test]
++fn prepared_on_the_name_and_refused_with_the_reason() {
++    let (text, at) = caret(&format!("{CARD}::: |box\n::: /box\n\n:: card[x]\n"));
++    let processor = processed(&text);
++    asking(&text, &processor, &[], |asked| {
++        let built_in = prepare(position_of(&text, at), asked).expect("a name");
++        assert_eq!(
++            built_in,
++            Err("`box` is built in, and keeps its name".to_owned())
++        );
++        let card = position_of(&text, text.rfind("card").expect("a use"));
++        let range = prepare(card, asked).expect("a name").expect("renamable");
++        assert_eq!((range.start.character, range.end.character), (3, 7));
++        assert_eq!(
++            prepare(
++                Position {
++                    line: 2,
++                    character: 0
++                },
++                asked
++            ),
++            None,
++            "no name there"
++        );
++    });
++    assert_eq!(
++        renamed(&format!("{CARD}:: ca|rd[x]\n"), "2card"),
++        Err(
++            "`2card` isn't a component name: a letter, then letters, digits, `-` and `_`"
++                .to_owned()
++        )
++    );
++    assert_eq!(
++        renamed(&format!("{CARD}:: ca|rd[x]\n"), "box"),
++        Err("the document can already name `box`".to_owned())
++    );
++}
++
++#[test]
++fn an_import_changes_only_its_local_name() {
++    let document = |names: &str, uses: &str| {
++        format!(
++            "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names:{names}\n---\n\n{uses}\n"
++        )
++    };
++    // Written again as the organize actions write it: an entry with `as` in block form.
++    let aliased = "\n        - name: card\n          as: promo";
++    assert_eq!(
++        renamed(&document(" [card]", ":: ca|rd[x]"), "promo"),
++        Ok(document(aliased, ":: promo[x]"))
++    );
++    assert_eq!(
++        renamed(&document(aliased, ":: pro|mo[x]"), "card"),
++        Ok(document(" [card]", ":: card[x]")),
++        "back to the export's own name"
++    );
++    assert_eq!(
++        renamed(&document(" \"*\"", ":: ca|rd[x]"), "promo"),
++        Err("`card` may come with `names: \"*\"`: list it in its import to rename it".to_owned())
++    );
++}
++
++#[test]
++fn an_exported_component_is_renamed_in_the_files_that_import_it() {
++    let root = project_folder("component-rename");
++    let source = format!("---\nmd:\n  version: 1\n  export:\n    names: [card]\n---\n\n{CARD}");
++    let plain = "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names: [card]\n---\n\n:: card[x]\n";
++    let aliased = "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names:\n        - name: card\n          as: promo\n---\n\n:: promo[x]\n";
++    let all = "---\nmd:\n  version: 1\n  import:\n    - from: ../kit.comp.md\n      names: \"*\"\n---\n\n:: card[x]\n";
++    // Named by `name` alone; and an import of another file, a pack and a file with no frontmatter, left alone.
++    let named = "---\nmd:\n  version: 1\n  import:\n    - from: ./other.comp.md\n      names: [card]\n    - from: \"@kit/ui\"\n      names: [badge]\n    - from: ./kit.comp.md\n      names:\n        - name: card\n---\n\n:: card[x]\n";
++    let at = source.rfind("card\n").expect("the definition");
++    let renames = asking_in_project(
++        &root,
++        &[
++            ("plain.comp.md", plain),
++            ("aliased.comp.md", aliased),
++            ("notes/all.comp.md", all),
++            ("named.comp.md", named),
++            ("bare.md", "# Bare\n"),
++        ],
++        ("kit.comp.md", &source),
++        |asked| {
++            rename(position_of(&source, at), "panel", asked)
++                .expect("a name")
++                .expect("renamed")
++        },
++    );
++    let file = |name: &str| {
++        let path = root.join(name);
++        let text = std::fs::read_to_string(&path).expect("written");
++        let uri = crate::features::link_targets::uri_of(&path).expect("a URI");
++        edited(&text, edit_of(&renames, &uri))
++    };
++    assert_eq!(file("kit.comp.md"), source.replace("card", "panel"));
++    assert_eq!(file("plain.comp.md"), plain.replace("card", "panel"));
++    assert_eq!(
++        file("aliased.comp.md"),
++        aliased.replace("name: card", "name: panel")
++    );
++    assert_eq!(
++        file("notes/all.comp.md"),
++        all.replace(":: card", ":: panel")
++    );
++    assert_eq!(
++        file("named.comp.md"),
++        "---\nmd:\n  version: 1\n  import:\n    - from: ./other.comp.md\n      names: [card]\n    - from: \"@kit/ui\"\n      names: [badge]\n    - from: ./kit.comp.md\n      names: [panel]\n---\n\n:: panel[x]\n"
++    );
++    assert_eq!(file("bare.md"), "# Bare\n");
++}
++
++#[test]
++fn the_export_entry_follows_the_definition() {
++    let document = |export: &str, name: &str| {
++        format!(
++            "---\nmd:\n  version: 1\n{export}---\n\n```compmd component={name}\n---\n{{{{md.slot}}}}\n```\n"
++        )
++    };
++    let at = "ca|rd";
++    assert_eq!(
++        renamed(
++            &document("  export:\n    names: [{ name: card, as: tile }]\n", at),
++            "panel"
++        ),
++        Ok(document(
++            "  export:\n    names:\n      - name: panel\n        as: tile\n",
++            "panel"
++        )),
++        "its public name kept"
++    );
++    assert_eq!(
++        renamed(&document("  export:\n    names: \"*\"\n", at), "panel"),
++        Ok(document("  export:\n    names: \"*\"\n", "panel")),
++        "every name exported"
++    );
++    assert_eq!(
++        renamed(&document("  export:\n    pack: \"@kit/cards\"\n    names: \"*\"\n", at), "panel"),
++        Err("the document is published by name and exports `names: \"*\"`: list `card` in `md.export` to rename it".to_owned())
++    );
++    assert_eq!(
++        renamed(&document("", at), "panel"),
++        Ok(document("", "panel")),
++        "not exported"
++    );
++    assert_eq!(
++        renamed(&document("", at), "card"),
++        Ok(document("", "card")),
++        "the same name"
++    );
++    assert_eq!(
++        renamed(":: no|where[x]\n", "panel"),
++        Err("`nowhere` is no component the document defines or imports".to_owned())
++    );
++}
++
++#[test]
++fn a_published_document_keeps_the_public_name() {
++    let document = |names: &str, name: &str| {
++        format!(
++            "---\nmd:\n  version: 1\n  export:\n    pack: \"@kit/cards\"\n    names:{names}\n---\n\n```compmd component={name}\n---\n{{{{md.slot}}}}\n```\n"
++        )
++    };
++    assert_eq!(
++        renamed(&document(" [card]", "ca|rd"), "panel"),
++        Ok(document("\n      - name: panel\n        as: card", "panel"))
++    );
++}
+diff --git a/crates/lsp/src/features/definition/tests.rs b/crates/lsp/src/features/definition/tests.rs
+index c8737e7b..aca846e4 100644
+--- a/crates/lsp/src/features/definition/tests.rs
++++ b/crates/lsp/src/features/definition/tests.rs
+@@ -28,6 +28,7 @@ fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
+         text,
+         version: 1,
+         encoding: Encoding::Utf16,
++        editor_renames: false,
+         places: &places,
+         pack_components: &[],
+         unregistered: None,
+diff --git a/crates/lsp/src/features/drawing/tests/plan.rs b/crates/lsp/src/features/drawing/tests/plan.rs
+index 05054762..f35e6152 100644
+--- a/crates/lsp/src/features/drawing/tests/plan.rs
++++ b/crates/lsp/src/features/drawing/tests/plan.rs
+@@ -51,6 +51,7 @@ fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
+         text: NOTES,
+         version: 7,
+         encoding: Encoding::Utf16,
++        editor_renames: false,
+         places: &places,
+         pack_components: &[],
+         unregistered: None,
+@@ -244,6 +245,7 @@ fn positions_are_in_the_encoding_agreed() {
+         text,
+         version: 1,
+         encoding: Encoding::Utf8,
++        editor_renames: false,
+         places: &places,
+         pack_components: &[],
+         unregistered: None,
+diff --git a/crates/lsp/src/features/link_targets/tests.rs b/crates/lsp/src/features/link_targets/tests.rs
+index ecc7b09d..e35c5432 100644
+--- a/crates/lsp/src/features/link_targets/tests.rs
++++ b/crates/lsp/src/features/link_targets/tests.rs
+@@ -91,6 +91,7 @@ fn without_an_index_a_document_reaches_its_own_headings_and_the_files_on_the_dis
+         text,
+         version: 1,
+         encoding: crate::encoding::Encoding::Utf16,
++        editor_renames: false,
+         places: &places,
+         pack_components: &[],
+         unregistered: None,
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+index 84903fc6..f5d9fb98 100644
+--- a/crates/lsp/src/features/testing.rs
++++ b/crates/lsp/src/features/testing.rs
+@@ -72,6 +72,7 @@ pub(crate) fn asking_file<R>(
+         text,
+         version: 1,
+         encoding: Encoding::Utf16,
++        editor_renames: false,
+         places: &places,
+         pack_components: components,
+         unregistered: None,
+@@ -113,6 +114,7 @@ pub(crate) fn asking_in_project<R>(
+         text,
+         version: 1,
+         encoding: Encoding::Utf16,
++        editor_renames: false,
+         places: &places,
+         pack_components: &[],
+         unregistered: None,
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 5ecd1698..491567d0 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -10,6 +10,7 @@
+ 
+ mod add_registry;
+ mod browser;
++mod client;
+ mod diagnostics;
+ mod document_preview;
+ mod encoding;
+@@ -19,6 +20,7 @@ mod fetched_packs;
+ mod files;
+ mod json_object;
+ mod links;
++mod new_file;
+ mod object_types;
+ mod own_packs;
+ mod pack_components;
+diff --git a/crates/lsp/src/new_file.rs b/crates/lsp/src/new_file.rs
+new file mode 100644
+index 00000000..28b45e6c
+--- /dev/null
++++ b/crates/lsp/src/new_file.rs
+@@ -0,0 +1,33 @@
++//! A file a refactoring makes, written by the server ([refactorings], Q4): an editor that applies a workspace edit
++//! creating a file may leave it unsaved, so the action's command has the server write it, never over a file that is
++//! there.
++//!
++//! [refactorings]: https://github.com/comp-markdown/compmd/blob/main/docs/refactorings.md
++
++use std::fs::OpenOptions;
++use std::io::Write;
++use std::path::PathBuf;
++
++use serde_json::Value;
++
++/// Writes the file the command's `arguments` give, its URI and its text; the path written, or why it wasn't.
++pub(crate) fn write_new_file(arguments: &[Value]) -> Result<PathBuf, String> {
++    let [Value::String(uri), Value::String(text)] = arguments else {
++        return Err("it takes a file's URI and its text".to_owned());
++    };
++    let path = url::Url::parse(uri)
++        .ok()
++        .and_then(|url| url.to_file_path().ok())
++        .ok_or_else(|| format!("{uri} isn't a file"))?;
++    let mut file = OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(&path)
++        .map_err(|error| format!("{} can't be written: {error}", path.display()))?;
++    file.write_all(text.as_bytes())
++        .map_err(|error| format!("{} can't be written: {error}", path.display()))?;
++    Ok(path)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/new_file/tests.rs b/crates/lsp/src/new_file/tests.rs
+new file mode 100644
+index 00000000..0ecd7dfd
+--- /dev/null
++++ b/crates/lsp/src/new_file/tests.rs
+@@ -0,0 +1,26 @@
++use serde_json::{Value, json};
++
++use super::write_new_file;
++
++#[test]
++fn a_new_file_is_written_and_one_that_is_there_is_left_alone() {
++    let folder = std::env::temp_dir().join(format!("compmd-lsp-new-file-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&folder);
++    std::fs::create_dir_all(&folder).expect("a folder");
++    let path = folder.join("card.comp.md");
++    let uri = url::Url::from_file_path(&path).expect("a URI").to_string();
++    let arguments = [Value::String(uri), json!("# Card\n")];
++    assert_eq!(write_new_file(&arguments), Ok(path.clone()));
++    assert_eq!(std::fs::read_to_string(&path).expect("written"), "# Card\n");
++    let again = write_new_file(&[arguments[0].clone(), json!("other")]).expect_err("there");
++    assert!(again.contains("can't be written"), "{again}");
++    assert_eq!(std::fs::read_to_string(&path).expect("kept"), "# Card\n");
++    assert_eq!(
++        write_new_file(&[json!("https://example.com/x"), json!("")]),
++        Err("https://example.com/x isn't a file".to_owned())
++    );
++    assert_eq!(
++        write_new_file(&[json!(1)]),
++        Err("it takes a file's URI and its text".to_owned())
++    );
++}
+diff --git a/crates/lsp/src/project_index.rs b/crates/lsp/src/project_index.rs
+index a06dfbf8..d1dee664 100644
+--- a/crates/lsp/src/project_index.rs
++++ b/crates/lsp/src/project_index.rs
+@@ -52,28 +52,37 @@ impl IndexedFile {
+     /// The file at `path` with `text`, processed alone (no packs, no project), as the index reads a file that isn't
+     /// open: a `.md` file as plain Markdown unless it has an `md` key, with wiki links when `markdown_wiki_links`.
+     pub(crate) fn read(path: &Path, text: &str, markdown_wiki_links: bool) -> Self {
+-        let context = RenderContext {
+-            now: 0,
+-            tz: "UTC".into(),
+-            time: Rc::new(()),
+-            inputs: serde_json::Map::new(),
+-        };
+-        let name = path
+-            .file_name()
+-            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+-        let processor = Processor::new(name, text)
+-            .parse(&parse_options(path, markdown_wiki_links))
+-            .resolve((), (), &Ambient::default())
+-            .validate(&[])
+-            .load(context, (), ())
+-            .expand(&compmd::expand::Options {
+-                origins: true,
+-                ..compmd::expand::Options::default()
+-            });
+-        Self::of(&processor)
++        Self::of(&processed_alone(path, text, markdown_wiki_links))
+     }
+ }
+ 
++/// The file at `path` with `text`, processed alone (no packs, no project): a `.md` file as plain Markdown unless it
++/// has an `md` key, with wiki links when `markdown_wiki_links`.
++pub(crate) fn processed_alone(
++    path: &Path,
++    text: &str,
++    markdown_wiki_links: bool,
++) -> Processor<Expanded> {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    let name = path
++        .file_name()
++        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
++    Processor::new(name, text)
++        .parse(&parse_options(path, markdown_wiki_links))
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&compmd::expand::Options {
++            origins: true,
++            ..compmd::expand::Options::default()
++        })
++}
++
+ /// A root's index, shared by its documents' workers and the server.
+ #[derive(Debug)]
+ pub(crate) struct ProjectIndex {
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 08099147..f66f3eee 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -42,10 +42,12 @@ use serde_json::Value;
+ 
+ use crate::add_registry::AddRegistry;
+ use crate::browser::open_in_browser;
++use crate::client::Client;
+ use crate::document_preview::PreviewSource;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::broken_links::is_broken_link;
++use crate::features::code_actions::extract_definition::WRITE_NEW_FILE;
+ use crate::features::code_actions::{open_preview, registry_fix};
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+ use crate::features::{
+@@ -54,6 +56,7 @@ use crate::features::{
+ };
+ use crate::files::OpenTexts;
+ use crate::links::wiki_links::WikiLinks;
++use crate::new_file::write_new_file;
+ use crate::object_types::{Declared, SettingTypes};
+ use crate::own_packs::NPM;
+ use crate::pack_index::INDEX;
+@@ -75,7 +78,7 @@ struct Open {
+ /// The server between `initialize` and `shutdown`.
+ struct Server {
+     sender: Sender<Message>,
+-    encoding: Encoding,
++    client: Client,
+     workspace_folders: Vec<PathBuf>,
+     settings: Settings,
+     /// Whether the client answers `workspace/configuration`.
+@@ -203,6 +206,7 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
+             commands: vec![
+                 open_preview::COMMAND.to_owned(),
+                 registry_fix::COMMAND.to_owned(),
++                WRITE_NEW_FILE.to_owned(),
+             ],
+             ..ExecuteCommandOptions::default()
+         }),
+@@ -515,9 +519,10 @@ impl Server {
+         self.respond(response);
+     }
+ 
+-    /// `workspace/executeCommand`, each command taking the URI of a document open in the editor: `compmd.preview`
+-    /// goes to its document's worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own
+-    /// packs into its project's configuration.
++    /// `workspace/executeCommand`: `compmd.writeNewFile` writes the file a refactoring makes, its URI and text the
++    /// arguments. The others take the URI of a document open in the editor: `compmd.preview` goes to its document's
++    /// worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own packs into its
++    /// project's configuration.
+     fn command(&self, id: RequestId, params: Value) {
+         let invalid = |message: String| {
+             Response::new_err(id.clone(), ErrorCode::InvalidParams as i32, message)
+@@ -527,6 +532,19 @@ impl Server {
+             Err(error) => return self.respond(invalid(error.to_string())),
+         };
+         let command = params.command.as_str();
++        if command == WRITE_NEW_FILE {
++            let response = match write_new_file(&params.arguments) {
++                Ok(path) => {
++                    self.notify::<ShowMessage>(ShowMessageParams {
++                        typ: MessageType::INFO,
++                        message: format!("Wrote {}", path.display()),
++                    });
++                    Response::new_ok(id, Value::Null)
++                }
++                Err(why) => Response::new_err(id, ErrorCode::RequestFailed as i32, why),
++            };
++            return self.respond(response);
++        }
+         if ![open_preview::COMMAND, registry_fix::COMMAND].contains(&command) {
+             return self.respond(invalid(format!(
+                 "`{command}` isn't a command this server runs"
+@@ -623,7 +641,7 @@ impl Server {
+                 &renames,
+                 self.indexes.values().map(AsRef::as_ref),
+                 &self.open,
+-                self.encoding,
++                self.client.encoding,
+             )
+         });
+         self.respond(Response::new_ok(id, edit));
+@@ -724,14 +742,14 @@ impl Server {
+             setting_types: self.setting_types.clone(),
+         };
+         let (jobs, received) = unbounded();
+-        let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
++        let (client, open, output) = (self.client, self.open.clone(), self.output.clone());
+         let (sender, registry, previews) = (jobs.clone(), self.registry.clone(), self.previews);
+         thread::spawn(move || {
+             let queue = Queue {
+                 jobs: &received,
+                 sender,
+             };
+-            worker::run(document, encoding, open, queue, output, registry, previews);
++            worker::run(document, client, open, queue, output, registry, previews);
+         });
+         self.documents.insert(
+             text_document.uri.as_str().to_owned(),
+@@ -837,7 +855,7 @@ fn serve_with(
+         .unwrap_or_default();
+     let mut server = Server {
+         sender: connection.sender.clone(),
+-        encoding,
++        client: Client::new(encoding, initialize.client_info.as_ref()),
+         workspace_folders,
+         settings: Settings::default(),
+         pulls_settings: initialize
+diff --git a/crates/lsp/src/server/tests/links.rs b/crates/lsp/src/server/tests/links.rs
+index 0cdd7a34..111fbd1f 100644
+--- a/crates/lsp/src/server/tests/links.rs
++++ b/crates/lsp/src/server/tests/links.rs
+@@ -169,6 +169,33 @@ fn headings_labels_and_files_are_renamed_until_links_rename_is_off() {
+     client.stop();
+ }
+ 
++#[test]
++fn a_component_is_renamed_or_refused_with_the_reason() {
++    let dir = folder("component-rename");
++    let notes = dir.join("notes.comp.md");
++    let text = "```compmd component=card\n---\n{{md.slot}}\n```\n\n::: card\nText.\n::: /card\n\n::: box\n::: /box\n";
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(&notes), "languageId": "compmd", "version": 1, "text": text } }));
++    let _ = client.diagnostics();
++    let at = |line: u32| json!({ "textDocument": { "uri": uri_of(&notes) }, "position": { "line": line, "character": 5 } });
++    let refused = client.ask(2, "textDocument/prepareRename", at(9));
++    let error = refused.error.expect("refused");
++    assert_eq!(error.code, ErrorCode::RequestFailed as i32);
++    assert_eq!(error.message, "`box` is built in, and keeps its name");
++    let mut params = at(5);
++    params["newName"] = json!("panel");
++    let edit = client
++        .ask(3, "textDocument/rename", params)
++        .result
++        .expect("an edit");
++    assert_eq!(
++        edit["changes"][uri_of(&notes)].as_array().map(Vec::len),
++        Some(3),
++        "its definition, opener and closer: {edit}"
++    );
++    client.stop();
++}
++
+ #[test]
+ fn the_index_answers_workspace_symbols_and_definitions_across_files() {
+     let dir = folder("links");
+diff --git a/crates/lsp/src/server/tests/preview.rs b/crates/lsp/src/server/tests/preview.rs
+index 020bae1c..99a8669c 100644
+--- a/crates/lsp/src/server/tests/preview.rs
++++ b/crates/lsp/src/server/tests/preview.rs
+@@ -27,7 +27,11 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
+     let (client, initialized) = Client::start(settings);
+     assert_eq!(
+         initialized["capabilities"]["executeCommandProvider"]["commands"],
+-        json!(["compmd.preview", "compmd.addRegistry"])
++        json!([
++            "compmd.preview",
++            "compmd.addRegistry",
++            "compmd.writeNewFile"
++        ])
+     );
+     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
+     let url = preview(&client, 3, &uri)
+@@ -88,3 +92,25 @@ fn a_command_this_server_doesnt_run_or_a_document_not_open_is_an_error() {
+     assert_eq!(*client.opened.lock().expect("recorded"), []);
+     client.stop();
+ }
++
++#[test]
++fn a_refactorings_new_file_is_written_by_the_server_never_over_one() {
++    let dir = folder("new-file");
++    let uri = uri_of(&dir.join("card.comp.md"));
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    let write = |id: i32| {
++        client.ask(
++            id,
++            "workspace/executeCommand",
++            json!({ "command": "compmd.writeNewFile", "arguments": [uri, "# Card\n"] }),
++        )
++    };
++    assert_eq!(write(3).result, Some(Value::Null));
++    assert_eq!(
++        fs::read_to_string(dir.join("card.comp.md")).expect("written"),
++        "# Card\n"
++    );
++    let again = write(4).error.expect("refused");
++    assert_eq!(again.code, ErrorCode::RequestFailed as i32);
++    client.stop();
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index aaa26d1e..0d321a26 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -26,6 +26,7 @@ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri
+ use serde_json::json;
+ 
+ use crate::add_registry::AddRegistry;
++use crate::client::Client;
+ use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
+ use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
+ use crate::encoding::Encoding;
+@@ -260,6 +261,8 @@ fn process(
+ struct Worker {
+     document: Document,
+     encoding: Encoding,
++    /// Whether the client runs `editor.action.rename` from a code action.
++    editor_renames: bool,
+     open: OpenTexts,
+     output: Sender<Output>,
+     processor: Option<Processor<Expanded>>,
+@@ -453,6 +456,7 @@ impl Worker {
+             text: &self.document.text,
+             version: self.document.version,
+             encoding: self.encoding,
++            editor_renames: self.editor_renames,
+             places: &self.places,
+             pack_components: &[],
+             unregistered: None,
+@@ -633,7 +637,7 @@ pub(crate) struct Queue<'q> {
+ /// and asking `registry` for the packs nothing holds; its preview, when opened, from `previews`.
+ pub(crate) fn run(
+     document: Document,
+-    encoding: Encoding,
++    client: Client,
+     open: OpenTexts,
+     queue: Queue<'_>,
+     output: Sender<Output>,
+@@ -643,7 +647,8 @@ pub(crate) fn run(
+     open.set(document.path.clone(), document.text.clone());
+     let mut worker = Worker {
+         document,
+-        encoding,
++        encoding: client.encoding,
++        editor_renames: client.renames,
+         open,
+         output,
+         processor: None,
+@@ -705,14 +710,18 @@ pub(crate) fn run(
+                     text: &worker.document.text,
+                     version: worker.document.version,
+                     encoding: worker.encoding,
++                    editor_renames: worker.editor_renames,
+                     places: &worker.places,
+                     pack_components: worker.pack_components.as_deref().unwrap_or_default(),
+                     unregistered: worker.unregistered.as_ref(),
+                 };
+-                let answer = features::answer(&request, &asked);
+-                let _ = worker
+-                    .output
+-                    .send(Output::Response(Response::new_ok(id, answer)));
++                let response = match features::answer(&request, &asked) {
++                    Ok(answer) => Response::new_ok(id, answer),
++                    Err(why) => {
++                        Response::new_err(id, lsp_server::ErrorCode::RequestFailed as i32, why)
++                    }
++                };
++                let _ = worker.output.send(Output::Response(response));
+             }
+             Job::Close => break,
+         }
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index 8ff2ca30..f064c208 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -63,7 +63,7 @@ fn worker_with(
+         };
+         run(
+             document,
+-            Encoding::Utf16,
++            crate::client::Client::new(Encoding::Utf16, None),
+             OpenTexts::default(),
+             queue,
+             output,
+diff --git a/docs/refactorings.md b/docs/refactorings.md
+index a8933d45..24c5bf8b 100644
+--- a/docs/refactorings.md
++++ b/docs/refactorings.md
+@@ -1,6 +1,6 @@
+ # Refactorings in the language server
+ 
+-- **Status:** Proposed (2026-12-03, CMD-35), for the maintainer's review before it is built.
++- **Status:** Approved (2026-12-03, CR-299), with each open question settled as proposed.
+ 
+ [The language server](language-server.md) lists five refactorings ([editor support](editor-support.md), decision 5;
+ *Templates, code actions, refactorings*): rename a component, inline a `compmd` component's use, turn a leaf into a
+@@ -74,6 +74,8 @@ the reason (`CodeAction.disabled`).
+ 
+ ## Open questions
+ 
++*Settled in the review (CR-299), each as proposed.*
++
+ 1. **Renaming an exported component.** Proposed: rename it everywhere in the project. Each project file that imports
+    it by path has its import entry renamed (an entry with `as` keeps its local name, so its uses don't change), and
+    so do its uses. For a document with `export.pack`, whose importers aren't all in the project, the public name

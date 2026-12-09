@@ -1,0 +1,27 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "5b4423012a0c0aa18054d7d74f3abfcd3ea2f94b",
+    "head": "454389f185407feca09963fd46af4b97f2baed66"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/control-toolbar.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/test/browser/box-control-tooltips.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T08:03:49Z"
+}

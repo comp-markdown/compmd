@@ -1,0 +1,465 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 5fa0a60d..7e91da89 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -10,8 +10,9 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - An import of one of CompMD's own packs (`@comp-markdown`) that the site can't load is warned about on its line. The server asks once per project whether to add npm as their registry (`window/showMessageRequest`); **Add**, or the import's quick fix, the command `compmd.addRegistry` (the document's URI its argument), writes it into the configuration on the disk, or a new `compmd.config.json`, and says which file it wrote (`window/showMessage`).
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+ - Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a passage's first match, a reference's definition), references (on a heading, every link to its anchor and every wiki link to it across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; after `[[`, in a document that has wiki links, the project's pages by name and, after `#`, their headings by text; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a passage that matches nothing in it, a wiki link to a page or a heading that isn't there, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked, and a wiki link's page is checked once the index has read the root; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text and every wiki link to it the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying, and a wiki link given the file's new name; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). **Wiki links** (`[[Page#Heading|label]]`) are links in a CompMD document that opts in with `md.syntax` and, with `compmd.markdown.wikiLinks` (`false`), in a `.md` file: a page is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first, or by the end of its path where it writes folders; a heading is named by its text, any case, or its anchor; `compmd.links.wiki` (`true`) set to `false` leaves them unfollowed. A **passage** link (`#:~:text=[prefix-,]start[,end][,-suffix]`) is matched in its target's source text as written. A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+-- Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+-- Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
++- **Templates**: completions with snippets at the start of a line, from the signatures the document can name: each component as a container when it takes a body (its required params as tab stops, the value its type takes first or a choice of its enum's members, and its other params in a choice; a line for each named slot), else as a leaf, and inline either way; in a container, a line for each slot its signature declares; a `row` of two boxes; a `compmd` component definition and a signature fence for a host-language component.
++- Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language, and the pack's TextMate grammar for it (`textmate`, a path on this machine), for an editor that highlights the block with it.
++- Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`. The legend also has `keyword`, `comment`, `number`, `function`, `regexp`, `class` and `enumMember`, which an editor package gives a rendered block's tokens from its pack's own grammar.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+ - The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
+ - Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting (`textDocument/formatting`, and `rangeFormatting` for the tables a range meets), and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 05e80ffa..55978ac2 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -27,6 +27,7 @@ pub(crate) mod semantic_tokens;
+ mod signature_help;
+ mod symbols;
+ mod tables;
++mod templates;
+ #[cfg(test)]
+ pub(crate) mod testing;
+ mod wiki_completion;
+@@ -291,13 +292,14 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+             serde_json::to_value(semantic_tokens::encode(&tokens, text, encoding, *range))
+         }
+         DocumentRequest::Completion(position) => {
+-            let items = asked
++            let mut items = asked
+                 .links
+                 .completes()
+                 .then(|| link_completion::link_completions(*position, asked))
+                 .flatten()
+                 .or_else(|| hint_at(position).map(|hint| completion::completions(&hint, asked)))
+                 .unwrap_or_default();
++            items.extend(templates::templates(*position, asked));
+             serde_json::to_value(items)
+         }
+         DocumentRequest::Hover(position) => serde_json::to_value(
+diff --git a/crates/lsp/src/features/templates.rs b/crates/lsp/src/features/templates.rs
+new file mode 100644
+index 00000000..da1407f3
+--- /dev/null
++++ b/crates/lsp/src/features/templates.rs
+@@ -0,0 +1,209 @@
++//! Templates ([the language server], *Templates, code actions, refactorings*): completions with snippets at the start
++//! of a line, each a construct ready to fill, from the signatures the document can name, never a fixed list. A
++//! container with its required params as tab stops and the others in a choice; a leaf and an inline component; a slot
++//! of the container the line is in; a `row` of two boxes; a component definition and a signature fence.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
++
++mod snippet;
++
++use compmd::Processor;
++use compmd::processor::Expanded;
++use compmd::tree::{Container, Node, Signature};
++use lsp_types::{
++    CompletionItem, CompletionItemKind, CompletionTextEdit, InsertTextFormat, Position, Range,
++    TextEdit,
++};
++
++use self::snippet::{Stops, param_list};
++use super::Asked;
++
++/// The templates at `position`, when it ends what is typed at the start of its line (after at most 3 spaces): a word,
++/// colons, a `#`, a fence's backticks. None elsewhere.
++pub(crate) fn templates(position: Position, asked: &Asked) -> Vec<CompletionItem> {
++    let Some(processor) = asked.processor else {
++        return Vec::new();
++    };
++    // The line's text before the position, by code points as the encoding counts them.
++    let line_start = asked.offset(Position {
++        line: position.line,
++        character: 0,
++    });
++    let before: String = asked
++        .text
++        .chars()
++        .skip(line_start)
++        .take(asked.offset(position) - line_start)
++        .collect();
++    let indent = before.len() - before.trim_start_matches(' ').len();
++    let typed = &before[indent..];
++    if indent > 3
++        || !typed
++            .chars()
++            .all(|c| c.is_alphanumeric() || matches!(c, ':' | '#' | '-' | '_' | '`'))
++    {
++        return Vec::new();
++    }
++    let range = Range {
++        start: Position {
++            line: position.line,
++            character: position.character - asked.encoding.units(typed),
++        },
++        end: position,
++    };
++    let mut made = Vec::new();
++    let components = processor.components();
++    let named: Vec<(&str, Option<&Signature>)> = components
++        .groups
++        .iter()
++        .flat_map(|group| &group.components)
++        .map(|component| (component.name.as_str(), component.signature.as_ref()))
++        .collect();
++    for &(name, signature) in &named {
++        made.extend(uses(name, signature));
++    }
++    if let Some(container) = container_around(processor, position.line as usize + 1)
++        && let Some(&(_, Some(signature))) = named.iter().find(|(name, _)| *name == container.name)
++    {
++        made.extend(slots(signature));
++    }
++    if named.iter().any(|(name, _)| *name == "row") && named.iter().any(|(name, _)| *name == "box")
++    {
++        made.push(template("::: row", "two boxes side by side", ROW));
++    }
++    made.push(template(
++        "```compmd component=",
++        "a component definition",
++        DEFINITION,
++    ));
++    made.push(template(
++        "```compmd component= signature",
++        "a signature for a host-language component",
++        SIGNATURE,
++    ));
++    made.into_iter()
++        .map(|(label, detail, text)| item(label, detail, text, range))
++        .collect()
++}
++
++/// A template: its label, what it inserts in a word, and its snippet.
++type Template = (String, String, String);
++
++fn template(label: &str, detail: &str, text: &str) -> Template {
++    (label.to_owned(), detail.to_owned(), text.to_owned())
++}
++
++/// The uses of the component `name`: a container when it takes a body (its signature has `slots`), else a leaf, and
++/// inline either way.
++fn uses(name: &str, signature: Option<&Signature>) -> Vec<Template> {
++    let body = signature.is_some_and(|signature| signature.slots.is_some());
++    let mut made = Vec::new();
++    if body {
++        let mut stops = Stops::default();
++        let params = param_list(signature, " ", &mut stops);
++        let content = stops.take();
++        let named: String = signature
++            .and_then(|signature| signature.slots.as_ref())
++            .into_iter()
++            .flatten()
++            .filter(|slot| slot.name != "default")
++            .flat_map(|slot| ["\n:: #", slot.name.as_str(), "\n"])
++            .collect();
++        made.push(template(
++            &format!("::: {name}"),
++            "a container",
++            &format!("::: {name}{params}\n${{{content}}}\n{named}::: /{name}$0"),
++        ));
++    } else {
++        let mut stops = Stops::default();
++        let fallback = stops.take();
++        let params = param_list(signature, " ", &mut stops);
++        made.push(template(
++            &format!(":: {name}"),
++            "a leaf",
++            &format!(":: {name}[${{{fallback}}}]{params}$0"),
++        ));
++    }
++    let mut stops = Stops::default();
++    let fallback = stops.take();
++    let params = param_list(signature, "", &mut stops);
++    made.push(template(
++        &format!(":{name}[]"),
++        "an inline component",
++        &format!(":{name}[${{{fallback}}}]{params}$0"),
++    ));
++    made
++}
++
++/// The slot lines of the container a line is in, each a slot its signature declares, the default slot aside.
++fn slots(signature: &Signature) -> Vec<Template> {
++    signature
++        .slots
++        .iter()
++        .flatten()
++        .filter(|slot| slot.name != "default")
++        .map(|slot| {
++            template(
++                &format!(":: #{}", slot.name),
++                "a slot of the container",
++                &format!(":: #{}\n$0", slot.name),
++            )
++        })
++        .collect()
++}
++
++/// The innermost container whose body holds `line` (from 1): after its opener, up to its closer.
++fn container_around(processor: &Processor<Expanded>, line: usize) -> Option<&Container> {
++    fn find(nodes: &[Node], line: usize) -> Option<&Container> {
++        nodes.iter().find_map(|node| {
++            let Node::ComponentContainer(container) = node else {
++                return find(node.children(), line);
++            };
++            let opener = container.position?.start.line;
++            let closer = container
++                .close_position
++                .map_or(usize::MAX, |closer| closer.start.line);
++            if line <= opener || line >= closer {
++                return None;
++            }
++            let inner = find(&container.children, line).or_else(|| {
++                container
++                    .slots
++                    .iter()
++                    .find_map(|slot| find(&slot.children, line))
++            });
++            Some(inner.unwrap_or(container))
++        })
++    }
++    find(&processor.tree().children, line)
++}
++
++/// Two boxes side by side, in a `row` (spec §9).
++const ROW: &str =
++    "::: row {gap=${1|m,s,l|}}\n::: box\n${2}\n::: /box\n::: box\n${3}\n::: /box\n::: /row$0";
++
++/// A `compmd` component definition: its signature, `---`, its body (spec §7.2).
++const DEFINITION: &str = "```compmd component=${1:name}\nparams:\n  ${2:title}: ${3:string}\nslots: [default]\n---\n${4:# {{title\\}\\}}\n\n{{md.slot\\}\\}\n```$0";
++
++/// A host-language component's signature fence (spec §7.1).
++const SIGNATURE: &str =
++    "```compmd component=${1:name} signature\nparams:\n  ${2:title}: ${3:string}\n```$0";
++
++/// A template as a completion item, a snippet replacing what is typed (`range`), after the hint's own completions.
++fn item(label: String, detail: String, text: String, range: Range) -> CompletionItem {
++    CompletionItem {
++        label,
++        kind: Some(CompletionItemKind::SNIPPET),
++        detail: Some(detail),
++        insert_text_format: Some(InsertTextFormat::SNIPPET),
++        text_edit: Some(CompletionTextEdit::Edit(TextEdit {
++            range,
++            new_text: text,
++        })),
++        sort_text: Some("~".to_owned()),
++        ..CompletionItem::default()
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/templates/snippet.rs b/crates/lsp/src/features/templates/snippet.rs
+new file mode 100644
+index 00000000..a33db04b
+--- /dev/null
++++ b/crates/lsp/src/features/templates/snippet.rs
+@@ -0,0 +1,82 @@
++//! A component's params as a snippet: each required param with a value its type takes first as a tab stop, and the
++//! others offered in a choice, from its signature.
++
++use compmd::tree::{Declaration, DeclaredType, Signature, TypeName};
++
++/// The tab stops of one snippet, numbered from 1 as they are taken.
++#[derive(Debug, Default)]
++pub(super) struct Stops {
++    next: u32,
++}
++
++impl Stops {
++    /// The next stop's number.
++    pub(super) fn take(&mut self) -> u32 {
++        self.next += 1;
++        self.next
++    }
++}
++
++/// A param's value as a tab stop: the value its type takes first, or a choice of its members.
++fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
++    let stop = stops.take();
++    match declared {
++        DeclaredType::Enum { members } => format!("${{{stop}|{}|}}", members.join(",")),
++        DeclaredType::Name(TypeName::Boolean) => format!("${{{stop}|true,false|}}"),
++        DeclaredType::Name(TypeName::Number) => format!("${{{stop}:0}}"),
++        DeclaredType::Name(TypeName::String) => format!("\"${{{stop}:{name}}}\""),
++        DeclaredType::Name(TypeName::Array) => format!("(${{{stop}:[]}})"),
++        DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{}}}})"),
++        DeclaredType::Name(TypeName::Space) => format!("${{{stop}|m,s,l,none|}}"),
++        _ => format!("${{{stop}:{name}}}"),
++    }
++}
++
++/// Whether a use must give the param: neither optional nor defaulted.
++fn required(param: &Declaration) -> bool {
++    !param.optional && param.default.is_none()
++}
++
++/// The params of `signature` as written inside a param list: the required ones with their values, then a choice of
++/// the others' keys, empty first; empty when it has neither.
++pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
++    let mut written: Vec<String> = signature
++        .params
++        .iter()
++        // A code renderer's `code` is its block's text, never written as a param.
++        .filter(|param| required(param) && !(signature.renders.is_some() && param.name == "code"))
++        .map(|param| {
++            format!(
++                "{}={}",
++                param.name,
++                value(&param.declared, &param.name, stops)
++            )
++        })
++        .collect();
++    let others: Vec<String> = signature
++        .params
++        .iter()
++        .filter(|param| !required(param))
++        .map(|param| format!("{}=", param.name))
++        .collect();
++    if !others.is_empty() {
++        written.push(format!("${{{}|,{}|}}", stops.take(), others.join(",")));
++    }
++    written.join(" ")
++}
++
++/// `params` in braces, after `separator`; nothing when there are none.
++pub(super) fn param_list(
++    signature: Option<&Signature>,
++    separator: &str,
++    stops: &mut Stops,
++) -> String {
++    let written = signature
++        .map(|signature| params(signature, stops))
++        .unwrap_or_default();
++    if written.is_empty() {
++        String::new()
++    } else {
++        format!("{separator}{{{written}}}")
++    }
++}
+diff --git a/crates/lsp/src/features/templates/tests.rs b/crates/lsp/src/features/templates/tests.rs
+new file mode 100644
+index 00000000..7432630b
+--- /dev/null
++++ b/crates/lsp/src/features/templates/tests.rs
+@@ -0,0 +1,112 @@
++use lsp_types::{CompletionItemKind, CompletionTextEdit, InsertTextFormat};
++
++use super::*;
++use crate::features::testing::{asking, processed};
++
++/// The templates at the caret `§` of `marked`, otherwise an ASCII text: `|` is an enum's in a signature.
++fn offered(marked: &str) -> Vec<CompletionItem> {
++    let (before, after) = marked.split_once('§').expect("a caret");
++    let text = format!("{before}{after}");
++    let line = u32::try_from(before.matches('\n').count()).expect("a line");
++    let character =
++        u32::try_from(before.len() - before.rfind('\n').map_or(0, |newline| newline + 1))
++            .expect("a column");
++    let processor = processed(&text);
++    asking(&text, &processor, &[], |asked| {
++        templates(Position { line, character }, asked)
++    })
++}
++
++/// The snippet the template `label` inserts at the caret of `marked`, and the columns it replaces.
++fn inserted(marked: &str, label: &str) -> (String, u32, u32) {
++    let items = offered(marked);
++    let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
++    let item = items
++        .iter()
++        .find(|item| item.label == label)
++        .cloned()
++        .unwrap_or_else(|| panic!("`{label}` at {marked:?}, in {labels:?}"));
++    assert_eq!(item.kind, Some(CompletionItemKind::SNIPPET));
++    assert_eq!(item.insert_text_format, Some(InsertTextFormat::SNIPPET));
++    let Some(CompletionTextEdit::Edit(edit)) = item.text_edit else {
++        panic!("an edit");
++    };
++    (
++        edit.new_text,
++        edit.range.start.character,
++        edit.range.end.character,
++    )
++}
++
++const CARD: &str = "```compmd component=card\nparams:\n  title: string\n  tone: info | warn\n  wide: boolean = false\nslots: [default, footer]\n---\n{{md.slot}}\n```\n\n";
++
++const BADGE: &str = "```compmd component=badge\nparams:\n  count: number\n---\n{{count}}\n```\n\n";
++
++#[test]
++fn a_container_with_its_required_params_as_stops_and_the_others_in_a_choice() {
++    let (text, start, end) = inserted(&format!("{CARD}ca§\n"), "::: card");
++    assert_eq!(
++        text,
++        "::: card {title=\"${1:title}\" tone=${2|info,warn|} ${3|,wide=|}}\n${4}\n\n:: #footer\n::: /card$0"
++    );
++    assert_eq!((start, end), (0, 2));
++}
++
++#[test]
++fn a_leaf_and_an_inline_use_of_a_component_without_a_body() {
++    assert_eq!(
++        inserted(&format!("{BADGE}§\n"), ":: badge").0,
++        ":: badge[${1}] {count=${2:0}}$0"
++    );
++    assert_eq!(
++        inserted(&format!("{BADGE}§\n"), ":badge[]").0,
++        ":badge[${1}]{count=${2:0}}$0"
++    );
++}
++
++#[test]
++fn the_built_ins_and_the_constructs_every_document_has() {
++    let labels: Vec<String> = offered("::§\n")
++        .into_iter()
++        .map(|item| item.label)
++        .collect();
++    for wanted in [
++        "::: box",
++        "::: each",
++        "::: if",
++        "::: row",
++        "```compmd component=",
++        "```compmd component= signature",
++    ] {
++        assert!(
++            labels.iter().any(|label| label == wanted),
++            "{wanted} in {labels:?}"
++        );
++    }
++    let (each, ..) = inserted("§\n", "::: each");
++    assert!(each.starts_with("::: each {"), "{each}");
++}
++
++#[test]
++fn a_slot_of_the_container_the_line_is_in() {
++    let (text, ..) = inserted(
++        &format!("{CARD}::: card {{title=\"A\" tone=info}}\nText.\n\n§\n::: /card\n"),
++        ":: #footer",
++    );
++    assert_eq!(text, ":: #footer\n$0");
++    let outside: Vec<String> = offered(&format!("{CARD}§\n"))
++        .into_iter()
++        .map(|item| item.label)
++        .collect();
++    assert!(
++        !outside.iter().any(|label| label == ":: #footer"),
++        "{outside:?}"
++    );
++}
++
++#[test]
++fn none_after_text_or_deep_indentation() {
++    for marked in ["Some text and §\n", "::: box {§}\n", "    §\n"] {
++        assert_eq!(offered(marked), [], "{marked:?}");
++    }
++}

@@ -1,0 +1,208 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index c5db5b79..2631c8fb 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -79,6 +79,12 @@ description = "Build the site and check it, as the Pages workflow does before it
+ clear = true
+ script = ["pnpm -r build", "pnpm --dir website check --no-timing"]
+ 
++[tasks.repository-images]
++description = "Make the repository's own pictures in branding/ from the built site (`cargo make site` first): the README's, the landing page's hero in light and dark, and the social preview GitHub shows, the site's card at its size (docs/promotion.md, step 1)"
++clear = true
++command = "node"
++args = ["website/scripts/repository-images.ts"]
++
+ [tasks.linux]
+ description = "Run a check on Linux, in a container like CI's runner (tools/linux-ci/Dockerfile), on a commit of this repository: `cargo make linux` runs `cargo make ci` on HEAD; `cargo make linux site` the site's build and check, as the Pages workflow runs them; `cargo make linux package <folder> [vitest's arguments]` one package's tests after every package's build; `cargo make linux <command>` any command; `cargo make linux --ref <commit> …` another commit. Needs Docker; x86-64 runs emulated on an Arm Mac."
+ clear = true
+diff --git a/README.md b/README.md
+index 94e70cf8..d4a15ab6 100644
+--- a/README.md
++++ b/README.md
+@@ -5,9 +5,20 @@
+   </picture>
+ </h1>
+ 
+-CompMD (Component Markdown) is a Markdown flavor that adds components, containers, slots and layout to CommonMark and GFM, and stays readable in any plain Markdown renderer. Files end in `.comp.md`.
++**Markdown with components: readable as text, rendered as a page.** CompMD (Component Markdown) adds components, containers, slots, data, inputs and layout to CommonMark and GFM, in lines any plain Markdown renderer still shows as readable text. Files end in `.comp.md`.
+ 
+-**[The website](https://compmd.dev/)** shows CompMD live, with [the playground](https://compmd.dev/playground/) and [the spec](https://compmd.dev/spec/) as a page.
++<picture>
++  <source media="(prefers-color-scheme: dark)" srcset="branding/readme-dark.png">
++  <img src="branding/readme-light.png" alt="A CompMD document, club.comp.md, beside the page it renders: a book club's notes with a shelf of book covers to pick from and the picked book's verdict.">
++</picture>
++
++## Try it
++
++- **In a minute:** [the playground](https://compmd.dev/playground/?doc=book-club) opens this document; edit the text and the page follows.
++- **In your editor:** Neovim, Emacs, Helix and VS Code highlight it, and its language server checks it as you type ([the Author's Guide](https://compmd.dev/guides/authors/), Part VII).
++- **As a site:** `npm create @compmd/blog` writes a blog of CompMD documents.
++
++**[The website](https://compmd.dev/)** shows CompMD live, with [the guides](https://compmd.dev/guides/), [the components](https://compmd.dev/components/) and [the spec](https://compmd.dev/spec/) as a page.
+ 
+ **Status: early draft.** CompMD is at an early stage. Until version 1 is released, the spec and the packages will change in ways that break documents and code written for an earlier draft; the [changelog](spec/CHANGELOG.md) says when one does.
+ 
+diff --git a/branding/README.md b/branding/README.md
+index daba6a3d..9cee0e80 100644
+--- a/branding/README.md
++++ b/branding/README.md
+@@ -8,8 +8,12 @@ The Markdown mark (a frame, an M and an arrow, which its author dedicated to the
+ | `mark-light.svg`, `mark-dark.svg` | The mark alone, wide | Where the name is written beside it, such as the playground's header |
+ | `mark-mono.svg` | The mark in one color | Print, stamps, places with one ink |
+ | `icon.svg` | The mark, square, without the inner blocks so the corner tile reads at 16 px; light or dark as the browser is | Favicons |
++| `readme-light.png`, `readme-dark.png` | The website's hero, a document beside its page, shot from the built site at twice its size | The repository's README |
++| `social-preview.png` | The website's card at GitHub's 1280 × 640, with the repository's address | The repository's social preview, set in its settings on GitHub |
+ | `avatar.svg`, `avatar.png` | The square mark on a light tile of its own, so it reads on GitHub's light and dark themes alike; the PNG is 1024 px, made from the SVG with Chrome | The `comp-markdown` organization's avatar on GitHub, and other places that take no SVG |
+ 
++`cargo make repository-images` makes the README's pictures and the social preview from the built site (`cargo make site` first): run it again when the landing page's hero or the site's card changes.
++
+ Colors: ink `#1b2430` and accent `#3557c4` on light; ink `#e4e9ef` and accent `#8da6ee` on dark: the playground's own.
+ 
+ On GitHub, a `<picture>` picks the file for the reader's theme:
+diff --git a/branding/readme-dark.png b/branding/readme-dark.png
+new file mode 100644
+index 00000000..cba4d5f5
+Binary files /dev/null and b/branding/readme-dark.png differ
+diff --git a/branding/readme-light.png b/branding/readme-light.png
+new file mode 100644
+index 00000000..ebf25ceb
+Binary files /dev/null and b/branding/readme-light.png differ
+diff --git a/branding/social-preview.png b/branding/social-preview.png
+new file mode 100644
+index 00000000..b7483613
+Binary files /dev/null and b/branding/social-preview.png differ
+diff --git a/website/build/card.test.ts b/website/build/card.test.ts
+new file mode 100644
+index 00000000..e399378e
+--- /dev/null
++++ b/website/build/card.test.ts
+@@ -0,0 +1,18 @@
++import { describe, expect, it } from "vitest";
++import { CARD, cardHtml, SOCIAL_PREVIEW } from "./card.ts";
++
++describe("cardHtml", () => {
++  it("is the site's card by default: its size, its sheet inside, the site's address", () => {
++    const html = cardHtml("<svg></svg>");
++    expect(html).toContain(`width: ${String(CARD.width)}px; height: ${String(CARD.height)}px;`);
++    expect(html).toContain("width: 1080px;\n    height: 510px;");
++    expect(html).toContain('<div class="address">compmd.dev</div>');
++  });
++
++  it("draws the repository's social preview at GitHub's size, with the repository's address", () => {
++    const html = cardHtml("<svg></svg>", SOCIAL_PREVIEW);
++    expect(html).toContain("width: 1280px; height: 640px;");
++    expect(html).toContain("width: 1160px;\n    height: 520px;");
++    expect(html).toContain('<div class="address">github.com/comp-markdown/compmd</div>');
++  });
++});
+diff --git a/website/build/card.ts b/website/build/card.ts
+index f7bf4828..f066c063 100644
+--- a/website/build/card.ts
++++ b/website/build/card.ts
+@@ -8,15 +8,27 @@ export const CARD = { width: 1200, height: 630 } as const;
+ /** The card's file at the site's root. */
+ export const CARD_FILE = "og.png";
+ 
+-/** The card as a page: the logo `logo` (its SVG), the hero's line, the lede and the site's address. */
+-export function cardHtml(logo: string): string {
++/** The repository's social preview on GitHub, the card's design at the size GitHub asks for, with its address. */
++export const SOCIAL_PREVIEW = { size: { width: 1280, height: 640 }, address: "github.com/comp-markdown/compmd" } as const;
++
++/** What a card is drawn at and points to: the site's own card unless another is given. */
++export interface CardLayout {
++  size: { width: number; height: number };
++  address: string;
++}
++
++/** The sheet's margin on every side of the card. */
++const MARGIN = 60;
++
++/** The card as a page: the logo `logo` (its SVG), the hero's line, the lede and the address, at the layout's size. */
++export function cardHtml(logo: string, { size, address }: CardLayout = { size: CARD, address: "compmd.dev" }): string {
+   return `<!doctype html>
+ <html lang="en">
+ <head>
+ <meta charset="utf-8" />
+ <style>
+   * { box-sizing: border-box; }
+-  html, body { margin: 0; width: ${String(CARD.width)}px; height: ${String(CARD.height)}px; }
++  html, body { margin: 0; width: ${String(size.width)}px; height: ${String(size.height)}px; }
+   body {
+     display: grid;
+     place-items: center;
+@@ -29,8 +41,8 @@ export function cardHtml(logo: string): string {
+     display: flex;
+     flex-direction: column;
+     justify-content: space-between;
+-    width: 1080px;
+-    height: 510px;
++    width: ${String(size.width - 2 * MARGIN)}px;
++    height: ${String(size.height - 2 * MARGIN)}px;
+     padding: 64px 72px;
+     border-radius: 14px;
+     background: #fbfcfd;
+@@ -63,7 +75,7 @@ export function cardHtml(logo: string): string {
+       <h1>Markdown with components.</h1>
+       <p>Readable as text, rendered as a page.</p>
+     </div>
+-    <div class="address">compmd.dev</div>
++    <div class="address">${address}</div>
+   </div>
+ </body>
+ </html>`;
+diff --git a/website/scripts/repository-images.ts b/website/scripts/repository-images.ts
+new file mode 100644
+index 00000000..74e02de5
+--- /dev/null
++++ b/website/scripts/repository-images.ts
+@@ -0,0 +1,50 @@
++// The repository's own pictures (docs/promotion.md, step 1), made from the built site (`cargo make site` first) and
++// committed in `branding/`: the README's picture, the landing page's hero (a document beside its page) once its
++// sandbox has drawn it, light and dark; and the social preview GitHub shows for a link to the repository, the site's
++// card at GitHub's size. `cargo make repository-images`; run again when the hero or the card changes.
++import { readFileSync } from "node:fs";
++import { createServer } from "node:http";
++import { join } from "node:path";
++import { chromium } from "playwright-core";
++import { cardHtml, SOCIAL_PREVIEW } from "../build/card.ts";
++import { serveFolder } from "../build/static.ts";
++
++const REPO = join(import.meta.dirname, "../..");
++const DIST = join(import.meta.dirname, "../dist");
++const BRANDING = join(REPO, "branding");
++const PORT = 4195;
++/** The window the hero is shot in: wide enough for the text and the page side by side. */
++const VIEWPORT = { width: 1280, height: 900 };
++/** The page's own background kept around the hero, so its pages' corners and shadows aren't cut. */
++const MARGIN = 24;
++
++const serve = serveFolder("/", DIST);
++const server = createServer((request, response) => {
++  serve(request, response, () => {
++    response.statusCode = 404;
++    response.end();
++  });
++});
++await new Promise<void>((resolve) => server.listen(PORT, resolve));
++const browser = await chromium.launch({ channel: "chrome" });
++try {
++  for (const scheme of ["light", "dark"] as const) {
++    const page = await browser.newPage({ viewport: VIEWPORT, colorScheme: scheme, deviceScaleFactor: 2 });
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    await page.locator(".hero-pair .proof.ready").waitFor();
++    // A still picture can't be edited, so the hint saying to goes.
++    await page.addStyleTag({ content: ".hero-pair .hint { visibility: hidden; }" });
++    const box = await page.locator(".hero-pair").boundingBox();
++    if (box === null) throw new Error("The landing page has no hero to shoot");
++    const clip = { x: box.x - MARGIN, y: box.y - MARGIN, width: box.width + 2 * MARGIN, height: box.height + 2 * MARGIN };
++    await page.screenshot({ path: join(BRANDING, `readme-${scheme}.png`), clip });
++    await page.close();
++  }
++  const card = await browser.newPage({ viewport: SOCIAL_PREVIEW.size, colorScheme: "light" });
++  await card.setContent(cardHtml(readFileSync(join(BRANDING, "compmd-light.svg"), "utf8"), SOCIAL_PREVIEW), { waitUntil: "load" });
++  await card.screenshot({ path: join(BRANDING, "social-preview.png"), type: "png" });
++} finally {
++  await browser.close();
++  server.close();
++}
++console.log("Made branding/readme-light.png, branding/readme-dark.png and branding/social-preview.png");

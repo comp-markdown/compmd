@@ -1,0 +1,97 @@
+diff --git a/editors/zed/README.md b/editors/zed/README.md
+index 9713756e..1ffffc0c 100644
+--- a/editors/zed/README.md
++++ b/editors/zed/README.md
+@@ -1,12 +1,13 @@
+ # CompMD for Zed
+ 
+ `zed-compmd`, the [Zed](https://zed.dev) extension for [CompMD](https://compmd.dev), Markdown with components
+-([editor support](../../docs/editor-support.md), decision 6). It wires CompMD's tree-sitter grammars and its language
++([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 6). It wires CompMD's tree-sitter grammars and its language
+ server into Zed, and adds nothing of its own:
+ 
+-- **The languages**: *CompMD* for `.comp.md` files, its inline grammar (*CompMD-Inline*, hidden) and *CEL* for the
+-  expressions, each a grammar of [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars)
+-  at its release `v0.2.0` (`extension.toml`).
++- **The languages**: *CompMD* for `.comp.md` files, its inline grammar (*CompMD-Inline*) and *CEL* for the
++  expressions, both hidden and only injected into CompMD, each a grammar of
++  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.0`
++  (`extension.toml`).
+ - **Highlights, injections, brackets and the outline** (`languages/`): the grammars' own queries with Zed's capture
+   names. YAML and TOML frontmatter, JSON params, HTML and a fenced block's language are injected as Zed's languages,
+   if Zed has them; an expression is CEL.
+@@ -63,7 +64,8 @@ Rust's `wasm32-wasip2` target: `rustup target add wasm32-wasip2`).
+ ## Check
+ 
+ `cargo make zed-check`, in `comp-markdown/compmd`: Zed builds an extension and compiles its queries itself, and has no
+-headless mode, so [`test/check.ts`](test/check.ts) does what it would. It runs the Rust part's tests (the release's
++headless mode, so [`test/check.ts`](https://github.com/comp-markdown/compmd/blob/main/editors/zed/test/check.ts) does
++what it would. It runs the Rust part's tests (the release's
+ names and sums), builds it for `wasm32-wasip2` as Zed does, and compiles each query against its grammar with the
+ tree-sitter CLI on a sample document, checking the captures CompMD's spans get (a component's name `@tag`, a param's
+ key `@attribute`, an interpolation's path `@variable`, a wiki link's parts, an expression injected as CEL). It needs
+@@ -72,7 +74,8 @@ isn't part of `cargo make ci`.
+ 
+ ## Try it
+ 
+-`cargo make zed-interactive` builds `compmd-lsp` and opens Zed ([`test/interactive.ts`](test/interactive.ts)) on a
++`cargo make zed-interactive`, in `comp-markdown/compmd`, builds `compmd-lsp` and opens Zed
++([`test/interactive.ts`](https://github.com/comp-markdown/compmd/blob/main/editors/zed/test/interactive.ts)) on a
+ temporary workspace with a sample document, whose `.zed/settings.json` names the local server, so Zed runs it rather
+ than a release's. The first time, install the extension from Zed: the command palette, `zed: install dev extension`,
+ and this folder; Zed builds it and fetches the grammars. Then, in `notes.comp.md`:
+@@ -90,6 +93,8 @@ After a change to the extension, `zed: rebuild dev extension` (or *Rebuild* in t
+ 
+ ## Development
+ 
++In `comp-markdown/compmd`:
++
+ ```sh
+ cargo test --manifest-path editors/zed/Cargo.toml                                  # the release's names and sums
+ cargo build --release --target wasm32-wasip2 --manifest-path editors/zed/Cargo.toml   # what Zed builds
+diff --git a/editors/zed/extension.toml b/editors/zed/extension.toml
+index d4db486f..34773e1a 100644
+--- a/editors/zed/extension.toml
++++ b/editors/zed/extension.toml
+@@ -3,23 +3,23 @@ name = "CompMD"
+ description = "CompMD, Markdown with components: the tree-sitter grammars with their highlights and injections, and the language server, compmd-lsp."
+ version = "0.1.0"
+ schema_version = 1
+-authors = ["The CompMD authors"]
++authors = ["The CompMD authors <support@compmd.dev>"]
+ repository = "https://github.com/comp-markdown/zed-compmd"
+ 
+-# The grammars of comp-markdown/compmd-grammars, at its release v0.2.0.
++# The grammars of comp-markdown/compmd-grammars, at its release v0.4.0.
+ [grammars.compmd]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "c2b6e2bf7bb0d88bc808c9ee623b916765192cf5"
++rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+ path = "tree-sitter/compmd"
+ 
+ [grammars.compmd_inline]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "c2b6e2bf7bb0d88bc808c9ee623b916765192cf5"
++rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+ path = "tree-sitter/compmd-inline"
+ 
+ [grammars.cel]
+ repository = "https://github.com/comp-markdown/compmd-grammars"
+-rev = "c2b6e2bf7bb0d88bc808c9ee623b916765192cf5"
++rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+ path = "tree-sitter/cel"
+ 
+ # Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one
+diff --git a/editors/zed/languages/cel/config.toml b/editors/zed/languages/cel/config.toml
+index e7580f9b..b9415477 100644
+--- a/editors/zed/languages/cel/config.toml
++++ b/editors/zed/languages/cel/config.toml
+@@ -1,6 +1,7 @@
+ name = "CEL"
+ grammar = "cel"
+-path_suffixes = ["cel"]
++path_suffixes = []
++hidden = true
+ line_comments = ["// "]
+ brackets = [
+   { start = "(", end = ")", close = true, newline = false },

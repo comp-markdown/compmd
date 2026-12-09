@@ -1,0 +1,46 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "commits",
+    "base": "9caa69adc7cbe59a2ec38327ffb6e5f3f3d59205",
+    "head": "2d045eb79863fdd9d64f32217d52e99f53141f64",
+    "commits": [
+      "a482aa19290b3f55373977a8a4bfecd1fa68d534",
+      "2d045eb79863fdd9d64f32217d52e99f53141f64"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/framed-node.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/framed-node.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/facts.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T04:19:51Z"
+}

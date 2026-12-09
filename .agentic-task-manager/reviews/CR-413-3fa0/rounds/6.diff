@@ -1,0 +1,69 @@
+diff --git a/docs/music-playback.md b/docs/music-playback.md
+index 24f29448..55f9cd7a 100644
+--- a/docs/music-playback.md
++++ b/docs/music-playback.md
+@@ -1,6 +1,6 @@
+ # Playing the music packs
+ 
+-**Status: proposed (2026-12-09), for review with the maintainer (CMD-650); each decision checked on examples in Chrome and WebKit the same day ([Feasibility](#feasibility)). Round 5 (CR-413 c14): the three guitar packs play with alphaTab's player, music-abc staying on abcjs; two questions below.** How `chord`, `chord-sheet` and `guitar-tab` play, as `music-abc` does: a play button the reader presses, offline, and while it plays a cursor where the playback is. Settled with the maintainer on 2026-12-08 and in CR-413: a default tempo, both a piano and a guitar for the author to choose, and, after round 4, alphaTab's player for the three guitar packs rather than abcjs. This document says what each component gives alphaTab to play, how its cursor follows, and what is still to decide. It also settles CMD-621, a guitar synth for chord-sheet.
++**Status: proposed (2026-12-09), for review with the maintainer (CMD-650); each decision checked on examples in Chrome and WebKit the same day ([Feasibility](#feasibility)). Round 5 (CR-413 c14): the three guitar packs play with alphaTab's player, music-abc staying on abcjs; its two questions settled with the maintainer the same day.** How `chord`, `chord-sheet` and `guitar-tab` play, as `music-abc` does: a play button the reader presses, offline, and while it plays a cursor where the playback is. Settled with the maintainer on 2026-12-08 and in CR-413: a default tempo, both a piano and a guitar for the author to choose, and, after round 4, alphaTab's player for the three guitar packs rather than abcjs. This document says what each component gives alphaTab to play and how its cursor follows. It also settles CMD-621, a guitar synth for chord-sheet.
+ 
+ ## Proposed decisions
+ 
+@@ -10,7 +10,7 @@
+ 
+ 3. **`chord`: one strum, a brush down.** The chord is one beat of a tab staff: each string's fret (`fret.string`, `-1` strings left out), for the guitar's or the ukulele's tuning, with a brush down (`{bd}`). alphaTab strums it low to high: on a whole note, 48 ticks a string, about 33 ms at 90 beats a minute. Each string's dot on the diagram lights as the synth reports its note (`midiEventsPlayed`, filtered to note-ons): in two or three steps, since a strum is shorter than three of the synth's reports. The diagram clears at the end.
+ 
+-4. **`chord-sheet`: the chords as tab beats, strummed down and up.** Each chord is a bar of `{time}` (4/4 without it) at `{tempo}`, its notes a voicing on the tab staff (question 1). ChordPro places a chord on a syllable, not a beat (CMD-621's point), so a chord lasts its bar; a `{start_of_grid}` part counts its own bars. The README says it is for practising the changes, not a recording.
++4. **`chord-sheet`: the chords as tab beats, strummed down and up.** Each chord is a bar of `{time}` (4/4 without it) at `{tempo}`, its notes chords-db's first voicing of the chord on the tab staff, the shape `chord` draws, from the library pack of settled 4. ChordPro places a chord on a syllable, not a beat (CMD-621's point), so a chord lasts its bar; a `{start_of_grid}` part counts its own bars. The README says it is for practising the changes, not a recording.
+    - **The cursor:** the chord playing and its lyric line marked, the sheet scrolled to keep the line in view.
+    - **Strums.** A `{x_strum}` of *n* strokes, spaces ignored, becomes the bar's beats:
+      - **The strokes divide the bar** into a note value alphaTab writes (*n* is 1, 2, 4, 8 or 16 in 4/4; 3, 6 or 12 in 3/4 and 6/8): each stroke a beat of that value. `D` is the chord with a brush down (`{bd}`), `U` with a brush up (`{bu}`), `-` and `.` a rest, and `>` before a stroke accents its notes (`{ac}`). Up and down sound different, and an accent is heard.
+@@ -42,8 +42,10 @@
+ ## Settled with the maintainer (CR-413)
+ 
+ 1. **A library pack for the player** ([sharing library packs](sharing-library-packs.md), accepted, implemented), since a pack is one file and a copy in each would load with every pack. *Round 5:* the library is alphaTab's core and its SoundFont, `@comp-markdown/guitar-player`, which `chord`, `chord-sheet` and `guitar-tab` import; `guitar-tab` moves alphaTab out of its own file into it (1.6 MB now). `music-abc` alone uses abcjs and keeps it, so the abcjs library pack of round 1 isn't made. A document with several guitar packs loads the library once per frame level. It's the first library pack, so its publishing and index listing are new work too.
+-2. **Both sounds, the author chooses:** a `sound` param, `piano` (the default) or `guitar`. *Round 5:* for the three guitar packs both are programs of the one SoundFont, Sonivox (General MIDI, 1.35 MB as `.sf2`, 0.98 MB as `.sf3`): the acoustic grand piano (program 0) and the steel-string guitar (program 25), nothing more to load. `guitar-tab` plays the file's own instrument unless `sound` is given. For `music-abc`, question 2.
++2. **Both sounds, the author chooses:** a `sound` param, `piano` (the default) or `guitar`. *Round 5:* for the three guitar packs both are programs of the one SoundFont, Sonivox (General MIDI, 1.35 MB as `.sf2`, 0.98 MB as `.sf3`): the acoustic grand piano (program 0) and the steel-string guitar (program 25), nothing more to load. `guitar-tab` plays the file's own instrument unless `sound` is given. `music-abc` plays the piano only, with no `sound` param (settled 5).
+ 3. **The three guitar packs on alphaTab's player** (c14), replacing round 1's abcjs accompaniment for `chord-sheet` (block chords in the metre's pattern): the sheet now plays its strums down and up, with accents.
++4. **chords-db's shapes, shared** (round 5, settled in conversation on 2026-12-09): moved out of `chord` into a second library pack, `@comp-markdown/chord-shapes`, which `chord` and `chord-sheet` import. The sheet plays the shapes a guitarist plays, the ones `chord` draws, about 480 KB loaded once with `chord`.
++5. **`music-abc` plays the piano only** (round 5, the same day): no `sound` param, so abcjs's guitar notes (about 900 KB) aren't added to it. The guitar is the three guitar packs'.
+ 
+ ## Feasibility
+ 
+@@ -53,7 +55,7 @@ Checked on 2026-12-09 in Chrome and WebKit, in guitar-tab's strict frame on its
+ |---|---|
+ | `chord`: C (x32010) as one tab beat with `{bd}`, at 90 | Five note-ons, low to high, 48 ticks apart. `play()` started at once; the position advanced 93 ms a report; `findBeat` gave the beat. The notes were reported as they sounded in two batches, 93 ms apart. |
+ | `chord-sheet`: two bars, C then G, `D - D U - U D U` as eighths, the first stroke accented | Down strokes low to high and up strokes high to low, 6 ticks a string; the accented stroke at velocity 111, the rest at 95. `findBeat` gave every beat of the first bar, the rests too, then the second bar's first, within 2.5 s. |
+-| The same chords written by pitch on a score staff, with brushes | Every note on the same tick: alphaTab strums only on a tab staff, so a sheet's chords need frets (question 1). |
++| The same chords written by pitch on a score staff, with brushes | Every note on the same tick: alphaTab strums only on a tab staff, so a sheet's chords need frets (settled 4). |
+ | `guitar-tab`: Greensleeves (Guitar Pro), and a line of techniques | *alphaTab's player*, below. |
+ 
+ Round 1 checked the same examples written as ABC for abcjs: a chord's voices, a sheet's chord symbols with abcjs's accompaniment, a tab's beats. They played, but up and down strokes sounded alike, an accent wasn't heard, and a tab's bends and slides were plain notes: what led to decision 1. Not checked: how any of it sounds, and the main thread's load with several packs playing at once.
+@@ -68,15 +70,6 @@ Checked on 2026-12-09 for CR-413 c12, in guitar-tab's own strict frame on its te
+ - **How Songsterr does it:** Songsterr doesn't publish its player's workings. Its app names a "Realistic Guitar Engine", and its help describes playback synthesized from the tab, a track per instrument and a mixer. That is what alphaTab's player is: a SoundFont synth driven by the score, with a cursor and a track per instrument. Songsterr's sound is its own samples. Ours would be Sonivox's, as alphaTab's own site plays.
+ - Not checked: `.sf3` (smaller, Vorbis inside) against `.sf2`.
+ 
+-## Questions for the maintainer (round 5)
+-
+-1. **`chord-sheet`'s voicings.** To strum, a sheet's chords need frets (Feasibility). `chord` has them: chords-db's shapes (about 480 KB of `chord`'s 500 KB), which name each chord's usual voicings. Two ways:
+-   - **chords-db's shapes, shared:** moved out of `chord` into a second library pack that `chord` and `chord-sheet` import. The sheet plays the shapes a guitarist plays, the same ones `chord` draws, at about 480 KB, loaded once with `chord`.
+-   - **A voicing worked out by the sheet:** the chord's notes from its name (as abcjs did), each string given the lowest fret up to the fourth that sounds one of them, the bass on the lowest string that has it. A few KB, open-position shapes, but not always the shape a guitarist plays (a barre chord comes out thin).
+-
+-   My recommendation: chords-db's shapes, shared. They play what a reader would, and the sheet may later show the diagrams too.
+-2. **`music-abc`'s guitar.** Round 1 gave all four packs `sound=guitar`. With abcjs only in `music-abc`, its guitar is abcjs's `acoustic_guitar_steel` notes, about 900 KB more in `music-abc` itself (1.4 MB now). Keep it there, or `music-abc` plays the piano only and the guitar is the three guitar packs'?
+-
+ ## Gaps
+ 
+ - `chord`'s dots light in two or three steps rather than string by string (decision 3): the synth reports in batches.
+@@ -88,8 +81,8 @@ Unit tests, with alphaTab's synth mocked: the alphaTex each component writes (a
+ 
+ ## What changes
+ 
+-- `compmd-packs/guitar-player`: the new library pack, alphaTab's core and Sonivox, and its publishing and index listing. With question 1's first answer, a second library pack with chords-db's shapes.
++- `compmd-packs/guitar-player`: the new library pack, alphaTab's core and Sonivox, and its publishing and index listing.
++- `compmd-packs/chord-shapes`: the second library pack, chords-db's shapes moved out of `chord` (settled 4).
+ - `compmd-packs/chord`, `chord-sheet`: an alphaTex writer, a cursor, a play button and the `sound` param each; `guitar-tab`: alphaTab from the library, its player on the frame's thread, its cursor, a play button and the `sound` param; a new minor version each, their READMEs and signatures.
+-- `compmd-packs/music-abc`: the `sound` param, as question 2 settles.
+ - `chord-sheet` reads `{time}` too, which it skips now; its demo's `{tempo: 3/4}` becomes `{time: 3/4}`, the metre it means.
+ - CMD-621: skipped, pointing to this task.

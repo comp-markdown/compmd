@@ -1,0 +1,127 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "313d822bf716ab505b8f8897d2a5d66a209653a1",
+    "head": "d7e316bb12587d088ddf0c3665ef14682e94e4ef"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/chord/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord-book.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord-book.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/chord.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/diagram.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/diagram.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/fingering.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/fingering.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/src/voicing.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chord/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/unreleased.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T06:35:06Z"
+}

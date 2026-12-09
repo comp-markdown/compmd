@@ -1,0 +1,280 @@
+diff --git a/compmd-packs/graphviz/README.md b/compmd-packs/graphviz/README.md
+index 49b3b731..51894d1a 100644
+--- a/compmd-packs/graphviz/README.md
++++ b/compmd-packs/graphviz/README.md
+@@ -27,6 +27,7 @@ digraph {
+ - **A leaf** takes the graph's source as its `code` param, for a graph made from data or inputs: a code block is never interpolated.
+ - **`engine`**: Graphviz's layout, `dot` (the default) for a graph with a direction; `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` and `patchwork` as Graphviz has them: ```` ```dot {engine=neato} ````.
+ - **Colours and font** follow the page: lines and labels in the page's text colour, on no background, in light and dark, and labels in the box's font. A graph's own attributes (`color`, `fontcolor`, `bgcolor`, `fontname`) win over them.
++- **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its box shrinks to fit it.
+ - **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
+ 
+ ## Size
+diff --git a/compmd-packs/graphviz/demo.comp.md b/compmd-packs/graphviz/demo.comp.md
+index f569d5a6..7276ab77 100644
+--- a/compmd-packs/graphviz/demo.comp.md
++++ b/compmd-packs/graphviz/demo.comp.md
+@@ -7,9 +7,9 @@ md:
+ 
+ Each example of `graphviz` shows its source, then what it draws.
+ 
+-# A graph with a direction
++# A system, in clusters
+ 
+-A `dot` code block draws its code; `alt` is what a screen reader reads, and what shows where it can't draw.
++A `dot` code block draws its code; `alt` is what a screen reader reads, and what shows where it can't draw. A `subgraph cluster_…` draws a frame around its nodes.
+ 
+ ````compmd {render=both}
+ ---
+@@ -19,18 +19,36 @@ md:
+       names: [graphviz]
+ ---
+ 
+-```dot {alt="Draft, then review, then published"}
++```dot {alt="A newsletter's pipeline: a draft is stored, reviewed, sent back with changes or published to the site and the mailing list"}
+ digraph {
+   rankdir=LR
+-  Draft -> Review -> Published
+-  Review -> Draft [label="changes"]
++  node [shape=box style=rounded]
++  subgraph cluster_writing {
++    label="Writing"
++    Draft
++    Drafts [shape=cylinder]
++  }
++  subgraph cluster_review {
++    label="Review"
++    Review
++  }
++  subgraph cluster_publishing {
++    label="Publishing"
++    Site
++    List [label="Mailing list"]
++    Archive [shape=cylinder]
++  }
++  Draft -> Drafts -> Review
++  Review -> Draft [style=dashed label="changes" constraint=false]
++  Review -> Site -> Archive
++  Review -> List
+ }
+ ```
+ ````
+ 
+-# A graph without one
++# A state machine
+ 
+-`engine` is Graphviz's layout: `neato` places a graph with no direction.
++Each state a circle, the last one doubled, each change of state labelled with what causes it.
+ 
+ ````compmd {render=both}
+ ---
+@@ -40,9 +58,64 @@ md:
+       names: [graphviz]
+ ---
+ 
+-```dot {engine=neato alt="The harbour, the market and the ferry, each linked to the others"}
++```dot {alt="A post's states: draft, in review, scheduled and published; changes send it back to draft"}
++digraph {
++  rankdir=LR
++  node [shape=circle fixedsize=true width=1.1]
++  start [shape=point width=0.15]
++  Published [shape=doublecircle]
++  start -> Draft
++  Draft -> "In review" [label="submit"]
++  "In review" -> Draft [label="changes"]
++  "In review" -> Scheduled [label="approve"]
++  Scheduled -> Published [label="at 9:00"]
++}
++```
++````
++
++# Records
++
++A `record` node is a row of fields, and an edge can start or end at one of them.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {alt="A post and its author: the post's author field points to the author's id"}
++digraph {
++  rankdir=LR
++  node [shape=record]
++  post [label="{post|<id> id|title|<author> author|published}"]
++  author [label="{author|<id> id|name|email}"]
++  post:author -> author:id
++}
++```
++````
++
++# A graph without a direction
++
++`engine` is Graphviz's layout: `neato` places a graph with no direction, each line about as long as its `len`.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/graphviz@0"
++      names: [graphviz]
++---
++
++```dot {engine=neato alt="The ferry routes between the harbour, the island and the two villages, with how long each takes"}
+ graph {
+-  Harbour -- Market -- Ferry -- Harbour
++  node [shape=box style=rounded]
++  edge [len=1.8]
++  Harbour -- Island [label="25 min"]
++  Harbour -- "North village" [label="40 min"]
++  Island -- "North village" [label="15 min"]
++  Island -- "South village" [label="20 min"]
+ }
+ ```
+ ````
+@@ -60,7 +133,7 @@ md:
+ steps: [Draft, Review, Published]
+ ---
+ 
+-:: graphviz[The steps: draft, review, published] {code=("digraph { " + md.doc.steps.join(" -> ") + " }")}
++:: graphviz[The steps: draft, review, published] {code=("digraph { rankdir=LR; " + md.doc.steps.join(" -> ") + " }")}
+ ````
+ 
+ # Its own colours
+diff --git a/compmd-packs/graphviz/package.json b/compmd-packs/graphviz/package.json
+index 7ed8b027..01801742 100644
+--- a/compmd-packs/graphviz/package.json
++++ b/compmd-packs/graphviz/package.json
+@@ -16,9 +16,10 @@
+   "compmd": {
+     "document": "./index.comp.md",
+     "category": "diagrams",
+-    "demo": "./demo.comp.md"
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png"
+   },
+-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
+   "scripts": {
+     "build": "compmd-pack build",
+     "dev": "compmd-pack dev",
+diff --git a/compmd-packs/graphviz/src/graphviz.test.ts b/compmd-packs/graphviz/src/graphviz.test.ts
+index d736a090..84efdf93 100644
+--- a/compmd-packs/graphviz/src/graphviz.test.ts
++++ b/compmd-packs/graphviz/src/graphviz.test.ts
+@@ -31,6 +31,18 @@ describe("graphviz", () => {
+     shown.destroy();
+   });
+ 
++  it("draws the graph no wider than Graphviz laid it out, so a small graph isn't blown up to the box's width", async () => {
++    const small = drawing("digraph { A -> B }");
++    const wide = drawing("digraph { rankdir=LR; A -> B -> C -> D -> E -> F }");
++    await small.settled();
++    await wide.settled();
++    const maxWidth = (shown: typeof small) => shown.target.querySelector<SVGSVGElement>("svg")?.style.maxWidth;
++    expect(maxWidth(small)).toMatch(/^\d+pt$/);
++    expect(Number.parseFloat(maxWidth(wide) ?? "")).toBeGreaterThan(Number.parseFloat(maxWidth(small) ?? ""));
++    small.destroy();
++    wide.destroy();
++  });
++
+   it("draws again in the other scheme's colour when the page's changes", async () => {
+     const shown = drawing("digraph { A -> B }", "dot", "dark");
+     await shown.settled();
+diff --git a/compmd-packs/graphviz/src/graphviz.ts b/compmd-packs/graphviz/src/graphviz.ts
+index a45ec7db..6507e849 100644
+--- a/compmd-packs/graphviz/src/graphviz.ts
++++ b/compmd-packs/graphviz/src/graphviz.ts
+@@ -32,6 +32,21 @@ export function defaultsOf(scheme: Scheme, type?: TypeStyle): Pick<RenderOptions
+   };
+ }
+ 
++/**
++ * The SVG Graphviz wrote, as an element no wider than Graphviz drew it: a graph keeps its own size, its labels the
++ * size of the box's text, in a box wider than it, and shrinks to fit a narrower one.
++ */
++export function atNaturalSize(markup: string): Element {
++  // As HTML, as inline SVG reaches a page: Graphviz's XML prologue is left out.
++  const template = document.createElement("template");
++  template.innerHTML = markup;
++  const svg = template.content.querySelector("svg");
++  if (svg === null) throw new Error("Graphviz drew no SVG");
++  const width = svg.getAttribute("width");
++  if (width !== null) svg.style.setProperty("max-width", width);
++  return svg;
++}
++
+ /** Graphviz, compiled once per frame. */
+ let viz: Promise<Viz> | undefined;
+ 
+@@ -43,7 +58,7 @@ export default draw<Params>(
+       const found = result.errors.find((error) => error.level === "error") ?? result.errors[0];
+       throw new Error(`Graphviz couldn't read this graph: ${found?.message.trim() ?? "no output"}`);
+     }
+-    return result.output;
++    return atNaturalSize(result.output);
+   },
+   { role: "img" },
+ );
+diff --git a/compmd-packs/graphviz/test/page.test.ts b/compmd-packs/graphviz/test/page.test.ts
+index 872621d9..c69d9bed 100644
+--- a/compmd-packs/graphviz/test/page.test.ts
++++ b/compmd-packs/graphviz/test/page.test.ts
+@@ -19,12 +19,17 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ ];
+ 
+ const LABELS = [
+-  "Draft, then review, then published",
+-  "The harbour, the market and the ferry, each linked to the others",
++  "A newsletter's pipeline: a draft is stored, reviewed, sent back with changes or published to the site and the mailing list",
++  "A post's states: draft, in review, scheduled and published; changes send it back to draft",
++  "A post and its author: the post's author field points to the author's id",
++  "The ferry routes between the harbour, the island and the two villages, with how long each takes",
+   "The steps: draft, review, published",
+   "Idea, then plan, in colour",
+ ];
+ 
++/** The graph in colour, whose own attributes win. */
++const OWN_COLOURS = LABELS[5] ?? "";
++
+ /** `inkOf` in `src/graphviz.ts`: the lines' colour in each scheme. */
+ const INK = { light: "#1f2328", dark: "#e6edf3" };
+ 
+@@ -102,9 +107,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   it("draws every graph, as a block and as a leaf, with nothing refused", async () => {
+     const { page, problems } = await lightPage();
+     const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();
+-    expect(await svgOf(LABELS[0] ?? "")).toContain("Published");
+-    expect(await svgOf(LABELS[1] ?? "")).toContain("Ferry");
+-    expect(await svgOf(LABELS[2] ?? "")).toContain("Review");
++    expect(await svgOf(LABELS[0] ?? "")).toContain("Mailing list");
++    expect(await svgOf(LABELS[1] ?? "")).toContain("Scheduled");
++    expect(await svgOf(LABELS[2] ?? "")).toContain("email");
++    expect(await svgOf(LABELS[3] ?? "")).toContain("South village");
++    expect(await svgOf(LABELS[4] ?? "")).toContain("Review");
+     expect(problems).toEqual([]);
+   }, 60_000);
+ 
+@@ -115,10 +122,18 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 graphviz shows its fallback in frame \d+: Graphviz couldn't read this graph: /)]);
+   }, 60_000);
+ 
++  it("draws each graph no wider than Graphviz laid it out, the small ones not blown up to the page's width", async () => {
++    const { page } = await lightPage();
++    const widthOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).evaluate((svg) => svg.getBoundingClientRect().width);
++    const column = await page.locator(".page-frame").evaluate((frame) => frame.getBoundingClientRect().width);
++    expect(await widthOf(OWN_COLOURS)).toBeLessThan(column / 2);
++    expect(await widthOf(OWN_COLOURS)).toBeLessThan(await widthOf(LABELS[0] ?? ""));
++  }, 60_000);
++
+   it("draws in the page's colour, and keeps a graph's own", async () => {
+     const { page } = await lightPage();
+     expect(await edgeStroke(page, LABELS[0] ?? "")).toBe(INK.light);
+-    const own = (await frameWith(page, drawing(LABELS[3] ?? ""))).locator(`${drawing(LABELS[3] ?? "")} .node ellipse`).first();
++    const own = (await frameWith(page, drawing(OWN_COLOURS))).locator(`${drawing(OWN_COLOURS)} .node ellipse`).first();
+     expect(await own.getAttribute("fill")).toBe("#fde68a");
+   }, 60_000);
+ 

@@ -1,0 +1,122 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "809df8b12bcee7b75732659d9ee9aa9174d8ef02",
+    "head": "6d3a4d85d9dffd18b59c75b52a4a355b003bb304"
+  },
+  "files": [
+    {
+      "path": "crates/tauri/examples/tauri-app/src-tauri/Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/compmd-ts-mode.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/emacs/test/check.el",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/languages.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd/highlights.scm",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/queries/compmd/injections.scm",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/test/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/neovim/upstream/parsers.lua",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/in-vscode.cjs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/vscode/test/workspace.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/extension.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/highlights.scm",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/languages/compmd/injections.scm",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/zed/test/check.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/highlight/highlight.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-06T22:57:31Z"
+}

@@ -1,0 +1,1213 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 1717510f..4af310c1 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -4,7 +4,8 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ 
+ - Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+-- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `packs.index`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `packs.index`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`), and `objectTypes`, below.
++- **A host's object types** (spec §8.6): an app whose `host:` sources are objects gives the server its declarations, `{types, sources}`, so the editor checks a document as the app's processing does, and completion and hover on `md.data.book.` list the type's fields with their labels and docs. An app that runs the server sends them as the `objectTypes` setting, and sends them again when its types change; for an editor its user starts, the app writes them to a JSON file that `compmd.config.json`'s `editor.objectTypes` names (`"./object-types.json"`), which the server reads again when it changes. The setting wins. Declarations of the wrong shape, or that the processing refuses, are told once, and documents are checked as with none: a source with no type is `dyn` until it is read.
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - An import of one of CompMD's own packs (`@comp-markdown`) that the site can't load is warned about on its line. The server asks once per project whether to add npm as their registry (`window/showMessageRequest`); **Add**, or the import's quick fix, the command `compmd.addRegistry` (the document's URI its argument), writes it into the configuration on the disk, or a new `compmd.config.json`, and says which file it wrote (`window/showMessage`).
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 8d41f583..5ecd1698 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -19,6 +19,7 @@ mod fetched_packs;
+ mod files;
+ mod json_object;
+ mod links;
++mod object_types;
+ mod own_packs;
+ mod pack_components;
+ mod pack_index;
+diff --git a/crates/lsp/src/object_types.rs b/crates/lsp/src/object_types.rs
+new file mode 100644
+index 00000000..660ea1e1
+--- /dev/null
++++ b/crates/lsp/src/object_types.rs
+@@ -0,0 +1,150 @@
++//! The host's object types in the editor (spec §8.6; [the host's object types], decision 2): what an app gives the
++//! editor so it checks a document as the app's processing does. The `objectTypes` setting, which an app that runs the
++//! server sends and sends again when its types change, or the file `editor.objectTypes` names in `compmd.config.json`,
++//! which an app writes out for an editor its user starts; the setting wins. Without either, a document is checked as a
++//! host with no types checks it.
++//!
++//! [the host's object types]: https://github.com/comp-markdown/compmd/blob/main/docs/host-object-types.md
++
++use std::collections::BTreeMap;
++use std::rc::Rc;
++use std::sync::{Arc, PoisonError, RwLock};
++
++use compmd::host::{ObjectTypes, TypeDeclaration};
++use serde::Deserialize;
++use serde_json::Value;
++
++/// The host's declarations as the setting or the file gives them: its types, and each `host:` source's type by name.
++#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
++#[serde(default, deny_unknown_fields)]
++pub(crate) struct Declared {
++    pub(crate) types: Vec<TypeDeclaration>,
++    pub(crate) sources: BTreeMap<String, String>,
++}
++
++impl Declared {
++    /// The declarations in `value`, which `from` names in the message when they aren't `{types, sources}`.
++    pub(crate) fn from_value(value: &Value, from: &str) -> Result<Self, String> {
++        Self::deserialize(value).map_err(|error| {
++            format!("{from} isn't the host's object types, `{{types, sources}}`: {error}")
++        })
++    }
++
++    /// The object types documents are checked with, or every mistake in them, which `from` names.
++    pub(crate) fn checked(&self, from: &str) -> Result<Rc<ObjectTypes>, String> {
++        ObjectTypes::new(&self.types)
++            .and_then(|types| types.with_sources(&self.sources))
++            .map(Rc::new)
++            .map_err(|errors| {
++                let errors: Vec<String> = errors.iter().map(ToString::to_string).collect();
++                format!(
++                    "{from}: the host's object types are refused, so documents are checked without them: {}",
++                    errors.join("; ")
++                )
++            })
++    }
++}
++
++/// The declarations the `objectTypes` setting gives, shared by the server, which sets them, and every document's
++/// worker, which processes with them.
++#[derive(Clone, Debug, Default)]
++pub(crate) struct SettingTypes(Arc<RwLock<Option<Declared>>>);
++
++impl SettingTypes {
++    /// Sets them to `declared`; gives whether they changed.
++    pub(crate) fn set(&self, declared: Option<Declared>) -> bool {
++        let mut held = self.0.write().unwrap_or_else(PoisonError::into_inner);
++        let changed = *held != declared;
++        *held = declared;
++        changed
++    }
++
++    /// What they are now.
++    pub(crate) fn get(&self) -> Option<Declared> {
++        self.0
++            .read()
++            .unwrap_or_else(PoisonError::into_inner)
++            .clone()
++    }
++}
++
++/// The declarations a document is processed with: the setting's, `setting`, else the file's, `file`, which reading
++/// the project gave; and why they can't be had or are refused, for the writer, each `from` its source.
++pub(crate) fn chosen(
++    setting: Option<Declared>,
++    file: Option<Result<Declared, String>>,
++) -> (Option<Rc<ObjectTypes>>, Option<String>) {
++    let (declared, from) = match (setting, file) {
++        (Some(setting), _) => (setting, "the objectTypes setting"),
++        (None, Some(Ok(file))) => (file, "editor.objectTypes in compmd.config.json"),
++        (None, Some(Err(why))) => return (None, Some(why)),
++        (None, None) => return (None, None),
++    };
++    match declared.checked(from) {
++        Ok(types) => (Some(types), None),
++        Err(why) => (None, Some(why)),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    fn book(sources: &Value) -> Declared {
++        Declared::from_value(
++            &json!({
++                "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }],
++                "sources": sources
++            }),
++            "test",
++        )
++        .expect("declarations")
++    }
++
++    #[test]
++    fn the_setting_wins_over_the_file_and_neither_is_none() {
++        let setting = book(&json!({ "book": "Book" }));
++        let file = book(&json!({ "current": "Book" }));
++        let (types, refused) = chosen(Some(setting), Some(Ok(file.clone())));
++        let types = types.expect("the setting's");
++        assert!(types.source("book").is_some() && types.source("current").is_none());
++        assert_eq!(refused, None);
++        let (types, _) = chosen(None, Some(Ok(file)));
++        assert!(types.expect("the file's").source("current").is_some());
++        assert!(matches!(chosen(None, None), (None, None)));
++        let (types, refused) = chosen(None, Some(Err("unreadable".into())));
++        assert!(types.is_none());
++        assert_eq!(refused.as_deref(), Some("unreadable"));
++    }
++
++    #[test]
++    fn refused_declarations_are_said_and_checked_without() {
++        let (types, refused) = chosen(Some(book(&json!({ "book": "Shelf" }))), None);
++        assert!(types.is_none());
++        assert_eq!(
++            refused.as_deref(),
++            Some(
++                "the objectTypes setting: the host's object types are refused, so documents are checked without them: `host:book`: `Shelf` names no declared type"
++            )
++        );
++        let wrong = Declared::from_value(&json!({ "type": [] }), "the objectTypes setting")
++            .expect_err("not declarations");
++        assert!(
++            wrong.starts_with("the objectTypes setting isn't the host's object types"),
++            "{wrong}"
++        );
++    }
++
++    #[test]
++    fn the_setting_is_shared_and_says_when_it_changed() {
++        let setting = SettingTypes::default();
++        let shared = setting.clone();
++        assert!(setting.set(Some(book(&json!({})))));
++        assert!(!setting.set(Some(book(&json!({})))), "the same");
++        assert_eq!(shared.get(), Some(book(&json!({}))));
++        assert!(setting.set(None));
++        assert_eq!(shared.get(), None);
++    }
++}
+diff --git a/crates/lsp/src/project.rs b/crates/lsp/src/project.rs
+index 372b6e6d..0e61d754 100644
+--- a/crates/lsp/src/project.rs
++++ b/crates/lsp/src/project.rs
+@@ -4,11 +4,13 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+ use std::collections::BTreeMap;
++use std::fs;
+ use std::path::Path;
+ 
+ use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
+ use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
+ 
++use crate::object_types::Declared;
+ use crate::own_packs::{SCOPE, site_fetches};
+ 
+ /// A project as its documents are processed in it.
+@@ -26,6 +28,18 @@ pub(crate) struct Project {
+     pub(crate) site_fetches_own: bool,
+     /// The scopes its configuration suggests packs from (`editor.suggest`), besides CompMD's own.
+     pub(crate) suggest: Vec<String>,
++    /// The host's object types from the file its configuration names (`editor.objectTypes`), or why it can't be read.
++    pub(crate) object_types: Option<Result<Declared, String>>,
++}
++
++/// The host's object types in the file `path` names, from `root`, or why they can't be read.
++fn object_types_file(root: &Path, path: &str) -> Result<Declared, String> {
++    let from = format!("{path} (editor.objectTypes in compmd.config.json)");
++    let text = fs::read_to_string(root.join(path))
++        .map_err(|error| format!("{from} can't be read: {error}"))?;
++    let value: serde_json::Value =
++        serde_json::from_str(&text).map_err(|error| format!("{from} isn't JSON: {error}"))?;
++    Declared::from_value(&value, &from)
+ }
+ 
+ /// The registry rules' options for `config` in the editor: its registries, with `own` for CompMD's own packs when it
+@@ -77,6 +91,11 @@ impl Project {
+             translated,
+             registries: registry_options(&config, own),
+             site_fetches_own: site_fetches(&config.registries),
++            object_types: config
++                .editor
++                .object_types
++                .as_deref()
++                .map(|path| object_types_file(root, path)),
+             suggest: config.editor.suggest,
+         })
+     }
+@@ -121,4 +140,28 @@ mod tests {
+             "the site's own registry for every scope"
+         );
+     }
++
++    #[test]
++    fn the_object_types_file_is_read_or_says_why_not() {
++        let root =
++            std::env::temp_dir().join(format!("compmd-lsp-object-types-{}", std::process::id()));
++        let _ = fs::remove_dir_all(&root);
++        fs::create_dir_all(&root).expect("a folder");
++        let write = |name: &str, text: &str| fs::write(root.join(name), text).expect("written");
++        write("types.json", r#"{"types": [], "sources": {}}"#);
++        write("broken.json", "{");
++        write("wrong.json", r#"{"type": []}"#);
++        assert_eq!(
++            object_types_file(&root, "./types.json"),
++            Ok(Declared::default())
++        );
++        let why = |path: &str| object_types_file(&root, path).expect_err("not read");
++        assert!(
++            why("./gone.json").starts_with(
++                "./gone.json (editor.objectTypes in compmd.config.json) can't be read"
++            )
++        );
++        assert!(why("./broken.json").contains("isn't JSON"));
++        assert!(why("./wrong.json").contains("isn't the host's object types"));
++    }
+ }
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 549f5928..08099147 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -54,6 +54,7 @@ use crate::features::{
+ };
+ use crate::files::OpenTexts;
+ use crate::links::wiki_links::WikiLinks;
++use crate::object_types::{Declared, SettingTypes};
+ use crate::own_packs::NPM;
+ use crate::pack_index::INDEX;
+ use crate::plain_markdown_file::is_plain_markdown_file;
+@@ -104,6 +105,10 @@ struct Server {
+     refreshes_inlay_hints: bool,
+     /// Each root's project index, made when its first document opens (decision 15).
+     indexes: HashMap<PathBuf, Arc<ProjectIndex>>,
++    /// The host's object types the `objectTypes` setting gives, which every document's worker processes with.
++    setting_types: SettingTypes,
++    /// What the writer was told (`Output::Message`), each once.
++    told: HashSet<String>,
+ }
+ 
+ /// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
+@@ -359,6 +364,9 @@ impl Server {
+         }
+         let wiki_links = WikiLinks::of(&settings);
+         let wiki_switched = wiki_links != WikiLinks::of(&self.settings);
++        if settings.object_types != self.settings.object_types {
++            self.set_object_types(settings.object_types.as_ref());
++        }
+         self.settings = settings;
+         if markdown_switched {
+             self.markdown_switched();
+@@ -374,6 +382,29 @@ impl Server {
+         }
+     }
+ 
++    /// The `objectTypes` setting changed to `sent`: read, or the writer told why it can't be, and every document
++    /// processed again when what its workers check with changed.
++    fn set_object_types(&mut self, sent: Option<&Value>) {
++        let declared = sent.and_then(|sent| {
++            Declared::from_value(sent, "the objectTypes setting")
++                .map_err(|why| self.tell(why))
++                .ok()
++        });
++        if self.setting_types.set(declared) {
++            self.reload_all();
++        }
++    }
++
++    /// Tells the writer `message`, once.
++    fn tell(&mut self, message: String) {
++        if self.told.insert(message.clone()) {
++            self.notify::<ShowMessage>(ShowMessageParams {
++                typ: MessageType::WARNING,
++                message,
++            });
++        }
++    }
++
+     /// `markdown.enabled` changed: the `.md` files' diagnostics posted again (none while it is off), and their
+     /// drawing and inlay hints asked for again.
+     fn markdown_switched(&mut self) {
+@@ -459,6 +490,7 @@ impl Server {
+                 });
+             }
+             Output::Log(message) => self.log(message),
++            Output::Message(message) => self.tell(message),
+             Output::Response(response) => self.respond(response),
+             Output::Question { root, add } => self.ask_to_add(root, &add),
+             Output::Preview { id, url } => self.open_preview(id, &url),
+@@ -689,6 +721,7 @@ impl Server {
+             index,
+             text: text_document.text,
+             version: text_document.version,
++            setting_types: self.setting_types.clone(),
+         };
+         let (jobs, received) = unbounded();
+         let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
+@@ -833,6 +866,8 @@ fn serve_with(
+         }),
+         refreshes_inlay_hints: inlay_hints::takes_refreshes(&initialize.capabilities),
+         indexes: HashMap::new(),
++        setting_types: SettingTypes::default(),
++        told: HashSet::new(),
+     };
+     server.set_settings(settings);
+     if registers_watched_files(&initialize.capabilities) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index 39b4572d..e9dc55eb 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -225,6 +225,7 @@ mod drawing;
+ mod inlay_hints;
+ mod links;
+ mod markdown_files;
++mod object_types;
+ mod own_packs;
+ mod preview;
+ mod registry;
+diff --git a/crates/lsp/src/server/tests/object_types.rs b/crates/lsp/src/server/tests/object_types.rs
+new file mode 100644
+index 00000000..9e395ccb
+--- /dev/null
++++ b/crates/lsp/src/server/tests/object_types.rs
+@@ -0,0 +1,62 @@
++//! The host's object types through the protocol ([the host's object types], decision 2): the `objectTypes` setting,
++//! sent at `initialize` or changed later, checks a document as the host's processing does, and a setting that isn't
++//! the host's object types is said once.
++//!
++//! [the host's object types]: https://github.com/comp-markdown/compmd/blob/main/docs/host-object-types.md
++
++use super::*;
++
++/// A document with a field `Book` lacks and a comparison of a `Book` with a string, which the host's types refuse.
++const TEXT: &str = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book.autor)}\n\n:value[y]{of=(md.data.book == \"book-17\" ? \"same\" : \"other\")}\n";
++
++/// The host's object types, as the setting gives them.
++fn book_types() -> Value {
++    json!({
++        "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "author", "label": "Author", "type": "string" }] }],
++        "sources": { "book": "Book" }
++    })
++}
++
++/// How many of `codes` are F024.
++fn f024s(codes: &[String]) -> usize {
++    codes.iter().filter(|code| *code == "F024").count()
++}
++
++#[test]
++fn the_setting_checks_a_document_with_the_host_s_object_types_and_its_change_checks_it_again() {
++    let dir = folder("object-types-setting");
++    let uri = uri_of(&dir.join("a.comp.md"));
++    let params =
++        json!({ "capabilities": {}, "initializationOptions": { "objectTypes": book_types() } });
++    let (client, _) = Client::start(params);
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": TEXT } }));
++    assert_eq!(f024s(&client.diagnostics()), 2, "both refused when checked");
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": {} } }),
++    );
++    // Without types, the editor gives no host data: the source is null, whose `autor` fails when evaluated.
++    assert_eq!(
++        f024s(&client.diagnostics()),
++        1,
++        "checked again, without them"
++    );
++    client.stop();
++}
++
++#[test]
++fn a_setting_that_isn_t_the_host_s_object_types_is_said_once() {
++    let params =
++        json!({ "capabilities": {}, "initializationOptions": { "objectTypes": { "type": [] } } });
++    let (client, _) = Client::start(params);
++    let shown = client.next_of("window/showMessage");
++    assert!(
++        shown["message"]
++            .as_str()
++            .is_some_and(|message| message
++                .starts_with("the objectTypes setting isn't the host's object types")),
++        "{shown}"
++    );
++    assert_eq!(shown["type"], 2, "a warning");
++    client.stop();
++}
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index 3b0818b5..18158a54 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -83,7 +83,7 @@ impl Default for MarkdownSettings {
+ 
+ /// The `compmd` settings, every default filled in; what isn't a setting is ignored.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+-#[serde(default)]
++#[serde(default, rename_all = "camelCase")]
+ pub(crate) struct Settings {
+     pub(crate) packs: PackSettings,
+     pub(crate) preview: PreviewSettings,
+@@ -92,6 +92,9 @@ pub(crate) struct Settings {
+     pub(crate) markdown: MarkdownSettings,
+     pub(crate) tables: TableSettings,
+     pub(crate) links: LinkSettings,
++    /// The host's object types (`object_types::Declared`), as the client sends them: read on their own, so declarations
++    /// of the wrong shape are said and leave the other settings as they are.
++    pub(crate) object_types: Option<serde_json::Value>,
+ }
+ 
+ impl Settings {
+@@ -176,6 +179,24 @@ mod tests {
+         assert!(wiki.links.completes() && !wiki.links.follows_wiki());
+     }
+ 
++    #[test]
++    fn the_host_s_object_types_come_as_they_are_sent() {
++        assert_eq!(Settings::default().object_types, None);
++        let sent = json!({ "objectTypes": { "types": [], "sources": {} }, "trace": "messages" });
++        let settings = Settings::from_value(&sent);
++        assert_eq!(
++            settings.object_types,
++            Some(json!({ "types": [], "sources": {} }))
++        );
++        assert_eq!(settings.trace, Trace::Messages);
++        let wrong = Settings::from_value(&json!({ "objectTypes": 3, "trace": "messages" }));
++        assert_eq!(
++            (wrong.object_types, wrong.trace),
++            (Some(json!(3)), Trace::Messages),
++            "read on their own, the others kept"
++        );
++    }
++
+     #[test]
+     fn markdown_files_have_wiki_links_when_switched_on() {
+         assert!(!Settings::default().markdown.wiki_links);
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index c4175937..aaa26d1e 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -34,6 +34,7 @@ use crate::features::inlay_hints::{self, ValueLabel};
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
++use crate::object_types::{self, Declared, SettingTypes};
+ use crate::own_packs::Unregistered;
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
+@@ -96,6 +97,8 @@ pub(crate) enum Output {
+     },
+     /// Something for the editor's log.
+     Log(String),
++    /// Something the writer is told, once however often it is posted: the host's object types refused.
++    Message(String),
+     /// The answer to a request.
+     Response(Response),
+     /// The document imports one of CompMD's own packs its site can't load: the writer is asked whether to add its
+@@ -125,6 +128,8 @@ pub(crate) struct Document {
+     pub(crate) text: String,
+     /// The editor's version of the text.
+     pub(crate) version: i32,
++    /// The host's object types the `objectTypes` setting gives, as the server holds them now.
++    pub(crate) setting_types: SettingTypes,
+ }
+ 
+ /// The time now, in nanoseconds since 1970, for `md.now()`.
+@@ -163,17 +168,20 @@ struct Processed {
+     suggest: Vec<String>,
+     /// What the preview's page is given to process it the same.
+     page: PageRequest,
++    /// Why the host's object types couldn't be had, or were refused, for the writer.
++    types_refused: Option<String>,
+ }
+ 
+ /// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
+ /// from registries (CompMD's own from `own` when the configuration names no registry for them), its components
+-/// analysed, a `.md` file with wiki links when `markdown_wiki_links`; or why the project can't be read.
++/// analysed, a `.md` file with wiki links when `markdown_wiki_links`, and checked with the host's object types, the
++/// setting's (`setting`) or the project's file's; or why the project can't be read.
+ fn process(
+     (path, root): (&Path, &Path),
+     text: &str,
+     open: &OpenTexts,
+     (fetched, own): (&FetchedPacks, &str),
+-    markdown_wiki_links: bool,
++    (markdown_wiki_links, setting): (bool, Option<Declared>),
+ ) -> Result<Processed, String> {
+     let Project {
+         listed,
+@@ -182,7 +190,9 @@ fn process(
+         registries,
+         site_fetches_own,
+         suggest,
++        object_types,
+     } = Project::read(root, own)?;
++    let (types, types_refused) = object_types::chosen(setting, object_types);
+     translated.policy.refused.extend(fetched.refused().clone());
+     let reads = Rc::new(RefCell::new(Reads::default()));
+     let (allowed, allowed_origins) = match translated.allowed_origins {
+@@ -214,9 +224,14 @@ fn process(
+         Box::new(installed),
+         fetched.source(),
+     ]);
+-    let processor = Processor::new(relative(path, root), text)
++    let parsed = Processor::new(relative(path, root), text)
+         .parse(&parse_options(path, markdown_wiki_links))
+-        .analysing(ComponentReader)
++        .analysing(ComponentReader);
++    let parsed = match types {
++        Some(types) => parsed.declaring(types),
++        None => parsed,
++    };
++    let processor = parsed
+         .resolve_with(
+             Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
+             Recorded::new(packs, &reads),
+@@ -237,6 +252,7 @@ fn process(
+         site_fetches_own,
+         suggest,
+         page,
++        types_refused,
+     })
+ }
+ 
+@@ -291,13 +307,14 @@ impl Worker {
+             } = &self.document;
+             let own = self.registry.own();
+             let markdown_wiki_links = index.wiki_links().in_markdown_files;
++            let setting = self.document.setting_types.get();
+             let processed = catch_unwind(AssertUnwindSafe(|| {
+                 process(
+                     (path, root),
+                     text,
+                     &self.open,
+                     (&self.fetched, own),
+-                    markdown_wiki_links,
++                    (markdown_wiki_links, setting),
+                 )
+             }));
+             let Ok(Ok(Processed {
+@@ -321,7 +338,11 @@ impl Worker {
+                 site_fetches_own,
+                 suggest,
+                 page,
++                types_refused,
+             })) => {
++                if let Some(why) = types_refused {
++                    let _ = self.output.send(Output::Message(why));
++                }
+                 self.places = places;
+                 self.preview.processed(page);
+                 self.suggest(registries, &suggest);
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index ad10337d..8ff2ca30 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -22,6 +22,15 @@ fn project() -> PathBuf {
+ 
+ /// A worker for `text`, the document `a.comp.md` in `root`: its job queue and what it posts.
+ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
++    worker_with(root, text, SettingTypes::default())
++}
++
++/// [`worker`], with the host's object types the setting gives, `setting_types`.
++fn worker_with(
++    root: &Path,
++    text: &str,
++    setting_types: SettingTypes,
++) -> (Sender<Job>, Receiver<Output>) {
+     let path = root.join("a.comp.md");
+     let uri: Uri = url::Url::from_file_path(&path)
+         .expect("a file URL")
+@@ -35,6 +44,7 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+         index: crate::project_index::ProjectIndex::new(root.to_path_buf()),
+         text: text.to_owned(),
+         version: 1,
++        setting_types,
+     };
+     let (jobs, received) = unbounded();
+     let (output, posted) = unbounded();
+@@ -83,6 +93,7 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+                 return (version, codes);
+             }
+             Output::Log(_)
++            | Output::Message(_)
+             | Output::Response(_)
+             | Output::Question { .. }
+             | Output::Preview { .. }
+@@ -92,6 +103,88 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
+     }
+ }
+ 
++/// A document reading `md.data.book`, a `host:` source, with a field `Book` lacks and a comparison with a string.
++const BOOK_DOCUMENT: &str = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book.autor)}\n\n:value[y]{of=(md.data.book == \"book-17\" ? \"same\" : \"other\")}\n";
++
++/// The host's declarations of `Book`, with the source `book` of that type.
++fn book_types() -> crate::object_types::Declared {
++    crate::object_types::Declared::from_value(
++        &serde_json::json!({
++            "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "author", "label": "Author", "type": "string" }] }],
++            "sources": { "book": "Book" }
++        }),
++        "the test",
++    )
++    .expect("declarations")
++}
++
++#[test]
++fn a_document_is_checked_with_the_host_s_object_types_from_the_setting_or_the_file() {
++    // Neither: `md.data.book` is `dyn`, so nothing is refused when checked. The editor gives no host data, so the
++    // source is null (F026): reading `autor` of null fails when evaluated, and the comparison is false.
++    let root = project();
++    let f024s = |codes: &[String]| codes.iter().filter(|code| *code == "F024").count();
++    let (jobs, posted) = worker(&root, BOOK_DOCUMENT);
++    let (_, plain) = codes(&posted);
++    assert_eq!(f024s(&plain), 1, "{plain:?}");
++    let _ = jobs.send(Job::Close);
++
++    // The setting: both found when checked.
++    let setting = SettingTypes::default();
++    setting.set(Some(book_types()));
++    let (jobs, posted) = worker_with(&root, BOOK_DOCUMENT, setting.clone());
++    let (_, typed) = codes(&posted);
++    assert_eq!(f024s(&typed), 2, "{typed:?}");
++    // The setting changed: the document is checked again with what it is now.
++    setting.set(None);
++    let _ = jobs.send(Job::Reload);
++    let (_, again) = codes(&posted);
++    assert_eq!(f024s(&again), 1, "{again:?}");
++    let _ = jobs.send(Job::Close);
++
++    // The file the configuration names.
++    fs::write(
++        root.join("compmd.config.json"),
++        r#"{"editor": {"objectTypes": "./object-types.json"}}"#,
++    )
++    .expect("written");
++    fs::write(
++        root.join("object-types.json"),
++        r#"{"types": [{"id": "Book", "label": "Book", "fields": [{"id": "author", "label": "Author", "type": "string"}]}], "sources": {"book": "Book"}}"#,
++    )
++    .expect("written");
++    let (jobs, posted) = worker(&root, BOOK_DOCUMENT);
++    let (_, filed) = codes(&posted);
++    assert_eq!(f024s(&filed), 2, "{filed:?}");
++    let _ = jobs.send(Job::Close);
++}
++
++#[test]
++fn refused_declarations_are_said_and_the_document_checked_without_them() {
++    let root = project();
++    let setting = SettingTypes::default();
++    let mut refused = book_types();
++    refused.sources.insert("book".into(), "Shelf".into());
++    setting.set(Some(refused));
++    let (jobs, posted) = worker_with(&root, BOOK_DOCUMENT, setting);
++    let message = loop {
++        if let Output::Message(message) = posted.recv().expect("posted") {
++            break message;
++        }
++    };
++    assert!(
++        message.contains("`Shelf` names no declared type"),
++        "{message}"
++    );
++    let (_, codes) = codes(&posted);
++    assert_eq!(
++        codes.iter().filter(|code| *code == "F024").count(),
++        1,
++        "checked without them, as with none: {codes:?}"
++    );
++    let _ = jobs.send(Job::Close);
++}
++
+ /// A change of the line `line` from `from` to `to` (UTF-16 columns) into `text`.
+ fn change(line: u32, from: u32, to: u32, text: &str) -> TextDocumentContentChangeEvent {
+     TextDocumentContentChangeEvent {
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index a99132d4..7829f821 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -301,6 +301,7 @@ fn resolve(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
+     for segment in rest {
+         ty = match ty {
+             Type::Record(fields) => fields.get(*segment)?.clone(),
++            Type::Object(object) => object.field(segment)?.1,
+             Type::Map(_, value) => (*value).clone(),
+             Type::Dyn => Type::Dyn,
+             _ => return None,
+@@ -309,21 +310,45 @@ fn resolve(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
+     Some(ty)
+ }
+ 
+-/// The fields a value of type `ty` has, or the fields of each of its elements, as `name: type`.
++/// The fields a value of type `ty` has, or the fields of each of its elements, as `name: type`: a record's, or one of
++/// a host's objects' (spec §8.6), in declared order.
+ fn fields(ty: &Type) -> Vec<(String, Type)> {
+     match ty {
+         Type::Record(fields) => fields
+             .iter()
+             .map(|(name, ty)| (name.clone(), ty.clone()))
+             .collect(),
++        Type::Object(object) => object
++            .field_names()
++            .filter_map(|name| Some((name.to_string(), object.field(name)?.1)))
++            .collect(),
+         Type::List(element) => match &**element {
+-            Type::Record(_) => fields(element),
++            Type::Record(_) | Type::Object(_) => fields(element),
+             _ => Vec::new(),
+         },
+         _ => Vec::new(),
+     }
+ }
+ 
++/// What a field `name` of one of a host's objects, of type `parent`, is, for its hover and completion: its label beside
++/// its identifier when they differ, its type's, and its `doc` (spec §8.6).
++fn object_field_about(parent: &Type, name: &str) -> Option<String> {
++    let Type::Object(object) = parent else {
++        return None;
++    };
++    let (field, _) = object.field(name)?;
++    let named = if field.label == field.id {
++        format!("`{}`", field.id)
++    } else {
++        format!("`{}` (`{}`)", field.label, field.id)
++    };
++    let about = format!("{named}, a field of `{object}`");
++    Some(match &field.doc {
++        Some(doc) => format!("{about}\n\n{doc}"),
++        None => about,
++    })
++}
++
+ /// The hint on the path that ends at `end` of `text` and starts at `start`, whose caret is at `at`, with the names
+ /// `locals` bind there.
+ fn path(
+@@ -349,9 +374,16 @@ fn path(
+     }
+     let named = &segments[..=step];
+     let ty = resolve(&scope, named);
++    let parent = if step == 0 {
++        None
++    } else {
++        resolve(&scope, &segments[..step])
++    };
+     let about = match ty {
+         None => sees.scope.missing_space(&named.join(".")),
+-        Some(_) => None,
++        Some(_) => parent
++            .as_ref()
++            .and_then(|parent| object_field_about(parent, segments[step])),
+     }
+     .or_else(|| about(place, sees, named, locals));
+     let name = NameHint {
+@@ -366,11 +398,6 @@ fn path(
+             .map(|(name, ty)| format!("{name}: {ty}"))
+             .collect(),
+     };
+-    let parent = if step == 0 {
+-        None
+-    } else {
+-        resolve(&scope, &segments[..step])
+-    };
+     let siblings: Vec<(String, Type)> = match &parent {
+         None if step == 0 => scope
+             .names()
+@@ -386,7 +413,12 @@ fn path(
+     };
+     let mut completions: Vec<Completion> = siblings
+         .iter()
+-        .map(|(name, ty)| Completion::new(name, Some(ty.to_string())))
++        .map(|(name, ty)| Completion {
++            doc: parent
++                .as_ref()
++                .and_then(|parent| object_field_about(parent, name)),
++            ..Completion::new(name, Some(ty.to_string()))
++        })
+         .collect();
+     if segments[..step] == ["md"] {
+         completions.extend(
+diff --git a/crates/processor/src/hints/expression/tests.rs b/crates/processor/src/hints/expression/tests.rs
+index 4ffe4ed5..cecb0054 100644
+--- a/crates/processor/src/hints/expression/tests.rs
++++ b/crates/processor/src/hints/expression/tests.rs
+@@ -367,6 +367,79 @@ fn paths_through_fields_maps_and_lists() {
+     );
+ }
+ 
++/// The hint at the caret of `text`, a document whose `host:` source `book` is the host's `Book` (spec §8.6).
++fn with_book(text: &str) -> Value {
++    use crate::context::RenderContext;
++    use crate::expand::Options;
++    use crate::host::{ObjectTypes, TypeDeclaration};
++    use crate::{Ambient, ParseOptions, Processor};
++    use std::collections::BTreeMap;
++    use std::rc::Rc;
++
++    let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++        { "id": "Book", "label": "Book", "fields": [
++            { "id": "title", "label": "Title", "type": "string" },
++            { "id": "due_date", "label": "Due date", "type": "date?", "doc": "When it goes back to the library." } ] }
++    ]))
++    .expect("declarations");
++    let sources = BTreeMap::from([("book".to_string(), "Book".to_string())]);
++    let types = ObjectTypes::new(&declared)
++        .and_then(|types| types.with_sources(&sources))
++        .expect("well declared");
++    let frontmatter = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n";
++    let offset =
++        frontmatter.chars().count() + text.chars().position(|c| c == CARET).expect("a caret");
++    let text = format!("{frontmatter}{}", text.replacen(CARET, "", 1));
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::default(),
++    };
++    let processor = Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .declaring(Rc::new(types))
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default());
++    serde_json::to_value(processor.hint_at(offset)).expect("JSON")
++}
++
++#[test]
++fn a_host_s_object_offers_its_fields_with_their_labels_and_docs() {
++    let after = with_book(&format!(":value[x]{{of=(md.data.book.{CARET})}}\n"));
++    let offered: Vec<&str> = texts(&after)
++        .into_iter()
++        .filter(|text| ["title", "due_date"].contains(text))
++        .collect();
++    assert_eq!(offered, ["title", "due_date"], "in declared order");
++    let due = after["completions"]
++        .as_array()
++        .and_then(|completions| {
++            completions
++                .iter()
++                .find(|completion| completion["text"] == "due_date")
++        })
++        .expect("due_date");
++    assert_eq!(due["detail"], "optional(date)");
++    assert_eq!(
++        due["doc"],
++        "`Due date` (`due_date`), a field of `Book`\n\nWhen it goes back to the library."
++    );
++    let book = with_book(&format!(":value[x]{{of=(md.data.bo{CARET}ok.title)}}\n"));
++    assert_eq!(book["subject"]["name"]["type"], "Book");
++    assert_eq!(
++        book["subject"]["name"]["fields"],
++        json!(["title: string", "due_date: optional(date)"])
++    );
++    let title = with_book(&format!(":value[x]{{of=(md.data.book.ti{CARET}tle)}}\n"));
++    assert_eq!(
++        title["subject"]["name"]["about"],
++        "`Title` (`title`), a field of `Book`"
++    );
++}
++
+ #[test]
+ fn templates_without_a_list_bind_dyn() {
+     let unbound = books(&format!(
+diff --git a/crates/project/src/config.rs b/crates/project/src/config.rs
+index 148b42dc..71a29cd7 100644
+--- a/crates/project/src/config.rs
++++ b/crates/project/src/config.rs
+@@ -33,7 +33,7 @@ const KEYS: [&str; 11] = [
+ const PACK_KEYS: [&str; 5] = ["trust", "network", "host", "ambient", "version"];
+ 
+ /// The editor's options.
+-const EDITOR_KEYS: [&str; 1] = ["suggest"];
++const EDITOR_KEYS: [&str; 2] = ["suggest", "objectTypes"];
+ 
+ /// The configuration, read and checked.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -131,6 +131,9 @@ impl Default for Origins {
+ pub struct Editor {
+     /// The scopes whose packs completion and auto-import offer, besides CompMD's own, `@acme`.
+     pub suggest: Vec<String>,
++    /// The JSON file of the host's object types (spec §8.6), `{types, sources}`, which an app writes out so the editor
++    /// checks its documents as the app does: a path from the configuration's folder, `./object-types.json`.
++    pub object_types: Option<String>,
+ }
+ 
+ /// Whether a pack key is a folder path, `./components`, rather than a pack name.
+@@ -370,19 +373,49 @@ fn read_editor(editor: &Value, problems: &mut Vec<String>) -> Editor {
+             EDITOR_KEYS.join(", ")
+         ));
+     }
+-    let Some(suggest) = editor.get("suggest") else {
+-        return Editor::default();
+-    };
++    Editor {
++        suggest: editor
++            .get("suggest")
++            .map(|suggest| read_suggest(suggest, problems))
++            .unwrap_or_default(),
++        object_types: editor
++            .get("objectTypes")
++            .and_then(|path| read_object_types(path, problems)),
++    }
++}
++
++/// The scopes the editor suggests packs from, read, adding what's wrong with them to `problems`.
++fn read_suggest(suggest: &Value, problems: &mut Vec<String>) -> Vec<String> {
+     let Some(scopes) = strings(suggest) else {
+         problems.push("editor.suggest: a list of scopes, such as `[\"@acme\"]`".to_owned());
+-        return Editor::default();
++        return Vec::new();
+     };
+     for scope in scopes.iter().filter(|scope| !is_scope(scope)) {
+         problems.push(format!(
+             "editor.suggest: `{scope}` isn't a scope, such as `@acme`"
+         ));
+     }
+-    Editor { suggest: scopes }
++    scopes
++}
++
++/// The path of the host's object types file, read, adding what's wrong with it to `problems`: a relative path to a
++/// JSON file.
++fn read_object_types(path: &Value, problems: &mut Vec<String>) -> Option<String> {
++    let is_json = |path: &str| {
++        std::path::Path::new(path)
++            .extension()
++            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
++    };
++    let path = path
++        .as_str()
++        .filter(|path| is_folder(path) && is_json(path));
++    if path.is_none() {
++        problems.push(
++            "editor.objectTypes: the path of a JSON file from this folder, such as `\"./object-types.json\"`"
++                .to_owned(),
++        );
++    }
++    path.map(str::to_owned)
+ }
+ 
+ /// The packs, read, adding what's wrong with them to `problems`.
+diff --git a/crates/project/src/config/tests.rs b/crates/project/src/config/tests.rs
+index 52b25a26..45e4639d 100644
+--- a/crates/project/src/config/tests.rs
++++ b/crates/project/src/config/tests.rs
+@@ -373,14 +373,15 @@ fn reads_the_scopes_the_editor_suggests() {
+     assert_eq!(
+         read(&json!({ "editor": { "suggest": ["@acme", "@kit"] } })).editor,
+         Editor {
+-            suggest: vec!["@acme".into(), "@kit".into()]
++            suggest: vec!["@acme".into(), "@kit".into()],
++            object_types: None,
+         }
+     );
+     assert_eq!(read(&json!({ "editor": {} })).editor, Editor::default());
+     assert_eq!(
+         problems_of(&json!({ "editor": { "suggest": ["acme", "@ok"], "offer": true } })),
+         [
+-            "editor.offer: not a key of `editor`; it takes suggest",
++            "editor.offer: not a key of `editor`; it takes suggest, objectTypes",
+             "editor.suggest: `acme` isn't a scope, such as `@acme`"
+         ]
+     );
+@@ -394,6 +395,28 @@ fn reads_the_scopes_the_editor_suggests() {
+     );
+ }
+ 
++#[test]
++fn reads_the_file_of_the_hosts_object_types() {
++    assert_eq!(
++        read(&json!({ "editor": { "objectTypes": "./object-types.json" } }))
++            .editor
++            .object_types
++            .as_deref(),
++        Some("./object-types.json")
++    );
++    let wrong = "editor.objectTypes: the path of a JSON file from this folder, such as `\"./object-types.json\"`";
++    for path in [
++        json!("/etc/types.json"),
++        json!("./types.yaml"),
++        json!(["./a.json"]),
++    ] {
++        assert_eq!(
++            problems_of(&json!({ "editor": { "objectTypes": path } })),
++            [wrong]
++        );
++    }
++}
++
+ #[test]
+ fn tells_a_folder_path_from_a_pack_name() {
+     assert!(is_folder("./components"));
+diff --git a/docs/host-object-types.md b/docs/host-object-types.md
+index 9dc7b92a..24b749d8 100644
+--- a/docs/host-object-types.md
++++ b/docs/host-object-types.md
+@@ -47,7 +47,7 @@ CEL has the answer already: a host's own objects as values of **named types**, a
+    - **Types:** the §7.3 types (`string`, `number`, `boolean`, `date`, the grammar types), `list<T>`, `map<T>` (string keys), or an object type's identifier. A `?` makes a field optional, as in §7.3 (decision 4). A type's identifier is unique among the host's types and can't be a CEL type's name (`list`, `map`, `string`, …).
+    - **With them, the type of each `host:` source given as objects,** by the source's name (what follows `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. This is what lets a document be checked before its data loads (decision 3). Settled with the maintainer on 2026-12-01, as CEL does it: variables' types are declared before checking.
+    - **They come with each processing, before checking,** as host data does: in Rust, `Processor::declaring(Rc<ObjectTypes>)` after parsing (the declarations with `ObjectTypes::new`, the sources' types with `with_sources`), and the objects from `Data::objects()` when loading; for a pure expression, its declarations; in WebAssembly, `Request.types` and `Request.sources`. An app whose types change while it runs (a user adds a field) gives the new set with its next request.
+-   - **The language server gets the same set,** so the editor checks a document as processing does, and completion and hover match (decision 11; Q3, settled on 2026-12-01): an `objectTypes` setting, `{types, sources}`, through `initializationOptions` and `workspace/didChangeConfiguration`, for an app that runs the server and sends a new set when its types change; and an `objectTypes` entry in `compmd.config.json` naming a JSON file of the same shape, which the app writes out, for an editor its user starts. The setting wins when both are given. Without either, the server checks as a host with no types does (decision 3).
++   - **The language server gets the same set,** so the editor checks a document as processing does, and completion and hover match (decision 11; Q3, settled on 2026-12-01): an `objectTypes` setting, `{types, sources}`, through `initializationOptions` and `workspace/didChangeConfiguration`, for an app that runs the server and sends a new set when its types change; and an `objectTypes` entry in `compmd.config.json`, beside the editor's other options as `editor.objectTypes`, naming a JSON file of the same shape, which the app writes out, for an editor its user starts. The setting wins when both are given. Without either, the server checks as a host with no types does (decision 3).
+    - **They are checked when given:** a field naming no declared type, an identifier that isn't one, two of one name, a `default` of the wrong type, a list of optionals (`list<number?>`), or a field of a type with no zero value that is neither optional nor given a `default` (decision 4). These are errors of the host's declarations, not of a document, and the processing refuses them.
+ 
+    ```json
+diff --git a/docs/language-server.md b/docs/language-server.md
+index f49f9c7a..ae491497 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -64,7 +64,7 @@
+ 
+ 11. **A host-language component's signature is written from its code by a component reader in Rust.** Generating or updating a `signature` block (IN-1) reads a component's props: `.jsx`, `.tsx`, `.js` and `.ts` with `oxc` (a Rust parser for JavaScript and TypeScript), a `.svelte` file's `<script>` with the same parser (Svelte 5's `let { … }: Props = $props()`). It reads what the source states, as `@compmd/vite`'s analysis does (W104): a prop's name, a TypeScript type it can map, its default. A prop it can't read is left for the writer, with a comment, never guessed. The reader is a crate of its own, `compmd-components`, which also gives the processor W104 for a document's own components and replaces `@compmd/vite`'s analysis (Q5).
+ 
+-12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes, the pack index and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
++12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes, the pack index and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level, and a host's object types (`objectTypes`, [the host's object types](host-object-types.md), decision 2), which an app that runs the server sends; an app writes the same to a file `compmd.config.json`'s `editor.objectTypes` names, for an editor its user starts, and the setting wins. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
+ 
+ 13. **The preview is the server's, as `editor-support.md` decision 8 says**, on `127.0.0.1` with a token: `compmd.preview` opens it, and an editor package's *toggle* (IN-1) opens it or brings its tab forward. Closing a browser tab is the browser's, so *toggle* in an editor without a browser of its own opens or focuses, and VS Code's webview closes it.
+ 
+diff --git a/editors/neovim/README.md b/editors/neovim/README.md
+index 4177ee80..4103ea3c 100644
+--- a/editors/neovim/README.md
++++ b/editors/neovim/README.md
+@@ -68,7 +68,9 @@ The server's settings go where any server's do:
+ vim.lsp.config('compmd', { settings = { compmd = { --[[ the server's settings ]] } } })
+ ```
+ 
+-and `vim.lsp.enable('compmd', false)` turns it off.
++and `vim.lsp.enable('compmd', false)` turns it off. The server's README lists them. A project whose documents read an
++app's objects (`host:` sources, spec §8.6) needs no setting here: the app writes its object types to a file, and
++`compmd.config.json`'s `editor.objectTypes` names it, so every editor checks the documents as the app does.
+ 
+ ## Markdown files
+ 
+diff --git a/npm-packages/host-js/src/project.rs b/npm-packages/host-js/src/project.rs
+index cb74fae1..a94db67d 100644
+--- a/npm-packages/host-js/src/project.rs
++++ b/npm-packages/host-js/src/project.rs
+@@ -63,6 +63,9 @@ fn config_json(config: &Config) -> Value {
+     if let Some(bytes) = config.max_pack_size {
+         read["maxPackSize"] = json!(bytes);
+     }
++    if let Some(path) = &config.editor.object_types {
++        read["editor"]["objectTypes"] = json!(path);
++    }
+     read
+ }
+ 
+diff --git a/npm-packages/host-js/src/project.ts b/npm-packages/host-js/src/project.ts
+index 180bd911..d82c6c77 100644
+--- a/npm-packages/host-js/src/project.ts
++++ b/npm-packages/host-js/src/project.ts
+@@ -51,7 +51,7 @@ export interface ProjectConfig {
+   registries: Record<string, string>;
+   fetch: "host" | "direct";
+   origins: string[] | "any";
+-  editor: { suggest: string[] };
++  editor: { suggest: string[]; objectTypes?: string };
+ }
+ 
+ /** What reading a configuration gave: it, or every problem it has, or why the project couldn't be read. */
+diff --git a/npm-packages/host-js/src/project/tests.rs b/npm-packages/host-js/src/project/tests.rs
+index 2c6aae5b..9aadbfd6 100644
+--- a/npm-packages/host-js/src/project/tests.rs
++++ b/npm-packages/host-js/src/project/tests.rs
+@@ -40,7 +40,7 @@ fn site() -> Memory {
+     Memory::of(&[
+         (
+             "/site/compmd.config.json",
+-            r#"{"packs": {"./components": {"trust": "trusted", "ambient": true}, "@kit/mermaid": {"version": "^1"}}, "deny": [{"pack": "@kit/old", "version": "<2", "reason": "old"}], "maxPackSize": "5 MB", "libraries": ["d3"], "registries": {"*": "https://registry.npmjs.org"}, "fetch": "direct", "origins": "any", "editor": {"suggest": ["@acme"]}}"#,
++            r#"{"packs": {"./components": {"trust": "trusted", "ambient": true}, "@kit/mermaid": {"version": "^1"}}, "deny": [{"pack": "@kit/old", "version": "<2", "reason": "old"}], "maxPackSize": "5 MB", "libraries": ["d3"], "registries": {"*": "https://registry.npmjs.org"}, "fetch": "direct", "origins": "any", "editor": {"suggest": ["@acme"], "objectTypes": "./object-types.json"}}"#,
+         ),
+         (
+             "/site/package.json",
+@@ -79,7 +79,7 @@ fn a_configuration_is_written_as_the_plugin_reads_it() {
+             "registries": { "*": "https://registry.npmjs.org/" },
+             "fetch": "direct",
+             "origins": "any",
+-            "editor": { "suggest": ["@acme"] },
++            "editor": { "suggest": ["@acme"], "objectTypes": "./object-types.json" },
+         } })
+     );
+     let defaults = parsed(&read_config("{}", "compmd.config.json"));
+diff --git a/npm-packages/vite/compmd.config.schema.json b/npm-packages/vite/compmd.config.schema.json
+index b5dac160..4e78baa5 100644
+--- a/npm-packages/vite/compmd.config.schema.json
++++ b/npm-packages/vite/compmd.config.schema.json
+@@ -86,6 +86,11 @@
+           "description": "The scopes whose packs completion and auto-import offer, besides CompMD's own (@comp-markdown), such as @acme. They change no diagnostic: a pack the site can't load stays one it can't.",
+           "type": "array",
+           "items": { "type": "string", "pattern": "^@[a-z0-9~-][a-z0-9._~-]*$" }
++        },
++        "objectTypes": {
++          "description": "The JSON file of the host's object types (spec §8.6), {types, sources}, which an app writes out so the editor checks its documents as the app does: a path from this folder, such as ./object-types.json.",
++          "type": "string",
++          "pattern": "^\\.\\.?/.*\\.[jJ][sS][oO][nN]$"
+         }
+       }
+     }
+diff --git a/npm-packages/vite/src/config.test.ts b/npm-packages/vite/src/config.test.ts
+index 5ee3c3b5..31c00df9 100644
+--- a/npm-packages/vite/src/config.test.ts
++++ b/npm-packages/vite/src/config.test.ts
+@@ -161,13 +161,18 @@ describe("readConfig", () => {
+     expect(readConfig({ editor: { suggest: ["@acme", "@kit"] } }).editor).toEqual({ suggest: ["@acme", "@kit"] });
+     expect(readConfig({ editor: {} }).editor).toEqual({ suggest: [] });
+     expect(problemsOf({ editor: { suggest: ["acme", "@ok"], offer: true } })).toEqual([
+-      "editor.offer: not a key of `editor`; it takes suggest",
++      "editor.offer: not a key of `editor`; it takes suggest, objectTypes",
+       "editor.suggest: `acme` isn't a scope, such as `@acme`",
+     ]);
+     expect(problemsOf({ editor: { suggest: "@acme" } })).toEqual(['editor.suggest: a list of scopes, such as `["@acme"]`']);
+     expect(problemsOf({ editor: ["@acme"] })).toEqual(['editor: an object, such as `{ "suggest": ["@acme"] }`']);
+   });
+ 
++  it("reads the file of the host's object types, for an editor", () => {
++    expect(readConfig({ editor: { objectTypes: "./object-types.json" } }).editor).toEqual({ suggest: [], objectTypes: "./object-types.json" });
++    expect(problemsOf({ editor: { objectTypes: "/etc/types.json" } })).toEqual(['editor.objectTypes: the path of a JSON file from this folder, such as `"./object-types.json"`']);
++  });
++
+   it("names where the configuration came from", () => {
+     expect(() => readConfig({ imports: "some" }, "package.json (compmd)")).toThrow("package.json (compmd):\n- imports: `any` or `listed`");
+   });
+diff --git a/npm-packages/vite/src/config.ts b/npm-packages/vite/src/config.ts
+index 048c9a6f..13e7da00 100644
+--- a/npm-packages/vite/src/config.ts
++++ b/npm-packages/vite/src/config.ts
+@@ -68,6 +68,11 @@ export interface Config {
+ export interface EditorOptions {
+   /** The scopes whose packs completion and auto-import offer, besides CompMD's own, such as `@acme`. */
+   suggest?: string[];
++  /**
++   * The JSON file of the host's object types (spec §8.6), `{types, sources}`, which an app writes out so an editor
++   * checks its documents as the app does: a path from the configuration's folder, `./object-types.json`.
++   */
++  objectTypes?: string;
+ }
+ 
+ /** A pack's trust, as the processor takes it. */
+@@ -96,8 +101,8 @@ export interface ReadConfig {
+   fetch: "host" | "direct";
+   /** The origins documents' data and images need no question for, normalized; or `"any"`; empty for none. */
+   origins: string[] | "any";
+-  /** What an editor offers: the scopes it suggests, empty for none. */
+-  editor: { suggest: string[] };
++  /** What an editor offers: the scopes it suggests, empty for none, and the file of the host's object types. */
++  editor: { suggest: string[]; objectTypes?: string };
+ }
+ 
+ /** What is wrong with a configuration: every problem found, each with where it is. */
+diff --git a/npm-packages/vite/src/schema.test.ts b/npm-packages/vite/src/schema.test.ts
+index a9777ad9..994b5dee 100644
+--- a/npm-packages/vite/src/schema.test.ts
++++ b/npm-packages/vite/src/schema.test.ts
+@@ -22,7 +22,7 @@ const EVERY_KEY = {
+   libraries: ["d3", { name: "chart.js", imports: ["chart.js/auto"] }],
+   registries: { "@kit": "https://npm.kit.example/", "*": "https://registry.npmjs.org/" },
+   fetch: "direct",
+-  editor: { suggest: ["@acme"] },
++  editor: { suggest: ["@acme"], objectTypes: "./object-types.json" },
+ };
+ 
+ describe("compmd.config.schema.json", () => {
+@@ -51,6 +51,8 @@ describe("compmd.config.schema.json", () => {
+       { editor: { suggest: ["acme"] } },
+       { editor: { offer: [] } },
+       { editor: ["@acme"] },
++      { editor: { objectTypes: "/etc/types.json" } },
++      { editor: { objectTypes: "./types.yaml" } },
+     ]) {
+       expect(() => readConfig(wrong), JSON.stringify(wrong)).toThrow();
+       expect(validate(wrong), JSON.stringify(wrong)).toBe(false);

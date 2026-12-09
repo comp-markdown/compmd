@@ -1,0 +1,172 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "range",
+    "base": "5fe497bd1f12e3093d7599d062f7cd70ea532df5",
+    "head": "11d256b21b95791cf9d1730b1d08f151243d419c"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/publish-crates.sh",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": ".github/workflows/pages.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": ".github/workflows/tauri.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/doc.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/doc/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/library.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/library/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/names.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/overload.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/macros/src/overload/tests.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/Cargo.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/overload.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/examples.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/functions/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/hints/expression/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/md.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/vite-per-page-config.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "website/playground/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T15:35:00Z"
+}

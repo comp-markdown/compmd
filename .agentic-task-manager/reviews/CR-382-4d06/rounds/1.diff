@@ -1,0 +1,31 @@
+diff --git a/compmd-index b/compmd-index
+index fcc0f950..8aac7467 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit fcc0f95000e9d09f166b9b81fcc0e7c973280f44
++Subproject commit 8aac7467d3a91e77996266b8ba6dd3b1e934330e
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index 71137260..fe51488c 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-["chord", "chord-sheet", "music-abc"]
++[]
+diff --git a/compmd-packs/weather/test/page.test.ts b/compmd-packs/weather/test/page.test.ts
+index b2d5c702..74622b38 100644
+--- a/compmd-packs/weather/test/page.test.ts
++++ b/compmd-packs/weather/test/page.test.ts
+@@ -98,9 +98,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+ 
+   it("draws the hours from the hour now, each with its chance of rain", async () => {
+     const frame = await frameWith(page, HOURS, "li");
+-    const hours = await firstLines(frame, HOURS);
+-    expect(hours).toHaveLength(8);
+-    expect(hours[0]).toMatch(/^1\s?PM$/);
++    // WebKit may give a list item's text before it is laid out as empty: the hours are read once they show.
++    await expect.poll(async () => (await firstLines(frame, HOURS))[0] ?? "").toMatch(/^1\s?PM$/);
++    expect(await firstLines(frame, HOURS)).toHaveLength(8);
+     expect(await frame.locator(`${drawn(HOURS)} li`).nth(4).innerText()).toContain("70%");
+   }, 60_000);
+ 

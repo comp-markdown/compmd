@@ -1,0 +1,26 @@
+diff --git a/npm-packages/sandbox/test/highlight-policy.test.ts b/npm-packages/sandbox/test/highlight-policy.test.ts
+index 67fa5c24..3df402e5 100644
+--- a/npm-packages/sandbox/test/highlight-policy.test.ts
++++ b/npm-packages/sandbox/test/highlight-policy.test.ts
+@@ -66,5 +66,8 @@ describe("code highlighted in a host's page", () => {
+     expect(colorOf(allowed.lines, "Promise")).toEqual({ light: "#6F42C1", dark: "#B392F0" });
+     expect(colorOf(allowed.lines, "// done")).toEqual({ light: "#6A737D", dark: "#6A737D" });
+     expect(colorOf(refused.lines, "async")).toEqual({ light: "#D73A49", dark: "#F97583" });
++    // In WebKit the JavaScript engine's (refused) against Oniguruma's (allowed): its first compile there passed Shiki's
++    // default time limit for a line, which cut the line short in one theme and not the other (CMD-261).
++    expect(refused.lines).toEqual(allowed.lines);
+   });
+ });
+diff --git a/spikes/highlight-perf/README.md b/spikes/highlight-perf/README.md
+index 3ce18a75..62c2a3cc 100644
+--- a/spikes/highlight-perf/README.md
++++ b/spikes/highlight-perf/README.md
+@@ -101,7 +101,7 @@ The same as the spike's *today* and *shared*: one highlighter takes WebKit's ski
+ 
+ - **In WebKit Oniguruma takes the opening from about 1.2 s blocked to about 0.25 s,** and the longest frame from about 1.2 s to 0.3 s; the skim from 0.9 s to 0.15 s.
+ - **It is short of the spike's *shared + oniguruma*** (83 ms on opening, 10 ms over the skim): the sandbox's highlighter has two Shikis (Markdown's and the other languages'), each made with the first block, and loads its grammars as blocks need them; and this run was noisier. Slicing (CMD-259) is for what is left.
+-- **The JavaScript engine's tokens in WebKit** were wrong for one block in the browser test (`test/highlight-policy.test.ts`): its light theme's colours disagreed with its dark theme's, and its tokens with Oniguruma's and with Chromium's. Oniguruma's were right. Not looked into here: CMD-261.
++- **The JavaScript engine's tokens in WebKit** were wrong for one block in the browser test (`test/highlight-policy.test.ts`): its light theme's colours disagreed with its dark theme's, and its tokens with Oniguruma's and with Chromium's. Oniguruma's were right. CMD-261 found why: the first compile took longer than Shiki's time limit for a line (500 ms), so Shiki cut the line short and gave the rest the last token's scope. It does this separately for each theme, so the two disagreed. The highlighter has tokenized with no limit since 0.14 (`tokenizeTimeLimit: 0`), and the test now checks that the two engines' tokens are the same.
+ 
+ ### A block at a time, those on screen first (CMD-259)
+ 

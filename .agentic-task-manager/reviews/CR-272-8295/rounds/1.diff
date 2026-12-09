@@ -1,0 +1,1083 @@
+diff --git a/conformance/expand/host-objects-F024/context.json b/conformance/expand/host-objects-F024/context.json
+index 99222c16..4ae59104 100644
+--- a/conformance/expand/host-objects-F024/context.json
++++ b/conformance/expand/host-objects-F024/context.json
+@@ -7,6 +7,7 @@
+     { "id": "Author", "label": "Author", "fields": [
+       { "id": "name", "label": "Name", "type": "string" } ] }
+   ],
++  "sources": { "book": "Book", "broken": "Book" },
+   "objects": {
+     "Book": {
+       "book-17": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" } },
+diff --git a/conformance/expand/host-objects-F026/book.json b/conformance/expand/host-objects-F026/book.json
+new file mode 100644
+index 00000000..9247be6e
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/book.json
+@@ -0,0 +1 @@
++{ "title": "Dune" }
+diff --git a/conformance/expand/host-objects-F026/books.json b/conformance/expand/host-objects-F026/books.json
+new file mode 100644
+index 00000000..32d36eb3
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/books.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-17" }
+diff --git a/conformance/expand/host-objects-F026/case.json b/conformance/expand/host-objects-F026/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-F026/context.json b/conformance/expand/host-objects-F026/context.json
+new file mode 100644
+index 00000000..244ba3d8
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/context.json
+@@ -0,0 +1,13 @@
++{
++  "host": { "book": "book.json", "books": "books.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" } ] }
++  ],
++  "sources": { "book": "Book", "books": "list<Book>" },
++  "objects": {
++    "Book": {
++      "book-17": { "title": "Dune" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-F026/diagnostics.json b/conformance/expand/host-objects-F026/diagnostics.json
+new file mode 100644
+index 00000000..d4203c21
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/diagnostics.json
+@@ -0,0 +1,5 @@
++[
++  { "code": "F026", "line": 4, "column": 13 },
++  { "code": "F026", "line": 6, "column": 13 },
++  { "code": "F024", "line": 10, "column": 31 }
++]
+diff --git a/conformance/expand/host-objects-F026/expanded.json b/conformance/expand/host-objects-F026/expanded.json
+new file mode 100644
+index 00000000..0c51a8bd
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/expanded.json
+@@ -0,0 +1,6 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "none" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-F026/input.comp.md b/conformance/expand/host-objects-F026/input.comp.md
+new file mode 100644
+index 00000000..31db368c
+--- /dev/null
++++ b/conformance/expand/host-objects-F026/input.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  data:
++    - from: host:book
++      as: book
++    - from: host:books
++      as: books
++---
++
++:value[none]{of=(md.data.book.title)}
+diff --git a/conformance/expand/host-objects-dyn/book.json b/conformance/expand/host-objects-dyn/book.json
+new file mode 100644
+index 00000000..32d36eb3
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/book.json
+@@ -0,0 +1 @@
++{ "$object": "Book", "id": "book-17" }
+diff --git a/conformance/expand/host-objects-dyn/case.json b/conformance/expand/host-objects-dyn/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/host-objects-dyn/context.json b/conformance/expand/host-objects-dyn/context.json
+new file mode 100644
+index 00000000..95ea653e
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/context.json
+@@ -0,0 +1,13 @@
++{
++  "host": { "book": "book.json" },
++  "types": [
++    { "id": "Book", "label": "Book", "fields": [
++      { "id": "title", "label": "Title", "type": "string" },
++      { "id": "author", "label": "Author", "type": "string" } ] }
++  ],
++  "objects": {
++    "Book": {
++      "book-17": { "title": "Dune", "author": "Frank" }
++    }
++  }
++}
+diff --git a/conformance/expand/host-objects-dyn/diagnostics.json b/conformance/expand/host-objects-dyn/diagnostics.json
+new file mode 100644
+index 00000000..fed9e795
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/diagnostics.json
+@@ -0,0 +1,3 @@
++[
++  { "code": "F024", "line": 12, "column": 28 }
++]
+diff --git a/conformance/expand/host-objects-dyn/expanded.json b/conformance/expand/host-objects-dyn/expanded.json
+new file mode 100644
+index 00000000..add17571
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/expanded.json
+@@ -0,0 +1,9 @@
++{
++  "type": "root",
++  "children": [
++    { "type": "paragraph", "children": [{ "type": "text", "value": "different" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "not in" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
++    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune" }] }
++  ]
++}
+diff --git a/conformance/expand/host-objects-dyn/input.comp.md b/conformance/expand/host-objects-dyn/input.comp.md
+new file mode 100644
+index 00000000..b60e02e0
+--- /dev/null
++++ b/conformance/expand/host-objects-dyn/input.comp.md
+@@ -0,0 +1,14 @@
++---
++md:
++  data:
++    - from: host:book
++      as: book
++---
++
++:value[x]{of=(md.data.book == "book-17" ? "same" : "different")}
++
++:value[x]{of=(md.data.book in ["book-17"] ? "in" : "not in")}
++
++:value[x]{of=(md.data.book.autor)}
++
++:value[x]{of=(md.data.book.title)}
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index e861d2b4..a82f5832 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -70,7 +70,7 @@ let processor = processor.edit(&TextEdit { start: 6, end: 11, text: "there".into
+ let splice = processor.splice(); // nodes `from..to` became `splice.nodes`
+ ```
+ 
+-- **A host's objects** (spec §8.6): a host whose records link to each other (a book's author, a task's parent) gives `host:` sources as objects. Its `Data::objects` gives its declarations (`host::ObjectTypes`, checked from `host::TypeDeclaration`s, each type's fields with their types, labels and defaults) and its `host::Objects`, which the processor asks for a field the first time an expression reads it, once per render. A source's data is then `{"$object": "Book", "id": "book-17"}`, a list of them, or `{"$object": "Book"}`, the type's empty object for a source with no record. An unset field reads as its default or zero value, an optional one as none, a link as its type's empty object; `has()` asks whether the record has the field; two objects are equal when they are one record; a read the host fails is F024 with its message; values that don't fit their field read as unset, with one W128 for each type and field. An object is never written as text or given to a component's param (F024): a document gives a component its fields, with `map`.
++- **A host's objects** (spec §8.6): a host whose records link to each other (a book's author, a task's parent) gives `host:` sources as objects. It declares them before checking, with `Processor::declaring` after parsing: `host::ObjectTypes`, checked from `host::TypeDeclaration`s (each type's fields with their types, labels and defaults), with each source's type named by `ObjectTypes::with_sources` (`{"current-book": "Book", "books": "list<Book>"}`), so `md.data.book` is checked as a `Book` and `md.data.book == "book-17"` is F024 where it is written. A source it names no type for is `dyn` until read: a field the type lacks is F024 when evaluated, and `==` with anything but an object of its type is `false`, as CEL's heterogeneous equality has it. A source whose value isn't its named type is F026. Its `Data::objects` gives its `host::Objects`, which the processor asks for a field the first time an expression reads it, once per render. A source's data is then `{"$object": "Book", "id": "book-17"}`, a list of them, or `{"$object": "Book"}`, the type's empty object for a source with no record. An unset field reads as its default or zero value, an optional one as none, a link as its type's empty object; `has()` asks whether the record has the field; two objects are equal when they are one record; a read the host fails is F024 with its message; values that don't fit their field read as unset, with one W128 for each type and field. An object is never written as text or given to a component's param (F024): a document gives a component its fields, with `map`.
+ - A host that holds everything in memory can use maps: `HashMap<String, String>` is `Files`, `HashMap<String, Vec<host::LoadedRelease>>` is `Packs`, `HashMap<String, host::Fetched>` is `Fetch` and `HashMap<String, serde_json::Value>` is `Data`. `compmd::context::parse_time` gives a render time from RFC 3339 text. The WebAssembly build, [`@compmd/processor`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/wasm/README.md), runs the stages this way on a JSON request.
+ - **What a param takes** is `compmd::values` ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/param-values.md)): one `Kind` per kind of value (its tokens, forms and examples), which checks a value, says in an F009 what the param takes, and suggests a misspelt token. `values::vocabulary()` is the fixed vocabulary every document can write, the common params, the attributes and `box`'s params, each with its kind; `conformance/params.json` is its JSON, for the renderer and editors. A diagnostic whose message suggests a name or a token carries the edit as its `fix`.
+ - `compmd::plain::html` gives what a plain CommonMark and GFM renderer shows of a document (spec §14): markdown-rs with CompMD's syntax off.
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 5e7fe51d..789792a7 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -120,22 +120,14 @@ pub trait Data {
+         false
+     }
+ 
+-    /// The host's object types and its objects (spec §8.6), when it gives `host:` sources as objects: a source's
+-    /// data is then `{"$object": "Book", "id": "book-17"}`, or a list of them. None by default.
+-    fn objects(&self) -> Option<HostObjects> {
++    /// The host's objects (spec §8.6), when it gives `host:` sources as objects of the types it declared to the
++    /// processor (`Processor::declaring`): a source's data is then `{"$object": "Book", "id": "book-17"}`, or a list
++    /// of them, and their fields are read from these when an expression reads them. None by default.
++    fn objects(&self) -> Option<Rc<dyn Objects>> {
+         None
+     }
+ }
+ 
+-/// A host's object types and its objects, which its `host:` sources give (spec §8.6).
+-#[derive(Clone)]
+-pub struct HostObjects {
+-    /// Its declarations, checked.
+-    pub types: Rc<ObjectTypes>,
+-    /// Its objects, whose fields are read when an expression reads them.
+-    pub objects: Rc<dyn Objects>,
+-}
+-
+ /// The time zones the host knows: the browser's `Intl`, an app's own zone data. The crate carries none.
+ pub trait Time {
+     /// The offset of `zone` from UTC at `at`, in seconds east of UTC, or `None` when the zone is unknown. `zone` is
+@@ -388,7 +380,7 @@ impl<T: Data + ?Sized> Data for Rc<T> {
+         (**self).pending(source)
+     }
+ 
+-    fn objects(&self) -> Option<HostObjects> {
++    fn objects(&self) -> Option<Rc<dyn Objects>> {
+         (**self).objects()
+     }
+ }
+@@ -450,7 +442,7 @@ impl<T: Data> Data for WithPending<T> {
+         self.pending.contains(source)
+     }
+ 
+-    fn objects(&self) -> Option<HostObjects> {
++    fn objects(&self) -> Option<Rc<dyn Objects>> {
+         self.held.objects()
+     }
+ }
+diff --git a/crates/processor/src/host/object_types.rs b/crates/processor/src/host/object_types.rs
+index b0ed2e0d..9524642d 100644
+--- a/crates/processor/src/host/object_types.rs
++++ b/crates/processor/src/host/object_types.rs
+@@ -24,7 +24,7 @@ use crate::reserved;
+ use crate::values::forms::is_identifier;
+ use serde::Deserialize;
+ use serde_json::Value as Json;
+-use std::collections::HashSet;
++use std::collections::{BTreeMap, HashSet};
+ 
+ /// An object type as a host declares it.
+ #[derive(Clone, Debug, PartialEq, Deserialize)]
+@@ -55,10 +55,11 @@ pub struct FieldDeclaration {
+     pub default: Option<Json>,
+ }
+ 
+-/// A host's object types, checked.
++/// A host's object types, checked, and the type of each `host:` source it gives as objects.
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct ObjectTypes {
+     types: Vec<ObjectType>,
++    sources: BTreeMap<String, FieldType>,
+ }
+ 
+ /// A checked object type.
+@@ -122,12 +123,93 @@ impl ObjectTypes {
+             })
+             .collect();
+         if errors.is_empty() {
+-            Ok(Self { types })
++            Ok(Self {
++                types,
++                sources: BTreeMap::new(),
++            })
++        } else {
++            Err(errors)
++        }
++    }
++
++    /// These types with the type of each `host:` source the host gives as objects, by the source's name (what follows
++    /// `host:`, up to any `?`): an object type's identifier, or `list<T>` of one. A document is checked with them, so
++    /// `md.data.book` is a `Book` before the host's data loads.
++    ///
++    /// ```
++    /// use compmd::host::{FieldType, ObjectTypes, TypeDeclaration};
++    /// use serde_json::json;
++    /// use std::collections::BTreeMap;
++    ///
++    /// let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++    ///     { "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }
++    /// ]))?;
++    /// let sources = BTreeMap::from([("current-book".into(), "Book".into()), ("books".into(), "list<Book>".into())]);
++    /// let types = ObjectTypes::new(&declared).and_then(|types| types.with_sources(&sources)).expect("well declared");
++    /// assert_eq!(types.source("books"), Some(&FieldType::List(Box::new(FieldType::Object("Book".into())))));
++    /// # Ok::<(), serde_json::Error>(())
++    /// ```
++    ///
++    /// # Errors
++    ///
++    /// Each source whose type isn't an object type these declare, or a list of one.
++    pub fn with_sources(
++        mut self,
++        sources: &BTreeMap<String, String>,
++    ) -> Result<Self, Vec<DeclarationError>> {
++        let mut errors = Vec::new();
++        for (name, written) in sources {
++            match self.source_type(written) {
++                Ok(ty) => {
++                    self.sources.insert(name.clone(), ty);
++                }
++                Err(reason) => errors.push(DeclarationError {
++                    place: format!("host:{name}"),
++                    reason,
++                }),
++            }
++        }
++        if errors.is_empty() {
++            Ok(self)
+         } else {
+             Err(errors)
+         }
+     }
+ 
++    /// The type `written` names for a source, or why a source can't have it.
++    fn source_type(&self, written: &str) -> Result<FieldType, String> {
++        let refusal = || {
++            format!(
++                "`{written}` isn't a source's type: a `host:` source given as objects is an object type or a list of one"
++            )
++        };
++        let WrittenType {
++            field_type,
++            optional,
++        } = WrittenType::read(written).map_err(|_| refusal())?;
++        let object = match &field_type {
++            FieldType::Object(id) => id,
++            FieldType::List(element) => match &**element {
++                FieldType::Object(id) => id,
++                _ => return Err(refusal()),
++            },
++            _ => return Err(refusal()),
++        };
++        if optional {
++            return Err(refusal());
++        }
++        if self.get(object).is_none() {
++            return Err(format!("`{object}` names no declared type"));
++        }
++        Ok(field_type)
++    }
++
++    /// The type of the `host:` source `name` (what follows `host:`, up to any `?`), when the host named one.
++    #[must_use]
++    pub fn source(&self, name: &str) -> Option<&FieldType> {
++        self.sources.get(name)
++    }
++
+     /// The type `id`.
+     #[must_use]
+     pub fn get(&self, id: &str) -> Option<&ObjectType> {
+@@ -366,6 +448,56 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn sources_are_given_an_object_type_or_a_list_of_one() {
++        let declared = book(&json!([{ "id": "title", "label": "Title", "type": "string" }]));
++        let types = check(declared).expect("well declared");
++        let named = |pairs: &[(&str, &str)]| {
++            pairs
++                .iter()
++                .map(|(name, ty)| ((*name).to_string(), (*ty).to_string()))
++                .collect::<BTreeMap<_, _>>()
++        };
++        let with_sources = types
++            .clone()
++            .with_sources(&named(&[("current-book", "Book"), ("books", "list<Book>")]))
++            .expect("well named");
++        assert_eq!(
++            with_sources.source("current-book"),
++            Some(&FieldType::Object("Book".into()))
++        );
++        assert_eq!(with_sources.source("tasks"), None);
++        let refusals: Vec<String> = types
++            .with_sources(&named(&[
++                ("a", "Shelf"),
++                ("b", "string"),
++                ("c", "Book?"),
++                ("d", "list<list<Book>>"),
++                ("e", "map<Book>"),
++                ("f", "list<"),
++            ]))
++            .expect_err("refused")
++            .iter()
++            .map(ToString::to_string)
++            .collect();
++        let not_a_source = |place: &str, ty: &str| {
++            format!(
++                "`host:{place}`: `{ty}` isn't a source's type: a `host:` source given as objects is an object type or a list of one"
++            )
++        };
++        assert_eq!(
++            refusals,
++            [
++                "`host:a`: `Shelf` names no declared type".to_string(),
++                not_a_source("b", "string"),
++                not_a_source("c", "Book?"),
++                not_a_source("d", "list<list<Book>>"),
++                not_a_source("e", "map<Book>"),
++                not_a_source("f", "list<"),
++            ]
++        );
++    }
++
+     #[test]
+     fn an_error_says_where_and_what() {
+         let error = DeclarationError {
+diff --git a/crates/processor/src/load.rs b/crates/processor/src/load.rs
+index c4851766..41820d71 100644
+--- a/crates/processor/src/load.rs
++++ b/crates/processor/src/load.rs
+@@ -16,7 +16,7 @@ use crate::cel::{Key, OBJECT_KEY, ObjectReader, Value};
+ use crate::context::RenderContext;
+ use crate::diagnostic::{Code, Diagnostic, Location, Stage};
+ use crate::expanded::Inputs;
+-use crate::host::{CacheKey, Data, Fetch, Needed, Pending};
++use crate::host::{CacheKey, Data, Fetch, FieldType, Needed, Pending};
+ use crate::resolve::{DocumentId, Origin, Resolved, Store};
+ use crate::settings::DataImport;
+ use crate::settings::DataSource;
+@@ -167,10 +167,11 @@ pub(crate) fn load(
+             pending: Pending::default(),
+             data: HashMap::new(),
+             examples: HashMap::new(),
+-            objects: host
+-                .data
+-                .objects()
+-                .map(|host| ObjectReader::new(host.types, host.objects)),
++            objects: resolved
++                .object_types
++                .clone()
++                .zip(host.data.objects())
++                .map(|(types, objects)| ObjectReader::new(types, objects)),
+             objects_from: None,
+         },
+     };
+@@ -207,6 +208,18 @@ fn imports<'r>(
+     all_imports(resolved).filter(|(id, index, _)| !validated.refuses_data(*id, *index))
+ }
+ 
++/// Whether `value`, a `host:` source's objects, is of the type the host named for the source: one object of its type,
++/// or a list of them.
++fn is_of(value: &Value, named: &FieldType) -> bool {
++    match (named, value) {
++        (FieldType::Object(id), Value::Object(object)) => object.ty().id() == id,
++        (FieldType::List(element), Value::List(items)) => {
++            items.iter().all(|item| is_of(item, element))
++        }
++        _ => false,
++    }
++}
++
+ /// Every data import of every loaded document: its document, its place in `md.data`, and it.
+ fn all_imports(resolved: &Resolved) -> impl Iterator<Item = (DocumentId, usize, &DataImport)> {
+     resolved.ids().flat_map(move |id| {
+@@ -286,10 +299,12 @@ impl Loader<'_, '_> {
+             Err(why) => Err(Failure::new(why.clone())),
+         };
+         let host = matches!(target, Ok(Target::Host(_)));
++        let named = self.named_type(import).cloned();
++        let named = named.as_ref();
+         let failure = match loaded {
+             Ok(parsed) => match host.then(|| self.objects_in(&parsed.value)).flatten() {
+-                None => return self.typed(id, import, parsed),
+-                Some(Ok(objects)) => {
++                None if named.is_none() => return self.typed(id, import, parsed),
++                Some(Ok(objects)) if named.is_none_or(|ty| is_of(&objects, ty)) => {
+                     let file = self.resolved.file(id);
+                     self.loaded
+                         .objects_from
+@@ -297,6 +312,11 @@ impl Loader<'_, '_> {
+                     return objects;
+                 }
+                 Some(Err(failure)) => failure,
++                None | Some(Ok(_)) => Failure::new(format!(
++                    "`{}` isn't a `{}`, the type the host named for it",
++                    import.from.value,
++                    named.map(ToString::to_string).unwrap_or_default()
++                )),
+             },
+             Err(failure) => failure,
+         };
+@@ -365,6 +385,12 @@ impl Loader<'_, '_> {
+         }
+     }
+ 
++    /// The type the host named for `import`'s `host:` source (spec §8.6), when it named one.
++    fn named_type(&self, import: &DataImport) -> Option<&FieldType> {
++        let name = import.source.host_name(&import.from.value)?;
++        self.resolved.object_types.as_ref()?.source(name)
++    }
++
+     /// The host's objects a `host:` source gives (spec §8.6): `None` when its data writes none, plain host data; the
+     /// objects, read through this load's reader; or why they can't be, a type the host doesn't declare or a host that
+     /// declares none, since `$object` is reserved.
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 5e682cb4..241a2b86 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -49,7 +49,7 @@ use crate::analysis::ComponentProps;
+ use crate::context::RenderContext;
+ use crate::diagnostic::Diagnostic;
+ use crate::expanded::{self, Inputs};
+-use crate::host::{Data, Fetch, Files, Needed, Packs};
++use crate::host::{Data, Fetch, Files, Needed, ObjectTypes, Packs};
+ use crate::load;
+ use crate::parse::{self, ParseOptions};
+ use crate::policy::Policy;
+@@ -89,6 +89,9 @@ pub struct Parsed {
+     example: bool,
+     /// What reads host-language components' props for resolving: none, unless the host gave one.
+     props: Rc<dyn ComponentProps>,
++    /// The host's object types and its sources' types, which checking types `md.data` by: none, unless the host
++    /// declared some.
++    object_types: Option<Rc<ObjectTypes>>,
+ }
+ 
+ /// After stage 2: the document, everything it imports, and what each name stands for.
+@@ -102,11 +105,13 @@ pub struct Resolved {
+     edit_context: EditContext,
+ }
+ 
+-/// The host's files and packs, which stages 2 and 4a read, and its component reader, which stage 2 asks.
++/// The host's files and packs, which stages 2 and 4a read, its component reader, which stage 2 asks, and its object
++/// types, which stages 3 and 4a type objects by.
+ struct HostFiles {
+     files: Rc<dyn Files>,
+     packs: Rc<dyn Packs>,
+     props: Rc<dyn ComponentProps>,
++    object_types: Option<Rc<ObjectTypes>>,
+ }
+ 
+ impl HostFiles {
+@@ -298,6 +303,7 @@ impl Parsed {
+             options,
+             example: false,
+             props: Rc::new(()),
++            object_types: None,
+         }
+     }
+ }
+@@ -343,6 +349,38 @@ impl Processor<Parsed> {
+         self
+     }
+ 
++    /// The host's object types, with the type of each `host:` source it gives as objects (spec §8.6): checking types
++    /// `md.data.<source>` by them, so a field the type lacks, or `==` with anything but an object of its type, is
++    /// F024 where it is written, and loading reads the objects of [`Data::objects`] as them.
++    ///
++    /// ```
++    /// use compmd::host::{ObjectTypes, TypeDeclaration};
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use serde_json::json;
++    /// use std::collections::BTreeMap;
++    /// use std::rc::Rc;
++    ///
++    /// let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++    ///     { "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }
++    /// ]))?;
++    /// let sources = BTreeMap::from([("book".to_string(), "Book".to_string())]);
++    /// let types = ObjectTypes::new(&declared).and_then(|types| types.with_sources(&sources)).expect("well declared");
++    /// let text = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book == \"book-17\")}\n";
++    /// let validated = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .declaring(Rc::new(types))
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[]);
++    /// let found: Vec<String> = validated.diagnostics().iter().map(|d| d.code.to_string()).collect();
++    /// assert_eq!(found, ["F024"]);
++    /// # Ok::<(), serde_json::Error>(())
++    /// ```
++    #[must_use]
++    pub fn declaring(mut self, types: Rc<ObjectTypes>) -> Self {
++        self.state.object_types = Some(types);
++        self
++    }
++
+     /// Stage 2, resolving, with the host's `files` and `packs`, which loading reads data files from too, and the
+     /// `ambient` packs: loads the document's imports and their imports, `@compmd/core` and the ambient packs, and
+     /// binds every name. The processor keeps `files` and `packs`; a host that needs them too passes an `Rc` it keeps
+@@ -371,6 +409,7 @@ impl Processor<Parsed> {
+             files: Rc::new(files),
+             packs: Rc::new(packs),
+             props: Rc::clone(&self.state.props),
++            object_types: self.state.object_types.clone(),
+         };
+         self.resolve_in(
+             store,
+@@ -399,12 +438,13 @@ impl Processor<Parsed> {
+                 options,
+                 example,
+                 props: _,
++                object_types: _,
+             } = parsed;
+             let host = resolve::Host {
+                 ambient: &ambient,
+                 policy: &policy,
+             };
+-            let resolved = match documented {
++            let mut resolved = match documented {
+                 None => resolve::resolve(
+                     &path,
+                     text,
+@@ -421,6 +461,7 @@ impl Processor<Parsed> {
+                     documented,
+                 ),
+             };
++            resolved.object_types.clone_from(&store.object_types);
+             let edit_context = EditContext {
+                 path,
+                 options,
+diff --git a/crates/processor/src/processor/component_examples.rs b/crates/processor/src/processor/component_examples.rs
+index 68dc46b4..eb562978 100644
+--- a/crates/processor/src/processor/component_examples.rs
++++ b/crates/processor/src/processor/component_examples.rs
+@@ -84,6 +84,7 @@ pub(super) fn of(
+                                 files: Rc::clone(&store.files),
+                                 packs: Rc::clone(&store.packs),
+                                 props: Rc::clone(&store.props),
++                                object_types: store.object_types.clone(),
+                             },
+                             context.ambient.clone(),
+                             context.policy.clone(),
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index f4b69bb6..40059934 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -355,6 +355,7 @@ impl Examples {
+                                 files: Rc::clone(&store.files),
+                                 packs: Rc::clone(&store.packs),
+                                 props: Rc::clone(&store.props),
++                                object_types: store.object_types.clone(),
+                             },
+                             context.ambient.clone(),
+                             context.policy.clone(),
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index b868d142..5bac258a 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -25,7 +25,7 @@ pub(crate) use uses::{code_blocks, invocations};
+ 
+ use crate::analysis::ComponentProps;
+ use crate::diagnostic::{Diagnostic, Location};
+-use crate::host::{Files, NeededPack, Packs, Release};
++use crate::host::{Files, NeededPack, ObjectTypes, Packs, Release};
+ use crate::line_index::LineIndex;
+ use crate::lines::Lines;
+ use crate::parse::{Parsed, Spliced};
+@@ -398,6 +398,8 @@ pub(crate) struct Resolved {
+     pub(crate) pending: Vec<PackName>,
+     /// The library packs chosen for the document.
+     pub(crate) libraries: Libraries,
++    /// The host's object types and its sources' types (spec §8.6), which checking types `md.data` by.
++    pub(crate) object_types: Option<Rc<ObjectTypes>>,
+     /// The diagnostics of stage 2, and of stage 1 for the documents it imports.
+     diagnostics: Found,
+ }
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index d91d3888..b5076863 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -145,6 +145,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             missing: self.missing.into_iter().collect(),
+             pending: self.pending.into_iter().collect(),
+             libraries: chosen.libraries,
++            object_types: None,
+             diagnostics: Found {
+                 before: self.diagnostics,
+                 ..Found::default()
+diff --git a/crates/processor/src/settings/data_source.rs b/crates/processor/src/settings/data_source.rs
+index 8fc983dc..07e6493b 100644
+--- a/crates/processor/src/settings/data_source.rs
++++ b/crates/processor/src/settings/data_source.rs
+@@ -68,6 +68,17 @@ impl DataSource {
+         let origin = &from[..host_end];
+         (!origin.contains("{{")).then_some(origin)
+     }
++
++    /// A `host:` source's name, what follows `host:` up to any `?`, which the host names its type by (spec §8.6),
++    /// when it is written as is; none for another kind.
++    pub(crate) fn host_name(self, from: &str) -> Option<&str> {
++        if self != Self::Host {
++            return None;
++        }
++        let rest = &from["host:".len()..];
++        let name = rest.split_once('?').map_or(rest, |(name, _)| name);
++        (!name.contains("{{")).then_some(name)
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -111,6 +122,17 @@ mod tests {
+         assert_eq!(prefix("{{a}}"), 5);
+     }
+ 
++    #[test]
++    fn a_host_source_is_named_up_to_its_query() {
++        fn name(from: &str) -> Option<&str> {
++            DataSource::of(from).host_name(from)
++        }
++        assert_eq!(name("host:current-book"), Some("current-book"));
++        assert_eq!(name("host:tasks?status=open&p={{a}}"), Some("tasks"));
++        assert_eq!(name("host:{{kind}}"), None, "interpolated");
++        assert_eq!(name("./books.json"), None);
++    }
++
+     #[test]
+     fn origins_are_scheme_and_host() {
+         fn origin(from: &str) -> Option<&str> {
+diff --git a/crates/processor/src/validate/scope.rs b/crates/processor/src/validate/scope.rs
+index 06c02f17..04d3a3fb 100644
+--- a/crates/processor/src/validate/scope.rs
++++ b/crates/processor/src/validate/scope.rs
+@@ -2,12 +2,14 @@
+ //! `md.input` in document bodies, a definition's params and slots in its body, and `as` names and `md.loop` in a
+ //! template. Interpolation paths are checked against it (F014), and expressions against its types.
+ 
+-use crate::cel::{self, Type};
++use crate::cel::{self, ObjectRef, Type};
++use crate::host::{FieldType, ObjectTypes};
+ use crate::resolve::{DocumentId, Resolved};
+-use crate::settings::{Input, Settings};
++use crate::settings::{DataImport, Input, Settings};
+ use crate::tree::{DeclaredType, Signature, TypeName};
+ use serde_json::Value;
+ use std::collections::BTreeMap;
++use std::rc::Rc;
+ 
+ /// The fields of `md.loop` (spec §8.3).
+ const LOOP_FIELDS: [(&str, Type); 5] = [
+@@ -31,6 +33,8 @@ pub(crate) struct Scope<'r> {
+     bindings: Vec<(String, Type)>,
+     /// Whether `md.loop` is bound.
+     in_loop: bool,
++    /// The host's object types and its sources' types, in the processed document's body (spec §8.6).
++    object_types: Option<&'r Rc<ObjectTypes>>,
+ }
+ 
+ impl<'r> Scope<'r> {
+@@ -39,20 +43,21 @@ impl<'r> Scope<'r> {
+     pub(crate) fn body(resolved: &'r Resolved, id: DocumentId) -> Self {
+         let settings = &resolved.document(id).settings;
+         if id == resolved.main {
+-            Self::document(settings)
++            Self::document(settings, resolved.object_types.as_ref())
+         } else {
+             Self::definition(settings, None)
+         }
+     }
+ 
+-    /// The body of the processed document.
+-    fn document(settings: &'r Settings) -> Self {
++    /// The body of the processed document, its `host:` sources typed by `object_types` when the host declared them.
++    fn document(settings: &'r Settings, object_types: Option<&'r Rc<ObjectTypes>>) -> Self {
+         Self {
+             settings,
+             inputs: Some(&settings.inputs),
+             definition: None,
+             bindings: Vec::new(),
+             in_loop: false,
++            object_types,
+         }
+     }
+ 
+@@ -64,6 +69,7 @@ impl<'r> Scope<'r> {
+             definition: signature,
+             bindings: Vec::new(),
+             in_loop: false,
++            object_types: None,
+         }
+     }
+ 
+@@ -242,13 +248,17 @@ impl<'r> Scope<'r> {
+         scope
+     }
+ 
+-    /// `md.data`: each data import, a list of records of its schema, or `dyn` without one.
++    /// `md.data`: each data import, the type the host named for its `host:` source, a list of records of its schema,
++    /// or `dyn` without either.
+     fn data(&self) -> Type {
+         let fields = self
+             .settings
+             .data
+             .iter()
+             .map(|data| {
++                if let Some(ty) = self.host_type(data) {
++                    return (data.name.clone(), ty);
++                }
+                 let ty = data.schema.as_ref().map_or(Type::Dyn, |schema| {
+                     let record = schema
+                         .iter()
+@@ -267,6 +277,17 @@ impl<'r> Scope<'r> {
+             .collect();
+         Type::record(fields)
+     }
++
++    /// The type the host named for `data`'s `host:` source (spec §8.6): one of its objects, or a list of them.
++    fn host_type(&self, data: &DataImport) -> Option<Type> {
++        let types = self.object_types?;
++        let object = |id: &str| ObjectRef::new(types, id).map(Type::Object);
++        match types.source(data.source.host_name(&data.from.value)?)? {
++            FieldType::Object(id) => object(id),
++            FieldType::List(element) => object(element.object_type()?).map(Type::list),
++            _ => None,
++        }
++    }
+ }
+ 
+ /// Whether `keys` lead through maps of `doc` to a value.
+diff --git a/crates/processor/tests/common.rs b/crates/processor/tests/common.rs
+index 5e87b46c..011ea03f 100644
+--- a/crates/processor/tests/common.rs
++++ b/crates/processor/tests/common.rs
+@@ -7,11 +7,11 @@
+ #[path = "common/case_host.rs"]
+ mod case_host;
+ 
+-pub(crate) use case_host::CaseHost;
++pub(crate) use case_host::{CaseHost, case_types};
+ use compmd::context::{RenderContext, parse_time};
+ use compmd::diagnostic::Diagnostic;
+ use compmd::expand::Options;
+-use compmd::host::{Fetched, LoadedRelease, Time, WithPending};
++use compmd::host::{Fetched, LoadedRelease, ObjectTypes, Time, WithPending};
+ use compmd::policy::Policy;
+ use compmd::processor::Expanded;
+ use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor};
+@@ -191,6 +191,8 @@ pub(crate) struct Setup {
+     render: RenderContext,
+     remote: Rc<WithPending<HashMap<String, Fetched>>>,
+     host: Rc<WithPending<CaseHost>>,
++    /// The host's object types and its sources' types, which the document is checked with.
++    types: Option<Rc<ObjectTypes>>,
+     pub(crate) options: Options,
+ }
+ 
+@@ -253,6 +255,7 @@ impl Setup {
+                 "host",
+                 CaseHost::new(host(dir, &context), &context),
+             ),
++            types: case_types(&context),
+             options: Options {
+                 origins: case["requires"]
+                     .as_array()
+@@ -268,8 +271,12 @@ impl Setup {
+ 
+     /// `text`, as the document `path`, through stages 1 to 4b.
+     pub(crate) fn process(&self, path: &str, text: &str) -> Processor<Expanded> {
+-        Processor::new(path, text)
+-            .parse(&ParseOptions::default())
++        let parsed = Processor::new(path, text).parse(&ParseOptions::default());
++        let parsed = match &self.types {
++            Some(types) => parsed.declaring(Rc::clone(types)),
++            None => parsed,
++        };
++        parsed
+             .resolve_with(
+                 Rc::clone(&self.files),
+                 Rc::clone(&self.packs),
+diff --git a/crates/processor/tests/common/case_host.rs b/crates/processor/tests/common/case_host.rs
+index 55187e6c..38b0ec8a 100644
+--- a/crates/processor/tests/common/case_host.rs
++++ b/crates/processor/tests/common/case_host.rs
+@@ -1,39 +1,49 @@
+ //! A case's `host:` data and its host's objects, as its `context.json` gives them (spec §13.2): `host`, each source to
+-//! a JSON file of the case; `types`, the host's declarations; `objects`, each object's fields by type and id, an unset
+-//! field left out and a field the host fails to read given as `{"$readError": "message"}`.
++//! a JSON file of the case; `types`, the host's declarations; `sources`, each `host:` source's type by name; `objects`,
++//! each object's fields by type and id, an unset field left out and a field the host fails to read given as
++//! `{"$readError": "message"}`.
+ 
+-use compmd::host::{Data, HostObjects, ObjectTypes, Objects, ReadError, TypeDeclaration};
++use compmd::host::{Data, ObjectTypes, Objects, ReadError, TypeDeclaration};
+ use serde_json::Value;
+-use std::collections::HashMap;
++use std::collections::{BTreeMap, HashMap};
+ use std::rc::Rc;
+ 
+ /// A case's host data, and its objects when it declares types.
+ pub(crate) struct CaseHost {
+     sources: HashMap<String, Value>,
+-    objects: Option<HostObjects>,
++    objects: Option<Rc<dyn Objects>>,
+ }
+ 
+ impl CaseHost {
+-    /// The host of a case: `sources`, and the objects `context` declares.
++    /// The host of a case: `sources`, and the objects `context` gives.
+     pub(crate) fn new(sources: HashMap<String, Value>, context: &Value) -> Self {
+-        let objects = context.get("types").map(|types| {
+-            let declared: Vec<TypeDeclaration> =
+-                serde_json::from_value(types.clone()).expect("a case's types");
+-            HostObjects {
+-                types: Rc::new(ObjectTypes::new(&declared).expect("a case's types, well declared")),
+-                objects: Rc::new(CaseObjects(context["objects"].clone())),
+-            }
+-        });
++        let objects = context
++            .get("objects")
++            .map(|objects| Rc::new(CaseObjects(objects.clone())) as Rc<dyn Objects>);
+         Self { sources, objects }
+     }
+ }
+ 
++/// The object types and sources' types `context` declares, which a case's document is checked with.
++pub(crate) fn case_types(context: &Value) -> Option<Rc<ObjectTypes>> {
++    let declared: Vec<TypeDeclaration> =
++        serde_json::from_value(context.get("types")?.clone()).expect("a case's types");
++    let sources: BTreeMap<String, String> = context
++        .get("sources")
++        .map(|sources| serde_json::from_value(sources.clone()).expect("a case's sources"))
++        .unwrap_or_default();
++    let types = ObjectTypes::new(&declared)
++        .and_then(|types| types.with_sources(&sources))
++        .expect("a case's types, well declared");
++    Some(Rc::new(types))
++}
++
+ impl Data for CaseHost {
+     fn data(&self, source: &str) -> Option<Value> {
+         self.sources.get(source).cloned()
+     }
+ 
+-    fn objects(&self) -> Option<HostObjects> {
++    fn objects(&self) -> Option<Rc<dyn Objects>> {
+         self.objects.clone()
+     }
+ }
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index 29f2fea2..0e787891 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -18,13 +18,8 @@ use std::path::Path;
+ const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
+ 
+ /// Cases of the spec that this processor doesn't build yet, by folder: a host's objects in pure expressions
+-/// (CMD-514), which CMD-519 builds; and `expand/host-objects-F024`, whose `book == "book-17"` the checker can't
+-/// refuse while a `host:` source is `dyn` when expressions are checked (CMD-518, a question for the maintainer).
+-const NOT_YET_BUILT: [&str; 3] = [
+-    "pure/host-objects",
+-    "pure/host-objects-unknown-field",
+-    "expand/host-objects-F024",
+-];
++/// (CMD-514), which CMD-519 builds.
++const NOT_YET_BUILT: [&str; 2] = ["pure/host-objects", "pure/host-objects-unknown-field"];
+ 
+ /// Whether the case in `dir` is one this processor doesn't build yet.
+ fn not_yet_built(dir: &Path) -> bool {
+diff --git a/crates/processor/tests/expand/main.rs b/crates/processor/tests/expand/main.rs
+index 761d453c..c7749003 100644
+--- a/crates/processor/tests/expand/main.rs
++++ b/crates/processor/tests/expand/main.rs
+@@ -12,7 +12,7 @@ mod limits;
+ mod objects;
+ mod tree;
+ 
+-use common::{CaseHost, place};
++use common::{CaseHost, case_types, place};
+ use compmd::context::RenderContext;
+ use compmd::expand;
+ use compmd::host::{CacheKey, Fetched, LoadedRelease, Needed, Release};
+@@ -97,8 +97,12 @@ fn render(input: &str, setup: Setup) -> Rendered {
+         time: Rc::new(()),
+         inputs: setup.inputs.as_object().cloned().unwrap_or_default(),
+     };
+-    let validated = Processor::new("input.comp.md", input)
+-        .parse(&ParseOptions::default())
++    let parsed = Processor::new("input.comp.md", input).parse(&ParseOptions::default());
++    let parsed = match case_types(&setup.objects) {
++        Some(types) => parsed.declaring(types),
++        None => parsed,
++    };
++    let validated = parsed
+         .resolve(files, packs, &Ambient::default())
+         .validate(&allowed);
+     let needed = validated.sources(&context);
+diff --git a/docs/host-object-types.md b/docs/host-object-types.md
+index e6af6ef5..9dc7b92a 100644
+--- a/docs/host-object-types.md
++++ b/docs/host-object-types.md
+@@ -45,7 +45,9 @@ CEL has the answer already: a host's own objects as values of **named types**, a
+ 2. **A declaration.** A type has an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type` and optionally a `doc` and a `default`.
+    - **Identifiers are what expressions write; labels are what people read.** An identifier is a CEL identifier (`[A-Za-z_][A-Za-z0-9_]*`). Messages, hover and completion show the label beside it: `` `Due date` (`due_date`) ``. An app whose users name their types and fields ("Reading list", "Due date", "Öncelik") maps each name to a stable identifier of its own, such as one made from the field's id when it is created. The user's name becomes the label, so renaming a field changes its label and breaks no expression. CEL's backtick-quoted field names (`` book.`Due date` ``) are left out: §8.2's names are identifiers, and an identifier that never changes is what keeps an expression working across a rename.
+    - **Types:** the §7.3 types (`string`, `number`, `boolean`, `date`, the grammar types), `list<T>`, `map<T>` (string keys), or an object type's identifier. A `?` makes a field optional, as in §7.3 (decision 4). A type's identifier is unique among the host's types and can't be a CEL type's name (`list`, `map`, `string`, …).
+-   - **They come with each processing,** as host data does: in Rust, a `Request`'s (or a pure expression's) declarations; in WebAssembly, `Request.types`. An app whose types change while it runs (a user adds a field) gives the new set with its next request. Whoever runs the language server for such an app gives it the same set, so completion and hover match what processing checks (decision 11).
++   - **With them, the type of each `host:` source given as objects,** by the source's name (what follows `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. This is what lets a document be checked before its data loads (decision 3). Settled with the maintainer on 2026-12-01, as CEL does it: variables' types are declared before checking.
++   - **They come with each processing, before checking,** as host data does: in Rust, `Processor::declaring(Rc<ObjectTypes>)` after parsing (the declarations with `ObjectTypes::new`, the sources' types with `with_sources`), and the objects from `Data::objects()` when loading; for a pure expression, its declarations; in WebAssembly, `Request.types` and `Request.sources`. An app whose types change while it runs (a user adds a field) gives the new set with its next request.
++   - **The language server gets the same set,** so the editor checks a document as processing does, and completion and hover match (decision 11; Q3, settled on 2026-12-01): an `objectTypes` setting, `{types, sources}`, through `initializationOptions` and `workspace/didChangeConfiguration`, for an app that runs the server and sends a new set when its types change; and an `objectTypes` entry in `compmd.config.json` naming a JSON file of the same shape, which the app writes out, for an editor its user starts. The setting wins when both are given. Without either, the server checks as a host with no types does (decision 3).
+    - **They are checked when given:** a field naming no declared type, an identifier that isn't one, two of one name, a `default` of the wrong type, a list of optionals (`list<number?>`), or a field of a type with no zero value that is neither optional nor given a `default` (decision 4). These are errors of the host's declarations, not of a document, and the processing refuses them.
+ 
+    ```json
+@@ -66,6 +68,7 @@ CEL has the answer already: a host's own objects as values of **named types**, a
+ 3. **The checker types an object by its type.**
+    - `x.f` on a field the type lacks is F024 where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. So is `has(x.f)` or `x.?f` on such a field: the type says what fields there are, so an unknown one is a mistake, not a field that may be missing.
+    - `==` and `!=` check between two values of one object type. Between different ones, or an object and anything else, they are refused.
++   - **A source the host named a type for** has it when the document is checked, so all of these are found then (B). **One it named none for**, as in another host than the one a document was written for, is `dyn` until read: a field the type lacks is the same F024 when evaluated, and `==` between an object and anything but an object of its type is `false`, with no diagnostic, by CEL's heterogeneous equality (C). Settled with the maintainer on 2026-12-01: B and C together, as cel-go does with declared and `dyn` variables.
+    - An object isn't a map: it doesn't fit `map(string, …)`, and `in`, `size()` and the comprehensions don't take one. A field that is a `list<Book>` is a list, which they take.
+    - Messages and hover name a type or field by its label, with its identifier beside it when they differ: `` `Reading list` (`ReadingList`) has no field `autor`; did you mean `author`? ``, and `list(Book)`.
+ 
+@@ -153,7 +156,7 @@ These are listed for the review, each with what this proposal does.
+ 
+ - **Q1. Hosts configured by a file** (`compmd.config.json`: the Vite plugin, the Tauri plugin) can give host data but no function. They could declare types and give a table of objects by id, which the plugin serves as `Objects`. This proposal: the Rust and WebAssembly APIs first; a configuration form only when one of those hosts needs it.
+ - **Q2. A document's `schema` on a host source that gives objects:** the host's type is the source's type, and a `schema` there is ignored with a warning, the host's type winning.
+-- **Q3. How the language server gets the declarations** (decision 2): an initialization option and a notification when they change are the likely way. The exact form is settled when the language server takes them.
++- **Q3. How the language server gets the declarations:** settled on 2026-12-01, in decision 2: the `objectTypes` setting, and an `objectTypes` file named in `compmd.config.json`.
+ - **Q4. Read paths** ([its design](read-paths.md)) were for hosts typing records along what an expression reads. With object types a host doesn't need to; `Program::paths` stays, for renaming.
+ - **Gap: `size()` and `in` on an object** are refused (decision 3), where a map takes them. A host that wants a record's fields listed gives a `list` field.
+ - **Gap: backtick-quoted field names** are left out (decision 2): hosts map names to identifiers.
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 534fca2e..34e548ab 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -144,16 +144,16 @@ W121 at rendering is the same code as above: the sandbox reports a module that c
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W115 | warning | the host gave metadata for a document that has its own frontmatter, which wins; at line 1, in parsing | host | giving metadata only for documents without frontmatter |
++| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none; in loading | host | the host's data, or its declaration |
+ 
+-The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115.
++The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115. Nor does it take a host's object types (spec §8.6) yet, which only the crate does (`Processor::declaring`), so W128 comes only from the crate.
+ 
+ ## In the catalogue, not reported
+ 
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
+-| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none | host | the host's data, or its declaration |
+ 
+-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W128 is for a host's object types (spec §8.6), which the processor doesn't take yet.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+ 
+ Next: [a glossary](27-a-glossary.md).
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index d1ba5e01..9967c93a 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,7 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
+-- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. The checker types an object by its type (an unknown field is F024 with the nearest one); an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
++- **A host's object types (§8.2, §8.6, §10.2, §13.2).** A host MAY declare object types, each with an identifier, a label and its typed fields, and give a `host:` source, or a pure expression's variable, as objects of them, written `{"$object": "Book", "id": "book-17"}`; `$object` is reserved in host data. The processor reads an object's fields from the host as expressions read them, once per processing. With its declarations the host names each such source's type, so a document is checked with it, and a source whose value isn't of it is a failed source (F026); the checker types an object by its type (an unknown field is F024 with the nearest one, and so is `==` with anything but an object of its type), and where it can't tell (`dyn`), an object compared with anything else is unequal, by CEL's heterogeneous equality; an unset link reads as the type's empty object, an optional field as an optional, any other field as its default or zero value; `has()` asks whether a field is set; two objects are equal when they are one record, and the empty object equals nothing; a read the host fails is F024 with its message; an object is never shown or passed whole (F024). A value that doesn't fit its field is W128 (new), once per type and field. Before, a host could give only JSON maps, so a missing link was F024, records of one kind had different types, `==` between them was refused, and a cycle had no end but the bound. Not breaking: no document changes, and a host that declares no type gives data as before. Conformance: `context.json` gains `types`, `sources` and `objects`, a pure case may hold them; `expand/host-objects-*` and `pure/host-objects-*`.
+ 
+ - **Optional entries, and showing an optional (§8.1, §8.2, §8.4).** A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`, left out when the optional is none. Interpolation and `:value` show an optional's value, or nothing when it is none. Before, an optional entry was a syntax error, and no `{{…}}` path could end at an optional, while an optional given to `:value` was F024. Not breaking: no document that rendered changes. Conformance: `expand/host-objects-reads`.
+ 
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 50c87297..fa1d7a4a 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -1159,7 +1159,7 @@ md:
+ 
+ `{{md.data.book.author.name}}` reads the book's author's name, asking the host for `author`, then for `name`.
+ 
+-- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is `string`, `number`, `boolean`, `date`, a grammar type (section 9.4), `list<T>`, `map<T>` (string keys), or an object type's identifier, its own type's included; a `?` makes it optional. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it.
++- **Declarations.** The host gives its declarations with each processing, a list of types, each with an `id`, a `label` and its `fields`; a field has an `id`, a `label`, a `type`, and optionally a `doc` and a `default`. An identifier is a CEL identifier, what expressions write; a label is what people read, and messages show it beside the identifier when they differ: `` `Due date` (`due_date`) ``. A field's type is `string`, `number`, `boolean`, `date`, a grammar type (section 9.4), `list<T>`, `map<T>` (string keys), or an object type's identifier, its own type's included; a `?` makes it optional. A type's identifier is unique among the host's types and is no CEL type's name. A declaration that names no declared type, has an identifier that isn't one, repeats a name, gives a `default` of another type, declares a list of optionals (`list<number?>`), or gives a field with no zero value (a `date` or a grammar type) that is neither optional nor given a `default`, is the host's error, not the document's: the processing refuses it. With its declarations, the host names the type of each `host:` source it gives as objects, by the source's name (its address after `host:`, up to any `?`): an object type's identifier, or `list<T>` of one, `{"current-book": "Book", "books": "list<Book>"}`. A name it gives that isn't such a type is refused as its declarations are.
+ 
+   ```json
+   [
+@@ -1172,11 +1172,11 @@ md:
+       { "id": "books", "label": "Books", "type": "list<Book>" } ] }
+   ]
+   ```
+-- **Values.** An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026.
+-- **Checking.** An object is typed by its type (section 8.2). `x.f`, `has(x.f)` and `x.?f` on a field the type lacks are F024, where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. `==` and `!=` take two values of one object type, and nothing else. An object isn't a map: `in`, `size()` and the macros don't take one, while a field that is a `list<Book>` is a list they take. `each` binds its `as` name to each object of a list as a macro does. An object is never shown or passed whole: `{{md.data.book}}`, an object in `:value`, or an object anywhere in a component's param value is F024, `` `Book` can't be shown; show one of its fields ``. A document gives a component records as JSON, built with `map` and optional entries: `md.data.books.map(b, {"title": b.title, ?"rating": b.rating})`.
++- **Values.** An object crosses from the host as JSON, `{"$object": "Author", "id": "author-3"}`, as a source's value, a field's, or an element of a list. `$object` is reserved: a plain record with a `$object` key can't come from a `host:` source (F026). A source with no record (no book is current) is the **empty object** of its type, `{"$object": "Book"}` with no id. A source the host can't give at all is a failed source: its `fallback`, or F026; so is a source whose value isn't of the type the host named for it.
++- **Checking.** An object is typed by its type (section 8.2). A source the host names a type for has that type when the document is checked, so `md.data.book.autor` and `md.data.book == "book-17"` are found then; a source it names none for is `dyn` until it is read, and what reading it finds is the same F024, where the expression is evaluated. So a document checked by a host that names no type for its source, another host than the one it was written for, finds a field the type lacks only when it is evaluated, and its comparisons of an object with anything but an object of its type are `false`, with no diagnostic (*Identity*). `x.f`, `has(x.f)` and `x.?f` on a field the type lacks are F024, where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. `==` and `!=` take two values of one object type, and nothing else. An object isn't a map: `in`, `size()` and the macros don't take one, while a field that is a `list<Book>` is a list they take. `each` binds its `as` name to each object of a list as a macro does. An object is never shown or passed whole: `{{md.data.book}}`, an object in `:value`, or an object anywhere in a component's param value is F024, `` `Book` can't be shown; show one of its fields ``. A document gives a component records as JSON, built with `map` and optional entries: `md.data.books.map(b, {"title": b.title, ?"rating": b.rating})`.
+ - **Unset fields.** No read is an error for being unset. A field of an object type reads as that type's empty object, so `book.author.country.name` reads through unset links. An optional field reads as `optional(T)`, none when unset, and `.?` on one doesn't nest. Any other field reads as its `default`, or else as its type's zero value: `""`, `0.0`, `false`, `[]`, `{}`.
+ - **`has()` and `.?`.** `has(x.f)` is whether the record has a value for `f`; on the empty object every field is unset. `x.?f` is the field when set, and none otherwise.
+-- **Identity.** Two objects are equal when they have one type and one id, however deep each was read; comparing them asks the host nothing and ends on any cycle. The empty object equals nothing, itself included, so two tasks with no parent have `a.parent == b.parent` false. Objects of different types reached through `dyn` are unequal. `in` on a list of objects uses the same rule.
++- **Identity.** Two objects are equal when they have one type and one id, however deep each was read; comparing them asks the host nothing and ends on any cycle. The empty object equals nothing, itself included, so two tasks with no parent have `a.parent == b.parent` false. Through `dyn`, where the checker can't tell, an object compared with anything but an object of its type is unequal, as CEL's heterogeneous equality has it: an object of another type, a string, a map, a number. `in` on a list of objects uses the same rule.
+ - **Reads.** A field is read from the host the first time an expression reads it, and kept for the rest of that processing, so one processing sees one value of each field (section 8.5); the next processing reads again. A read the host fails is an error, never "unset": the expression is F024, where the field is written, with the host's message, `` the host couldn't read `Book.author` of `book-17`: … ``, and a second read of that field in the processing fails the same way. A field read costs one step of an evaluation's bound (section 8.2), and the first, which asks the host, also the size of what it gives. A value that doesn't fit its field's type reads as the field's `default` or zero value, or as none when it is optional, with one W128 for each type and field, counting the values that didn't fit: `` 12 values of `Book.rating` aren't numbers ``.
+ - A field's type names one object type: a link that may point at a record of any of several types is given as one field for each.
+ 
+@@ -1782,7 +1782,7 @@ conformance/<area>/<case>/
+ 
+ - Trees are compared without their `position` and `closePosition` fields, unless `case.json` sets `"positions": true`, and without `origin`, unless the case requires `origins`. Diagnostics are always compared by code and position; messages are not compared, and order doesn't matter. A diagnostic in another document of the case (an import, a pack) names it in `file`, relative to the case folder, or as `@scope/pack@version/path` for a pack (section 10.4).
+ - `context.json` maps remote URLs to local files, so remote-data cases run without a network.
+-- A case with a host's objects (section 8.6) gives in `context.json` the host's `types`, its declarations, and its `objects`, each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`; a runner gives them to the processor as the host's.
++- A case with a host's objects (section 8.6) gives in `context.json` the host's `types`, its declarations, its `sources`, each `host:` source's type by name, and its `objects`, each object's fields by type and id, an unset field left out and a field the host fails to read given as `{"$readError": "message"}`; a runner gives them to the processor as the host's.
+ - A pure expression's case (section 8.2) has no document: `conformance/pure/<case>/case.json` holds the `expression`, its `variables` (each name with a type of section 7.3, or of the case's `types`, which it holds with `objects` as `context.json` does) and either `refused`, the F024 it is compiled with (`{code, line, column}`, in the expression), or `evaluations`, each with its `values` (as JSON) and the `result` it gives (as JSON, an optional none as `null`, numbers compared by value) or the `error` it fails with, as `refused` writes one.
+ - A case for interactive inputs MAY list several contexts in order, each with its expected expanded tree; each must equal a fresh render with that context (section 8.5).
+ - Every example in this spec is also a case.

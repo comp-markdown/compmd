@@ -1,0 +1,1171 @@
+diff --git a/crates/lsp/src/features/completion.rs b/crates/lsp/src/features/completion.rs
+index b3670539..9b14e3c3 100644
+--- a/crates/lsp/src/features/completion.rs
++++ b/crates/lsp/src/features/completion.rs
+@@ -127,6 +127,12 @@ fn described(
+     subject: Option<&Subject>,
+     completion: &Completion,
+ ) -> (CompletionItemKind, Option<String>) {
++    if let Some(function) = &completion.function {
++        return (
++            CompletionItemKind::FUNCTION,
++            Some(markdown::function(function)),
++        );
++    }
+     match subject {
+         Some(Subject::Component { .. }) => (CompletionItemKind::CLASS, None),
+         Some(Subject::Language { .. }) => (CompletionItemKind::VALUE, None),
+@@ -146,21 +152,9 @@ fn described(
+             )
+         }
+         Some(Subject::Type { .. }) => (CompletionItemKind::TYPE_PARAMETER, None),
+-        Some(Subject::Function { name, .. }) => {
+-            let prefix = if name.starts_with("md.") { "md." } else { "" };
+-            function(&format!("{prefix}{}", completion.label))
+-        }
+-        Some(Subject::Path { path, .. }) => {
+-            // A step after `md.` may be an `md.` function; after a value, a method on it.
+-            let prefix = if path.starts_with("md.") && path.matches('.').count() == 1 {
+-                "md."
+-            } else {
+-                ""
+-            };
+-            match function(&format!("{prefix}{}", completion.label)) {
+-                (_, None) => syntax(completion).unwrap_or((CompletionItemKind::FIELD, None)),
+-                found => found,
+-            }
++        Some(Subject::Function { .. }) => (CompletionItemKind::FUNCTION, None),
++        Some(Subject::Path { .. }) => {
++            syntax(completion).unwrap_or((CompletionItemKind::FIELD, None))
+         }
+         Some(Subject::Syntax { .. }) => {
+             syntax(completion).unwrap_or((CompletionItemKind::OPERATOR, None))
+@@ -179,11 +173,5 @@ fn syntax(completion: &Completion) -> Option<(CompletionItemKind, Option<String>
+     Some((kind, Some(markdown::syntax(&entry))))
+ }
+ 
+-/// The function written `name`, with its documentation, when the catalog has it.
+-fn function(name: &str) -> (CompletionItemKind, Option<String>) {
+-    let documentation = markdown::function_named(name).map(markdown::function);
+-    (CompletionItemKind::FUNCTION, documentation)
+-}
+-
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/lsp/src/features/completion/tests.rs b/crates/lsp/src/features/completion/tests.rs
+index 246b3175..ab4240cb 100644
+--- a/crates/lsp/src/features/completion/tests.rs
++++ b/crates/lsp/src/features/completion/tests.rs
+@@ -244,6 +244,25 @@ fn paths_and_functions_with_the_catalogs_documentation() {
+     assert_eq!(method.kind, Some(CompletionItemKind::FUNCTION));
+ }
+ 
++#[test]
++fn a_documents_own_function_with_its_fences_signature_and_doc() {
++    let text = "```compmd function=initial\nparams:\n  name: string\nreturns: string\ndoc: The first letter of a name.\n---\nname.substring(0, 1)\n```\n\n:value[A]{of=(ini|)}\n";
++    let initial = item(text, "initial");
++    assert_eq!(initial.kind, Some(CompletionItemKind::FUNCTION));
++    assert_eq!(
++        initial.detail.as_deref(),
++        Some("initial(name: string) → string")
++    );
++    let documented = documentation(&initial);
++    assert!(
++        documented.contains("The first letter of a name.") && documented.contains("(spec §7.9)"),
++        "{documented}"
++    );
++    let math = item(":value[A]{of=(math.ab|)}\n", "abs");
++    assert_eq!(math.kind, Some(CompletionItemKind::FUNCTION));
++    assert!(documentation(&math).starts_with("```cel\n"));
++}
++
+ #[test]
+ fn operators_and_literals_with_the_catalogs_documentation() {
+     let member = item("::: if {when=(x i|)}\nYes.\n::: /if\n", "in");
+diff --git a/crates/lsp/src/features/definition.rs b/crates/lsp/src/features/definition.rs
+index 4a24b2a7..56002d64 100644
+--- a/crates/lsp/src/features/definition.rs
++++ b/crates/lsp/src/features/definition.rs
+@@ -1,6 +1,6 @@
+ //! Go to definition ([the language server], *Go to definition*): a component's name to its definition fence, or to
+ //! the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to its data
+-//! import.
++//! import; a called function's name to its fence.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
+ 
+diff --git a/crates/lsp/src/features/hover.rs b/crates/lsp/src/features/hover.rs
+index 020168a5..89163f90 100644
+--- a/crates/lsp/src/features/hover.rs
++++ b/crates/lsp/src/features/hover.rs
+@@ -106,7 +106,7 @@ fn about(subject: &Subject) -> String {
+             }
+             text
+         }
+-        Subject::Function { name, function } => match function {
++        Subject::Function { name, function, .. } => match function {
+             Some(function) => format!("**`{name}`**\n\n{}", markdown::function(function)),
+             None => format!("**`{name}`** is no function"),
+         },
+diff --git a/crates/lsp/src/features/markdown.rs b/crates/lsp/src/features/markdown.rs
+index 8e9cc054..f002dfe2 100644
+--- a/crates/lsp/src/features/markdown.rs
++++ b/crates/lsp/src/features/markdown.rs
+@@ -2,30 +2,15 @@
+ //! function from the processor's catalog (`compmd::functions`), an operator or a literal (`compmd::syntax`). Writing to a `String` never fails, so `write!`'s result
+ //! is let go.
+ 
+-use std::collections::HashMap;
+ use std::fmt::Write as _;
+-use std::sync::OnceLock;
+ 
+-use compmd::functions::{self, Function};
++use compmd::functions::Function;
+ use compmd::hints::{ComponentHint, ParameterHint};
+ use compmd::syntax::{self, Syntax, SyntaxKind};
+ use compmd::tree::{Signature, SlotDeclaration};
+ 
+ use crate::pack_components::PackComponent;
+ 
+-/// The function written `name` (`md.currency`, `trim`, `map`), from the catalog.
+-pub(crate) fn function_named(name: &str) -> Option<&'static Function> {
+-    static CATALOG: OnceLock<HashMap<String, Function>> = OnceLock::new();
+-    CATALOG
+-        .get_or_init(|| {
+-            functions::all()
+-                .into_iter()
+-                .map(|function| (function.name.clone(), function))
+-                .collect()
+-        })
+-        .get(name)
+-}
+-
+ /// A function's signatures, its description and its first example with its result.
+ pub(crate) fn function(function: &Function) -> String {
+     let signatures: Vec<&str> = function
+diff --git a/crates/lsp/src/features/signature_help/tests.rs b/crates/lsp/src/features/signature_help/tests.rs
+index d974c75c..fed0c769 100644
+--- a/crates/lsp/src/features/signature_help/tests.rs
++++ b/crates/lsp/src/features/signature_help/tests.rs
+@@ -30,6 +30,19 @@ fn a_call_gives_its_functions_signatures_and_the_argument() {
+     );
+ }
+ 
++#[test]
++fn a_call_of_the_documents_own_function_gives_its_fences_signature() {
++    let help = helped(
++        "```compmd function=initial\nparams:\n  name: string\nreturns: string\ndoc: The first letter of a name.\n---\nname.substring(0, 1)\n```\n\n:value[A]{of=(initial(|))}\n",
++    );
++    assert_eq!(help.active_parameter, Some(0));
++    assert_eq!(help.signatures[0].label, "initial(name: string) → string");
++    let Some(Documentation::MarkupContent(doc)) = &help.signatures[0].documentation else {
++        panic!("documented");
++    };
++    assert_eq!(doc.value, "The first letter of a name.");
++}
++
+ #[test]
+ fn a_param_list_gives_the_components_params_with_the_one_written() {
+     let help = helped("::: box {bor|der=subtle}\n::: /box\n");
+diff --git a/crates/processor/src/cel/function_scope.rs b/crates/processor/src/cel/function_scope.rs
+index 585603ee..5f449e6f 100644
+--- a/crates/processor/src/cel/function_scope.rs
++++ b/crates/processor/src/cel/function_scope.rs
+@@ -43,6 +43,25 @@ impl FunctionScope {
+         self.namespaces.contains_key(namespace)
+     }
+ 
++    /// The names of the functions the import whose namespace is `namespace` gives; `None` for a namespace it hasn't.
++    pub(crate) fn namespace_names(&self, namespace: &str) -> Option<impl Iterator<Item = &str>> {
++        self.namespaces
++            .get(namespace)
++            .map(|functions| functions.keys().map(String::as_str))
++    }
++
++    /// Whether it has the function `name`: the document's own when `namespace` is `None`, else the import's whose
++    /// namespace it is.
++    pub(crate) fn has(&self, namespace: Option<&str>, name: &str) -> bool {
++        match namespace {
++            None => self.own.contains_key(name),
++            Some(namespace) => self
++                .namespaces
++                .get(namespace)
++                .is_some_and(|functions| functions.contains_key(name)),
++        }
++    }
++
+     /// Why a variable named `name` would lose its methods (W132): it is named as a namespace the document has, an
+     /// import's or an extension's (spec §7.9, §8.2), whose functions a call on it is. `None` otherwise.
+     pub(crate) fn namespace_named(&self, name: &str) -> Option<String> {
+diff --git a/crates/processor/src/functions.rs b/crates/processor/src/functions.rs
+index b4169b90..1d7087e0 100644
+--- a/crates/processor/src/functions.rs
++++ b/crates/processor/src/functions.rs
+@@ -11,6 +11,7 @@
+ //! ```
+ 
+ mod by_type;
++mod defined;
+ #[cfg(test)]
+ pub(crate) mod examples;
+ mod macros;
+@@ -18,6 +19,7 @@ mod macros;
+ mod tests;
+ 
+ pub use by_type::of_type;
++pub(crate) use defined::of_definition;
+ 
+ use crate::cel::functions::Function as CelFunction;
+ use crate::cel::library::{self, Library};
+@@ -61,6 +63,9 @@ pub enum Kind {
+     /// A macro: `has(…)`, `cel.bind(…)`, and the comprehensions on a list or a map (`list.map(x, …)`), whose first
+     /// arguments name each element, or each index or key and its element or value.
+     Macro,
++    /// One a function fence defines (spec §7.9), in the document, a file of the project's or a pack: called by its
++    /// name alone, or by its import's namespace, `qrCode.wifiEscape(…)`.
++    Defined,
+ }
+ 
+ /// One way to call a function.
+diff --git a/crates/processor/src/functions/defined.rs b/crates/processor/src/functions/defined.rs
+new file mode 100644
+index 00000000..8b22b639
+--- /dev/null
++++ b/crates/processor/src/functions/defined.rs
+@@ -0,0 +1,78 @@
++//! A function a fence defines (spec §7.9), as the catalog writes a function: one signature, from its header, and its
++//! `doc` as what it gives.
++
++use super::{Function, Kind, Param, signature};
++use crate::tree::{FunctionDefinition, FunctionType};
++
++/// The section of the spec that defines functions written in CompMD.
++const SECTION: &str = "7.9";
++
++/// The function `definition` defines, called as `called` (`slug`, `qrCode.wifiEscape`).
++pub(crate) fn of_definition(called: &str, definition: &FunctionDefinition) -> Function {
++    let header = &definition.signature;
++    let params = header
++        .params
++        .iter()
++        .map(|param| Param {
++            name: param.name.clone(),
++            ty: param.declared.name(),
++        })
++        .collect();
++    let result = header
++        .returns
++        .as_ref()
++        .map_or_else(|| "dyn".to_string(), FunctionType::name);
++    Function {
++        name: called.to_string(),
++        kind: Kind::Defined,
++        signatures: vec![signature(called, None, params, &result)],
++        description: header.doc.clone().unwrap_or_default(),
++        examples: Vec::new(),
++        section: SECTION.to_string(),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::tree::Node;
++    use crate::{ParseOptions, Processor};
++
++    /// The first function fence of `text`.
++    fn fence(text: &str) -> FunctionDefinition {
++        let parsed = Processor::new("lib.comp.md", text).parse(&ParseOptions::default());
++        parsed
++            .tree()
++            .children
++            .iter()
++            .find_map(|node| match node {
++                Node::FunctionDefinition(function) => Some(function.clone()),
++                _ => None,
++            })
++            .expect("a function fence")
++    }
++
++    #[test]
++    fn a_defined_function_is_written_by_its_header_called_as_it_is_called() {
++        let definition = fence(
++            "```compmd function=wifiEscape\nparams:\n  text: string\n  marks: list<string>\nreturns: string\ndoc: Escapes a Wi-Fi code's fields.\n---\ntext\n```\n",
++        );
++        let function = of_definition("qrCode.wifiEscape", &definition);
++        assert_eq!(function.kind, Kind::Defined);
++        assert_eq!(function.section, "7.9");
++        assert_eq!(function.description, "Escapes a Wi-Fi code's fields.");
++        assert_eq!(
++            function.signatures[0].written,
++            "qrCode.wifiEscape(text: string, marks: list<string>) → string"
++        );
++        assert_eq!(function.examples, Vec::new());
++    }
++
++    #[test]
++    fn a_header_without_returns_or_doc_gives_dyn_and_no_description() {
++        let definition = fence("```compmd function=same\nparams:\n  x: int\n---\nx\n```\n");
++        let function = of_definition("same", &definition);
++        assert_eq!(function.signatures[0].written, "same(x: int) → dyn");
++        assert_eq!(function.description, "");
++    }
++}
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index 4d8b06ef..f9aac09a 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -183,6 +183,30 @@ fn a_function_or_a_macro_is_found_by_its_name() {
+     assert_eq!(written("nothing"), None);
+ }
+ 
++#[test]
++fn every_name_a_hint_offers_is_in_the_catalog() {
++    use crate::cel::namespaces::Namespace;
++    let bare = crate::cel::function_names(false)
++        .into_iter()
++        .chain(crate::cel::function_names(true))
++        .map(str::to_string);
++    let md = crate::md::MdFunction::NAMES
++        .iter()
++        .map(|name| format!("md.{name}"));
++    let namespaced = Namespace::ALL.iter().flat_map(|namespace| {
++        namespace
++            .function_names()
++            .iter()
++            .map(move |name| format!("{}.{name}", namespace.name()))
++    });
++    let missing: Vec<String> = bare
++        .chain(md)
++        .chain(namespaced)
++        .filter(|name| super::named(name).is_none())
++        .collect();
++    assert_eq!(missing, Vec::<String>::new());
++}
++
+ /// The names `of_type` gives for `ty`.
+ fn names_of(ty: &crate::cel::Type) -> Vec<String> {
+     super::of_type(ty)
+diff --git a/crates/processor/src/hints.rs b/crates/processor/src/hints.rs
+index 66139c38..a7c460ae 100644
+--- a/crates/processor/src/hints.rs
++++ b/crates/processor/src/hints.rs
+@@ -5,6 +5,7 @@
+ //! the place's line again, and looks its names up. Reading the line again gives half-typed text a hint too, such as
+ //! `border=` or a list whose `}` isn't written yet.
+ 
++mod defined_function;
+ mod definition;
+ mod expression;
+ mod frontmatter;
+@@ -110,12 +111,16 @@ pub enum Subject {
+     },
+     /// A function called in an expression.
+     Function {
+-        /// Its name, `md.currency` for an `md.` function.
++        /// Its name, `md.currency` for an `md.` function, `qrCode.wifiEscape` for an import's.
+         name: String,
+-        /// The function, as the catalog has it (its signatures, description and examples); `None` for a name that
+-        /// is no function.
++        /// The function, as the catalog has it (its signatures, description and examples), or as its fence defines
++        /// it; `None` for a name that is no function.
+         #[serde(skip_serializing_if = "Option::is_none")]
+         function: Option<crate::functions::Function>,
++        /// Where its fence is: a defined function's, or an `md.` function's signature in `@compmd/core`; `None` for
++        /// one of CEL's.
++        #[serde(skip_serializing_if = "Option::is_none")]
++        definition: Option<DefinitionSite>,
+     },
+     /// An operator or a literal in an expression (spec §8.2).
+     Syntax {
+@@ -248,7 +253,7 @@ impl KindHint {
+ }
+ 
+ /// What may be written at a hint's range.
+-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++#[derive(Clone, Debug, PartialEq, Serialize)]
+ pub struct Completion {
+     /// What a list shows.
+     pub label: String,
+@@ -260,6 +265,9 @@ pub struct Completion {
+     /// What its signature says of it, Markdown: a component's `doc` (spec §7.3).
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub doc: Option<String>,
++    /// The function it calls, when it is one: its signatures and what it gives, for its documentation.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub function: Option<crate::functions::Function>,
+ }
+ 
+ impl Completion {
+@@ -269,6 +277,15 @@ impl Completion {
+             text: text.to_string(),
+             detail,
+             doc: None,
++            function: None,
++        }
++    }
++
++    /// The completion of `function`, written `text`, its detail the signature `written`.
++    fn function(text: &str, written: Option<String>, function: crate::functions::Function) -> Self {
++        Self {
++            function: Some(function),
++            ..Self::new(text, written)
+         }
+     }
+ }
+diff --git a/crates/processor/src/hints/defined_function.rs b/crates/processor/src/hints/defined_function.rs
+new file mode 100644
+index 00000000..bec8c930
+--- /dev/null
++++ b/crates/processor/src/hints/defined_function.rs
+@@ -0,0 +1,114 @@
++//! The function a call names (spec §7.9, §8.2), with where its fence is: an `md.` function's signature in
++//! `@compmd/core`, the document's own function, or an import's, in the document that defines it; and the defined
++//! functions a call can name, for completion. A namespaced call is the import's function even where a variable or an
++//! extension has the namespace's name, as the checker has it.
++
++use super::{Completion, DefinitionSite, Place};
++use crate::diagnostic::Range;
++use crate::functions::{self, Function, of_definition};
++use crate::resolve::{DocumentId, Resolution};
++use crate::tree::{FunctionDefinition, Node};
++
++/// A function a call names, as hints show it.
++pub(super) struct NamedFunction {
++    /// The function: the catalog's, or as its fence defines it; `None` for a name that is no function.
++    pub(super) function: Option<Function>,
++    /// Where its fence is; `None` for one of CEL's.
++    pub(super) definition: Option<DefinitionSite>,
++}
++
++/// The function a call written `called(…)` names: `slug`, `md.currency`, `qrCode.wifiEscape`, `math.abs`. Not a
++/// method's: `x.name(…)` is always CEL's.
++pub(super) fn named(place: &Place, called: &str) -> NamedFunction {
++    let resolved = place.resolved;
++    let scope = &place.document.functions;
++    let catalog = || NamedFunction {
++        function: functions::named(called),
++        definition: None,
++    };
++    match called.split_once('.') {
++        None if scope.has(None, called) => defined(resolved, resolved.main, called, called),
++        Some(("md", name)) => NamedFunction {
++            definition: core(resolved).and_then(|core| site(resolved, core, name)),
++            ..catalog()
++        },
++        Some((namespace, name)) => match place.document.function_documents.get(namespace) {
++            Some(&id) if scope.has(Some(namespace), name) => defined(resolved, id, name, called),
++            // An extension's (`math.abs`), or a name the import doesn't give.
++            _ => catalog(),
++        },
++        None => catalog(),
++    }
++}
++
++/// The defined functions a call can name with `namespace`, an import's, or with no namespace, the document's own,
++/// each as a completion: its name, its signature and its `doc`.
++pub(super) fn completions(place: &Place, namespace: Option<&str>) -> Vec<Completion> {
++    let scope = &place.document.functions;
++    let names: Vec<&str> = match namespace {
++        None => scope.own_names().collect(),
++        Some(namespace) => scope
++            .namespace_names(namespace)
++            .map(Iterator::collect)
++            .unwrap_or_default(),
++    };
++    names
++        .into_iter()
++        .filter_map(|name| {
++            let called = namespace.map_or_else(
++                || name.to_string(),
++                |namespace| format!("{namespace}.{name}"),
++            );
++            let function = named(place, &called).function?;
++            let written = function
++                .signatures
++                .first()
++                .map(|signature| signature.written.clone());
++            Some(Completion {
++                doc: Some(function.description.clone()).filter(|doc| !doc.is_empty()),
++                ..Completion::function(name, written, function)
++            })
++        })
++        .collect()
++}
++
++/// The function `name` the document `id` defines, called `called`, with its fence's place.
++fn defined(resolved: &Resolution, id: DocumentId, name: &str, called: &str) -> NamedFunction {
++    NamedFunction {
++        function: fence(resolved, id, name).map(|fence| of_definition(called, fence)),
++        definition: site(resolved, id, name),
++    }
++}
++
++/// Where the fence of the function `name` of the document `id` is.
++fn site(resolved: &Resolution, id: DocumentId, name: &str) -> Option<DefinitionSite> {
++    let fence = fence(resolved, id, name)?;
++    Some(DefinitionSite {
++        file: resolved.file(id),
++        range: fence.position.map(Range::from),
++    })
++}
++
++/// The fence of the function `name` in the document `id`.
++fn fence<'r>(
++    resolved: &'r Resolution,
++    id: DocumentId,
++    name: &str,
++) -> Option<&'r FunctionDefinition> {
++    resolved
++        .document(id)
++        .root
++        .children
++        .iter()
++        .find_map(|node| match node {
++            Node::FunctionDefinition(function) if function.name == name => Some(function),
++            _ => None,
++        })
++}
++
++/// `@compmd/core`'s document.
++fn core(resolved: &Resolution) -> Option<DocumentId> {
++    resolved
++        .ids()
++        .find(|id| resolved.document(*id).origin.is_core())
++}
+diff --git a/crates/processor/src/hints/definition.rs b/crates/processor/src/hints/definition.rs
+index 0ca7ca97..ae4445df 100644
+--- a/crates/processor/src/hints/definition.rs
++++ b/crates/processor/src/hints/definition.rs
+@@ -1,6 +1,7 @@
+ //! Where what a place names is defined, for an editor's "go to definition": a component's name, or a code block's
+ //! language, to its definition fence, or to the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to
+-//! its data import.
++//! its data import; a called function's name to its fence, in the document, the file or pack it is imported from,
++//! or `@compmd/core` for an `md.` function.
+ 
+ use super::{Place, Subject, found};
+ use crate::diagnostic::{Location, Range};
+@@ -36,6 +37,7 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<DefinitionSite>
+             file: component.file,
+             range: component.defined,
+         }),
++        Subject::Function { definition, .. } => definition,
+         Subject::Path { path, .. } => {
+             let name = path
+                 .strip_prefix("md.data.")
+diff --git a/crates/processor/src/hints/expression.rs b/crates/processor/src/hints/expression.rs
+index d5585692..0a9c31b8 100644
+--- a/crates/processor/src/hints/expression.rs
++++ b/crates/processor/src/hints/expression.rs
+@@ -2,7 +2,7 @@
+ //! names at that step, and the profile's functions. A place sees what the validator gives it: `md`, a definition's
+ //! params in its body, and the names templates and macros bind.
+ 
+-use super::{Completion, HintMatch, Place, Subject};
++use super::{Completion, HintMatch, Place, Subject, defined_function};
+ use crate::cel::namespaces::Namespace;
+ use crate::cel::{self, Program, Type};
+ use crate::md::{self, Signatures};
+@@ -220,12 +220,16 @@ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Hi
+         .find(|c| !matches!(c, ' ' | '\t'))
+         .is_some_and(|c| *c == '(');
+     if called {
+-        return Some(function(source, start, end));
++        return Some(function(place, source, start, end));
+     }
+     let mut found = path(place, &sees, &source[..end], start, at, &locals);
+-    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too.
++    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too,
++    // and the document's own functions.
+     if !source[start..at].contains(&'.') {
+         found.completions.extend(super::syntax::completions());
++        found
++            .completions
++            .extend(defined_function::completions(place, None));
+     }
+     Some(found)
+ }
+@@ -429,33 +433,7 @@ fn path(
+             ..Completion::new(name, Some(ty.to_string()))
+         })
+         .collect();
+-    // A namespace of CEL's functions, `math.`, unless a variable has its name.
+-    let namespace = match &segments[..step] {
+-        [name] if parent.is_none() => Namespace::from_name(name),
+-        _ => None,
+-    };
+-    if segments[..step] == ["md"] {
+-        completions.extend(
+-            md::MdFunction::NAMES
+-                .iter()
+-                .map(|name| function_completion(name, "md.", false)),
+-        );
+-    } else if let Some(namespace) = namespace {
+-        let prefix = format!("{}.", namespace.name());
+-        completions.extend(
+-            namespace
+-                .function_names()
+-                .iter()
+-                .map(|name| function_completion(name, &prefix, false)),
+-        );
+-    } else if let Some(parent) = &parent {
+-        // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
+-        completions.extend(
+-            crate::functions::of_type(parent)
+-                .into_iter()
+-                .map(|function| Completion::new(&function.name.clone(), signature(function, true))),
+-        );
+-    }
++    completions.extend(functions_after(place, &segments[..step], parent.as_ref()));
+     HintMatch {
+         start: step_start,
+         end: step_end,
+@@ -467,12 +445,61 @@ fn path(
+     }
+ }
+ 
+-/// The completion of the function `name`, written after `prefix` (`md.`, or nothing), with its signature as its
+-/// detail.
+-fn function_completion(name: &str, prefix: &str, method: bool) -> Completion {
+-    let detail = crate::functions::named(&format!("{prefix}{name}"))
+-        .and_then(|function| signature(function, method));
+-    Completion::new(name, detail)
++/// The functions a path's next step may call, after the steps `before`, whose type is `parent`: `md.`'s, an import's
++/// or an extension's after their namespace, or the methods of the parent's type.
++fn functions_after(place: &Place, before: &[&str], parent: Option<&Type>) -> Vec<Completion> {
++    // A namespace of CEL's functions, `math.`, unless a variable has its name.
++    let extension = match before {
++        [name] if parent.is_none() => Namespace::from_name(name),
++        _ => None,
++    };
++    // An import's namespace, whose functions a call names even where a variable has its name (spec §7.9).
++    let imported = match before {
++        [name] if place.document.functions.has_namespace(name) => Some(*name),
++        _ => None,
++    };
++    if before == ["md"] {
++        return md::MdFunction::NAMES
++            .iter()
++            .filter_map(|name| function_completion(name, "md.", false))
++            .collect();
++    }
++    if imported.is_none() && extension.is_none() {
++        // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
++        return parent
++            .map(crate::functions::of_type)
++            .unwrap_or_default()
++            .into_iter()
++            .map(|function| {
++                let written = signature(function.clone(), true);
++                Completion::function(&function.name.clone(), written, function)
++            })
++            .collect();
++    }
++    let mut completions = imported
++        .map(|imported| defined_function::completions(place, Some(imported)))
++        .unwrap_or_default();
++    if let Some(extension) = extension {
++        let prefix = format!("{}.", extension.name());
++        completions.extend(
++            extension
++                .function_names()
++                .iter()
++                .filter_map(|name| function_completion(name, &prefix, false)),
++        );
++    }
++    completions
++}
++
++/// The completion of the catalog's function `name`, written after `prefix` (`md.`, or nothing), with its signature
++/// as its detail.
++fn function_completion(name: &str, prefix: &str, method: bool) -> Option<Completion> {
++    let function = crate::functions::named(&format!("{prefix}{name}"))?;
++    Some(Completion::function(
++        name,
++        signature(function.clone(), method),
++        function,
++    ))
+ }
+ 
+ /// A function's signature as written: the first that is called on a value when `method`, as `s.trim()`, else its
+@@ -557,39 +584,67 @@ fn loop_field(field: &str) -> Option<&'static str> {
+ }
+ 
+ /// The hint on the name of a function called at `start..end` of `source`; the caret is in its name.
+-fn function(source: &[char], start: usize, end: usize) -> HintMatch {
++fn function(place: &Place, source: &[char], start: usize, end: usize) -> HintMatch {
+     let written: String = source[start..end].iter().collect();
+     let segments: Vec<&str> = written.split('.').collect();
+     let (name, receiver) = segments
+         .split_last()
+         .expect("splitting gives at least one part");
+     let name_start = end - name.chars().count();
+-    let namespace = match receiver {
++    let extension = match receiver {
+         [namespace] => Namespace::from_name(namespace),
+         _ => None,
+     };
++    let imported = match receiver {
++        [namespace] if place.document.functions.has_namespace(namespace) => Some(*namespace),
++        _ => None,
++    };
+     let md = receiver == ["md"];
+-    let method = !md && namespace.is_none() && !receiver.is_empty();
+-    let (names, prefix) = match namespace {
++    let method = !md && extension.is_none() && imported.is_none() && !receiver.is_empty();
++    let (names, prefix) = match extension {
+         _ if md => (md::MdFunction::NAMES.to_vec(), "md.".to_string()),
+-        Some(namespace) => (
+-            namespace.function_names().to_vec(),
+-            format!("{}.", namespace.name()),
++        Some(extension) => (
++            extension.function_names().to_vec(),
++            format!("{}.", extension.name()),
++        ),
++        None => (
++            if imported.is_some() {
++                Vec::new()
++            } else {
++                cel::function_names(method)
++            },
++            imported
++                .map(|namespace| format!("{namespace}."))
++                .unwrap_or_default(),
+         ),
+-        None => (cel::function_names(method), String::new()),
+     };
++    let mut completions: Vec<Completion> = names
++        .into_iter()
++        .filter_map(|name| function_completion(name, &prefix, method))
++        .collect();
++    // The document's own functions where the call has no namespace, an import's where it has its namespace.
++    if imported.is_some() || receiver.is_empty() {
++        completions.extend(defined_function::completions(place, imported));
++    }
+     let shown = format!("{prefix}{name}");
++    // A method is always CEL's; a call with no namespace or with one is the document's, an import's, or the profile's.
++    let called = if method {
++        defined_function::NamedFunction {
++            function: crate::functions::named(name),
++            definition: None,
++        }
++    } else {
++        defined_function::named(place, &shown)
++    };
+     HintMatch {
+         start: name_start,
+         end,
+         subject: Subject::Function {
+-            function: crate::functions::named(&shown),
+             name: shown,
++            function: called.function,
++            definition: called.definition,
+         },
+-        completions: names
+-            .into_iter()
+-            .map(|name| function_completion(name, &prefix, method))
+-            .collect(),
++        completions,
+     }
+ }
+ 
+diff --git a/crates/processor/src/hints/signature.rs b/crates/processor/src/hints/signature.rs
+index 036eeff1..34196799 100644
+--- a/crates/processor/src/hints/signature.rs
++++ b/crates/processor/src/hints/signature.rs
+@@ -2,7 +2,8 @@
+ //! component, with every param it takes and the one the place is on. Like a hint, it reads the place's line again,
+ //! so a call being typed (`md.number(1, |`) has its help.
+ 
+-use super::{ParameterHint, Place, Subject, invocation};
++use super::{ParameterHint, Place, Subject, defined_function, invocation};
++use crate::cel::namespaces::Namespace;
+ use crate::functions::{self, Function};
+ use crate::resolve::Resolution;
+ use crate::surrounding::{Surrounding, surrounding};
+@@ -40,7 +41,7 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<SignatureHelp>
+     if surrounding(&place.document.root.children, offset) != Surrounding::Text {
+         return None;
+     }
+-    if let Some(call) = call(&place.text, place.at) {
++    if let Some(call) = call(&place) {
+         return Some(call);
+     }
+     let found = invocation::hint(&place)?;
+@@ -65,9 +66,10 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<SignatureHelp>
+     })
+ }
+ 
+-/// The call that `at` of `line` is in, inside an expression param, `=(…)`: the innermost parenthesis that a name
+-/// opens, skipping those that only group.
+-fn call(line: &[char], at: usize) -> Option<SignatureHelp> {
++/// The call the place is in, inside an expression param, `=(…)`: the innermost parenthesis that a name opens,
++/// skipping those that only group.
++fn call(place: &Place) -> Option<SignatureHelp> {
++    let (line, at) = (place.text.as_slice(), place.at);
+     // Each parenthesis open before `at`, with the commas in it since.
+     let mut open: Vec<(usize, usize)> = Vec::new();
+     let mut quote = None;
+@@ -109,15 +111,24 @@ fn call(line: &[char], at: usize) -> Option<SignatureHelp> {
+             .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
+             .count();
+         let written: String = line[paren - name_len..paren].iter().collect();
+-        // `md.number` is an `md.` function; `md.doc.tags.map`, a method on a value.
+-        let name = if written.starts_with("md.") && written.matches('.').count() == 1 {
+-            written.as_str()
+-        } else {
+-            written.rsplit('.').next().unwrap_or_default()
+-        };
+-        let function = (!name.is_empty())
+-            .then(|| functions::named(name))
+-            .flatten()?;
++        let function = match written.split_once('.') {
++            _ if written.is_empty() => None,
++            // A function: `slug`, `md.number`, `math.abs`, an import's `qrCode.wifiEscape`.
++            None => defined_function::named(place, &written).function,
++            Some((namespace, name)) if !name.contains('.') && is_namespace(place, namespace) => {
++                defined_function::named(place, &written).function
++            }
++            // A method on a value: `md.doc.tags.map`, `title.trim`.
++            Some(_) => functions::named(written.rsplit('.').next().unwrap_or_default()),
++        }?;
+         Some(SignatureHelp::Call { function, argument })
+     })
+ }
++
++/// Whether a call written `namespace.name(…)` names a function of `namespace`, not a method: `md`, an extension's
++/// namespace, or an import's.
++fn is_namespace(place: &Place, namespace: &str) -> bool {
++    namespace == "md"
++        || Namespace::from_name(namespace).is_some()
++        || place.document.functions.has_namespace(namespace)
++}
+diff --git a/crates/processor/src/hints/tests.rs b/crates/processor/src/hints/tests.rs
+index 580aea29..4d01b2f5 100644
+--- a/crates/processor/src/hints/tests.rs
++++ b/crates/processor/src/hints/tests.rs
+@@ -10,6 +10,7 @@ use std::collections::HashMap;
+ use std::rc::Rc;
+ 
+ mod definitions;
++mod functions;
+ mod names;
+ mod params;
+ mod places;
+diff --git a/crates/processor/src/hints/tests/functions.rs b/crates/processor/src/hints/tests/functions.rs
+new file mode 100644
+index 00000000..67a73585
+--- /dev/null
++++ b/crates/processor/src/hints/tests/functions.rs
+@@ -0,0 +1,189 @@
++//! Hints on the functions a document defines or imports (spec §7.9), and on namespaced calls: what a call names,
++//! what a call can name, and where its fence is.
++
++use super::{CARET, hint_with, texts};
++use crate::context::RenderContext;
++use crate::expand::Options;
++use crate::hints::{DefinitionSite, SignatureHelp};
++use crate::processor::Expanded;
++use crate::{Ambient, ParseOptions, Processor};
++use serde_json::Value;
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// A file of functions, `text-functions.comp.md`, that exports `shout`, on its line 7, and `upper`.
++const TEXT: &str = "---\nmd:\n  export:\n    functions: \"*\"\n---\n\n```compmd function=shout\nparams:\n  text: string\nreturns: string\ndoc: The text in capitals, with an exclamation mark.\n---\nupper(text) + \"!\"\n```\n\n```compmd function=upper\nparams:\n  text: string\nreturns: string\n---\ntext.upperAscii()\n```\n";
++
++/// The files beside the documents of these tests.
++const FILES: &[(&str, &str)] = &[("text-functions.comp.md", TEXT)];
++
++/// A document that imports `TEXT`'s functions, then defines `initial` on its line 8.
++const DOCUMENT: &str = "---\nmd:\n  import:\n    - from: ./text-functions.comp.md\n      functions: \"*\"\n---\n\n```compmd function=initial\nparams:\n  name: string\nreturns: string\ndoc: The first letter of a name.\n---\nname.substring(0, 1)\n```\n\n";
++
++/// The processed `text`, at its caret, with `FILES`: the caret's offset and the processor.
++fn processed(text: &str) -> (usize, Processor<Expanded>) {
++    let offset = text.chars().position(|c| c == CARET).expect("a caret");
++    let files: HashMap<String, String> = FILES
++        .iter()
++        .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
++        .collect();
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::default(),
++    };
++    let processor = Processor::new("a.comp.md", text.replacen(CARET, "", 1))
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default());
++    (offset, processor)
++}
++
++/// `DOCUMENT` and then `line`.
++fn document(line: &str) -> String {
++    format!("{DOCUMENT}{line}\n")
++}
++
++/// The hint at the caret of `DOCUMENT` and then `line`.
++fn hint(line: &str) -> Value {
++    hint_with(&document(line), FILES)
++}
++
++/// Where the caret of `DOCUMENT` and then `line` names is defined: its file and the line it starts on.
++fn defined(line: &str) -> Option<(Option<String>, Option<usize>)> {
++    let (offset, processor) = processed(&document(line));
++    let DefinitionSite { file, range } = processor.definition_at(offset)?;
++    Some((file, range.map(|range| range.start.line)))
++}
++
++/// The function and argument of the call at the caret of `DOCUMENT` and then `line`, with the call's signature.
++fn call(line: &str) -> Option<(String, usize, String)> {
++    let (offset, processor) = processed(&document(line));
++    match processor.signature_at(offset)? {
++        SignatureHelp::Call { function, argument } => Some((
++            function.name,
++            argument,
++            function.signatures[0].written.clone(),
++        )),
++        SignatureHelp::Params { .. } => None,
++    }
++}
++
++#[test]
++fn a_call_of_a_defined_function_names_it_with_its_fences_signature_and_doc() {
++    let own = hint(":value[A]{of=(ini‸tial(md.doc.title))}");
++    assert_eq!(own["subject"]["kind"], "function");
++    assert_eq!(own["subject"]["name"], "initial");
++    assert_eq!(own["subject"]["function"]["kind"], "defined");
++    assert_eq!(
++        own["subject"]["function"]["signatures"][0]["written"],
++        "initial(name: string) → string"
++    );
++    assert_eq!(
++        own["subject"]["function"]["description"],
++        "The first letter of a name."
++    );
++    let imported = hint(":value[A]{of=(text.sho‸ut(md.doc.title))}");
++    assert_eq!(imported["subject"]["name"], "text.shout");
++    assert_eq!(
++        imported["subject"]["function"]["signatures"][0]["written"],
++        "text.shout(text: string) → string"
++    );
++    let unknown = hint(":value[A]{of=(text.whis‸per(md.doc.title))}");
++    assert_eq!(unknown["subject"]["name"], "text.whisper");
++    assert!(unknown["subject"]["function"].is_null(), "no such function");
++}
++
++#[test]
++fn a_call_offers_the_functions_its_namespace_has() {
++    let imported = hint(":value[A]{of=(text.sho‸ut(md.doc.title))}");
++    assert_eq!(texts(&imported), ["shout", "upper"]);
++    assert_eq!(
++        imported["completions"][0]["detail"],
++        "text.shout(text: string) → string"
++    );
++    assert_eq!(
++        imported["completions"][0]["doc"],
++        "The text in capitals, with an exclamation mark."
++    );
++    assert_eq!(imported["completions"][0]["function"]["kind"], "defined");
++    let bare = hint(":value[A]{of=(ini‸tial(md.doc.title))}");
++    assert!(texts(&bare).contains(&"initial"), "the document's own");
++    assert!(texts(&bare).contains(&"size"), "and CEL's");
++    let extension = hint(":value[A]{of=(math.ab‸s(1))}");
++    assert!(texts(&extension).contains(&"abs"));
++    assert!(
++        !texts(&extension).contains(&"initial"),
++        "never the document's own"
++    );
++}
++
++#[test]
++fn a_path_offers_the_document_s_functions_and_an_import_s_after_its_namespace() {
++    let first = hint(":value[A]{of=(ini‸)}");
++    assert!(texts(&first).contains(&"initial"));
++    let namespace = hint(":value[A]{of=(text.‸)}");
++    assert_eq!(texts(&namespace), ["shout", "upper"]);
++    let md = hint(":value[A]{of=(md.cur‸)}");
++    assert!(
++        md["completions"]
++            .as_array()
++            .expect("completions")
++            .iter()
++            .any(|completion| completion["text"] == "currency"
++                && completion["function"]["kind"] == "md")
++    );
++}
++
++#[test]
++fn a_defined_function_s_name_goes_to_its_fence() {
++    assert_eq!(
++        defined(":value[A]{of=(ini‸tial(md.doc.title))}"),
++        Some((None, Some(8)))
++    );
++    assert_eq!(
++        defined(":value[A]{of=(text.sho‸ut(md.doc.title))}"),
++        Some((Some("text-functions.comp.md".into()), Some(7)))
++    );
++    let (file, line) = defined(":value[A]{of=(md.curr‸ency(1, \"EUR\"))}").expect("core's fence");
++    assert!(
++        file.is_some_and(|file| file.contains("@compmd/core")),
++        "an `md.` function's signature is `@compmd/core`'s"
++    );
++    assert!(line.is_some());
++    assert_eq!(defined(":value[A]{of=(math.ab‸s(1))}"), None, "CEL's");
++    assert_eq!(
++        defined(":value[A]{of=(md.doc.title.tr‸im())}"),
++        None,
++        "a method"
++    );
++}
++
++#[test]
++fn signature_help_finds_a_namespaced_or_defined_call() {
++    assert_eq!(
++        call(":value[A]{of=(text.shout(‸))}"),
++        Some((
++            "text.shout".into(),
++            0,
++            "text.shout(text: string) → string".into()
++        ))
++    );
++    assert_eq!(
++        call(":value[A]{of=(initial(‸))}").map(|(name, ..)| name),
++        Some("initial".into())
++    );
++    assert_eq!(
++        call(":value[A]{of=(math.greatest(1, ‸))}").map(|(name, argument, _)| (name, argument)),
++        Some(("math.greatest".into(), 1)),
++        "an extension's namespace"
++    );
++    assert_eq!(
++        call(":value[A]{of=(md.doc.title.trim(‸))}").map(|(name, ..)| name),
++        Some("trim".into()),
++        "a method on a value"
++    );
++}
+diff --git a/crates/processor/src/resolve.rs b/crates/processor/src/resolve.rs
+index 2f2e108e..0b45ce47 100644
+--- a/crates/processor/src/resolve.rs
++++ b/crates/processor/src/resolve.rs
+@@ -138,6 +138,8 @@ pub(crate) struct Document {
+     pub(crate) functions: Rc<FunctionScope>,
+     /// The functions it exports, by name.
+     pub(crate) function_exports: FunctionTable,
++    /// The document that defines each import's functions, by the import's namespace, for an editor's hints.
++    pub(crate) function_documents: BTreeMap<String, DocumentId>,
+ }
+ 
+ impl Document {
+diff --git a/crates/processor/src/resolve/load.rs b/crates/processor/src/resolve/load.rs
+index 69af2ee9..a7f1b369 100644
+--- a/crates/processor/src/resolve/load.rs
++++ b/crates/processor/src/resolve/load.rs
+@@ -197,6 +197,7 @@ impl<'h, 'p> Loader<'h, 'p> {
+             imported: Vec::new(),
+             functions: Rc::default(),
+             function_exports: FunctionTable::new(),
++            function_documents: BTreeMap::new(),
+         });
+         self.loaded.insert(origin.clone(), id);
+         self.loading.push(origin);
+diff --git a/crates/processor/src/resolve/load/functions.rs b/crates/processor/src/resolve/load/functions.rs
+index fe79cddf..3e7a345d 100644
+--- a/crates/processor/src/resolve/load/functions.rs
++++ b/crates/processor/src/resolve/load/functions.rs
+@@ -75,6 +75,11 @@ impl Loader<'_, '_> {
+                 })
+                 .collect(),
+         };
++        if let Some(target) = target {
++            self.documents[id.0]
++                .function_documents
++                .insert(namespace.clone(), target);
++        }
+         scope.add_namespace(&namespace, functions);
+     }
+ 
+diff --git a/crates/processor/src/tree/functions.rs b/crates/processor/src/tree/functions.rs
+index c72b4876..5178de57 100644
+--- a/crates/processor/src/tree/functions.rs
++++ b/crates/processor/src/tree/functions.rs
+@@ -161,7 +161,7 @@ impl FunctionType {
+     }
+ 
+     /// The type as a signature writes it: `string`, `list<int>`, `map<a | b>`.
+-    fn name(&self) -> String {
++    pub(crate) fn name(&self) -> String {
+         match self {
+             Self::Declared(DeclaredType::Enum { members }) => members.join(" | "),
+             Self::Declared(declared) => declared.written().trim_start_matches("a ").to_string(),
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 8441eb52..11cc4e27 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -117,12 +117,12 @@ Each is a task of its own (see [tasks](#tasks)). LSP methods are named as the pr
+ 
+ ### Completion, hover, signature help, go to definition
+ 
+-- `textDocument/completion` from `hint_at`'s completions: component names (with their signature as `detail`), params and their values, slots, frontmatter keys and their values, type names, `md.` paths and fields, functions and methods by the type of the value before the `.` (`compmd::functions::of_type`), each with its documentation from the catalog (`compmd::functions`): its signatures, its description and an example with its result (IN-1, *CEL*).
++- `textDocument/completion` from `hint_at`'s completions: component names (with their signature as `detail`), params and their values, slots, frontmatter keys and their values, type names, `md.` paths and fields, functions and methods by the type of the value before the `.` (`compmd::functions::of_type`), each with its documentation from the catalog (`compmd::functions`): its signatures, its description and an example with its result (IN-1, *CEL*). After an extension's namespace (`math.`), its functions; the document's own functions (spec §7.9) where a value starts, and an import's after its namespace (`text.`), each with its fence's signature and `doc`. A function's completion carries the function, so the server takes its kind and documentation from it.
+ - On a ` ```compmd ` example's param list (spec §7.8): `render` (`output`, `source`, `both`) and the common params. The processor's hints give them for a code renderer's block only, since `hints/invocation.rs` builds a hint around a component and an example has none; the processor gains them (noted in CMD-24 from CMD-37).
+ - **Auto-import** (IN-1): a component name the document can't name yet, offered from the known packs (decision 7), with `additionalTextEdits` that add the import to the frontmatter's `md.import`, in the frontmatter's own syntax, YAML or TOML. The same for a code block's language: after ` ``` `, the languages the document's code renderers render, then those the known packs' renderers render, each importing its renderer (the processor's `Subject::Language`, on every fence's language, an empty one too). Two packs rendering one language are both offered.
+ - `textDocument/hover`: what `hint_at`'s subject says, as Markdown: a component's origin and signature, with its `doc`, its slots with theirs and its examples as ` ```compmd ` blocks ([component docs](component-docs.md)), a slot's `doc`, a param's type, default and doc, a path step's type and what it is, a function's signatures, description and first example, a frontmatter key's meaning, a type's values, and the diagnostics at the place.
+ - `textDocument/signatureHelp`: inside an expression's call, the function's signatures with the current argument; inside a component's param list, its signature's params, and the component's `doc`. A component's and a slot's completion carry their `doc` as documentation.
+-- `textDocument/definition`: an import's `from` to its file or pack document; a component's name to its definition fence, or to the file or pack that exports it; an interpolation's `md.data.<name>` to its data import.
++- `textDocument/definition`: an import's `from` to its file or pack document; a component's name to its definition fence, or to the file or pack that exports it; an interpolation's `md.data.<name>` to its data import; a called function's name to its fence, the document's own, or in the file or pack it is imported from, and an `md.` function's to its signature in `@compmd/core`.
+ 
+ ### Blocks, symbols, folding
+ 
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 00d54c18..5be92fb9 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -442,12 +442,21 @@ export type HintSubject =
+   | { kind: "param"; component: string; param: ParameterHint; value?: string }
+   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }
+   | { kind: "path"; path: string; name: NameHint }
+-  | { kind: "function"; name: string; function?: ExpressionFunction }
++  /** A called function: `md.currency`, an import's `qrCode.wifiEscape`, with where its fence is, for a defined or `md.` one. */
++  | { kind: "function"; name: string; function?: ExpressionFunction; definition?: DefinitionSite }
+   /** An operator or a literal in an expression. */
+   | { kind: "syntax"; syntax: ExpressionSyntax }
+   | { kind: "frontmatter"; path: string[]; about?: string }
+   | { kind: "type"; name: string; takes?: KindHint };
+ 
++/** Where something is defined. */
++export interface DefinitionSite {
++  /** The file, as diagnostics name it (a path in the root, a pack's place); absent for the processed document. */
++  file?: string;
++  /** Where in it; absent for the file as a whole. */
++  range?: Required<Range>;
++}
++
+ /** A component a name stands for. */
+ export interface ComponentHint {
+   definedAs?: string;
+@@ -504,14 +513,16 @@ export interface Completion {
+   detail?: string;
+   /** What its signature says of it, Markdown: a component's `doc` (spec §7.3). */
+   doc?: string;
++  /** The function it calls, when it is one. */
++  function?: ExpressionFunction;
+ }
+ 
+-/** A function an expression can call (spec §8.2). */
++/** A function an expression can call (spec §8.2), or one a function fence defines (spec §7.9). */
+ export interface ExpressionFunction {
+-  /** How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro). */
++  /** How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro), `qrCode.wifiEscape`. */
+   name: string;
+-  /** Where it comes from: CompMD's `md.` functions, CEL's functions and methods, or a macro. */
+-  kind: "md" | "cel" | "macro";
++  /** Where it comes from: CompMD's `md.` functions, CEL's functions and methods, a macro, or a function fence. */
++  kind: "md" | "cel" | "macro" | "defined";
+   /** Each way to call it. */
+   signatures: FunctionSignature[];
+   /** What it gives, in one line. */

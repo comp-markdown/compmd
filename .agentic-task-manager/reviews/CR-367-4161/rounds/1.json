@@ -1,0 +1,17 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "fbd4d40e383fcf3e9043f8afab8e16bd19ae4cb7",
+    "head": "9d3083ca7945576902f5c97d82c200193c453042"
+  },
+  "files": [
+    {
+      "path": "editors/vscode/package.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-07T06:17:01Z"
+}

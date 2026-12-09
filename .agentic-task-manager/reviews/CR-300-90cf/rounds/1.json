@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d3f23f47afe92a1773f3b40557143733b981ad8f",
+    "head": "585efcfef9e38ae3a6ccdd6e3bb25c45be6010f7"
+  },
+  "files": [
+    {
+      "path": "spikes/highlight-perf/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spikes/highlight-perf/results-cmd-249.json",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T05:58:22Z"
+}

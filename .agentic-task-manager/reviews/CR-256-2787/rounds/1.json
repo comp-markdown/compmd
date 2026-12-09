@@ -1,0 +1,77 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "28b88c3791909b3a501174802ed315f2027987fc",
+    "head": "c592c110b23f6f35f1fe9c7f0bfcb3e9101d0fad"
+  },
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/CHANGELOG.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "spec/compmd-index-v1.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/entry.schema.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/names.schema.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "spec/schemas/index-v1/packs.schema.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "tools/spec-revision/spec-revision.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/companion.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/build/companion.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T06:47:54Z"
+}

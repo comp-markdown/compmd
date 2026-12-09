@@ -1,0 +1,22 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "d8911f1e14f4c9aca2404a466bda49e34023f11c",
+    "head": "1eb1a8765b3caa1a4700ece66d66314924440be4"
+  },
+  "files": [
+    {
+      "path": ".github/scripts/publish-crates.sh",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "RELEASING.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T00:44:40Z"
+}

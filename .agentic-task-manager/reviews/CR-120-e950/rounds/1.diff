@@ -1,0 +1,1463 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index 163ca7a..60ee037 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -4,19 +4,19 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ 
+ | Area | What it covers |
+ |---|---|
+-| `base-syntax/` | Alerts, math by Pandoc's rule, wiki links when opted in (W111 for unknown names), footnotes in definition bodies, component lines in HTML blocks (W116) |
++| `base-syntax/` | Alerts, math by Pandoc's rule, wiki links when opted in (W111 for unknown names), footnotes in definition bodies, component lines in HTML blocks (W116), quotes nested past the limit (F038) |
+ | `literal/` | Text that looks like CompMD syntax but isn't: escapes, code, colons in words, TOML |
+ | `frontmatter/` | The `md` key, author keys, YAML rules (F033), versions (F001, W110, W111), host metadata (W115), `from` parts |
+-| `containers/` | Openers, closers, slots, nesting with lists and quotes, and their recovery (F003–F005, F007, F015, F032, W108) |
++| `containers/` | Openers, closers, slots, nesting with lists and quotes, and their recovery (F003–F005, F007, F015, F032, W108), and nesting past the limit (F038) |
+ | `leaves/` | Leaves, fallbacks, continuation lines (W101, F012) |
+ | `inline/` | Inline components in text, headings and tables (W107) |
+ | `params/` | Every param kind, breakpoint prefixes, classes and ids, escapes, Unicode, and broken params (F011, F017) |
+ | `lines/` | Malformed component lines (F016) |
+ | `interpolation/` | `{{ }}` in text, blocks, links and definitions (W106) |
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+-| `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026, F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
++| `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, and `display=contents`: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, `if`, `each` and its join modes, `value`, how values are written, URLs (W109), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding.
+diff --git a/conformance/base-syntax/quotes-too-deep-F038/case.json b/conformance/base-syntax/quotes-too-deep-F038/case.json
+new file mode 100644
+index 0000000..8dd1a3d
+--- /dev/null
++++ b/conformance/base-syntax/quotes-too-deep-F038/case.json
+@@ -0,0 +1 @@
++{"requires":["parser"]}
+diff --git a/conformance/base-syntax/quotes-too-deep-F038/diagnostics.json b/conformance/base-syntax/quotes-too-deep-F038/diagnostics.json
+new file mode 100644
+index 0000000..cacc51d
+--- /dev/null
++++ b/conformance/base-syntax/quotes-too-deep-F038/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F038",
++    "line": 1,
++    "column": 201
++  }
++]
+diff --git a/conformance/base-syntax/quotes-too-deep-F038/input.comp.md b/conformance/base-syntax/quotes-too-deep-F038/input.comp.md
+new file mode 100644
+index 0000000..cb68d34
+--- /dev/null
++++ b/conformance/base-syntax/quotes-too-deep-F038/input.comp.md
+@@ -0,0 +1 @@
++> > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > A quote nested 101 deep, shown as its text in the hundredth.
+diff --git a/conformance/containers/nested-too-deep-F038/case.json b/conformance/containers/nested-too-deep-F038/case.json
+new file mode 100644
+index 0000000..8dd1a3d
+--- /dev/null
++++ b/conformance/containers/nested-too-deep-F038/case.json
+@@ -0,0 +1 @@
++{"requires":["parser"]}
+diff --git a/conformance/containers/nested-too-deep-F038/diagnostics.json b/conformance/containers/nested-too-deep-F038/diagnostics.json
+new file mode 100644
+index 0000000..b7a65d2
+--- /dev/null
++++ b/conformance/containers/nested-too-deep-F038/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F038",
++    "line": 101,
++    "column": 1
++  }
++]
+diff --git a/conformance/containers/nested-too-deep-F038/input.comp.md b/conformance/containers/nested-too-deep-F038/input.comp.md
+new file mode 100644
+index 0000000..1152de3
+--- /dev/null
++++ b/conformance/containers/nested-too-deep-F038/input.comp.md
+@@ -0,0 +1,203 @@
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++The hundred and first box is shown as its lines, with this text in the hundredth.
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
+diff --git a/conformance/expand/invocations-too-deep-F038/case.json b/conformance/expand/invocations-too-deep-F038/case.json
+new file mode 100644
+index 0000000..cf830d9
+--- /dev/null
++++ b/conformance/expand/invocations-too-deep-F038/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/invocations-too-deep-F038/diagnostics.json b/conformance/expand/invocations-too-deep-F038/diagnostics.json
+new file mode 100644
+index 0000000..eeb67a4
+--- /dev/null
++++ b/conformance/expand/invocations-too-deep-F038/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F038",
++    "line": 106,
++    "column": 1
++  }
++]
+diff --git a/conformance/expand/invocations-too-deep-F038/input.comp.md b/conformance/expand/invocations-too-deep-F038/input.comp.md
+new file mode 100644
+index 0000000..de2d0e3
+--- /dev/null
++++ b/conformance/expand/invocations-too-deep-F038/input.comp.md
+@@ -0,0 +1,206 @@
++```compmd component=card
++---
++A card.
++```
++
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++::: box
++:: card[The hundred and first invocation renders this fallback]
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
++::: /box
+diff --git a/conformance/expand/url-scheme-part-W109/case.json b/conformance/expand/url-scheme-part-W109/case.json
+new file mode 100644
+index 0000000..cf830d9
+--- /dev/null
++++ b/conformance/expand/url-scheme-part-W109/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/url-scheme-part-W109/diagnostics.json b/conformance/expand/url-scheme-part-W109/diagnostics.json
+new file mode 100644
+index 0000000..54816f2
+--- /dev/null
++++ b/conformance/expand/url-scheme-part-W109/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "W109",
++    "line": 6,
++    "column": 1
++  }
++]
+diff --git a/conformance/expand/url-scheme-part-W109/input.comp.md b/conformance/expand/url-scheme-part-W109/input.comp.md
+new file mode 100644
+index 0000000..a53d4f2
+--- /dev/null
++++ b/conformance/expand/url-scheme-part-W109/input.comp.md
+@@ -0,0 +1,6 @@
++---
++rest: "script:alert(1)"
++note: n1
++---
++
++[A trap](java{{md.doc.rest}}) is checked: the value finishes the scheme. [A note](app:notes/{{md.doc.note}}) isn't: its scheme is written.
+diff --git a/conformance/resolve/release-another-name-F026/case.json b/conformance/resolve/release-another-name-F026/case.json
+new file mode 100644
+index 0000000..cf830d9
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/resolve/release-another-name-F026/context.json b/conformance/resolve/release-another-name-F026/context.json
+new file mode 100644
+index 0000000..6f7eaef
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/context.json
+@@ -0,0 +1 @@
++{"registry": {"@acme/kit": [{"version": "1.0.0", "path": "registry/kit-1.0.0"}]}}
+diff --git a/conformance/resolve/release-another-name-F026/diagnostics.json b/conformance/resolve/release-another-name-F026/diagnostics.json
+new file mode 100644
+index 0000000..e76aac6
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F026",
++    "line": 4,
++    "column": 13
++  }
++]
+diff --git a/conformance/resolve/release-another-name-F026/input.comp.md b/conformance/resolve/release-another-name-F026/input.comp.md
+new file mode 100644
+index 0000000..8bfc1a6
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/input.comp.md
+@@ -0,0 +1,10 @@
++---
++md:
++  import:
++    - from: "@acme/kit@1"
++      names: [chip]
++---
++
++The release the registry gives for `@acme/kit` is another pack's: its `package.json` names `@other/kit`.
++
++:: chip[Chip]
+diff --git a/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/kit.comp.md b/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/kit.comp.md
+new file mode 100644
+index 0000000..ece8ab6
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/kit.comp.md
+@@ -0,0 +1,12 @@
++---
++md:
++  export:
++    pack: "@other/kit"
++    version: "1.0.0"
++    names: "*"
++---
++
++```compmd component=chip
++---
++Another pack's chip.
++```
+diff --git a/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/package.json b/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/package.json
+new file mode 100644
+index 0000000..aa51f3a
+--- /dev/null
++++ b/conformance/resolve/release-another-name-F026/registry/kit-1.0.0/package.json
+@@ -0,0 +1 @@
++{"name": "@other/kit", "version": "1.0.0", "compmd": "./kit.comp.md"}
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index 10a881f..38eb345 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -83,6 +83,8 @@ named! {
+         F036 = "F036",
+         /// A declaration whose type isn't in the type grammar.
+         F037 = "F037",
++        /// Blocks or invocations nested deeper than the processor allows.
++        F038 = "F038",
+         /// A leaf without fallback text.
+         W101 = "W101",
+         /// A definition language or runtime this processor doesn't support.
+@@ -97,7 +99,7 @@ named! {
+         W107 = "W107",
+         /// A container opener or leaf directly after a paragraph line.
+         W108 = "W108",
+-        /// An interpolated link or image URL with a scheme other than `https:`, `http:` or `mailto:`.
++        /// A link or image URL whose scheme an interpolation would give, other than `https:`, `http:` or `mailto:`.
+         W109 = "W109",
+         /// A later minor version than the processor implements.
+         W110 = "W110",
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index ae58ff4..2096eb0 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -144,6 +144,10 @@ struct Expander<'r> {
+     made: usize,
+     /// The iterations and invocations done so far, against the work limit.
+     worked: usize,
++    /// The invocations under way, against the nesting limit (spec §8.5); and whether one crossed it, so the
++    /// invocations in what it renders instead aren't reported again.
++    invocations: usize,
++    too_deep: bool,
+     /// The expansions under way (`each`, template slots, invocations), innermost last, with where each is; and,
+     /// once the limit is crossed, how many were under way then.
+     expanding: Vec<(DocumentId, Location)>,
+@@ -189,6 +193,8 @@ impl<'r> Expander<'r> {
+             heading_read: false,
+             made: 0,
+             worked: 0,
++            invocations: 0,
++            too_deep: false,
+             expanding: Vec::new(),
+             crossed: None,
+             reports: Vec::new(),
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index 2f64946..c04ddeb 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -9,13 +9,15 @@ use super::env::{Env, Template};
+ use super::params::{boxed, key_of};
+ use super::{Expander, origins};
+ use crate::cel::Value;
+-use crate::diagnostic::Location;
++use crate::diagnostic::{Code, Location};
+ use crate::expanded::{self, Container, Content, Instance, Leaf};
++use crate::nesting::NESTING;
+ use crate::reserved::Keyword;
+ use crate::resolve::{Binding, Body, Component};
+ use crate::tree::{
+     self, DeclaredType, DefaultValue, Node, Param, ParamValue, Signature, SlotDeclaration,
+ };
++use std::mem;
+ use std::rc::Rc;
+ 
+ /// How an invocation is written.
+@@ -152,13 +154,37 @@ fn has_default(signature: Option<&Signature>) -> bool {
+ }
+ 
+ impl<'r> Expander<'r> {
+-    /// An invocation expanded.
++    /// An invocation expanded; its fallback, F038, when it would nest invocations deeper than the processor allows
++    /// (spec §8.5), and without F038 inside that fallback.
+     pub(super) fn component(
+         &mut self,
+         invocation: Invocation<'r>,
+         env: &Env<'r>,
+         out: &mut Vec<expanded::Node>,
+     ) {
++        if self.invocations >= NESTING {
++            if !self.too_deep {
++                self.report(
++                    Code::F038,
++                    env,
++                    invocation.at(),
++                    format!(
++                        "invocations nest deeper than {NESTING} here; this one renders its fallback"
++                    ),
++                );
++            }
++            let around = mem::replace(&mut self.too_deep, true);
++            self.fallback(&invocation, env, out);
++            self.too_deep = around;
++            return;
++        }
++        self.invocations += 1;
++        self.invoke(invocation, env, out);
++        self.invocations -= 1;
++    }
++
++    /// An invocation within the nesting limit expanded.
++    fn invoke(&mut self, invocation: Invocation<'r>, env: &Env<'r>, out: &mut Vec<expanded::Node>) {
+         let resolved = self.resolved;
+         let id = match resolved.document(env.document).names.get(invocation.name) {
+             Some(Binding::Component(id, _)) => id,
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index 68d918d..2e41810 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -210,8 +210,8 @@ impl<'r> Expander<'r> {
+         out.push(made);
+     }
+ 
+-    /// A URL with its interpolations filled in; `None`, with W109, when one at its start gives it a scheme other
+-    /// than `https:`, `http:` or `mailto:`.
++    /// A URL with its interpolations filled in; `None`, with W109, when one before its first `:`, `/`, `?` or `#` as
++    /// written gives it a scheme other than `https:`, `http:` or `mailto:` (spec §8.1).
+     pub(super) fn checked_url(
+         &mut self,
+         written: &str,
+@@ -220,9 +220,10 @@ impl<'r> Expander<'r> {
+         env: &Env<'r>,
+     ) -> Option<String> {
+         let url = self.url(written, parts, env);
+-        let interpolated_start = matches!(parts, Some([StringPart::Interpolation(_), ..]));
+         let scheme = scheme(&url);
+-        if interpolated_start && scheme.is_some_and(|scheme| !SCHEMES.contains(&scheme.as_str())) {
++        if parts.is_some_and(interpolates_scheme)
++            && scheme.is_some_and(|scheme| !SCHEMES.contains(&scheme.as_str()))
++        {
+             let at = start_of(node.position());
+             self.report(
+                 Code::W109,
+@@ -354,6 +355,19 @@ fn names_slot(name: &str, slot: &str) -> bool {
+     slot.replace('-', "_") == name
+ }
+ 
++/// Whether a URL written as `parts` has an interpolation before its first `:`, `/`, `?` or `#`, where it could give
++/// the URL its scheme (spec §8.1).
++fn interpolates_scheme(parts: &[StringPart]) -> bool {
++    for part in parts {
++        match part {
++            StringPart::Interpolation(_) => return true,
++            StringPart::Text(text) if text.value.contains([':', '/', '?', '#']) => return false,
++            StringPart::Text(_) => {}
++        }
++    }
++    false
++}
++
+ /// A URL's scheme, lowercased, when it has one.
+ fn scheme(url: &str) -> Option<String> {
+     let (scheme, _) = url.split_once(':')?;
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 4ce9f56..7c60d10 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -38,6 +38,7 @@ mod load;
+ pub mod md;
+ mod named;
+ mod nearest;
++mod nesting;
+ mod parse;
+ pub mod plain;
+ pub mod policy;
+diff --git a/crates/processor/src/nesting.rs b/crates/processor/src/nesting.rs
+new file mode 100644
+index 0000000..df8adfa
+--- /dev/null
++++ b/crates/processor/src/nesting.rs
+@@ -0,0 +1,5 @@
++//! How deep a document nests (spec §8.5): blocks in its tree, containers, quotes and list items, and invocations in
++//! its expansion. Past it, F038, so a deep document is refused instead of exhausting the stack.
++
++/// The depth every processor renders, of blocks and of invocations (spec §8.5).
++pub(crate) const NESTING: usize = 100;
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index 3cc60ce..57476ce 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -11,6 +11,7 @@ mod edit;
+ pub(crate) mod frontmatter;
+ mod inlines;
+ pub(crate) mod line;
++mod nesting;
+ pub(crate) mod params;
+ mod source;
+ mod toml;
+@@ -21,6 +22,7 @@ pub use edit::TextEdit;
+ pub(crate) use edit::{Change, Spliced, reparse};
+ 
+ use crate::diagnostic::{Code, Diagnostic, Location};
++use crate::nesting::NESTING;
+ use crate::settings::Settings;
+ use crate::tree::{Point, Root};
+ use blocks::Marks;
+@@ -28,6 +30,7 @@ use edit::Unit;
+ use markdown::mdast;
+ use serde_json::Value;
+ use source::{START, Source};
++use std::mem;
+ use std::rc::Rc;
+ 
+ /// What a parse needs besides the text.
+@@ -109,6 +112,8 @@ pub(crate) fn parse(text: &str, options: &ParseOptions) -> Parsed {
+         labels: &Labels::NONE,
+         frontmatter: parsed,
+         diagnostics: &mut diagnostics,
++        depth: 0,
++        cut: Vec::new(),
+     }
+     .units(true);
+     Parsed {
+@@ -215,6 +220,11 @@ struct Converter<'s, 'd> {
+     /// The parsed frontmatter, for the `yaml` node.
+     frontmatter: Option<Value>,
+     diagnostics: &'d mut Vec<Diagnostic>,
++    /// The quotes, list items and footnote definitions around the blocks being converted.
++    depth: usize,
++    /// Where each block cut from the fork's mdast as too deep starts, in bytes, until its F038 is reported (spec
++    /// §8.5); a block the converter cuts takes those inside it, so one cut is reported once.
++    cut: Vec<usize>,
+ }
+ 
+ impl Converter<'_, '_> {
+@@ -233,20 +243,35 @@ impl Converter<'_, '_> {
+ 
+     /// The tree, and how many diagnostics there are after it.
+     fn convert(self, frontmatter: bool, marks: Option<&mut Marks>) -> (Root, usize) {
+-        let root = self
++        let mut root = self
+             .syntax
+             .mdast(self.source.text(), frontmatter, self.labels);
++        let cut = nesting::cut_deep(&mut root.children);
+         let labels = self.labels.with(&root);
+         let mut converter = Converter {
+             labels: &labels,
++            cut,
+             ..self
+         };
+         let position = converter.source.position(root.position.as_ref());
+         let end = position.map_or(START, |position| position.end);
+         let children = converter.blocks(root.children, end, &[], marks).0;
++        for offset in mem::take(&mut converter.cut) {
++            let at = converter.source.point(offset);
++            converter.too_deep(at);
++        }
+         (Root { children, position }, converter.diagnostics.len())
+     }
+ 
++    /// F038 at `at`, a block nested deeper than the processor allows, shown as its text (spec §8.5, §10.3).
++    fn too_deep(&mut self, at: Point) {
++        self.diagnose(
++            Code::F038,
++            at,
++            format!("blocks nest deeper than {NESTING} here; this one is shown as its text"),
++        );
++    }
++
+     /// A converter for `text`, parsed on its own and placed at `origin`, with the same syntax and the labels it sees:
+     /// for a fallback, those of its document; for a definition's body, none, as it resolves its own (spec §6.3).
+     fn placed<'t, 'c>(
+@@ -261,6 +286,8 @@ impl Converter<'_, '_> {
+             labels,
+             frontmatter: None,
+             diagnostics: self.diagnostics,
++            depth: 0,
++            cut: Vec::new(),
+         }
+     }
+ 
+diff --git a/crates/processor/src/parse/blocks.rs b/crates/processor/src/parse/blocks.rs
+index 88c317d..a62cf08 100644
+--- a/crates/processor/src/parse/blocks.rs
++++ b/crates/processor/src/parse/blocks.rs
+@@ -6,6 +6,7 @@ mod component_lines;
+ 
+ use super::Converter;
+ use super::definitions::CODE;
++use super::nesting;
+ use super::params;
+ use super::source::right;
+ use crate::diagnostic::{Code, Diagnostic, Location};
+@@ -33,6 +34,8 @@ fn param_start(param: &Param) -> Location {
+ pub(super) struct Outer {
+     name: String,
+     opener: Point,
++    /// Whether it opened past the nesting limit (F038), so what is too deep inside it is reported with it.
++    too_deep: bool,
+ }
+ 
+ /// Which containers of the outer parents a closer in a nested parent closed (F032).
+@@ -48,6 +51,9 @@ struct Open {
+     current: Option<usize>,
+     /// A closer in a nested list item or quote named it (F032): it closes at its parent's end without F004.
+     closed_inside: bool,
++    /// For a container opened past the nesting limit (F038), its opener line: it is shown as that text, its content
++    /// in its parent, and nests nothing (spec §10.3).
++    too_deep: Option<String>,
+ }
+ 
+ impl Open {
+@@ -101,8 +107,21 @@ impl Scope<'_> {
+ 
+     fn close(&mut self, open: Open) {
+         let mut container = open.container;
+-        container.auto_closed = container.close_position.is_none();
+-        self.push(Node::ComponentContainer(container));
++        let Some(opener) = open.too_deep else {
++            container.auto_closed = container.close_position.is_none();
++            return self.push(Node::ComponentContainer(container));
++        };
++        self.push(text_line(opener, container.position));
++        let slots = container.slots.into_iter().flat_map(|slot| slot.children);
++        for node in container.children.into_iter().chain(slots) {
++            self.push(node);
++        }
++        if let Some(position) = container.close_position {
++            self.push(text_line(
++                format!("::: /{}", container.name),
++                Some(position),
++            ));
++        }
+     }
+ 
+     /// The containers open around a parent nested in this one.
+@@ -110,9 +129,29 @@ impl Scope<'_> {
+         let own = self.open.iter().map(|open| Outer {
+             name: open.container.name.clone(),
+             opener: open.opener,
++            too_deep: open.too_deep.is_some(),
+         });
+         self.outer.iter().cloned().chain(own).collect()
+     }
++
++    /// How deep a block in this parent is nested by containers: those open around the parent and in it.
++    fn containers(&self) -> usize {
++        self.outer.len() + self.open.len()
++    }
++
++    /// Whether a container around this parent, or in it, opened past the nesting limit.
++    fn in_too_deep(&self) -> bool {
++        self.outer.iter().any(|outer| outer.too_deep)
++            || self.open.iter().any(|open| open.too_deep.is_some())
++    }
++}
++
++/// A line of the document shown as its text: a paragraph.
++fn text_line(value: String, position: Option<Position>) -> Node {
++    Node::Paragraph(Parent {
++        children: vec![Node::Text(Literal { value, position })],
++        position,
++    })
+ }
+ 
+ /// Where a unit of the document's blocks starts (incremental processing): the blocks and diagnostics before it.
+@@ -228,8 +267,31 @@ impl Converter<'_, '_> {
+         (scope.out, scope.closed_outer)
+     }
+ 
+-    /// One block, with the containers in `outer` open around it.
++    /// One block, with the containers in `outer` open around it; shown as its text, F038, when they and the blocks
++    /// around it nest it too deep (spec §8.5).
+     fn block(&mut self, node: mdast::Node, outer: &[Outer]) -> (Option<Node>, Closed) {
++        if nesting::too_deep(&node, self.depth + outer.len()) {
++            let range = node
++                .position()
++                .map(|position| position.start.offset..position.end.offset);
++            if let Some(range) = range {
++                self.cut.retain(|offset| !range.contains(offset));
++                if !outer.iter().any(|outer| outer.too_deep) {
++                    let at = self.source.point(range.start);
++                    self.too_deep(at);
++                }
++            }
++            return (self.leaf_block(nesting::plain(node)), Closed::new());
++        }
++        let nests = nesting::nests(&node);
++        self.depth += usize::from(nests);
++        let converted = self.nested_block(node, outer);
++        self.depth -= usize::from(nests);
++        converted
++    }
++
++    /// One block within the nesting limit, with the containers in `outer` open around it.
++    fn nested_block(&mut self, node: mdast::Node, outer: &[Outer]) -> (Option<Node>, Closed) {
+         let mut closed = Closed::new();
+         let mut children =
+             |this: &mut Self, nodes: Vec<mdast::Node>, position: Option<Position>| {
+diff --git a/crates/processor/src/parse/blocks/component_lines.rs b/crates/processor/src/parse/blocks/component_lines.rs
+index a71b9cd..17831d1 100644
+--- a/crates/processor/src/parse/blocks/component_lines.rs
++++ b/crates/processor/src/parse/blocks/component_lines.rs
+@@ -4,6 +4,7 @@
+ 
+ use super::{ComponentLine, Open, Owner, Scope};
+ use crate::diagnostic::{Code, Diagnostic};
++use crate::nesting::NESTING;
+ use crate::parse::Converter;
+ use crate::parse::line::{Form, classify};
+ use crate::parse::params::{List, Written, identity};
+@@ -40,12 +41,19 @@ impl Converter<'_, '_> {
+                     ..Container::default()
+                 };
+                 container.recovered = self.add_params(&mut container.params, params, line.start);
++                let too_deep = (self.depth + scope.containers() >= NESTING).then(|| {
++                    if !scope.in_too_deep() {
++                        self.too_deep(line.start);
++                    }
++                    line.text.iter().collect()
++                });
+                 scope.open.push(Open {
+                     container,
+                     opener: line.start,
+                     slot_lines: Vec::new(),
+                     current: None,
+                     closed_inside: false,
++                    too_deep,
+                 });
+                 Owner::Opener
+             }
+diff --git a/crates/processor/src/parse/edit.rs b/crates/processor/src/parse/edit.rs
+index ec5b4ef..f090a86 100644
+--- a/crates/processor/src/parse/edit.rs
++++ b/crates/processor/src/parse/edit.rs
+@@ -451,6 +451,8 @@ impl Slicer<'_> {
+             labels: &outside,
+             frontmatter: None,
+             diagnostics: &mut diagnostics,
++            depth: 0,
++            cut: Vec::new(),
+         }
+         .units(first == 0);
+         if !Labels::of_units(&new_units).same(&Labels::of_units(&units[first..=last])) {
+diff --git a/crates/processor/src/parse/inlines.rs b/crates/processor/src/parse/inlines.rs
+index 863da0c..f548870 100644
+--- a/crates/processor/src/parse/inlines.rs
++++ b/crates/processor/src/parse/inlines.rs
+@@ -359,6 +359,8 @@ mod tests {
+             labels: &super::super::Labels::NONE,
+             frontmatter: None,
+             diagnostics: &mut diagnostics,
++            depth: 0,
++            cut: Vec::new(),
+         };
+         for raw in [":a[", ":ab", ":"] {
+             let nodes = converter.component(raw, None, None, false);
+diff --git a/crates/processor/src/parse/nesting.rs b/crates/processor/src/parse/nesting.rs
+new file mode 100644
+index 0000000..5a56f36
+--- /dev/null
++++ b/crates/processor/src/parse/nesting.rs
+@@ -0,0 +1,145 @@
++//! How deep blocks nest (spec §8.5): quotes, list items and footnote definitions nested deeper than [`NESTING`] are
++//! cut from the fork's mdast as soon as it is parsed, each the paragraph of its text, before anything walks it; and
++//! the converter cuts blocks the same way where component containers make them too deep. Each cut is F038, at the
++//! block that crossed the limit. Nothing here recurses, so a document nested thousands deep is refused, not a stack
++//! overflow.
++
++use crate::nesting::NESTING;
++use markdown::mdast;
++use std::mem;
++
++/// Whether `node` nests the blocks it holds one level deeper.
++pub(super) fn nests(node: &mdast::Node) -> bool {
++    matches!(
++        node,
++        mdast::Node::Blockquote(_) | mdast::Node::ListItem(_) | mdast::Node::FootnoteDefinition(_)
++    )
++}
++
++/// Whether `node`, among blocks nested `depth` deep, crosses the limit: it, or for a list its items, would be nested
++/// deeper than [`NESTING`]. A list is cut whole, since its items can't be paragraphs.
++pub(super) fn too_deep(node: &mdast::Node, depth: usize) -> bool {
++    (nests(node) || matches!(node, mdast::Node::List(_))) && depth >= NESTING
++}
++
++/// Cuts each block of `children`, a root's, that [`too_deep`] crosses the limit: it becomes the paragraph of its text.
++/// Returns where each cut block starts, in bytes.
++pub(super) fn cut_deep(children: &mut Vec<mdast::Node>) -> Vec<usize> {
++    let mut cut = Vec::new();
++    let mut parents = vec![(children, 0)];
++    while let Some((nodes, depth)) = parents.pop() {
++        for node in nodes {
++            if too_deep(node, depth) {
++                cut.extend(node.position().map(|position| position.start.offset));
++                *node = plain(mem::replace(node, empty()));
++            } else {
++                let nested = depth + usize::from(nests(node));
++                if let Some(children) = node.children_mut() {
++                    parents.push((children, nested));
++                }
++            }
++        }
++    }
++    cut.sort_unstable();
++    cut
++}
++
++/// `node` as the paragraph of its text, at its place, taken apart without recursion.
++pub(super) fn plain(node: mdast::Node) -> mdast::Node {
++    let position = node.position().cloned();
++    let mut text = String::new();
++    let mut pending = vec![node];
++    while let Some(mut node) = pending.pop() {
++        if let Some(value) = text_of(&node) {
++            text.push_str(value);
++        } else if matches!(node, mdast::Node::Paragraph(_) | mdast::Node::Heading(_))
++            && !text.is_empty()
++        {
++            text.push(' ');
++        }
++        if let Some(children) = node.children_mut() {
++            pending.extend(mem::take(children).into_iter().rev());
++        }
++    }
++    mdast::Node::Paragraph(mdast::Paragraph {
++        children: vec![mdast::Node::Text(mdast::Text {
++            value: text.trim().to_string(),
++            position: position.clone(),
++        })],
++        position,
++    })
++}
++
++/// The text a leaf holds, as it is written.
++fn text_of(node: &mdast::Node) -> Option<&str> {
++    match node {
++        mdast::Node::Text(mdast::Text { value, .. })
++        | mdast::Node::InlineCode(mdast::InlineCode { value, .. })
++        | mdast::Node::Code(mdast::Code { value, .. })
++        | mdast::Node::Math(mdast::Math { value, .. })
++        | mdast::Node::InlineMath(mdast::InlineMath { value, .. })
++        | mdast::Node::Html(mdast::Html { value, .. })
++        | mdast::Node::CompmdRaw(mdast::CompmdRaw { value, .. }) => Some(value),
++        _ => None,
++    }
++}
++
++/// A node with nothing in it, in place of one being taken apart.
++fn empty() -> mdast::Node {
++    mdast::Node::Break(mdast::Break { position: None })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn parsed(text: &str) -> Vec<mdast::Node> {
++        match markdown::to_mdast(text, &markdown::ParseOptions::gfm()) {
++            Ok(mdast::Node::Root(root)) => root.children,
++            _ => Vec::new(),
++        }
++    }
++
++    /// How deep the quotes of `nodes` nest.
++    fn depth(nodes: &[mdast::Node]) -> usize {
++        let mut deepest = 0;
++        let mut pending: Vec<(&mdast::Node, usize)> = nodes.iter().map(|node| (node, 0)).collect();
++        while let Some((node, depth)) = pending.pop() {
++            let nested = depth + usize::from(nests(node));
++            deepest = deepest.max(nested);
++            pending.extend(
++                node.children()
++                    .into_iter()
++                    .flatten()
++                    .map(|child| (child, nested)),
++            );
++        }
++        deepest
++    }
++
++    #[test]
++    fn blocks_past_the_limit_become_their_text() {
++        let mut nodes = parsed(&format!(
++            "{}Deep *text*.\n\nAfter.\n",
++            "> ".repeat(NESTING + 2)
++        ));
++        let cut = cut_deep(&mut nodes);
++        assert_eq!(cut.len(), 1, "one cut, at the block that crossed the limit");
++        assert_eq!(depth(&nodes), NESTING);
++        let mut innermost = &nodes[0];
++        while let Some([child]) = innermost.children().map(Vec::as_slice) {
++            innermost = child;
++        }
++        assert_eq!(innermost.to_string(), "Deep text.");
++        // At the limit, nothing is cut.
++        let mut nodes = parsed(&format!("{}At the limit.\n", "> ".repeat(NESTING)));
++        assert_eq!(cut_deep(&mut nodes), Vec::<usize>::new());
++        assert_eq!(depth(&nodes), NESTING);
++    }
++
++    #[test]
++    fn a_block_s_text_keeps_its_paragraphs_apart() {
++        let node = parsed("> One `code`.\n>\n> # Two\n").remove(0);
++        assert_eq!(plain(node).to_string(), "One code. Two");
++    }
++}
+diff --git a/crates/processor/src/resolve/load/packs.rs b/crates/processor/src/resolve/load/packs.rs
+index dec119d..1c4631c 100644
+--- a/crates/processor/src/resolve/load/packs.rs
++++ b/crates/processor/src/resolve/load/packs.rs
+@@ -183,7 +183,8 @@ impl Loader<'_, '_> {
+         self.package(&release, Location::new(1, 1), true).ok()
+     }
+ 
+-    /// The document of a pack's `release`, named by its `package.json` (spec §6.4), checked against it (F022).
++    /// The document of a pack's `release`, named by its `package.json` (spec §6.4), checked against it (F022). A
++    /// release whose `package.json` names another pack or version isn't the one imported: F026.
+     fn package(
+         &mut self,
+         release: &ReleaseId,
+@@ -192,6 +193,22 @@ impl Loader<'_, '_> {
+     ) -> Result<DocumentId, Refusal> {
+         let unloadable = || Refusal::new(Code::F026, at, format!("`{release}` can't be loaded"));
+         let manifest = self.manifest(release).ok_or_else(unloadable)?;
++        let field = |key: &str| {
++            manifest
++                .get(key)
++                .and_then(Value::as_str)
++                .unwrap_or_default()
++        };
++        let (name, version) = (field("name"), field("version"));
++        if release.pack != name || version != release.version.to_string() {
++            return Err(Refusal::new(
++                Code::F026,
++                at,
++                format!(
++                    "`{release}`'s `package.json` names `{name}@{version}`, so it isn't the pack imported; the import is dropped"
++                ),
++            ));
++        }
+         let path = manifest
+             .get("compmd")
+             .and_then(Value::as_str)
+diff --git a/crates/processor/tests/depth.rs b/crates/processor/tests/depth.rs
+new file mode 100644
+index 0000000..2bd4135
+--- /dev/null
++++ b/crates/processor/tests/depth.rs
+@@ -0,0 +1,114 @@
++//! How deep a document nests (spec §8.5): blocks nested deeper than the processor allows are F038, shown as their
++//! text, and so are invocations, which render their fallbacks; a document nested far deeper than that is refused, not
++//! a stack overflow.
++
++use compmd::context::RenderContext;
++use compmd::expand::Options;
++use compmd::{Ambient, ParseOptions, Processor};
++use std::collections::HashMap;
++use std::fmt::Write as _;
++use std::rc::Rc;
++
++/// The depth every processor renders.
++const NESTING: usize = 100;
++
++fn context() -> RenderContext {
++    RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    }
++}
++
++/// What processing `text` reports, as `(code, line)`, and its expanded tree's text.
++fn processed(text: &str) -> (Vec<(String, usize)>, String) {
++    let files: HashMap<String, String> = HashMap::new();
++    let processor = Processor::new("deep.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve(files, (), &Ambient::default())
++        .validate(&[])
++        .load(context(), (), ())
++        .expand(&Options::default());
++    let found = processor
++        .diagnostics()
++        .iter()
++        .map(|diagnostic| (diagnostic.code.to_string(), diagnostic.range.start.line))
++        .collect();
++    let tree = serde_json::to_string(processor.expanded()).expect("the tree serializes");
++    (found, tree)
++}
++
++fn f038(line: usize) -> (String, usize) {
++    ("F038".to_string(), line)
++}
++
++#[test]
++fn ten_thousand_quote_markers_on_one_line_are_refused() {
++    let (found, tree) = processed(&format!("{}Deep.\n", "> ".repeat(10_000)));
++    assert_eq!(found, [f038(1)]);
++    assert!(tree.contains("Deep."));
++}
++
++#[test]
++fn blocks_nest_up_to_the_limit() {
++    let quotes = format!("{}At the limit.\n", "> ".repeat(NESTING));
++    assert_eq!(processed(&quotes).0, []);
++    let lists = format!("{}At the limit.\n", "- ".repeat(NESTING));
++    assert_eq!(processed(&lists).0, []);
++}
++
++#[test]
++fn a_list_past_the_limit_is_shown_as_its_text() {
++    let (found, tree) = processed(&format!("{}Deep.\n", "- ".repeat(NESTING + 1)));
++    assert_eq!(found, [f038(1)]);
++    assert!(tree.contains("Deep."));
++}
++
++#[test]
++fn containers_count_toward_the_depth_of_what_they_hold() {
++    let openers = "::: box\n".repeat(NESTING);
++    let closers = "::: /box\n".repeat(NESTING);
++    // A hundred containers: the quote in them is one too deep.
++    let quoted = format!("{openers}> A quote.\n{closers}");
++    let (found, tree) = processed(&quoted);
++    assert_eq!(found, [f038(NESTING + 1)]);
++    assert!(tree.contains("A quote."));
++    // The hundred and first container is shown as its lines, its content in the hundredth, and what is inside it
++    // isn't reported again.
++    let contained = format!("{openers}::: box\n> Inside.\n::: /box\n{closers}");
++    let (found, tree) = processed(&contained);
++    assert_eq!(found, [f038(NESTING + 1)]);
++    assert!(tree.contains("::: box") && tree.contains("Inside.") && tree.contains("::: /box"));
++}
++
++#[test]
++fn invocations_nest_up_to_the_limit() {
++    // `d0` invokes `d1`, …, each the next, `levels` deep, the last saying "Leaf.".
++    let chain = |levels: usize| {
++        let mut text = (0..levels).fold(String::new(), |mut text, n| {
++            let _ = write!(
++                text,
++                "```compmd component=d{n}\n---\n:: d{}[Fallback {n}]\n```\n\n",
++                n + 1
++            );
++            text
++        });
++        let _ = write!(
++            text,
++            "```compmd component=d{levels}\n---\nLeaf.\n```\n\n:: d0[Start]\n"
++        );
++        text
++    };
++    let (found, tree) = processed(&chain(NESTING - 1));
++    assert_eq!(found, [], "a hundred invocations under way");
++    assert!(tree.contains("Leaf."));
++    let (found, tree) = processed(&chain(NESTING));
++    let codes: Vec<&str> = found.iter().map(|(code, _)| code.as_str()).collect();
++    assert_eq!(
++        codes,
++        ["F038"],
++        "the hundred and first renders its fallback"
++    );
++    assert!(tree.contains(&format!("Fallback {}", NESTING - 1)) && !tree.contains("Leaf."));
++}
+diff --git a/crates/processor/tests/expand/tree.rs b/crates/processor/tests/expand/tree.rs
+index 512a857..d388695 100644
+--- a/crates/processor/tests/expand/tree.rs
++++ b/crates/processor/tests/expand/tree.rs
+@@ -111,6 +111,22 @@ fn urls_take_their_values_and_never_their_scheme() {
+     assert_eq!(rendered.tree["children"][2]["url"], "");
+ }
+ 
++#[test]
++fn an_interpolation_anywhere_in_the_scheme_is_checked() {
++    let input = "---\nrest: \"script:alert(1)\"\nid: n1\nsite: a.org\n---\n\n[x](java{{md.doc.rest}}) [y](app:notes/{{md.doc.id}}) [z](https://{{md.doc.site}}/p) [w](./{{md.doc.rest}})\n";
++    let rendered = render(input, Setup::default());
++    assert_eq!(rendered.found, [at("W109", 7, 1)]);
++    let links = &rendered.tree["children"][0]["children"];
++    assert_eq!(
++        links[0],
++        json!({ "type": "text", "value": "x " }),
++        "its text joins the next"
++    );
++    assert_eq!(links[1]["url"], "app:notes/n1", "a scheme the author wrote");
++    assert_eq!(links[3]["url"], "https://a.org/p");
++    assert_eq!(links[5]["url"], "./script:alert(1)");
++}
++
+ #[test]
+ fn paths_that_fail_when_evaluated_are_shown_as_written() {
+     let input = "---\nmd:\n  data:\n    - from: ./team.yaml\n      as: team\n---\n\n{{md.data.team.missing}} and {{md.slot}}.\n\n{{md.data.team.lead}}\n";
+diff --git a/guides/developers/22-the-diagnostics.md b/guides/developers/22-the-diagnostics.md
+index 4702345..b715769 100644
+--- a/guides/developers/22-the-diagnostics.md
++++ b/guides/developers/22-the-diagnostics.md
+@@ -41,6 +41,7 @@ The document's text alone: no imports, signatures or data.
+ | F017 | error | a param given twice, `id` with `#name`, or a code renderer's `code` on a code block's info string | writer | one of them |
+ | F032 | error | a closer names a container opened outside its list item or quote | writer | the closer at the container's own level |
+ | F033 | error | frontmatter that isn't YAML 1.2 core: tags, anchors, aliases or a repeated key; the file is read as plain CommonMark and GFM | writer | plain YAML |
++| F038 | error | blocks (containers, quotes, list items) nested deeper than 100; the block that crossed the limit is shown as its text. Also invocations nested deeper than 100, found in evaluation, the one that crossed it rendering its fallback | writer, pack author | less nesting |
+ | W101 | warning | a leaf without fallback text, or a rendered code block without `alt`, found in validation | writer | `[the sentence it stands for]`, or `alt="…"` |
+ | W106 | warning | `{{` followed by something that isn't a path; kept as text | writer | a path, `\{{` for literal braces, or `:value` for a computed value |
+ | W107 | warning | an inline component, a space, then a param list, which is text | writer | the param list right after `]` |
+@@ -62,7 +63,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
+ | F021 | error | an import names something its source doesn't export | writer | the name the source exports, or `"*"` |
+ | F022 | error | a pack's `export.pack` or `export.version` disagrees with its `package.json` | pack author | the two the same; `compmd-pack build` checks it |
+ | F023 | error | a name, or a code block's language, that two wildcard imports, or one and `@compmd/core`, give is used; for a code block's language found in validation | writer | listing the name in one import |
+-| F026 | error | an import that can't be loaded: a missing file, no release matching the version, an unscoped name, `@compmd/*` other than core, a path leaving its root, or a pack the host's policy doesn't allow, denies, or left out (its size); for data, found when loading. Never for a pack or data source the request names as `pending`: it waits for the host to give up | writer, host | the path or version; for a pack the host refuses, the host's configuration, or another pack |
++| F026 | error | an import that can't be loaded: a missing file, no release matching the version, an unscoped name, `@compmd/*` other than core, a path leaving its root, a pack the host's policy doesn't allow, denies, or left out (its size), or a release whose `package.json` names another pack or version; for data, found when loading. Never for a pack or data source the request names as `pending`: it waits for the host to give up | writer, host | the path or version; for a pack the host refuses, the host's configuration, or another pack |
+ | F029 | error | an exported host-language component without a signature fence | pack author | its signature fence |
+ | F035 | error | a pack whose release doesn't match the import's `integrity`, or that the host found broken | writer, host | the integrity npm publishes for that version, or the host giving the release's real integrity |
+ | F036 | error | a component's box styled by both its definition fence and its signature fence; the definition fence's param list is kept | writer, pack author | one param list, on either fence |
+@@ -150,8 +151,7 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
+-| F038 | error | blocks nested deeper than the processor allows, past 100, in parsing; or invocations nested deeper, past 100, in evaluating | writer, pack author | less nesting |
+ 
+-F038 is new in the spec; the processor doesn't report it yet. W104 needs the spec's *component analysis* feature, reading a component's code for its props, which no package implements yet: a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props, which no package implements yet: a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+ 
+ Next: [a glossary](23-a-glossary.md).
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index b89d7c9..7697d23 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -245,6 +245,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   F035: { text: "---\nmd:\n  import:\n    - from: \"@acme/kit@1.0.0\"\n      integrity: sha512-BBBB\n      names: [card]\n---\n\n:: card[C]\n", packs: { "@acme/kit": [release("@acme/kit", "1.0.0", cardPack("@acme/kit", "1.0.0"), {}, "sha512-AAAA")] } },
+   F036: { text: "```js component=note {padding=s}\nexport default function mount() {}\n```\n\n```compmd component=note signature {padding=m}\nparams: {}\n```\n" },
+   F037: { text: "```compmd component=note\nparams:\n  n: numbr\n---\nN.\n```\n" },
++  F038: { text: `${"> ".repeat(101)}Deep.\n` },
+   W101: { text: fence("note") + ":: note\n" },
+   W102: { text: "```vue component=clock\n<template><time /></template>\n```\n\n```compmd component=clock signature\nparams: {}\n```\n\n:: clock[12:00]\n" },
+   W103: { text: "::: each {in=([1, 2]) as=n}\n- {{n}}\n::: /each\n" },
+@@ -307,6 +308,7 @@ describe("chapter 22, the diagnostics", () => {
+     ["F024", "validate", { text: ':value[x]{of=(1 + "a")}\n' }],
+     ["F009", "resolve", { text: "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      integrity: sha512-AAAA\n      names: [card]\n---\n\n:: card[C]\n", packs: { "@acme/kit": [release("@acme/kit", "1.0.0", cardPack("@acme/kit", "1.0.0"), {}, "sha512-AAAA")] } }],
+     ["F013", "validate", { text: "::: each {in=([1]) as=in}\n{{in}}\n::: /each\n" }],
++    ["F038", "evaluate", { text: `${fence("card", "A card.")}${"::: box\n".repeat(100)}:: card[C]\n${"::: /box\n".repeat(100)}` }],
+   ];
+   it.each(others)("%s is also found at stage %s", (code, stage, { text: document, files = {}, ...rest }) => {
+     const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index 488cf19..f84a9c0 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -65,6 +65,8 @@ page.render(tree, { text, diagnostics, edit });             // a keystroke in an
+ page.splice([splice], { text, diagnostics });               // a keystroke, with a document kept open
+ ```
+ 
++**The host's own styles.** A document's classes and ids (`{.note #intro}`) reach the page as written, so its own styles and its `#intro` links work (spec §15). So the host's CSS reaches the page too: a utility class such as `.fixed` would place a document's box over the host's interface, and an `id` could repeat one of the host's. A host SHOULD render into an element its own styles don't reach: a shadow root, or a page root outside the selectors its styles scope to its interface.
++
+ **Blocks.** The page keeps the tree's top-level nodes as blocks, each rendered once. A change is a splice of them, as a processor that keeps the document open gives it (`Splice`: the nodes `from..to` became `nodes`, and the nodes after them moved by `lines` and `offset`). `page.splice` takes splices in order, each of the tree the one before left, and renders only the blocks they replaced; `page.render` is a splice of every block. What only the whole tree has comes from a summary of each block, so a block elsewhere is updated only when it uses what changed: footnote numbers, a link definition, the inputs. Blocks that raw HTML pairs across (`<details>`, Markdown, `</details>`) render together.
+ 
+ **Keys.** Every node with an `origin` (spec §12.3, the `origins` feature) gets a key: an id per origin range, followed through each edit as an editor maps positions, with the node's occurrence. A node whose range lands where an old one went keeps its view. A splice has its edit, in code points. For `render`, `edit` is the old text's range the editor replaced, in UTF-16 offsets, as a text area's selection or a CodeMirror transaction gives it; without it, the texts are compared. Nodes without origins are matched by place.

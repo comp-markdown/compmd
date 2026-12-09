@@ -1,0 +1,1716 @@
+diff --git a/compmd-packs/embed-file/src/embed-file.test.ts b/compmd-packs/embed-file/src/embed-file.test.ts
+index e3341ecd..ff698ddf 100644
+--- a/compmd-packs/embed-file/src/embed-file.test.ts
++++ b/compmd-packs/embed-file/src/embed-file.test.ts
+@@ -10,12 +10,12 @@ const BUDGET: FileDetails = { name: "budget.csv", type: "text/csv", size: 2_400_
+ /** The component showing `file` in a box of `lang`, labelled `fallback`, and the params it asked the host to open. */
+ function mounted(file: FileDetails, fallback = "The club's budget", lang = "en") {
+   const target = document.body.appendChild(document.createElement("div"));
+-  const opened: string[] = [];
++  const opened: [string, string | undefined][] = [];
+   const context = {
+     params: { src: file },
+     fallback: { text: fallback, element: document.createElement("span") },
+     lang,
+-    open: (param: string) => opened.push(param),
++    open: (param: string, how?: string) => opened.push([param, how]),
+   } as unknown as MountContext;
+   const shown = component(target, context) as MountedComponent;
+   return { target, opened, shown };
+@@ -60,7 +60,7 @@ describe("embed-file", () => {
+     const button = target.querySelector<HTMLButtonElement>(`.${CLASSES.download}`);
+     expect(button?.getAttribute("aria-label")).toBe("Download budget.csv");
+     button?.click();
+-    expect(opened).toEqual(["src"]);
++    expect(opened).toEqual([["src", "save"]]);
+   });
+ 
+   it("shows a new file on update", () => {
+diff --git a/compmd-packs/embed-file/src/embed-file.ts b/compmd-packs/embed-file/src/embed-file.ts
+index 616a60d8..b45775f3 100644
+--- a/compmd-packs/embed-file/src/embed-file.ts
++++ b/compmd-packs/embed-file/src/embed-file.ts
+@@ -125,7 +125,7 @@ export default component<Params>((target, context) => {
+   button.textContent = "Download";
+   button.style.cssText = BUTTON;
+   button.addEventListener("click", () => {
+-    context.open("src");
++    context.open("src", "save");
+   });
+   if (sheet === undefined) {
+     sheet = new DrawingSheet(document.documentElement);
+diff --git a/compmd-packs/embed-pdf/README.md b/compmd-packs/embed-pdf/README.md
+index d8b85f8b..66a5a25b 100644
+--- a/compmd-packs/embed-pdf/README.md
++++ b/compmd-packs/embed-pdf/README.md
+@@ -1,6 +1,6 @@
+ # @comp-markdown/embed-pdf
+ 
+-A [CompMD](https://compmd.dev/) pack: `embed-pdf`, a PDF the document links, drawn in place a page at a time, with Previous and Next and the page's number. For minutes under a newsletter, a programme with a post, the slides after a talk. It draws with [pdf.js](https://mozilla.github.io/pdf.js/), in the host's strict sandbox.
++A [CompMD](https://compmd.dev/) pack: `embed-pdf`, a PDF the document links, as a card: what it is, its name, pages and size, a preview of its first pages that scrolls inside the card, and Expand, Open and Download. For minutes under a newsletter, a programme with a post, the slides after a talk. It draws with [pdf.js](https://mozilla.github.io/pdf.js/), in the host's strict sandbox.
+ 
+ ## Use it in a document
+ 
+@@ -16,11 +16,12 @@ md:
+ ```
+ 
+ - **`src`** is the PDF, written as a link's address: in the document's folder, or on another site, which the reader allows first, as for an image.
+-- **`page`** is the page it opens at, counted from 1 (the first by default; a page past the end opens the last).
+-- **Its fallback** is what a reader without the pack gets: write it as a link to the PDF, as above, so they can still open it. It labels the viewer for a screen reader, with the page shown.
+-- **Previous and Next** turn the pages; a one-page PDF has no buttons. Each page is drawn as wide as the column, sharp on the screen's pixels.
++- **Its fallback** is what a reader without the pack gets: write it as a link to the PDF, as above, so they can still open it. Its text titles the card (the file's name when it has none) and labels the pages for a screen reader.
++- **The preview** is 320 pixels tall and scrolls; it shows the first five pages, each drawn as it comes into view, as wide as the card and sharp on the screen's pixels. A longer PDF ends with a note of how many pages are left.
++- **Expand** makes the preview as tall as a whole page; **Collapse** puts it back.
++- **Open** shows the PDF in the browser's own viewer, in a new tab, and **Download** saves it. The host does both, from where the PDF is (`open`, spec §7.4); a PDF on another site goes through the host's link handling.
+ - **A PDF that can't be had** shows the fallback, the link, and the host reports it; one pdf.js can't read shows the fallback too, and the host reports why.
+-- **On paper** the page shown prints, without the buttons.
++- **On paper** the card prints with its first page, without the buttons.
+ 
+ pdf.js parses a PDF in a worker when it can. A strict frame allows no worker, so the pack hands pdf.js its parser to run in the page: a large PDF takes the frame's time while it is read, not the host page's.
+ 
+@@ -37,7 +38,7 @@ The pack is Apache 2.0. It bundles pdf.js (`pdfjs-dist`, Apache 2.0); the build
+ From the repository (`pnpm install` at its root first):
+ 
+ ```sh
+-pnpm --dir compmd-packs/embed-pdf dev     # the test page, demo.comp.md in host mode, each viewer in a strict frame
++pnpm --dir compmd-packs/embed-pdf dev     # the test page, demo.comp.md in host mode, each card in a strict frame
+ pnpm --dir compmd-packs/embed-pdf test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
+ pnpm --dir compmd-packs/embed-pdf lint    # the type check
+ ```
+diff --git a/compmd-packs/embed-pdf/demo.comp.md b/compmd-packs/embed-pdf/demo.comp.md
+index 54fb53c5..d026ee76 100644
+--- a/compmd-packs/embed-pdf/demo.comp.md
++++ b/compmd-packs/embed-pdf/demo.comp.md
+@@ -9,7 +9,7 @@ Each example of `embed-pdf` shows its source, then what it draws.
+ 
+ # A PDF in the post
+ 
+-An `embed-pdf` leaf draws the PDF its `src` names, a page at a time: Previous and Next turn the pages. Write the fallback as a link to the PDF: a reader without the pack follows it.
++An `embed-pdf` leaf shows the PDF its `src` names as a card: the fallback's text says what it is, then its name, pages and size, and a preview of its first pages scrolls inside it. Expand shows a whole page at once; Open shows the PDF in the browser's own viewer; Download saves it. Write the fallback as a link to the PDF: a reader without the pack follows it.
+ 
+ ````compmd {render=both}
+ ---
+@@ -22,21 +22,6 @@ md:
+ :: embed-pdf[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
+ ````
+ 
+-# From a later page
+-
+-`page` opens it at another page.
+-
+-````compmd {render=both}
+----
+-md:
+-  import:
+-    - from: "@comp-markdown/embed-pdf@0"
+-      names: [embed-pdf]
+----
+-
+-:: embed-pdf[[How to enter the regatta](./files/programme.pdf)] {src=./files/programme.pdf page=2}
+-````
+-
+ # A PDF that isn't there
+ 
+ The fallback, the link, shows instead, and the host reports the missing file.
+diff --git a/compmd-packs/embed-pdf/index.comp.md b/compmd-packs/embed-pdf/index.comp.md
+index c836091d..7cb60bfa 100644
+--- a/compmd-packs/embed-pdf/index.comp.md
++++ b/compmd-packs/embed-pdf/index.comp.md
+@@ -11,22 +11,18 @@ md:
+ 
+ # @comp-markdown/embed-pdf
+ 
+-`embed-pdf` draws a PDF the document links in place, a page at a time, with Previous and Next and the page's number: minutes under a newsletter, a programme with a post, the slides after a talk. The PDF is a file the document names, in its folder or allowed as remote images are, drawn with pdf.js in the host's strict sandbox. Its fallback, a link to the PDF, is what a reader without the pack follows. On paper the page shown prints, without the buttons.
++`embed-pdf` shows a PDF the document links as a card: what it is, its name, pages and size, and a preview of its first pages that scrolls inside the card, with Expand, Open and Download. For minutes under a newsletter, a programme with a post, the slides after a talk. The PDF is a file the document names, in its folder or allowed as remote images are, drawn with pdf.js in the host's strict sandbox. Open shows it in the browser's own viewer and Download saves it, from where it is. Its fallback, a link to the PDF, is what a reader without the pack follows. On paper the card prints with its first page, without the buttons.
+ 
+ ```compmd component=embed-pdf signature
+-keywords: [pdf, document, embed, pages, viewer, slides, minutes]
++keywords: [pdf, document, embed, attachment, preview, slides, minutes]
+ doc: |
+-  A PDF's pages drawn in place, one at a time, with Previous and Next.
+-  Write its fallback as a link to the PDF: a reader without the pack follows it, and a screen reader reads it.
++  A PDF as a card: its name, pages and size, a scrolling preview of its first pages, and Expand, Open and Download.
++  Write its fallback as a link to the PDF: a reader without the pack follows it, and its text titles the card.
+ params:
+   src:
+     type: file
+     accept: [application/pdf, .pdf]
+     doc: The PDF.
+-  page:
+-    type: number
+-    default: 1
+-    doc: The page shown first, counted from 1.
+ examples:
+   - |
+     :: embed-pdf[[The regatta's programme](./files/programme.pdf)] {src=./files/programme.pdf}
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.test.ts b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+index b929da66..46747c86 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.test.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.test.ts
+@@ -1,107 +1,156 @@
+-// The component in happy-dom, with pdf.js stood in for: happy-dom has no canvas to draw on. What is tested here is the
+-// component's own: the page it opens at, Previous and Next, the page's number, a one-page PDF without the bar, and a
+-// file pdf.js can't read. The browser tests draw real pages with pdf.js, in the strict sandbox.
++// The component in happy-dom, with pdf.js stood in for (happy-dom has no canvas to draw on) and the preview's scrolling
++// too: what is tested here is the component's own. The card's head and details, the preview's first pages, drawn as
++// they come into view, the note for the rest, Expand, Open and Download asking the host as the reader asked, and a file
++// pdf.js can't read. The browser tests draw real pages with pdf.js, in the strict sandbox.
++import { SETTLED, type MountContext, type MountedDrawing } from "@compmd/pack/component";
+ import { mountForTest } from "@compmd/pack/testing";
+-import { afterEach, describe, expect, it, vi } from "vitest";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ 
+ const drawn: number[] = [];
+-const pdf = { numPages: 3, getPage: vi.fn() };
+-const loading = { promise: Promise.resolve(pdf), destroy: vi.fn(async () => {}) };
++const pdf = { numPages: 2, getPage: vi.fn() };
++const loading = { promise: Promise.resolve(pdf), destroy: vi.fn(() => Promise.resolve()) };
+ 
+-vi.mock("pdfjs-dist", () => ({ getDocument: vi.fn(() => loading), RenderingCancelledException: class extends Error {} }));
++vi.mock("pdfjs-dist", () => ({ getDocument: vi.fn(() => loading) }));
+ vi.mock("pdfjs-dist/build/pdf.worker.min.mjs", () => ({ WorkerMessageHandler: {} }));
+ 
+-const { default: component, CLASSES, countText, pageIn } = await import("./embed-pdf.ts");
++const { default: component, CLASSES, detailsOf, moreText, PREVIEW_HEIGHT, PREVIEW_PAGES, sizeText } = await import("./embed-pdf.ts");
++
++pdf.getPage.mockImplementation((number: number) =>
++  Promise.resolve({
++    getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
++    render: () => {
++      drawn.push(number);
++      return { promise: Promise.resolve() };
++    },
++  }),
++);
++
++/** The pages the stood-in observer has been asked to watch, which a test brings into view. */
++let watched: Element[] = [];
++let seen: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => undefined;
++
++beforeEach(() => {
++  vi.stubGlobal(
++    "IntersectionObserver",
++    class {
++      constructor(callback: typeof seen) {
++        seen = callback;
++      }
++      observe(element: Element) {
++        watched.push(element);
++      }
++      unobserve() {}
++      disconnect() {}
++    },
++  );
++});
+ 
+-pdf.getPage.mockImplementation((number: number) => Promise.resolve({
+-  getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 420 * scale }),
+-  render: () => {
+-    drawn.push(number);
+-    return { promise: Promise.resolve(), cancel: () => {} };
+-  },
+-}));
++afterEach(() => {
++  drawn.length = 0;
++  watched = [];
++  pdf.numPages = 2;
++  vi.unstubAllGlobals();
++});
+ 
+ const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
+ 
+-/** The component showing the programme, opened at `page`. */
+-const drawing = (page = 1) => mountForTest(component, { params: { src: programme, page }, fallback: "The regatta's programme" });
+-
+-/** The bar's buttons and the page's number. */
+-function bar(target: HTMLElement) {
+-  const [previous, next] = Array.from(target.querySelectorAll<HTMLButtonElement>("button"));
+-  return { previous, next, count: target.querySelector(`.${CLASSES.count}`)?.textContent };
++/** The component showing the programme, mounted with a context of the test's own, which records `open`. */
++async function card(fallback = "The regatta's programme") {
++  const target = document.body.appendChild(document.createElement("div"));
++  const opened: [string, string | undefined][] = [];
++  const context = {
++    params: { src: programme },
++    fallback: { text: fallback, element: document.createElement("span") },
++    scheme: "light",
++    lang: "en",
++    fail: () => undefined,
++    busy: () => undefined,
++    open: (param: string, how?: string) => opened.push([param, how]),
++  } as unknown as MountContext;
++  const mounted = component(target, context) as MountedDrawing;
++  await mounted[SETTLED]();
++  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.textContent === name);
++  return { target, opened, buttons, mounted };
+ }
+ 
+-afterEach(() => {
+-  drawn.length = 0;
+-  pdf.numPages = 3;
++describe("sizeText, detailsOf and moreText", () => {
++  it("writes the size in the largest unit, the pages counted, and the note for the rest", () => {
++    expect([sizeText(512, "en"), sizeText(1_500, "en"), sizeText(2_400_000, "de")]).toEqual(["512 bytes", "1.5 kB", "2,4 MB"]);
++    expect(detailsOf(programme, 2, "en")).toBe("programme.pdf · PDF · 2 pages · 8 bytes");
++    expect(detailsOf(programme, 1, "en")).toBe("programme.pdf · PDF · 1 page · 8 bytes");
++    expect([moreText(1), moreText(7)]).toEqual(["1 more page: open the PDF to see it", "7 more pages: open the PDF to see them"]);
++  });
+ });
+ 
+-describe("pageIn and countText", () => {
+-  it("holds a page to the document's, the first for one that isn't a number", () => {
+-    expect([pageIn(0, 3), pageIn(2, 3), pageIn(9, 3), pageIn(2.4, 3), pageIn(Number.NaN, 3)]).toEqual([1, 2, 3, 2, 1]);
++describe("embed-pdf", () => {
++  it("shows what the PDF is, its details, and its first page drawn in the preview", async () => {
++    const { target } = await card();
++    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("The regatta's programme");
++    expect(target.querySelector(`.${CLASSES.details}`)?.textContent).toBe("programme.pdf · PDF · 2 pages · 8 bytes");
++    expect(target.querySelector<HTMLElement>(`.${CLASSES.preview}`)?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
++    const pages = target.querySelectorAll(`.${CLASSES.page}`);
++    expect(Array.from(pages, (page) => page.getAttribute("aria-label"))).toEqual(["The regatta's programme, page 1 of 2", "The regatta's programme, page 2 of 2"]);
++    expect(drawn).toEqual([1]);
+   });
+ 
+-  it("writes the page's number and the count", () => {
+-    expect(countText(2, 5)).toBe("Page 2 of 5");
++  it("titles the card with the file's name when the fallback has no text", async () => {
++    const { target } = await card("");
++    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("programme.pdf");
+   });
+-});
+ 
+-describe("embed-pdf", () => {
+-  it("draws the first page, labelled by the fallback, with Previous disabled", async () => {
+-    const shown = drawing();
+-    await shown.settled();
++  it("draws a later page once it comes into view, and only once", async () => {
++    await card();
++    expect(watched).toHaveLength(1);
++    const page = watched[0] as Element;
++    seen([{ target: page, isIntersecting: false }]);
+     expect(drawn).toEqual([1]);
+-    expect(shown.target.querySelector(`.${CLASSES.root}`)?.getAttribute("aria-label")).toBe("The regatta's programme");
+-    expect(shown.target.querySelector(`.${CLASSES.page}`)?.getAttribute("aria-label")).toBe("The regatta's programme, page 1 of 3");
+-    const { previous, next, count } = bar(shown.target);
+-    expect([previous?.disabled, next?.disabled, count]).toEqual([true, false, "Page 1 of 3"]);
+-    shown.destroy();
++    seen([{ target: page, isIntersecting: true }]);
++    seen([{ target: page, isIntersecting: true }]);
++    await vi.waitFor(() => { expect(drawn).toEqual([1, 2]); });
+   });
+ 
+-  it("turns the pages with Next and Previous, Next disabled on the last", async () => {
+-    const shown = drawing(2);
+-    await shown.settled();
+-    bar(shown.target).next?.click();
+-    await vi.waitFor(() => { expect(drawn).toEqual([2, 3]); });
+-    expect([bar(shown.target).next?.disabled, bar(shown.target).count]).toEqual([true, "Page 3 of 3"]);
+-    bar(shown.target).previous?.click();
+-    await vi.waitFor(() => { expect(drawn).toEqual([2, 3, 2]); });
+-    expect(bar(shown.target).count).toBe("Page 2 of 3");
+-    shown.destroy();
++  it("previews the first pages of a long PDF, with a note for the rest", async () => {
++    pdf.numPages = 12;
++    const { target } = await card();
++    expect(target.querySelectorAll(`.${CLASSES.page}`)).toHaveLength(PREVIEW_PAGES);
++    expect(target.querySelector(`.${CLASSES.more}`)?.textContent).toBe("7 more pages: open the PDF to see them");
+   });
+ 
+-  it("draws only the last page asked for when the reader clicks faster than pages come", async () => {
+-    const shown = drawing();
+-    await shown.settled();
+-    bar(shown.target).next?.click();
+-    bar(shown.target).next?.click();
+-    await vi.waitFor(() => { expect(bar(shown.target).count).toBe("Page 3 of 3"); });
+-    await vi.waitFor(() => { expect(drawn).toEqual([1, 3]); });
+-    shown.destroy();
++  it("has no note when the preview shows every page", async () => {
++    const { target } = await card();
++    expect(target.querySelector(`.${CLASSES.more}`)).toBeNull();
+   });
+ 
+-  it("opens at the last page for a page past the end", async () => {
+-    const shown = drawing(7);
+-    await shown.settled();
+-    expect(drawn).toEqual([3]);
+-    shown.destroy();
++  it("expands the preview to a whole page, and collapses it again", async () => {
++    const { target, buttons } = await card();
++    const preview = target.querySelector<HTMLElement>(`.${CLASSES.preview}`);
++    // A page 595 wide inside the preview's padding, 8 each side: as tall as the page, 842, and the padding.
++    Object.defineProperty(preview, "clientWidth", { value: 595 + 16 });
++    buttons("Expand")?.click();
++    expect(preview?.style.height).toBe(`${String(842 + 16)}px`);
++    expect(buttons("Collapse")?.getAttribute("aria-expanded")).toBe("true");
++    buttons("Collapse")?.click();
++    expect(preview?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
++    expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
+   });
+ 
+-  it("shows a one-page PDF without the bar", async () => {
+-    pdf.numPages = 1;
+-    const shown = drawing();
+-    await shown.settled();
+-    expect(shown.target.querySelector<HTMLElement>(`.${CLASSES.bar}`)?.hidden).toBe(true);
+-    shown.destroy();
++  it("asks the host to show the PDF in the browser's viewer on Open, and to save it on Download", async () => {
++    const { opened, buttons } = await card();
++    expect(buttons("Open")?.getAttribute("aria-label")).toBe("Open programme.pdf");
++    buttons("Open")?.click();
++    buttons("Download")?.click();
++    expect(opened).toEqual([
++      ["src", "view"],
++      ["src", "save"],
++    ]);
+   });
+ 
+   it("fails on a file pdf.js can't read, naming it, and shows the fallback", async () => {
+     const unreadable = Promise.reject(new Error("Invalid PDF structure"));
+-    unreadable.catch(() => {});
++    unreadable.catch(() => undefined);
+     const { getDocument } = await import("pdfjs-dist");
+     vi.mocked(getDocument).mockReturnValueOnce({ ...loading, promise: unreadable } as unknown as ReturnType<typeof getDocument>);
+-    const shown = drawing();
++    const shown = mountForTest(component, { params: { src: programme }, fallback: "The regatta's programme" });
+     await shown.settled();
+     expect(shown.failures).toEqual(["programme.pdf isn't a PDF pdf.js can read"]);
+     expect(shown.target.textContent).toBe("The regatta's programme");
+@@ -109,9 +158,8 @@ describe("embed-pdf", () => {
+   });
+ 
+   it("stops pdf.js when the drawing goes", async () => {
+-    const shown = drawing();
+-    await shown.settled();
+-    shown.destroy();
++    const { mounted } = await card();
++    mounted.destroy?.();
+     expect(loading.destroy).toHaveBeenCalled();
+   });
+ });
+diff --git a/compmd-packs/embed-pdf/src/embed-pdf.ts b/compmd-packs/embed-pdf/src/embed-pdf.ts
+index f7ee73b1..ac597d08 100644
+--- a/compmd-packs/embed-pdf/src/embed-pdf.ts
++++ b/compmd-packs/embed-pdf/src/embed-pdf.ts
+@@ -1,46 +1,75 @@
+-// `embed-pdf`: a PDF the document links, drawn in place a page at a time with pdf.js, with Previous and Next and the
+-// page's number. The PDF is a file param, read in the strict frame (docs/component-files.md). pdf.js parses in a worker
+-// when it can; a strict frame allows no worker, so its parser runs in the page, handed to it as `pdfjsWorker`. On
+-// paper, the page shown, without the buttons.
++// `embed-pdf`: a PDF the document links, as a card: what it is, its name, pages and size, and a preview of its first
++// pages that scrolls inside the card, drawn with pdf.js, with Expand, Open and Download. The PDF is a file param, read
++// in the strict frame (docs/component-files.md); Open and Download ask the host (`open`, spec §7.4), which opens or
++// saves the file from where it is. pdf.js parses in a worker when it can; a strict frame allows no worker, so its parser
++// runs in the page, handed to it as `pdfjsWorker`. On paper, the card's head and the first page, without the buttons.
+ import { draw, DrawingSheet } from "@compmd/pack/component";
+-import { getDocument, RenderingCancelledException, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
++import { getDocument, type PDFDocumentProxy } from "pdfjs-dist";
+ import * as parser from "pdfjs-dist/build/pdf.worker.min.mjs";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+ export interface Params {
+   /** The PDF. */
+   src: File;
+-  /** The page shown first, counted from 1. */
+-  page: number;
+ }
+ 
+ /** The classes the pack's stylesheet styles. */
+-export const CLASSES = { root: "embed-pdf", page: "embed-pdf-page", bar: "embed-pdf-bar", count: "embed-pdf-count" } as const;
++export const CLASSES = {
++  card: "embed-pdf",
++  name: "embed-pdf-name",
++  details: "embed-pdf-details",
++  buttons: "embed-pdf-buttons",
++  preview: "embed-pdf-preview",
++  page: "embed-pdf-page",
++  more: "embed-pdf-more",
++} as const;
+ 
+-/** The pack's stylesheet: on paper, the page alone. */
+-const CSS = `@media print {
+-  .${CLASSES.bar} { display: none !important; }
+-  .${CLASSES.root} { border: none !important; }
+-}`;
++/** The pages the preview shows, at most: the rest are the PDF's own, opened whole. */
++export const PREVIEW_PAGES = 5;
++
++/** The preview's height, in CSS pixels, until the reader expands it. */
++export const PREVIEW_HEIGHT = 320;
++
++/** The space around the preview's pages, inside its height, in CSS pixels. */
++const PREVIEW_PADDING = 8;
++
++/** How far below the preview's visible part a page is drawn ahead of the reader, in CSS pixels. */
++const AHEAD = 200;
+ 
+ /** The widest a page is drawn, in CSS pixels, when the frame doesn't say its width. */
+ const DEFAULT_WIDTH = 720;
+ 
++/** The pack's stylesheet: on paper, the head and the first page whole, with no buttons, scroll or further pages. */
++const CSS = `@media print {
++  .${CLASSES.buttons}, .${CLASSES.more} { display: none !important; }
++  .${CLASSES.preview} { height: auto !important; overflow: visible !important; }
++  .${CLASSES.page} ~ .${CLASSES.page} { display: none !important; }
++}`;
++
+ (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = parser;
+ 
+ /**
+- * `page` held to the document's pages: a number between 1 and `count`, the first page for one that isn't a number.
++ * `bytes` as a size in the box's language, in the largest decimal unit it is at least one of: bytes written out, the
++ * larger units short, with one decimal.
+  *
+  * @example
+- * pageIn(9, 4); // 4
++ * sizeText(1_500, "en"); // "1.5 kB"
+  */
+-export function pageIn(page: number, count: number): number {
+-  return Number.isFinite(page) ? Math.min(count, Math.max(1, Math.round(page))) : 1;
++export function sizeText(bytes: number, lang: string): string {
++  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
++  const unit = Math.min(units.length - 1, bytes < 1000 ? 0 : Math.floor(Math.log10(bytes) / 3));
++  return new Intl.NumberFormat(lang, { style: "unit", unit: units[unit], unitDisplay: unit === 0 ? "long" : "short", maximumFractionDigits: unit === 0 ? 0 : 1 }).format(bytes / 1000 ** unit);
++}
++
++/** The words under the title: `programme.pdf · PDF · 2 pages · 1.5 kB`. */
++export function detailsOf(file: File, pages: number, lang: string): string {
++  const count = new Intl.NumberFormat(lang).format(pages);
++  return [file.name, "PDF", `${count} ${pages === 1 ? "page" : "pages"}`, sizeText(file.size, lang)].join(" · ");
+ }
+ 
+-/** The words under the page: "Page 2 of 5". */
+-export function countText(page: number, count: number): string {
+-  return `Page ${String(page)} of ${String(count)}`;
++/** The note at the preview's end for a PDF longer than it: `7 more pages: open the PDF to see them`. */
++export function moreText(rest: number): string {
++  return `${String(rest)} more ${rest === 1 ? "page" : "pages"}: open the PDF to see ${rest === 1 ? "it" : "them"}`;
+ }
+ 
+ /** The PDF in `file`, parsed; destroyed when `signal` aborts. */
+@@ -54,94 +83,161 @@ async function documentOf(file: File, signal: AbortSignal): Promise<PDFDocumentP
+   }
+ }
+ 
+-/**
+- * Draws the pages of `pdf` on `canvas`, one at a time, as wide as `width` CSS pixels, sharp on the screen's pixels.
+- * pdf.js draws one page on a canvas at a time: a page asked for while another draws cancels it.
+- */
+-class PageCanvas {
+-  #drawing: RenderTask | undefined;
+-
+-  constructor(readonly pdf: PDFDocumentProxy, readonly canvas: HTMLCanvasElement, readonly width: number) {}
++/** A page of the preview: its canvas, shaped as the page from the start, drawn once, when asked. */
++class PreviewPage {
++  readonly canvas: HTMLCanvasElement;
++  #drawn: Promise<void> | undefined;
++
++  constructor(document: Document, readonly pdf: PDFDocumentProxy, readonly number: number, readonly width: number, readonly ratio: number, label: string) {
++    this.canvas = document.createElement("canvas");
++    this.canvas.className = CLASSES.page;
++    this.canvas.setAttribute("role", "img");
++    this.canvas.setAttribute("aria-label", label);
++    this.canvas.style.cssText = `display: block; width: 100%; height: auto; aspect-ratio: ${String(ratio)}; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);`;
++  }
+ 
+-  /** The pages asked for so far: a page whose data comes after a later page was asked for isn't drawn. */
+-  #asked = 0;
++  /** Draws the page as wide as the preview, sharp on the screen's pixels; once, however often it is asked. */
++  draw(): Promise<void> {
++    this.#drawn ??= this.#render();
++    return this.#drawn;
++  }
+ 
+-  async draw(number: number): Promise<void> {
+-    const asked = ++this.#asked;
+-    const page = await this.pdf.getPage(number);
+-    if (asked !== this.#asked) return;
++  async #render(): Promise<void> {
++    const page = await this.pdf.getPage(this.number);
+     const natural = page.getViewport({ scale: 1 });
+     const viewport = page.getViewport({ scale: (this.width / natural.width) * (globalThis.devicePixelRatio || 1) });
+-    this.#drawing?.cancel();
+     this.canvas.width = Math.ceil(viewport.width);
+     this.canvas.height = Math.ceil(viewport.height);
+-    this.canvas.style.aspectRatio = `${String(natural.width)} / ${String(natural.height)}`;
+-    const drawing = page.render({ canvas: this.canvas, viewport });
+-    this.#drawing = drawing;
+-    try {
+-      await drawing.promise;
+-    } catch (error) {
+-      if (!(error instanceof RenderingCancelledException)) throw error;
+-    }
++    await page.render({ canvas: this.canvas, viewport }).promise;
+   }
+ }
+ 
+-/** A button of the bar. */
+-function button(document: Document, text: string, label: string): HTMLButtonElement {
++/** A button of the card's head. */
++function button(document: Document, text: string, label: string, onClick: () => void): HTMLButtonElement {
+   const element = document.createElement("button");
+   element.type = "button";
+   element.textContent = text;
+   element.setAttribute("aria-label", label);
+-  element.style.cssText = "font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 0.15em 0.8em; cursor: pointer;";
++  element.style.cssText = "font: inherit; font-size: 0.9em; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 0.2em 0.9em; cursor: pointer;";
++  element.addEventListener("click", onClick);
++  return element;
++}
++
++const SVG = "http://www.w3.org/2000/svg";
++
++/** A page with its corner folded and "PDF" on it, in the text colour: drawn, as an emoji may show as a blank. */
++function pdfIcon(document: Document): SVGSVGElement {
++  const svg = document.createElementNS(SVG, "svg");
++  svg.setAttribute("viewBox", "0 0 24 24");
++  svg.setAttribute("aria-hidden", "true");
++  svg.style.cssText = "width: 2em; height: 2em; flex: none;";
++  const outline = svg.appendChild(document.createElementNS(SVG, "path"));
++  outline.setAttribute("d", "M5 2.75h9l4.25 4.25v14.25H5zM14 2.75V7h4.25");
++  outline.setAttribute("style", "fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round;");
++  const label = svg.appendChild(document.createElementNS(SVG, "text"));
++  label.setAttribute("x", "11.6");
++  label.setAttribute("y", "17.5");
++  label.setAttribute("text-anchor", "middle");
++  label.setAttribute("style", "font: bold 5.5px sans-serif; fill: currentColor;");
++  label.textContent = "PDF";
++  return svg;
++}
++
++/** The card's head: the icon, the title and the details, and its buttons. */
++function head(document: Document, title: string, details: string, buttons: HTMLButtonElement[]): HTMLElement {
++  const element = document.createElement("div");
++  element.style.cssText = "display: flex; align-items: center; gap: 0.75em; flex-wrap: wrap;";
++  const text = document.createElement("div");
++  text.style.cssText = "flex: 1; min-width: 12em;";
++  const name = text.appendChild(document.createElement("div"));
++  name.className = CLASSES.name;
++  name.textContent = title;
++  name.style.cssText = "font-weight: 600;";
++  const line = text.appendChild(document.createElement("div"));
++  line.className = CLASSES.details;
++  line.textContent = details;
++  line.style.cssText = "font-size: 0.85em; opacity: 0.75;";
++  const row = document.createElement("div");
++  row.className = CLASSES.buttons;
++  row.style.cssText = "display: flex; gap: 0.4em;";
++  row.append(...buttons);
++  element.append(pdfIcon(document), text, row);
+   return element;
+ }
+ 
++/** Draws each of `pages` once it comes within `AHEAD` of `preview`'s visible part, as the reader scrolls. */
++function drawAsSeen(preview: HTMLElement, pages: readonly PreviewPage[], signal: AbortSignal): void {
++  const byCanvas = new Map(pages.map((page) => [page.canvas as Element, page]));
++  const observer = new IntersectionObserver(
++    (entries) => {
++      for (const entry of entries.filter((seen) => seen.isIntersecting)) {
++        observer.unobserve(entry.target);
++        void byCanvas.get(entry.target)?.draw().catch(() => undefined);
++      }
++    },
++    { root: preview, rootMargin: `0px 0px ${String(AHEAD)}px 0px` },
++  );
++  for (const page of pages) observer.observe(page.canvas);
++  signal.addEventListener("abort", () => { observer.disconnect(); }, { once: true });
++}
++
+ /** The pack's stylesheet, adopted by the frame once. */
+ let sheet: DrawingSheet | undefined;
+ 
+-export default draw<Params>(async ({ src, page }, { fallback, signal }) => {
++export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", open }) => {
+   const document = globalThis.document;
+   const pdf = await documentOf(src, signal);
+   const count = pdf.numPages;
+   const width = Math.min(document.documentElement.clientWidth || DEFAULT_WIDTH, DEFAULT_WIDTH * 2);
+ 
+-  const root = document.createElement("figure");
+-  root.className = CLASSES.root;
+-  root.setAttribute("aria-label", fallback);
+-  root.style.cssText = "margin: 0; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 6px; overflow: hidden;";
+-  const canvas = root.appendChild(document.createElement("canvas"));
+-  canvas.className = CLASSES.page;
+-  canvas.setAttribute("role", "img");
+-  canvas.style.cssText = "display: block; width: 100%; height: auto; background: #ffffff;";
+-
+-  const bar = root.appendChild(document.createElement("figcaption"));
+-  bar.className = CLASSES.bar;
+-  bar.style.cssText = "display: flex; align-items: center; justify-content: center; gap: 0.75em; padding: 0.5em; font-size: 0.9em;";
+-  const previous = button(document, "‹ Previous", "Previous page");
+-  const shown = document.createElement("span");
+-  shown.className = CLASSES.count;
+-  shown.setAttribute("aria-live", "polite");
+-  const next = button(document, "Next ›", "Next page");
+-  bar.append(previous, shown, next);
+-
+-  const pages = new PageCanvas(pdf, canvas, width);
+-  let current = pageIn(page, count);
+-  const show = async (number: number) => {
+-    current = number;
+-    shown.textContent = countText(current, count);
+-    canvas.setAttribute("aria-label", `${fallback}, ${countText(current, count).toLowerCase()}`);
+-    previous.disabled = current === 1;
+-    next.disabled = current === count;
+-    await pages.draw(current);
+-  };
+-  previous.addEventListener("click", () => { void show(current - 1); });
+-  next.addEventListener("click", () => { void show(current + 1); });
+-  if (count === 1) bar.hidden = true;
+-  await show(current);
++  const card = document.createElement("figure");
++  card.className = CLASSES.card;
++  card.setAttribute("aria-label", fallback);
++  card.style.cssText = "margin: 0; padding: 0.75em; display: flex; flex-direction: column; gap: 0.75em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px;";
++
++  const preview = document.createElement("div");
++  preview.className = CLASSES.preview;
++  preview.setAttribute("role", "region");
++  preview.setAttribute("aria-label", `Preview of ${src.name}`);
++  preview.tabIndex = 0;
++  preview.style.cssText = `box-sizing: border-box; height: ${String(PREVIEW_HEIGHT)}px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75em; padding: ${String(PREVIEW_PADDING)}px; border-radius: 4px; background: color-mix(in srgb, currentColor 8%, transparent);`;
++
++  const shown = Math.min(count, PREVIEW_PAGES);
++  const pages: PreviewPage[] = [];
++  for (let number = 1; number <= shown; number += 1) {
++    const { width: pageWidth, height } = (await pdf.getPage(number)).getViewport({ scale: 1 });
++    pages.push(new PreviewPage(document, pdf, number, width, pageWidth / height, `${fallback}, page ${String(number)} of ${String(count)}`));
++  }
++  preview.append(...pages.map((page) => page.canvas));
++  if (count > shown) {
++    const more = preview.appendChild(document.createElement("p"));
++    more.className = CLASSES.more;
++    more.textContent = moreText(count - shown);
++    more.style.cssText = "margin: 0; text-align: center; font-size: 0.85em; opacity: 0.75;";
++  }
++
++  // Expanded, the preview is as tall as the first page drawn at the preview's width, so a whole page shows at once.
++  const firstRatio = pages[0]?.ratio ?? 1;
++  let expanded = false;
++  const expand = button(document, "Expand", "Expand the preview", () => {
++    expanded = !expanded;
++    const page = Math.ceil((preview.clientWidth - 2 * PREVIEW_PADDING) / firstRatio);
++    preview.style.height = `${String(expanded ? page + 2 * PREVIEW_PADDING : PREVIEW_HEIGHT)}px`;
++    expand.textContent = expanded ? "Collapse" : "Expand";
++    expand.setAttribute("aria-label", expanded ? "Collapse the preview" : "Expand the preview");
++    expand.setAttribute("aria-expanded", String(expanded));
++  });
++  expand.setAttribute("aria-expanded", "false");
++  const opener = button(document, "Open", `Open ${src.name}`, () => { open?.("src", "view"); });
++  const download = button(document, "Download", `Download ${src.name}`, () => { open?.("src", "save"); });
++
++  card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [expand, opener, download]), preview);
++  await pages[0]?.draw();
++  drawAsSeen(preview, pages.slice(1), signal);
+ 
+   if (sheet === undefined) {
+     sheet = new DrawingSheet(document.documentElement);
+     sheet.replace(CSS, document.head);
+   }
+-  return root;
++  return card;
+ });
+diff --git a/compmd-packs/embed-pdf/test/page.test.ts b/compmd-packs/embed-pdf/test/page.test.ts
+index da345884..a5a6ffae 100644
+--- a/compmd-packs/embed-pdf/test/page.test.ts
++++ b/compmd-packs/embed-pdf/test/page.test.ts
+@@ -1,8 +1,9 @@
+ // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
+-// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. pdf.js draws the PDF's pages in
+-// the frame, its parser in the page as the frame allows no worker, with nothing refused; Next and Previous turn the
+-// pages; `page` opens at another; the missing PDF shows the fallback, the link, and is reported as W133; and on paper
+-// the page prints without the bar.
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The card shows the PDF's details
++// and pdf.js draws its first page in the preview, its parser in the page as the frame allows no worker, with nothing
++// refused; Expand shows a whole page; Open opens the PDF at its own address in a new tab, and Download saves it, both
++// by the host's page; the missing PDF shows the fallback, the link, and is reported as W133; and on paper the card
++// prints with its first page, without the buttons.
+ import { join } from "node:path";
+ import { readPack, servePack } from "@compmd/pack";
+ import { problemsOn, reported } from "@compmd/pack/test-page";
+@@ -19,7 +20,9 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+ ];
+ 
+ const PROGRAMME = "The regatta's programme";
+-const ENTRIES = "How to enter the regatta";
++
++/** `PREVIEW_HEIGHT` in `src/embed-pdf.ts`: the preview's height until it is expanded. */
++const PREVIEW_HEIGHT = 320;
+ 
+ let server: ViteDevServer;
+ 
+@@ -31,12 +34,12 @@ afterAll(async () => {
+   await server.close();
+ });
+ 
+-/** The viewer labelled `label`. */
+-const viewer = (label: string) => `.embed-pdf[aria-label="${label}"]`;
++/** The card labelled `label`. */
++const card = (label: string) => `.embed-pdf[aria-label="${label}"]`;
+ 
+ /**
+  * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
+- * only in a test: `beforeAll` waits with it for the page's viewers.
++ * only in a test: `beforeAll` waits with it for the page's card.
+  */
+ async function frameWith(page: Page, selector: string): Promise<Frame> {
+   const deadline = Date.now() + 8_000;
+@@ -48,8 +51,8 @@ async function frameWith(page: Page, selector: string): Promise<Frame> {
+ }
+ 
+ /** How many of the canvas's pixels, sampled across it, aren't white: ink on the page. */
+-const inked = (frame: Frame, label: string) =>
+-  frame.locator(`${viewer(label)} canvas`).evaluate((canvas: HTMLCanvasElement) => {
++const inked = (frame: Frame, selector: string) =>
++  frame.locator(selector).evaluate((canvas: HTMLCanvasElement) => {
+     const context = canvas.getContext("2d");
+     if (context === null) return 0;
+     const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+@@ -64,57 +67,91 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+   let problems: string[];
+   let programme: Frame;
+ 
+-  // One page, loaded once and every viewer drawn: a test that changes it (a page turned, print) puts it back, and
+-  // waits until it is, even when it fails.
++  // One page, loaded once and the card drawn: a test that changes it (Expand, print) puts it back, and waits until it
++  // is, even when it fails.
+   beforeAll(async () => {
+     browser = await type.launch({ headless: true, ...options });
+-    page = await browser.newPage({ colorScheme: "light" });
++    page = await browser.newPage({ colorScheme: "light", acceptDownloads: true });
+     problems = problemsOn(page);
+     await page.goto(`http://localhost:${String(PORT)}/`);
+-    programme = await frameWith(page, viewer(PROGRAMME));
+-    await frameWith(page, viewer(ENTRIES));
++    programme = await frameWith(page, card(PROGRAMME));
+   });
+ 
+   afterAll(async () => {
+     await browser.close();
+   });
+ 
+-  it("draws the PDF's first page, with ink on it, with nothing refused, and reports the missing one", async () => {
+-    expect(await programme.locator(`${viewer(PROGRAMME)} .embed-pdf-count`).textContent()).toBe("Page 1 of 2");
+-    expect(await inked(programme, PROGRAMME)).toBeGreaterThan(20);
++  const preview = () => programme.locator(`${card(PROGRAMME)} .embed-pdf-preview`);
++
++  it("shows the PDF's details and draws its first page, with nothing refused, and reports the missing one", async () => {
++    expect(await programme.locator(`${card(PROGRAMME)} .embed-pdf-details`).textContent()).toMatch(/^programme\.pdf · PDF · 2 pages · [\d.]+ kB$/);
++    expect(await inked(programme, `${card(PROGRAMME)} .embed-pdf-page >> nth=0`)).toBeGreaterThan(20);
+     await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W133 /)]);
+     // The missing minutes are the browser's only complaint: their 404.
+     expect(problems.filter((problem) => !problem.includes("404 (Not Found)"))).toEqual([]);
+   });
+ 
+-  it("turns the pages with Next and Previous", async () => {
+-    const count = programme.locator(`${viewer(PROGRAMME)} .embed-pdf-count`);
++  it("draws the second page once the reader scrolls to it", async () => {
++    const second = `${card(PROGRAMME)} .embed-pdf-page >> nth=1`;
++    await preview().evaluate((element) => {
++      element.scrollTop = element.scrollHeight;
++    });
++    await expect.poll(() => inked(programme, second), { timeout: 4_000 }).toBeGreaterThan(20);
++  });
++
++  it("expands the preview to a whole page, and collapses it", async () => {
++    const height = () => preview().evaluate((element) => element.getBoundingClientRect().height);
++    try {
++      await programme.getByRole("button", { name: "Expand the preview" }).click();
++      await expect.poll(height).toBeGreaterThan(PREVIEW_HEIGHT + 100);
++      const page = await programme.locator(`${card(PROGRAMME)} .embed-pdf-page >> nth=0`).boundingBox();
++      expect(await height()).toBeGreaterThanOrEqual(page?.height ?? Infinity);
++    } finally {
++      const collapse = programme.getByRole("button", { name: "Collapse the preview" });
++      if ((await collapse.count()) > 0) await collapse.click();
++      await expect.poll(height).toBe(PREVIEW_HEIGHT);
++    }
++  });
++
++  // What the host's page asks the browser to open, not the tab: a headless browser has no PDF viewer, and may make
++  // the tab a download instead.
++  it("opens the PDF at its own address in a new tab on Open", async () => {
++    await page.evaluate(() => {
++      const opened: string[] = [];
++      Object.assign(window, { opened, openBefore: window.open });
++      window.open = (url) => {
++        opened.push(String(url));
++        return null;
++      };
++    });
+     try {
+-      await programme.getByRole("button", { name: "Next page" }).click();
+-      await expect.poll(() => count.textContent()).toBe("Page 2 of 2");
+-      expect(await programme.getByRole("button", { name: "Next page" }).isDisabled()).toBe(true);
++      await programme.getByRole("button", { name: "Open programme.pdf" }).click();
++      await expect.poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened), { timeout: 4_000 }).toEqual([`http://localhost:${String(PORT)}/files/programme.pdf`]);
+     } finally {
+-      await programme.getByRole("button", { name: "Previous page" }).click();
+-      await expect.poll(() => count.textContent()).toBe("Page 1 of 2");
++      await page.evaluate(() => {
++        window.open = (window as unknown as { openBefore: typeof window.open }).openBefore;
++      });
+     }
+   });
+ 
+-  it("opens at the page `page` names", async () => {
+-    const entries = await frameWith(page, viewer(ENTRIES));
+-    expect(await entries.locator(`${viewer(ENTRIES)} .embed-pdf-count`).textContent()).toBe("Page 2 of 2");
++  it("saves the PDF on Download", async () => {
++    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), programme.getByRole("button", { name: "Download programme.pdf" }).click()]);
++    expect(download.suggestedFilename()).toBe("programme.pdf");
+   });
+ 
+   it("shows the fallback, the link, in the page, for the PDF that isn't there", async () => {
+     await expect.poll(() => page.getByRole("link", { name: "The November minutes" }).isVisible(), { timeout: 4_000 }).toBe(true);
+   });
+ 
+-  it("prints the page without the bar", async () => {
++  it("prints the card with its first page, without the buttons", async () => {
+     const printing = () => page.evaluate(() => matchMedia("print").matches);
++    const pages = programme.locator(`${card(PROGRAMME)} .embed-pdf-page`);
+     try {
+       await page.emulateMedia({ media: "print" });
+       await expect.poll(printing).toBe(true);
+-      expect(await programme.locator(`${viewer(PROGRAMME)} canvas`).isVisible()).toBe(true);
+-      expect(await programme.locator(`${viewer(PROGRAMME)} .embed-pdf-bar`).isVisible()).toBe(false);
++      expect(await pages.nth(0).isVisible()).toBe(true);
++      expect(await pages.nth(1).isVisible()).toBe(false);
++      expect(await programme.locator(`${card(PROGRAMME)} .embed-pdf-buttons`).isVisible()).toBe(false);
+     } finally {
+       await page.emulateMedia({ media: "screen" });
+       await expect.poll(printing).toBe(false);
+diff --git a/npm-packages/pack/src/component.test.ts b/npm-packages/pack/src/component.test.ts
+index f1effaef..aa35ce0f 100644
+--- a/npm-packages/pack/src/component.test.ts
++++ b/npm-packages/pack/src/component.test.ts
+@@ -142,6 +142,23 @@ describe("draw", () => {
+     two.destroy();
+   });
+ 
++  it("gives a drawing the host's `open`, to offer a file param's file from its buttons", async () => {
++    const opened: [string, string | undefined][] = [];
++    let offer: ((param: string, how?: "save" | "view") => void) | undefined;
++    const mount = draw((_params, { open }) => {
++      offer = open;
++      return "drawn";
++    });
++    const target = document.createElement("div");
++    const fallback = { text: "", element: document.createElement("span") };
++    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]) });
++    await vi.waitFor(() => {
++      expect(target.textContent).toBe("drawn");
++    });
++    offer?.("src", "view");
++    expect(opened).toEqual([["src", "view"]]);
++  });
++
+   it("tells the page it is drawing, until the drawing shows or a newer draw overtakes it (`busy`)", async () => {
+     const slow = later<string>();
+     const busy: Promise<unknown>[] = [];
+diff --git a/npm-packages/pack/src/component.ts b/npm-packages/pack/src/component.ts
+index e2582267..08f1a93d 100644
+--- a/npm-packages/pack/src/component.ts
++++ b/npm-packages/pack/src/component.ts
+@@ -1,13 +1,13 @@
+ // `@compmd/pack/component` (docs/writing-a-pack.md, decision 6): what a component that draws asynchronously would
+ // otherwise write itself, bundled into its module. A component that draws synchronously writes plain `mount`.
+ 
+-import type { Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
++import type { FileOffer, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+ import { messageOf } from "./message-of.ts";
+ import { CONTAIN, fitBox } from "./fit.ts";
+ import { DrawingSheet, parseMarkup } from "./markup.ts";
+ 
+ /** The host contract's types (spec §7.4). */
+-export type { Fallback, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
++export type { Fallback, FileOffer, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+ export { fillBox, fitBox } from "./fit.ts";
+ export { DrawingSheet } from "./markup.ts";
+ 
+@@ -50,6 +50,11 @@ export interface DrawContext {
+   type?: TypeStyle;
+   /** The box's language (spec §7.4), a BCP 47 tag, to write dates and numbers in; absent from a renderer before it. */
+   lang?: string;
++  /**
++   * Offers the reader the file of a `file` param (spec §7.4), from a button the reader clicks: `"save"` downloads it,
++   * `"view"` opens it in the browser's viewer, the host's choice without `how`. Absent from a renderer before it.
++   */
++  open?: (param: string, how?: FileOffer) => void;
+   /** Aborted when a newer draw overtakes this one, or the component goes. */
+   signal: AbortSignal;
+ }
+@@ -110,8 +115,8 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
+       const job = async () => {
+         // A draw waiting its turn may be overtaken before it starts.
+         own.signal.throwIfAborted();
+-        const { type, lang } = context as Partial<MountContext>;
+-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
++        const { type, lang, open } = context as Partial<MountContext>;
++        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), signal: own.signal });
+         if (own.signal.aborted) return;
+         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
+         if (typeof drawn === "string") {
+diff --git a/npm-packages/render/src/component-files.test.ts b/npm-packages/render/src/component-files.test.ts
+index 48cfd775..eee7b42f 100644
+--- a/npm-packages/render/src/component-files.test.ts
++++ b/npm-packages/render/src/component-files.test.ts
+@@ -1,5 +1,5 @@
+ import { afterEach, describe, expect, it } from "vitest";
+-import type { ComponentError, ComponentRecovered, Mount, Params } from "./contract.ts";
++import type { ComponentError, ComponentRecovered, FileOffer, Mount, Params } from "./contract.ts";
+ import type { FileAnswer, FileParam, FileSource } from "./file-params.ts";
+ import { createPage, type PageOptions } from "./page.ts";
+ import type { ExpandedComponent, ExpandedParam, ExpandedRoot } from "./tree.ts";
+@@ -21,7 +21,7 @@ function page(options: PageOptions = {}) {
+   const drawn: Params[] = [];
+   const errors: ComponentError[] = [];
+   const recovered: ComponentRecovered[] = [];
+-  let open: (param: string) => void = () => undefined;
++  let open: (param: string, how?: FileOffer) => void = () => undefined;
+   const tab: Mount = (target, context) => {
+     drawn.push(context.params);
+     target.textContent = "drawn";
+@@ -47,8 +47,8 @@ function page(options: PageOptions = {}) {
+     drawn,
+     errors,
+     recovered,
+-    open: (param: string) => {
+-      open(param);
++    open: (param: string, how?: unknown) => {
++      open(param, how as FileOffer);
+     },
+   };
+ }
+@@ -181,4 +181,17 @@ describe("open", () => {
+     open("other");
+     expect(offered.map((param) => param.key)).toEqual(["src"]);
+   });
++
++  it("gives the host how the reader asked for it, and leaves it to the host for anything else", async () => {
++    const offered: (FileOffer | undefined)[] = [];
++    const { files } = source({ "./programme.pdf": { name: "programme.pdf", type: "application/pdf", size: 1, modified: null } });
++    const { shown, open } = page({ files, openFile: (_param, how) => offered.push(how) });
++    shown.render(tree(use(file("src", "./programme.pdf", { read: false }))));
++    await shown.drawn();
++    open("src", "save");
++    open("src", "view");
++    open("src");
++    open("src", "print");
++    expect(offered).toEqual(["save", "view", undefined, undefined]);
++  });
+ });
+diff --git a/npm-packages/render/src/component.ts b/npm-packages/render/src/component.ts
+index cbefed67..04511592 100644
+--- a/npm-packages/render/src/component.ts
++++ b/npm-packages/render/src/component.ts
+@@ -1,6 +1,7 @@
+ // The component layer: one host-language component node in its outer box, run through the host contract
+ // (spec §7.4). Its caller renders the slots and the fallback, so a region and an editor's widget can both use it.
+-import type { ComponentError, ComponentRecovered, Fallback, Mount, MountedComponent, MountContext, Scheme, Slots } from "./contract.ts";
++import type { ComponentError, ComponentRecovered, Fallback, FileOffer, Mount, MountedComponent, MountContext, Scheme, Slots } from "./contract.ts";
++import { offerIn } from "./file-offer.ts";
+ import { applyBox } from "./box.ts";
+ import { fitOf, isRtl, sameFit } from "./fit.ts";
+ import { sameType, typeStyleOf } from "./type-style.ts";
+@@ -62,8 +63,8 @@ export interface ComponentOptions {
+   refused?: RefusedImages | undefined;
+   /** The page's views that read files: the use asks for its files again when the host says one of them changed. */
+   readers?: FileReaders | undefined;
+-  /** Offers the reader the file of a `file` param of the use (`context.open`); without it, `open` does nothing. */
+-  open?: ((param: FileParam) => void) | undefined;
++  /** Offers the reader the file of a `file` param of the use (`context.open`), as `how` asks; without it, `open` does nothing. */
++  open?: ((param: FileParam, how?: FileOffer) => void) | undefined;
+ }
+ 
+ /** The next use's id in this window. */
+@@ -204,9 +205,9 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+     busy: (work) => {
+       if (!destroyed) options.onBusy?.(work);
+     },
+-    open: (param) => {
++    open: (param, how) => {
+       const file = fileParamsOf(current.params).find((asked) => asked.key === param && asked.destination === "file");
+-      if (file && !destroyed) options.open?.(file);
++      if (file && !destroyed) options.open?.(file, offerIn(how));
+     },
+     ...(options.host === undefined ? {} : { host: options.host }),
+   };
+diff --git a/npm-packages/render/src/contract.ts b/npm-packages/render/src/contract.ts
+index 32083685..a987ba21 100644
+--- a/npm-packages/render/src/contract.ts
++++ b/npm-packages/render/src/contract.ts
+@@ -32,6 +32,9 @@ export interface Fallback {
+ /** A colour scheme a component is shown in. */
+ export type Scheme = "light" | "dark";
+ 
++/** How the reader asked for an offered file (spec §7.4, `open`): saved, or shown in the browser's own viewer. */
++export type FileOffer = "save" | "view";
++
+ /**
+  * How a component fits a drawing with an aspect ratio of its own in its box (spec §7.4): `contain` (as large as
+  * fits), `cover` (the box filled, the rest cropped) or `fill` (stretched); and where it sits, as fractions of the free
+@@ -94,11 +97,15 @@ export interface MountContext {
+    */
+   busy: (work: Promise<unknown>) => void;
+   /**
+-   * Offers the reader the file of the `file` param `param` (spec §7.4): to save it, or to show it in the browser's
+-   * viewer. Only from a reader's click in the component's box, and only for a `file` param of this use; any other call
+-   * is ignored.
++   * Offers the reader the file of the `file` param `param` (spec §7.4), as `how` says: `"save"`, a download under its
++   * name; `"view"`, opened as a link to it would be, in the browser's viewer for a PDF or an image; without it, as the
++   * host chooses. Only from a reader's click in the component's box, and only for a `file` param of this use; any other
++   * call is ignored.
++   *
++   * @example
++   * download.addEventListener("click", () => context.open("src", "save"));
+    */
+-  open: (param: string) => void;
++  open: (param: string, how?: FileOffer) => void;
+   /** What the host gives components it trusts; absent otherwise. */
+   host?: unknown;
+ }
+diff --git a/npm-packages/render/src/file-offer.test.ts b/npm-packages/render/src/file-offer.test.ts
+new file mode 100644
+index 00000000..75cbe72c
+--- /dev/null
++++ b/npm-packages/render/src/file-offer.test.ts
+@@ -0,0 +1,8 @@
++import { describe, expect, it } from "vitest";
++import { offerIn } from "./file-offer.ts";
++
++describe("offerIn", () => {
++  it("keeps save and view, and leaves anything else to the host", () => {
++    expect([offerIn("save"), offerIn("view"), offerIn(undefined), offerIn("print"), offerIn(1)]).toEqual(["save", "view", undefined, undefined, undefined]);
++  });
++});
+diff --git a/npm-packages/render/src/file-offer.ts b/npm-packages/render/src/file-offer.ts
+new file mode 100644
+index 00000000..0d876d12
+--- /dev/null
++++ b/npm-packages/render/src/file-offer.ts
+@@ -0,0 +1,14 @@
++// How the reader asked for an offered file (spec §7.4, `open`), as a component or a frame's message gives it: checked,
++// since either may send anything.
++import type { FileOffer } from "./contract.ts";
++
++/**
++ * `how` when it is a way to offer a file, `"save"` or `"view"`; `undefined` otherwise, which leaves it to the host.
++ *
++ * @example
++ * offerIn("view"); // "view"
++ * offerIn("print"); // undefined
++ */
++export function offerIn(how: unknown): FileOffer | undefined {
++  return how === "save" || how === "view" ? how : undefined;
++}
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index 124e86c2..cc362afb 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -26,6 +26,7 @@ export { imageSources, type ImageSource, type RefusedImage } from "./images.ts";
+ export { fallbackMessage } from "./fallback-message.ts";
+ export { fileParamsOf, fileSources, isFileDetails, type FileAnswer, type FileDetails, type FileParam, type FileProblem, type FileSource, type UnavailableFile } from "./file-params.ts";
+ export type { FileChanges } from "./file-readers.ts";
++export { offerIn } from "./file-offer.ts";
+ export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
+ export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
+ export { ownSchemes, safeUrl, urlScheme } from "./html.ts";
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index d9e4c4d4..50fb120c 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -1,7 +1,7 @@
+ // The region layer: any list of expanded nodes rendered into a target and updated in place by key, with
+ // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
+ import { Busy } from "./busy.ts";
+-import type { ComponentError, ComponentRecovered, Mount, RenderError } from "./contract.ts";
++import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
+ import type { DestinationKind } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import type { FileParam, FileSource } from "./file-params.ts";
+@@ -96,9 +96,10 @@ export interface SurfaceOptions {
+   files?: FileSource;
+   /**
+    * Offers the reader the file of a use's `file` param, from the component's `open` (spec §7.4): only from a reader's
+-   * click in its box, which the host checks, and never from the component's copy. Without it, `open` does nothing.
++   * click in its box, which the host checks, and never from the component's copy; saved or viewed as `how` asks, the
++   * host's choice without it. Without `openFile`, `open` does nothing.
+    */
+-  openFile?(param: FileParam): void;
++  openFile?(param: FileParam, how?: FileOffer): void;
+   /**
+    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
+    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index 49844c13..f6352d99 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -5,7 +5,7 @@
+ import type { Busy } from "./busy.ts";
+ import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
+ import { lookup } from "./lookup.ts";
+-import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
++import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./contract.ts";
+ import type { DestinationResolver } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import { ExampleView } from "./example-view.ts";
+@@ -98,7 +98,7 @@ export interface Surface {
+   /** Where the uses' file params' files come from (`SurfaceOptions.files`). */
+   files?: FileSource | undefined;
+   /** Offers the reader a use's file (`SurfaceOptions.openFile`). */
+-  openFile?: ((param: FileParam) => void) | undefined;
++  openFile?: ((param: FileParam, how?: FileOffer) => void) | undefined;
+   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
+   refused: RefusedImages;
+   /** The images shown and the uses with files, which read their files again when the host says they changed. */
+diff --git a/npm-packages/sandbox/src/file-offer.test.ts b/npm-packages/sandbox/src/file-offer.test.ts
+index d4853a64..b8959e19 100644
+--- a/npm-packages/sandbox/src/file-offer.test.ts
++++ b/npm-packages/sandbox/src/file-offer.test.ts
+@@ -1,4 +1,4 @@
+-import type { FileParam } from "@compmd/render";
++import type { FileOffer, FileParam } from "@compmd/render";
+ import { describe, expect, it } from "vitest";
+ import { hasReaderClick, offerFile } from "./file-offer.ts";
+ import { HostFiles } from "./host-files.ts";
+@@ -9,7 +9,7 @@ const REMOTE: FileParam = { ...BUDGET, url: "https://files.example.org/budget.xl
+ /** A window whose reader clicked, or didn't, as far as its `navigator` says. */
+ const windowWith = (isActive: boolean | undefined): Window => {
+   const navigator = isActive === undefined ? {} : { userActivation: { isActive } };
+-  return { navigator } as unknown as Window;
++  return { navigator, location: { origin: "https://docs.example.com" } } as unknown as Window;
+ };
+ 
+ const files = () => new HostFiles(() => Promise.resolve(new Response("xlsx")), "https://docs.example.com/notes/");
+@@ -27,20 +27,31 @@ describe("offerFile", () => {
+   it("does nothing without a reader's click", async () => {
+     const opened: string[] = [];
+     const linked: string[] = [];
+-    await offerFile(windowWith(false), files(), BUDGET, (url) => opened.push(url), (url) => linked.push(url));
+-    await offerFile(windowWith(false), files(), REMOTE, undefined, (url) => linked.push(url));
++    await offerFile(windowWith(false), files(), BUDGET, undefined, (url) => opened.push(url), (url) => linked.push(url));
++    await offerFile(windowWith(false), files(), REMOTE, "view", undefined, (url) => linked.push(url));
+     expect([opened, linked]).toEqual([[], []]);
+   });
+ 
+-  it("gives the host's own way the address and the name", async () => {
+-    const opened: [string, string][] = [];
+-    await offerFile(windowWith(true), files(), BUDGET, (url, name) => opened.push([url, name]), () => undefined);
+-    expect(opened).toEqual([["./budget.xlsx", "budget.xlsx"]]);
++  it("gives the host's own way the address, the name and how the reader asked", async () => {
++    const opened: [string, string, FileOffer | undefined][] = [];
++    for (const how of [undefined, "save", "view"] as const) await offerFile(windowWith(true), files(), BUDGET, how, (url, name, asked) => opened.push([url, name, asked]), () => undefined);
++    expect(opened).toEqual([
++      ["./budget.xlsx", "budget.xlsx", undefined],
++      ["./budget.xlsx", "budget.xlsx", "save"],
++      ["./budget.xlsx", "budget.xlsx", "view"],
++    ]);
+   });
+ 
+-  it("opens a remote file as a link", async () => {
++  it("opens a remote file as a link, to save it or to view it", async () => {
+     const linked: string[] = [];
+-    await offerFile(windowWith(true), files(), REMOTE, undefined, (url) => linked.push(url));
+-    expect(linked).toEqual(["https://files.example.org/budget.xlsx"]);
++    for (const how of [undefined, "save", "view"] as const) await offerFile(windowWith(true), files(), REMOTE, how, undefined, (url) => linked.push(url));
++    expect(linked).toEqual(Array(3).fill("https://files.example.org/budget.xlsx"));
++  });
++
++  it("views a file of the page's origin at its own address, in a new tab", async () => {
++    const tabs: string[] = [];
++    const window = { navigator: { userActivation: { isActive: true } }, location: { origin: "https://docs.example.com" }, open: (url: string) => tabs.push(url) } as unknown as Window;
++    await offerFile(window, files(), BUDGET, "view", undefined, () => undefined);
++    expect(tabs).toEqual(["https://docs.example.com/notes/budget.xlsx"]);
+   });
+ });
+diff --git a/npm-packages/sandbox/src/file-offer.ts b/npm-packages/sandbox/src/file-offer.ts
+index b6d68b05..ddfaafff 100644
+--- a/npm-packages/sandbox/src/file-offer.ts
++++ b/npm-packages/sandbox/src/file-offer.ts
+@@ -2,15 +2,16 @@
+ // only while its window has a reader's click, which a click in a frame gives its ancestors and a frame's code can't
+ // make up; from where the file is, never from a component's copy.
+ 
+-import type { FileParam } from "@compmd/render";
++import type { FileOffer, FileParam } from "@compmd/render";
+ import { fileNameOf } from "./file-types.ts";
+ import type { HostFiles } from "./host-files.ts";
+ 
+ /**
+- * A host's own way to offer a file: by the address it names and its name, as the host's page saves or shows it. A host
+- * that wants a remote file saved, rather than opened as a link, gives it.
++ * A host's own way to offer a file: by the address it names, its name, and how the reader asked for it (`"save"` or
++ * `"view"`; `undefined` leaves it to the host), as the host's page saves or shows it. A host that wants a remote file
++ * saved, rather than opened as a link, gives it.
+  */
+-export type OpenFile = (url: string, name: string) => void;
++export type OpenFile = (url: string, name: string, how?: FileOffer) => void;
+ 
+ /** Whether `window` has a reader's click now (its transient user activation); `false` where the browser can't say. */
+ export function hasReaderClick(window: Window): boolean {
+@@ -18,18 +19,24 @@ export function hasReaderClick(window: Window): boolean {
+ }
+ 
+ /**
+- * Offers the reader `param`'s file, when `window` has a reader's click: by `open` when the host gives it; else a file
+- * the host gives or its page's origin serves as a download of a fresh copy, with its name; a remote one by `link`, as
+- * the host's page opens a link, its URL shown to the reader first (spec §15 rule 4). Nothing without a click.
++ * Offers the reader `param`'s file, when `window` has a reader's click, as `how` asks: by `open` when the host gives
++ * it. Else `"view"` opens it as a link to it would be: the document's own file in a new tab, which shows a PDF or an
++ * image in the browser's viewer, and a remote one by `link`, as the host's page opens a link, its URL shown to the
++ * reader first (spec §15 rule 4). `"save"`, or no `how`, downloads a fresh copy of a file the host gives or its page's
++ * origin serves, with its name, and offers a remote one by `link`. Nothing without a click.
+  *
+  * @example
+- * child.on("open", (param) => void offerFile(window, files, param, options.openFile, (url) => emit("link", { url })));
++ * child.on("open", (param, how) => void offerFile(window, files, param, how, options.openFile, (url) => emit("link", { url })));
+  */
+-export async function offerFile(window: Window, files: HostFiles, param: FileParam, open: OpenFile | undefined, link: (url: string) => void): Promise<void> {
++export async function offerFile(window: Window, files: HostFiles, param: FileParam, how: FileOffer | undefined, open: OpenFile | undefined, link: (url: string) => void): Promise<void> {
+   // Read now: a click's activation lasts a moment, and a later one may not be this.
+   if (!hasReaderClick(window)) return;
+   if (open) {
+-    open(files.address(param), fileNameOf(param.url));
++    open(files.address(param), fileNameOf(param.url), how);
++    return;
++  }
++  if (how === "view") {
++    view(window, await files.viewed(param), link);
+     return;
+   }
+   const offered = await files.offered(param);
+@@ -37,6 +44,18 @@ export async function offerFile(window: Window, files: HostFiles, param: FilePar
+   else if (offered) download(window.document, offered);
+ }
+ 
++/** Shows `viewed` as a link to it opens: a file of the page's origin, or one the host gives, in a new tab. */
++function view(window: Window, viewed: File | URL | undefined, link: (url: string) => void): void {
++  if (viewed === undefined) return;
++  if (viewed instanceof URL && viewed.origin !== window.location.origin) {
++    link(viewed.href);
++    return;
++  }
++  const url = viewed instanceof URL ? viewed.href : URL.createObjectURL(viewed);
++  window.open(url, "_blank", "noopener");
++  if (!(viewed instanceof URL)) revokeLater(url);
++}
++
+ /** Saves `file` as the browser downloads one, under its name. */
+ function download(document: Document, file: File): void {
+   const url = URL.createObjectURL(file);
+@@ -44,7 +63,11 @@ function download(document: Document, file: File): void {
+   anchor.href = url;
+   anchor.download = file.name;
+   anchor.click();
+-  // After the browser has started the download, which it does once the click's task has run.
++  revokeLater(url);
++}
++
++/** Revokes `url` once the browser has started with it, which it does once the click's task has run. */
++function revokeLater(url: string): void {
+   setTimeout(() => {
+     URL.revokeObjectURL(url);
+   }, 60_000);
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index f8e9c25a..a98c2dcd 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -280,8 +280,8 @@ function start(port: MessagePort): void {
+         highlight,
+         // A permissive use's part came with its strict children's files too.
+         files: (params) => Promise.resolve(Object.fromEntries(params.map((param) => [fileKeyOf(param), givenFile(param)]))),
+-        open: (param) => {
+-          parent.open(param);
++        open: (param, how) => {
++          parent.open(param, how);
+         },
+         ping: { every: 1000, timeout: 5000 },
+         observer,
+@@ -377,8 +377,8 @@ function start(port: MessagePort): void {
+       allowOrigin: (origin) => {
+         parent.allowOrigin(origin);
+       },
+-      openFile: (param) => {
+-        parent.open(param);
++      openFile: (param, how) => {
++        parent.open(param, how);
+       },
+       ...packs,
+       ...(host ? { host } : {}),
+@@ -395,8 +395,8 @@ function start(port: MessagePort): void {
+       const images = imagesFrom(parent);
+       if (container) page = serveFrame(recordingFallbacks(port, observer), { container, components: mounts.mounts, examples: mounts.examples, math, highlight, images, fonts: fontsFrom(images), allowOrigin: (origin) => {
+             parent.allowOrigin(origin);
+-          }, files: (param) => parent.file(param), openFile: (param) => {
+-            parent.open(param);
++          }, files: (param) => parent.file(param), openFile: (param, how) => {
++            parent.open(param, how);
+           }, onLayout: moved, ownSchemes: schemes, ...packs, printsFallback }).page;
+     },
+     code: async (next) => {
+diff --git a/npm-packages/sandbox/src/host-files.ts b/npm-packages/sandbox/src/host-files.ts
+index 221001cc..c17a5f41 100644
+--- a/npm-packages/sandbox/src/host-files.ts
++++ b/npm-packages/sandbox/src/host-files.ts
+@@ -126,6 +126,23 @@ export class HostFiles {
+     }
+   }
+ 
++  /**
++   * The file param's file to show the reader in the browser's own viewer (spec §7.4, `"view"`), from where it is: the
++   * address of one the host's page's origin serves, or of a remote one, as a link to it opens; a fresh `File` of one the
++   * host gives. `undefined` when it can't be had.
++   */
++  async viewed(param: FileParam): Promise<File | URL | undefined> {
++    const address = this.address(param);
++    const name = fileNameOf(param.url);
++    try {
++      const local = await this.#local(param, address);
++      if (local) return asFile(local, name, fileTypeOf(local.type, name));
++      return isOwn(param.url, this.#own.schemes) ? undefined : new URL(address, this.#base);
++    } catch {
++      return undefined;
++    }
++  }
++
+   async #page(param: FileParam): Promise<FileAnswer> {
+     const address = this.address(param);
+     if (isOwn(param.url, this.#own.schemes)) return address;
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 90a14e41..d734cbe5 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -4,7 +4,7 @@
+ // components and to permissive frames of packs given it, sends them the host's events, and stops a frame that stops answering.
+ 
+ import type { HostComponent, Trust } from "@compmd/processor";
+-import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type Mount } from "@compmd/render";
++import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount } from "@compmd/render";
+ import type { DocumentFolder } from "../document-folder.ts";
+ import { offerFile, type OpenFile } from "../file-offer.ts";
+ import { followLoads, sandboxedFrame } from "../frame-loads.ts";
+@@ -288,8 +288,8 @@ export class HostRuntime {
+    * Offers the reader `param`'s file (`open`, spec §7.4), when the host's page has a reader's click now. The caller has
+    * checked that `param` is a file param of what it sent the component's window.
+    */
+-  offer(param: FileParam): void {
+-    void offerFile(window, this.files, param, this.#options.openFile, (url) => {
++  offer(param: FileParam, how?: FileOffer): void {
++    void offerFile(window, this.files, param, how, this.#options.openFile, (url) => {
+       this.#events.link(url);
+     });
+   }
+@@ -319,8 +319,8 @@ export class HostRuntime {
+       ...(this.#options.packs === undefined ? {} : { packFile: packFileOf(this.#options.packs) }),
+       printsFallback: (name) => this.printsFallback(name),
+       files: (param) => this.files.answer(param),
+-      openFile: (param) => {
+-        this.offer(param);
++      openFile: (param, how) => {
++        this.offer(param, how);
+       },
+       ...(this.#local ? { host: this.#local.client } : {}),
+     });
+@@ -549,8 +549,8 @@ export class HostRuntime {
+       ...(this.#options.packs === undefined ? {} : { packs: this.#options.packs }),
+       highlight: this.framesHighlight,
+       files: (params) => this.#answers(params),
+-      open: (param) => {
+-        this.offer(param);
++      open: (param, how) => {
++        this.offer(param, how);
+       },
+       allowOrigin: (origin) => void requests.ask(origin),
+       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index f0f211c4..f06baed1 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -82,8 +82,8 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+     allowOrigin: (origin) => void runtime.gate.allow(origin),
+     // The uses' files as images come, under the same gate; a trusted component's `open` after a reader's click (spec §7.4).
+     files: (param) => runtime.files.answer(param),
+-    openFile: (param) => {
+-      runtime.offer(param);
++    openFile: (param, how) => {
++      runtime.offer(param, how);
+     },
+     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
+     ...(runtime.host ? { host: runtime.host } : {}),
+@@ -209,8 +209,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+     allowOrigin: (origin) => void images.allowOrigin(origin),
+     highlight: forSent(blocks, runtime.framesHighlight),
+     file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param) : Promise.resolve({ unavailable: "missing" })),
+-    open: (param) => {
+-      if (files.has(fileKeyOf(param))) runtime.offer(param);
++    open: (param, how) => {
++      if (files.has(fileKeyOf(param))) runtime.offer(param, how);
+     },
+   });
+   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.test.ts b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+index 555c086e..d6aca52b 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.test.ts
+@@ -304,11 +304,13 @@ describe("the frame's end (serveParent)", () => {
+     const first = end.file(tabs);
+     const second = end.file({ ...tabs, url: "./gone.gp5" });
+     end.open(tabs);
++    end.open(tabs, "view");
+     await settle();
+     expect(got.slice(1)).toEqual([
+       { type: "file", id: 1, param: tabs },
+       { type: "file", id: 2, param: { ...tabs, url: "./gone.gp5" } },
+       { type: "open", param: tabs },
++      { type: "open", param: tabs, how: "view" },
+     ]);
+     parent.postMessage({ type: "file-given", id: 2, answer: { unavailable: "missing" } });
+     parent.postMessage({ type: "file-given", id: 1, answer: { refused: "https://tabs.example.org" } });
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.ts b/npm-packages/sandbox/src/protocol/frame-end.ts
+index 49979695..5b2de8f8 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.ts
+@@ -1,7 +1,7 @@
+ // The frame's end of the protocol: it believes its port, which its parent gave it, and keeps the order the protocol
+ // asks for. The level comes first and once: before it, the frame acts on nothing, since its policy isn't narrowed yet.
+ 
+-import type { CodeLines, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
++import type { CodeLines, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
+ import { messageOf } from "../message-of.ts";
+ import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+ import type { ObserverEntry } from "./observed.ts";
+@@ -80,8 +80,8 @@ export interface FrameEnd {
+   highlight(code: string, language: string): Promise<CodeLines | undefined>;
+   /** Asks for a file param's file of the page frame's page (spec §7.4): a `FileSource` for its renderer. */
+   file(param: FileParam): Promise<FileAnswer>;
+-  /** A component offers the reader a file param's file (`open`): the parent decides whether it may. */
+-  open(param: FileParam): void;
++  /** A component offers the reader a file param's file (`open`), as `how` asks: the parent decides whether it may. */
++  open(param: FileParam, how?: FileOffer): void;
+   /** How many messages that change what the frame shows it has taken. */
+   readonly seen: number;
+   /** The frame has settled after the first `seen` of them. */
+@@ -272,8 +272,8 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+         files.set(id, resolve);
+         post({ type: "file", id, param });
+       }),
+-    open: (param) => {
+-      post({ type: "open", param });
++    open: (param, how) => {
++      post({ type: "open", param, ...(how === undefined ? {} : { how }) });
+     },
+     get seen() {
+       return seen;
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index 74561c70..9dda8ffe 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -1,7 +1,7 @@
+ // The sandbox's frame protocol (docs/sandbox-protocol.md): the messages between a frame and its parent, the window
+ // that made it. They travel on the port `@compmd/render`'s frame protocol uses too, beside its own.
+ 
+-import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
++import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
+ 
+ /**
+  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
+@@ -248,9 +248,10 @@ export type FromFrame =
+   | { type: "file"; id: number; param: FileParam }
+   /**
+    * A use's component offers the reader a file param's file (`open`, spec §7.4): the parent acts only for a file param
+-   * of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9).
++   * of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9),
++   * saving or viewing it as `how` asks, the host's choice without it.
+    */
+-  | { type: "open"; param: FileParam }
++  | { type: "open"; param: FileParam; how?: FileOffer }
+   /**
+    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
+    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.test.ts b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+index bd5f303b..773e308f 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.test.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.test.ts
+@@ -494,4 +494,14 @@ describe("the parent's end (connectChild)", () => {
+     await settle();
+     expect(opened).toEqual([MINUTES]);
+   });
++
++  it("passes on how the reader asked for the file, and leaves anything else to the host", async () => {
++    const { parent, frame } = parentChannel();
++    const asked: unknown[] = [];
++    connectChild(parent, { level: "strict", binds: () => false, open: (_param, how) => asked.push(how) });
++    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
++    for (const how of ["save", "view", "print", undefined]) frame.postMessage({ type: "open", param: MINUTES, how });
++    await settle();
++    expect(asked).toEqual(["save", "view", undefined, undefined]);
++  });
+ });
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index a90554b4..a6a0ad51 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -1,7 +1,7 @@
+ // The parent's end of the protocol, one per frame it made: it waits for the frame's `ready`, gives it its level first,
+ // checks what the frame sends against the part it gave it, and stops a frame that stops answering.
+ 
+-import { BUSY_MS, safeUrl, type CodeLines, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
++import { BUSY_MS, offerIn, safeUrl, type CodeLines, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
+ import { afterAwake } from "./awake.ts";
+ import { fileParamIn } from "./file-param-in.ts";
+ import { ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+@@ -50,9 +50,9 @@ export interface ChildOptions {
+   file?(param: FileParam): Promise<FileAnswer>;
+   /**
+    * The frame's component offers the reader a file param's file (spec §7.4). Strict code may have asked, at any time,
+-   * so the parent acts only for a file param of what it sent the frame, and only on a reader's click.
++   * so the parent acts only for a file param of what it sent the frame, and only on a reader's click; `how` is checked.
+    */
+-  open?(param: FileParam): void;
++  open?(param: FileParam, how?: FileOffer): void;
+ }
+ 
+ /**
+@@ -364,7 +364,7 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+       case "open": {
+         // Strict code may have sent it, at any time: whether it may is checked where it is offered.
+         const param = fileParamIn((data as { param: unknown }).param);
+-        if (param) options.open?.(param);
++        if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
+         break;
+       }
+       case "settled":
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index a2f279e1..4b7e471b 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -2,7 +2,7 @@
+ // gives it, and the frame over a sizer of its component's natural size, which it reports. The host's page frames strict and permissive uses this way,
+ // and a permissive frame its strict ones (docs/running-components-in-the-sandbox.md, decision 1).
+ 
+-import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
++import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
+ import { fontFilesOf, namesFonts } from "./box-fonts.ts";
+ import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
+ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+@@ -46,7 +46,7 @@ export interface UseFrameOptions {
+    */
+   files?: (params: readonly FileParam[]) => Promise<Record<string, FileAnswer>>;
+   /** The frame's component offers the reader a file param's file (`open`): passed on only for a file param of its node. */
+-  open?: (param: FileParam) => void;
++  open?: (param: FileParam, how?: FileOffer) => void;
+   /**
+    * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
+    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
+@@ -209,8 +209,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+       ...(options.ping ? { ping: options.ping } : {}),
+       ...(options.open
+         ? {
+-            open: (param: FileParam) => {
+-              if (files.has(fileKeyOf(param))) options.open?.(param);
++            open: (param: FileParam, how?: FileOffer) => {
++              if (files.has(fileKeyOf(param))) options.open?.(param, how);
+             },
+           }
+         : {}),
+diff --git a/npm-packages/sandbox/test/files.test.ts b/npm-packages/sandbox/test/files.test.ts
+index 322e9c13..0a12ff4c 100644
+--- a/npm-packages/sandbox/test/files.test.ts
++++ b/npm-packages/sandbox/test/files.test.ts
+@@ -38,7 +38,7 @@ const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("sto
+ 
+ /**
+  * `reader`, a strict component that sets its result to what its `src` is (a `File` by its name, type and text, or the
+- * value as it is) and draws "Open", which offers its file when clicked.
++ * value as it is) and draws "Open", which offers its file when clicked, and "View", which asks for it to be viewed.
+  */
+ const reader: HostComponent = {
+   name: "reader",
+@@ -49,8 +49,8 @@ const reader: HostComponent = {
+     const src = params.src;
+     context.set("result", JSON.stringify(src instanceof File ? { name: src.name, type: src.type, text: await src.text() } : src));
+   };
+-  target.textContent = "Open";
+-  target.addEventListener("click", () => context.open("src"));
++  target.innerHTML = '<span>Open</span> <span data-how="view">View</span>';
++  target.addEventListener("click", (event) => context.open("src", event.target.dataset.how));
+   void report(context.params);
+   return { update: (next) => void report(next) };
+ }`,
+@@ -151,13 +151,15 @@ describe("a use's files", () => {
+   }
+ 
+   for (const mode of MODES) {
+-    it(`offers the file through the host's openFile on a reader's click (${mode} mode)`, async () => {
+-      const opened: [string, string][] = [];
+-      const { view, values, frame } = open(mode, { openFile: (url, name) => opened.push([url, name]) });
++    it(`offers the file through the host's openFile on a reader's click, with how they asked for it (${mode} mode)`, async () => {
++      const opened: [string, string, string | undefined][] = [];
++      const { view, values, frame } = open(mode, { openFile: (url, name, how) => opened.push([url, name, how]) });
+       view.render(doc(reading("stored/tab.gp5", { read: false })));
+       await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
+       await frame().getByText("Open").click();
+-      await expect.poll(() => opened, { timeout: 5000 }).toEqual([[resolve("stored/tab.gp5"), "tab.gp5"]]);
++      await expect.poll(() => opened, { timeout: 5000 }).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
++      await frame().getByText("View").click();
++      await expect.poll(() => opened.at(-1), { timeout: 5000 }).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
+     });
+   }
+ 
+@@ -200,4 +202,19 @@ describe("a use's files", () => {
+     await frame().getByText("Open").click();
+     await expect.poll(() => downloads, { timeout: 5000 }).toEqual([{ name: "tab.gp5", blob: true }]);
+   });
++
++  it("views a file the host gives in a new tab, without openFile, rather than downloading it (host mode)", async () => {
++    const tabs: string[] = [];
++    vi.spyOn(window, "open").mockImplementation((url) => {
++      tabs.push(String(url));
++      return null;
++    });
++    const downloads = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
++    const { view, values, frame } = open("host");
++    view.render(doc(reading("stored/tab.gp5", { read: false })));
++    await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
++    await frame().getByText("View").click();
++    await expect.poll(() => tabs, { timeout: 5000 }).toEqual([expect.stringMatching(/^blob:/)]);
++    expect(downloads).not.toHaveBeenCalled();
++  });
+ });
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 5e76748a..68c1bde6 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ## Version 1 (draft)
+ 
++### Unreleased
++
++- **Save or view an offered file (§7.4).** `open(param, how)` takes an optional `how`: `"save"` downloads the file under its name; `"view"` opens it as a link to it would be, in the browser's own viewer for a type it shows, such as a PDF. Without `how`, the processor chooses, as before. So a component can have a Download and an Open button, as a PDF's card does. Before, the processor alone chose, and a host saved a file from the document's folder, so an Open button couldn't show a PDF in the browser's viewer. Not breaking: a call without `how` is offered as before. Conformance: the renderer's and the sandbox's (`npm-packages/sandbox`, `file-offer.test.ts`), as for `open`; the processor's tree is unchanged.
++
+ ### 1.0-draft.30, 2026-12-07
+ 
+ - **A component's files (§7.3, §7.4, §8.6, §10.2, §12.1, §12.3, §15).** Two new declaration types, `file` and `url`, take a destination: a relative path, an `https:` or `http:` URL, or a URL of the host's own scheme. The processor resolves it as a relative path in a definition's body is resolved (the definition's own, or the caller's when it came from the caller) and marks it in the expanded tree: the param gains `destination`, with `pack: true` for a pack's file, and a file's `accept` and `read: false`. It never reads the file. Rendering gives a host-language component a `file` param's file, never its address: a `File`, or, for `read: false`, its details (`name`, `type`, `size`, `modified`), fetched as an image is, a remote one once the reader allows its origin; a read file is capped at 25 MB unless the host sets another. The use shows its fallback until its files are there. The long form's `accept` lists the media types and extensions a component takes, and `read: false` says it only shows a file and offers it. The host contract gains `open(param)`, which offers the reader a file param's file on their click. A strict sandbox gets only its own use's files. A `url` param's address is given once the reader allows its origin, for a component that shows it in a frame of its own. A default, or a scheme they don't take, is F009; `input<file>` and `input<url>` are F037; `accept` or `read` on another type, or of the wrong kind, is W127. New: W133, a file that can't be had when rendering (the use shows its fallback); W134, a relative `file` destination naming no file, from a processor that has the document's files. Before, a component written in code couldn't draw from a file the document links, since a strict sandbox fetches nothing and data imports read only data: a Guitar Pro tab, a PDF or an attachment had no way in. Not breaking: `file` and `url` were F037 before, so no valid document declares them. Conformance: `expand/file-params`, `validate/file-params-F009-F037-W127`; W133 is the renderer's.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index 86ec0f9a..d6155281 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -626,7 +626,7 @@ mount(target: Element, context: {
+   params: Record<string, unknown>,        // validated against the signature, typed, with the defaults of those not given
+   slots: Record<string, SlotItem[] | SlotInstance[]>, // each slot's content, by slot name ("default" too)
+   set(param: string, value: unknown): void, // changes the input bound to an `input` param
+-  open(param: string): void,              // offers the reader the file of a `file` param, on the reader's click (below)
++  open(param: string, how?: "save" | "view"): void, // offers the reader the file of a `file` param, on the reader's click (below)
+   fallback: { text: string; element: Element }, // the invocation's fallback, as plain text and rendered
+   headingLevel: number,                   // the level the component's top heading should have (section 7.2)
+   scheme: "light" | "dark",               // the colour scheme the component is shown in (below)
+@@ -663,7 +663,7 @@ type SlotInstance = { value: unknown; items: SlotItem[] }   // a template slot:
+ - **What a host gives permissive and trusted components.** A processor MAY give components from packs its configuration makes permissive or trusted (section 15) more than this contract, in `host`: an API to the host's data, events to the host. What `host` holds is the processor's, and it is the same at both levels, so a component written against it works whichever of the two its pack is given; a trusted component reaches what the processor's own code reaches anyway, so `host` gives it nothing more than a way to be written once for both. The trust level comes from the processor's configuration, never from a document. A document that uses such components works only in that host, as with names from ambient packs (section 6.3). A processor knows which component a call through `host` comes from, its pack and its use, from its own records, never from what the component says about itself, so it can name the component when it shows the reader what an action will do. Section 15 says what such components may do with it.
+ - **Accessible text.** A component that renders non-text content (a chart, a map, a canvas) SHOULD use `fallback.text` as its text alternative, for example `<svg role="img" aria-label="…">`, since the leaf's fallback is the sentence plain renderers show in its place. Only the component knows the role of its content, so the processor doesn't label `target`.
+ - **A file param's file.** For a `file` param (section 7.3), `params` holds the file, never its address: a web platform `File` (its `name`, `type`, `size`, and its contents through `arrayBuffer()` and `text()`), or, for one declared `read: false`, its details, `{name, type, size, modified}`, `modified` an ISO timestamp or `null`. The processor gets the file before `mount`, as it gets an image (section 15): a pack's file and the document's own from the host, one of the host's own schemes from the host, a remote one fetched once the reader allows its origin. For `read: false` it gets the details only, never the contents. Until every file param's file is there, the use shows its fallback, as a component not drawn yet does (below); `update` gets the new file when the param's value changes. A file's type is the media type its host or server gives, or its extension's; `accept` (section 7.3) checks it. A file that can't be had (missing, refused by its server, not of a type `accept` lists, or larger than the processor's cap for a read file, 25 MB unless the host sets another) is W133, and the use shows its fallback; a file the reader hasn't allowed the origin of shows the fallback with a way to allow it, with no warning, as an image does. An optional `file?` param given no value is `null`. A `url` param's value is the address, resolved (section 12.3), given once the reader allows its origin: a component shows it in a frame of its own, which only a permissive or trusted component can open (section 15).
+-- **Offering a file.** `open(param)` offers the reader the file of a `file` param of the use, as the browser offers a download (to save it, or to show it in its own viewer). The processor saves it from where it is, never from the component's copy, so a file declared `read: false` is offered as any other, with no cap of the processor's. It acts only on a reader's click in the component's box, and only for a `file` param of that use; any other call is ignored. A component that offers files (an attachment) calls it from its button.
++- **Offering a file.** `open(param)` offers the reader the file of a `file` param of the use, as the browser offers a download (to save it, or to show it in its own viewer). `how` says which the reader asked for: `"save"`, a download of the file under its name; `"view"`, the file opened as a link to it would be, in the browser's own viewer for a type it shows (a PDF, an image), as a link to a remote file is offered (section 15, rule 4). Without `how`, the processor chooses. The processor saves or opens it from where it is, never from the component's copy, so a file declared `read: false` is offered as any other, with no cap of the processor's. It acts only on a reader's click in the component's box, and only for a `file` param of that use; any other call is ignored. A component that offers files (an attachment) calls it from its button; one with a Download and an Open button calls it with `"save"` and `"view"`.
+ - **Changing an input.** A param declared `input<type>` (section 7.3) is bound to an input by the document (`selected=region`): the component receives the input's current value, and `set("selected", value)` changes the input, checked against its type, after which the processor renders again (section 8.5). `set` on any other param, or during `update`, is refused. Components have no other outputs in version 1.
+ 
+ ```md

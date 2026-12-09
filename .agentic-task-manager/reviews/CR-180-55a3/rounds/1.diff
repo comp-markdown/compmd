@@ -1,0 +1,1871 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 559a0114..00e9d9b4 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -563,6 +563,7 @@ dependencies = [
+  "serde_json",
+  "thiserror",
+  "tiny_http",
++ "unicode-width",
+  "url",
+ ]
+ 
+diff --git a/Cargo.toml b/Cargo.toml
+index c05f37b0..7df4b561 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -92,6 +92,9 @@ tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+ # HTTP for the registries a host fetches packs from in Rust: small, synchronous, rustls (the language server, the Tauri
+ # plugin's proxy).
+ ureq = "3.5.2"
++# A character's display width (East Asian wide characters take two columns): the language server's tables, aligned as
++# an editor shows them (docs/editor-rendering.md, decision 7). Already in the lock file through `textwrap`.
++unicode-width = "0.2.3"
+ # WHATWG URLs, as JavaScript's `URL` reads them: a configuration's origins and registries.
+ url = "2.5.9"
+ # Must match the `wasm-bindgen` CLI that builds the WebAssembly packages, which CI's setup action and
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index a9978e46..a1dde27f 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -34,6 +34,7 @@ serde = { workspace = true, features = ["derive"] }
+ serde_json.workspace = true
+ thiserror.workspace = true
+ tiny_http.workspace = true
++unicode-width.workspace = true
+ url.workspace = true
+ 
+ [dev-dependencies]
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index a04807a5..da6dd0c7 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -4,12 +4,13 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ 
+ - Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+-- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), and `markdown.enabled`.
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
++- Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting (`textDocument/formatting`, and `rangeFormatting` for the tables a range meets), and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ - The preview: the command `compmd.preview` (`workspace/executeCommand`, the document's URI its argument) and the code action *Open preview* open the document's page in the browser, the system's or `preview.browser`. The server serves it on `127.0.0.1` under a random token, the frames on a port of their own, and sends it each change; its page is `@compmd/devtools`'s preview, built into `preview/` (`pnpm --dir npm-packages/devtools/preview build`) and embedded by `build.rs`. A build without it says so when the preview is asked for.
+ 
+@@ -109,6 +110,14 @@ Under `compmd.render`, applied at the next request, a change of them followed by
+ 
+ The glyphs' names: `heading.1` to `heading.6`, `bullet.1` to `bullet.4`, `checkbox.unchecked`, `checkbox.checked`, `quote`, `callout.note` (`tip`, `important`, `warning`, `caution`), `rule`, `box.horizontal`, `box.vertical`, `box.top-left`, `box.top`, `box.top-right`, `box.left`, `box.cross`, `box.right`, `box.bottom-left`, `box.bottom`, `box.bottom-right`, and `language.<name>` (a code block's language, by its info string: `language.rust`), which only `nerd` has.
+ 
++## Tables
++
++A GFM table is read from the processor's tree, so its cells are where GFM puts them: an escaped pipe (`\|`) is a cell's text, and a pipe in a code span splits cells, as GitHub shows them.
++
++- **Aligned:** each cell is padded with spaces to its column's width, the widest cell's on screen (an East Asian wide character takes two columns) and at least three; a column aligned right has its cells' spaces on their left, a centred one on both sides; the delimiter row's dashes are as wide, its colons kept; the pipes line up. Only spaces change, and the delimiter row's dashes. A row keeps what is before it on its line (a list's indentation, a quote's `>`), its outer pipes as it writes them (a table without them gets none), and the cells it has: a missing cell, which GFM shows empty, isn't added. The edits are only of the lines that change, a run of spaces at a time, so a cursor keeps its place.
++- **On type:** a `|` typed in a table aligns it; a newline, the table on the line it ended. `tables.alignOnType` switches it off, `tables.alignOnFormat` the formatting's.
++- **Code actions**, at the cursor's cell, each leaving the table aligned: *Insert a row above* or *below* (not above the header), *Delete the row* (a body row), *Insert a column before* or *after*, *Delete the column* (when there is another), *Move the column left* or *right*, *Align the column left*, *center* or *right*, *Remove the column's alignment*. None of a row's on the delimiter row. A column's change gives every row a cell in each column first, and an empty cell at a row's end gets a pipe there.
++
+ ## Status
+ 
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 1e25ea7e..9ec4725c 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -9,12 +9,15 @@ mod completion;
+ mod definition;
+ pub(crate) mod drawing;
+ mod folding;
++mod formatting;
+ mod hover;
+ mod import_edit;
+ mod markdown;
++pub(crate) mod on_type_formatting;
+ pub(crate) mod semantic_tokens;
+ mod signature_help;
+ mod symbols;
++mod tables;
+ #[cfg(test)]
+ mod testing;
+ 
+@@ -23,12 +26,13 @@ use std::sync::Arc;
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+ use lsp_types::request::{
+-    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, GotoDefinition,
+-    HoverRequest, Request as _, SemanticTokensFullRequest, SemanticTokensRangeRequest,
+-    SignatureHelpRequest,
++    CodeActionRequest, Completion, DocumentSymbolRequest, FoldingRangeRequest, Formatting,
++    GotoDefinition, HoverRequest, OnTypeFormatting, RangeFormatting, Request as _,
++    SemanticTokensFullRequest, SemanticTokensRangeRequest, SignatureHelpRequest,
+ };
+ use lsp_types::{
+-    CodeActionKind, CodeActionParams, Position, Range, SemanticTokensParams,
++    CodeActionKind, CodeActionParams, DocumentOnTypeFormattingParams,
++    DocumentRangeFormattingParams, Position, Range, SemanticTokensParams,
+     SemanticTokensRangeParams, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
+ };
+ use serde::Deserialize;
+@@ -69,6 +73,10 @@ pub(crate) enum DocumentRequest {
+         range: Range,
+         only: Option<Vec<CodeActionKind>>,
+     },
++    /// The edits that format it: all of it, or a range.
++    Formatting(Option<Range>),
++    /// The edits after `typed` was typed just before `position`.
++    OnTypeFormatting { position: Position, typed: String },
+ }
+ 
+ /// A request's parameters when it is about a document as a whole.
+@@ -138,6 +146,31 @@ impl DocumentRequest {
+                     (text_document.uri, Self::CodeActions { range, only })
+                 },
+             ),
++            Formatting::METHOD => of_document(params, Self::Formatting(None)),
++            RangeFormatting::METHOD => serde_json::from_value(params).map(
++                |DocumentRangeFormattingParams {
++                     text_document,
++                     range,
++                     ..
++                 }| { (text_document.uri, Self::Formatting(Some(range))) },
++            ),
++            OnTypeFormatting::METHOD => serde_json::from_value(params).map(
++                |DocumentOnTypeFormattingParams {
++                     text_document_position,
++                     ch,
++                     ..
++                 }| {
++                    let TextDocumentPositionParams {
++                        text_document,
++                        position,
++                    } = text_document_position;
++                    let request = Self::OnTypeFormatting {
++                        position,
++                        typed: ch,
++                    };
++                    (text_document.uri, request)
++                },
++            ),
+             _ => return None,
+         };
+         Some(read)
+@@ -226,6 +259,12 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+         DocumentRequest::CodeActions { range, only } => {
+             serde_json::to_value(code_actions::code_actions(*range, only.as_deref(), asked))
+         }
++        DocumentRequest::Formatting(range) => {
++            serde_json::to_value(formatting::formatting(*range, asked))
++        }
++        DocumentRequest::OnTypeFormatting { position, typed } => serde_json::to_value(
++            on_type_formatting::on_type_formatting(*position, typed, asked),
++        ),
+     };
+     answer.unwrap_or(Value::Null)
+ }
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index 65a835b9..1cf1371a 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -13,6 +13,7 @@ mod organize_imports;
+ mod pack_imports;
+ mod registry_fix;
+ mod signatures;
++mod table_actions;
+ 
+ use std::collections::HashMap;
+ 
+@@ -48,6 +49,7 @@ pub(crate) fn code_actions(
+     actions.extend(frontmatter_keys::offered(range, asked));
+     actions.extend(frontmatter_syntax::convert(range, asked));
+     actions.extend(signatures::signature_action(range, asked));
++    actions.extend(table_actions::table_actions(range, asked));
+     actions.push(open_preview::open_preview(asked));
+     actions
+         .into_iter()
+diff --git a/crates/lsp/src/features/code_actions/table_actions.rs b/crates/lsp/src/features/code_actions/table_actions.rs
+new file mode 100644
+index 00000000..214278d7
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/table_actions.rs
+@@ -0,0 +1,57 @@
++//! `refactor.rewrite` on a table ([a document drawn in the editor], decision 9): a row inserted above or below the
++//! cursor's, or deleted; a column inserted before or after the cursor's, deleted, moved left or right; the column's
++//! alignment set or removed. Each leaves the table aligned. Only the changes that mean something at the cursor's cell
++//! are offered: none of a row's on the delimiter row, none that inserts a row above the header or deletes it.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
++
++use super::{Asked, editing};
++use crate::features::drawing::Source;
++use crate::features::tables::{Cell, TableChange, TableText, aligned_lines, tables};
++
++/// The changes offered to the table whose line `range` starts on, at the cell it starts in.
++pub(super) fn table_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
++    let line = range.start.line as usize;
++    let Some(table) = tables(asked).into_iter().find(|table| table.holds(line)) else {
++        return Vec::new();
++    };
++    let row = line - table.first_line;
++    let column = asked.offset(range.start) - asked.offset(Position::new(range.start.line, 0));
++    let cell = Cell {
++        row,
++        column: table.rows[row].cell_at(column),
++    };
++    TableChange::ALL
++        .into_iter()
++        .filter(|change| change.applies(&table, cell))
++        .map(|change| {
++            let mut changed = table.clone();
++            change.apply(&mut changed, cell);
++            CodeAction {
++                title: change.title().to_owned(),
++                kind: Some(CodeActionKind::REFACTOR_REWRITE),
++                edit: Some(editing(asked, vec![rewritten(&table, &changed, asked)])),
++                ..CodeAction::default()
++            }
++        })
++        .collect()
++}
++
++/// The edit that writes `changed`, aligned, in place of `table`'s lines, with the document's line ends.
++fn rewritten(table: &TableText, changed: &TableText, asked: &Asked) -> TextEdit {
++    let source = Source::new(asked.text, asked.encoding);
++    let line_end = if asked.text.contains("\r\n") {
++        "\r\n"
++    } else {
++        "\n"
++    };
++    TextEdit {
++        range: source.to_end((table.first_line, 0), table.last_line()),
++        new_text: aligned_lines(changed).join(line_end),
++    }
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/table_actions/tests.rs b/crates/lsp/src/features/code_actions/table_actions/tests.rs
+new file mode 100644
+index 00000000..58925499
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/table_actions/tests.rs
+@@ -0,0 +1,79 @@
++use lsp_types::CodeActionKind;
++
++use super::super::tests::{actions_of, applied, at};
++use super::*;
++
++const TABLE: &str = "Notes.\n\n| port | depth |\n|:-|-:|\n| Oban | 4 |\n";
++
++/// The table actions with the cursor at `line` and `character` of `text`.
++fn offered(text: &str, line: u32, character: u32) -> Vec<CodeAction> {
++    let cursor = Range::new(at(line, character), at(line, character));
++    actions_of(CodeActionKind::REFACTOR_REWRITE.as_str(), text, cursor)
++}
++
++/// `text` with the action titled `title`, at `line` and `character`, made.
++fn made(text: &str, (line, character): (u32, u32), title: &str) -> String {
++    let actions = offered(text, line, character);
++    let action = actions
++        .iter()
++        .find(|action| action.title == title)
++        .unwrap_or_else(|| panic!("{title} offered"));
++    applied(text, action)
++}
++
++#[test]
++fn each_change_leaves_the_table_aligned() {
++    assert_eq!(
++        made(TABLE, (4, 3), "Insert a row below"),
++        "Notes.\n\n| port | depth |\n| :--- | ----: |\n| Oban |     4 |\n|      |       |\n"
++    );
++    assert_eq!(
++        made(TABLE, (4, 3), "Delete the row"),
++        "Notes.\n\n| port | depth |\n| :--- | ----: |\n"
++    );
++    assert_eq!(
++        made(TABLE, (2, 9), "Insert a column before"),
++        "Notes.\n\n| port |     | depth |\n| :--- | --- | ----: |\n| Oban |     |     4 |\n"
++    );
++    assert_eq!(
++        made(TABLE, (2, 9), "Delete the column"),
++        "Notes.\n\n| port |\n| :--- |\n| Oban |\n"
++    );
++    assert_eq!(
++        made(TABLE, (3, 1), "Move the column right"),
++        "Notes.\n\n| depth | port |\n| ----: | :--- |\n|     4 | Oban |\n"
++    );
++    assert_eq!(
++        made(TABLE, (4, 12), "Align the column center"),
++        "Notes.\n\n| port | depth |\n| :--- | :---: |\n| Oban |   4   |\n"
++    );
++}
++
++#[test]
++fn row_changes_are_offered_on_rows_only_and_nothing_outside_a_table() {
++    let titles = |line, character| {
++        offered(TABLE, line, character)
++            .into_iter()
++            .map(|action| action.title)
++            .collect::<Vec<_>>()
++    };
++    assert!(!titles(3, 2).iter().any(|title| title.contains("row")));
++    assert!(titles(2, 0).contains(&"Insert a row below".to_owned()));
++    assert!(!titles(2, 0).contains(&"Delete the row".to_owned()));
++    assert_eq!(titles(0, 0), Vec::<String>::new());
++}
++
++#[test]
++fn a_table_is_rewritten_with_the_documents_line_ends() {
++    let text = "| a |\r\n|-|\r\n| 1 |\r\n";
++    let actions = offered(text, 2, 1);
++    let action = actions
++        .iter()
++        .find(|action| action.title == "Delete the row")
++        .expect("offered");
++    assert_eq!(
++        applied(text, action),
++        "| a   |\r\n| --- |\r\n",
++        "the last line's end kept"
++    );
++}
+diff --git a/crates/lsp/src/features/drawing.rs b/crates/lsp/src/features/drawing.rs
+index 90bd1103..cec6b391 100644
+--- a/crates/lsp/src/features/drawing.rs
++++ b/crates/lsp/src/features/drawing.rs
+@@ -41,6 +41,7 @@ pub(crate) use client_drawing::ClientDrawing;
+ pub(crate) use layout::Layout;
+ pub(crate) use planning::Planning;
+ pub(crate) use refresh::Refresh;
++pub(crate) use source::Source;
+ 
+ use compmd::Processor;
+ use compmd::processor::Expanded;
+@@ -53,7 +54,6 @@ use super::Asked;
+ use line_span::LineSpan;
+ use mark::Mark;
+ use planner::Planner;
+-use source::Source;
+ use walk::Nesting;
+ 
+ /// The request's method.
+diff --git a/crates/lsp/src/features/formatting.rs b/crates/lsp/src/features/formatting.rs
+new file mode 100644
+index 00000000..bf5bbf00
+--- /dev/null
++++ b/crates/lsp/src/features/formatting.rs
+@@ -0,0 +1,48 @@
++//! Formatting (`textDocument/formatting` and `rangeFormatting`): for now, the document's tables aligned
++//! ([a document drawn in the editor], decision 7), those the range meets when there is one. The formatter of the whole
++//! document (the language server's design, *Formatting*) comes with its own rules.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::{Range, TextEdit};
++
++use super::Asked;
++use super::tables::alignment_edits;
++
++/// The edits that format the document `asked` is about: all of it, or the lines of `range`.
++pub(crate) fn formatting(range: Option<Range>, asked: &Asked) -> Vec<TextEdit> {
++    let lines = range.map(|range| range.start.line as usize..=range.end.line as usize);
++    alignment_edits(asked, lines.as_ref())
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::Position;
++
++    use super::*;
++    use crate::features::testing::{asking, processed};
++
++    fn formatted(text: &str, range: Option<Range>) -> Vec<TextEdit> {
++        asking(text, &processed(text), &[], |asked| {
++            formatting(range, asked)
++        })
++    }
++
++    #[test]
++    fn the_document_has_its_tables_aligned_or_those_its_range_meets() {
++        let text = "| a | bb |\n|-|-|\n\nText.\n\n| c |\n|-|\n";
++        let all = formatted(text, None);
++        assert_eq!(
++            all.iter()
++                .map(|edit| edit.range.start.line)
++                .collect::<Vec<_>>(),
++            [0, 0, 1, 5, 6],
++            "only the lines that change"
++        );
++        let lines = |first, last| Some(Range::new(Position::new(first, 0), Position::new(last, 0)));
++        assert_eq!(formatted(text, lines(5, 5)).len(), 2);
++        assert_eq!(formatted(text, lines(2, 4)), []);
++        assert_eq!(formatted(text, lines(1, 6)).len(), all.len());
++        assert_eq!(formatted("No table.\n", None), []);
++    }
++}
+diff --git a/crates/lsp/src/features/on_type_formatting.rs b/crates/lsp/src/features/on_type_formatting.rs
+new file mode 100644
+index 00000000..e70e4e13
+--- /dev/null
++++ b/crates/lsp/src/features/on_type_formatting.rs
+@@ -0,0 +1,69 @@
++//! On-type formatting (`textDocument/onTypeFormatting`, [a document drawn in the editor], decision 7): a `|` or a
++//! newline typed in a table aligns it, as markdown-mode and org-mode align theirs. The edits change only the lines
++//! whose spaces change, each run of spaces on its own, so the cursor keeps its place in the text.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use lsp_types::{Position, TextEdit};
++
++use super::Asked;
++use super::tables::alignment_edits;
++
++/// The character whose typing aligns a table.
++pub(crate) const TRIGGER: &str = "|";
++/// The other characters that do.
++pub(crate) const MORE_TRIGGERS: [&str; 1] = ["\n"];
++
++/// The edits after `typed` was typed at `position` (just after it) of the document `asked` is about: the table on its
++/// line aligned, or, for a newline, the table on the line it ended or the new one.
++pub(crate) fn on_type_formatting(position: Position, typed: &str, asked: &Asked) -> Vec<TextEdit> {
++    let line = position.line as usize;
++    let lines = match typed {
++        TRIGGER => line..=line,
++        "\n" => line.saturating_sub(1)..=line,
++        _ => return Vec::new(),
++    };
++    alignment_edits(asked, Some(&lines))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::features::testing::{asking, processed};
++
++    fn typed(text: &str, (line, character): (u32, u32), typed: &str) -> Vec<TextEdit> {
++        let at = Position::new(line, character);
++        asking(text, &processed(text), &[], |asked| {
++            on_type_formatting(at, typed, asked)
++        })
++    }
++
++    #[test]
++    fn a_pipe_typed_in_a_table_aligns_it() {
++        let text = "| name | n |\n|---|---|\n| harbour |\n";
++        let edits = typed(text, (2, 11), "|");
++        assert_eq!(
++            edits
++                .iter()
++                .map(|edit| edit.range.start.line)
++                .collect::<Vec<_>>(),
++            [0, 0, 1],
++            "the header and the delimiter, not the row typed in, which is as wide as it gets"
++        );
++        assert_eq!(edits[0].new_text, "    ");
++        assert_eq!(typed("Text | more.\n", (0, 6), "|"), []);
++    }
++
++    #[test]
++    fn a_newline_typed_after_a_table_aligns_it() {
++        let text = "| a |\n|-|\n";
++        assert_eq!(typed(text, (2, 0), "\n").len(), 2);
++        assert_eq!(
++            typed(text, (0, 0), "\n").len(),
++            2,
++            "a table on the new line, at the document's start"
++        );
++        assert_eq!(typed(text, (2, 0), "x"), [], "another character");
++        assert_eq!(typed("a\n\n| b |\n|-|\n", (1, 0), "\n"), []);
++    }
++}
+diff --git a/crates/lsp/src/features/tables.rs b/crates/lsp/src/features/tables.rs
+new file mode 100644
+index 00000000..eddf1134
+--- /dev/null
++++ b/crates/lsp/src/features/tables.rs
+@@ -0,0 +1,88 @@
++//! GFM tables aligned in the text ([a document drawn in the editor], decisions 7 and 9): read from the processor's
++//! tree, padded to their columns' widths, and changed by row and column. Formatting, on-type formatting and the table
++//! code actions are made of this, and so is the formatter of the whole document, which aligns its tables with it.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++mod alignment;
++mod line_edits;
++mod row_text;
++mod table_change;
++mod table_text;
++#[cfg(test)]
++mod testing;
++
++pub(crate) use alignment::aligned_lines;
++pub(crate) use table_change::{Cell, TableChange};
++pub(crate) use table_text::TableText;
++
++use std::ops::RangeInclusive;
++
++use compmd::tree::Node;
++use lsp_types::TextEdit;
++
++use super::Asked;
++use super::drawing::Source;
++use line_edits::line_edits;
++
++/// Every table of `nodes` and what they hold, read from `source`, in the document's order; a component definition's
++/// body, which isn't the document's text, is left out.
++pub(crate) fn tables_of(nodes: &[Node], source: &Source) -> Vec<TableText> {
++    let mut tables = Vec::new();
++    collect(nodes, source, &mut tables);
++    tables
++}
++
++fn collect(nodes: &[Node], source: &Source, tables: &mut Vec<TableText>) {
++    for node in nodes {
++        match node {
++            Node::Table(table) => tables.extend(TableText::read(table, source)),
++            Node::ComponentDefinition(_) | Node::ComponentSignature(_) => {}
++            Node::ComponentContainer(container) => {
++                collect(&container.children, source, tables);
++                for slot in &container.slots {
++                    collect(&slot.children, source, tables);
++                }
++            }
++            _ => collect(node.children(), source, tables),
++        }
++    }
++}
++
++/// The tables of the document `asked` is about, read from its processor's tree; none when it couldn't be processed.
++pub(crate) fn tables(asked: &Asked) -> Vec<TableText> {
++    let source = Source::new(asked.text, asked.encoding);
++    asked
++        .processor
++        .map(|processor| tables_of(&processor.tree().children, &source))
++        .unwrap_or_default()
++}
++
++/// The edits that align the tables of the document `asked` is about that have a line in `lines`, or every table when
++/// `None`: only the lines that change, each edited as little as it can be. Only spaces change, and a delimiter row's
++/// dashes.
++pub(crate) fn alignment_edits(
++    asked: &Asked,
++    lines: Option<&RangeInclusive<usize>>,
++) -> Vec<TextEdit> {
++    let source = Source::new(asked.text, asked.encoding);
++    let meets = |table: &TableText| {
++        lines.is_none_or(|lines| {
++            table.first_line <= *lines.end() && *lines.start() <= table.last_line()
++        })
++    };
++    tables(asked)
++        .iter()
++        .filter(|table| meets(table))
++        .flat_map(|table| {
++            aligned_lines(table)
++                .iter()
++                .enumerate()
++                .flat_map(|(index, line)| line_edits(&source, table.first_line + index, line))
++                .collect::<Vec<_>>()
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/tables/alignment.rs b/crates/lsp/src/features/tables/alignment.rs
+new file mode 100644
+index 00000000..3a37a22a
+--- /dev/null
++++ b/crates/lsp/src/features/tables/alignment.rs
+@@ -0,0 +1,110 @@
++//! A table aligned ([a document drawn in the editor], decision 7): each cell padded with spaces to its column's
++//! width, as wide as the column's widest cell on screen (an East Asian wide character takes two columns), and at least
++//! three; the delimiter row's dashes to the width, its colons kept; the pipes lined up. A cell's text, a row's prefix
++//! and its outer pipes stay as they are, and a row keeps the cells it has: a missing cell, which GFM shows empty, is
++//! not added, since that would change more than spaces. A first cell without a pipe before it is never padded on its
++//! left, so its row never starts further in than it was written.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Align;
++use unicode_width::UnicodeWidthStr;
++
++use super::row_text::RowText;
++use super::table_text::{DELIMITER, TableText};
++
++/// The narrowest a column is: a delimiter cell's `:-:`.
++const NARROWEST: usize = 3;
++
++/// The lines of `table` aligned, each with its prefix.
++pub(crate) fn aligned_lines(table: &TableText) -> Vec<String> {
++    let widths = widths(table);
++    table
++        .rows
++        .iter()
++        .enumerate()
++        .map(|(index, row)| {
++            let cells = row.cells.iter().enumerate().map(|(column, cell)| {
++                let (width, align) = (widths[column], align_of(table, column));
++                if index == DELIMITER {
++                    delimiter_cell(width, align)
++                } else if column == 0 && !row.opens_with_pipe {
++                    padded(cell, width, None)
++                } else {
++                    padded(cell, width, align)
++                }
++            });
++            aligned_row(row, cells)
++        })
++        .collect()
++}
++
++/// The display width of each column: its widest cell's, the delimiter row's left out.
++fn widths(table: &TableText) -> Vec<usize> {
++    let columns = table
++        .rows
++        .iter()
++        .map(|row| row.cells.len())
++        .max()
++        .unwrap_or(0);
++    let mut widths = vec![NARROWEST; columns];
++    for (_, row) in table
++        .rows
++        .iter()
++        .enumerate()
++        .filter(|(index, _)| *index != DELIMITER)
++    {
++        for (width, cell) in widths.iter_mut().zip(&row.cells) {
++            *width = (*width).max(cell.width());
++        }
++    }
++    widths
++}
++
++/// The alignment of `column`; none past the delimiter row's columns.
++fn align_of(table: &TableText, column: usize) -> Option<Align> {
++    table.align.get(column).copied().flatten()
++}
++
++/// `row`'s line from its prefix and its `cells`, already padded: between pipes with a space on either side, its outer
++/// pipes as it has them, and no spaces at its end.
++fn aligned_row(row: &RowText, cells: impl Iterator<Item = String>) -> String {
++    let mut line = row.prefix.clone();
++    if row.opens_with_pipe {
++        line.push_str("| ");
++    }
++    line.push_str(&cells.collect::<Vec<_>>().join(" | "));
++    if row.closes_with_pipe {
++        line.push_str(" |");
++    }
++    let end = line.trim_end().len().max(row.prefix.len());
++    line.truncate(end);
++    line
++}
++
++/// `text` padded with spaces to `width` on screen: on its left when the column is aligned right, on both sides when
++/// centred (the odd space on the right), else on its right.
++fn padded(text: &str, width: usize, align: Option<Align>) -> String {
++    let room = width.saturating_sub(text.width());
++    let (left, right) = match align {
++        Some(Align::Right) => (room, 0),
++        Some(Align::Center) => (room / 2, room - room / 2),
++        Some(Align::Left) | None => (0, room),
++    };
++    format!("{}{text}{}", " ".repeat(left), " ".repeat(right))
++}
++
++/// A delimiter cell `width` wide, with the colons `align` has.
++fn delimiter_cell(width: usize, align: Option<Align>) -> String {
++    let (left, right) = match align {
++        Some(Align::Left) => (":", ""),
++        Some(Align::Right) => ("", ":"),
++        Some(Align::Center) => (":", ":"),
++        None => ("", ""),
++    };
++    let dashes = width - left.len() - right.len();
++    format!("{left}{}{right}", "-".repeat(dashes))
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/tables/alignment/tests.rs b/crates/lsp/src/features/tables/alignment/tests.rs
+new file mode 100644
+index 00000000..c2272277
+--- /dev/null
++++ b/crates/lsp/src/features/tables/alignment/tests.rs
+@@ -0,0 +1,89 @@
++use super::*;
++use crate::features::tables::testing::table_of;
++
++/// The lines of the first table of `text`, aligned.
++fn aligned(text: &str) -> Vec<String> {
++    aligned_lines(&table_of(text))
++}
++
++#[test]
++fn cells_are_padded_to_their_columns_widest_and_the_delimiter_keeps_its_colons() {
++    assert_eq!(
++        aligned("| a | bb |\n|:-|-:|\n| ccc | d |\n"),
++        ["| a   |  bb |", "| :-- | --: |", "| ccc |   d |"]
++    );
++    assert_eq!(
++        aligned("|a|b|\n|:-:|---|\n|abcdef|x|\n"),
++        ["|   a    | b   |", "| :----: | --- |", "| abcdef | x   |"],
++        "centred, the odd space on the right"
++    );
++}
++
++#[test]
++fn an_aligned_table_is_left_as_it_is() {
++    let text = "| a   |  bb |\n| :-- | --: |\n| ccc |   d |\n";
++    let lines: Vec<&str> = text.lines().collect();
++    assert_eq!(aligned(text), lines);
++}
++
++#[test]
++fn an_escaped_pipe_is_a_cells_text_and_a_code_spans_pipe_splits_cells_as_gfm_reads_them() {
++    assert_eq!(
++        aligned("| a \\| b | c |\n|---|---|\n"),
++        ["| a \\| b | c   |", "| ------ | --- |"]
++    );
++    assert_eq!(
++        aligned("| `x|y` |\n|---|---|\n"),
++        ["| `x  | y`  |", "| --- | --- |"]
++    );
++}
++
++#[test]
++fn a_wide_character_takes_two_columns() {
++    assert_eq!(
++        aligned("| 日本 | a |\n|-|-|\n| abcde | b |\n"),
++        ["| 日本  | a   |", "| ----- | --- |", "| abcde | b   |"]
++    );
++}
++
++#[test]
++fn a_row_keeps_its_prefix_in_a_list_a_quote_or_a_container() {
++    assert_eq!(
++        aligned("- Items:\n\n  | a | b |\n  |-|-|\n  | 1 | 22222 |\n"),
++        [
++            "  | a   | b     |",
++            "  | --- | ----- |",
++            "  | 1   | 22222 |"
++        ]
++    );
++    assert_eq!(
++        aligned("> | a |\n>|-|\n> | 1234 |\n"),
++        ["> | a    |", ">| ---- |", "> | 1234 |"]
++    );
++    assert_eq!(
++        aligned("::: card\n\n| a |\n|-|\n\n::: /card\n"),
++        ["| a   |", "| --- |"]
++    );
++}
++
++#[test]
++fn a_ragged_row_keeps_the_cells_it_has() {
++    assert_eq!(
++        aligned("| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |\n"),
++        [
++            "| a   | b   |",
++            "| --- | --- |",
++            "| 1   |",
++            "| 1   | 2   | 3   |"
++        ]
++    );
++}
++
++#[test]
++fn a_table_without_outer_pipes_keeps_none() {
++    assert_eq!(
++        aligned("a | b\n--:|--\nccc|d\n"),
++        ["a   | b", "--: | ---", "ccc | d"],
++        "a first cell without a pipe before it isn't padded on its left"
++    );
++}
+diff --git a/crates/lsp/src/features/tables/line_edits.rs b/crates/lsp/src/features/tables/line_edits.rs
+new file mode 100644
+index 00000000..71418578
+--- /dev/null
++++ b/crates/lsp/src/features/tables/line_edits.rs
+@@ -0,0 +1,135 @@
++//! The edits that make a line read as it is aligned, as small as they can be, so that the client keeps a cursor where
++//! it was in the text around them: when the two lines have the same characters but spaces, one for each run of spaces
++//! between two of them that changes; else one for what lies between what the lines start and end with in common (a
++//! delimiter row's dashes).
++
++use std::ops::Range;
++
++use lsp_types::TextEdit;
++
++use super::row_text::is_space;
++use crate::features::drawing::Source;
++
++/// The edits that make `line` of `source` read `aligned`; none when it does.
++pub(crate) fn line_edits(source: &Source, line: usize, aligned: &str) -> Vec<TextEdit> {
++    let written: Vec<char> = source.line(line).chars().collect();
++    let aligned: Vec<char> = aligned.chars().collect();
++    let (written_spaced, aligned_spaced) = (Spaced::of(&written), Spaced::of(&aligned));
++    let changes: Vec<(Range<usize>, Range<usize>)> =
++        if written_spaced.characters == aligned_spaced.characters {
++            written_spaced
++                .gaps
++                .into_iter()
++                .zip(aligned_spaced.gaps)
++                .filter(|(from, to)| written[from.clone()] != aligned[to.clone()])
++                .collect()
++        } else {
++            Vec::from_iter(differing(&written, &aligned))
++        };
++    changes
++        .into_iter()
++        .map(|(from, to)| TextEdit {
++            range: source.range(line, from.start, from.end),
++            new_text: aligned[to].iter().collect(),
++        })
++        .collect()
++}
++
++/// A line's characters that aren't spaces, and the runs of spaces around them: one before each, and one after the
++/// last, each maybe empty.
++struct Spaced {
++    characters: Vec<char>,
++    gaps: Vec<Range<usize>>,
++}
++
++impl Spaced {
++    fn of(line: &[char]) -> Self {
++        let mut spaced = Self {
++            characters: Vec::new(),
++            gaps: Vec::new(),
++        };
++        let mut start = 0;
++        for (at, &c) in line.iter().enumerate() {
++            if !is_space(c) {
++                spaced.characters.push(c);
++                spaced.gaps.push(start..at);
++                start = at + 1;
++            }
++        }
++        spaced.gaps.push(start..line.len());
++        spaced
++    }
++}
++
++/// The part of `written` that differs from `aligned`, and the part of `aligned` that takes its place: what lies between
++/// what they start and end with in common; `None` when they are the same.
++fn differing(written: &[char], aligned: &[char]) -> Option<(Range<usize>, Range<usize>)> {
++    if written == aligned {
++        return None;
++    }
++    let start = written
++        .iter()
++        .zip(aligned)
++        .take_while(|(a, b)| a == b)
++        .count();
++    let shorter = written.len().min(aligned.len()) - start;
++    let end = written
++        .iter()
++        .rev()
++        .zip(aligned.iter().rev())
++        .take_while(|(a, b)| a == b)
++        .count()
++        .min(shorter);
++    Some((start..written.len() - end, start..aligned.len() - end))
++}
++
++#[cfg(test)]
++mod tests {
++    use lsp_types::{Position, Range as LspRange};
++
++    use super::*;
++    use crate::encoding::Encoding;
++
++    fn edit(line: u32, from: u32, to: u32, text: &str) -> TextEdit {
++        TextEdit {
++            range: LspRange::new(Position::new(line, from), Position::new(line, to)),
++            new_text: text.into(),
++        }
++    }
++
++    #[test]
++    fn only_the_runs_of_spaces_that_change_are_edited() {
++        let source = Source::new("x\n| a |bb|  ", Encoding::Utf16);
++        assert_eq!(
++            line_edits(&source, 1, "| a  | bb |"),
++            [
++                edit(1, 3, 4, "  "),
++                edit(1, 5, 5, " "),
++                edit(1, 7, 7, " "),
++                edit(1, 8, 10, "")
++            ]
++        );
++        assert_eq!(line_edits(&source, 0, "x"), []);
++    }
++
++    #[test]
++    fn a_line_whose_characters_change_is_edited_between_what_it_keeps() {
++        let source = Source::new("|-|:-|", Encoding::Utf16);
++        assert_eq!(
++            line_edits(&source, 0, "| --- | :-- |"),
++            [edit(0, 1, 5, " --- | :-- ")]
++        );
++        assert_eq!(
++            differing(&['a', 'a'], &['a', 'a', 'a']),
++            Some((2..2, 2..3)),
++            "what they share at either end overlaps"
++        );
++        assert_eq!(differing(&['a'], &['a']), None);
++    }
++
++    #[test]
++    fn positions_are_in_the_clients_encoding() {
++        let source = Source::new("| 😀|", Encoding::Utf16);
++        assert_eq!(line_edits(&source, 0, "| 😀 |"), [edit(0, 4, 4, " ")]);
++    }
++}
+diff --git a/crates/lsp/src/features/tables/row_text.rs b/crates/lsp/src/features/tables/row_text.rs
+new file mode 100644
+index 00000000..d0655633
+--- /dev/null
++++ b/crates/lsp/src/features/tables/row_text.rs
+@@ -0,0 +1,161 @@
++//! A line of a table as it is written: what is before the row on its line, its cells' text, and its outer pipes.
++
++use std::ops::Range;
++
++use compmd::tree::Node;
++
++use crate::features::drawing::Source;
++
++/// One line of a table: the header row, the delimiter row or a body row.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct RowText {
++    /// What is before the row on its line, kept as it is: a list item's indentation, a block quote's `>`.
++    pub(crate) prefix: String,
++    /// Each cell's text, without its pipes and the spaces around it; a delimiter cell's dashes and colons.
++    pub(crate) cells: Vec<String>,
++    /// The column each cell starts at on its line, as it was read; none for a row a change made.
++    pub(crate) starts: Vec<usize>,
++    /// Whether the row opens with a pipe.
++    pub(crate) opens_with_pipe: bool,
++    /// Whether the row closes with a pipe.
++    pub(crate) closes_with_pipe: bool,
++}
++
++impl RowText {
++    /// The header or body row on `line` of `source` whose cells are `cells`, as the processor's tree has them: each
++    /// cell from its leading pipe, the last one up to the row's end.
++    pub(crate) fn of_cells(source: &Source, line: usize, cells: &[Node]) -> Option<Self> {
++        let spans: Vec<Range<usize>> = cells
++            .iter()
++            .map(|cell| {
++                let at = cell.position()?;
++                Some(Source::place(at.start).1..Source::place(at.end).1)
++            })
++            .collect::<Option<_>>()?;
++        let first = spans.first()?.start;
++        let mut texts: Vec<String> = spans
++            .iter()
++            .map(|span| source.slice(line, span.start, span.end))
++            .collect();
++        let opens_with_pipe = texts[0].starts_with('|');
++        for text in &mut texts {
++            if let Some(rest) = text.strip_prefix('|') {
++                *text = rest.to_owned();
++            }
++        }
++        let last = texts.len() - 1;
++        let closes_with_pipe = closes_with_pipe(&texts[last]);
++        if closes_with_pipe {
++            let pipe = texts[last].trim_end_matches(is_space).len() - 1;
++            texts[last].truncate(pipe);
++        }
++        Some(Self {
++            prefix: source.slice(line, 0, first),
++            cells: texts.iter().map(|text| trimmed(text)).collect(),
++            starts: spans.iter().map(|span| span.start).collect(),
++            opens_with_pipe,
++            closes_with_pipe,
++        })
++    }
++
++    /// The delimiter row on `line` of `source`, which the tree has no node for. It holds only pipes, dashes, colons and
++    /// spaces, so it is split at its pipes; it starts at the first character from which the line holds nothing else.
++    pub(crate) fn of_delimiter(source: &Source, line: usize) -> Self {
++        let chars: Vec<char> = source.line(line).chars().collect();
++        let in_delimiter = |c: &char| matches!(c, '|' | '-' | ':') || is_space(*c);
++        let kept = chars.iter().rev().take_while(|c| in_delimiter(c)).count();
++        let first = (chars.len() - kept..chars.len())
++            .find(|&at| !is_space(chars[at]))
++            .unwrap_or(chars.len());
++        let row: String = chars[first..].iter().collect();
++        let row = row.trim_end_matches(is_space);
++        let opens_with_pipe = row.starts_with('|');
++        let closes_with_pipe = row.len() > 1 && row.ends_with('|');
++        let inner = &row[usize::from(opens_with_pipe)..row.len() - usize::from(closes_with_pipe)];
++        let (mut cells, mut starts) = (Vec::new(), Vec::new());
++        let mut content = first + usize::from(opens_with_pipe);
++        for (index, cell) in inner.split('|').enumerate() {
++            starts.push(if index == 0 { first } else { content - 1 });
++            content += cell.len() + 1;
++            cells.push(trimmed(cell));
++        }
++        Self {
++            prefix: chars[..first].iter().collect(),
++            cells,
++            starts,
++            opens_with_pipe,
++            closes_with_pipe,
++        }
++    }
++
++    /// The index of the cell a cursor at `column` is in: the last that starts before it (a cell starts at its leading
++    /// pipe, so a cursor just before a pipe is in the cell the pipe closes), the first when none does.
++    pub(crate) fn cell_at(&self, column: usize) -> usize {
++        self.starts
++            .iter()
++            .rposition(|&start| start < column)
++            .unwrap_or(0)
++    }
++}
++
++/// Whether a space between cells: a space or a tab.
++pub(crate) const fn is_space(c: char) -> bool {
++    c == ' ' || c == '\t'
++}
++
++/// `text` without the spaces around it.
++fn trimmed(text: &str) -> String {
++    text.trim_matches(is_space).to_owned()
++}
++
++/// Whether a row's last cell, `text`, ends with a pipe of its own: one that an odd run of backslashes doesn't escape.
++fn closes_with_pipe(text: &str) -> bool {
++    let Some(before) = text.trim_end_matches(is_space).strip_suffix('|') else {
++        return false;
++    };
++    let backslashes = before.chars().rev().take_while(|&c| c == '\\').count();
++    backslashes % 2 == 0
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::encoding::Encoding;
++
++    #[test]
++    fn a_delimiter_row_is_split_at_its_pipes_after_what_is_before_it() {
++        let source = Source::new("> |:--- | -: |\n  --|:-:  \n|---", Encoding::Utf16);
++        let quoted = RowText::of_delimiter(&source, 0);
++        assert_eq!(quoted.prefix, "> ");
++        assert_eq!(quoted.cells, [":---", "-:"]);
++        assert_eq!(quoted.starts, [2, 8]);
++        assert!(quoted.opens_with_pipe && quoted.closes_with_pipe);
++        let bare = RowText::of_delimiter(&source, 1);
++        assert_eq!(
++            (bare.prefix.as_str(), bare.cells.clone()),
++            ("  ", vec!["--".to_owned(), ":-:".to_owned()])
++        );
++        assert!(!bare.opens_with_pipe && !bare.closes_with_pipe);
++        let open = RowText::of_delimiter(&source, 2);
++        assert_eq!(open.cells, ["---"]);
++        assert!(open.opens_with_pipe && !open.closes_with_pipe);
++    }
++
++    #[test]
++    fn a_cell_is_found_by_its_column() {
++        let row = RowText::of_delimiter(&Source::new("|---|---|", Encoding::Utf16), 0);
++        assert_eq!(row.starts, [0, 4]);
++        assert_eq!(
++            [0, 1, 4, 5, 9].map(|column| row.cell_at(column)),
++            [0, 0, 0, 1, 1]
++        );
++    }
++
++    #[test]
++    fn a_closing_pipe_is_one_no_backslash_escapes() {
++        assert!(closes_with_pipe(" b |  "));
++        assert!(closes_with_pipe(" b \\\\|"));
++        assert!(!closes_with_pipe(" b \\|"));
++        assert!(!closes_with_pipe(" b "));
++    }
++}
+diff --git a/crates/lsp/src/features/tables/table_change.rs b/crates/lsp/src/features/tables/table_change.rs
+new file mode 100644
+index 00000000..f7e3fcc4
+--- /dev/null
++++ b/crates/lsp/src/features/tables/table_change.rs
+@@ -0,0 +1,168 @@
++//! A change to a table's rows or columns, at the cell a cursor is in ([a document drawn in the editor], decision 9):
++//! a row inserted or deleted, a column inserted, deleted or moved, a column's alignment set. A column change first
++//! gives every row a cell in each column, an empty one where it had none, which GFM shows the same; a cell left empty
++//! at a row's end that has no pipe there gets one, so the row keeps it.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::tree::Align;
++
++use super::row_text::RowText;
++use super::table_text::{DELIMITER, TableText};
++
++/// The first body row's index in [`TableText::rows`].
++const FIRST_BODY_ROW: usize = DELIMITER + 1;
++
++/// A change to a table at a cell, its row and its column.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum TableChange {
++    /// An empty row above the cell's (a body row's), or below it (the header's, too).
++    NewRow { below: bool },
++    /// The cell's body row deleted.
++    RowRemoval,
++    /// An empty column before the cell's, or after it.
++    NewColumn { after: bool },
++    /// The cell's column deleted, when the table has another.
++    ColumnRemoval,
++    /// The cell's column swapped with the one on its left, or on its right.
++    ColumnMove { right: bool },
++    /// The cell's column aligned so, or not at all.
++    ColumnAlignment(Option<Align>),
++}
++
++/// Where a change is made: the index of a row in [`TableText::rows`] and a column.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Cell {
++    pub(crate) row: usize,
++    pub(crate) column: usize,
++}
++
++impl TableChange {
++    /// Every change, in the order they are offered.
++    pub(crate) const ALL: [Self; 12] = [
++        Self::NewRow { below: false },
++        Self::NewRow { below: true },
++        Self::RowRemoval,
++        Self::NewColumn { after: false },
++        Self::NewColumn { after: true },
++        Self::ColumnRemoval,
++        Self::ColumnMove { right: false },
++        Self::ColumnMove { right: true },
++        Self::ColumnAlignment(Some(Align::Left)),
++        Self::ColumnAlignment(Some(Align::Center)),
++        Self::ColumnAlignment(Some(Align::Right)),
++        Self::ColumnAlignment(None),
++    ];
++
++    /// How the change is offered.
++    pub(crate) const fn title(self) -> &'static str {
++        match self {
++            Self::NewRow { below: false } => "Insert a row above",
++            Self::NewRow { below: true } => "Insert a row below",
++            Self::RowRemoval => "Delete the row",
++            Self::NewColumn { after: false } => "Insert a column before",
++            Self::NewColumn { after: true } => "Insert a column after",
++            Self::ColumnRemoval => "Delete the column",
++            Self::ColumnMove { right: false } => "Move the column left",
++            Self::ColumnMove { right: true } => "Move the column right",
++            Self::ColumnAlignment(Some(Align::Left)) => "Align the column left",
++            Self::ColumnAlignment(Some(Align::Center)) => "Align the column center",
++            Self::ColumnAlignment(Some(Align::Right)) => "Align the column right",
++            Self::ColumnAlignment(None) => "Remove the column's alignment",
++        }
++    }
++
++    /// Whether the change means something at `cell` of `table`: a row change on a body row (a row below the header,
++    /// too), a column change in one of the delimiter row's columns, a move where there is a column to swap with, an
++    /// alignment the column doesn't have.
++    pub(crate) fn applies(self, table: &TableText, cell: Cell) -> bool {
++        let (row, column, columns) = (cell.row, cell.column, table.columns());
++        let in_body = row >= FIRST_BODY_ROW;
++        match self {
++            Self::NewRow { below } => in_body || (below && row == 0),
++            Self::RowRemoval => in_body,
++            _ if column >= columns => false,
++            Self::NewColumn { .. } => true,
++            Self::ColumnRemoval => columns > 1,
++            Self::ColumnMove { right: false } => column > 0,
++            Self::ColumnMove { right: true } => column + 1 < columns,
++            Self::ColumnAlignment(align) => table.align.get(column).copied().flatten() != align,
++        }
++    }
++
++    /// `table` with the change made at `cell`, where it [applies](Self::applies).
++    pub(crate) fn apply(self, table: &mut TableText, cell: Cell) {
++        let Cell { row, column } = cell;
++        match self {
++            Self::NewRow { below } => {
++                let at = if below {
++                    (row + 1).max(FIRST_BODY_ROW)
++                } else {
++                    row
++                };
++                let new = empty_row(&table.rows[row.max(DELIMITER)], table.columns());
++                table.rows.insert(at, new);
++            }
++            Self::RowRemoval => {
++                table.rows.remove(row);
++            }
++            Self::NewColumn { after } => {
++                let at = column + usize::from(after);
++                fill_columns(table);
++                for row in &mut table.rows {
++                    row.cells.insert(at, String::new());
++                }
++                table.align.insert(at, None);
++            }
++            Self::ColumnRemoval => {
++                fill_columns(table);
++                for row in &mut table.rows {
++                    row.cells.remove(column);
++                }
++                table.align.remove(column);
++            }
++            Self::ColumnMove { right } => {
++                let other = if right { column + 1 } else { column - 1 };
++                fill_columns(table);
++                for row in &mut table.rows {
++                    row.cells.swap(column, other);
++                }
++                table.align.swap(column, other);
++            }
++            Self::ColumnAlignment(align) => table.align[column] = align,
++        }
++        for row in &mut table.rows {
++            keep_empty_ends(row);
++        }
++    }
++}
++
++/// A row of `columns` empty cells, with `like`'s prefix and outer pipes.
++fn empty_row(like: &RowText, columns: usize) -> RowText {
++    RowText {
++        prefix: like.prefix.clone(),
++        cells: vec![String::new(); columns],
++        starts: Vec::new(),
++        opens_with_pipe: like.opens_with_pipe,
++        closes_with_pipe: like.closes_with_pipe,
++    }
++}
++
++/// Every row of `table` with a cell in each of the delimiter row's columns.
++fn fill_columns(table: &mut TableText) {
++    let columns = table.columns();
++    for row in &mut table.rows {
++        if row.cells.len() < columns {
++            row.cells.resize(columns, String::new());
++        }
++    }
++}
++
++/// `row` with a pipe at an end where its cell is empty, which the row would lose without it.
++fn keep_empty_ends(row: &mut RowText) {
++    row.opens_with_pipe |= row.cells.first().is_some_and(String::is_empty);
++    row.closes_with_pipe |= row.cells.last().is_some_and(String::is_empty);
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/tables/table_change/tests.rs b/crates/lsp/src/features/tables/table_change/tests.rs
+new file mode 100644
+index 00000000..8e6e56c7
+--- /dev/null
++++ b/crates/lsp/src/features/tables/table_change/tests.rs
+@@ -0,0 +1,146 @@
++use super::*;
++use crate::features::tables::aligned_lines;
++use crate::features::tables::testing::table_of;
++
++const TABLE: &str = "| a | b |\n|:-|-:|\n| 1 | 2 |\n| 3 |\n";
++
++/// The lines of `TABLE` with `change` made at `row` and `column`, aligned.
++fn changed(change: TableChange, row: usize, column: usize) -> Vec<String> {
++    let mut table = table_of(TABLE);
++    let cell = Cell { row, column };
++    assert!(change.applies(&table, cell), "{change:?} applies");
++    change.apply(&mut table, cell);
++    aligned_lines(&table)
++}
++
++#[test]
++fn a_row_is_inserted_above_or_below_a_body_row_and_below_the_header() {
++    assert_eq!(
++        changed(TableChange::NewRow { below: false }, 2, 0),
++        [
++            "| a   |   b |",
++            "| :-- | --: |",
++            "|     |     |",
++            "| 1   |   2 |",
++            "| 3   |"
++        ]
++    );
++    assert_eq!(
++        changed(TableChange::NewRow { below: true }, 2, 1)[3],
++        "|     |     |"
++    );
++    assert_eq!(
++        changed(TableChange::NewRow { below: true }, 0, 0)[2],
++        "|     |     |",
++        "below the header is the first body row"
++    );
++}
++
++#[test]
++fn a_body_row_is_deleted() {
++    assert_eq!(
++        changed(TableChange::RowRemoval, 3, 0),
++        ["| a   |   b |", "| :-- | --: |", "| 1   |   2 |"]
++    );
++}
++
++#[test]
++fn a_column_is_inserted_before_or_after_and_every_row_gets_its_cells() {
++    assert_eq!(
++        changed(TableChange::NewColumn { after: false }, 2, 1),
++        [
++            "| a   |     |   b |",
++            "| :-- | --- | --: |",
++            "| 1   |     |   2 |",
++            "| 3   |     |     |"
++        ]
++    );
++    assert_eq!(
++        changed(TableChange::NewColumn { after: true }, 0, 1)[1],
++        "| :-- | --: | --- |"
++    );
++}
++
++#[test]
++fn a_column_is_deleted_or_moved() {
++    assert_eq!(
++        changed(TableChange::ColumnRemoval, 1, 0),
++        ["|   b |", "| --: |", "|   2 |", "|     |"]
++    );
++    assert_eq!(
++        changed(TableChange::ColumnMove { right: true }, 0, 0),
++        [
++            "|   b | a   |",
++            "| --: | :-- |",
++            "|   2 | 1   |",
++            "|     | 3   |"
++        ]
++    );
++    assert_eq!(
++        changed(TableChange::ColumnMove { right: false }, 2, 1),
++        changed(TableChange::ColumnMove { right: true }, 2, 0)
++    );
++}
++
++#[test]
++fn a_columns_alignment_is_set_or_removed() {
++    assert_eq!(
++        changed(TableChange::ColumnAlignment(Some(Align::Center)), 2, 0)[1],
++        "| :-: | --: |"
++    );
++    assert_eq!(
++        changed(TableChange::ColumnAlignment(None), 2, 1)[1],
++        "| :-- | --- |"
++    );
++}
++
++#[test]
++fn a_change_is_offered_only_where_it_means_something() {
++    let table = table_of(TABLE);
++    let at = |row, column| Cell { row, column };
++    let offered = |cell| {
++        TableChange::ALL
++            .into_iter()
++            .filter(|change| change.applies(&table, cell))
++            .map(TableChange::title)
++            .collect::<Vec<_>>()
++    };
++    assert_eq!(
++        offered(at(0, 0)),
++        [
++            "Insert a row below",
++            "Insert a column before",
++            "Insert a column after",
++            "Delete the column",
++            "Move the column right",
++            "Align the column center",
++            "Align the column right",
++            "Remove the column's alignment"
++        ]
++    );
++    assert!(!offered(at(1, 1)).iter().any(|title| title.contains("row")));
++    assert_eq!(
++        offered(at(3, 0)).len(),
++        10,
++        "no move left, nor its own alignment"
++    );
++    assert!(
++        offered(at(2, 2)).iter().all(|title| title.contains("row")),
++        "past the columns"
++    );
++    let single = table_of("| a |\n|---|\n");
++    assert!(!TableChange::ColumnRemoval.applies(&single, at(0, 0)));
++}
++
++#[test]
++fn an_empty_cell_at_a_rows_end_keeps_its_pipe() {
++    let mut table = table_of("a | b\n--|--\n");
++    let cell = Cell { row: 0, column: 0 };
++    TableChange::NewColumn { after: false }.apply(&mut table, cell);
++    assert_eq!(
++        aligned_lines(&table),
++        ["|     | a   | b", "| --- | --- | ---"]
++    );
++    TableChange::NewRow { below: true }.apply(&mut table, cell);
++    assert_eq!(aligned_lines(&table)[2], "|     |     |     |");
++}
+diff --git a/crates/lsp/src/features/tables/table_text.rs b/crates/lsp/src/features/tables/table_text.rs
+new file mode 100644
+index 00000000..7cb8652d
+--- /dev/null
++++ b/crates/lsp/src/features/tables/table_text.rs
+@@ -0,0 +1,111 @@
++//! A table as it is written, from the processor's tree and the document's text: its rows' cells, where the tree
++//! puts them (so an escaped pipe, `\|`, is a cell's text, and a pipe in a code span splits cells, as GFM reads it), the
++//! delimiter row, and each column's alignment.
++
++use compmd::tree::{Align, Node, Table};
++
++use super::row_text::RowText;
++use crate::features::drawing::Source;
++
++/// A table's lines, the delimiter row second.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct TableText {
++    /// The line the header row is on.
++    pub(crate) first_line: usize,
++    /// The header row, the delimiter row, then the body rows, one a line.
++    pub(crate) rows: Vec<RowText>,
++    /// Each column's alignment, as the delimiter row has it.
++    pub(crate) align: Vec<Option<Align>>,
++}
++
++/// The index of the delimiter row in [`TableText::rows`].
++pub(crate) const DELIMITER: usize = 1;
++
++impl TableText {
++    /// `table` of the tree, read from `source`; `None` for a table without positions.
++    pub(crate) fn read(table: &Table, source: &Source) -> Option<Self> {
++        let first_line = Source::place(table.position?.start).0;
++        let mut rows = Vec::with_capacity(table.children.len() + 1);
++        for (index, row) in table.children.iter().enumerate() {
++            let Node::TableRow(row) = row else {
++                return None;
++            };
++            let line = Source::place(row.position?.start).0;
++            if index == DELIMITER {
++                rows.push(RowText::of_delimiter(source, line - 1));
++            }
++            rows.push(RowText::of_cells(source, line, &row.children)?);
++        }
++        if rows.len() == DELIMITER {
++            rows.push(RowText::of_delimiter(source, first_line + DELIMITER));
++        }
++        Some(Self {
++            first_line,
++            rows,
++            align: table.align.clone(),
++        })
++    }
++
++    /// The line the last row is on.
++    pub(crate) fn last_line(&self) -> usize {
++        self.first_line + self.rows.len() - 1
++    }
++
++    /// Whether `line` is one of the table's.
++    pub(crate) fn holds(&self, line: usize) -> bool {
++        (self.first_line..=self.last_line()).contains(&line)
++    }
++
++    /// How many columns the delimiter row makes.
++    pub(crate) fn columns(&self) -> usize {
++        self.rows[DELIMITER].cells.len()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::features::tables::testing::table_of;
++
++    #[test]
++    fn a_tables_rows_are_read_from_the_tree_with_the_delimiter_second() {
++        let table = table_of("Before.\n\n| a | b \\| c | `d|e` |\n|:--|--:|---|---|\n| 1 |\n");
++        assert_eq!(table.first_line, 2);
++        assert_eq!(table.last_line(), 4);
++        assert!(table.holds(3) && !table.holds(5) && !table.holds(1));
++        assert_eq!(table.columns(), 4);
++        assert_eq!(table.rows[0].cells, ["a", "b \\| c", "`d", "e`"]);
++        assert_eq!(table.rows[DELIMITER].cells, [":--", "--:", "---", "---"]);
++        assert_eq!(table.rows[2].cells, ["1"]);
++        assert_eq!(
++            table.align,
++            [Some(Align::Left), Some(Align::Right), None, None]
++        );
++    }
++
++    #[test]
++    fn a_table_of_a_header_alone_has_its_delimiter() {
++        let table = table_of("a | b\n--|--\n");
++        assert_eq!(table.rows.len(), 2);
++        assert_eq!(table.rows[0].cells, ["a", "b"]);
++        assert!(!table.rows[0].opens_with_pipe && !table.rows[0].closes_with_pipe);
++        assert_eq!(table.rows[DELIMITER].cells, ["--", "--"]);
++    }
++
++    #[test]
++    fn a_rows_prefix_is_what_is_before_it_on_its_line() {
++        let table = table_of("> | a |\n> |---|\n> | 1 |   \n");
++        assert_eq!(
++            table
++                .rows
++                .iter()
++                .map(|row| row.prefix.as_str())
++                .collect::<Vec<_>>(),
++            ["> ", "> ", "> "]
++        );
++        assert!(table.rows[2].closes_with_pipe);
++        let listed = table_of("- | a |\n  |---|\n");
++        assert_eq!(listed.rows[0].prefix, "- ");
++        assert_eq!(listed.rows[DELIMITER].prefix, "  ");
++    }
++}
+diff --git a/crates/lsp/src/features/tables/testing.rs b/crates/lsp/src/features/tables/testing.rs
+new file mode 100644
+index 00000000..deb4351e
+--- /dev/null
++++ b/crates/lsp/src/features/tables/testing.rs
+@@ -0,0 +1,17 @@
++//! What the tables' tests share.
++
++use super::table_text::TableText;
++use super::tables_of;
++use crate::encoding::Encoding;
++use crate::features::drawing::Source;
++use crate::features::testing::processed;
++
++/// The first table of `text`.
++pub(crate) fn table_of(text: &str) -> TableText {
++    let processor = processed(text);
++    let source = Source::new(text, Encoding::Utf16);
++    tables_of(&processor.tree().children, &source)
++        .into_iter()
++        .next()
++        .expect("a table")
++}
+diff --git a/crates/lsp/src/features/tables/tests.rs b/crates/lsp/src/features/tables/tests.rs
+new file mode 100644
+index 00000000..f5578eab
+--- /dev/null
++++ b/crates/lsp/src/features/tables/tests.rs
+@@ -0,0 +1,46 @@
++use lsp_types::{Position, Range};
++
++use super::*;
++use crate::encoding::Encoding;
++use crate::features::testing::{asking, processed};
++
++fn first_lines(text: &str) -> Vec<usize> {
++    let processor = processed(text);
++    let source = Source::new(text, Encoding::Utf16);
++    tables_of(&processor.tree().children, &source)
++        .iter()
++        .map(|table| table.first_line)
++        .collect()
++}
++
++#[test]
++fn tables_are_found_in_containers_and_their_slots_not_in_definitions() {
++    let text =
++        "::: card\n\n| a |\n|-|\n\n:: #footer\n\n| b |\n|-|\n\n::: /card\n\n> | c |\n> |-|\n";
++    assert_eq!(first_lines(text), [2, 7, 12]);
++    assert_eq!(
++        first_lines("```compmd component=note\n| a |\n|-|\n```\n"),
++        Vec::<usize>::new()
++    );
++}
++
++#[test]
++fn alignment_edits_keep_a_lines_carriage_return() {
++    let text = "| a |\r\n|-|\r\n";
++    let edits = asking(text, &processed(text), &[], |asked| {
++        alignment_edits(asked, None)
++    });
++    assert_eq!(
++        edits,
++        [
++            TextEdit {
++                range: Range::new(Position::new(0, 3), Position::new(0, 4)),
++                new_text: "   ".into()
++            },
++            TextEdit {
++                range: Range::new(Position::new(1, 1), Position::new(1, 2)),
++                new_text: " --- ".into()
++            }
++        ]
++    );
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 2e070293..74e5e348 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -26,12 +26,13 @@ use lsp_types::{
+     ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
+     CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
+-    ExecuteCommandOptions, ExecuteCommandParams, FoldingRangeProviderCapability,
+-    HoverProviderCapability, InitializeParams, InitializeResult, LogMessageParams,
+-    MessageActionItem, MessageType, OneOf, PublishDiagnosticsParams, RegistrationParams,
+-    SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
+-    ServerCapabilities, ServerInfo, ShowMessageRequestParams, SignatureHelpOptions,
+-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri, WorkspaceEdit,
++    DocumentOnTypeFormattingOptions, ExecuteCommandOptions, ExecuteCommandParams,
++    FoldingRangeProviderCapability, HoverProviderCapability, InitializeParams, InitializeResult,
++    LogMessageParams, MessageActionItem, MessageType, OneOf, PublishDiagnosticsParams,
++    RegistrationParams, SemanticTokensFullOptions, SemanticTokensOptions,
++    SemanticTokensServerCapabilities, ServerCapabilities, ServerInfo, ShowMessageRequestParams,
++    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
++    TextDocumentSyncOptions, Uri, WorkspaceEdit,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+@@ -43,7 +44,7 @@ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::code_actions::open_preview;
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+-use crate::features::{DocumentRequest, code_actions, semantic_tokens};
++use crate::features::{DocumentRequest, code_actions, on_type_formatting, semantic_tokens};
+ use crate::files::OpenTexts;
+ use crate::own_packs::NPM;
+ use crate::preview::PreviewFiles;
+@@ -148,6 +149,15 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
+             commands: vec![open_preview::COMMAND.to_owned()],
+             ..ExecuteCommandOptions::default()
+         }),
++        // Tables aligned (a document drawn in the editor, decision 7).
++        document_formatting_provider: Some(OneOf::Left(true)),
++        document_range_formatting_provider: Some(OneOf::Left(true)),
++        document_on_type_formatting_provider: Some(DocumentOnTypeFormattingOptions {
++            first_trigger_character: on_type_formatting::TRIGGER.to_owned(),
++            more_trigger_character: Some(
++                on_type_formatting::MORE_TRIGGERS.map(String::from).to_vec(),
++            ),
++        }),
+         experimental: Some(experimental),
+         signature_help_provider: Some(SignatureHelpOptions {
+             // A call's arguments, a param list's params.
+@@ -380,6 +390,9 @@ impl Server {
+             ));
+         };
+         match asked {
++            Ok((_, request)) if self.is_switched_off(&request) => {
++                self.respond(Response::new_ok(id, Value::Null));
++            }
+             Ok((uri, request)) => match self.documents.get(uri.as_str()) {
+                 Some(open) => {
+                     let _ = open.jobs.send(Job::Request { id, request });
+@@ -394,6 +407,16 @@ impl Server {
+         }
+     }
+ 
++    /// Whether the settings switch off what `request` asks for: tables aligned on formatting, or as they are typed.
++    fn is_switched_off(&self, request: &DocumentRequest) -> bool {
++        let tables = &self.settings.tables;
++        match request {
++            DocumentRequest::Formatting(_) => !tables.align_on_format,
++            DocumentRequest::OnTypeFormatting { .. } => !tables.align_on_type,
++            _ => false,
++        }
++    }
++
+     fn respond(&self, response: Response) {
+         let _ = self.sender.send(Message::Response(response));
+     }
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index bd5001af..254154c2 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -220,6 +220,7 @@ mod own_packs;
+ mod preview;
+ mod registry;
+ mod suggested;
++mod tables;
+ 
+ #[test]
+ fn initialize_answers_with_the_encoding_the_client_offers_and_incremental_sync() {
+diff --git a/crates/lsp/src/server/tests/tables.rs b/crates/lsp/src/server/tests/tables.rs
+new file mode 100644
+index 00000000..92ab676b
+--- /dev/null
++++ b/crates/lsp/src/server/tests/tables.rs
+@@ -0,0 +1,74 @@
++//! Tables aligned through the protocol ([a document drawn in the editor], decisions 6 and 7): the formatting
++//! capabilities, formatting, range formatting and on-type formatting, and the settings that switch them off live.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::*;
++
++const TABLE: &str = "| a | bb |\n|-|-|\n";
++
++/// The edits' new texts in `response`, or `None` when it answered with nothing.
++fn new_texts(response: Response) -> Option<Vec<String>> {
++    let result = response.result.expect("an answer");
++    let edits = result.as_array()?;
++    Some(
++        edits
++            .iter()
++            .map(|edit| edit["newText"].as_str().expect("a text").to_owned())
++            .collect(),
++    )
++}
++
++#[test]
++fn formatting_and_on_type_formatting_align_tables_until_the_settings_switch_them_off() {
++    let uri = uri_of(&folder("tables").join("a.comp.md"));
++    let (client, initialized) = Client::start(json!({ "capabilities": {} }));
++    let capabilities = &initialized["capabilities"];
++    assert_eq!(capabilities["documentFormattingProvider"], json!(true));
++    assert_eq!(capabilities["documentRangeFormattingProvider"], json!(true));
++    assert_eq!(
++        capabilities["documentOnTypeFormattingProvider"],
++        json!({ "firstTriggerCharacter": "|", "moreTriggerCharacter": ["\n"] })
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": TABLE } }));
++    let _ = client.diagnostics();
++    let document = json!({ "uri": uri });
++    let options = json!({ "tabSize": 2, "insertSpaces": true });
++    let formatting = json!({ "textDocument": document, "options": options });
++    let all = ["   ", "  ", " --- | --- "].map(String::from).to_vec();
++    assert_eq!(
++        new_texts(client.ask(3, "textDocument/formatting", formatting.clone())),
++        Some(all.clone())
++    );
++    let line = |line| json!({ "start": { "line": line, "character": 0 }, "end": { "line": line, "character": 1 } });
++    let ranged = json!({ "textDocument": document, "range": line(1), "options": options });
++    assert_eq!(
++        new_texts(client.ask(4, "textDocument/rangeFormatting", ranged)),
++        Some(all.clone()),
++        "the table the range meets"
++    );
++    let typed = json!({ "textDocument": document, "position": { "line": 0, "character": 10 }, "ch": "|", "options": options });
++    assert_eq!(
++        new_texts(client.ask(5, "textDocument/onTypeFormatting", typed.clone())),
++        Some(all)
++    );
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "tables": { "alignOnFormat": false } } } }),
++    );
++    assert_eq!(
++        new_texts(client.ask(6, "textDocument/formatting", formatting.clone())),
++        None
++    );
++    assert!(new_texts(client.ask(7, "textDocument/onTypeFormatting", typed.clone())).is_some());
++    client.notify(
++        "workspace/didChangeConfiguration",
++        json!({ "settings": { "compmd": { "tables": { "alignOnType": false } } } }),
++    );
++    assert_eq!(
++        new_texts(client.ask(8, "textDocument/onTypeFormatting", typed)),
++        None
++    );
++    assert!(new_texts(client.ask(9, "textDocument/formatting", formatting)).is_some());
++    client.stop();
++}
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index 4469c753..2a58f1c1 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -1,14 +1,16 @@
+ //! The editor's settings ([the language server], decision 12), in one namespace, `compmd`: the suggested scopes and
+-//! the network switch (decision 7), the preview's browser (decision 13), the trace level, and the drawing's
+-//! ([a document drawn in the editor], decision 6). How a document renders comes from its `compmd.config.json`, never
++//! the network switch (decision 7), the preview's browser (decision 13), the trace level, and the drawing's and the
++//! tables' ([a document drawn in the editor], decisions 6 and 7). How a document renders comes from its `compmd.config.json`, never
+ //! from settings.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+ mod render;
++mod tables;
+ 
+ pub(crate) use render::{GlyphSet, LanguagePlace, RenderSettings, Reveal};
++pub(crate) use tables::TableSettings;
+ 
+ use serde::Deserialize;
+ use serde_json::Value;
+@@ -76,6 +78,7 @@ pub(crate) struct Settings {
+     pub(crate) trace: Trace,
+     pub(crate) render: RenderSettings,
+     pub(crate) markdown: MarkdownSettings,
++    pub(crate) tables: TableSettings,
+ }
+ 
+ impl Settings {
+@@ -134,4 +137,26 @@ mod tests {
+         );
+         assert!(!off.markdown.enabled && !off.render.markdown_files);
+     }
++
++    #[test]
++    fn tables_are_aligned_on_type_and_on_format_by_default() {
++        let tables = Settings::default().tables;
++        assert!(tables.align_on_type && tables.align_on_format);
++        let off = Settings::from_value(
++            &json!({ "compmd": { "tables": { "alignOnType": false, "alignOnFormat": false } } }),
++        );
++        assert_eq!(
++            off.tables,
++            TableSettings {
++                align_on_type: false,
++                align_on_format: false
++            }
++        );
++        assert!(
++            Settings::from_value(&json!({ "tables": { "alignOnType": false } }))
++                .tables
++                .align_on_format,
++            "each on its own"
++        );
++    }
+ }
+diff --git a/crates/lsp/src/settings/tables.rs b/crates/lsp/src/settings/tables.rs
+new file mode 100644
+index 00000000..36e0afa1
+--- /dev/null
++++ b/crates/lsp/src/settings/tables.rs
+@@ -0,0 +1,25 @@
++//! The tables' settings ([a document drawn in the editor], decisions 6 and 7), under `compmd.tables`: whether a table
++//! is aligned as it is typed, and when the document is formatted.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use serde::Deserialize;
++
++/// The tables' settings, every default filled in.
++#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
++#[serde(default, rename_all = "camelCase")]
++pub(crate) struct TableSettings {
++    /// Whether typing a `|` or a newline in a table aligns it (`textDocument/onTypeFormatting`).
++    pub(crate) align_on_type: bool,
++    /// Whether formatting the document, or a range of it, aligns its tables (`textDocument/formatting`).
++    pub(crate) align_on_format: bool,
++}
++
++impl Default for TableSettings {
++    fn default() -> Self {
++        Self {
++            align_on_type: true,
++            align_on_format: true,
++        }
++    }
++}

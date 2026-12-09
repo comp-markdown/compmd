@@ -1,0 +1,222 @@
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index a6afde1..09c78a8 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -2,37 +2,48 @@
+ # Chrome, and deployed (website/docs/design.md).
+ name: Pages
+ 
++# Deployed from main only, never from a tag (audit B23): a released spec's tag (`spec-v1.0`) is pushed with its commit
++# on main (`git push --follow-tags`), and that push's run, which fetches every tag, adds its page (docs/releases.md).
+ on:
+   push:
+     branches: [main]
+-    # Only what the site is built from. Path filters don't apply to tags: a release tag always deploys.
+-    paths:
++    # Only what the site is built from.
++    paths: &site
+       - spec/compmd-spec-v1.md
++      - spec/compmd-registry-v1.md
++      - conformance/**
+       - website/**
+       - npm-packages/editor/**
+       - npm-packages/render/**
++      - npm-packages/sandbox/**
++      - npm-packages/devtools/**
++      - npm-packages/vite/**
++      - npm-packages/registry/**
+       - npm-packages/blog/**
+       - guides/**
+       - npm-packages/wasm/**
+       - crates/processor/**
++      - crates/pack-types/**
+       - crates/markdown-rs
+       - branding/**
+       - pnpm-lock.yaml
+       - Cargo.lock
+       - .github/workflows/pages.yml
+       - .github/actions/setup/**
+-    # A released version of the spec (docs/releases.md) adds its own page; a draft's tag (`spec-v1.0-draft.13`) adds
+-    # none, and the push of its commit to main deploys it already.
+-    tags: ["spec-v*", "!spec-v*-draft.*"]
++  # The same build and check before a merge, which deploys nothing (audit B22).
++  pull_request:
++    branches: [main]
++    paths: *site
+   workflow_dispatch:
+ 
+ permissions:
+   contents: read
+ 
+-# One deployment at a time, and none cut off halfway: a newer run waits for the one going.
++# One deployment at a time, and none cut off halfway: a newer run waits for the one going. A pull request's runs
++# deploy nothing, so each has its own group, and a newer push cancels the older run.
+ concurrency:
+-  group: pages
+-  cancel-in-progress: false
++  group: ${{ github.event_name == 'pull_request' && format('pages-{0}', github.ref) || 'pages' }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ 
+ jobs:
+   build:
+@@ -55,6 +66,7 @@ jobs:
+ 
+   deploy:
+     needs: build
++    if: github.event_name != 'pull_request'
+     runs-on: ubuntu-24.04
+     permissions:
+       pages: write
+diff --git a/.github/workflows/tauri.yml b/.github/workflows/tauri.yml
+index 6366539..7ce0be3 100644
+--- a/.github/workflows/tauri.yml
++++ b/.github/workflows/tauri.yml
+@@ -8,35 +8,29 @@ name: Tauri
+ on:
+   push:
+     branches: [main]
+-    paths:
++    paths: &covered
+       - "npm-packages/sandbox/**"
+       - "npm-packages/render/**"
++      - "npm-packages/wasm/**"
++      - "npm-packages/host-js/**"
++      - "npm-packages/pack/**"
+       - "crates/processor/**"
+       - "crates/pack-types/**"
+       - "crates/host/**"
++      - "crates/markdown-rs"
+       - "npm-packages/vite/**"
+       - "npm-packages/registry/**"
+       - "compmd-packs/mermaid/**"
+       - "crates/tauri/**"
+       - "Makefile.toml"
++      - "Cargo.lock"
++      - "rust-toolchain.toml"
+       - "pnpm-lock.yaml"
+       - ".github/workflows/tauri.yml"
+   # The same paths as for a push.
+   pull_request:
+     branches: [main]
+-    paths:
+-      - "npm-packages/sandbox/**"
+-      - "npm-packages/render/**"
+-      - "crates/processor/**"
+-      - "crates/pack-types/**"
+-      - "crates/host/**"
+-      - "npm-packages/vite/**"
+-      - "npm-packages/registry/**"
+-      - "compmd-packs/mermaid/**"
+-      - "crates/tauri/**"
+-      - "Makefile.toml"
+-      - "pnpm-lock.yaml"
+-      - ".github/workflows/tauri.yml"
++    paths: *covered
+   workflow_dispatch:
+   workflow_call:
+ 
+diff --git a/RELEASING.md b/RELEASING.md
+index b66ea83..3bfa63e 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -9,7 +9,7 @@ Four things are released, each on its own:
+ | The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
+ | The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd`, `compmd-host`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
+ | The packs, `@comp-markdown/<pack>` (Mermaid, wireframe, …) | npm | each its version in `compmd-packs/versions.json`; `cargo make release-packs` tags `<pack>-v<version>` and runs `.github/workflows/release-packs.yml`, which stages them |
+-| The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`; the Pages workflow deploys |
++| The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`, pushed with its commit on `main`; that push's Pages run deploys it |
+ 
+ The website follows `main` and needs no release: every push that touches what it is built from deploys it.
+ 
+@@ -157,7 +157,7 @@ and the same for `@comp-markdown/wireframe`. A new trusted publisher that hasn't
+    git push --follow-tags
+    ```
+ 
+-3. The Pages workflow deploys the site with the version at `/spec/1.0/`, frozen. `/spec/` shows the latest release, and `/spec/draft/` the draft.
++3. The push of the commit to `main` runs the Pages workflow, which fetches every tag and deploys the site with the version at `/spec/1.0/`, frozen. The tag itself starts no run. `/spec/` shows the latest release, and `/spec/draft/` the draft.
+ 
+ **A draft's revision** (`1.0-draft.N`, spec §1), before a push of spec changes: their changelog entries are under `### Unreleased`, then
+ 
+@@ -166,7 +166,7 @@ cargo make spec-revision     # the next revision: headers, the changelog's headi
+ git push --follow-tags       # the commits and the revision's tag
+ ```
+ 
+-CI's `spec-revision` job fails a push to `main` whose spec isn't its revision, as `cargo make spec-check` does. The Pages workflow skips draft tags: the push to `main` deployed the draft already.
++CI's `spec-revision` job fails a push to `main` whose spec isn't its revision, as `cargo make spec-check` does. The Pages workflow runs on no tag: the push to `main` deploys the draft.
+ 
+ ## Prerequisites, once per package
+ 
+diff --git a/docs/ci.md b/docs/ci.md
+index a810389..996a71e 100644
+--- a/docs/ci.md
++++ b/docs/ci.md
+@@ -16,7 +16,7 @@ Every check of this repository runs only on a contributor's machine: `cargo make
+ 8. **The benches stay local.** The editor's bench types into a real Chrome window, and the processor's times a worker in Chrome and WebKit; on shared runners their timings vary too much to hold a budget, and they need browsers the runner would have to install. They are run before a release, and their numbers stay in the READMEs.
+ 9. **Not a required check, and no badge.** Pushes to `main` go in directly, so CI reports on them rather than gating them; a pull request shows its result before it is merged. GitHub shows each commit's status, so the README carries no badge.
+ 10. **Dependabot keeps the actions current**, weekly, for the GitHub Actions only (`.github/dependabot.yml`): it proposes a pull request when an action this repository pins has a new release, with the new commit. Cargo and npm dependencies are updated by hand, as now.
+-11. **The site is a workflow of its own** (`pages.yml`, in the website's design), which deploys after a push to `main`. It shares this workflow's setup through a local composite action (`.github/actions/setup`), so the toolchain is set up the same way in both. Its check of the built site (`website/scripts/check.ts`) isn't part of `cargo make ci`, whose minutes every change would pay: `cargo make site` runs the site's build and check as `pages.yml` does, and a change to `website/`, `guides/` or the spec runs it before it is pushed, besides `cargo make ci` (added 2026-11-06, after a check left behind by a website change was found only once pushed); `cargo make linux site` runs it with the runner's fonts (decision 12).
++11. **The site is a workflow of its own** (`pages.yml`, in the website's design), which deploys after a push to `main`, and builds and checks a pull request that touches the site without deploying (added 2026-11-25, audit B22). It shares this workflow's setup through a local composite action (`.github/actions/setup`), so the toolchain is set up the same way in both. Its check of the built site (`website/scripts/check.ts`) isn't part of `cargo make ci`, whose minutes every change would pay: `cargo make site` runs the site's build and check as `pages.yml` does, and a change to `website/`, `guides/` or the spec runs it before it is pushed, besides `cargo make ci` (added 2026-11-06, after a check left behind by a website change was found only once pushed); `cargo make linux site` runs it with the runner's fonts (decision 12).
+ 12. **Linux failures show locally, in a container like the runner.** Some checks fail only on the runner: at 0.4.0 the site's check found `/` (phone, light) a pixel wider than the window, with the runner's fonts, and passed on a Mac. `cargo make linux` runs a check on Linux before a push, with Docker:
+     - **The machine** (`tools/linux-ci/Dockerfile`): Ubuntu 24.04 on x86-64, as `ubuntu-24.04` is; the runner image's Chrome (Google's `google-chrome-stable`) and its fonts, the `fonts-*` packages CI listed on the runner (2026-11-06): DejaVu, which its `sans-serif`, `serif`, `monospace` and `system-ui` are, Lato, Liberation, Noto Color Emoji and Ubuntu Console (without DejaVu, `sans-serif` is Liberation Mono, which made 0.4.0's page 8px too wide, not 1px); and the tools at CI's versions, the cargo tools as their releases' prebuilt binaries. On an Arm Mac x86-64 runs emulated: slower, but Chrome and its fonts are the runner's.
+     - **The code**: a commit, HEAD by default or `--ref <commit>`, checked out from the repository's git folder (mounted read-only, also for a submodule or worktree) with its tags and the markdown-rs submodule. Not the working tree, so nothing the host built or installed for macOS gets in; commit first, then check before pushing.
+diff --git a/docs/releases.md b/docs/releases.md
+index 45aff95..94d0ca7 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -6,13 +6,13 @@ What this repository releases, how each is versioned, and what a release does. T
+ 
+ ## Decisions
+ 
+-1. **The spec's releases are tags `spec-v<major>.<minor>`**, such as `spec-v1.0`. A tag freezes the spec as it is at that commit: the website gives it an address of its own, `/spec/1.0/`, which never changes. Until version 1 is released, the spec is a draft, published from `main` with a "Draft" banner, and `/spec/` is the draft; after it, `/spec/` is the latest release and `/spec/draft/` the draft ([the website's design](../website/docs/design.md), decision 11). **Each revision of a draft is numbered and tagged** (decided 2026-11-17, spec §1): `1.0-draft.N`, N going up by one with each revision, written in the spec's header, its companion's and the changelog entry's heading, and tagged `spec-v1.0-draft.N`. A change to the spec or its companion goes under `### Unreleased` in the changelog, which makes the spec *dirty*; so does any change to their files since the tag of the revision the header names, written there or not. Before a push of spec changes, `cargo make spec-revision` cuts the next revision (the heading and both headers, today's date, a commit and its tag), and `git push --follow-tags` pushes the tag with it. A release's revision is cut the same way, `cargo make spec-revision --release`: `1.0` from `1.0-draft.N`, tagged `spec-v1.0`. A cut is whole or not at all (added 2026-11-24, audit B26): an existing tag, or a current revision without its tag, stops it before anything is written, and a commit that fails puts the three files back. The spec may be dirty locally, and `cargo make ci` passes; a push to `main` (CI's `spec-revision` job) and a release (the release workflow) fail while it is (`cargo make spec-check`). A draft's tag makes no page of its own (the site's pages follow `main`), so the Pages workflow skips it.
++1. **The spec's releases are tags `spec-v<major>.<minor>`**, such as `spec-v1.0`. A tag freezes the spec as it is at that commit: the website gives it an address of its own, `/spec/1.0/`, which never changes. Until version 1 is released, the spec is a draft, published from `main` with a "Draft" banner, and `/spec/` is the draft; after it, `/spec/` is the latest release and `/spec/draft/` the draft ([the website's design](../website/docs/design.md), decision 11). **Each revision of a draft is numbered and tagged** (decided 2026-11-17, spec §1): `1.0-draft.N`, N going up by one with each revision, written in the spec's header, its companion's and the changelog entry's heading, and tagged `spec-v1.0-draft.N`. A change to the spec or its companion goes under `### Unreleased` in the changelog, which makes the spec *dirty*; so does any change to their files since the tag of the revision the header names, written there or not. Before a push of spec changes, `cargo make spec-revision` cuts the next revision (the heading and both headers, today's date, a commit and its tag), and `git push --follow-tags` pushes the tag with it. A release's revision is cut the same way, `cargo make spec-revision --release`: `1.0` from `1.0-draft.N`, tagged `spec-v1.0`. A cut is whole or not at all (added 2026-11-24, audit B26): an existing tag, or a current revision without its tag, stops it before anything is written, and a commit that fails puts the three files back. The spec may be dirty locally, and `cargo make ci` passes; a push to `main` (CI's `spec-revision` job) and a release (the release workflow) fail while it is (`cargo make spec-check`). No tag starts the Pages workflow: a draft's tag makes no page of its own (the site's pages follow `main`), and a release's page comes with the push of its commit to `main` (decision 7).
+ 2. **The implementation's releases are tags `v<major>.<minor>.<patch>`**, such as `v0.2.0`, and its version is [semantic](https://semver.org). It is one version for every package: `@compmd/processor` and `@compmd/render` are released together, always with the same number, since the processor depends on the renderer's types; the crate `compmd` takes the same number once it is published.
+ 3. **`0.x` until the spec's version 1 is released.** While the spec is a draft, the implementation is `0.x`, and any minor release may break, as semantic versioning allows below `1.0.0`. With the spec's version 1, the implementation becomes `1.0.0`, and a breaking change needs a new major version from then on. The spec never names an implementation's version; each implementation names the spec's it implements: `compmd::SPEC_VERSION` in the crate, `SPEC_VERSION` in `@compmd/processor`, and each implementing package's README, which tests keep the same. Between releases the spec may move ahead of the code, so a spec change can be written and checked locally before the code follows; **a release must implement the spec's revision at its commit** (decided 2026-11-17): the release workflow fails when `SPEC_VERSION` isn't the spec header's revision.
+ 4. **npm gets releases only.** A published version can never be changed, and applications pin to it, so nothing is published from `main`: no `next` versions, since the playground already shows the latest `main`.
+ 5. **A release tag publishes from CI**, by a workflow of its own (`.github/workflows/release.yml`): it builds, runs `cargo make ci`, and stages every package with npm's trusted publishing. GitHub proves to npm which repository and workflow publishes, so no npm token is stored anywhere, and each version carries its provenance: where and from what it was built. **A staged version is installable once the author approves it**, with two-factor authentication: the trusted publishers allow staging alone, so CI builds and checks, and the author releases (decided 2026-11-02). **The crates are published by the same workflow** (decided 2026-11-03), once the npm packages are staged, with crates.io's trusted publishing: crates.io has no staging, so their job waits in a GitHub environment, `crates-io`, for the author's approval, and the crates' trusted publishers name that environment. `compmd` and `tauri-plugin-compmd` (from 0.6.0) take the release's version; `compmd-markdown`, the fork, its own, published only when it changed.
+ 6. **The first version, `0.1.0`, is published by hand**, by the author: trusted publishing is set up on packages that already exist on npm.
+-7. **The website shows the latest release**: its install line and snippets are the latest published version's, and they run as tests against the code they come from, so a release can't leave them broken.
++7. **The website follows `main`** (decided 2026-11-25, audit I8 and B23, replacing "the website shows the latest release"): it deploys on a push to `main`, never from a tag. Its snippets are `main`'s and run as tests against `main`'s code, so a change can't leave them broken; between releases they can be ahead of the version on npm. Its install line names no version, so it always installs the latest release. A released spec's page comes with the push of its commit to `main`, whose run fetches every tag.
+ 8. **Packs this repository publishes are released on their own**: each has a version of its own and a tag `<pack>-v<version>`, published by trusted publishing. The first was the Mermaid pack, `@comp-markdown/mermaid` ([its design](mermaid-pack.md), decision 9); the second, the wireframe pack, `@comp-markdown/wireframe` (2026-11-19). **With about 25 packs, three commands and one workflow do it for all of them** (decided 2026-11-20, CR-28), each command with `--dry-run`, which says what it would do and does nothing:
+    - **`cargo make pack-placeholders <pack>...`** creates new packs on npm: for each one npm doesn't have, it publishes the `0.0.0` placeholder of *A placeholder first* (RELEASING.md), written outside the repository, then sets its trusted publisher with `npm trust github` (the repository, `release-packs.yml`, staging only, `--allow-stage-publish`). One one-time code covers the run while it is valid; npm allows about 80 packages in its 5-minute window.
+    - **`compmd-packs/versions.json` is the one place a pack's version is written** (`{ "card": "0.1.0", … }`); each pack's `package.json` and its document's `export.version` follow it, and `cargo make ci` fails when one doesn't (`cargo make pack-versions`). **`cargo make release-packs`** writes the versions into the packs' files when they differ (then stops, for a commit), asks npm which of those versions it doesn't have, shows them, and on the author's yes tags each `<pack>-v<version>` at `main`'s pushed commit, pushes the tags and starts one run of **`release-packs.yml`** (`gh workflow run`), which runs `cargo make ci` once and stages every pack tagged at its commit whose version npm doesn't have: one run for a batch, not one per tag. It is started by hand, not by the tags: GitHub starts nothing for a push of more than three tags at once.
+@@ -24,7 +24,7 @@ What this repository releases, how each is versioned, and what a release does. T
+ 
+ 1. The changelog's entries for the release are written, and `cargo make ci` is green on `main`, and so is the Tauri check (`tauri.yml`); `cargo make tauri-check` on a Mac checks it in WKWebView, which CI doesn't run ([CI](ci.md), decision 13).
+ 2. The version is set in every package's `package.json`, in `crates/processor/Cargo.toml` and in `crates/tauri/Cargo.toml`, in one commit.
+-3. The tag `v<version>` is pushed; the release workflow publishes, and the website deploys with the new install line.
++3. The tag `v<version>` is pushed; the release workflow publishes. The website isn't deployed by the tag: it already shows `main` (decision 7).
+ 
+ A release of the spec is a tag `spec-v<version>` on a commit whose changelog says what the version holds; the website deploys with its new address.
+ 
+diff --git a/website/README.md b/website/README.md
+index b07e500..de70ca7 100644
+--- a/website/README.md
++++ b/website/README.md
+@@ -68,10 +68,12 @@ Measured on 2026-10-30 on an Apple M4. Without the prerender, the page painted a
+ ## Deploying
+ 
+ `.github/workflows/pages.yml` builds the site, checks it in the runner's Chrome (`pnpm check --no-timing`, since a shared runner's timings vary too much to hold the paint budget), and deploys it to GitHub Pages. It runs:
+-- on every push to `main` that touches what the site is built from;
+-- on every `spec-v*` tag;
++- on every push to `main` that touches what the site is built from, which deploys; a released spec's tag is pushed with its commit, and that run fetches it and adds the spec's page;
++- on every pull request to `main` that touches it, which builds and checks the site and deploys nothing;
+ - by hand.
+ 
++It never runs on a tag: a tag's run would build the site from the tag's commit, and the `github-pages` environment deploys from `main` only.
++
+ The repository's Pages source is "GitHub Actions" (Settings, Pages). The site's own address, `compmd.dev`, was set up on 2026-11-15, in Route 53:
+ 1. The domain verified for the `comp-markdown` organization (its settings, Pages), so no one else's Pages can claim it, by a TXT record, which must stay.
+ 2. `A` and `AAAA` records from `compmd.dev` to GitHub Pages' four addresses each, and a `CNAME` record from `www.compmd.dev` to `comp-markdown.github.io`.
+diff --git a/website/docs/design.md b/website/docs/design.md
+index 54de949..b730bbc 100644
+--- a/website/docs/design.md
++++ b/website/docs/design.md
+@@ -7,7 +7,7 @@ CompMD has a spec, a playground and packages, but no front door: someone who hea
+ ## Decisions
+ 
+ 1. **One site, three parts, from this repository.** `website/` holds the landing page and this document; a build puts the landing page at `/`, the playground at `/playground/` and the spec at `/spec/`. Each part keeps its own folder and build (the playground stays `npm-packages/editor/`); `website/` only assembles them.
+-2. **Hosted on GitHub Pages, deployed by a GitHub Actions workflow** in `comp-markdown/compmd`, on every push to `main` that touches what the site is built from, on every release tag, and by hand. Pushes update the drafts; tags add released versions of the spec, which never change (decision 11). A static host is all the site needs: the playground makes no requests once loaded, and GitHub Pages sends `Access-Control-Allow-Origin: *`, which the playground's frame needs to load the site's scripts from its opaque origin (to check on the first deploy, with the frame's content security policy).
++2. **Hosted on GitHub Pages, deployed by a GitHub Actions workflow** in `comp-markdown/compmd`, on every push to `main` that touches what the site is built from, and by hand; never from a tag (changed 2026-11-25, audit B23, [releases](../../docs/releases.md), decision 7). A pull request that touches it runs the same build and check, and deploys nothing. Pushes update the drafts; a released spec's tag, pushed with its commit on `main`, adds its version of the spec, which never changes (decision 11), in that push's run, which fetches every tag. A static host is all the site needs: the playground makes no requests once loaded, and GitHub Pages sends `Access-Control-Allow-Origin: *`, which the playground's frame needs to load the site's scripts from its opaque origin (to check on the first deploy, with the frame's content security policy).
+ 3. **The address is `compmd.dev`** (since 2026-11-15). The site went up at GitHub's own address, `comp-markdown.github.io/compmd/`, then moved to `compmd.hakanserce.com`, and then to `compmd.dev`, the apex of a domain of its own; GitHub's address redirects to it, and so does `www.compmd.dev`. The old `compmd.hakanserce.com` was retired, not redirected: it had been live for two weeks, and no released version of the spec links to it. The spec links to the site. Every page links with relative paths, as the playground already does, so the site works under any address, and a move is DNS records and the Pages settings.
+ 4. **The landing page is one long page, built with Vite and Svelte** as the playground is, sharing its look (the logo, the ink, the one blue accent, light and dark) but louder: it is the one place CompMD sells itself. It is a static page first: the text, the layout and a snapshot of the live demo are HTML at build time, so it paints at once and reads without JavaScript; the live parts load after.
+ 5. **The hero is the real thing.** A short CompMD document and the page it renders, side by side, and the reader can type in it: the processor (WebAssembly) and the sandbox load once the page has painted, and until then the hero shows the same document as a snapshot made at build time. Nothing on the page is a mock-up of CompMD; every example is processed by the processor. Since 2026-11-06 the document is a book club's page, prose first: a shelf of covers drawn with d3 by `shelf.js`, a file beside the document, which picks a book on a click, and under it the book's verdict and the club's rating, from `club.csv`. It renders through the sandbox in this page, as an app with components of its own does, and the playground opens it with its files.

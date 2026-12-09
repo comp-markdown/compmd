@@ -1,0 +1,14 @@
+diff --git a/compmd-index b/compmd-index
+index 99409840..e267794d 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit 994098401a412d9b447ca8696a3a2f6f8ea6c65b
++Subproject commit e267794dd3f707316269cb50d8a94efa231c8652
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index c2b6e2bf..5ec9f365 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit c2b6e2bf7bb0d88bc808c9ee623b916765192cf5
++Subproject commit 5ec9f365809c2b7849737a973ac087ec58d7ceae

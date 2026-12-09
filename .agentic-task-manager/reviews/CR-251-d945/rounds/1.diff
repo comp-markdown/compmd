@@ -1,0 +1,352 @@
+diff --git a/conformance/expand/built-in-basics-steps/case.json b/conformance/expand/built-in-basics-steps/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/built-in-basics-steps/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/built-in-basics-steps/context.json b/conformance/expand/built-in-basics-steps/context.json
+new file mode 100644
+index 00000000..71274290
+--- /dev/null
++++ b/conformance/expand/built-in-basics-steps/context.json
+@@ -0,0 +1 @@
++{"ambient": {"@compmd/basics": null}}
+diff --git a/conformance/expand/built-in-basics-steps/expanded.json b/conformance/expand/built-in-basics-steps/expanded.json
+new file mode 100644
+index 00000000..1bd52306
+--- /dev/null
++++ b/conformance/expand/built-in-basics-steps/expanded.json
+@@ -0,0 +1,53 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "componentContainer",
++      "name": "steps",
++      "params": [],
++      "children": [
++        {
++          "type": "list",
++          "ordered": true,
++          "start": 1,
++          "spread": false,
++          "children": [
++            {
++              "type": "listItem",
++              "spread": false,
++              "checked": null,
++              "children": [
++                {
++                  "type": "paragraph",
++                  "children": [
++                    {
++                      "type": "text",
++                      "value": "Install the kit."
++                    }
++                  ]
++                }
++              ]
++            },
++            {
++              "type": "listItem",
++              "spread": false,
++              "checked": null,
++              "children": [
++                {
++                  "type": "paragraph",
++                  "children": [
++                    {
++                      "type": "text",
++                      "value": "Draw the chart."
++                    }
++                  ]
++                }
++              ]
++            }
++          ]
++        }
++      ],
++      "slots": []
++    }
++  ]
++}
+diff --git a/conformance/expand/built-in-basics-steps/input.comp.md b/conformance/expand/built-in-basics-steps/input.comp.md
+new file mode 100644
+index 00000000..b2318a98
+--- /dev/null
++++ b/conformance/expand/built-in-basics-steps/input.comp.md
+@@ -0,0 +1,4 @@
++::: steps
++1. Install the kit.
++2. Draw the chart.
++::: /steps
+diff --git a/crates/processor/src/resolve/basics.comp.md b/crates/processor/src/resolve/basics.comp.md
+index 781a7505..095f33fb 100644
+--- a/crates/processor/src/resolve/basics.comp.md
++++ b/crates/processor/src/resolve/basics.comp.md
+@@ -26,6 +26,12 @@ params:
+ slots: [default]
+ ```
+ 
++```compmd component=steps signature
++doc: Numbered steps, for a how-to. An ordered list in it is drawn as steps, each item a number on the line that joins them; its fallback is the list itself.
++params: {}
++slots: [default]
++```
++
+ ```compmd component=tab signature
+ doc: One tab of `tabs`, labelled `label`; on its own, its content.
+ params:
+diff --git a/crates/processor/src/resolve/built_in.rs b/crates/processor/src/resolve/built_in.rs
+index ef22185a..1a5b16aa 100644
+--- a/crates/processor/src/resolve/built_in.rs
++++ b/crates/processor/src/resolve/built_in.rs
+@@ -1,6 +1,6 @@
+ //! The `@compmd/` packs the processor builds in besides `@compmd/core` (spec §6.4): served, never fetched, when the
+ //! host lists one as ambient, and trusted, since their components' code ships with the processor's host. Only
+-//! `@compmd/basics` today: the components a sandbox ships (`foldable`, `tabs` and `tab`, and later `steps`).
++//! `@compmd/basics` today: the components a sandbox ships (`foldable`, `steps`, `tabs` and `tab`).
+ 
+ use crate::host::Release;
+ use compmd_pack::{PackName, Place};
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 700ebc2c..06a8d724 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -78,7 +78,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
+ |---|---|---|---|---|---|
+ | 1 | `tabs` (and code groups) | its own code | — | built in (decision 6) | 10 of 11 frameworks ship tabs. A slot's items carry their params (spec §7.4), so each tab's label is its item's. *Settled with the user (CMD-310, 2026-12-01):* a tab is a `tab` use (`label`), and an item that isn't one is labelled by its place; a code group is tabs that each hold a code block; `selected: input<string>?` binds the selected tab's label, so groups bound to one input switch together. Its fallback is its slot, as any container's: in a processor without the pack each tab shows without its label, which needs no spec change; on paper every tab prints under its label. |
+ | 2 | `foldable` (a collapsible) | its own code | — | built in | 9 of 11 frameworks. Raw HTML's `<details>` exists, but HTML is opaque (spec §2.3): no components or Markdown structure inside it. *Named by the maintainer on 2026-11-30* from what other tools call it (Notion's toggle, Confluence's expand, GitBook's expandable, Obsidian's foldable callout). A button and the content it controls (the ARIA disclosure pattern), not a `<details>`, whose closed content no print rule can show: it prints open, and find in page unfolds it (`hidden="until-found"`). Its fallback is its slot, as any container's, so a processor without the pack shows its content without its summary, as for `tabs`. |
+-| 3 | `steps` | its own code | — | built in | 7 of 11 frameworks, and how-tos in posts. Numbers its items and draws the line between them; its fallback is the items in order. |
++| 3 | `steps` | its own code | — | built in | 7 of 11 frameworks, and how-tos in posts. Numbers its items and draws the line between them. *Settled with the user (CMD-312, 2026-12-01):* it wraps an ordered list, each item a step, as Starlight's does, so its fallback is the numbered list itself, nothing lost. |
+ | 4 | `card`, `link-card`, `gallery` | `compmd` definitions on `box`, in a `grid` | — | no code | 8 of 11 frameworks ship cards. A gallery is a grid of cards, each an image, a title and a description, so it needs no code and its images are the document's. |
+ | 4b | `columns` | a `compmd` definition on `grid` | — | no code | 4 of 11 frameworks. Two or three columns without writing a grid's tracks and breakpoints: the first column is the default slot, `:: #middle` and `:: #end` the others, so a column holds any blocks with no `box` around them. `split=even \| wide-start \| wide-middle \| wide-end` sets the widths (`wide-middle` for three only); below `md` the columns stack. Slot names are logical (spec §9.2), so it reads right to left too. Its fallback is the columns in order. |
+ | 5 | `figure` | a `compmd` definition | — | no code | Posts and newsletters caption their images: an image and its caption, the caption its text alternative too. |
+diff --git a/guides/developers/25-the-configurations-reference.md b/guides/developers/25-the-configurations-reference.md
+index 915e4d6c..2dd9d19e 100644
+--- a/guides/developers/25-the-configurations-reference.md
++++ b/guides/developers/25-the-configurations-reference.md
+@@ -84,7 +84,7 @@ Checked when the app builds: a pack at a version outside it stops the build. It
+ 
+ ### `basics`
+ 
+-`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it. Default: `true`.
++`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `steps`, `tabs` and `tab`), without importing it. Default: `true`.
+ 
+ ```json
+ { "basics": false }
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 023a81d1..e6a462af 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -177,7 +177,7 @@ const sandbox = createSandbox({
+ | The document's images | fetched by the host's page and shown from `blob:` URLs; alt text until then, and for one it can't have | loaded as any image of the host's page |
+ | For | hosts of others' documents with strict packs | an app with components of its own, or permissive packs |
+ 
+-**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable`, `tabs` and `tab`, and `steps` to come. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
++**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable`, `steps`, `tabs` and `tab`. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
+ 
+ **Tabs.** `tabs` shows one of its items at a time, the reader choosing which by its label; each `tab` in it is one, labelled by its `label`, and an item that isn't a `tab` is labelled by its place (`1`, `2`, …). A code group is tabs that each hold a code block:
+ 
+@@ -216,6 +216,20 @@ The table is in the port's own time zone, summer time included.
+ - **Its look** is on the basics' stylesheet, as tabs' is: a marker that turns as it unfolds (still where the reader asks for less motion), the focus ring in `--compmd-accent`.
+ - **Its fallback** is its slot: in a processor without the pack its content shows without its summary.
+ 
++**Steps.** `steps` draws an ordered list in it as numbered steps, for a how-to: each item a number in a circle, on the line that joins them, numbered from the list's start (`3.` starts at 3). Anything else in it shows as it is.
++
++```markdown
++::: steps
++1. **Name your port** in `harbour.json`.
++2. **Fetch its soundings** once.
++3. **Draw its chart.**
++::: /steps
++```
++
++- **Its fallback** is the numbered list itself, so a processor without the pack and a plain Markdown renderer show the same steps, numbers and all.
++- **The list stays a list** to screen readers (`role="list"`, which some drop with its markers), and its items are kept whole across pages on paper.
++- **Its look** is on the basics' stylesheet: the circles in `--compmd-accent`, the line in `--compmd-border-subtle-color`.
++
+ **Each component's level** comes from the processor (`HostComponent.trust`, set by the host's configuration, spec §6.4), and so does its pack (`HostComponent.pack`): a permissive pack's frame gets that pack's permissive code and strict code only, so the network and `host` one pack is given reach no other code, and another permissive pack's use in its slot shows its fallback (`not-here`). So does a built module's place (`module`), which `modules` turns into a URL and the file's hash: the frame loads it with `<script integrity>`, so a file that doesn't match never runs. A host whose page holds the file, already checked, as a resolver of registry packs does, gives it instead: `modules: (module) => ({ code: blob })`. The frames load it as a `blob:` module, sharing the `Blob`'s bytes, and with no network; the module must be one file ([packs from a registry](https://github.com/comp-markdown/compmd/blob/main/docs/packs-from-a-registry.md), R2). The library packs a pack's components import (`HostComponent.libraries`) are asked of `modules` the same way, and must be given as code: each frame loads each library once, as a `blob:` module, and writes the components' imports of it as its URL, so the packs in a frame share one copy ([sharing library packs](https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md)). A built module given by its URL can't import them. Source (JSX, TSX, Svelte, TypeScript) is compiled in a hidden compile frame that runs no components, and the output kept by SHA-256 over the language, the runtime, the compiler's version and the source, in `compiled` (the page's Cache Storage by default): the same source in another document or view isn't compiled again, nor is a compile frame started for it, and an upgraded compiler misses what the old one kept. Kept output is still code from a sandbox: it runs where its source would. A host compiles ahead instead: for a pack's source component the processor gives its `place` too, and `modules` is asked for it first, so a module `@compmd/vite` compiled at build (`<path>.js`, a Svelte component's styles in its `css` export) loads by its URL, checked, and mounts through the component's binding. One that imports library packs is always compiled from its code.
+ 
+ **A document's images in frame mode.** The page's frame has no network, so its own Markdown and raw HTML images can't load there. The host's page fetches each image of the trees and splices it sent the frame, a relative `src` against its own address as in host mode, without credentials or a `Referer`, and gives the frame the file, which it shows from a `blob:` URL; the frame's policy stays as it is, so component code in it still loads nothing. Code in the frame could ask for an image too, so the host's page gives only those of the trees it sent. The alt text shows while an image loads, and stays when it can't be had: missing, not an image, or from another origin whose server doesn't allow the host's page to read it (no `Access-Control-Allow-Origin`), which an image element would still have shown. Remote images load without asking the reader, as in host mode.
+diff --git a/npm-packages/sandbox/src/basics/index.ts b/npm-packages/sandbox/src/basics/index.ts
+index 9803690a..1662e5ae 100644
+--- a/npm-packages/sandbox/src/basics/index.ts
++++ b/npm-packages/sandbox/src/basics/index.ts
+@@ -4,6 +4,7 @@
+ 
+ import type { Mount } from "@compmd/render";
+ import { foldable } from "./foldable.ts";
++import { steps } from "./steps.ts";
+ import { tab } from "./tab.ts";
+ import { tabs } from "./tabs.ts";
+ 
+@@ -11,7 +12,7 @@ import { tabs } from "./tabs.ts";
+ export const BASICS = "@compmd/basics";
+ 
+ /** The pack's components by name. */
+-export const basics: Readonly<Record<string, Mount>> = { foldable, tab, tabs };
++export const basics: Readonly<Record<string, Mount>> = { foldable, steps, tab, tabs };
+ 
+ /** The mount of `name`, of the pack `pack`, when it is one of the basics. */
+ export const basicOf = (pack: string | undefined, name: string): Mount | undefined =>
+diff --git a/npm-packages/sandbox/src/basics/steps.ts b/npm-packages/sandbox/src/basics/steps.ts
+new file mode 100644
+index 00000000..55f485be
+--- /dev/null
++++ b/npm-packages/sandbox/src/basics/steps.ts
+@@ -0,0 +1,38 @@
++// `steps` (`@compmd/basics`): numbered steps, for a how-to. Each ordered list in its slot is drawn as steps: each item
++// a number in a circle, on the line that joins them, numbered from the list's `start`. Anything else in it shows as it
++// is. Its fallback is its slot, so a reader without the pack sees the same numbered list.
++
++import type { Mount, Params, Slots } from "@compmd/render";
++import { adoptRules } from "./rules.ts";
++import { slotElements } from "./slot-items.ts";
++
++const RULES = `
++.compmd-steps-list { list-style: none; padding-inline-start: 0; margin-block: 0; }
++.compmd-steps-list > li { position: relative; counter-increment: compmd-step; padding-inline-start: 2.5em; padding-block-end: 1em; }
++.compmd-steps-list > li:last-child { padding-block-end: 0; }
++.compmd-steps-list > li::before { content: counter(compmd-step); position: absolute; inset-inline-start: 0; inset-block-start: 0; box-sizing: border-box; inline-size: 1.75em; block-size: 1.75em; display: grid; place-items: center; border: 2px solid var(--compmd-accent, #0969da); border-radius: 50%; color: var(--compmd-accent, #0969da); font-size: 0.875em; font-weight: 600; line-height: 1; }
++.compmd-steps-list > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(0.875em * 1.75 / 2 - 1px); inset-block: calc(0.875em * 1.75 + 0.25em) 0.25em; inline-size: 2px; background: var(--compmd-border-subtle-color, color-mix(in srgb, currentColor 25%, transparent)); }
++@media print { .compmd-steps-list > li { break-inside: avoid; } }`;
++
++/** The ordered lists of `elements`, the slot's blocks: a block that is one, or the one its item's box holds. */
++const listsOf = (elements: readonly Element[]): HTMLOListElement[] =>
++  elements.flatMap((element) => {
++    const list = element.matches("ol") ? element : element.querySelector(":scope > ol");
++    return list ? [list as HTMLOListElement] : [];
++  });
++
++export const steps: Mount = (target, { slots }) => {
++  adoptRules(target, RULES);
++  const show = (_params: Params, nextSlots: Slots) => {
++    const elements = slotElements(nextSlots);
++    for (const list of listsOf(elements)) {
++      list.classList.add("compmd-steps-list");
++      // Without its marker a list is no longer one to some screen readers: the role keeps it one.
++      list.setAttribute("role", "list");
++      list.style.counterReset = `compmd-step ${String(list.start - 1)}`;
++    }
++    target.replaceChildren(...elements);
++  };
++  show({}, slots);
++  return { update: show };
++};
+diff --git a/npm-packages/sandbox/test/basics.test.ts b/npm-packages/sandbox/test/basics.test.ts
+index 79a89d94..59167ae4 100644
+--- a/npm-packages/sandbox/test/basics.test.ts
++++ b/npm-packages/sandbox/test/basics.test.ts
+@@ -115,6 +115,52 @@ describe("foldable", () => {
+   });
+ });
+ 
++describe("steps", () => {
++  /** An ordered list from `start`, each item one block: a paragraph of the text, or the block given. */
++  const list = (items: (string | ExpandedNode)[], start: number | null = 1): ExpandedNode => ({
++    type: "list",
++    ordered: true,
++    start,
++    spread: false,
++    children: items.map((item) => ({ type: "listItem", spread: false, checked: null, children: [typeof item === "string" ? paragraph(item) : item] })),
++  });
++  const how = (children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [container("steps", {}, children)], inputs: RESULT });
++
++  it("draws an ordered list as steps, numbered from its start, the rest as it is (host mode)", async () => {
++    const { area, view, until, events } = open("host", [basic("steps")]);
++    view.render(how([paragraph("Before you start: a terminal."), list(["Install the kit.", "Add your port.", "Draw the chart."], 3)]));
++    await until(() => events.rendered.length > 0);
++    const steps = area.querySelector<HTMLOListElement>("ol.compmd-steps-list");
++    expect(steps?.getAttribute("role")).toBe("list");
++    expect(steps?.style.counterReset).toBe("compmd-step 2");
++    const items = [...(steps?.children ?? [])];
++    expect(items.map((item) => getComputedStyle(item, "::before").content)).toEqual(["counter(compmd-step)", "counter(compmd-step)", "counter(compmd-step)"]);
++    expect(items.map((item) => getComputedStyle(item, "::after").content)).toEqual(['""', '""', "none"]);
++    expect(area.textContent).toContain("Before you start: a terminal.");
++    expect(area.querySelectorAll(".compmd-steps-list")).toHaveLength(1);
++    expect(events.error).toEqual([]);
++  });
++
++  it("runs in the page's frame, as in the host's page (frame mode)", async () => {
++    /** A strict component in a step: whether its list is drawn as steps, and its step's number. */
++    const where: HostComponent = {
++      name: "label",
++      language: "js",
++      code: probeCode(`async (target) => {
++        for (let frame = 0; frame < 60 && !target.closest(".compmd-steps-list"); frame++) await new Promise(requestAnimationFrame);
++        const item = target.closest("li");
++        return { steps: Boolean(target.closest(".compmd-steps-list")), number: item ? [...item.parentElement.children].indexOf(item) + 1 : null };
++      }`),
++      trust: { level: "strict" },
++    };
++    const { view, until, values, events } = open("frame", [basic("steps"), where]);
++    view.render(how([list(["Install the kit.", use("inside")])]));
++    await until(() => values().length > 0);
++    expect(values()[0]).toEqual({ steps: true, number: 2 });
++    expect(events.error).toEqual([]);
++  });
++});
++
+ describe("tabs", () => {
+   const TABS = [basic("tabs"), basic("tab")];
+   /** A tab labelled `label`, holding a paragraph of `text`. */
+diff --git a/npm-packages/vite/README.md b/npm-packages/vite/README.md
+index bbfaca6d..fab342ce 100644
+--- a/npm-packages/vite/README.md
++++ b/npm-packages/vite/README.md
+@@ -91,7 +91,7 @@ view.render(document.expanded);
+ | `packs.*.host` | whether a permissive pack's components get `host` (spec §7.4) |
+ | `packs.*.ambient` | every document gets the pack's names without importing it |
+ | `packs.*.version` | a semver range the installed version must satisfy |
+-| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it; `false` leaves them out, so their uses show their fallbacks |
++| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `steps`, `tabs` and `tab`), without importing it; `false` leaves them out, so their uses show their fallbacks |
+ | `imports` | `any` (the default): a document may import any installed pack; `listed`: only those listed |
+ | `deny` | packs denied, all versions or a range, with the reason readers see (F026) |
+ | `maxPackSize` | a pack whose files are larger is left out: bytes, or a size such as `"5 MB"`; for a pack from a registry, its unpacked size, before it is downloaded (10 MB there when not given) |
+diff --git a/website/playground/examples/basics/basics.comp.md b/website/playground/examples/basics/basics.comp.md
+index 8d8e6427..53f973bf 100644
+--- a/website/playground/examples/basics/basics.comp.md
++++ b/website/playground/examples/basics/basics.comp.md
+@@ -7,7 +7,7 @@ md:
+ 
+ # Harbour Kit, getting started
+ 
+-Harbour Kit draws tide tables and harbour charts for your site. This page's tabs and folding sections come with every document, without an import: `@compmd/basics`.
++Harbour Kit draws tide tables and harbour charts for your site. This page's tabs, steps and folding sections come with every document, without an import: `@compmd/basics`.
+ 
+ ## Install it
+ 
+@@ -31,6 +31,18 @@ yarn add @harbour/kit
+ ::: /tab
+ ::: /tabs
+ 
++## Set up your first port
++
++::: steps
++1. **Name your port** in `harbour.json`, by the name its harbour master uses:
++
++   ```json
++   { "port": "Lisbon" }
++   ```
++2. **Fetch its soundings** once; they're kept with your site.
++3. **Draw its chart**, below, and put it on any page with `:: harbour-chart`.
++::: /steps
++
+ ## Run its first chart
+ 
+ ::: tabs {selected=pm}
+diff --git a/website/playground/src/documents.ts b/website/playground/src/documents.ts
+index c24a31d2..4ee1a44d 100644
+--- a/website/playground/src/documents.ts
++++ b/website/playground/src/documents.ts
+@@ -171,7 +171,7 @@ export const EXAMPLES: Example[] = [
+   example("dashboard", "Data: a sales dashboard", { path: "dashboard.comp.md", files: own("dashboard"), now: NOW }, [CHARTS_PACK]),
+   example("inputs", "Inputs: plan a stay", { path: "planner.comp.md", files: own("inputs"), now: NOW }),
+   example("kyoto", "Layout: Kyoto in four days", { path: "kyoto.comp.md", files: own("kyoto"), now: NOW }),
+-  example("basics", "The basics: tabs that switch together, sections that fold", { path: "basics.comp.md", files: own("basics"), now: NOW }),
++  example("basics", "The basics: tabs, steps, sections that fold", { path: "basics.comp.md", files: own("basics"), now: NOW }),
+   example("complete", "Components in JSX and from packs: the spec's complete example", completeExample()),
+   example("diagrams", "Packs: diagrams from a built module", { path: "diagrams.comp.md", files: own("diagrams"), now: NOW }, [DIAGRAMS_PACK]),
+   // Its pack isn't the playground's: it comes from npm, which the playground's configuration names.

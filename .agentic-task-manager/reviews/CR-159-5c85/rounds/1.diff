@@ -1,0 +1,1174 @@
+diff --git a/crates/components/Cargo.toml b/crates/components/Cargo.toml
+index d050893..a7888b1 100644
+--- a/crates/components/Cargo.toml
++++ b/crates/components/Cargo.toml
+@@ -19,8 +19,7 @@ oxc_allocator.workspace = true
+ oxc_ast.workspace = true
+ oxc_parser.workspace = true
+ oxc_span.workspace = true
+-
+-[dev-dependencies]
++# A prop's default, as `Prop` holds it.
+ serde_json.workspace = true
+ 
+ [lints]
+diff --git a/crates/components/src/binding.rs b/crates/components/src/binding.rs
+index 8df5a9b..b55e5c3 100644
+--- a/crates/components/src/binding.rs
++++ b/crates/components/src/binding.rs
+@@ -1,28 +1,32 @@
+ //! What a binding of props takes: a component's first parameter, or the variable `$props()` is given to.
+ 
+ use compmd::analysis::{Prop, Props};
+-use oxc_ast::ast::{BindingPattern, Program, TSTypeAnnotation};
++use oxc_ast::ast::{BindingPattern, Expression, ObjectPattern, Program, TSTypeAnnotation};
++use serde_json::Value;
+ 
+ use crate::types::{key_name, members_of};
+ 
+ /// What `pattern`, typed by `annotation`, takes. A type the file states lists every prop; without one, the names
+-/// destructured are the props, and a `...rest` takes any others. `None` when neither says: an untyped `props`.
++/// destructured are the props, and a `...rest` takes any others. `None` when neither says: an untyped `props`. A prop
++/// the pattern gives a default is optional, with that default when it is a literal.
+ pub(crate) fn props_of(
+     program: &Program<'_>,
+     pattern: &BindingPattern<'_>,
+     annotation: Option<&TSTypeAnnotation<'_>>,
+ ) -> Option<Props> {
++    let object = match pattern {
++        BindingPattern::ObjectPattern(object) => Some(&**object),
++        _ => None,
++    };
+     if let Some(typed) =
+         annotation.and_then(|annotation| members_of(program, &annotation.type_annotation))
+     {
+         return Some(Props {
+-            props: typed,
++            props: with_defaults(typed, object),
+             rest: false,
+         });
+     }
+-    let BindingPattern::ObjectPattern(object) = pattern else {
+-        return None;
+-    };
++    let object = object?;
+     let props: Option<Vec<Prop>> = object
+         .properties
+         .iter()
+@@ -30,11 +34,69 @@ pub(crate) fn props_of(
+             let name = (!property.computed)
+                 .then(|| key_name(&property.key))
+                 .flatten()?;
+-            Some(Prop { name, kind: None })
++            Some(Prop {
++                name,
++                ..Prop::default()
++            })
+         })
+         .collect();
+     Some(Props {
+-        props: props?,
++        props: with_defaults(props?, Some(object)),
+         rest: object.rest.is_some(),
+     })
+ }
++
++/// `props` with the defaults `object` destructures them with.
++fn with_defaults(mut props: Vec<Prop>, object: Option<&ObjectPattern<'_>>) -> Vec<Prop> {
++    for property in object.into_iter().flat_map(|object| &object.properties) {
++        let BindingPattern::AssignmentPattern(assignment) = &property.value else {
++            continue;
++        };
++        let Some(name) = (!property.computed)
++            .then(|| key_name(&property.key))
++            .flatten()
++        else {
++            continue;
++        };
++        if let Some(prop) = props.iter_mut().find(|prop| prop.name == name) {
++            prop.optional = true;
++            prop.default = literal(&assignment.right);
++        }
++    }
++    props
++}
++
++/// The value `expression` writes when it is a literal: a string, a number (negative too), a boolean, a template
++/// without expressions.
++fn literal(expression: &Expression<'_>) -> Option<Value> {
++    match expression.without_parentheses() {
++        Expression::StringLiteral(string) => Some(Value::String(string.value.to_string())),
++        Expression::BooleanLiteral(boolean) => Some(Value::Bool(boolean.value)),
++        Expression::NumericLiteral(number) => number_value(number.value),
++        Expression::UnaryExpression(unary) if unary.operator.as_str() == "-" => {
++            match unary.argument.without_parentheses() {
++                Expression::NumericLiteral(number) => number_value(-number.value),
++                _ => None,
++            }
++        }
++        Expression::TemplateLiteral(template) if template.expressions.is_empty() => template
++            .quasis
++            .first()
++            .and_then(|quasi| quasi.value.cooked.as_ref())
++            .map(|text| Value::String(text.to_string())),
++        _ => None,
++    }
++}
++
++/// `number` as JSON: an integer when it is one.
++fn number_value(number: f64) -> Option<Value> {
++    #[expect(
++        clippy::cast_possible_truncation,
++        reason = "only a whole number within i64's range is cast"
++    )]
++    let whole = (number.fract() == 0.0 && number.abs() < 9.0e15).then_some(number as i64);
++    whole.map_or_else(
++        || serde_json::Number::from_f64(number).map(Value::Number),
++        |whole| Some(Value::from(whole)),
++    )
++}
+diff --git a/crates/components/src/tests.rs b/crates/components/src/tests.rs
+index b6eae0a..228bb60 100644
+--- a/crates/components/src/tests.rs
++++ b/crates/components/src/tests.rs
+@@ -21,7 +21,7 @@ fn svelte(code: &str) -> Option<Props> {
+ fn prop(name: &str) -> Prop {
+     Prop {
+         name: name.into(),
+-        kind: None,
++        ..Prop::default()
+     }
+ }
+ 
+@@ -29,6 +29,24 @@ fn typed(name: &str, kind: PropType) -> Prop {
+     Prop {
+         name: name.into(),
+         kind: Some(kind),
++        ..Prop::default()
++    }
++}
++
++/// `prop`, which may be left out.
++fn optional(prop: Prop) -> Prop {
++    Prop {
++        optional: true,
++        ..prop
++    }
++}
++
++/// `prop`, with `value` its default.
++fn defaulting(prop: Prop, value: Value) -> Prop {
++    Prop {
++        optional: true,
++        default: Some(value),
++        ..prop
+     }
+ }
+ 
+@@ -44,7 +62,7 @@ fn reads_the_names_a_default_export_destructures_and_a_rest() {
+             false
+         ),
+         Some(Props {
+-            props: vec![prop("label"), prop("tone")],
++            props: vec![prop("label"), defaulting(prop("tone"), "info".into())],
+             rest: true
+         })
+     );
+@@ -65,6 +83,38 @@ fn reads_the_names_a_default_export_destructures_and_a_rest() {
+     );
+ }
+ 
++#[test]
++fn a_default_makes_a_prop_optional_with_its_value_when_it_is_a_literal() {
++    let source = "interface Props { size: number; label: string; open: boolean; note: string; step: number; ratio: number; tag: string }\nexport default function Badge({ size = 3, label = `Hi`, open = false, note = make(), step = -(2), ratio = 0.5, tag }: Props) { return null; }";
++    assert_eq!(
++        react(source, true).map(|props| props.props),
++        Some(vec![
++            defaulting(typed("size", PropType::Number), 3.into()),
++            defaulting(typed("label", PropType::String), "Hi".into()),
++            defaulting(typed("open", PropType::Boolean), false.into()),
++            optional(typed("note", PropType::String)),
++            defaulting(typed("step", PropType::Number), (-2).into()),
++            defaulting(typed("ratio", PropType::Number), 0.5.into()),
++            typed("tag", PropType::String),
++        ])
++    );
++    // A computed key's default, which no prop's name is, gives nothing.
++    let computed = "export default function X({ [k]: a = 1, b }: { b: string }) { return null; }";
++    assert_eq!(
++        react(computed, true).map(|props| props.props),
++        Some(vec![typed("b", PropType::String)])
++    );
++    // A template with expressions, and a negated name, are no literals.
++    let other =
++        "export default function Badge({ a = `x${y}`, b = -c, [k]: d = 1 }) { return null; }";
++    assert_eq!(react(other, false), None, "a computed key");
++    let other = "export default function Badge({ a = `x${y}`, b = -c }) { return null; }";
++    assert_eq!(
++        react(other, false).map(|props| props.props),
++        Some(vec![optional(prop("a")), optional(prop("b"))])
++    );
++}
++
+ #[test]
+ fn takes_the_types_a_type_literal_an_interface_or_an_alias_states() {
+     let source = [
+@@ -79,7 +129,7 @@ fn takes_the_types_a_type_literal_an_interface_or_an_alias_states() {
+         Some(Props {
+             props: vec![
+                 typed("title", PropType::String),
+-                typed("count", PropType::Number),
++                optional(typed("count", PropType::Number)),
+                 typed(
+                     "tone",
+                     PropType::Enum {
+@@ -192,7 +242,7 @@ fn reads_what_props_is_given_typed_or_not() {
+         Some(Props {
+             props: vec![
+                 prop("title"),
+-                prop("icon"),
++                defaulting(prop("icon"), "info".into()),
+                 prop("children"),
+                 prop("footer")
+             ],
+@@ -205,7 +255,7 @@ fn reads_what_props_is_given_typed_or_not() {
+         Some(Props {
+             props: vec![
+                 typed("value", PropType::Number),
+-                typed("children", PropType::Slot)
++                optional(typed("children", PropType::Slot))
+             ],
+             rest: false
+         })
+diff --git a/crates/components/src/types.rs b/crates/components/src/types.rs
+index cebca83..21ad0e3 100644
+--- a/crates/components/src/types.rs
++++ b/crates/components/src/types.rs
+@@ -107,6 +107,8 @@ fn props_of_members(members: &[TSSignature<'_>]) -> Option<Vec<Prop>> {
+                     .type_annotation
+                     .as_ref()
+                     .and_then(|annotation| type_of(&annotation.type_annotation)),
++                optional: property.optional,
++                default: None,
+             }),
+             _ => None,
+         })
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index d419d34..f8d3f8a 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -10,6 +10,7 @@ mod frontmatter_syntax;
+ mod organize_frontmatter;
+ mod organize_imports;
+ mod pack_imports;
++mod signatures;
+ 
+ use std::collections::HashMap;
+ 
+@@ -42,6 +43,7 @@ pub(crate) fn code_actions(
+     actions.extend(organize_frontmatter::organize(asked));
+     actions.extend(frontmatter_keys::offered(range, asked));
+     actions.extend(frontmatter_syntax::convert(range, asked));
++    actions.extend(signatures::signature_action(range, asked));
+     actions
+         .into_iter()
+         .filter(|action| only.is_none_or(|only| asked_for(action, only)))
+diff --git a/crates/lsp/src/features/code_actions/signatures.rs b/crates/lsp/src/features/code_actions/signatures.rs
+new file mode 100644
+index 0000000..3fc5730
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures.rs
+@@ -0,0 +1,128 @@
++//! `refactor.rewrite`: *generate signature* and *update signature* for a host-language component defined in the
++//! document ([the language server], decision 11): its props read by the component reader, written as the signature
++//! fence's params and slots.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
++
++mod declarations;
++mod fence_body;
++
++use compmd::Language;
++use compmd::analysis::ComponentProps;
++use compmd::tree::{Definition, DefinitionBody, Node, SignatureFence, SlotDeclaration};
++use compmd_components::ComponentReader;
++use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
++
++use super::{Asked, editing};
++use declarations::Declared;
++
++/// The action on the host-language definition fence `range` starts in: generating its signature fence, or bringing
++/// the one it has up to date with its props when it isn't.
++pub(super) fn signature_action(range: Range, asked: &Asked) -> Option<CodeAction> {
++    let children = &asked.processor?.tree().children;
++    let (definition, source) = children.iter().find_map(|node| match node {
++        Node::ComponentDefinition(definition) => match &definition.body {
++            DefinitionBody::Host { source, .. } if holds(definition, range.start) => {
++                Some((definition, source))
++            }
++            _ => None,
++        },
++        _ => None,
++    })?;
++    let props = ComponentReader.props(Language::from_name(&definition.language)?, source)?;
++    let declared = Declared::of(&props);
++    let fence = children.iter().find_map(|node| match node {
++        Node::ComponentSignature(fence) if fence.name == definition.name => Some(fence),
++        _ => None,
++    });
++    let name = &definition.name;
++    let (title, edit) = match fence {
++        None => (
++            format!("Generate the signature of `{name}`"),
++            generated(definition, &declared, asked)?,
++        ),
++        Some(fence) => (
++            format!("Update the signature of `{name}`"),
++            updated(fence, &declared, props.rest, asked)?,
++        ),
++    };
++    Some(CodeAction {
++        title,
++        kind: Some(CodeActionKind::REFACTOR_REWRITE),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    })
++}
++
++/// Whether `position` is on one of the lines of `definition`'s fence.
++fn holds(definition: &Definition, position: Position) -> bool {
++    definition.position.is_some_and(|fence| {
++        let line = position.line as usize + 1;
++        fence.start.line <= line && line <= fence.end.line
++    })
++}
++
++/// The edit that writes a signature fence for `declared` after `definition`'s fence.
++fn generated(definition: &Definition, declared: &Declared, asked: &Asked) -> Option<TextEdit> {
++    let after = asked.encoding.span(asked.text, &definition.position?).end;
++    let body = fence_body::generated(declared).join("\n");
++    Some(TextEdit {
++        range: Range {
++            start: after,
++            end: after,
++        },
++        new_text: format!(
++            "\n\n```compmd component={} signature\n{body}\n```",
++            definition.name
++        ),
++    })
++}
++
++/// The edit that brings `fence`'s text up to date with `declared`; none when it is.
++fn updated(
++    fence: &SignatureFence,
++    declared: &Declared,
++    rest: bool,
++    asked: &Asked,
++) -> Option<TextEdit> {
++    let position = fence.position?;
++    let lines: Vec<&str> = asked.text.split('\n').collect();
++    // From 1, the fence's lines; its text is between them.
++    let body: Vec<&str> = lines
++        .get(position.start.line..position.end.line.checked_sub(1)?)?
++        .iter()
++        .map(|line| line.trim_end_matches('\r'))
++        .collect();
++    let slots: Vec<String> = fence
++        .signature
++        .as_ref()
++        .and_then(|signature| signature.slots.as_ref())
++        .into_iter()
++        .flatten()
++        .map(|slot| match slot {
++            SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name.clone(),
++        })
++        .collect();
++    let new = fence_body::updated(&body, declared, rest, &slots);
++    if new == body {
++        return None;
++    }
++    let line = |line: usize| Position {
++        line: u32::try_from(line).unwrap_or(u32::MAX),
++        character: 0,
++    };
++    let mut new_text = new.join("\n");
++    if !new.is_empty() {
++        new_text.push('\n');
++    }
++    Some(TextEdit {
++        range: Range {
++            start: line(position.start.line),
++            end: line(position.end.line - 1),
++        },
++        new_text,
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/signatures/declarations.rs b/crates/lsp/src/features/code_actions/signatures/declarations.rs
+new file mode 100644
+index 0000000..a0daed1
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/declarations.rs
+@@ -0,0 +1,133 @@
++//! A host-language component's props as a signature's params and slots (spec §7.3, §7.6): each param by its name in
++//! kebab-case, as the binding passes it in camelCase; `children` the default slot, and a prop that takes a node or a
++//! snippet a slot of its name. What the code states is written, never more: a prop whose type it doesn't state, or
++//! states in a way no declaration can say, is left for the writer as a comment.
++
++use compmd::analysis::{Prop, PropType, Props};
++use serde_json::Value;
++
++/// The binding's own prop (spec §7.6), which no signature declares.
++const CONTEXT_PROP: &str = "compmd";
++
++/// A component's params and slots, as its props give them.
++#[derive(Debug, PartialEq, Eq)]
++pub(super) struct Declared {
++    /// Its params, in the order of its props.
++    pub(super) params: Vec<Param>,
++    /// Its slots' names, `default` for `children`.
++    pub(super) slots: Vec<String>,
++}
++
++/// A param of a signature, from a prop.
++#[derive(Debug, PartialEq, Eq)]
++pub(super) struct Param {
++    /// Its name, in kebab-case.
++    pub(super) name: String,
++    /// Its declaration's lines, under `params:`.
++    pub(super) lines: Vec<String>,
++}
++
++impl Declared {
++    /// What `props` declare.
++    pub(super) fn of(props: &Props) -> Self {
++        let mut declared = Self {
++            params: Vec::new(),
++            slots: Vec::new(),
++        };
++        for prop in props.props.iter().filter(|prop| prop.name != CONTEXT_PROP) {
++            if prop.name == "children" {
++                declared.slots.push("default".into());
++            } else if prop.kind == Some(PropType::Slot) {
++                declared.slots.push(kebab(&prop.name));
++            } else {
++                declared.params.push(param(prop));
++            }
++        }
++        declared
++    }
++}
++
++/// `prop` as a param.
++fn param(prop: &Prop) -> Param {
++    let name = kebab(&prop.name);
++    let unknown = |why: &str| vec![format!("  # {name}: {why}")];
++    let lines = match prop.kind.as_ref().and_then(type_text) {
++        None => unknown("the component's code doesn't say its type"),
++        Some(declared) => match &prop.default {
++            Some(value) => with_default(&name, &declared, value)
++                .unwrap_or_else(|| unknown("its default isn't a value its type takes")),
++            None if prop.optional => vec![format!("  {name}: {declared}?")],
++            None => vec![format!("  {name}: {declared}")],
++        },
++    };
++    Param { name, lines }
++}
++
++/// The type a declaration writes for `kind`; none for an enum whose members aren't names, or that has one member.
++fn type_text(kind: &PropType) -> Option<String> {
++    match kind {
++        PropType::String => Some("string".into()),
++        PropType::Number => Some("number".into()),
++        PropType::Boolean => Some("boolean".into()),
++        PropType::Enum { members }
++            if members.len() > 1 && members.iter().all(|member| is_name(member)) =>
++        {
++            Some(members.join(" | "))
++        }
++        _ => None,
++    }
++}
++
++/// The declaration of `name`, of type `declared`, with `value` its default: the short form, or the long one when the
++/// default would end the short form's YAML (`: `, ` #`); none when `value` isn't of the type.
++fn with_default(name: &str, declared: &str, value: &Value) -> Option<Vec<String>> {
++    let default = match value {
++        Value::String(text) if declared == "string" => {
++            if is_name(text) {
++                text.clone()
++            } else {
++                serde_json::to_string(text).ok()?
++            }
++        }
++        Value::String(text) if declared.split(" | ").any(|member| member == text) => text.clone(),
++        Value::Number(number) if declared == "number" => number.to_string(),
++        Value::Bool(boolean) if declared == "boolean" => boolean.to_string(),
++        _ => return None,
++    };
++    if default.contains(": ") || default.contains(" #") {
++        return Some(vec![
++            format!("  {name}:"),
++            format!("    type: {declared}"),
++            format!("    default: {default}"),
++        ]);
++    }
++    Some(vec![format!("  {name}: {declared} = {default}")])
++}
++
++/// Whether `text` is a name, as an enum's members and a bare default are written.
++fn is_name(text: &str) -> bool {
++    let mut chars = text.chars();
++    chars
++        .next()
++        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
++        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
++}
++
++/// `name`, a prop's camelCase, in kebab-case: `alignItems` is `align-items`.
++pub(super) fn kebab(name: &str) -> String {
++    let mut kebab = String::with_capacity(name.len() + 2);
++    for (i, c) in name.chars().enumerate() {
++        if c.is_ascii_uppercase() {
++            if i > 0 {
++                kebab.push('-');
++            }
++            kebab.push(c.to_ascii_lowercase());
++        } else {
++            kebab.push(c);
++        }
++    }
++    kebab
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/signatures/declarations/tests.rs b/crates/lsp/src/features/code_actions/signatures/declarations/tests.rs
+new file mode 100644
+index 0000000..55c59e6
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/declarations/tests.rs
+@@ -0,0 +1,127 @@
++use compmd::analysis::{Prop, PropType, Props};
++use serde_json::Value;
++
++use super::{Declared, kebab};
++
++fn prop(name: &str, kind: Option<PropType>) -> Prop {
++    Prop {
++        name: name.into(),
++        kind,
++        ..Prop::default()
++    }
++}
++
++fn lines_of(props: Vec<Prop>) -> Vec<String> {
++    let declared = Declared::of(&Props { props, rest: false });
++    declared
++        .params
++        .into_iter()
++        .flat_map(|param| param.lines)
++        .collect()
++}
++
++#[test]
++fn each_prop_is_a_param_in_kebab_case_with_its_type() {
++    let tone = PropType::Enum {
++        members: vec!["info".into(), "warn".into()],
++    };
++    assert_eq!(
++        lines_of(vec![
++            prop("title", Some(PropType::String)),
++            prop("maxCount", Some(PropType::Number)),
++            prop("open", Some(PropType::Boolean)),
++            prop("tone", Some(tone)),
++        ]),
++        [
++            "  title: string",
++            "  max-count: number",
++            "  open: boolean",
++            "  tone: info | warn"
++        ]
++    );
++}
++
++#[test]
++fn optional_and_defaults_take_the_short_form_or_the_long_one() {
++    let with = |name: &str, kind: PropType, default: Option<Value>| Prop {
++        optional: true,
++        default,
++        ..prop(name, Some(kind))
++    };
++    let tone = PropType::Enum {
++        members: vec!["info".into(), "warn".into()],
++    };
++    assert_eq!(
++        lines_of(vec![
++            with("icon", PropType::String, None),
++            with("size", PropType::Number, Some(3.into())),
++            with("label", PropType::String, Some("Read more".into())),
++            with("tone", tone, Some("warn".into())),
++            with("note", PropType::String, Some("a: b".into())),
++            with("open", PropType::Boolean, Some(true.into())),
++            with("id", PropType::String, Some("intro".into())),
++        ]),
++        [
++            "  icon: string?",
++            "  size: number = 3",
++            "  label: string = \"Read more\"",
++            "  tone: info | warn = warn",
++            "  note:",
++            "    type: string",
++            "    default: \"a: b\"",
++            "  open: boolean = true",
++            "  id: string = intro",
++        ]
++    );
++}
++
++#[test]
++fn what_the_code_doesnt_state_is_left_as_a_comment() {
++    let one = PropType::Enum {
++        members: vec!["only".into()],
++    };
++    let spaced = PropType::Enum {
++        members: vec!["to do".into(), "done".into()],
++    };
++    let wrong = Prop {
++        optional: true,
++        default: Some("x".into()),
++        ..prop("count", Some(PropType::Number))
++    };
++    assert_eq!(
++        lines_of(vec![
++            prop("data", None),
++            prop("kind", Some(one)),
++            prop("status", Some(spaced)),
++            wrong
++        ]),
++        [
++            "  # data: the component's code doesn't say its type",
++            "  # kind: the component's code doesn't say its type",
++            "  # status: the component's code doesn't say its type",
++            "  # count: its default isn't a value its type takes",
++        ]
++    );
++}
++
++#[test]
++fn children_and_slot_props_are_slots_and_the_bindings_own_prop_nothing() {
++    let declared = Declared::of(&Props {
++        props: vec![
++            prop("children", Some(PropType::Slot)),
++            prop("sidePanel", Some(PropType::Slot)),
++            prop("compmd", None),
++            prop("title", Some(PropType::String)),
++        ],
++        rest: false,
++    });
++    assert_eq!(declared.slots, ["default", "side-panel"]);
++    assert_eq!(declared.params.len(), 1);
++}
++
++#[test]
++fn camel_case_becomes_kebab_case() {
++    assert_eq!(kebab("alignItems"), "align-items");
++    assert_eq!(kebab("URL"), "u-r-l");
++    assert_eq!(kebab("title"), "title");
++}
+diff --git a/crates/lsp/src/features/code_actions/signatures/fence_body.rs b/crates/lsp/src/features/code_actions/signatures/fence_body.rs
+new file mode 100644
+index 0000000..4f1e5d2
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/fence_body.rs
+@@ -0,0 +1,215 @@
++//! A signature fence's text (spec §7.1, §7.3), written from what a component's props declare, or brought up to date
++//! with them line by line: the writer's own declarations, comments and other keys (`renders`, `print`) stay as they
++//! are written.
++
++use super::declarations::Declared;
++
++/// The text of a new signature fence for `declared`, its lines.
++pub(super) fn generated(declared: &Declared) -> Vec<String> {
++    let mut lines = params_section(
++        declared
++            .params
++            .iter()
++            .flat_map(|param| param.lines.clone())
++            .collect(),
++    );
++    lines.extend(slots_section(&declared.slots));
++    if lines.is_empty() {
++        lines.push("params: {}".into());
++    }
++    lines
++}
++
++/// `body`, a signature fence's lines, with its params and slots those `declared` gives: those it declares that a prop
++/// still has kept as written, those with no prop dropped (unless the component takes others, `rest`), the new ones
++/// added after them; its slots written again when they aren't the props' (`slots`, what it declares now).
++pub(super) fn updated(
++    body: &[&str],
++    declared: &Declared,
++    rest: bool,
++    slots: &[String],
++) -> Vec<String> {
++    let sections = sections(body);
++    let mut lines = Vec::new();
++    let mut wrote_params = false;
++    let mut wrote_slots = false;
++    for section in &sections {
++        match section.key.as_deref() {
++            Some("params") => {
++                lines.extend(updated_params(&section.lines, declared, rest));
++                wrote_params = true;
++            }
++            Some("slots") => {
++                if same_names(slots, &declared.slots) {
++                    lines.extend(section.lines.iter().map(|line| (*line).to_owned()));
++                } else {
++                    lines.extend(slots_section(&declared.slots));
++                }
++                wrote_slots = true;
++            }
++            _ => lines.extend(section.lines.iter().map(|line| (*line).to_owned())),
++        }
++    }
++    if !wrote_params {
++        let new = params_section(
++            declared
++                .params
++                .iter()
++                .flat_map(|param| param.lines.clone())
++                .collect(),
++        );
++        lines.splice(0..0, new);
++    }
++    if !wrote_slots {
++        lines.extend(slots_section(&declared.slots));
++    }
++    lines
++}
++
++/// The `params` key with `entries` under it; nothing without entries.
++fn params_section(entries: Vec<String>) -> Vec<String> {
++    if entries.is_empty() {
++        return entries;
++    }
++    let mut lines = vec!["params:".to_owned()];
++    lines.extend(entries);
++    lines
++}
++
++/// The `slots` key listing `slots`; nothing without slots.
++fn slots_section(slots: &[String]) -> Vec<String> {
++    if slots.is_empty() {
++        return Vec::new();
++    }
++    vec![format!("slots: [{}]", slots.join(", "))]
++}
++
++/// Whether two lists of slot names hold the same names.
++fn same_names(a: &[String], b: &[String]) -> bool {
++    let sorted = |names: &[String]| {
++        let mut names = names.to_vec();
++        names.sort();
++        names
++    };
++    sorted(a) == sorted(b)
++}
++
++/// A top-level key of a signature with its lines, the lines under it among them; `None` for what is before the first.
++struct Section<'b> {
++    key: Option<String>,
++    lines: Vec<&'b str>,
++}
++
++/// `body`'s top-level keys, in order.
++fn sections<'b>(body: &[&'b str]) -> Vec<Section<'b>> {
++    let mut sections = vec![Section {
++        key: None,
++        lines: Vec::new(),
++    }];
++    for line in body {
++        let key = (!line.starts_with([' ', '\t', '#']) && !line.trim().is_empty())
++            .then(|| line.split(':').next().unwrap_or_default().trim().to_owned());
++        match key {
++            Some(key) => sections.push(Section {
++                key: Some(key),
++                lines: vec![line],
++            }),
++            None => sections.last_mut().expect("one at least").lines.push(line),
++        }
++    }
++    sections
++}
++
++/// The lines of the `params` section `section` brought up to date. A section written in flow style (`params: {…}`),
++/// which lines can't be kept from, is written again from the props.
++fn updated_params(section: &[&str], declared: &Declared, rest: bool) -> Vec<String> {
++    let generated = || {
++        params_section(
++            declared
++                .params
++                .iter()
++                .flat_map(|param| param.lines.clone())
++                .collect(),
++        )
++    };
++    // A section has its key's line first.
++    let (header, entries) = (section[0], &section[1..]);
++    if header.trim_end() != "params:" {
++        return generated();
++    }
++    let mut kept: Vec<String> = Vec::new();
++    let mut names: Vec<String> = Vec::new();
++    for entry in entries_of(entries) {
++        let has_prop = declared.params.iter().any(|param| param.name == entry.name);
++        if has_prop || rest {
++            kept.extend(entry.lines.iter().map(|line| (*line).to_owned()));
++            names.push(entry.name);
++        }
++    }
++    let written = section.join("\n");
++    for param in &declared.params {
++        let placeholder = written.contains(&format!("# {}:", param.name));
++        if !names.contains(&param.name) && !placeholder {
++            kept.extend(param.lines.iter().cloned());
++        }
++    }
++    params_section(kept)
++}
++
++/// A param's lines in a `params` section: the comments above it, its key's line and the lines under it.
++struct Entry<'b> {
++    name: String,
++    lines: Vec<&'b str>,
++}
++
++/// The entries of a `params` section's lines; a comment of its own with no key after it, such as a param left for
++/// the writer, is an entry of the name it starts with.
++fn entries_of<'b>(lines: &[&'b str]) -> Vec<Entry<'b>> {
++    let indent = |line: &str| line.len() - line.trim_start().len();
++    let child = lines
++        .iter()
++        .find(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
++        .map_or(2, |line| indent(line));
++    let mut entries: Vec<Entry<'b>> = Vec::new();
++    let mut pending: Vec<&'b str> = Vec::new();
++    for line in lines {
++        let trimmed = line.trim_start();
++        if trimmed.is_empty() || trimmed.starts_with('#') {
++            pending.push(line);
++        } else if indent(line) == child {
++            let name = trimmed
++                .split(':')
++                .next()
++                .unwrap_or_default()
++                .trim()
++                .to_owned();
++            pending.push(line);
++            entries.push(Entry {
++                name,
++                lines: std::mem::take(&mut pending),
++            });
++        } else if let Some(last) = entries.last_mut() {
++            last.lines.push(line);
++        }
++    }
++    // Comments after the last param: each a param left for the writer, by the name it starts with.
++    for line in pending {
++        let name = line
++            .trim_start()
++            .trim_start_matches('#')
++            .trim_start()
++            .split(':')
++            .next()
++            .unwrap_or_default()
++            .trim()
++            .to_owned();
++        entries.push(Entry {
++            name,
++            lines: vec![line],
++        });
++    }
++    entries
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/signatures/fence_body/tests.rs b/crates/lsp/src/features/code_actions/signatures/fence_body/tests.rs
+new file mode 100644
+index 0000000..e51be92
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/fence_body/tests.rs
+@@ -0,0 +1,120 @@
++use compmd::analysis::{Prop, PropType, Props};
++
++use super::{generated, updated};
++use crate::features::code_actions::signatures::declarations::Declared;
++
++fn prop(name: &str, kind: Option<PropType>) -> Prop {
++    Prop {
++        name: name.into(),
++        kind,
++        ..Prop::default()
++    }
++}
++
++fn declared(props: Vec<Prop>) -> Declared {
++    Declared::of(&Props { props, rest: false })
++}
++
++/// `body` brought up to date with `props`, the component taking others when `rest`, its slots now `slots`.
++fn update(body: &str, props: Vec<Prop>, rest: bool, slots: &[&str]) -> String {
++    let lines: Vec<&str> = body.lines().collect();
++    let slots: Vec<String> = slots.iter().map(|slot| (*slot).to_owned()).collect();
++    updated(&lines, &declared(props), rest, &slots).join("\n")
++}
++
++#[test]
++fn a_new_fence_lists_params_and_slots_or_none() {
++    let both = declared(vec![
++        prop("title", Some(PropType::String)),
++        prop("children", Some(PropType::Slot)),
++        prop("data", None),
++    ]);
++    assert_eq!(
++        generated(&both),
++        [
++            "params:",
++            "  title: string",
++            "  # data: the component's code doesn't say its type",
++            "slots: [default]"
++        ]
++    );
++    assert_eq!(generated(&declared(Vec::new())), ["params: {}"]);
++}
++
++#[test]
++fn the_writers_declarations_stay_and_props_come_and_go() {
++    let body = "params:\n  # The card's heading.\n  title:\n    type: string\n    doc: The heading\n  gone: number\nprint: fallback";
++    assert_eq!(
++        update(
++            body,
++            vec![
++                prop("title", Some(PropType::String)),
++                prop("size", Some(PropType::Number))
++            ],
++            false,
++            &[]
++        ),
++        "params:\n  # The card's heading.\n  title:\n    type: string\n    doc: The heading\n  size: number\nprint: fallback"
++    );
++    // A component that takes other props keeps what its signature declares.
++    assert_eq!(
++        update(body, vec![prop("title", Some(PropType::String))], true, &[]),
++        "params:\n  # The card's heading.\n  title:\n    type: string\n    doc: The heading\n  gone: number\nprint: fallback"
++    );
++}
++
++#[test]
++fn slots_are_written_again_only_when_they_change() {
++    let body = "params:\n  title: string\nslots: [default, footer]";
++    let props = |more: &str| {
++        vec![
++            prop("title", Some(PropType::String)),
++            prop("children", Some(PropType::Slot)),
++            prop(more, Some(PropType::Slot)),
++        ]
++    };
++    assert_eq!(
++        update(body, props("footer"), false, &["default", "footer"]),
++        body
++    );
++    assert_eq!(
++        update(body, props("aside"), false, &["default", "footer"]),
++        "params:\n  title: string\nslots: [default, aside]"
++    );
++    assert_eq!(
++        update("params:\n  title: string", props("aside"), false, &[]),
++        "params:\n  title: string\nslots: [default, aside]"
++    );
++}
++
++#[test]
++fn a_param_left_for_the_writer_stays_once_and_flow_params_are_written_again() {
++    let body = "params:\n  title: string\n  # data: the component's code doesn't say its type";
++    assert_eq!(
++        update(
++            body,
++            vec![prop("title", Some(PropType::String)), prop("data", None)],
++            false,
++            &[]
++        ),
++        body
++    );
++    assert_eq!(
++        update(
++            "params: {title: string}\nheadings: absolute",
++            vec![prop("title", Some(PropType::String))],
++            false,
++            &[]
++        ),
++        "params:\n  title: string\nheadings: absolute"
++    );
++    assert_eq!(
++        update(
++            "print: fallback",
++            vec![prop("title", Some(PropType::String))],
++            false,
++            &[]
++        ),
++        "params:\n  title: string\nprint: fallback"
++    );
++}
+diff --git a/crates/lsp/src/features/code_actions/signatures/tests.rs b/crates/lsp/src/features/code_actions/signatures/tests.rs
+new file mode 100644
+index 0000000..05c183f
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/signatures/tests.rs
+@@ -0,0 +1,57 @@
++use crate::features::code_actions::tests::{actions_of, applied, caret_at};
++
++/// The document `text` with its signature written by the action at `line`, and the action's title; `None` when it
++/// offers none.
++fn signed(text: &str, line: u32) -> Option<(String, String)> {
++    let [action] = actions_of("refactor.rewrite", text, caret_at(line, 0))
++        .try_into()
++        .ok()?;
++    Some((action.title.clone(), applied(text, &action)))
++}
++
++const BADGE: &str = "```tsx component=badge\nexport default function Badge({ label, size = 3, tone, children }: { label: string; size: number; tone?: 'info' | 'warn'; children: React.ReactNode }) { return null; }\n```";
++
++#[test]
++fn a_definition_without_a_signature_gets_one_after_it() {
++    let text = format!("# A\n\n{BADGE}\n\nText.\n");
++    let (title, signed) = signed(&text, 3).expect("offered");
++    assert_eq!(title, "Generate the signature of `badge`");
++    assert_eq!(
++        signed,
++        format!(
++            "# A\n\n{BADGE}\n\n```compmd component=badge signature\nparams:\n  label: string\n  size: number = 3\n  tone: info | warn?\nslots: [default]\n```\n\nText.\n"
++        )
++    );
++}
++
++#[test]
++fn a_signature_is_brought_up_to_date_keeping_what_the_writer_wrote() {
++    let text = format!(
++        "{BADGE}\n\n```compmd component=badge signature\nparams:\n  # What it says.\n  label:\n    type: string\n    doc: The badge's text\n  gone: number\nslots: [default]\n```\n"
++    );
++    let (title, signed) = signed(&text, 1).expect("offered");
++    assert_eq!(title, "Update the signature of `badge`");
++    assert_eq!(
++        signed,
++        format!(
++            "{BADGE}\n\n```compmd component=badge signature\nparams:\n  # What it says.\n  label:\n    type: string\n    doc: The badge's text\n  size: number = 3\n  tone: info | warn?\nslots: [default]\n```\n"
++        )
++    );
++    // Brought up to date, it offers nothing more.
++    assert_eq!(
++        super::super::tests::actions_of("refactor.rewrite", &signed, caret_at(1, 0)),
++        []
++    );
++}
++
++#[test]
++fn only_on_a_host_language_definition_it_can_read() {
++    let text = format!("# A\n\n{BADGE}\n");
++    assert_eq!(signed(&text, 0), None, "away from it");
++    let plain = "```js component=chart\nexport default function mount() {}\n```\n";
++    assert_eq!(signed(plain, 1), None, "plain JavaScript takes no props");
++    let unread = "```jsx component=chart\nexport default memo(Chart);\n```\n";
++    assert_eq!(signed(unread, 1), None, "props it can't read");
++    let compmd = "```compmd component=note\n---\nA note.\n```\n";
++    assert_eq!(signed(compmd, 1), None, "a compmd definition");
++}
+diff --git a/crates/processor/src/analysis.rs b/crates/processor/src/analysis.rs
+index db4a4a4..3f80e62 100644
+--- a/crates/processor/src/analysis.rs
++++ b/crates/processor/src/analysis.rs
+@@ -12,7 +12,7 @@
+ //!
+ //! impl ComponentProps for Badge {
+ //!     fn props(&self, _language: Language, code: &str) -> Option<Props> {
+-//!         let label = Prop { name: "label".into(), kind: Some(PropType::String) };
++//!         let label = Prop { name: "label".into(), kind: Some(PropType::String), ..Prop::default() };
+ //!         code.contains("Badge").then(|| Props { props: vec![label], rest: false })
+ //!     }
+ //! }
+@@ -55,13 +55,19 @@ pub struct Props {
+ }
+ 
+ /// A prop a component takes.
+-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Prop {
+     /// Its name, as the binding passes it: camelCase, `children` for the default slot (spec §7.6).
+     pub name: String,
+     /// Its type, when the code states one this check knows.
+     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+     pub kind: Option<PropType>,
++    /// Whether the code lets it be left out: its type marks it optional (`label?: string`), or it has a default.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub optional: bool,
++    /// Its default, when the code writes one as a literal: a string, a number or a boolean.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub default: Option<serde_json::Value>,
+ }
+ 
+ /// A prop's type, where the code states one a signature's type can be checked against. In JSON,
+diff --git a/crates/processor/src/analysis/tests.rs b/crates/processor/src/analysis/tests.rs
+index 0df6554..e511516 100644
+--- a/crates/processor/src/analysis/tests.rs
++++ b/crates/processor/src/analysis/tests.rs
+@@ -22,7 +22,7 @@ fn signature(yaml: &str) -> Signature {
+ fn prop(name: &str) -> Prop {
+     Prop {
+         name: name.into(),
+-        kind: None,
++        ..Prop::default()
+     }
+ }
+ 
+@@ -30,6 +30,7 @@ fn typed(name: &str, kind: PropType) -> Prop {
+     Prop {
+         name: name.into(),
+         kind: Some(kind),
++        ..Prop::default()
+     }
+ }
+ 
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 0b8777b..a98b1c9 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -317,7 +317,7 @@ impl Processor<Parsed> {
+     ///
+     /// impl ComponentProps for Labelled {
+     ///     fn props(&self, _language: Language, _code: &str) -> Option<Props> {
+-    ///         Some(Props { props: vec![Prop { name: "label".into(), kind: None }], rest: false })
++    ///         Some(Props { props: vec![Prop { name: "label".into(), ..Prop::default() }], rest: false })
+     ///     }
+     /// }
+     ///
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 52961e6..b1c45aa 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -200,6 +200,10 @@ export interface Prop {
+   name: string;
+   /** Its type, when the source states one a signature's type can be checked against. */
+   type?: PropType;
++  /** Whether the source lets it be left out: its type marks it optional, or it has a default. */
++  optional?: boolean;
++  /** Its default, when the source writes one as a literal. */
++  default?: string | number | boolean;
+ }
+ 
+ /** A prop's type, where the source states one. */

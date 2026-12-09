@@ -1,0 +1,196 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "files"
+  },
+  "submodule": "grammars/compmd-grammars",
+  "files": [
+    {
+      "path": "grammars/compmd-grammars/.github/workflows/ci.yml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/syntax/injections.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/syntax/patterns.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/syntax/tokens.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/cases.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/cases/document.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/cases/inline.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/cases/lines.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/parse.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/tree-sitter.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tests/tree-sitter/highlighter.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/Cargo.toml",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/bindings/node/binding.cc",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/bindings/node/index.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/bindings/rust/build.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/bindings/rust/lib.rs",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/cel/grammar.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/cel/queries/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/common/params.h",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/common/params.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd-inline/grammar.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd-inline/queries/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd-inline/queries/textobjects.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd-inline/src/scanner.c",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd-inline/test/corpus/inline.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/grammar.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/queries/folds.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/queries/highlights.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/queries/textobjects.scm",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/src/scanner.c",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/test/corpus/components.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/test/corpus/definitions.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/compmd/test/corpus/frontmatter.txt",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "grammars/compmd-grammars/tree-sitter/scripts/injections.js",
+      "status": "added",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T05:49:27Z"
+}

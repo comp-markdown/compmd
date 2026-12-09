@@ -1,0 +1,257 @@
+diff --git a/npm-packages/render/src/highlight-queue.ts b/npm-packages/render/src/highlight-queue.ts
+index 614dc9d3..05f5bae6 100644
+--- a/npm-packages/render/src/highlight-queue.ts
++++ b/npm-packages/render/src/highlight-queue.ts
+@@ -11,6 +11,9 @@ import { nextTask } from "./next-task.ts";
+  */
+ export const HIGHLIGHT_TIMEOUT_MS = 10_000;
+ 
++/** Whether a block's tokens may still be drawn: it wasn't dropped while they came, and it is still in its document. */
++const isLive = (target: HTMLElement, gone: AbortSignal): boolean => !gone.aborted && target.isConnected;
++
+ /** A block waiting: what to ask for, and what to tell once it is drawn or dropped. */
+ interface Job {
+   target: HTMLElement;
+@@ -31,6 +34,8 @@ class HighlightQueue {
+   readonly #shown = new WeakSet<Element>();
+   readonly #observer: IntersectionObserver | undefined;
+   #running = false;
++  /** The block being highlighted, out of `#waiting`, with what tells its highlighter it is gone. */
++  #current: { target: HTMLElement; gone: AbortController } | undefined;
+ 
+   static of(document: Document): HighlightQueue {
+     let queue = HighlightQueue.#all.get(document);
+@@ -63,8 +68,9 @@ class HighlightQueue {
+     if (!this.#running) void this.#run();
+   }
+ 
+-  /** The block is gone: it isn't highlighted. */
++  /** The block is gone: it isn't highlighted, and if it is being highlighted now, its highlighter is told. */
+   drop(target: HTMLElement): void {
++    if (this.#current?.target === target) this.#current.gone.abort();
+     const job = this.#waiting.get(target);
+     if (!job) return;
+     this.#forget(job);
+@@ -101,20 +107,26 @@ class HighlightQueue {
+ 
+   /**
+    * Asks for `job`'s tokens and draws them, unless its block has been asked for again meanwhile, or they take longer
+-   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped.
++   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped. A block that is gone,
++   * dropped or out of its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
++   * so, for one that loads a grammar before it tokenizes.
+    */
+   async #highlight({ target, code, language, highlight, timeout }: Job): Promise<void> {
++    if (!target.isConnected) return;
++    const gone = new AbortController();
++    this.#current = { target, gone };
+     let timer: ReturnType<typeof setTimeout> | undefined;
+     const late = new Promise<undefined>((resolve) => {
+       timer = setTimeout(resolve, timeout, undefined);
+     });
+     try {
+-      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language)), late]);
+-      if (lines && !this.#waiting.has(target)) drawTokens(target, code, lines);
++      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language, gone.signal)), late]);
++      if (lines && isLive(target, gone.signal) && !this.#waiting.has(target)) drawTokens(target, code, lines);
+     } catch {
+       // The block keeps its text.
+     } finally {
+       clearTimeout(timer);
++      this.#current = undefined;
+     }
+   }
+ }
+diff --git a/npm-packages/render/src/highlight.test.ts b/npm-packages/render/src/highlight.test.ts
+index 533610e8..2a9889ce 100644
+--- a/npm-packages/render/src/highlight.test.ts
++++ b/npm-packages/render/src/highlight.test.ts
+@@ -178,6 +178,49 @@ describe("a page of many blocks", () => {
+   });
+ });
+ 
++describe("a block that is gone", () => {
++  it("is never drawn, and its highlighter is told while it loads, when its page is destroyed meanwhile", async () => {
++    let grammarLoaded: () => void = () => undefined;
++    const grammar = new Promise<void>((resolve) => {
++      grammarLoaded = resolve;
++    });
++    const asked: string[] = [];
++    const told: boolean[] = [];
++    const loading: CodeHighlighter = async (code, _language, signal) => {
++      asked.push(code);
++      await grammar;
++      told.push(signal?.aborted ?? false);
++      return words(code, "js");
++    };
++    const root = area.appendChild(document.createElement("div"));
++    const page = createPage(root, { highlight: loading });
++    page.render(tree(block("let a;"), block("let b;"), block("let c;")));
++    await vi.waitFor(() => {
++      expect(asked).toEqual(["let a;"]);
++    });
++    page.destroy();
++    grammarLoaded();
++    await grammar;
++    await new Promise((resolve) => setTimeout(resolve, 20));
++    expect(told).toEqual([true]);
++    expect(asked).toEqual(["let a;"]);
++    expect(root.querySelector(".compmd-line > span")).toBeNull();
++  });
++
++  it("is never asked for when it left its document before its turn", async () => {
++    const asked: string[] = [];
++    const counting: CodeHighlighter = (code) => {
++      asked.push(code);
++      return words(code, "js");
++    };
++    const code = area.appendChild(document.createElement("code"));
++    const highlighted = highlightCode(code, "let a;", "js", counting);
++    code.remove();
++    await highlighted;
++    expect(asked).toEqual([]);
++  });
++});
++
+ describe("a block keeps its text", () => {
+   const kept = '<pre><code class="language-js"><span class="compmd-line" data-line="5">let a;</span></code></pre>';
+   /** What a page of the block `let a;` shows with `highlight`, once it has drawn. */
+diff --git a/npm-packages/render/src/highlight.ts b/npm-packages/render/src/highlight.ts
+index 99b9fd6a..8c30ae6e 100644
+--- a/npm-packages/render/src/highlight.ts
++++ b/npm-packages/render/src/highlight.ts
+@@ -26,12 +26,15 @@ export type CodeLines = readonly (readonly CodeToken[])[];
+  * The tokens must be the block's text: each line's texts joined give the line, and the lines are the code's. Tokens
+  * that aren't are dropped, and the block keeps its text.
+  *
++ * `signal` is aborted when the block is gone before its tokens are drawn (its page or region destroyed, the block
++ * removed): a highlighter that loads something before it tokenizes may stop then, and give nothing.
++ *
+  * @example
+  * const highlight: CodeHighlighter = (code, language) =>
+  *   language === "todo" ? code.split("\n").map((line) => [{ text: line, bold: line.startsWith("!") }]) : undefined;
+  * createPage(root, { highlight });
+  */
+-export type CodeHighlighter = (code: string, language: string) => CodeLines | undefined | Promise<CodeLines | undefined>;
++export type CodeHighlighter = (code: string, language: string, signal?: AbortSignal) => CodeLines | undefined | Promise<CodeLines | undefined>;
+ 
+ /**
+  * Puts `lines` in `target` as spans, each line's in its line's element, which keeps its attributes and its line break,
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index e227aff4..1f7023e4 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -190,7 +190,7 @@ view.on("settled", () => print());             // each time it settles again, af
+ 
+ - **Settled** is, after the latest render or splice: every use in the host's page and in every frame, at any depth, mounted or showing its fallback; every promise a component gave `busy` settled (spec §7.4); every frame's own frames settled and every frame's last reported size applied; the page's images and stylesheets loaded or failed, and its fonts loaded; then one animation frame in which nothing moved (`@compmd/render`'s `layout`, [where each line is](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/README.md#where-each-line-is)).
+ - **`view.print()`** prints the page as paper shows it: light, once the page and every frame have redrawn for it and the view has settled; then the scheme is put back. A component whose signature says `print: fallback` prints its fallback, in both modes. A reader's own ⌘P prints at once, light, without waiting ([docs/printing.md](https://github.com/comp-markdown/compmd/blob/main/docs/printing.md)).
+-- **`view.settled()`** resolves the next time that holds, at once if it does; a render or splice after it makes it wait for that one. **`settled`** comes each time the view settles again. The container has the attribute `data-compmd-settled` while it is settled, so a browser test waits for it without reaching into the app: `await page.locator("#page[data-compmd-settled]").waitFor()`.
++- **`view.settled()`** resolves the next time that holds, at once if it does; a render or splice after it makes it wait for that one. It covers the code blocks' highlighting, which the `rendered` event doesn't: `rendered` comes once the page's text and uses are in place, before any block has its tokens, so a host that must know when that work is over waits for `settled()`. A view destroyed meanwhile highlights nothing more: the block being highlighted isn't drawn, and its highlighter is told (`CodeHighlighter`'s `signal`), so Shiki doesn't tokenize it once its grammar loads. **`settled`** comes each time the view settles again. The container has the attribute `data-compmd-settled` while it is settled, so a browser test waits for it without reaching into the app: `await page.locator("#page[data-compmd-settled]").waitFor()`.
+ - **What can't hold it forever:** a frame that hangs is stopped (W118) and counts as settled; a `busy` promise, a frame that never loads, and a frame that never says it settled count after 10 s (`BUSY_MS`); a frame that reports settled early, or never reports a size, moves the page later, which `layout` says. A frame's code can only make `settled` come early or late, never change what the page shows.
+ - **Not for drawing a gutter:** what moves the page comes as `layout`, which a gutter follows; `settled` is for waiting until it stops.
+ 
+diff --git a/npm-packages/sandbox/src/from-frames.ts b/npm-packages/sandbox/src/from-frames.ts
+index 16607fdd..787b3f5e 100644
+--- a/npm-packages/sandbox/src/from-frames.ts
++++ b/npm-packages/sandbox/src/from-frames.ts
+@@ -27,14 +27,14 @@ const shared = new Map<string, Promise<CodeHighlighter>>();
+  */
+ export function framesHighlight(base: string, load: LoadHighlighter = loadFramesHighlighter): CodeHighlighter {
+   const url = frameUrl(base, "highlight.js");
+-  return async (code, language) => {
++  return async (code, language, signal) => {
+     let highlighter = shared.get(url);
+     if (!highlighter) {
+       highlighter = load(url);
+       shared.set(url, highlighter);
+       highlighter.catch(() => shared.delete(url));
+     }
+-    return (await highlighter)(code, language);
++    return (await highlighter)(code, language, signal);
+   };
+ }
+ 
+diff --git a/npm-packages/sandbox/src/highlight/highlight.test.ts b/npm-packages/sandbox/src/highlight/highlight.test.ts
+index e0e2315c..807b8f75 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.test.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.test.ts
+@@ -99,6 +99,30 @@ describe("highlightWith", () => {
+     expect(asked).toHaveLength(2);
+   });
+ 
++  it("loads the grammar but tokenizes nothing for a block gone meanwhile", async () => {
++    let tokenized = 0;
++    let loadedGrammar: () => void = () => undefined;
++    const grammar = new Promise<void>((resolve) => {
++      loadedGrammar = resolve;
++    });
++    const shiki = {
++      loadLanguage: () => grammar,
++      codeToTokensWithThemes: () => {
++        tokenized += 1;
++        return [];
++      },
++    };
++    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
++    const gone = new AbortController();
++    const asked = highlight("const a = 1;", "js", gone.signal);
++    gone.abort();
++    loadedGrammar();
++    await expect(asked).rejects.toThrow("the block is gone");
++    expect(tokenized).toBe(0);
++    await highlight("const b = 2;", "js");
++    expect(tokenized).toBe(1);
++  });
++
+   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
+     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
+     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
+diff --git a/npm-packages/sandbox/src/highlight/highlight.ts b/npm-packages/sandbox/src/highlight/highlight.ts
+index 28fe19b2..e3b95c42 100644
+--- a/npm-packages/sandbox/src/highlight/highlight.ts
++++ b/npm-packages/sandbox/src/highlight/highlight.ts
+@@ -119,7 +119,11 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+   /** The grammars the other languages' Shiki has, or is loading, by name. */
+   const loaded = new Map<string, Promise<void>>();
+ 
+-  const tokens = async (code: string, name: string): Promise<Lines> => {
++  /** Thrown when the block went while Shiki or its grammar loaded: what loaded stays, and nothing is tokenized. */
++  const gone = (signal: AbortSignal | undefined) => {
++    if (signal?.aborted) throw new Error("the block is gone");
++  };
++  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
+     const { others } = await (shikis ??= load());
+     let grammar = loaded.get(name);
+     if (!grammar) {
+@@ -127,22 +131,24 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
+       loaded.set(name, grammar);
+     }
+     await grammar;
++    gone(signal);
+     return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+   };
+   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
+-  const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
++  const markdown = async (code: string, frontmatter: boolean, signal?: AbortSignal): Promise<Lines> => {
+     const [yaml, rest] = splitYaml(code, frontmatter);
+     const { markdown: md } = await (shikis ??= load());
+-    const head = yaml === "" ? [] : await tokens(yaml, "yaml");
++    const head = yaml === "" ? [] : await tokens(yaml, "yaml", signal);
++    gone(signal);
+     const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
+     return [...head, ...body];
+   };
+-  const linesOf = (code: string, language: string): Promise<Lines> | undefined => {
++  const linesOf = (code: string, language: string, signal?: AbortSignal): Promise<Lines> | undefined => {
+     const name = language === "compmd" ? "compmd" : languageOf(language);
+-    if (name === "markdown") return markdown(code, true);
+-    if (name === "compmd") return markdown(code, false);
+-    return name === undefined ? undefined : tokens(code, name);
++    if (name === "markdown") return markdown(code, true, signal);
++    if (name === "compmd") return markdown(code, false, signal);
++    return name === undefined ? undefined : tokens(code, name, signal);
+   };
+ 
+-  return (code, language) => linesOf(code, language)?.then(codeTokens);
++  return (code, language, signal) => linesOf(code, language, signal)?.then(codeTokens);
+ }

@@ -1,0 +1,865 @@
+diff --git a/docs/running-components-in-the-sandbox.md b/docs/running-components-in-the-sandbox.md
+index e3bbb19..635a60a 100644
+--- a/docs/running-components-in-the-sandbox.md
++++ b/docs/running-components-in-the-sandbox.md
+@@ -14,7 +14,11 @@
+ 8. **A view says when its page has settled** (decided 2026-11-03): every use drawn, a component that draws late saying so with `busy` (spec §7.4), the code blocks highlighted (added 2026-11-19), every frame at any depth settled and sized, the page's images, stylesheets and fonts loaded, then an animation frame with nothing moving. Each window settles bottom-up and tells its parent, which counts what it sent, so a report for an older render is dropped ([the protocol's *Settled*](sandbox-protocol.md#settled)); a frame that hangs, never loads, or never says so holds it up for 10 s at most. Tests, printing and scrolling to a link's target wait for it (`view.settled()`, `data-compmd-settled`).
+ 9. **Every threat in the threat model is a browser test,** in Chrome and WebKit. Where a browser can't keep a rule (WebRTC, below), the design says so, and the test records what the browser does.
+ 10. **The boundary's gaps closed** (decided 2026-11-24, from [the codebase audit](codebase-audit.md) S1–S3, S16–S18, B7, B8; T11 to T14 below):
+-    - **A frame is its parent's for one load (S1, B8).** A parent says `hello` only after a load it started, by giving the frame its `src`. Any other `load` is the frame navigating itself: the parent removes the frame and shows its use's fallback (W118), and it says nothing to whatever loaded. The rule is the same for page, use and compile frames, kept in one helper that makes frames. A frame of another sandbox version is reported as `version`, not as unloaded.
++    - **Only a load the parent started is greeted (S1, B8).** A frame that navigates itself can't be stopped from sending data in the URL (the next point), but what loads after must get nothing: no port, code, inputs or `host`. A parent says `hello` only after a load it started, by giving the frame its `src`.
++      - **A use frame** connects again after each load it started, as it does today. On any other load it gives nothing to what loaded and gives the frame its `src` again. That load could be the frame navigating itself, or its element moved in the page (Q6), and the parent can't tell which, since the frame's location is opaque. A moved widget boots again, and a navigated frame is put back to its own document. Three such loads within 10 s fail the frame, and its use shows its fallback (W118): code that navigates after it starts would otherwise reload its frame for good, and a widget isn't moved that often.
++      - **The page frame and the compile frame** are greeted once, as today. A second load fails them at once, with an error, instead of after the ping's timeout. A host that moves its page frame makes a new view.
++      - A frame of another sandbox version is reported as `version`, not as unloaded.
++      - (Revised 2026-11-24 with CMD-271. The first text failed every such load, which broke Q6's moved widgets. A middle one restarted every frame, which would have had the page frame keep and replay the whole tree: only use frames ever greeted a second load.)
+     - **The host's page limits where a frame can go (S1).** A self-navigation can still carry data out in its URL before the parent sees the `load`, and only the host's own policy stops that. So the host's page MUST have `frame-src` naming the origin that serves the frame documents ([hosting](hosting.md)), and `runCheck` probes for it: a frame that navigates itself must not reach another origin.
+     - **A permissive frame runs its own pack's code (S2).** `ComponentCode` carries its pack. A permissive frame gets its own pack's permissive code and strict code only. Another pack's permissive component in its slot is `not-here` and shows its fallback, as Q2 says, so the network and `host` one pack is given reach no other code (spec §15).
+     - **Requests are matched by id (S3, B8).** Compile and image requests each carry a number of their own, and an answer settles only the request with its number. A request superseded by a newer one for the same thing is rejected, and only a matched answer is cached. Each waits at most 30 s of the parent's awake time, counted as pings are. Then it is rejected and the use shows its fallback. `host` calls are already matched by id and have no timeout, since the host may be waiting on the reader.
+@@ -138,7 +142,7 @@ What changes between them: who the host's page is (a top-level page, or a frame
+ | T8 | A module changed on the server or a cache after the host checked its pack | the file's hash (decision 7) |
+ | T9 | A component runs forever and freezes the page | each parent pings its frames; a frame that doesn't answer in time is removed and its use shows its fallback (W118, spec §15 rule 5) |
+ | T10 | A component draws a fake prompt over the host's interface | frames are placed as the document's content, inside the page's box, never over it |
+-| T11 | Strict code navigates its own frame, carrying data in the URL, and has the page that loads given the frame's port, code and inputs | the parent says `hello` only after a load it started, and removes a frame that loaded anything else; the host's `frame-src` keeps the navigation to the frames' origin (decision 10) |
++| T11 | Strict code navigates its own frame, carrying data in the URL, and has the page that loads given the frame's port, code and inputs | the parent says `hello` only after a load it started: a use frame that loaded anything else is given its own document again, and failed after three within 10 s, and the page and compile frames are failed; the host's `frame-src` keeps the navigation to the frames' origin (decision 10) |
+ | T12 | One permissive pack's code runs in another's frame, with that pack's network or `host` | a permissive frame gets only its own pack's permissive code (decision 10) |
+ | T13 | An answer meant for one request settles another: one component's compiled code given to another of the same name | requests and answers matched by number (decision 10) |
+ | T14 | A site embeds a frame document without `sandbox` and runs code in the origin that serves it | the frame runtime starts only with an opaque origin; the `sandbox` header (decision 10) |
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 44f5980..b89cd43 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -8,7 +8,7 @@
+ 2. **A frame believes its parent only,** by its window (`event.source === window.parent`), never by its origin: the host's page may have an opaque origin itself. Parents are never less trusted than their children ([sandbox, decision 1](running-components-in-the-sandbox.md#proposed-decisions)), and the frame documents' policies make sure of it, so a message from a parent is one the frame may act on.
+ 3. **The protocol is a layer of its own, with no DOM.** The message types, with their version, and each end's rules as plain state machines over `@compmd/render`'s `Port`: a frame takes `code` only after `level`; a parent gives `host` only to children it was told to; `set` is checked against the use's node. It is tested in Node, apart from the browser, and its messages are published as a JSON Schema (`npm-packages/sandbox/protocol.schema.json`), so a frame runtime or host runtime written elsewhere, a host's own or a sandbox outside a browser, can check itself against it.
+ 4. **Two runtimes implement it,** the frame runtime (one end in each frame) and the host runtime (the other end, in the host's page and in every frame that has children). The browser's part, making frames, adding the policy, the ping timer, is theirs, not the protocol's.
+-5. **A frame's port is for one load** (2026-11-24, [sandbox, decision 10](running-components-in-the-sandbox.md#proposed-decisions)). A parent posts `hello` only after a load it started. A `load` it didn't start is the frame navigating itself: the parent removes the frame, its use shows its fallback, and the page that loaded gets nothing. This holds for P, U and C alike. A frame whose `ready` names another version is removed too, and reported with the reason `version`.
++5. **A frame's port is for one load** (2026-11-24, [sandbox, decision 10](running-components-in-the-sandbox.md#proposed-decisions)). A parent posts `hello` only after a load it started. A `load` it didn't start, the frame navigating itself or its element moved, gets nothing. For a U, the parent gives the frame its `src` again and says `hello` after that load, and three such loads within 10 s fail the frame. P and C are greeted once, and a second load fails them at once. A frame whose `ready` names another version is removed too, and reported with the reason `version`.
+ 6. **Requests carry ids** (2026-11-24). `compile` and `image` each carry an `id`, the parent's or the frame's own count, and their answers repeat it. An answer settles only the request with its `id`, and one with no request waiting is dropped. A newer request for the same thing rejects the older. A request not answered within 30 s of the asker's awake time is rejected, and its use shows its fallback. `highlight` already works this way, with its `timeout`.
+ 7. **What a frame sends is checked before it is passed on** (2026-11-24): `set` only for an own key of the inputs that a use the parent sent the frame binds, the page frame included; `link` only when `safeUrl` takes it, against the host's schemes, and never as a reader's click on its own; `code` for a permissive frame only its own pack's permissive code and strict code.
+ 8. **`@compmd/render`'s protocol stays as it is,** for a page's tree: `render`, `splices`, `theme`, `ready`, `set`, `error`, `rendered`, from its version 3, where the page came from: `reveal`, `rects`, `point`, `pointed`; and from its version 4, where each line is and when the page has drawn: `lines`, `layout` and `drawn`. The sandbox's messages travel on the same port, with their own version, as the playground's do today.
+@@ -61,7 +61,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `ready {sandbox}` | the frame listens, with the sandbox protocol's version; a page frame's renderer then sends `@compmd/render`'s own `ready` too | every frame |
+ | `loaded` | the code last sent is loaded, or shows fallbacks | P, U |
+ | `set {input, value}` | a component set an input, in `@compmd/render`'s shape; the parent checks that the input is an own key of the document's inputs and that one of the uses it sent the frame binds a param to it, P's page included (decision 7), and passes it up | P, U |
+-| `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, or another permissive pack's, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up. A parent reports `version` itself, for a frame whose `ready` names another version | P, U |
++| `error {reason, component, use?, message}` | `@compmd/render`'s, plus `failed` (code that didn't compile or load) and `not-here` (a use whose level this frame can't hold, or another permissive pack's, Q2 of the design); `use` is the use's id in the frame, which the parent puts the frame's own key in front of as it passes it up. A parent reports a frame whose `ready` names another version itself, naming that version, as it reports one that navigated itself | P, U |
+ | `recovered {component, use}` | a use that failed draws again, by the `use` its `error` named: H takes the failure off what it listed | P, U |
+ | `link {url}` | the frame says a link was clicked. Its URL and its timing come from the frame's code, so the parent passes it on only when `safeUrl` takes it, against the host's schemes, and H shows the reader the URL before anything opens (spec §15 rule 4) | P, U |
+ | `rendered {ms}` | `@compmd/render`'s, from P; from U, its use's `mount` has run with its code loaded, its `size` sent just before: the parent shows the use's fallback in its box until then, and the drawing in its place after (spec §7.4, *A component not drawn yet*) | P, U |
+@@ -119,7 +119,7 @@ For a host that waits until its page stops moving ([sandbox README, *When the pa
+ | to get `host` | only H gives `host`, and only to a `permissive.html` frame of a pack given `host` |
+ | to have H fetch a URL for it, through `image` | H fetches only the images of the trees and splices it sent P, so a URL code made up, with data in it, is never fetched |
+ | to send H a `pointed` or `rects` of its own | H takes from them only a source and boxes that are numbers; a made-up click can move an editor's caret, nothing more |
+-| to navigate its own frame, with data in the URL | the host's page's `frame-src` keeps it to the frames' origin; its parent says nothing to what loads and removes the frame (decision 5) |
++| to navigate its own frame, with data in the URL | the host's page's `frame-src` keeps it to the frames' origin; its parent says nothing to what loads; a U is given its own document again, and failed after three within 10 s, and a P or C is failed (decision 5) |
+ | to send a `link` with a `javascript:` URL, or one no reader clicked | the parent passes on only what `safeUrl` takes, and H shows the reader the URL before anything opens |
+ | to answer a request it wasn't asked, or answer one with another's result | an answer settles only the request with its `id` (decision 6) |
+ | to send H `lines` of its own, or `layout` again and again | H takes only whole line numbers and rects that are numbers, and asks for lines at most once an animation frame however often `layout` comes; made-up places move a gutter's numbers, nothing more |
+@@ -210,7 +210,7 @@ sequenceDiagram
+ ## Checks, by end
+ 
+ - **A frame:** it starts only with an opaque origin (`self.origin === "null"`), so a frame document embedded without `sandbox` runs nothing; its port comes in a window message from its parent; it adds the `level` policy before it loads any code; it runs code and renders parts only from its port; it answers `ping`.
+-- **A parent:** it says `hello` only after a load it started, and removes a frame that loaded anything else (decision 5); it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code, a permissive frame only its own pack's permissive code; it checks each `set` against the uses it sent, as an own key; it matches each answer to its request by `id`, and rejects a request after 30 s; it passes on a `link` only when `safeUrl` takes it; it pings its children; it takes `observed` only after it asked, and checks each event.
++- **A parent:** it says `hello` only after a load it started; it gives a U that loaded anything else its `src` again, failing it after three within 10 s, and fails a P or C that loads again (decision 5); it makes children only of a lower level than its own (a permissive frame, only strict ones); it sends each child only its own use's part and code, a permissive frame only its own pack's permissive code; it checks each `set` against the uses it sent, as an own key; it matches each answer to its request by `id`, and rejects a request after 30 s; it passes on a `link` only when `safeUrl` takes it; it pings its children; it takes `observed` only after it asked, and checks each event.
+ - **H:** it gives `host` only to permissive frames of packs the configuration gives `host`; it never acts on `link` without showing the reader its URL first; it asks P for clicks (`point`) only once its host listens for `pointed`, and passes on only a well-formed source and boxes; it fetches for `image` only the images of the trees and splices it sent P, without credentials or a `Referer`, and answers only with a file that is an image; it highlights for `highlight` only a block of the trees, splices and parts it sent the frame (a permissive U checks its own children's the same way).
+ 
+ ## Versions
+diff --git a/guides/developers/18-other-hosts.md b/guides/developers/18-other-hosts.md
+index 87fb7fa..ac184c2 100644
+--- a/guides/developers/18-other-hosts.md
++++ b/guides/developers/18-other-hosts.md
+@@ -85,7 +85,7 @@ import { NpmRegistry, registryProxy } from "@compmd/registry";
+ import { toNodeListener } from "@compmd/registry/node";
+ import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
+ import type { BundledPack, Manifest } from "@compmd/vite";
+-import { readConfig } from "@compmd/vite/config";
++import { cspFor, readConfig } from "@compmd/vite/config";
+ 
+ const [root = "public", bundle = "bundle", port = "8080", configFile = "compmd.config.json"] = process.argv.slice(2);
+ 
+@@ -138,6 +138,15 @@ function serveBundle(response: ServerResponse, path: string): void {
+   );
+ }
+ 
++/**
++ * The page's policy, as much of it as the sandbox needs: `frame-src` from `cspFor`, which keeps the page's frames to the
++ * bundle, so a frame that navigates itself can't take data anywhere else. A page's own policy has the rest.
++ */
++function pagePolicy(host: string): Record<string, string> {
++  const sources = cspFor(`http://${host}/compmd/`, config)["frame-src"] ?? [];
++  return { "content-security-policy": `frame-src ${sources.join(" ")}` };
++}
++
+ createServer((request, response) => {
+   // The URL's path, its `..` segments resolved, so a file is always under `root`.
+   const path = new URL(request.url ?? "/", "http://localhost").pathname;
+@@ -145,8 +154,9 @@ createServer((request, response) => {
+   if (path.startsWith("/compmd/")) return serveBundle(response, decodeURIComponent(path.slice("/compmd/".length)));
+   if (path === "/app.json") return send(response, 200, path, app);
+   const file = join(root, path === "/" ? "index.html" : path);
++  const policy = extname(file) === ".html" ? pagePolicy(request.headers.host ?? `localhost:${port}`) : {};
+   void readFile(file).then(
+-    (body) => send(response, 200, file, body),
++    (body) => send(response, 200, file, body, policy),
+     () => response.writeHead(404).end(),
+   );
+ }).listen(Number(port), () => console.log(`http://localhost:${port}/`));
+@@ -156,6 +166,7 @@ What it does, part by part:
+ 
+ - **The bundle's origin.** The server serves the bundle under `/compmd/` on the page's own origin, as a Vite app does. That is enough on the web: a frame's `sandbox` attribute gives it an opaque origin wherever its files come from. A site that shows documents others wrote serves the bundle from a domain of its own instead, as code hosts serve user content, and the page names that origin.
+ - **The serving contract.** Every file of the bundle is served with the same five headers, `CONTRACT_HEADERS`: `Content-Security-Policy: sandbox allow-scripts`, so a frame document opened on its own, outside a frame, is sandboxed all the same; `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers: *`, since a frame loads its files cross-origin; `X-Content-Type-Options: nosniff`; and `Cache-Control: max-age=31536000, immutable`, since a path's file never changes. Only the frames of the bundle's hash and the files of its packs are served. Anything else is a `404`, the manifest too, which is the host's and not the frames', with `Access-Control-Allow-Origin: *`, so a page can read why.
++- **The page's policy.** Each page goes out with `frame-src` naming the bundle, from `cspFor`. A frame's code can navigate its own frame, and only the page's policy stops it taking data to another origin in the URL; the sandbox gives whatever loads instead nothing. A page that has a policy of its own adds the bundle to its `frame-src`.
+ - **The packs.** The processor never reads a disk or a registry: a pack is in the request's `packs`, by name, as a list of `PackRelease`s. The server makes each from the bundle's copy of the pack: its `package.json`, its document (its `compmd` field names it, `index.comp.md` by default), and each built module as empty text, since the processor needs only to know it is there. A pack whose document imports other files, or a source component whose text the processor reads, needs those files too. A release's `integrity` is the hash the registry published for the version's tarball, which `buildBundle` read from the app's lock file; a document that pins its import with `integrity` gets the pack only if the two are equal (F035 otherwise).
+ - **The policy.** The manifest's `policy` is `policyOf`'s, with the frames' runtimes and libraries by name and version, so the processor reports a component on a runtime the frames don't have (W102) and a pack whose `peerDependencies` they can't meet (W121).
+ - **`/app.json`** is what `virtual:compmd` holds in a Vite app: the request's `packs`, `ambient` and `policy`, the bundle's `frames`, and each built module's path under the origin with its file's hash. A server that renders many documents makes it once, as here.
+@@ -277,7 +288,7 @@ document.body.dataset.checked = report.ok ? "passed" : "failed";
+ </html>
+ ```
+ 
+-It checks that a strict frame loads from the origin, and that in it the origin is opaque, `fetch` is refused, and there is no host API (`hostApi` names the globals to look for, such as a desktop framework's) and no WebKit `ipc` message handler; that a code block is highlighted, so the page loads the frames' `highlight.js`; that each pack in `packs` loads by its URL and draws; that the frames' files arrive with exactly the contract's headers; and that a path outside the contract is a `404` the page can read. Its report has `ok`, every check that `passed`, every one that `failed` with why, and a one-line `message`, for a test, an exit code or a status page. A page with a content security policy allows `connect-src` and `script-src` to the frames for it (`cspFor`, [chapter 11](11-the-sandbox-closer.md)), as it must anyway.
++It checks that the page's `frame-src` refuses a frame of another origin; that a strict frame loads from the origin, and that in it the origin is opaque, `fetch` is refused, and there is no host API (`hostApi` names the globals to look for, such as a desktop framework's) and no WebKit `ipc` message handler; that a code block is highlighted, so the page loads the frames' `highlight.js`; that each pack in `packs` loads by its URL and draws; that the frames' files arrive with exactly the contract's headers; and that a path outside the contract is a `404` the page can read. Its report has `ok`, every check that `passed`, every one that `failed` with why, and a one-line `message`, for a test, an exit code or a status page. A page with a content security policy allows `connect-src` and `script-src` to the frames for it (`cspFor`, [chapter 11](11-the-sandbox-closer.md)), as it must anyway.
+ 
+ ## Run it
+ 
+diff --git a/guides/developers/examples/other-hosts/server.ts b/guides/developers/examples/other-hosts/server.ts
+index fda92dd..9d229a4 100644
+--- a/guides/developers/examples/other-hosts/server.ts
++++ b/guides/developers/examples/other-hosts/server.ts
+@@ -8,7 +8,7 @@ import { NpmRegistry, registryProxy } from "@compmd/registry";
+ import { toNodeListener } from "@compmd/registry/node";
+ import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
+ import type { BundledPack, Manifest } from "@compmd/vite";
+-import { readConfig } from "@compmd/vite/config";
++import { cspFor, readConfig } from "@compmd/vite/config";
+ 
+ const [root = "public", bundle = "bundle", port = "8080", configFile = "compmd.config.json"] = process.argv.slice(2);
+ 
+@@ -61,6 +61,15 @@ function serveBundle(response: ServerResponse, path: string): void {
+   );
+ }
+ 
++/**
++ * The page's policy, as much of it as the sandbox needs: `frame-src` from `cspFor`, which keeps the page's frames to the
++ * bundle, so a frame that navigates itself can't take data anywhere else. A page's own policy has the rest.
++ */
++function pagePolicy(host: string): Record<string, string> {
++  const sources = cspFor(`http://${host}/compmd/`, config)["frame-src"] ?? [];
++  return { "content-security-policy": `frame-src ${sources.join(" ")}` };
++}
++
+ createServer((request, response) => {
+   // The URL's path, its `..` segments resolved, so a file is always under `root`.
+   const path = new URL(request.url ?? "/", "http://localhost").pathname;
+@@ -68,8 +77,9 @@ createServer((request, response) => {
+   if (path.startsWith("/compmd/")) return serveBundle(response, decodeURIComponent(path.slice("/compmd/".length)));
+   if (path === "/app.json") return send(response, 200, path, app);
+   const file = join(root, path === "/" ? "index.html" : path);
++  const policy = extname(file) === ".html" ? pagePolicy(request.headers.host ?? `localhost:${port}`) : {};
+   void readFile(file).then(
+-    (body) => send(response, 200, file, body),
++    (body) => send(response, 200, file, body, policy),
+     () => response.writeHead(404).end(),
+   );
+ }).listen(Number(port), () => console.log(`http://localhost:${port}/`));
+diff --git a/npm-packages/devtools/src/ConsoleView.svelte b/npm-packages/devtools/src/ConsoleView.svelte
+index a91ae10..1736ced 100644
+--- a/npm-packages/devtools/src/ConsoleView.svelte
++++ b/npm-packages/devtools/src/ConsoleView.svelte
+@@ -33,6 +33,7 @@
+     hung: "it stopped answering",
+     version: "it is of another protocol version",
+     unloaded: "its runtime never loaded",
++    navigated: "its code navigated it to other documents",
+   } as const;
+ 
+   const lines = $derived(withEvaluations(entries, evaluations));
+diff --git a/npm-packages/devtools/src/console.ts b/npm-packages/devtools/src/console.ts
+index a4eff1b..485ebbf 100644
+--- a/npm-packages/devtools/src/console.ts
++++ b/npm-packages/devtools/src/console.ts
+@@ -4,7 +4,7 @@
+ // Among them, the expressions the developer evaluated in the document, with their values.
+ 
+ import type { Diagnostic, Evaluated } from "@compmd/processor";
+-import { diagnosticOf, type FrameId, type ObservedEvent, type SandboxDiagnostic } from "@compmd/sandbox";
++import { diagnosticOf, type FrameId, type Gone, type ObservedEvent, type SandboxDiagnostic } from "@compmd/sandbox";
+ 
+ /** One line of the console, at `at`, in milliseconds since the epoch. */
+ export type ConsoleEntry =
+@@ -12,7 +12,7 @@ export type ConsoleEntry =
+   | { kind: "problem"; at: number; message: string }
+   | { kind: "fallback"; at: number; frame: FrameId; component: string; reason: string; code?: SandboxDiagnostic; message: string; by?: FrameId }
+   | { kind: "refused"; at: number; frame: FrameId; input: string; by?: FrameId }
+-  | { kind: "stopped"; at: number; frame: FrameId; why: "hung" | "version" | "unloaded"; by?: FrameId };
++  | { kind: "stopped"; at: number; frame: FrameId; why: Exclude<Gone, "removed">; by?: FrameId };
+ 
+ /** The time of something that happens now, as the observer's events have it. */
+ export const now = (): number => performance.timeOrigin + performance.now();
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index 7531745..f804924 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -91,7 +91,7 @@ const report = await runCheck({
+ // report: { ok, passed: [...], failed: ["a strict frame's `fetch` is refused: it fetched the frames' own document", ...], message }
+ ```
+ 
+-It checks that a strict frame loads from the origin, and that in it the origin is opaque, `fetch` is refused, and neither the host's API nor WebKit's `ipc` message handler is there (which no policy governs); that a code block is highlighted, so the page loads the frames' `highlight.js`; that each pack's module comes by its URL and draws; that the frames' files arrive with the contract's headers (`CONTRACT_HEADERS`), and that a path outside the contract is a `404` the page can read. The host's page allows `connect-src` and `script-src` to the frames (`cspFor`) for it, as it must anyway.
++It checks that the page's `frame-src` refuses a frame of another origin, since only the page's policy keeps a frame that navigates itself from taking data elsewhere in its URL; that a strict frame loads from the origin, and that in it the origin is opaque, `fetch` is refused, and neither the host's API nor WebKit's `ipc` message handler is there (which no policy governs); that a code block is highlighted, so the page loads the frames' `highlight.js`; that each pack's module comes by its URL and draws; that the frames' files arrive with the contract's headers (`CONTRACT_HEADERS`), and that a path outside the contract is a `404` the page can read. The host's page allows `connect-src` and `script-src` to the frames (`cspFor`) for it, as it must anyway.
+ 
+ ## A document's page
+ 
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index d3dd2de..f0d6693 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -448,7 +448,7 @@
+         },
+         {
+           "description": "A frame went: removed, stopped when it hung, or of another protocol version.",
+-          "properties": { "type": { "const": "gone" }, "frame": true, "at": true, "why": { "enum": ["removed", "hung", "version"] } },
++          "properties": { "type": { "const": "gone" }, "frame": true, "at": true, "why": { "enum": ["removed", "hung", "version", "unloaded", "navigated"] } },
+           "required": ["why"],
+           "additionalProperties": false
+         },
+diff --git a/npm-packages/sandbox/src/check/check.ts b/npm-packages/sandbox/src/check/check.ts
+index 3d7a639..5cabb30 100644
+--- a/npm-packages/sandbox/src/check/check.ts
++++ b/npm-packages/sandbox/src/check/check.ts
+@@ -1,9 +1,11 @@
+ // The hosting check (docs/hosting.md, decision 11): what every host runs in its real browser or webview, so a host
+ // knows it serves the bundle as the sandbox needs: a strict frame from its origin, opaque, with no host API and no
+-// network; a highlighted code block; packs' modules by URL; the contract's headers, and nothing outside it.
++// network; a page whose `frame-src` keeps frames there; a highlighted code block; packs' modules by URL; the
++// contract's headers, and nothing outside it.
+ 
+ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedComponent, ExpandedRoot } from "@compmd/render";
++import { sandboxedFrame } from "../frame-loads.ts";
+ import type { BundleModuleSource } from "../found.ts";
+ import { givenOrigin } from "../given-origin.ts";
+ import { messageOf } from "../message-of.ts";
+@@ -94,6 +96,32 @@ async function refused(url: string): Promise<Outcome> {
+   return answer.status === 404 ? passing(check) : failing(check, `it answered ${String(answer.status)}`);
+ }
+ 
++/** An origin no frame may load from, for the `frame-src` check: `.invalid` never resolves. */
++const ELSEWHERE = "https://frame-src.compmd-check.invalid/";
++
++/**
++ * Whether the page's policy refuses a frame of another origin than the frames' (`frame-src`), which is what keeps a
++ * frame that navigates itself from carrying data elsewhere in its URL (docs/running-components-in-the-sandbox.md,
++ * decision 10): the page's `frame-src` governs every navigation of its frames, theirs included.
++ */
++async function framesConfined(container: HTMLElement, ms: number): Promise<Outcome> {
++  const check = "the page's `frame-src` keeps frames to the frames' origin";
++  /** Set by the browser's report, which the type checker can't see coming. */
++  const seen = { refused: false };
++  const violated = (event: SecurityPolicyViolationEvent) => {
++    if (event.effectiveDirective === "frame-src" && event.blockedURI.startsWith(new URL(ELSEWHERE).origin)) seen.refused = true;
++  };
++  document.addEventListener("securitypolicyviolation", violated);
++  const frame = sandboxedFrame(document, "frame-src check");
++  frame.style.display = "none";
++  frame.src = ELSEWHERE;
++  container.append(frame);
++  await until(() => seen.refused, ms);
++  frame.remove();
++  document.removeEventListener("securitypolicyviolation", violated);
++  return seen.refused ? passing(check) : failing(check, "a frame of another origin wasn't refused: the page's policy needs `frame-src` naming the frames' origin (`cspFor`), or a frame that navigates itself can take data there");
++}
++
+ /** What the probe's frame reports, as checks. */
+ function framed(seen: Seen | undefined, hostApi: readonly string[], webkitIpc: "absent" | "guarded"): Outcome[] {
+   const check = (name: string, ok: (seen: Seen) => boolean, failure: (seen: Seen) => string): Outcome =>
+@@ -134,6 +162,8 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
+   const ms = options.timeout ?? 30_000;
+ 
+   const served = await Promise.all([servedFile(`${base}strict.html`), servedFile(`${base}runtime.js`)]);
++  // A refusal comes at once; a page that lets the frame go has nothing to wait for.
++  const confined = await framesConfined(options.container, Math.min(ms, 2000));
+   const outside = await Promise.all([refused(new URL(NO_BUILD, at).href), refused(`${base}not-a-file-of-the-frames.js`)]);
+ 
+   // The packs' modules, asked of the host: each must come by its URL, not as code.
+@@ -187,7 +217,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
+     }),
+   ];
+   const other = errors.filter(({ component }) => !/^pack-\d+$/.test(component));
+-  return report([...served, ...outside, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
++  return report([...served, ...outside, confined, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
+ }
+ 
+ /** The report of `outcomes`. */
+diff --git a/npm-packages/sandbox/src/frame-loads.ts b/npm-packages/sandbox/src/frame-loads.ts
+new file mode 100644
+index 0000000..27be3f2
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame-loads.ts
+@@ -0,0 +1,49 @@
++// A frame its parent makes, and which of its loads the parent started (docs/running-components-in-the-sandbox.md,
++// decision 10): only those are greeted. Any other load is the frame navigating itself, or its element moved in the
++// page, which loads it again, and the parent can't tell which, since the frame's location is opaque; what loaded then
++// gets nothing.
++
++/** An `iframe` of `document` for a frame document: sandboxed, with scripts and nothing else, no features delegated. */
++export function sandboxedFrame(document: Document, title: string): HTMLIFrameElement {
++  const iframe = document.createElement("iframe");
++  iframe.setAttribute("sandbox", "allow-scripts");
++  iframe.setAttribute("allow", "");
++  iframe.title = title;
++  return iframe;
++}
++
++export interface FrameLoads {
++  /** Loads the frame's document: a load the parent started, which `started` is called for. */
++  load(): void;
++  /** Stops listening to the frame's loads. */
++  stop(): void;
++}
++
++/**
++ * Follows `iframe`'s loads: `on.started` after each `load()` the parent asked for, `on.other` after any other.
++ *
++ * @example
++ * const loads = followLoads(iframe, url, { started: greet, other: () => loads.load() });
++ * loads.load();
++ */
++export function followLoads(iframe: HTMLIFrameElement, url: string, on: { started(): void; other(): void }): FrameLoads {
++  let asked = false;
++  const loaded = () => {
++    if (asked) {
++      asked = false;
++      on.started();
++    } else {
++      on.other();
++    }
++  };
++  iframe.addEventListener("load", loaded);
++  return {
++    load: () => {
++      asked = true;
++      iframe.src = url;
++    },
++    stop: () => {
++      iframe.removeEventListener("load", loaded);
++    },
++  };
++}
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index 4183246..ac7566e 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -5,6 +5,8 @@
+ 
+ import type { HostComponent, Trust } from "@compmd/processor";
+ import { createRegion, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type Mount } from "@compmd/render";
++import { followLoads, sandboxedFrame } from "../frame-loads.ts";
++import type { Gone } from "../protocol/observed.ts";
+ import { frameUrl } from "../frame-url.ts";
+ import { packFileOf } from "../found.ts";
+ import { oneBlockATask, type FrameHighlight } from "../frames-highlight.ts";
+@@ -287,9 +289,14 @@ export class HostRuntime {
+   }
+ 
+   destroy(): void {
++    this.#closeCompiler("removed");
++  }
++
++  /** Removes the compile frame, for `why`: the next compile makes another. */
++  #closeCompiler(why: Gone): void {
+     this.#compiler?.compiler.close();
+     this.#compiler?.frame.remove();
+-    if (this.#compiler?.id !== undefined) this.#options.observer?.gone(this.#compiler.id, "removed");
++    if (this.#compiler?.id !== undefined) this.#options.observer?.gone(this.#compiler.id, why);
+     this.#compiler = undefined;
+   }
+ 
+@@ -377,22 +384,28 @@ export class HostRuntime {
+   /** The document's compile frame, a hidden strict frame that runs no components, made the first time it's needed. */
+   #compilerFor(): Compiler {
+     if (this.#compiler) return this.#compiler.compiler;
+-    const frame = document.createElement("iframe");
+-    frame.setAttribute("sandbox", "allow-scripts");
+-    frame.setAttribute("allow", "");
++    const frame = sandboxedFrame(document, "compile");
+     frame.hidden = true;
+     // Hidden whatever the host's page styles iframes with: an author rule (`iframe { display: block }`) beats `hidden`.
+     frame.style.display = "none";
+-    frame.title = "compile";
+     const { port1, port2 } = new MessageChannel();
+     const url = frameUrl(this.#options.base, "strict.html");
+-    frame.addEventListener("load", () => frame.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]), { once: true });
+-    frame.src = url;
+-    document.body.append(frame);
+     const { observer } = this.#options;
+     const id = observer?.frame("strict", { kind: "compile" });
+     const ready = { timeout: this.#options.timeout ?? 5000, url };
+     const compiler = connectCompiler(observer && id !== undefined ? observer.port(id, port1) : port1, { ready });
++    // Greeted once: a second load is its code navigating it, or the frame moved. Its requests fail, and the next
++    // compile makes a new compile frame (docs/running-components-in-the-sandbox.md, decision 10).
++    const loads = followLoads(frame, url, {
++      started: () => frame.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]),
++      other: () => {
++        loads.stop();
++        compiler.fail(new Error(`the compile frame ${failureText({ reason: "navigated" }, url)}`));
++        this.#closeCompiler("navigated");
++      },
++    });
++    loads.load();
++    document.body.append(frame);
+     this.#compiler = { compiler, frame, id };
+     return compiler;
+   }
+@@ -402,8 +415,14 @@ export class HostRuntime {
+     const trust = this.#trust.get(component.name);
+     const permissive = trust?.level === "permissive" ? trust : undefined;
+     const api = this.#options.host;
+-    /** What sends this frame the host's events, once it has `host`. */
+-    const sends = new Set<(event: string, data: unknown) => void>();
++    /** The port this frame's `host` is served on, and what sends it the host's events: one at a time, its last load's. */
++    let served: { port: MessagePort; send: (event: string, data: unknown) => void } | undefined;
++    const unserve = () => {
++      if (!served) return;
++      this.#frameEvents.delete(served.send);
++      served.port.close();
++      served = undefined;
++    };
+     let failed: (message: string, reason: "threw" | "failed") => void = () => undefined;
+     const url = frameUrl(this.#options.base, `${level}.html`);
+     const frame = frameUse(target, {
+@@ -418,10 +437,10 @@ export class HostRuntime {
+       ...(permissive?.host && api
+         ? {
+             host: () => {
++              unserve();
+               const { port1, port2 } = new MessageChannel();
+-              const send = serveHost(port1, api);
+-              sends.add(send);
+-              this.#frameEvents.add(send);
++              served = { port: port1, send: serveHost(port1, api) };
++              this.#frameEvents.add(served.send);
+               return port2;
+             },
+           }
+@@ -460,7 +479,7 @@ export class HostRuntime {
+         frame.update(next, nextInputs);
+       },
+       destroy: () => {
+-        for (const send of sends) this.#frameEvents.delete(send);
++        unserve();
+         frame.destroy();
+       },
+       code: (next: readonly ComponentCode[]) => {
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index 6ed924b..0ff38d3 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -3,6 +3,7 @@
+ 
+ import { createPage, reveal, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+ import { connectFrame, type FrameConnection } from "@compmd/render/frame";
++import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+ import { frameUrl } from "./frame-url.ts";
+ import { packFileOf } from "./found.ts";
+ import { forSent, sentBlocks } from "./frames-highlight.ts";
+@@ -12,7 +13,7 @@ import { hostFonts, hostImages, PageImages } from "./images.ts";
+ import { codeFor } from "./mounts.ts";
+ import type { Observer } from "./observer.ts";
+ import { diagnosticOf, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
+-import { connectChild, failureText, type ChildEnd } from "./protocol/parent-end.ts";
++import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
+ import type { FoundOptions, ViewEvents, ViewSpliceOptions } from "./sandbox.ts";
+ 
+ /** The `error` event for `component`, with its diagnostic, and its use when it has one. */
+@@ -155,10 +156,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+ 
+ /** Frame mode: the page in one strict frame, which renders it through `@compmd/render`'s frame protocol. */
+ export function framePage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, observer: Observer, emit: Emit): PageEnd {
+-  const iframe = document.createElement("iframe");
+-  iframe.setAttribute("sandbox", "allow-scripts");
+-  iframe.setAttribute("allow", "");
+-  iframe.title = "The rendered page";
++  const iframe = sandboxedFrame(document, "The rendered page");
+   iframe.className = "compmd-page-frame";
+   iframe.style.cssText = "border: 0; width: 100%; height: 100%; display: block;";
+   /** The document's inputs, which its page may set, from the last tree or splice. */
+@@ -219,16 +217,26 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+     emit("layout", {});
+   });
+   const url = frameUrl(options.base, "strict.html");
+-  child.on("failed", (failure) => {
++  const failed = (failure: ChildFailure) => {
+     observer.gone(id, failure.reason);
+     const message = `the page's frame ${failureText(failure, url)}`;
+     // The host's page says why too: a frame that never loaded has nothing of its own in the console.
+     if (failure.reason === "unloaded") console.error(`CompMD: ${message}`);
+     emit("error", errorEvent("", failure.reason === "unloaded" ? "failed" : "threw", message));
+-  });
++  };
++  child.on("failed", failed);
+   if (options.stylesheets?.length) child.styles([...options.stylesheets]);
+-  iframe.addEventListener("load", () => iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]), { once: true });
+-  iframe.src = url;
++  // Greeted once: a second load is its code navigating it, or the frame moved, and the page it held is gone either way
++  // (docs/running-components-in-the-sandbox.md, decision 10).
++  const loads = followLoads(iframe, url, {
++    started: () => iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]),
++    other: () => {
++      loads.stop();
++      child.close();
++      failed({ reason: "navigated" });
++    },
++  });
++  loads.load();
+   container.append(iframe);
+   return {
+     render: (tree, change) => {
+@@ -288,6 +296,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+     frames: () => [child],
+     destroy: () => {
+       unfollowAllowed();
++      loads.stop();
+       frame.close();
+       child.close();
+       iframe.remove();
+diff --git a/npm-packages/sandbox/src/protocol/compiler.test.ts b/npm-packages/sandbox/src/protocol/compiler.test.ts
+index 651dcdd..2b6b955 100644
+--- a/npm-packages/sandbox/src/protocol/compiler.test.ts
++++ b/npm-packages/sandbox/src/protocol/compiler.test.ts
+@@ -15,4 +15,25 @@ describe("the compile frame's parent end (connectCompiler)", () => {
+     await expect(compiler.compile({ name: "b", language: "jsx", code: "bad" })).rejects.toThrow("unexpected token");
+     compiler.close();
+   });
++
++  it("fails every request when the frame is of another version, saying so (B8)", async () => {
++    const { port1: parent, port2: frame } = new MessageChannel();
++    const compiler = connectCompiler(parent, { ready: { timeout: 60_000, url: "https://frames.example/strict.html" } });
++    const waiting = compiler.compile({ name: "a", language: "jsx", code: "x" });
++    frame.postMessage({ type: "ready", sandbox: 1 });
++    await expect(waiting).rejects.toThrow("the compile frame is of protocol version 1");
++    await expect(compiler.compile({ name: "b", language: "jsx", code: "y" })).rejects.toThrow("of protocol version 1");
++    compiler.close();
++    frame.close();
++  });
++
++  it("fails every request when told to: the frame can't answer them", async () => {
++    const { port1: parent } = new MessageChannel();
++    const compiler = connectCompiler(parent);
++    const waiting = compiler.compile({ name: "a", language: "jsx", code: "x" });
++    compiler.fail(new Error("the compile frame navigated"));
++    await expect(waiting).rejects.toThrow("navigated");
++    await expect(compiler.compile({ name: "b", language: "jsx", code: "y" })).rejects.toThrow("navigated");
++    compiler.close();
++  });
+ });
+diff --git a/npm-packages/sandbox/src/protocol/compiler.ts b/npm-packages/sandbox/src/protocol/compiler.ts
+index 433924c..878b9b2 100644
+--- a/npm-packages/sandbox/src/protocol/compiler.ts
++++ b/npm-packages/sandbox/src/protocol/compiler.ts
+@@ -21,6 +21,8 @@ export interface Compiler {
+    * @throws Error when the source doesn't compile, with the compiler's message.
+    */
+   compile(request: CompileRequest): Promise<{ code: string; css?: string }>;
++  /** Fails every request with `error`, those waiting and those after: the frame can't answer them. */
++  fail(error: Error): void;
+   close(): void;
+ }
+ 
+@@ -46,21 +48,28 @@ export function connectCompiler(port: Port, options: CompilerOptions = {}): Comp
+   const send = (request: CompileRequest) => {
+     port.postMessage({ type: "compile", ...request } satisfies ToFrame);
+   };
++  const fail = (error: Error) => {
++    unloaded = error;
++    waiting = undefined;
++    for (const answer of pending.values()) answer.reject(error);
++    pending.clear();
++  };
+   const { ready } = options;
+   // This thread's awake time: a busy thread the frame shares keeps it from loading (`awake.ts`).
+   const cancelUnloaded = ready
+     ? afterAwake(Math.max(ready.timeout, LOAD_MS), () => {
+-        if (!waiting) return;
+-        unloaded = new Error(`the compile frame ${failureText({ reason: "unloaded" }, ready.url)}`);
+-        waiting = undefined;
+-        for (const answer of pending.values()) answer.reject(unloaded);
+-        pending.clear();
++        if (waiting) fail(new Error(`the compile frame ${failureText({ reason: "unloaded" }, ready.url)}`));
+       })
+     : () => undefined;
+   const listener = ({ data }: { data: unknown }) => {
+     if (!isMessage<FromFrame>(data, FROM_FRAME)) return;
+-    if (data.type === "ready" && waiting && data.sandbox === SANDBOX_VERSION) {
++    if (data.type === "ready" && waiting) {
+       cancelUnloaded();
++      // A frame document of another deploy: said so, not left to look as if it never loaded.
++      if (data.sandbox !== SANDBOX_VERSION) {
++        fail(new Error(`the compile frame ${failureText({ reason: "version", version: data.sandbox }, ready?.url ?? "")}`));
++        return;
++      }
+       port.postMessage({ type: "level", level: "strict" } satisfies ToFrame);
+       for (const request of waiting) send(request);
+       waiting = undefined;
+@@ -84,6 +93,7 @@ export function connectCompiler(port: Port, options: CompilerOptions = {}): Comp
+         if (waiting) waiting.push(request);
+         else send(request);
+       }),
++    fail,
+     close: () => {
+       cancelUnloaded();
+       port.removeEventListener("message", listener);
+diff --git a/npm-packages/sandbox/src/protocol/observed.ts b/npm-packages/sandbox/src/protocol/observed.ts
+index 43f8bc7..3452c44 100644
+--- a/npm-packages/sandbox/src/protocol/observed.ts
++++ b/npm-packages/sandbox/src/protocol/observed.ts
+@@ -17,7 +17,7 @@ export type Renders = { kind: "page" } | { kind: "compile" } | { kind: "use"; co
+  * Why a frame went: removed with its use or view, stopped when it hung, of another protocol version, or stopped
+  * since it never loaded its runtime.
+  */
+-export type Gone = "removed" | "hung" | "version" | "unloaded";
++export type Gone = "removed" | "hung" | "version" | "unloaded" | "navigated";
+ 
+ /** One thing a window's observer saw, at `at`, in milliseconds since the epoch, as windows share them. */
+ export type Observed =
+@@ -76,7 +76,7 @@ export function copyOf(value: unknown): unknown {
+ 
+ const LEVELS: readonly string[] = ["strict", "permissive"];
+ const REASONS: readonly string[] = ["missing", "threw", "failed", "not-here"];
+-const GONE: readonly string[] = ["removed", "hung", "version", "unloaded"];
++const GONE: readonly string[] = ["removed", "hung", "version", "unloaded", "navigated"];
+ 
+ const isText = (value: unknown, max = 1000): value is string => typeof value === "string" && value.length <= max;
+ const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index 7025d4d..7afd38c 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -50,10 +50,11 @@ export interface ChildOptions {
+ export const LOAD_MS = 5000;
+ 
+ /**
+- * Why the parent stopped listening to a frame: it is of another protocol version, it stopped answering, or it never
+- * said `ready`, since its runtime didn't load (refused by its policy, not found, or the network failed).
++ * Why the parent stopped listening to a frame: it is of another protocol version, it stopped answering, it never said
++ * `ready`, since its runtime didn't load (refused by its policy, not found, or the network failed), or it loaded
++ * documents the parent didn't give it, by navigating itself (docs/running-components-in-the-sandbox.md, decision 10).
+  */
+-export type ChildFailure = { reason: "version"; version: number } | { reason: "hung" } | { reason: "unloaded" };
++export type ChildFailure = { reason: "version"; version: number } | { reason: "hung" } | { reason: "unloaded" } | { reason: "navigated" };
+ 
+ /**
+  * What happened to a frame of the document at `url`, after "its frame" or "the page's frame", for an `error`'s
+@@ -70,6 +71,8 @@ export function failureText(failure: ChildFailure, url: string): string {
+       return `is of protocol version ${String(failure.version)}`;
+     case "unloaded":
+       return `didn't load its runtime from ${url}: is the frame document served there, and does its policy allow the files next to it?`;
++    case "navigated":
++      return "loaded documents it wasn't given: its code navigated it";
+   }
+ }
+ 
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index 97ed53f..5e972b3 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -5,6 +5,7 @@
+ import { BUSY_MS, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type TypeStyle } from "@compmd/render";
+ import { fontFilesOf, namesFonts } from "./box-fonts.ts";
+ import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
++import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+ import { framedNode } from "./framed-node.ts";
+ import { networkPolicy } from "./frame/narrow.ts";
+ import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
+@@ -63,8 +64,17 @@ export interface UseFrame {
+ let nextFrame = 0;
+ 
+ /**
+- * Frames `options.node` in `target`. The frame connects each time its document loads, as when an editor builds its
+- * widget again and the frame loads again, and gets its level, code and part each time.
++ * Loads of a use frame the parent didn't start, within `UNASKED_WITHIN` ms, after which the frame is failed: its code
++ * keeps navigating it, and each frame loaded again would only run it again (docs/running-components-in-the-sandbox.md,
++ * decision 10). A widget an editor moves doesn't move that often.
++ */
++const UNASKED_LOADS = 3;
++const UNASKED_WITHIN = 10_000;
++
++/**
++ * Frames `options.node` in `target`. The frame connects after each load of its document the parent started, and gets
++ * its level, code and part each time. After any other load, its code navigating it or its element moved, as when an
++ * editor moves its widget, what loaded gets nothing, and the parent loads the frame's document again.
+  *
+  * @example
+  * const frame = frameUse(box, { url: strictUrl, level: "strict", code, node, inputs, on: { set: ({ input, value }) => setInput(input, value) } });
+@@ -72,10 +82,7 @@ let nextFrame = 0;
+  */
+ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   const document = target.ownerDocument;
+-  const iframe = document.createElement("iframe");
+-  iframe.setAttribute("sandbox", "allow-scripts");
+-  iframe.setAttribute("allow", "");
+-  iframe.title = options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name;
++  const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
+   iframe.className = "compmd-frame";
+   // The frame is over the sizer, the box's inside, and adds nothing to its size (docs/sizing-components.md, *The
+   // mechanism*).
+@@ -96,6 +103,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+   let tokens: Readonly<Record<string, string>> | undefined;
+   let scheme: Scheme | undefined;
+   let child: ChildEnd | undefined;
++  /** When each load the parent didn't start came, within the last `UNASKED_WITHIN` ms. */
++  let unasked: number[] = [];
+   /** Resolves once the frame has connected the first time, or is gone before it did. */
+   let connected: () => void = () => undefined;
+   const first = new Promise<void>((resolve) => {
+@@ -188,8 +197,23 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+     if (entry) child?.box(entry.contentRect.width);
+   });
+   boxes.observe(sizer);
+-  iframe.addEventListener("load", connect);
+-  iframe.src = options.url;
++  const loads = followLoads(iframe, options.url, {
++    started: connect,
++    other: () => {
++      child?.close();
++      child = undefined;
++      const at = performance.now();
++      unasked = [...unasked.filter((then) => at - then < UNASKED_WITHIN), at];
++      if (unasked.length < UNASKED_LOADS) {
++        loads.load();
++        return;
++      }
++      const failure = { reason: "navigated" } as const;
++      if (id !== undefined) observer?.gone(id, failure.reason);
++      options.on.failed?.(failure);
++    },
++  });
++  loads.load();
+   sizer.append(iframe);
+   return {
+     iframe,
+@@ -228,7 +252,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+       await child?.settled();
+     },
+     destroy: () => {
+-      iframe.removeEventListener("load", connect);
++      loads.stop();
+       drawn();
+       boxes.disconnect();
+       connected();
+diff --git a/npm-packages/sandbox/test/check.test.ts b/npm-packages/sandbox/test/check.test.ts
+index 91fbe26..8d25630 100644
+--- a/npm-packages/sandbox/test/check.test.ts
++++ b/npm-packages/sandbox/test/check.test.ts
+@@ -1,7 +1,7 @@
+ // The hosting check (docs/hosting.md, decision 11), in Chrome and WebKit: a host that serves the bundle as the
+ // contract says passes it, and a host that breaks one rule fails it, saying which.
+ 
+-import { afterEach, describe, expect, it } from "vitest";
++import { afterEach, beforeAll, describe, expect, it } from "vitest";
+ import { inject } from "vitest";
+ import { runCheck, type CheckOptions, type CheckReport } from "../src/check/index.ts";
+ import { CHECK_HASH } from "./fixtures/hosts.ts";
+@@ -31,7 +31,21 @@ async function checked(host: string, more: Partial<CheckOptions> = {}): Promise<
+   return runCheck({ container, frames: FRAMES, modules: () => ({ path: "packs/drawn.js", integrity }), packs: [{ place: drawn }], hostApi: ["__TAURI_INTERNALS__"], timeout: 8000, ...more });
+ }
+ 
++// Before the page has its `frame-src` below: a policy, once added, can't be taken back, and the tests run in order.
++describe("a page without `frame-src`", () => {
++  it("fails the check: a frame that navigates itself could take data anywhere", async () => {
++    const report = await checked("good");
++    expect(report.failed).toEqual([expect.stringMatching(/^the page's `frame-src` keeps frames to the frames' origin: /)]);
++  }, 30_000);
++});
++
+ describe("the hosting check", () => {
++  // The page's policy, as a host's page has it (`cspFor`): frames only from the hosts' origin. It restricts nothing else.
++  beforeAll(() => {
++    const policy = Object.assign(document.createElement("meta"), { httpEquiv: "Content-Security-Policy", content: `frame-src ${new URL(hosts).origin}` });
++    document.head.append(policy);
++  });
++
+   it("passes a host that serves the bundle as the contract says", async () => {
+     const report = await checked("good");
+     expect(report.failed).toEqual([]);
+@@ -39,6 +53,7 @@ describe("the hosting check", () => {
+     expect(report.passed).toEqual(
+       expect.arrayContaining([
+         "a strict frame loads from the origin",
++        "the page's `frame-src` keeps frames to the frames' origin",
+         "a strict frame's origin is opaque",
+         "a strict frame's `fetch` is refused",
+         "a strict frame has no WebKit `ipc` message handler",
+diff --git a/npm-packages/sandbox/test/navigation.test.ts b/npm-packages/sandbox/test/navigation.test.ts
+new file mode 100644
+index 0000000..5624311
+--- /dev/null
++++ b/npm-packages/sandbox/test/navigation.test.ts
+@@ -0,0 +1,69 @@
++// A frame that navigates itself, or whose element moves (docs/running-components-in-the-sandbox.md, decision 10, T11):
++// only a load its parent started is greeted, so what loaded otherwise gets no port, code or inputs.
++
++import type { HostComponent } from "@compmd/processor";
++import { afterEach, describe, expect, it } from "vitest";
++import { createSandbox } from "../src/index.ts";
++import type { UseFrame } from "../src/use.ts";
++import { frames, hits, leaf, pause, probe, probeCode, tagged } from "./harness.ts";
++
++let made: UseFrame[] = [];
++afterEach(() => {
++  for (const frame of made) frame.destroy();
++  made = [];
++});
++
++describe("the page frame's loads", () => {
++  it("fails the page frame when its code navigates it, with an error", async () => {
++    const area = document.body.appendChild(document.createElement("div"));
++    const leaving: HostComponent = { name: "leaving", language: "js", code: probeCode(`async () => { location.href = ${JSON.stringify(`${frames}strict.html?${tagged()}`)}; }`), trust: { level: "strict" } };
++    const view = createSandbox({ base: frames, page: "frame" }).open(area, { components: [leaving] });
++    const errors: string[] = [];
++    view.on("error", ({ message }) => errors.push(message));
++    view.render({ type: "root", children: [leaf("leaving")], inputs: { result: { type: "string", value: "" } } });
++    await expect.poll(() => errors, { timeout: 10_000 }).toEqual([expect.stringContaining("loaded documents it wasn't given")]);
++    view.destroy();
++    area.remove();
++  });
++});
++
++describe("a use frame's loads", () => {
++  it("fails a frame whose code keeps navigating it, and greets none of what it loaded", async () => {
++    const tag = tagged();
++    const failures: string[] = [];
++    // Each load of the frame's own document runs the probe again, which navigates away again, to a URL the frames'
++    // server records. Greeting what loaded, as each load once was, would run it for good: the frame must fail instead.
++    const away = `${frames}strict.html?${tag}`;
++    const { frame } = probe("strict", `async () => { location.href = ${JSON.stringify(away)}; return new Promise(() => undefined); }`, {
++      on: { failed: ({ reason }) => failures.push(reason) },
++    });
++    made.push(frame);
++    await expect.poll(() => failures, { timeout: 15_000 }).toEqual(["navigated"]);
++    // No more loads of the page it went to once the frame failed.
++    await pause(500);
++    const loads = (await hits(frames, tag)).length;
++    await pause(1000);
++    expect((await hits(frames, tag)).length).toBe(loads);
++  });
++
++  it("boots a frame again whose element moved, and it draws", async () => {
++    const box = document.body.appendChild(document.createElement("div"));
++    const other = document.body.appendChild(document.createElement("div"));
++    let results = 0;
++    const { frame } = probe("strict", `async () => "drawn"`, {
++      target: box,
++      on: {
++        set: ({ input }) => {
++          if (input === "result") results += 1;
++        },
++      },
++    });
++    made.push(frame);
++    await expect.poll(() => results, { timeout: 10_000 }).toBe(1);
++    // Moving the frame's element loads its document again, a load its parent didn't start.
++    other.append(frame.iframe.parentElement ?? frame.iframe);
++    await expect.poll(() => results, { timeout: 10_000 }).toBe(2);
++    box.remove();
++    other.remove();
++  });
++});

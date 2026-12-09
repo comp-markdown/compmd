@@ -1,0 +1,902 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index b88e886a..fd679dbd 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -15,8 +15,8 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `interpolation/` | `{{ }}` in text, blocks, links and definitions (W106) |
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, documentation (`doc` on the signature, its params and its slots, and `examples`), and the fence's param list for the component's box, a signature fence's too (F011, F017); function fences and function signatures (`functionDefinition`) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026 (a release whose `package.json` names another pack among them), F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones); functions imported from a file and a pack, by namespace and renamed with `as` (F021, F023) |
+-| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129; functions checked when defined (F009, F013, F024, F037), a cycle of calls (F039), and a variable named as a namespace (W132) |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, `display=contents`, a signature's examples, whose diagnostics are at their places in the signature, and its `parent`, `category` and `keywords`, with a use outside its parent: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120, W127, W129, W130, W131 (also on a box that holds no image, or a component's); functions checked when defined (F009, F013, F024, F037), a cycle of calls (F039), and a variable named as a namespace (W132) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, heading anchors (text beyond ASCII, repeats, headings from definitions, an example's own), `if`, `each` and its join modes, `value`, how values are written, URLs (W109, also for an interpolation inside the scheme), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), a box's `controls` (a rendered code block's and an image box's by default, a linked image's box too; none for a plain image or a box with a caption), host-language components' defaults, input-bound params and the root's inputs, a host's objects (reads through links, unset fields, `has()`, `.?`, identity on a cycle, the empty object, optional entries, F024 for an unknown field, an object shown, a comparison refused and a failed read, W128 (also for a `timestamp` or a `duration` that doesn't parse), F026 for an unknown type), the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), F038 (invocations past the limit), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ | `pure/` | Pure expressions (§8.2), with no document: a value type's `read` and `show` evaluated, what reads `md`, the render or the locale refused (F024 when compiled), a time zone that is or isn't an offset, a bounded evaluation, CEL's common extensions at their edges (an empty list, a `NaN`, a negative range, `slice` outside the list, a pattern that matches nothing), `md.encodeUriComponent`, a removed `md.` function refused, an extension's namespace called where a variable has its name, and a host's objects as variables (their `timestamp`, `duration` and `int` fields computed with, and refused where their type doesn't take an operator) |
+ 
+diff --git a/conformance/expand/code-renderer/expanded.json b/conformance/expand/code-renderer/expanded.json
+index 7fac7e60..669ada3d 100644
+--- a/conformance/expand/code-renderer/expanded.json
++++ b/conformance/expand/code-renderer/expanded.json
+@@ -99,7 +99,13 @@
+     {
+       "type": "componentContainer",
+       "name": "box",
+-      "params": [],
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
+       "children": [
+         {
+           "type": "paragraph",
+diff --git a/conformance/expand/controls-image-box/case.json b/conformance/expand/controls-image-box/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/controls-image-box/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/controls-image-box/expanded.json b/conformance/expand/controls-image-box/expanded.json
+new file mode 100644
+index 00000000..669e0882
+--- /dev/null
++++ b/conformance/expand/controls-image-box/expanded.json
+@@ -0,0 +1,181 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        },
++        {
++          "key": "zoom",
++          "breakpoint": null,
++          "value": "fit"
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "image",
++              "alt": "Boats at the quay",
++              "url": "quay.jpg",
++              "title": null
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": []
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "image",
++              "alt": "Boats at the quay",
++              "url": "quay.jpg",
++              "title": null
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["expand"]
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "image",
++              "alt": "Boats at the quay",
++              "url": "quay.jpg",
++              "title": null
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "image",
++          "alt": "Boats at the quay",
++          "url": "quay.jpg",
++          "title": null
++        }
++      ]
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "link",
++              "children": [
++                {
++                  "type": "image",
++                  "alt": "The harbour map",
++                  "url": "map.svg",
++                  "title": null
++                }
++              ],
++              "url": "harbour.comp.md",
++              "title": null
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "image",
++              "alt": "Boats at the quay",
++              "url": "quay.jpg",
++              "title": null
++            }
++          ]
++        },
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "text",
++              "value": "The quay at dawn."
++            }
++          ]
++        }
++      ],
++      "slots": []
++    },
++    {
++      "type": "componentContainer",
++      "name": "box",
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
++      "children": [
++        {
++          "type": "paragraph",
++          "children": [
++            {
++              "type": "image",
++              "alt": "Boats at the quay",
++              "url": "quay.jpg",
++              "title": null
++            }
++          ]
++        }
++      ],
++      "slots": []
++    }
++  ]
++}
+diff --git a/conformance/expand/controls-image-box/input.comp.md b/conformance/expand/controls-image-box/input.comp.md
+new file mode 100644
+index 00000000..892700e1
+--- /dev/null
++++ b/conformance/expand/controls-image-box/input.comp.md
+@@ -0,0 +1,33 @@
++```compmd component=photo
++params:
++  alt: string
++  src: string
++---
++![{{alt}}]({{src}})
++```
++
++::: box {zoom=fit}
++![Boats at the quay](quay.jpg)
++::: /box
++
++::: box {controls=false}
++![Boats at the quay](quay.jpg)
++::: /box
++
++::: box {controls=expand}
++![Boats at the quay](quay.jpg)
++::: /box
++
++![Boats at the quay](quay.jpg)
++
++::: box
++[![The harbour map](map.svg)](harbour.comp.md)
++::: /box
++
++::: box
++![Boats at the quay](quay.jpg)
++
++The quay at dawn.
++::: /box
++
++:: photo[Boats at the quay] {alt="Boats at the quay" src=quay.jpg}
+diff --git a/conformance/expand/definition-own-files/expanded.json b/conformance/expand/definition-own-files/expanded.json
+index 4c78864b..6d9f01a8 100644
+--- a/conformance/expand/definition-own-files/expanded.json
++++ b/conformance/expand/definition-own-files/expanded.json
+@@ -72,7 +72,13 @@
+     {
+       "type": "componentContainer",
+       "name": "box",
+-      "params": [],
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
+       "children": [
+         {
+           "type": "paragraph",
+@@ -125,7 +131,13 @@
+     {
+       "type": "componentContainer",
+       "name": "box",
+-      "params": [],
++      "params": [
++        {
++          "key": "controls",
++          "breakpoint": null,
++          "value": ["zoom", "expand"]
++        }
++      ],
+       "children": [
+         {
+           "type": "paragraph",
+diff --git a/conformance/validate/zoom-W131/diagnostics.json b/conformance/validate/zoom-W131/diagnostics.json
+index 4d059508..c94c2740 100644
+--- a/conformance/validate/zoom-W131/diagnostics.json
++++ b/conformance/validate/zoom-W131/diagnostics.json
+@@ -18,5 +18,15 @@
+     "code": "W131",
+     "line": 35,
+     "column": 74
++  },
++  {
++    "code": "W131",
++    "line": 42,
++    "column": 62
++  },
++  {
++    "code": "W131",
++    "line": 44,
++    "column": 48
+   }
+ ]
+diff --git a/conformance/validate/zoom-W131/input.comp.md b/conformance/validate/zoom-W131/input.comp.md
+index afb5bc97..6476e259 100644
+--- a/conformance/validate/zoom-W131/input.comp.md
++++ b/conformance/validate/zoom-W131/input.comp.md
+@@ -33,3 +33,12 @@ A box with both.
+ :: harbour-map[The harbour map, whose fence gives the zoom control] {zoom=fit}
+ 
+ :: harbour-map[The harbour map, its controls turned off] {controls=false zoom=fit}
++
++```compmd component=tide-note
++---
++High water at noon.
++```
++
++:: tide-note[High water at noon, in a box with no controls] {zoom=fit}
++
++:: box[A box as a leaf, which holds no image] {zoom=fit}
+diff --git a/crates/processor/src/controls.rs b/crates/processor/src/controls.rs
+index eb7cd6cc..2a408326 100644
+--- a/crates/processor/src/controls.rs
++++ b/crates/processor/src/controls.rs
+@@ -16,6 +16,9 @@ named! {
+     }
+ }
+ 
++/// What W131 says: `zoom` on a box without the `zoom` control (spec §9.2).
++pub(crate) const ZOOM_WITHOUT_CONTROL: &str = "`zoom` says where the `zoom` control's view starts, and this box hasn't that control; add `controls` or `controls=zoom`";
++
+ /// The controls named by `text`, a list of them as `controls` takes it (`"zoom expand"`), in the order the expanded tree
+ /// writes them; `None` unless it names one or more, each a control, none twice.
+ ///
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index 40a0a104..a6e0fb75 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -319,6 +319,7 @@ impl<'r> Expander<'r> {
+             caller.extend(defaults);
+         }
+         let params = boxed(controls::under_the_use(fence, invocation.kind), caller);
++        let is_box = component.keyword() == Some(Keyword::Box);
+         let name = invocation.name.to_string();
+         let content = match invocation.kind {
+             Kind::Container(_) => {
+@@ -348,6 +349,11 @@ impl<'r> Expander<'r> {
+                             .or_else(|| origins::range(&Node::ComponentSlot(slot.clone()))),
+                     });
+                 }
++                let params = if is_box {
++                    self.box_controls(params, &children, given, env)
++                } else {
++                    params
++                };
+                 Content::ComponentContainer(Container {
+                     name,
+                     params,
+@@ -358,7 +364,11 @@ impl<'r> Expander<'r> {
+             }
+             Kind::Leaf(leaf) => Content::ComponentLeaf(Leaf {
+                 name,
+-                params,
++                params: if is_box {
++                    self.box_controls(params, &[], given, env)
++                } else {
++                    params
++                },
+                 fallback: self.inline(&leaf.fallback, env),
+             }),
+             Kind::Inline(leaf) => Content::ComponentInline(Leaf {
+diff --git a/crates/processor/src/expand/components/compmd.rs b/crates/processor/src/expand/components/compmd.rs
+index 738ee996..9f6db411 100644
+--- a/crates/processor/src/expand/components/compmd.rs
++++ b/crates/processor/src/expand/components/compmd.rs
+@@ -1,5 +1,6 @@
+ //! A `compmd` component's invocation (spec §7.2, §9.2): its body, expanded in its own document's scope with the
+-//! invocation's params, in a box styled by its fence's params under the caller's.
++//! invocation's params, in a box styled by its fence's params under the caller's, with a rendered code block's or an
++//! image box's default controls.
+ 
+ use super::{Invocation, Kind};
+ use crate::breakpoint::BREAKPOINTS;
+@@ -7,7 +8,7 @@ use crate::cel::{Value, Values};
+ use crate::context::key;
+ use crate::expand::env::{Env, Slots, with_md};
+ use crate::expand::params::{boxed, key_of};
+-use crate::expand::{Expander, origins};
++use crate::expand::{Expander, controls, origins};
+ use crate::expanded::{self, Container, Content, Leaf};
+ use crate::resolve::Component;
+ use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature};
+@@ -79,7 +80,8 @@ impl<'r> Expander<'r> {
+         if component.is_contents() {
+             return Some(expanded);
+         }
+-        let params = self.box_params(component, given, env, body_env);
++        let params = self.box_params(invocation.kind, component, given, env, body_env);
++        let params = self.box_controls(params, &expanded, given, env);
+         let content = Content::ComponentContainer(Container {
+             name: "box".into(),
+             params,
+@@ -103,7 +105,7 @@ impl<'r> Expander<'r> {
+         children: Vec<expanded::Node>,
+     ) -> Vec<expanded::Node> {
+         let params: Vec<expanded::Param> = self
+-            .box_params(component, given, env, body_env)
++            .box_params(invocation.kind, component, given, env, body_env)
+             .into_iter()
+             // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold, and
+             // an inline box has no controls (W130).
+@@ -122,9 +124,11 @@ impl<'r> Expander<'r> {
+         vec![self.made(content, origins::of(invocation.node, env))]
+     }
+ 
+-    /// A `compmd` component's box params: its fence's under the caller's common params.
++    /// A `compmd` component's box params: its fence's, with the controls the use's form `kind` gives, under the
++    /// caller's common params.
+     fn box_params(
+         &mut self,
++        kind: Kind<'r>,
+         component: &'r Component,
+         given: &[&'r Param],
+         env: &Env<'r>,
+@@ -145,7 +149,7 @@ impl<'r> Expander<'r> {
+             })
+             .collect();
+         let caller = self.evaluated(&common, None, env);
+-        boxed(fence, caller)
++        boxed(controls::under_the_use(fence, kind), caller)
+     }
+ 
+     /// The expression `written` at the caller's breakpoint `index`, when the caller's params have breakpoint values:
+diff --git a/crates/processor/src/expand/controls.rs b/crates/processor/src/expand/controls.rs
+index aed70a0b..c04efae3 100644
+--- a/crates/processor/src/expand/controls.rs
++++ b/crates/processor/src/expand/controls.rs
+@@ -1,10 +1,17 @@
+-//! A box's controls in the expanded tree (spec §9.2, §12.3): a rendered code block's by default, none on an inline box,
+-//! and `controls` written as the list of them.
++//! A box's controls in the expanded tree (spec §9.2, §12.3): a rendered code block's and an image box's by default,
++//! none on an inline box, and `controls` written as the list of them. Whether a box is an image box is told by what it
++//! holds once expanded, so W131 for a `box`, or a `compmd` component's box, that writes no `controls` is reported here.
+ 
++use super::Expander;
+ use super::components::Kind;
+-use super::params::Out;
++use super::env::Env;
++use super::image_box::is_image_box;
++use super::params::{Out, key_of};
+ use crate::cel::Value;
+-use crate::controls;
++use crate::controls::{self, Control};
++use crate::diagnostic::Code;
++use crate::expanded;
++use crate::tree::{Param, start_of};
+ use crate::validate::universal::Universal;
+ 
+ /// `fence`, the params under a use's own, with the controls the use's form gives its box: every one for a code block
+@@ -39,3 +46,44 @@ pub(super) fn written(mut out: Out) -> Out {
+     }
+     out
+ }
++
++impl<'r> Expander<'r> {
++    /// `params`, a block box's, with an image box's controls (spec §9.2): every one when it holds `children`, one
++    /// image, and neither it nor its definition fence writes `controls`. A box that writes none and isn't an image box
++    /// has none, so the `zoom` its use gives, among `given`, is W131.
++    pub(super) fn box_controls(
++        &mut self,
++        mut params: Vec<expanded::Param>,
++        children: &[expanded::Node],
++        given: &[&'r Param],
++        env: &Env<'r>,
++    ) -> Vec<expanded::Param> {
++        let key = Universal::Controls.name();
++        if params.iter().any(|param| param.key == key) {
++            return params;
++        }
++        if is_image_box(children) {
++            let every = controls::written(Control::ALL).to_json();
++            params.insert(
++                0,
++                expanded::Param {
++                    key: key.to_string(),
++                    breakpoint: None,
++                    value: every,
++                    input: None,
++                },
++            );
++        } else if let Some(zoom) = given
++            .iter()
++            .find(|param| key_of(param) == Universal::Zoom.name())
++        {
++            self.report(
++                Code::W131,
++                env,
++                start_of(zoom.position),
++                controls::ZOOM_WITHOUT_CONTROL,
++            );
++        }
++        params
++    }
++}
+diff --git a/crates/processor/src/validate/body.rs b/crates/processor/src/validate/body.rs
+index 338f630d..5b2261ec 100644
+--- a/crates/processor/src/validate/body.rs
++++ b/crates/processor/src/validate/body.rs
+@@ -202,7 +202,7 @@ impl<'r> Checker<'r, '_> {
+                 let use_box = if info.render.draws() {
+                     UseBox::Drawing
+                 } else {
+-                    UseBox::Block
++                    UseBox::Source
+                 };
+                 self.box_controls(name, &info.params, use_box);
+                 if let Some(alt) = &info.alt
+diff --git a/crates/processor/src/validate/params/box_controls.rs b/crates/processor/src/validate/params/box_controls.rs
+index 68c3d803..77473d01 100644
+--- a/crates/processor/src/validate/params/box_controls.rs
++++ b/crates/processor/src/validate/params/box_controls.rs
+@@ -1,10 +1,12 @@
+ //! A use's box controls (spec §9.2): W130 for `controls` on an inline box, which has no corner to put them in, and W131
+-//! for `zoom` on a box without the `zoom` control.
++//! for `zoom` on a box without the `zoom` control. Whether a box is an image box, which has the `zoom` control by
++//! default, is told by what it holds once expanded, so expanding reports W131 for those boxes.
+ 
+ use super::param_at;
+ use crate::controls::{self, Control};
+ use crate::diagnostic::Code;
+-use crate::resolve::{Binding, Component};
++use crate::reserved::Keyword;
++use crate::resolve::{Binding, Body, Component};
+ use crate::tree::Param;
+ use crate::validate::Checker;
+ use crate::validate::universal::Universal;
+@@ -14,10 +16,14 @@ use crate::validate::universal::Universal;
+ pub(in crate::validate) enum UseBox {
+     /// In a line of text: no controls.
+     Inline,
+-    /// A block: the controls it, or its definition fence, asks for.
++    /// A block: the controls it, or its definition fence, asks for; an image box's every one unless it says otherwise
++    /// (spec §9.2).
+     Block,
+     /// A code block a code renderer draws: every control unless it says otherwise (spec §7.7).
+     Drawing,
++    /// A code block a code renderer would draw, shown as its source (`render=source`): the controls it, or its
++    /// renderer's fence, asks for.
++    Source,
+ }
+ 
+ impl<'r> Checker<'r, '_> {
+@@ -48,11 +54,7 @@ impl<'r> Checker<'r, '_> {
+             return;
+         };
+         if zooms(component, params, use_box) == Some(false) {
+-            self.report(
+-                Code::W131,
+-                param_at(zoom),
+-                "`zoom` says where the `zoom` control's view starts, and this box hasn't that control; add `controls` or `controls=zoom`",
+-            );
++            self.report(Code::W131, param_at(zoom), controls::ZOOM_WITHOUT_CONTROL);
+         }
+     }
+ }
+@@ -66,7 +68,8 @@ fn written(params: &[Param], universal: Universal) -> impl Iterator<Item = &Para
+ 
+ /// Whether a use of `component` given `params` has the `zoom` control: the use's `controls`, else its fence's, else
+ /// what its box has by default; `None` when a `controls` it has is written so that it can't tell, which is reported
+-/// where it is written.
++/// where it is written, or when its box is an image box only if what it holds expands to one image, which expanding
++/// tells and reports.
+ fn zooms(component: &Component, params: &[Param], use_box: UseBox) -> Option<bool> {
+     if use_box == UseBox::Inline {
+         return Some(false);
+@@ -80,6 +83,19 @@ fn zooms(component: &Component, params: &[Param], use_box: UseBox) -> Option<boo
+         Some(value) => {
+             controls::of_written(&value).map(|controls| controls.contains(&Control::Zoom))
+         }
+-        None => Some(use_box == UseBox::Drawing),
++        None => match use_box {
++            UseBox::Drawing => Some(true),
++            UseBox::Block if may_be_image_box(component) => None,
++            UseBox::Block | UseBox::Source | UseBox::Inline => Some(false),
++        },
++    }
++}
++
++/// Whether a block use of `component` has a box that can be an image box (spec §9.2): `box`'s, or a `compmd`
++/// component's that isn't `display=contents`.
++fn may_be_image_box(component: &Component) -> bool {
++    match component.body {
++        Body::Compmd(_) => !component.is_contents(),
++        _ => component.keyword() == Some(Keyword::Box),
+     }
+ }
+diff --git a/guides/authors/03-containers-and-params.md b/guides/authors/03-containers-and-params.md
+index 6c7dd9f7..43f060e4 100644
+--- a/guides/authors/03-containers-and-params.md
++++ b/guides/authors/03-containers-and-params.md
+@@ -184,6 +184,8 @@ An image on its own is never wider than its column: a large screenshot shrinks t
+ 
+ An image fits its box the same way when the box holds that image and nothing else, so a box crops a photo to a shape: `::: box {aspect-ratio=4/3 object-fit=cover}` around `![Boats at the quay](harbour.jpg)` makes it 4:3 whatever its own shape, cut at its edges, and `object-position="start center"` keeps its top. Without a height, from `height`, `aspect-ratio` or a grid row, the box is as tall as the image and nothing is cut. A box with an image and a caption is no such box: put the image in a box of its own. On any other box, the two params get a warning (`W125`).
+ 
++Such a box also gets two buttons in its corner, for a reader whose app runs scripts: zoom, to look closer at the image and move across it, and expand, to show it over the whole window and back. They are named for the image's alt text, so a screen reader says "Zoom in on Boats at the quay", and they never print. `controls=false` turns them off: `::: box {controls=false aspect-ratio=4/3 object-fit=cover}`. An image on its own has no box, so no buttons, and neither has a box with an image and a caption.
++
+ The words (`s`, `subtle`, `accent`) follow the look of the app that shows the document, light or dark, so a document written with them fits wherever it is shown. Unless the app changes them, `s`, `m` and `l` are half the text's size, the text's size and twice it (0.5, 1 and 2 rem) for padding, and 4, 8 and 16 pixels for corners; `subtle` and `strong` are faint and stronger tints of the text's own color. A color or a length is the same everywhere: use them when that's what you mean.
+ 
+ Sides are named `start` and `end`, not left and right, so a passage written right to left (`dir=rtl`) gets its padding on the right sides too.
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 7dbaca00..8cd711b1 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -98,7 +98,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
+ | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
+ | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
+ | W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
+-| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
++| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block. For a `box`, or a `compmd` component's box, that writes no `controls`, found in evaluation, since an image box has the control by default | writer | `controls`, or `controls=zoom` |
+ | W132 | warning | an `as` name or an input named as a namespace the document has, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`): `math.round(x)` calls the namespace's function, never the variable's method, though its fields can be read; for a `compmd` definition's param, found in resolving | writer, pack author | another name, `as=score` |
+ 
+ ## Stage 4a, `load`
+diff --git a/guides/test/part-5.test.ts b/guides/test/part-5.test.ts
+index cb1c7c68..a73dc6f8 100644
+--- a/guides/test/part-5.test.ts
++++ b/guides/test/part-5.test.ts
+@@ -277,7 +277,7 @@ const TRIGGERS: Record<string, Trigger> = {
+   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
+   W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
+   W130: { text: fence("mooring", "Mooring.") + "Boats tie up at :mooring[mooring 12]{controls}.\n" },
+-  W131: { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" },
++  W131: { text: "::: box {controls=expand zoom=fit}\nA table too wide for the column.\n::: /box\n" },
+   W132: { text: "::: each {in=([{total: 2.4}]) as=math}\n:value[2]{of=(string(math.round(math.total)))}\n::: /each\n" },
+   W128: {
+     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
+@@ -323,6 +323,7 @@ describe("chapter 26, the diagnostics", () => {
+     ["F013", "validate", { text: "::: each {in=([1]) as=in}\n{{in}}\n::: /each\n" }],
+     ["F038", "evaluate", { text: `${fence("card", "A card.")}${"::: box\n".repeat(100)}:: card[C]\n${"::: /box\n".repeat(100)}` }],
+     ["W132", "resolve", { text: "```compmd component=score\nparams:\n  math: number\n---\nScore.\n```\n" }],
++    ["W131", "evaluate", { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" }],
+   ];
+   it.each(others)("%s is also found at stage %s", (code, stage, { text: document, files = {}, ...rest }) => {
+     const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });
+diff --git a/npm-packages/render/src/box-controls.test.ts b/npm-packages/render/src/box-controls.test.ts
+index e989151a..12280fa3 100644
+--- a/npm-packages/render/src/box-controls.test.ts
++++ b/npm-packages/render/src/box-controls.test.ts
+@@ -101,6 +101,17 @@ describe("a box's controls in a page", () => {
+     expect(rules).toMatch(new RegExp(`\\.${String(classOf(outer))} \\{ padding: var\\(--compmd-space-m, 1rem\\); \\}`));
+   });
+ 
++  it("names an image box's buttons for its image's alt text, and for the drawing when it has none", () => {
++    const photo = (alt?: string): ExpandedComponent => ({
++      ...box([controls(["zoom", "expand"])]),
++      children: [{ type: "paragraph", children: [{ type: "image", url: "quay.jpg", title: null, ...(alt === undefined ? {} : { alt }) }] }],
++    });
++    render(photo("Boats at the quay"));
++    expect(names()[0]).toBe("Zoom in on Boats at the quay");
++    render(photo());
++    expect(names()[0]).toBe("Zoom in on the drawing");
++  });
++
+   it("never builds them for an inline box", () => {
+     render({ type: "paragraph", children: [{ type: "componentInline", name: "box", params: [controls(["zoom"])], fallback: [{ type: "text", value: "x" }] }] });
+     expect(area.querySelector(`.${TOOLBAR}`)).toBeNull();
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index 1f4452e4..43a61474 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -10,7 +10,7 @@ import { CodeBlockView } from "./markdown-views.ts";
+ import { nodesMountOf, runnable } from "./nodes.ts";
+ import { PaperFallback } from "./paper.ts";
+ import { createView, destroyAll, Matcher, patch, shapeOf, type Pass, type Surface, type View } from "./render.ts";
+-import { fitImage, isImageBox } from "./image-box.ts";
++import { fitImage, imageAlt, isImageBox } from "./image-box.ts";
+ import { stretches, stretchFirstLink } from "./stretch-link.ts";
+ import { lookup } from "./lookup.ts";
+ import { BOX_PARAMS, blockCss, fills, LAYOUT, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
+@@ -187,12 +187,13 @@ export class BoxView implements View {
+     const layout = layoutOf(box.params);
+     const stylesheet = this.#surface.stylesheet;
+     applyBox(this.dom, box.params, pass.parent, stylesheet, !this.#viewer);
++    // An inline box (an inline invocation's, spec §7.2) holds its text as its fallback.
++    const children = (box.type === "componentInline" ? box.fallback : box.children) ?? [];
+     if (this.#viewer) {
+       this.#inside.classList.add(stylesheet.style(this.#inside, blockCss(box.params.filter((param) => LAYOUT.includes(param.key)), pass.parent, true)));
+-      this.#viewer.update(controlsOf(box.params), UNNAMED);
++      // An image box's buttons are named for its image (docs/box-controls.md); any other box's for "the drawing".
++      this.#viewer.update(controlsOf(box.params), imageAlt(children));
+     }
+-    // An inline box (an inline invocation's, spec §7.2) holds its text as its fallback.
+-    const children = (box.type === "componentInline" ? box.fallback : box.children) ?? [];
+     markBox(this.#inside, children, layout);
+     this.#children = patch(this.#surface, this.#inside, this.#children, children, { ...pass, parent: layout });
+     stretchFirstLink(this.dom, stretches(box.params));
+diff --git a/npm-packages/render/src/image-box.test.ts b/npm-packages/render/src/image-box.test.ts
+index 0ae66696..8274313a 100644
+--- a/npm-packages/render/src/image-box.test.ts
++++ b/npm-packages/render/src/image-box.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from "vitest";
+-import { fitImage, IMAGE_BOX, isImageBox } from "./image-box.ts";
++import { fitImage, IMAGE_BOX, imageAlt, isImageBox } from "./image-box.ts";
+ import type { ExpandedNode } from "./tree.ts";
+ 
+ const text = (value: string): ExpandedNode => ({ type: "text", value });
+@@ -26,6 +26,15 @@ describe("isImageBox", () => {
+   });
+ });
+ 
++describe("imageAlt", () => {
++  it("is an image box's image's alt text, linked or not; empty for any other box or an image without one", () => {
++    expect(imageAlt([paragraph(image)])).toBe("Boats");
++    expect(imageAlt([paragraph(link(image))])).toBe("Boats");
++    expect(imageAlt([paragraph({ type: "image", url: "harbour.jpg", title: null })])).toBe("");
++    expect(imageAlt([paragraph(image), paragraph(text("A caption"))])).toBe("");
++  });
++});
++
+ describe("fitImage", () => {
+   it("marks an image box with its fit, the inline start the right in a right-to-left box, and unmarks it", () => {
+     const box = document.createElement("div");
+diff --git a/npm-packages/render/src/image-box.ts b/npm-packages/render/src/image-box.ts
+index 17471198..c86cd769 100644
+--- a/npm-packages/render/src/image-box.ts
++++ b/npm-packages/render/src/image-box.ts
+@@ -3,7 +3,7 @@
+ // say, so the box's height crops it. The box is marked, its fit given as custom properties, and the base rules size the
+ // image (`IMAGE_BOX_RULES`).
+ import { fitOf, isRtl } from "./fit.ts";
+-import type { ExpandedNode, ExpandedParam } from "./tree.ts";
++import type { ExpandedNode, ExpandedParam, MarkdownNode } from "./tree.ts";
+ 
+ /** On an image box. */
+ export const IMAGE_BOX = "compmd-image-box";
+@@ -13,19 +13,36 @@ const LINKS = new Set(["link", "linkReference"]);
+ 
+ const isWhiteSpace = (node: ExpandedNode): boolean => node.type === "text" && typeof node.value === "string" && node.value.trim() === "";
+ 
+-/** Whether `inlines` are one image, or one link holding one image, white space aside. */
+-function isOneImage(inlines: readonly ExpandedNode[]): boolean {
++/** The one image `inlines` are, alone or as one link's only content, white space aside; `undefined` otherwise. */
++function oneImage(inlines: readonly ExpandedNode[]): MarkdownNode | undefined {
+   const shown = inlines.filter((node) => !isWhiteSpace(node));
+   const [only] = shown;
+-  if (shown.length !== 1 || only === undefined) return false;
+-  if (IMAGES.has(only.type)) return true;
+-  return LINKS.has(only.type) && isOneImage(only.children ?? []);
++  if (shown.length !== 1 || only === undefined) return undefined;
++  if (IMAGES.has(only.type)) return only as MarkdownNode;
++  return LINKS.has(only.type) ? oneImage(only.children ?? []) : undefined;
++}
++
++/** The image of a box holding `children`, when it is an image box. */
++function imageOf(children: readonly ExpandedNode[]): MarkdownNode | undefined {
++  const [paragraph] = children;
++  return children.length === 1 && paragraph?.type === "paragraph" ? oneImage(paragraph.children ?? []) : undefined;
+ }
+ 
+ /** Whether a box holding `children` is an image box. */
+ export function isImageBox(children: readonly ExpandedNode[]): boolean {
+-  const [paragraph] = children;
+-  return children.length === 1 && paragraph?.type === "paragraph" && isOneImage(paragraph.children ?? []);
++  return imageOf(children) !== undefined;
++}
++
++/**
++ * The text alternative of the image of a box holding `children`, which its controls' buttons are named for
++ * (docs/box-controls.md); empty when it isn't an image box or its image has no alt text.
++ *
++ * @example
++ * imageAlt(node.children ?? []); // "Boats at the quay"
++ */
++export function imageAlt(children: readonly ExpandedNode[]): string {
++  const alt = imageOf(children)?.alt;
++  return typeof alt === "string" ? alt : "";
+ }
+ 
+ /**
+diff --git a/npm-packages/render/test/browser/image-box-controls.test.ts b/npm-packages/render/test/browser/image-box-controls.test.ts
+new file mode 100644
+index 00000000..98ef6c3d
+--- /dev/null
++++ b/npm-packages/render/test/browser/image-box-controls.test.ts
+@@ -0,0 +1,99 @@
++// An image box's controls (spec §9.2, docs/box-controls.md decision 3): the box around one image has zoom and expand,
++// written into the expanded tree, its buttons named for the image's alt text; it lays out as without them at its
++// starting zoom; a plain image has none. A 2:1 drawing in a column 400 pixels wide throughout.
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { page as browser, userEvent } from "vitest/browser";
++import { createPage } from "../../src/page.ts";
++import type { ExpandedNode } from "../../src/tree.ts";
++
++const COLUMN = 400;
++const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="teal"/></svg>')}`;
++
++const image: ExpandedNode = { type: "image", url: "quay.svg", alt: "Boats at the quay", title: null };
++const paragraph: ExpandedNode = { type: "paragraph", children: [image] };
++
++/** A box around the photo, with the controls the expanded tree gives it: an image box's default, or none. */
++const imageBox = (controls: string[]): ExpandedNode => ({
++  type: "componentContainer",
++  name: "box",
++  params: [{ key: "controls", breakpoint: null, value: controls }],
++  children: [paragraph],
++});
++
++let root: HTMLElement | undefined;
++afterEach(() => {
++  root?.remove();
++  root = undefined;
++});
++
++/** A page `COLUMN` pixels wide holding `blocks`, once its images have loaded. */
++async function draw(blocks: ExpandedNode[]): Promise<HTMLElement> {
++  root?.remove();
++  const main = document.body.appendChild(document.createElement("main"));
++  root = main;
++  main.style.cssText = `width: ${String(COLUMN)}px; font: 16px/1.5 sans-serif`;
++  createPage(main, { images: () => Promise.resolve(PHOTO) }).render({ type: "root", children: blocks });
++  await vi.waitFor(() => {
++    if (![...main.querySelectorAll("img")].every((img) => img.complete)) throw new Error("not loaded yet");
++  });
++  return main;
++}
++
++type Rect = [left: number, top: number, width: number, height: number];
++
++/** `element`'s rectangle from the column's top left corner, in whole CSS pixels. */
++function rectOf(element: Element): Rect {
++  const [outer, rect] = [root!.getBoundingClientRect(), element.getBoundingClientRect()];
++  return [rect.left - outer.left, rect.top - outer.top, rect.width, rect.height].map(Math.round) as Rect;
++}
++
++/** The box's rectangle and its image's. */
++const layoutOf = (page: HTMLElement) => ({ box: rectOf(page.querySelector(".compmd-box")!), image: rectOf(page.querySelector("img")!) });
++
++const button = (page: HTMLElement, name: string) => [...page.querySelectorAll<HTMLButtonElement>(".compmd-toolbar button")].find((found) => found.getAttribute("aria-label")?.startsWith(name)) as HTMLButtonElement;
++
++describe("an image box's controls", () => {
++  it("names its buttons for the image's alt text", async () => {
++    const page = await draw([imageBox(["zoom", "expand"])]);
++    await expect.element(browser.getByRole("button", { name: "Zoom in on Boats at the quay" })).toBeInTheDocument();
++    await expect.element(browser.getByRole("button", { name: "Expand Boats at the quay" })).toBeInTheDocument();
++    expect(page.querySelector(".compmd-image-box img")).not.toBeNull();
++  });
++
++  it("lays out as without them at its starting zoom: the same box, the same image", async () => {
++    const plain = await draw([imageBox([])]);
++    const without = { box: [0, 0, COLUMN, 200], image: [0, 0, COLUMN, 200] };
++    await expect.poll(() => layoutOf(plain)).toEqual(without);
++    const page = await draw([imageBox(["zoom", "expand"])]);
++    await expect.poll(() => page.querySelectorAll(".compmd-has-controls").length).toBe(1);
++    // The view measures the image at the next frame.
++    await expect.poll(() => layoutOf(page)).toEqual(without);
++  });
++
++  it("zooms the photo, the box keeping its width and scrolling it", async () => {
++    const page = await draw([imageBox(["zoom", "expand"])]);
++    await expect.poll(() => layoutOf(page).image).toEqual([0, 0, COLUMN, 200]);
++    await userEvent.click(button(page, "Zoom in"));
++    await expect.poll(() => layoutOf(page).image.slice(2)).toEqual([COLUMN * 1.25, 200 * 1.25]);
++    expect(layoutOf(page).box[2]).toBe(COLUMN);
++    expect(page.querySelector(".compmd-view")!.scrollWidth).toBe(COLUMN * 1.25);
++  });
++
++  it("expands the photo over the whole window, and puts it back", async () => {
++    const page = await draw([imageBox(["zoom", "expand"])]);
++    const box = page.querySelector<HTMLElement>(".compmd-has-controls")!;
++    await userEvent.click(button(page, "Expand"));
++    expect(box.matches(":popover-open")).toBe(true);
++    const shown = box.getBoundingClientRect();
++    expect([shown.left, shown.top, shown.width, shown.height]).toEqual([0, 0, window.innerWidth, window.innerHeight]);
++    await userEvent.click(button(page, "Close Boats at the quay"));
++    expect(box.matches(":popover-open")).toBe(false);
++  });
++
++  it("isn't there for a plain image, which has no box", async () => {
++    const page = await draw([paragraph]);
++    expect(page.querySelector("img")).not.toBeNull();
++    expect(page.querySelector(".compmd-toolbar")).toBeNull();
++    expect(page.querySelector(".compmd-has-controls")).toBeNull();
++  });
++});

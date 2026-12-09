@@ -1,0 +1,97 @@
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index 2bced34a..0a7b74e8 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -60,7 +60,7 @@ The page of a document the writer edits in another editor, full window, with the
+ ```ts
+ import { mountPreview } from "@compmd/devtools";
+ 
+-const preview = mountPreview(document.body, {
++const preview = mountPreview(document.getElementById("preview"), {   // not the body: an origin's dialog goes there
+   sandbox,                              // as the editor's
+   events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
+   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
+diff --git a/npm-packages/devtools/preview/index.html b/npm-packages/devtools/preview/index.html
+index 6260b8bf..4d02075c 100644
+--- a/npm-packages/devtools/preview/index.html
++++ b/npm-packages/devtools/preview/index.html
+@@ -6,13 +6,15 @@
+     <title>CompMD preview</title>
+     <style>
+       html,
+-      body {
++      body,
++      #preview {
+         height: 100%;
+         margin: 0;
+       }
+     </style>
+   </head>
+   <body>
++    <div id="preview"></div>
+     <script type="module" src="./src/main.ts"></script>
+   </body>
+ </html>
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index e3fd41c2..7ab2e804 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -37,7 +37,11 @@ if (opened) baseAtFolderOf(opened.path);
+ /** The frames' origin, which the server gives the page first in its head, as `createSandbox` reads it. */
+ const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.origin ?? location.origin;
+ 
+-mountPreview(document.body, {
++// In an element of its own: the sandbox asks about a data origin with a dialog in the body, which a body holding the
++// preview's shadow root wouldn't show.
++const element = document.getElementById("preview");
++if (!element) throw new Error("the preview's page has no #preview");
++mountPreview(element, {
+   sandbox,
+   // The host's stylesheet, from the frames' origin, as a frame loads one.
+   stylesheets: [`${frames}/document.css`],
+diff --git a/npm-packages/devtools/preview/test/preview.test.ts b/npm-packages/devtools/preview/test/preview.test.ts
+index 1be7f979..807c9bfb 100644
+--- a/npm-packages/devtools/preview/test/preview.test.ts
++++ b/npm-packages/devtools/preview/test/preview.test.ts
+@@ -181,6 +181,22 @@ describe.each([
+     await page.close();
+   });
+ 
++  it("asks the reader about a data origin, and loads the data once allowed", async () => {
++    const page = await opened();
++    try {
++      // The origin's answer, played by the test: no network.
++      await page.route("https://tides.example/today.json", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ at: "06:12" }, { at: "12:30" }, { at: "18:41" }]) }));
++      change("---\nmd:\n  data:\n    - from: https://tides.example/today.json\n      as: tides\n---\n\nThere are :value[no]{of=(string(md.data.tides.size()))} tides today.\n", 1);
++      const allow = page.getByRole("button", { name: "Allow", exact: true });
++      await expect.poll(() => allow.isVisible(), { timeout: 20_000 }).toBe(true);
++      await allow.click();
++      const frame = page.frameLocator("iframe");
++      await expect.poll(() => frame.locator("body").innerText(), { timeout: 20_000 }).toContain("There are 3 tides today.");
++    } finally {
++      await page.close();
++    }
++  });
++
+   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
+     const page = await opened();
+     change("# Harbour notes\n", 1);
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index 1a557295..7b8ce0af 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -103,11 +103,12 @@ export interface PreviewHandle {
+ 
+ /**
+  * Mounts the preview in `target`'s shadow root, which it makes. Its worker is a file of its own next to it, as
+- * {@link mountDevtools}'s are.
++ * {@link mountDevtools}'s are. Give it an element of its own, not `document.body`: the sandbox asks the reader about a
++ * data origin with a dialog in the body, which a body holding a shadow root doesn't show.
+  *
+  * @example
+  * const base = new URL(".", location.href);
+- * const preview = mountPreview(document.body, {
++ * const preview = mountPreview(document.getElementById("preview"), {
+  *   sandbox,
+  *   events: new URL("events", base).href,
+  *   request: async () => (await fetch(new URL("request.json", base))).json(),

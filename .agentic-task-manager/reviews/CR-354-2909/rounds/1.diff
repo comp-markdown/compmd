@@ -1,0 +1,257 @@
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 3ce31945..8b4e62d6 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 3ce31945cf6bc807cbc5016546c72557f14cd635
++Subproject commit 8b4e62d6a5beb098f846ad3439a44a78d8045df1
+diff --git a/guides/authors/04-values-and-expressions.md b/guides/authors/04-values-and-expressions.md
+index cdbfeb06..00a0063f 100644
+--- a/guides/authors/04-values-and-expressions.md
++++ b/guides/authors/04-values-and-expressions.md
+@@ -183,4 +183,73 @@ Chapter 8 has the rest, for dates, numbers and lists.
+ 
+ **The document's language** decides how they write: with `lang: de` under `md` in the frontmatter, `md.date(md.doc.workday, "long")` gives *7. November 2026*, and `md.currency(25, "EUR")` gives *25,00 €*.
+ 
++## Functions of your own
++
++An expression written twice is worth a name. A function is written in a fence, as a component is in chapter 12: the language `compmd`, `function=` and its name, its params and what it gives, `---`, and one expression over its params.
++
++````md snippet=functions/garden.comp.md
++---
++title: Elm Street Garden
++editor: {name: Maya Okafor, phone: 555-0142}
++fees: {small: 25, large: 40}
++plots: {small: 12, large: 8}
++md:
++  import:
++    - from: ./garden-functions.comp.md
++      functions: [plots, initials]
++---
++
++```compmd function=yearly
++params:
++  fee: number
++returns: string
++doc: A fee for the year, in dollars.
++---
++md.currency(fee, "USD", "en-US") + " a year"
++```
++
++# Plots for next year
++
++There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25.00 a year]{of=(yearly(md.doc.fees.small))}, and :value[8 plots]{of=(garden.plots(md.doc.plots.large))} for :value[$40.00 a year]{of=(yearly(md.doc.fees.large))}.
++
++— :value[MO]{of=(garden.initials(md.doc.editor.name))}
++````
++
++- **The header** names each param with its type, as a component's signature does (chapter 15), and `returns`, the type it gives; `doc` says what it does, which an editor shows where it is called. The types are a component's, and `int`, `list<string>` and `map<number>` too.
++- **The body** sees only its params: not `md.doc`, `md.data` or `md.today()`. What it needs, it is given, so it gives the same for the same params wherever it is called. It may call the functions an expression may, and other functions of yours. A formatting function is given its language last, `md.currency(fee, "USD", "en-US")`, since the body can't read the document's.
++- **It is checked where it is written:** a body that doesn't give what `returns` says, or uses a param as something it isn't, is `F024` in the fence.
++- **The document's own functions are called by their name:** `yearly(md.doc.fees.small)`. A function is always called this way, never after a value with a dot: `md.doc.fees.small.yearly()` is a mistake.
++
++**Functions from a file** are imported as components are (chapter 16), with `functions` in place of `names`. The file exports them, and holds nothing else:
++
++````md snippet=functions/garden-functions.comp.md
++---
++md:
++  export:
++    functions: "*"
++---
++
++```compmd function=plots
++params:
++  count: number
++returns: string
++doc: A number of plots with the word after it, *1 plot* or *12 plots*.
++---
++md.number(count, 0, "en-US") + (count == 1.0 ? " plot" : " plots")
++```
++
++```compmd function=initials
++params:
++  name: string
++returns: string
++doc: The first letter of each word of a name, *MO* for *Maya Okafor*.
++---
++name.split(" ").map(word, word.substring(0, 1)).join("")
++```
++````
++
++An imported function is called after its **namespace**, the file's name without `.comp.md` and a last `-functions`, in lower camel case: `garden-functions.comp.md` gives `garden.plots(…)`. A pack's namespace is its name: `@comp-markdown/qr-code`'s functions are `qrCode.…`. `as` gives an import another one, shorter or to keep two apart: with `as: g`, it is `g.plots(…)`. `functions: "*"` imports every function the file exports.
++
++CompMD's own functions are `md.` functions in the same way: `md.currency` is `@compmd/core`'s, which every document has.
++
+ Next: [showing and repeating](05-showing-and-repeating.md), for parts that show only sometimes, and lists made from the frontmatter.
+diff --git a/guides/authors/08-dates-numbers-and-lists.md b/guides/authors/08-dates-numbers-and-lists.md
+index 9730d842..b2e8b321 100644
+--- a/guides/authors/08-dates-numbers-and-lists.md
++++ b/guides/authors/08-dates-numbers-and-lists.md
+@@ -225,7 +225,7 @@ Text has functions of its own, written after it:
+ 
+ Text that goes into a link's address is written with `md.encodeUriComponent(text)`, which writes a space, `&`, `?` and the other characters an address gives a meaning to as codes: `"https://example.org/swap?crop=" + md.encodeUriComponent("broad beans")` ends in *crop=broad%20beans*.
+ 
+-There is no matching by patterns: a function for that would work differently in different apps.
++**Patterns.** `"Plot 4".matches("^Plot [0-9]+$")` is true when the text matches a pattern. `regex.replace(text, pattern, replacement)` replaces every match, `regex.extract(text, pattern)` is the first match when there is one, and `regex.extractAll(text, pattern)` the list of them all: `regex.extractAll("rows 4 and 12", "[0-9]+")` is `["4", "12"]`. A pattern is written in quotes in the expression itself, never taken from a value, in [RE2's syntax](https://github.com/google/re2/wiki/Syntax), which every app reads the same way.
+ 
+ ## When a function is given the wrong thing
+ 
+diff --git a/guides/authors/24-the-syntax-at-a-glance.md b/guides/authors/24-the-syntax-at-a-glance.md
+index 990348ea..f60595c8 100644
+--- a/guides/authors/24-the-syntax-at-a-glance.md
++++ b/guides/authors/24-the-syntax-at-a-glance.md
+@@ -1,6 +1,6 @@
+ # 24. The syntax at a glance
+ 
+-Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
++Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions of components and functions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
+ 
+ ## The frontmatter
+ 
+@@ -9,8 +9,8 @@ Everything CompMD reads is under one key, `md`. Every other key is yours, read a
+ | Key under `md` | Holds | Example |
+ | --- | --- | --- |
+ | `version` | CompMD's version; `1` when left out | `version: 1` |
+-| `import` | the components the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@0"` |
+-| `export` | the components the document offers others (below) | `names: [notice]` |
++| `import` | the components and functions the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@0"` |
++| `export` | the components and functions the document offers others (below) | `names: [notice]` |
+ | `data` | data from files and addresses, read as `md.data.<as>` (chapter 6) | `- from: ./plots.csv` |
+ | `inputs` | values the reader changes, read as `md.input.<name>` (chapter 7) | `size: small \| large = small` |
+ | `lang` | the document's language, which formatting follows; `en` when left out | `lang: de` |
+@@ -117,7 +117,17 @@ A slot line starts at the container's own level, never indented under a list ite
+ | Lists | `md.sum(list)`, `md.groupBy(list, field)` |
+ | Links | `md.encodeUriComponent(text)` |
+ 
+-From CEL's extensions, for lists: `list.sort()`, `list.sortBy(x, x.field)`, `list.reverse()`, `list.slice(start, end)`, `list.distinct()`, `list.first()`, `list.last()`; for numbers: `math.least(list)`, `math.greatest(list)`, `math.round(n)`. Chapter 8 has each one, with examples.
++| From CEL's extensions | |
++| --- | --- |
++| Lists | `list.sort()`, `list.sortBy(x, x.field)`, `list.reverse()`, `list.slice(start, end)`, `list.distinct()`, `list.flatten()`, `list.first()`, `list.last()`, `lists.range(n)` |
++| Numbers | `math.round(n)`, `math.floor(n)`, `math.ceil(n)`, `math.trunc(n)`, `math.abs(n)`, `math.sign(n)`, `math.least(list)`, `math.greatest(list)`, `math.isNaN(n)`, `math.isInf(n)`, `math.isFinite(n)` |
++| Text | `text.reverse()`, `strings.quote(text)` |
++| Patterns | `regex.replace(text, pattern, replacement)`, `regex.extract(text, pattern)`, `regex.extractAll(text, pattern)`, each pattern in quotes |
++| Sets | `sets.contains(a, b)`, `sets.equivalent(a, b)`, `sets.intersects(a, b)` |
++| A name | `cel.bind(name, value, expression)`: `value` worked out once, and named in `expression` |
++| Two names | `all`, `exists` and `exists_one` over a list's places and items, or a record's keys and values: `list.all(i, x, x > i)`; `transformList`, `transformMap` and `transformMapEntry` build a list or a record from them |
++
++Chapter 8 has the lists', numbers' and patterns' functions, with examples.
+ 
+ ## `if` and `each`
+ 
+@@ -155,6 +165,19 @@ slots: [default]
+ 
+ **Types:** `string`, `number`, `boolean`, `date`, `array`, `object`, `name` (a name the caller picks, as `as` is), the styling types `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border` and `radius`, a choice `a | b | c`, and `input<type>` for a param bound to an input.
+ 
++A function (chapter 4) is a fence too: `function=` and its name, its params' types, `returns` and `doc`, `---`, and one expression over its params, which sees nothing else. The document's own are called by name, `yearly(md.doc.fees.small)`; an imported one after its namespace, `garden.plots(…)`.
++
++````text
++```compmd function=yearly
++params:
++  fee: number
++returns: string
++doc: A fee for the year, in dollars.
++---
++md.currency(fee, "USD", "en-US") + " a year"
++```
++````
++
+ A component in code (chapter 18) is a fence in its language, `jsx`, `tsx`, `svelte`, `js` or `ts`, with `component=` and an optional `runtime=` (`react@19`, `preact@10`, `svelte@5`), and its signature is a fence of its own: ` ```compmd component=harvest signature `.
+ 
+ ## Imports and exports
+@@ -170,6 +193,8 @@ md:
+           as: alert
+     - from: ./harvest.jsx
+       names: [harvest]
++    - from: ./garden-functions.comp.md
++      functions: [plots]
+   export:
+     pack: "@elm-street/garden"
+     version: "1.0.0"
+@@ -182,10 +207,13 @@ md:
+ | the version | `@1`: the newest 1.x; `@^0.1.1`: 0.1.1 or a newer 0.1; `@0.1.1`: exactly that | 16 |
+ | `integrity` | the pack's fingerprint, with an exact version: `sha512-…` | 16 |
+ | `names` | the components used: `[a, b]`, `{name: a, as: b}` to rename, or `"*"` for all | 16 |
++| `functions` | the functions used: `[plots, initials]`, or `"*"` for all; called after the namespace, the pack's name or the file's (`garden-functions.comp.md` is `garden`) | 4 |
++| `as` | another namespace for the import's functions: `as: g`, `g.plots(…)` | 4 |
+ | `export.names` | the components offered: their names, `{name, as}`, or `"*"` for every definition | 12 |
++| `export.functions` | the functions offered: their names, or `"*"` for every one | 4 |
+ | `export.pack`, `export.version` | the name and version a published pack has | 12 |
+ 
+-`if`, `each`, `value` and `box` can't be defined, imported or renamed to (`F013`).
++`if`, `each`, `value` and `box` can't be defined, imported or renamed to (`F013`), and a function can't take the name of one an expression already has, such as `size` or `contains`.
+ 
+ ## Code blocks a pack draws
+ 
+diff --git a/guides/authors/examples/functions/garden-functions.comp.md b/guides/authors/examples/functions/garden-functions.comp.md
+new file mode 100644
+index 00000000..eca2dfdf
+--- /dev/null
++++ b/guides/authors/examples/functions/garden-functions.comp.md
+@@ -0,0 +1,23 @@
++---
++md:
++  export:
++    functions: "*"
++---
++
++```compmd function=plots
++params:
++  count: number
++returns: string
++doc: A number of plots with the word after it, *1 plot* or *12 plots*.
++---
++md.number(count, 0, "en-US") + (count == 1.0 ? " plot" : " plots")
++```
++
++```compmd function=initials
++params:
++  name: string
++returns: string
++doc: The first letter of each word of a name, *MO* for *Maya Okafor*.
++---
++name.split(" ").map(word, word.substring(0, 1)).join("")
++```
+diff --git a/guides/authors/examples/functions/garden.comp.md b/guides/authors/examples/functions/garden.comp.md
+new file mode 100644
+index 00000000..c3478350
+--- /dev/null
++++ b/guides/authors/examples/functions/garden.comp.md
+@@ -0,0 +1,25 @@
++---
++title: Elm Street Garden
++editor: {name: Maya Okafor, phone: 555-0142}
++fees: {small: 25, large: 40}
++plots: {small: 12, large: 8}
++md:
++  import:
++    - from: ./garden-functions.comp.md
++      functions: [plots, initials]
++---
++
++```compmd function=yearly
++params:
++  fee: number
++returns: string
++doc: A fee for the year, in dollars.
++---
++md.currency(fee, "USD", "en-US") + " a year"
++```
++
++# Plots for next year
++
++There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25.00 a year]{of=(yearly(md.doc.fees.small))}, and :value[8 plots]{of=(garden.plots(md.doc.plots.large))} for :value[$40.00 a year]{of=(yearly(md.doc.fees.large))}.
++
++— :value[MO]{of=(garden.initials(md.doc.editor.name))}
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index e8c2ba61..64e15eac 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -55,6 +55,8 @@ Each state gives what its stage made: `tree()` after parsing (the parse tree, sp
+ 
+ `compmd::functions::all()` needs no document: it lists the functions an expression can call (spec §8.2), each with its signatures, params named and typed, a description and examples with their results, for an editor's completion and hover. The WebAssembly package gives it as `functions()`. `compmd::functions::of_type(&ty)` gives those a value of a type is called with, as `value.f(…)`, for completion after a `.`.
+ 
++Functions written in CompMD (spec §7.9) belong to a document, so they aren't in `all()`: the document's own and those it imports come with its hints. `hint_at` names a call's function with the signature and `doc` of its fence, as kind `defined`, and completes the document's own where a value starts and an import's after its namespace (`garden.`); `signature_at` helps with their arguments, and `definition_at` goes to the fence, in the document or in the file or pack it is imported from. `@compmd/core` declares each `md.` function with a signature fence, as it declares `box`, so `definition_at` on `md.currency` goes there.
++
+ ## What the host gives
+ 
+ The processor does no I/O. What it reads comes through the traits of `compmd::host`, each stage taking only those it uses:

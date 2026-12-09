@@ -1,0 +1,68 @@
+diff --git a/.github/scripts/publish-crates.sh b/.github/scripts/publish-crates.sh
+index d76ee04..85fd0b5 100755
+--- a/.github/scripts/publish-crates.sh
++++ b/.github/scripts/publish-crates.sh
+@@ -9,8 +9,18 @@ set -euo pipefail
+ # The repository's root, wherever it is run from.
+ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+ 
++usage() {
++  echo "usage: $0 [--dry-run]" >&2
++  exit 2
++}
++
++# Only no argument publishes: anything but exactly `--dry-run`, a typo among them, is refused (audit S26).
+ dry_run=false
+-[ "${1:-}" = "--dry-run" ] && dry_run=true
++case "$#:${1:-}" in
++  0:) ;;
++  1:--dry-run) dry_run=true ;;
++  *) usage ;;
++esac
+ 
+ # The version of the package `$1` in the manifest `$2`, read without a lock file: the fork, `crates/markdown-rs/`, is a
+ # workspace of its own, whose checkout has none, and `cargo pkgid` needs one.
+@@ -18,6 +28,21 @@ version_of() {
+   cargo metadata --no-deps --format-version 1 --manifest-path "$2" | jq -r --arg name "$1" '.packages[] | select(.name == $name) | .version'
+ }
+ 
++# Whether crates.io has version `$2` of the crate `$1`: yes on 200, no on 404. Any other answer, or none, stops the
++# release, since a failed probe isn't a version crates.io lacks (audit B25).
++published() {
++  local status
++  status="$(curl -s -o /dev/null -w '%{http_code}' -A "comp-markdown/compmd release workflow" "https://crates.io/api/v1/crates/$1/$2" || true)"
++  case "$status" in
++    200) return 0 ;;
++    404) return 1 ;;
++    *)
++      echo "::error::crates.io answered $status for $1@$2: can't tell whether it is published"
++      exit 1
++      ;;
++  esac
++}
++
+ # Publishes the package `$1` of the manifest `$2`, with `cargo publish`'s further arguments after them.
+ publish() {
+   local version
+@@ -26,7 +51,7 @@ publish() {
+     echo "::error::no version for $1 in $2"
+     exit 1
+   fi
+-  if curl -sf -A "comp-markdown/compmd release workflow" "https://crates.io/api/v1/crates/$1/$version" > /dev/null; then
++  if published "$1" "$version"; then
+     echo "$1@$version is on crates.io already"
+   elif [ "$dry_run" = true ]; then
+     # Packaging checks what publishing would, before anything is published: that every file the package holds is
+diff --git a/RELEASING.md b/RELEASING.md
+index 0791c72..d72d084 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -75,7 +75,7 @@ Once the npm packages are staged, the workflow's second job, `crates`, waits in
+ 4. `compmd-host`, at the release's version, since the plugin depends on it;
+ 5. `tauri-plugin-compmd`, at the release's version. It brings no frames since 0.7.0 (an app embeds the bundle its own page's build writes), so its package is its code alone. It is published without `cargo publish`'s build, which on Linux would need WebKitGTK: the Tauri check built and tested the same commit before the release went on.
+ 
+-A version crates.io already has is skipped, so a release that failed halfway can run again. The job runs `.github/scripts/publish-crates.sh`, which reads each crate's version with `cargo metadata --no-deps`, since the fork's checkout has no `Cargo.lock`, and stops before publishing anything when it can't read one. Try it before a release, from the repository: `.github/scripts/publish-crates.sh --dry-run` packages what it would publish (`cargo package --list`, with the same flags, so it refuses what publishing would), and publishes nothing; the release job runs it too, before it stages the npm packages. In a fresh clone (`git clone --recurse-submodules`), the fork has no lock file, as on the runner. Check: `cargo search compmd` gives the new version. docs.rs builds the documentation a few minutes later.
++A version crates.io already has is skipped, so a release that failed halfway can run again. The job runs `.github/scripts/publish-crates.sh`, which reads each crate's version with `cargo metadata --no-deps`, since the fork's checkout has no `Cargo.lock`, and stops before publishing anything when it can't read one. A crate's version counts as published only when crates.io answers 200, and as not published only on 404: any other answer stops it. It takes no argument but `--dry-run`, and refuses any other, a mistyped flag among them, before it does anything. Try it before a release, from the repository: `.github/scripts/publish-crates.sh --dry-run` packages what it would publish (`cargo package --list`, with the same flags, so it refuses what publishing would), and publishes nothing; the release job runs it too, before it stages the npm packages. In a fresh clone (`git clone --recurse-submodules`), the fork has no lock file, as on the runner. Check: `cargo search compmd` gives the new version. docs.rs builds the documentation a few minutes later.
+ 
+ `0.4.0`'s job read the fork's version with `cargo pkgid`, which needs a lock file, got none, and stopped at `compmd-markdown` without publishing; `compmd` 0.4.0 was published by hand from the tag, as 0.3.0 was. `0.6.0`'s job published `compmd`, then cargo refused `tauri-plugin-compmd`: its frames, ignored by git, counted as uncommitted, and the dry run of then didn't package anything to show it. The plugin's 0.6.0 was published by hand from the tag.
+ 

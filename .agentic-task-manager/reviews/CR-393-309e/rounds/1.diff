@@ -1,0 +1,1563 @@
+diff --git a/crates/lsp/src/files.rs b/crates/lsp/src/files.rs
+index 71c8f20e..db7424ea 100644
+--- a/crates/lsp/src/files.rs
++++ b/crates/lsp/src/files.rs
+@@ -54,15 +54,26 @@ impl EditorFiles {
+     }
+ }
+ 
++impl EditorFiles {
++    /// The full path of the root folder's `/`-separated `path`.
++    fn full(&self, path: &str) -> PathBuf {
++        path.split('/')
++            .fold(self.root.clone(), |full, part| full.join(part))
++    }
++}
++
+ impl Files for EditorFiles {
+     fn file(&self, path: &str) -> Option<String> {
+-        let full = path
+-            .split('/')
+-            .fold(self.root.clone(), |full, part| full.join(part));
++        let full = self.full(path);
+         self.open
+             .text(&full)
+             .or_else(|| std::fs::read_to_string(&full).ok())
+     }
++
++    fn has_file(&self, path: &str) -> Option<bool> {
++        let full = self.full(path);
++        Some(self.open.text(&full).is_some() || full.is_file())
++    }
+ }
+ 
+ #[cfg(test)]
+@@ -90,4 +101,16 @@ mod tests {
+         );
+         assert_eq!(files.file("none.comp.md"), None);
+     }
++
++    #[test]
++    fn a_file_is_there_on_the_disk_or_open_in_the_editor() {
++        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
++        let open = OpenTexts::default();
++        let files = EditorFiles::new(root.clone(), open.clone());
++        assert_eq!(files.has_file("Cargo.toml"), Some(true));
++        assert_eq!(files.has_file("src"), Some(false), "a folder isn't a file");
++        assert_eq!(files.has_file("draft.comp.md"), Some(false));
++        open.set(root.join("draft.comp.md"), "unsaved".into());
++        assert_eq!(files.has_file("draft.comp.md"), Some(true));
++    }
+ }
+diff --git a/crates/lsp/src/processor_reads.rs b/crates/lsp/src/processor_reads.rs
+index 7e6d7e2e..544f19d3 100644
+--- a/crates/lsp/src/processor_reads.rs
++++ b/crates/lsp/src/processor_reads.rs
+@@ -82,6 +82,11 @@ impl<T: Files> Files for ReadRecorder<T> {
+             .insert(path.to_owned(), text.clone());
+         Some(text)
+     }
++
++    /// Not recorded: the page's processor, which gets only the files read, reports no W134.
++    fn has_file(&self, path: &str) -> Option<bool> {
++        self.inner.has_file(path)
++    }
+ }
+ 
+ impl<T: Packs> Packs for ReadRecorder<T> {
+diff --git a/crates/processor/src/cel/types.rs b/crates/processor/src/cel/types.rs
+index 6a6cdd7a..42cecb4a 100644
+--- a/crates/processor/src/cel/types.rs
++++ b/crates/processor/src/cel/types.rs
+@@ -104,7 +104,11 @@ impl Type {
+             DeclaredType::Enum { .. } => Self::String,
+             DeclaredType::Input { input } => Self::declared(input),
+             DeclaredType::Name(name) => match name {
+-                TypeName::String | TypeName::Name | TypeName::Enum => Self::String,
++                TypeName::String
++                | TypeName::Name
++                | TypeName::Enum
++                | TypeName::File
++                | TypeName::Url => Self::String,
+                 TypeName::Date => Self::Date,
+                 TypeName::Number => Self::Double,
+                 TypeName::Boolean => Self::Bool,
+diff --git a/crates/processor/src/diagnostic.rs b/crates/processor/src/diagnostic.rs
+index 7d576774..7ce2f1a5 100644
+--- a/crates/processor/src/diagnostic.rs
++++ b/crates/processor/src/diagnostic.rs
+@@ -156,6 +156,8 @@ named! {
+         /// An `as` name, a `compmd` definition's param or an input named as a namespace the document has, whose
+         /// methods can't be called.
+         W132 = "W132",
++        /// A `file` param's relative destination that names no file, from a processor that has the document's files.
++        W134 = "W134",
+     }
+ }
+ 
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index a6e0fb75..45521789 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -516,6 +516,7 @@ impl<'r> Expander<'r> {
+                     breakpoint: None,
+                     value,
+                     input: None,
++                    destination: None,
+                 });
+             }
+         }
+diff --git a/crates/processor/src/expand/controls.rs b/crates/processor/src/expand/controls.rs
+index c04efae3..906cecce 100644
+--- a/crates/processor/src/expand/controls.rs
++++ b/crates/processor/src/expand/controls.rs
+@@ -29,6 +29,7 @@ pub(super) fn under_the_use(mut fence: Vec<Out>, kind: Kind) -> Vec<Out> {
+                         breakpoint: None,
+                         value: Value::Bool(true),
+                         input: None,
++                        destination: None,
+                     },
+                 );
+             }
+@@ -71,6 +72,7 @@ impl<'r> Expander<'r> {
+                     breakpoint: None,
+                     value: every,
+                     input: None,
++                    destination: None,
+                 },
+             );
+         } else if let Some(zoom) = given
+diff --git a/crates/processor/src/expand/destinations.rs b/crates/processor/src/expand/destinations.rs
+index 32e54dbf..0ab4a285 100644
+--- a/crates/processor/src/expand/destinations.rs
++++ b/crates/processor/src/expand/destinations.rs
+@@ -3,6 +3,7 @@
+ //! pack's.
+ 
+ use crate::resolve::Origin;
++use crate::url_scheme::is_relative;
+ use compmd_pack::FilePath;
+ 
+ /// A destination as the expanded tree writes it.
+@@ -65,16 +66,6 @@ fn names_a_folder(path: &str) -> bool {
+     path.ends_with('/') || matches!(path.rsplit('/').next(), Some("." | ".."))
+ }
+ 
+-/// Whether `url` is a relative path: no scheme, not from the root of its host, not a fragment or a query alone.
+-fn is_relative(url: &str) -> bool {
+-    let has_scheme = url.split_once(':').is_some_and(|(scheme, _)| {
+-        let mut chars = scheme.chars();
+-        chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+-            && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+-    });
+-    !(url.is_empty() || has_scheme || url.starts_with(['/', '#', '?']))
+-}
+-
+ /// The path of `file` seen from the folder of `from`, both `/`-separated paths from the same root; a folder `file`
+ /// ends with `/`, and is empty for the root.
+ fn from_folder_of(from: &str, file: &str) -> String {
+diff --git a/crates/processor/src/expand/params.rs b/crates/processor/src/expand/params.rs
+index 24d6b3e2..1c8ef059 100644
+--- a/crates/processor/src/expand/params.rs
++++ b/crates/processor/src/expand/params.rs
+@@ -3,13 +3,16 @@
+ //! definition fence's params under the caller's, and all classes in one `class`.
+ 
+ use super::Expander;
++use super::destinations::Destination;
+ use super::env::Env;
+ use super::fonts::FONT_FAMILY;
+ use crate::breakpoint::{BREAKPOINTS, rank};
+ use crate::cel::{Error, Value};
+ use crate::diagnostic::{Code, Location};
+-use crate::expanded;
+-use crate::tree::{DeclaredType, Param, ParamValue, Point, Signature, StringPart};
++use crate::expanded::{self, DestinationKind};
++use crate::tree::{
++    Declaration, DeclaredType, Param, ParamValue, Point, Signature, StringPart, TypeName,
++};
+ use crate::validate::params::value_at;
+ 
+ /// An evaluated param.
+@@ -20,6 +23,8 @@ pub(super) struct Out {
+     pub(super) value: Value,
+     /// The input it is bound to.
+     pub(super) input: Option<String>,
++    /// A `file` or `url` param's marks; `value` is then its destination, resolved.
++    pub(super) destination: Option<expanded::ParamDestination>,
+ }
+ 
+ impl Out {
+@@ -29,6 +34,7 @@ impl Out {
+             breakpoint: self.breakpoint,
+             value: self.value.to_json(),
+             input: self.input,
++            destination: self.destination,
+         }
+     }
+ }
+@@ -149,9 +155,9 @@ impl<'r> Expander<'r> {
+         let mut out = Vec::new();
+         for param in params {
+             let key = key_of(param).to_string();
+-            let declared = signature
+-                .and_then(|signature| signature.params.iter().find(|d| d.name == key))
+-                .map(|declaration| &declaration.declared);
++            let declaration =
++                signature.and_then(|signature| signature.params.iter().find(|d| d.name == key));
++            let declared = declaration.map(|declaration| &declaration.declared);
+             if let (Some(DeclaredType::Input { .. }), ParamValue::Bare(input)) =
+                 (declared, &param.value)
+             {
+@@ -160,6 +166,7 @@ impl<'r> Expander<'r> {
+                     key,
+                     breakpoint: param.breakpoint.clone(),
+                     input: Some(input.clone()),
++                    destination: None,
+                 });
+                 continue;
+             }
+@@ -170,11 +177,13 @@ impl<'r> Expander<'r> {
+                 continue;
+             };
+             let mut previous = value.to_json();
++            let (value, destination) = self.destination_of(value, param, declaration, env);
+             out.push(Out {
+                 key: key.clone(),
+                 breakpoint: param.breakpoint.clone(),
+                 value,
+                 input: None,
++                destination,
+             });
+             let responsive =
+                 matches!(param.value, ParamValue::Expr(_)) && param.breakpoint.is_none();
+@@ -192,11 +201,13 @@ impl<'r> Expander<'r> {
+                 let written = value.to_json();
+                 if written != previous {
+                     previous = written;
++                    let (value, destination) = self.destination_of(value, param, declaration, env);
+                     out.push(Out {
+                         key: key.clone(),
+                         breakpoint: Some(breakpoint.to_string()),
+                         value,
+                         input: None,
++                        destination,
+                     });
+                 }
+             }
+@@ -204,6 +215,38 @@ impl<'r> Expander<'r> {
+         out.retain(|out| !matches!(out.value, Value::Null));
+         out
+     }
++
++    /// `value`, given `param`, declared `declaration`: for a `file` or `url` param, its destination resolved against
++    /// the document it came from (spec §8.6), with the marks the expanded tree gives it (spec §12.3); any other
++    /// value as it is.
++    fn destination_of(
++        &mut self,
++        value: Value,
++        param: &Param,
++        declaration: Option<&Declaration>,
++        env: &Env<'r>,
++    ) -> (Value, Option<expanded::ParamDestination>) {
++        let kind = match declaration.map(|declaration| &declaration.declared) {
++            Some(DeclaredType::Name(TypeName::File)) => DestinationKind::File,
++            Some(DeclaredType::Name(TypeName::Url)) => DestinationKind::Url,
++            _ => return (value, None),
++        };
++        let Some(url) = value.written().ok().flatten() else {
++            return (value, None);
++        };
++        let base = env.base_of(&param.value);
++        let Destination { url, pack } = self.resolved_destination(url, base, value_at(param), env);
++        let declaration = declaration.filter(|_| kind == DestinationKind::File);
++        let marks = expanded::ParamDestination {
++            destination: kind,
++            pack,
++            accept: declaration.and_then(|declaration| declaration.accept.clone()),
++            read: declaration
++                .and_then(|declaration| declaration.read)
++                .filter(|read| !read),
++        };
++        (Value::string(&url), Some(marks))
++    }
+ }
+ 
+ /// Whether `value` is a host's object, or holds one in a list, a map or an optional.
+@@ -241,6 +284,7 @@ pub(super) fn boxed(fence: Vec<Out>, caller: Vec<Out>) -> Vec<expanded::Param> {
+             breakpoint: None,
+             value: Value::string(&classes.join(" ")),
+             input: None,
++            destination: None,
+         });
+     }
+     params
+@@ -315,6 +359,7 @@ fn longhands(out: &Out) -> Option<Vec<Out>> {
+         breakpoint: out.breakpoint.clone(),
+         value: Value::string(text.trim()),
+         input: None,
++        destination: None,
+     };
+     if out.key == "border" {
+         return Some(names.iter().map(side).collect());
+@@ -336,6 +381,7 @@ fn longhands(out: &Out) -> Option<Vec<Out>> {
+                 breakpoint: out.breakpoint.clone(),
+                 value: Value::string(value),
+                 input: None,
++                destination: None,
+             })
+             .collect(),
+     )
+@@ -352,6 +398,7 @@ mod tests {
+             breakpoint: breakpoint.map(Into::into),
+             value: Value::string(value),
+             input: None,
++            destination: None,
+         }
+     }
+ 
+@@ -451,6 +498,7 @@ mod tests {
+             breakpoint: None,
+             value: Value::Double(5.0),
+             input: Some("limit".into()),
++            destination: None,
+         };
+         let param = number.into_param();
+         assert_eq!(serde_json::to_value(&param).unwrap()["value"], json!(5));
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index 65ee5b9f..e6946ed0 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -8,7 +8,9 @@ use super::origins;
+ use crate::cel::Value;
+ use crate::diagnostic::{Code, Location};
+ use crate::expanded::{self, Content};
++use crate::resolve::DocumentId;
+ use crate::tree::{self, Image, Interpolation, Link, Node, StringPart, start_of};
++use crate::url_scheme::scheme;
+ use std::fmt::Write as _;
+ 
+ /// The schemes an interpolated URL may have (spec §8.1).
+@@ -257,6 +259,18 @@ impl<'r> Expander<'r> {
+             }
+             _ => env.document,
+         };
++        self.resolved_destination(url, base, start_of(node.position()), env)
++    }
++
++    /// `url`, written in the document `base`, as the expanded tree writes it (spec §8.6, §12.3); kept as written, with
++    /// F026 at `at`, when its path leaves its root.
++    pub(super) fn resolved_destination(
++        &mut self,
++        url: String,
++        base: DocumentId,
++        at: Location,
++        env: &Env<'r>,
++    ) -> Destination {
+         let main = &self.resolved.document(self.resolved.main).origin;
+         let origin = &self.resolved.document(base).origin;
+         if let Some(destination) = destinations::resolved(&url, origin, main) {
+@@ -265,7 +279,7 @@ impl<'r> Expander<'r> {
+         self.report(
+             Code::F026,
+             env,
+-            start_of(node.position()),
++            at,
+             format!("`{url}` leaves the root of `{origin}`, so it is kept as written"),
+         );
+         Destination { url, pack: false }
+@@ -374,15 +388,6 @@ fn interpolates_scheme(parts: &[StringPart]) -> bool {
+     false
+ }
+ 
+-/// A URL's scheme, lowercased, when it has one.
+-fn scheme(url: &str) -> Option<String> {
+-    let (scheme, _) = url.split_once(':')?;
+-    let mut chars = scheme.chars();
+-    let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+-    valid.then(|| scheme.to_ascii_lowercase())
+-}
+-
+ /// `text` with the characters a URL can't hold percent-encoded; `/`, `?` and `#` are kept.
+ fn url_safe(text: &str) -> String {
+     let mut out = String::new();
+@@ -427,15 +432,6 @@ mod tests {
+         assert_eq!(url_safe("é\"<>"), "%C3%A9%22%3C%3E");
+     }
+ 
+-    #[test]
+-    fn schemes_are_letters_before_a_colon() {
+-        assert_eq!(scheme("JavaScript:alert(1)"), Some("javascript".into()));
+-        assert_eq!(scheme("https://a.org"), Some("https".into()));
+-        assert_eq!(scheme("./a:b"), None);
+-        assert_eq!(scheme("1a:b"), None);
+-        assert_eq!(scheme("docs/page"), None);
+-    }
+-
+     #[test]
+     fn slots_are_named_by_their_path() {
+         assert_eq!(slot_name("md.slot"), Some("default"));
+diff --git a/crates/processor/src/expanded.rs b/crates/processor/src/expanded.rs
+index 5f006aee..aa7a8550 100644
+--- a/crates/processor/src/expanded.rs
++++ b/crates/processor/src/expanded.rs
+@@ -6,14 +6,18 @@
+ //! It shares the mdast node types of the [parse tree](crate::tree), with expanded children, and serializes to the
+ //! JSON `conformance/compmd-tree.schema.json` defines as `#/$defs/expandedRoot`.
+ 
++mod destination_kind;
+ mod heading;
++mod param_destination;
+ 
+ use crate::cel;
+ use crate::tree::{
+     Blockquote, FootnoteDefinition, Image, ImageReference, Link, LinkDefinition, LinkReference,
+     List, ListItem, Literal, Math, Parent, Point, Reference, Table, Void, WikiLink,
+ };
++pub use destination_kind::DestinationKind;
+ pub use heading::Heading;
++pub use param_destination::ParamDestination;
+ use serde::ser::SerializeMap;
+ use serde::{Serialize, Serializer};
+ use serde_json::Value;
+@@ -441,6 +445,9 @@ pub struct Param {
+     /// For a param bound to an input, the input's name.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub input: Option<String>,
++    /// For a `file` or `url` param, its marks; `value` is then its destination, resolved.
++    #[serde(flatten)]
++    pub destination: Option<ParamDestination>,
+ }
+ 
+ /// The range of the processed document that made an expanded node, and how many nodes before it in the same list
+diff --git a/crates/processor/src/expanded/destination_kind.rs b/crates/processor/src/expanded/destination_kind.rs
+new file mode 100644
+index 00000000..3596b4ca
+--- /dev/null
++++ b/crates/processor/src/expanded/destination_kind.rs
+@@ -0,0 +1,13 @@
++//! Which of `file` and `url` a destination param of the expanded tree is (spec §7.3, §12.3).
++
++use serde::Serialize;
++
++/// Which of the two a destination param is.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
++#[serde(rename_all = "lowercase")]
++pub enum DestinationKind {
++    /// A file the component draws from or offers: the renderer gets it and gives the component the file.
++    File,
++    /// A page the component shows in a frame of its own: the component gets the address.
++    Url,
++}
+diff --git a/crates/processor/src/expanded/param_destination.rs b/crates/processor/src/expanded/param_destination.rs
+new file mode 100644
+index 00000000..a1ac09da
+--- /dev/null
++++ b/crates/processor/src/expanded/param_destination.rs
+@@ -0,0 +1,22 @@
++//! What the expanded tree says of a `file` or `url` param (spec §12.3), so a renderer finds every file a use needs,
++//! and how, from the tree alone.
++
++use super::DestinationKind;
++use serde::Serialize;
++
++/// A `file` or `url` param's marks in the expanded tree, beside its value, the destination resolved.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
++pub struct ParamDestination {
++    /// `file` or `url`.
++    pub destination: DestinationKind,
++    /// Whether the value is the place of a pack's file.
++    #[serde(skip_serializing_if = "std::ops::Not::not")]
++    pub pack: bool,
++    /// A `file` param's `accept`, as its declaration gives it.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub accept: Option<Vec<String>>,
++    /// `Some(false)` for a `file` param declared `read: false`, whose component gets the file's details only; never
++    /// `Some(true)`, the default.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub read: Option<bool>,
++}
+diff --git a/crates/processor/src/host.rs b/crates/processor/src/host.rs
+index 9d897f5a..fd379550 100644
+--- a/crates/processor/src/host.rs
++++ b/crates/processor/src/host.rs
+@@ -50,6 +50,13 @@ pub trait Files {
+     /// The file at `path` under the document's root folder, which relative paths can't leave (spec §8.6), or `None`
+     /// when there is none. `path` is `/`-separated.
+     fn file(&self, path: &str) -> Option<String>;
++
++    /// Whether the root folder has a file at `path`, of any kind, a binary one too: `Some(false)` makes a `file`
++    /// param that names it W134 (spec §7.3). `None`, the default, when the host doesn't have all the folder's files,
++    /// as a page that hands over only some; the processor then reports nothing.
++    fn has_file(&self, _path: &str) -> Option<bool> {
++        None
++    }
+ }
+ 
+ /// The packs a document can import (spec §6.4): npm packages with a `package.json` and a CompMD document.
+@@ -338,6 +345,10 @@ impl<T: Files + ?Sized> Files for Rc<T> {
+     fn file(&self, path: &str) -> Option<String> {
+         (**self).file(path)
+     }
++
++    fn has_file(&self, path: &str) -> Option<bool> {
++        (**self).has_file(path)
++    }
+ }
+ 
+ /// Packs a host shares with the processor.
+@@ -478,6 +489,28 @@ mod tests {
+         assert_eq!(().offset("Europe/Berlin", 0), None);
+     }
+ 
++    #[test]
++    fn only_a_host_with_the_whole_folder_says_whether_a_file_is_there() {
++        /// A folder of one file, which it knows it holds all of.
++        struct Folder;
++        impl Files for Folder {
++            fn file(&self, _path: &str) -> Option<String> {
++                None
++            }
++
++            fn has_file(&self, path: &str) -> Option<bool> {
++                Some(path == "minutes.pdf")
++            }
++        }
++        let shared = Rc::new(Folder);
++        assert_eq!(shared.has_file("minutes.pdf"), Some(true));
++        assert_eq!(shared.has_file("budget.xlsx"), Some(false));
++        assert_eq!(shared.file("minutes.pdf"), None);
++        let handed_over: HashMap<String, String> = HashMap::new();
++        assert_eq!(handed_over.has_file("minutes.pdf"), None);
++        assert_eq!(().has_file("minutes.pdf"), None);
++    }
++
+     #[test]
+     fn packs_in_memory_serve_their_releases() {
+         let packs: HashMap<String, Vec<LoadedRelease>> = serde_json::from_value(json!({
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 4db1c7f4..7ed4852d 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -58,6 +58,7 @@ pub mod syntax;
+ pub mod tokens;
+ pub mod tree;
+ pub mod unresolved_references;
++mod url_scheme;
+ mod validate;
+ pub mod values;
+ mod written_expressions;
+diff --git a/crates/processor/src/parse/definitions.rs b/crates/processor/src/parse/definitions.rs
+index 703d2872..32c5a851 100644
+--- a/crates/processor/src/parse/definitions.rs
++++ b/crates/processor/src/parse/definitions.rs
+@@ -9,7 +9,7 @@ use crate::diagnostic::Location;
+ use crate::tree::{
+     Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, ExampleLines, Headings,
+     Node, Param, Point, Position, Print, Signature, SignatureFence, SlotDeclaration, SlotTemplate,
+-    TypeName, UnquotedDefault,
++    TypeName, UnquotedDefault, strings,
+ };
+ use markdown::mdast;
+ use serde_json::Value;
+@@ -183,14 +183,21 @@ fn signature(value: &Value, places: &Places) -> Signature {
+                 .iter()
+                 .map(|(name, declared)| {
+                     let at = text_at(&type_pointer(&format!("/params/{name}"), declared));
++                    let mut declaration = declaration(name, declared, at);
+                     if declared.is_object() {
++                        if declaration.refused_default_at.is_some() {
++                            declaration.refused_default_at =
++                                text_at(&format!("/params/{name}/default")).or(at);
++                        }
+                         documentation.text(
+                             declared.get("doc"),
+                             &format!("/params/{name}/doc"),
+                             &format!("the param `{name}`'s `doc`"),
+                         );
++                        let file = declaration.declared == DeclaredType::Name(TypeName::File);
++                        documentation.file_keys(name, declared, file);
+                     }
+-                    declaration(name, declared, at)
++                    declaration
+                 })
+                 .collect()
+         })
+@@ -247,8 +254,11 @@ fn code_declaration() -> Declaration {
+         optional: false,
+         default: None,
+         doc: None,
+-        unknown_at: None,
++        accept: None,
++        read: None,
++        refused_at: None,
+         type_at: None,
++        refused_default_at: None,
+         unquoted: None,
+     }
+ }
+@@ -319,7 +329,7 @@ fn slots(
+ /// type's text starts in the document, when known.
+ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>) -> Declaration {
+     if let Some(short) = written.as_str() {
+-        let (type_text, default, unquoted) = match split_default(short) {
++        let (type_text, default, unquoted, default_at) = match split_default(short) {
+             Some((type_text, written)) => {
+                 let text = written.trim();
+                 let (default, cut) = short_default(text);
+@@ -328,29 +338,45 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
+                     .then_some(type_at)
+                     .flatten()
+                     .map(|at| unquoted(short, start, text, at));
+-                (type_text, default, unquoted)
++                let default_at = type_at
++                    .map(|at| Location::new(at.line, at.column + short[..start].chars().count()));
++                (type_text, default, unquoted, default_at)
+             }
+-            None => (short, None, None),
++            None => (short, None, None, None),
+         };
+         let (declared, optional) = type_of(type_text);
+-        let unknown_at = unknown_at(&declared, type_text, type_at);
+-        return Declaration {
+-            name: name.to_string(),
+-            declared,
+-            optional,
+-            default,
+-            doc: None,
+-            unknown_at,
+-            type_at,
+-            unquoted,
+-        };
++        let refused_at = refused_at(&declared, type_text, type_at);
++        return without_destination_default(
++            Declaration {
++                name: name.to_string(),
++                declared,
++                optional,
++                default,
++                doc: None,
++                accept: None,
++                read: None,
++                refused_at,
++                type_at,
++                refused_default_at: None,
++                unquoted,
++            },
++            default_at,
++        );
+     }
+     let type_text = written.get("type").and_then(Value::as_str).unwrap_or("");
+     let (declared, optional) = type_of(type_text);
+-    Declaration {
++    let file_key = |key: &str| {
++        written
++            .get(key)
++            .filter(|_| declared == DeclaredType::Name(TypeName::File))
++    };
++    let declaration = Declaration {
++        accept: file_key("accept").and_then(strings),
++        read: file_key("read").and_then(Value::as_bool),
+         name: name.to_string(),
+-        unknown_at: unknown_at(&declared, type_text, type_at),
++        refused_at: refused_at(&declared, type_text, type_at),
+         type_at,
++        refused_default_at: None,
+         declared,
+         optional,
+         default: written.get("default").cloned().map(DefaultValue::Yaml),
+@@ -359,17 +385,35 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
+             .get("doc")
+             .and_then(Value::as_str)
+             .map(str::to_string),
++    };
++    without_destination_default(declaration, type_at)
++}
++
++/// `declaration` without its default when it is a `file` or `url` param, which has none (spec §7.3): where it is
++/// written, `default_at`, is kept for F009.
++fn without_destination_default(
++    mut declaration: Declaration,
++    default_at: Option<Location>,
++) -> Declaration {
++    let destination = matches!(
++        declaration.declared,
++        DeclaredType::Name(TypeName::File | TypeName::Url)
++    );
++    if destination && declaration.default.take().is_some() {
++        declaration.refused_default_at = default_at.or(declaration.type_at);
++        declaration.unquoted = None;
+     }
++    declaration
+ }
+ 
+-/// Where the name of `declared` that isn't a type name is, in `type_text`, which starts at `type_at`: the last place
+-/// it is written, since in `input<…>` it is the inner one.
+-fn unknown_at(
++/// Where the name F037 refuses in `declared` is, in `type_text`, which starts at `type_at`: the last place it is
++/// written, since in `input<…>` it is the inner one.
++fn refused_at(
+     declared: &DeclaredType,
+     type_text: &str,
+     type_at: Option<Location>,
+ ) -> Option<Location> {
+-    let unknown = declared.unknown()?;
++    let unknown = declared.refused()?;
+     let at = type_at?;
+     let before = type_text
+         .rfind(unknown)
+diff --git a/crates/processor/src/parse/documentation.rs b/crates/processor/src/parse/documentation.rs
+index 67019e29..07226c69 100644
+--- a/crates/processor/src/parse/documentation.rs
++++ b/crates/processor/src/parse/documentation.rs
+@@ -1,9 +1,9 @@
+ //! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots,
+ //! `examples`, and what tools list it by, `parent`, `category` and `keywords`, each kept with where it is written; one
+-//! whose value has the wrong type is W127, and ignored.
++//! whose value has the wrong type is W127, and ignored, as is a `file` param's `accept` or `read` misused.
+ 
+ use crate::diagnostic::Location;
+-use crate::tree::{Documentation, ExampleLines, SignatureExample};
++use crate::tree::{Documentation, ExampleLines, SignatureExample, strings};
+ use serde_json::Value;
+ 
+ /// Where a signature's values are in the document, by JSON pointer.
+@@ -103,6 +103,38 @@ impl<'p> DocumentationKeys<'p> {
+         None
+     }
+ 
++    /// The param `name`'s `accept` and `read`, as its long form `declared` writes them (spec §7.3): found when the
++    /// param isn't a `file` param (`file` false), or when `accept` isn't a list of strings or `read` a boolean.
++    pub(super) fn file_keys(&mut self, name: &str, declared: &Value, file: bool) {
++        let keys = [
++            (
++                "accept",
++                declared
++                    .get("accept")
++                    .is_some_and(|accept| strings(accept).is_some()),
++                "a list of strings",
++            ),
++            (
++                "read",
++                declared.get("read").is_some_and(Value::is_boolean),
++                "`true` or `false`",
++            ),
++        ];
++        for (key, of_its_kind, kind) in keys {
++            if declared.get(key).is_none() {
++                continue;
++            }
++            let why = if !file {
++                format!("`{key}` is for a `file` param, and `{name}` isn't one, so it is ignored")
++            } else if !of_its_kind {
++                format!("the param `{name}`'s `{key}` isn't {kind}, so it is ignored")
++            } else {
++                continue;
++            };
++            self.found(&format!("/params/{name}/{key}"), why);
++        }
++    }
++
+     /// `examples`, `value`: none when it isn't a list of strings.
+     pub(super) fn examples(&mut self, value: Option<&Value>) -> Vec<SignatureExample> {
+         let Some(value) = value else {
+diff --git a/crates/processor/src/policy.rs b/crates/processor/src/policy.rs
+index fdab323b..76b8288e 100644
+--- a/crates/processor/src/policy.rs
++++ b/crates/processor/src/policy.rs
+@@ -1,6 +1,6 @@
+ //! The host's configuration of packs (spec §6.4, §15): which packs a document may import, how far each one's code is
+ //! trusted, the packs the host denies or left out, and the runtimes and libraries it provides component code (spec
+-//! §7.6).
++//! §7.6); and the URL schemes it names as its own, which `file` and `url` params take (spec §7.3).
+ //!
+ //! ```
+ //! use compmd::policy::{Imports, Policy, Trust};
+@@ -103,9 +103,20 @@ pub struct Policy {
+     /// libraries aren't checked.
+     #[serde(default)]
+     pub libraries: Option<Vec<Library>>,
++    /// The URL schemes the host names as its own (spec §15), without their `:`, such as `app`: a `file` or `url`
++    /// param takes them (spec §7.3). The renderer gets the same list.
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub schemes: Vec<String>,
+ }
+ 
+ impl Policy {
++    /// Whether `scheme`, lowercased, is one the host names as its own.
++    pub(crate) fn owns_scheme(&self, scheme: &str) -> bool {
++        self.schemes
++            .iter()
++            .any(|own| own.eq_ignore_ascii_case(scheme))
++    }
++
+     /// How far the code of `pack` is trusted: a pack the processor builds in is the host's own code (spec §6.4).
+     #[must_use]
+     pub fn trust(&self, pack: &PackName) -> Trust {
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 795935d9..73495d03 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -496,7 +496,7 @@ impl Processor<Resolved> {
+                  edit_context,
+              },
+              diagnostics| {
+-                let checks = validate::validate(&resolved, &allowed_origins);
++                let checks = validate::validate(&resolved, &*store.files, &allowed_origins);
+                 diagnostics.extend(checks.diagnostics().cloned());
+                 let examples = examples::Examples::of(
+                     &resolved,
+diff --git a/crates/processor/src/processor/edit.rs b/crates/processor/src/processor/edit.rs
+index aad61b6d..615ba13c 100644
+--- a/crates/processor/src/processor/edit.rs
++++ b/crates/processor/src/processor/edit.rs
+@@ -83,7 +83,7 @@ impl Processor<Expanded> {
+         };
+         let report = context.ambient.report;
+         resolved.splice((text, lines), Rc::clone(&document.root), &spliced, report);
+-        let reload = checks.splice(&resolved, &spliced, &allowed_origins);
++        let reload = checks.splice(&resolved, &*store.files, &spliced, &allowed_origins);
+         let mut diagnostics = document.diagnostics.clone();
+         diagnostics.extend(resolved.diagnostics().cloned());
+         diagnostics.extend(checks.diagnostics().cloned());
+diff --git a/crates/processor/src/processor/tests.rs b/crates/processor/src/processor/tests.rs
+index ec9dbfba..f7e37938 100644
+--- a/crates/processor/src/processor/tests.rs
++++ b/crates/processor/src/processor/tests.rs
+@@ -182,3 +182,28 @@ fn an_edit_after_text_of_two_blocks_was_joined_expands_the_whole_document() {
+     let json = serde_json::to_value(processor.expanded()).expect("a tree");
+     assert_eq!(json["children"][1]["children"][0]["value"], "Two!.");
+ }
++
++#[test]
++fn a_file_param_takes_a_scheme_the_host_names_as_its_own_and_no_default() {
++    let text = "```jsx component=viewer runtime=react@19\nexport default function Viewer() { return null; }\n```\n\n```compmd component=viewer signature\nparams:\n  src: file\n  page: url? = ./index.html\n```\n\n:: viewer[The minutes] {src=app:minutes.pdf}\n";
++    let validated = |schemes: serde_json::Value| {
++        let policy: Policy =
++            serde_json::from_value(json!({ "schemes": schemes })).expect("a policy");
++        Processor::new("a.comp.md", text)
++            .parse(&ParseOptions::default())
++            .resolve_with((), (), &Ambient::default(), &policy)
++            .validate(&[])
++    };
++    assert_eq!(
++        codes(&validated(json!(["App"]))),
++        ["F009"],
++        "the default alone"
++    );
++    assert_eq!(codes(&validated(json!([]))), ["F009", "F009"]);
++    let page = validated(json!([])).diagnostics()[0].range.start;
++    assert_eq!(
++        (page.line, page.column),
++        (8, 16),
++        "at the short form's default"
++    );
++}
+diff --git a/crates/processor/src/resolve/load/definitions.rs b/crates/processor/src/resolve/load/definitions.rs
+index 91c68eed..a4cea624 100644
+--- a/crates/processor/src/resolve/load/definitions.rs
++++ b/crates/processor/src/resolve/load/definitions.rs
+@@ -180,6 +180,13 @@ impl Loader<'_, '_> {
+                 self.report(id, Code::F013, param.type_at.unwrap_or(at), why);
+             }
+             self.check_type(id, param);
++            if let Some(default_at) = param.refused_default_at {
++                let message = format!(
++                    "`{}` names a file, which has no default: a pack's own file is the pack's to use without a param; the default is ignored",
++                    param.name
++                );
++                self.report(id, Code::F009, default_at, message);
++            }
+         }
+         self.check_code(id, signature, at);
+         self.check_print(id, signature, compmd);
+@@ -249,11 +256,21 @@ impl Loader<'_, '_> {
+     }
+ 
+     /// F037 for a declaration whose type isn't a type name (spec §7.3), with the nearest one and the fix that writes
+-    /// it. The declaration is kept: its type takes any value.
++    /// it, or that binds an input to a `file` or `url`. The declaration is kept.
+     fn check_type(&mut self, id: DocumentId, declaration: &Declaration) {
+         self.check_unquoted(id, declaration);
+-        let (Some(at), Some(written)) = (declaration.unknown_at, declaration.declared.unknown())
+-        else {
++        let Some(at) = declaration.refused_at else {
++            return;
++        };
++        if let Some(name) = declaration.declared.not_an_input() {
++            let message = format!(
++                "`input<{name}>` isn't a type of `{}`: an input never holds a file",
++                declaration.name
++            );
++            self.report(id, Code::F037, at, message);
++            return;
++        }
++        let Some(written) = declaration.declared.unknown() else {
+             return;
+         };
+         // `enum` is a type only inside `input<…>`.
+diff --git a/crates/processor/src/tree.rs b/crates/processor/src/tree.rs
+index 5eb1226c..94c1510e 100644
+--- a/crates/processor/src/tree.rs
++++ b/crates/processor/src/tree.rs
+@@ -22,6 +22,7 @@ pub use functions::{
+ };
+ pub use print::Print;
+ pub(crate) use shift::{Move, Moved, Shift};
++pub(crate) use signature_json::strings;
+ 
+ use crate::diagnostic::{Diagnostic, Location};
+ use serde::Serialize;
+diff --git a/crates/processor/src/tree/definitions.rs b/crates/processor/src/tree/definitions.rs
+index f6aebdfa..175621e9 100644
+--- a/crates/processor/src/tree/definitions.rs
++++ b/crates/processor/src/tree/definitions.rs
+@@ -267,12 +267,23 @@ pub struct Declaration {
+     pub default: Option<DefaultValue>,
+     /// The long form's `doc`.
+     pub doc: Option<String>,
+-    /// Where its type is written when that isn't a type name (F037), in the document that declares it.
++    /// A `file` param's `accept`: the media types and extensions the component takes (spec §7.3).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub accept: Option<Vec<String>>,
++    /// A `file` param's `read`: `false` when the component only shows the file and offers it (spec §7.3).
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub read: Option<bool>,
++    /// Where the name F037 refuses in its type is written ([`DeclaredType::refused`]), in the document that declares
++    /// it.
+     #[serde(skip)]
+-    pub(crate) unknown_at: Option<Location>,
++    pub(crate) refused_at: Option<Location>,
+     /// Where its type is written, in the document that declares it, when known.
+     #[serde(skip)]
+     pub(crate) type_at: Option<Location>,
++    /// Where a `file` or `url` param's default is written (F009), in the document that declares it: it has none
++    /// (spec §7.3), so the default is left out.
++    #[serde(skip)]
++    pub(crate) refused_default_at: Option<Location>,
+     /// A short form's unquoted default with more after its first white space, which the default leaves out (F011).
+     #[serde(skip)]
+     pub(crate) unquoted: Option<UnquotedDefault>,
+@@ -329,6 +340,10 @@ named! {
+         Angle = "angle",
+         /// A name the author binds, written as is: never read as an expression.
+         Name = "name",
++        /// A file a component draws from or offers, written as a destination; the component gets the file (spec §7.3).
++        File = "file",
++        /// A page a component shows in a frame of its own, written as a destination (spec §7.3).
++        Url = "url",
+         /// Any enum, in `input<enum>`.
+         Enum = "enum",
+     }
+@@ -376,6 +391,23 @@ impl DeclaredType {
+         }
+     }
+ 
++    /// The type name `input<…>` binds that an input can't have: `file` or `url`, since a file is never an input's
++    /// value (spec §7.3).
++    pub(crate) fn not_an_input(&self) -> Option<&'static str> {
++        match self {
++            Self::Input { input } => match input.as_ref() {
++                Self::Name(name @ (TypeName::File | TypeName::Url)) => Some(name.name()),
++                _ => None,
++            },
++            _ => None,
++        }
++    }
++
++    /// The name F037 refuses in it, as written: one that isn't a type name, or one an input can't have.
++    pub(crate) fn refused(&self) -> Option<&str> {
++        self.unknown().or_else(|| self.not_an_input())
++    }
++
+     /// The type as messages write it: `a number`, `one of a, b`, `an input of a date`.
+     #[must_use]
+     pub fn written(&self) -> String {
+diff --git a/crates/processor/src/tree/shift.rs b/crates/processor/src/tree/shift.rs
+index ef516cb9..ac298fb3 100644
+--- a/crates/processor/src/tree/shift.rs
++++ b/crates/processor/src/tree/shift.rs
+@@ -179,8 +179,9 @@ impl Shift for Signature {
+             if let Some(DefaultValue::Param(value)) = &mut declaration.default {
+                 value.shift(by);
+             }
+-            declaration.unknown_at.shift(by);
++            declaration.refused_at.shift(by);
+             declaration.type_at.shift(by);
++            declaration.refused_default_at.shift(by);
+             if let Some(unquoted) = &mut declaration.unquoted {
+                 unquoted.at.shift(by);
+                 unquoted.rest_at.shift(by);
+diff --git a/crates/processor/src/tree/signature_json.rs b/crates/processor/src/tree/signature_json.rs
+index f7bbe45c..4ce482b1 100644
+--- a/crates/processor/src/tree/signature_json.rs
++++ b/crates/processor/src/tree/signature_json.rs
+@@ -71,8 +71,8 @@ impl Signature {
+     }
+ }
+ 
+-/// The strings of the list `json`.
+-fn strings(json: &Value) -> Option<Vec<String>> {
++/// The strings of the list `json`; `None` when it isn't a list of strings.
++pub(crate) fn strings(json: &Value) -> Option<Vec<String>> {
+     json.as_array()?
+         .iter()
+         .map(|each| each.as_str().map(str::to_owned))
+@@ -135,7 +135,7 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed>
+     }))
+ }
+ 
+-/// A declared param, `{name, type, optional, default, doc}`.
++/// A declared param, `{name, type, optional, default, doc}`, with a `file` param's `accept` and `read`.
+ fn declaration(json: &Value) -> Option<Declaration> {
+     let default = match json.get("default") {
+         None | Some(Value::Null) => None,
+@@ -147,7 +147,16 @@ fn declaration(json: &Value) -> Option<Declaration> {
+         optional: json.get("optional")?.as_bool()?,
+         default,
+         doc: doc_of(json).ok()?,
+-        unknown_at: None,
++        accept: match json.get("accept") {
++            None => None,
++            Some(accept) => Some(strings(accept)?),
++        },
++        read: match json.get("read") {
++            None => None,
++            Some(read) => Some(read.as_bool()?),
++        },
++        refused_at: None,
++        refused_default_at: None,
+         type_at: None,
+         unquoted: None,
+     })
+diff --git a/crates/processor/src/tree/signature_json/tests.rs b/crates/processor/src/tree/signature_json/tests.rs
+index daafe2d3..cc409b03 100644
+--- a/crates/processor/src/tree/signature_json/tests.rs
++++ b/crates/processor/src/tree/signature_json/tests.rs
+@@ -114,6 +114,25 @@ fn gives_each_part_its_type() {
+     assert_eq!(chart.doc(), None);
+ }
+ 
++#[test]
++fn reads_back_what_a_file_param_takes() {
++    let json = json!({
++        "params": [{
++            "name": "src", "type": "file", "optional": false, "default": null, "doc": null,
++            "accept": ["application/pdf", ".pdf"], "read": false
++        }],
++        "slots": null,
++        "headings": "relative",
++    });
++    let signature = Signature::from_json(&json).expect("a signature");
++    assert_eq!(
++        signature.params[0].accept.as_deref(),
++        Some(["application/pdf".to_owned(), ".pdf".to_owned()].as_slice())
++    );
++    assert_eq!(signature.params[0].read, Some(false));
++    assert_eq!(serde_json::to_value(&signature).unwrap(), json);
++}
++
+ #[test]
+ fn reads_a_signature_with_only_what_it_needs() {
+     let signature = Signature::from_json(&json!({ "params": [] })).expect("a signature");
+@@ -164,6 +183,8 @@ fn refuses_what_isnt_a_signature() {
+         declaration(json!({ "name": "n", "type": { "enum": "a" }, "optional": false })),
+         declaration(json!({ "name": "n", "type": "string" })),
+         declaration(json!({ "name": "n", "type": "string", "optional": false, "doc": 2 })),
++        declaration(json!({ "name": "n", "type": "file", "optional": false, "accept": ".pdf" })),
++        declaration(json!({ "name": "n", "type": "file", "optional": false, "read": "no" })),
+         declaration(
+             json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "other", "value": 1 } }),
+         ),
+diff --git a/crates/processor/src/url_scheme.rs b/crates/processor/src/url_scheme.rs
+new file mode 100644
+index 00000000..7d85257d
+--- /dev/null
++++ b/crates/processor/src/url_scheme.rs
+@@ -0,0 +1,41 @@
++//! A URL's scheme (RFC 3986): a letter, then letters, digits, `+`, `-` and `.`, before the first `:`. A colon later
++//! in a path (`./a:b`) gives none. A URL without one is a relative path unless it starts at its host's root, or is a
++//! fragment or a query alone.
++
++/// Whether `url` is a relative path: no scheme, not from the root of its host, not a fragment or a query alone.
++pub(crate) fn is_relative(url: &str) -> bool {
++    !(url.is_empty() || scheme(url).is_some() || url.starts_with(['/', '#', '?']))
++}
++
++/// The scheme of `url`, lowercased, when it has one.
++pub(crate) fn scheme(url: &str) -> Option<String> {
++    let (scheme, _) = url.split_once(':')?;
++    let mut chars = scheme.chars();
++    let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
++        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
++    valid.then(|| scheme.to_ascii_lowercase())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn schemes_are_letters_before_a_colon() {
++        assert_eq!(scheme("JavaScript:alert(1)"), Some("javascript".into()));
++        assert_eq!(scheme("https://a.org"), Some("https".into()));
++        assert_eq!(scheme("./a:b"), None);
++        assert_eq!(scheme("1a:b"), None);
++        assert_eq!(scheme("docs/page"), None);
++    }
++
++    #[test]
++    fn a_relative_path_has_no_scheme_and_starts_with_a_name() {
++        for relative in ["./a.pdf", "../a.pdf", "songs/intro.gp5", "./a:b"] {
++            assert!(is_relative(relative), "{relative}");
++        }
++        for other in ["", "https://a.org/x", "app:x", "/root.png", "#top", "?q"] {
++            assert!(!is_relative(other), "{other}");
++        }
++    }
++}
+diff --git a/crates/processor/src/validate.rs b/crates/processor/src/validate.rs
+index 8d7490e1..d15f352f 100644
+--- a/crates/processor/src/validate.rs
++++ b/crates/processor/src/validate.rs
+@@ -14,6 +14,7 @@ pub(crate) mod universal;
+ use crate::AllowedOrigins;
+ use crate::cel::{self, Program};
+ use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
++use crate::host::Files;
+ use crate::lines::Lines;
+ use crate::parse::BlockSplice;
+ use crate::reserved;
+@@ -139,6 +140,7 @@ impl ValidationReport {
+     pub(crate) fn splice(
+         &mut self,
+         resolved: &Resolution,
++        files: &dyn Files,
+         spliced: &BlockSplice,
+         allowed_origins: &AllowedOrigins,
+     ) -> bool {
+@@ -156,7 +158,7 @@ impl ValidationReport {
+         }
+         let start = spliced.blocks.start;
+         let blocks = &resolved.document(main).root.children[start..start + spliced.inserted];
+-        let checked = self.blocks_of(resolved, blocks);
++        let checked = self.blocks_of(resolved, files, blocks);
+         let removed: Vec<Checks> = self
+             .blocks
+             .splice(spliced.blocks.clone(), checked)
+@@ -168,15 +170,20 @@ impl ValidationReport {
+         let refused = self.blocks.iter().flat_map(|block| &block.refused);
+         self.refused.extend(refused.copied());
+         let data = std::mem::take(&mut self.imports.refused);
+-        self.check_imports(resolved, allowed_origins);
++        self.check_imports(resolved, files, allowed_origins);
+         data != self.imports.refused
+     }
+ 
+     /// What checking each of `blocks`, the processed document's, finds.
+-    fn blocks_of<'r>(&mut self, resolved: &'r Resolution, blocks: &'r [Node]) -> Vec<Checks> {
++    fn blocks_of<'r>(
++        &mut self,
++        resolved: &'r Resolution,
++        files: &dyn Files,
++        blocks: &'r [Node],
++    ) -> Vec<Checks> {
+         let main = resolved.main;
+         let scope = Scope::body(resolved, main);
+-        let mut checker = Checker::new(resolved, main, &mut self.programs);
++        let mut checker = Checker::new(resolved, main, files, &mut self.programs);
+         blocks
+             .iter()
+             .map(|block| {
+@@ -188,13 +195,18 @@ impl ValidationReport {
+ 
+     /// Checks the processed document's inputs and data imports, which may not interpolate inputs its blocks bind to
+     /// host-language components.
+-    fn check_imports(&mut self, resolved: &Resolution, allowed_origins: &AllowedOrigins) {
++    fn check_imports(
++        &mut self,
++        resolved: &Resolution,
++        files: &dyn Files,
++        allowed_origins: &AllowedOrigins,
++    ) {
+         let bound = self
+             .blocks
+             .iter()
+             .flat_map(|block| block.bound_by_hosts.iter().cloned())
+             .collect();
+-        let mut checker = Checker::new(resolved, resolved.main, &mut self.programs);
++        let mut checker = Checker::new(resolved, resolved.main, files, &mut self.programs);
+         checker.bound_by_hosts = bound;
+         checker.inputs();
+         checker.data(allowed_origins);
+@@ -204,22 +216,24 @@ impl ValidationReport {
+ }
+ 
+ /// Validates a resolved document, stage 3 of spec §11: gives its diagnostics, and what they refused. Remote data
+-/// from an origin `allowed_origins` doesn't allow is F028 (spec §8.6).
++/// from an origin `allowed_origins` doesn't allow is F028 (spec §8.6); a `file` param that names none of `files` is
++/// W134 (spec §7.3).
+ pub(crate) fn validate(
+     resolved: &Resolution,
++    files: &dyn Files,
+     allowed_origins: &AllowedOrigins,
+ ) -> ValidationReport {
+     let mut validated = ValidationReport::default();
+     for id in resolved.ids() {
+         let document = resolved.document(id);
+         if id == resolved.main {
+-            validated.blocks = validated.blocks_of(resolved, &document.root.children);
++            validated.blocks = validated.blocks_of(resolved, files, &document.root.children);
+             let refused = validated.blocks.iter().flat_map(|block| &block.refused);
+             validated.refused.extend(refused.copied());
+-            validated.check_imports(resolved, allowed_origins);
++            validated.check_imports(resolved, files, allowed_origins);
+             continue;
+         }
+-        let mut checker = Checker::new(resolved, id, &mut validated.programs);
++        let mut checker = Checker::new(resolved, id, files, &mut validated.programs);
+         for node in &document.root.children {
+             match node {
+                 Node::ComponentDefinition(definition) => checker.definition(definition),
+@@ -258,13 +272,21 @@ struct Checker<'r, 'd> {
+     open: Option<Vec<&'r str>>,
+     found: Checks,
+     programs: &'d mut Programs,
++    /// The host's files, which a `file` param's relative destination names one of (W134).
++    files: &'d dyn Files,
+ }
+ 
+ impl<'r, 'd> Checker<'r, 'd> {
+-    fn new(resolved: &'r Resolution, id: DocumentId, programs: &'d mut Programs) -> Self {
++    fn new(
++        resolved: &'r Resolution,
++        id: DocumentId,
++        files: &'d dyn Files,
++        programs: &'d mut Programs,
++    ) -> Self {
+         Self {
+             resolved,
+             id,
++            files,
+             lines: resolved.document(id).lines(),
+             file: resolved.file(id),
+             bound_by_hosts: HashSet::new(),
+diff --git a/crates/processor/src/validate/params.rs b/crates/processor/src/validate/params.rs
+index bfed1c4f..8c6e4a9b 100644
+--- a/crates/processor/src/validate/params.rs
++++ b/crates/processor/src/validate/params.rs
+@@ -1,10 +1,11 @@
+ //! Params against signatures (spec §5.3, §9.2): unknown params and breakpoints (F008), values outside their type or
+ //! grammar (F009), missing required params (F010), the types of expressions (F024), bound inputs (F030), and names
+-//! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103 and W120.
++//! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103, W120 and W134.
+ 
+ mod box_controls;
+ mod fence;
+ mod font_family;
++mod missing_file;
+ mod slots;
+ 
+ use super::Checker;
+@@ -21,6 +22,7 @@ use crate::tree::{
+     Container, Declaration, DeclaredType, Node, Param, ParamValue, Point, Position, Signature,
+     SlotTemplate, StringPart, TypeName, start_of,
+ };
++use crate::url_scheme::scheme;
+ use crate::values::Kind;
+ pub(super) use box_controls::UseBox;
+ use std::collections::{HashMap, HashSet};
+@@ -399,9 +401,12 @@ impl<'r> Checker<'r, '_> {
+                     self.string_paths(parts, at, scope);
+                 }
+                 let kind = Kind::declared(declared_type);
+-                if !kind.accepts(value) {
++                if !kind.accepts(value) && !self.of_own_scheme(value, declared_type) {
+                     return self.refused(param, key, &kind);
+                 }
++                if *declared_type == DeclaredType::Name(TypeName::File) {
++                    self.missing_file(value, at);
++                }
+                 if let (ParamValue::Bare(bound), DeclaredType::Name(TypeName::Name)) =
+                     (value, declared_type)
+                 {
+@@ -421,6 +426,15 @@ impl<'r> Checker<'r, '_> {
+         }
+     }
+ 
++    /// Whether `value`, given a `file` or `url` param, is a URL of a scheme the host names as its own, which the param
++    /// takes (spec §7.3, §15).
++    fn of_own_scheme(&self, value: &ParamValue, declared: &DeclaredType) -> bool {
++        matches!(declared, DeclaredType::Name(TypeName::File | TypeName::Url))
++            && literal(value)
++                .and_then(|text| scheme(&text))
++                .is_some_and(|scheme| self.resolved.policy.owns_scheme(&scheme))
++    }
++
+     /// F009 for how a value is written, such as an expression where a name is bound: the param is treated as absent.
+     fn refuse(&mut self, at: Location, message: &str) -> Verdict {
+         self.report(
+diff --git a/crates/processor/src/validate/params/missing_file.rs b/crates/processor/src/validate/params/missing_file.rs
+new file mode 100644
+index 00000000..aed78950
+--- /dev/null
++++ b/crates/processor/src/validate/params/missing_file.rs
+@@ -0,0 +1,33 @@
++//! W134 (spec §7.3): a `file` param's relative destination, written in a document of the root folder, that names no
++//! file of it, for a host that has the folder's files ([`Files::has_file`](crate::host::Files::has_file)).
++
++use super::literal;
++use crate::diagnostic::{Code, Location};
++use crate::resolve::Origin;
++use crate::tree::ParamValue;
++use crate::url_scheme::is_relative;
++use crate::validate::Checker;
++
++impl Checker<'_, '_> {
++    /// W134 at `at` when `value`, given a `file` param, is a relative path to no file of the root folder. A value
++    /// written in a pack names the pack's file, and an expression's is known only when rendering: neither is checked.
++    pub(super) fn missing_file(&mut self, value: &ParamValue, at: Location) {
++        let Some(written) = literal(value).filter(|written| is_relative(written)) else {
++            return;
++        };
++        let Origin::File(document) = &self.resolved.document(self.id).origin else {
++            return;
++        };
++        let path = &written[..written.find(['?', '#']).unwrap_or(written.len())];
++        let Some(file) = document.join(path) else {
++            return;
++        };
++        if self.files.has_file(file.as_str()) == Some(false) {
++            self.report(
++                Code::W134,
++                at,
++                format!("`{written}` names no file here; the component shows its fallback until it is there"),
++            );
++        }
++    }
++}
+diff --git a/crates/processor/src/values.rs b/crates/processor/src/values.rs
+index b66271e1..880cdf25 100644
+--- a/crates/processor/src/values.rs
++++ b/crates/processor/src/values.rs
+@@ -195,6 +195,12 @@ impl Kind<'static> {
+     };
+     /// Any text.
+     pub const TEXT: Self = kind(&[], &[Form::Text], &[]);
++    /// A `file` or `url` param's destination (spec §7.3).
++    pub const DESTINATION: Self = kind(
++        &[],
++        &[Form::Destination],
++        &["./songs/intro.gp5", "https://example.org/minutes.pdf"],
++    );
+     /// Any value: a type the spec doesn't define, or `enum` in `input<enum>`.
+     pub const ANY: Self = Kind {
+         tokens: Cow::Borrowed(&[]),
+@@ -237,6 +243,7 @@ impl Kind<'static> {
+         Self::OBJECT,
+         Self::NAME,
+         Self::TEXT,
++        Self::DESTINATION,
+         Self::ANY,
+     ];
+ }
+@@ -375,6 +382,7 @@ impl TypeName {
+             Self::Shadow => Kind::SHADOW,
+             Self::Angle => Kind::ANGLE,
+             Self::Name => Kind::NAME,
++            Self::File | Self::Url => Kind::DESTINATION,
+             Self::Enum | Self::Json => Kind::ANY,
+         }
+     }
+diff --git a/crates/processor/src/values/forms.rs b/crates/processor/src/values/forms.rs
+index 080315f7..f7e181f1 100644
+--- a/crates/processor/src/values/forms.rs
++++ b/crates/processor/src/values/forms.rs
+@@ -5,6 +5,7 @@ mod gradient;
+ 
+ use crate::cel::time::parse_date;
+ use crate::named::named;
++use crate::url_scheme::scheme;
+ use gradient::is_gradient;
+ 
+ named! {
+@@ -44,6 +45,9 @@ named! {
+         Font = "font",
+         /// A list of a box's controls, each once (spec §9.2).
+         Controls = "controls",
++        /// A destination, as a link's: a relative path, or an `https:` or `http:` URL (spec §7.3). A URL of the
++        /// host's own scheme is one too, which only the host can tell.
++        Destination = "destination",
+         /// Any text.
+         Text = "text",
+         /// Any value at all.
+@@ -75,6 +79,7 @@ impl Form {
+             Self::Date => parse_date(text).is_some(),
+             Self::Name => is_identifier(text),
+             Self::Controls => crate::controls::listed(text).is_some(),
++            Self::Destination => is_destination(text),
+             Self::Text | Self::Any => true,
+             Self::Array | Self::Object | Self::Font => false,
+         }
+@@ -111,6 +116,7 @@ impl Form {
+             Self::Name => "a name, written as is",
+             Self::Font => "a font the document declares",
+             Self::Controls => "a list of `zoom` and `expand`",
++            Self::Destination => "a relative path or an `https:` or `http:` URL",
+             Self::Text => "text",
+             Self::Any => "any value",
+         }
+@@ -131,6 +137,12 @@ pub(crate) fn is_identifier(text: &str) -> bool {
+         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+ }
+ 
++/// `./songs/intro.gp5`, `https://example.org/a.pdf`: a destination without a scheme, or of `https:` or `http:`.
++fn is_destination(text: &str) -> bool {
++    !text.is_empty()
++        && scheme(text).is_none_or(|scheme| matches!(scheme.as_str(), "https" | "http"))
++}
++
+ /// `12`, `-0.5`, `.5`: a CSS number.
+ fn number(text: &str) -> Option<f64> {
+     let digits = text.strip_prefix(['-', '+']).unwrap_or(text);
+@@ -573,6 +585,26 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn destinations_are_relative_or_on_the_web() {
++        check(
++            Form::Destination,
++            &[
++                "./songs/intro.gp5",
++                "../a.pdf",
++                "/root.pdf",
++                "https://example.org/a.pdf",
++                "HTTP://a.org",
++            ],
++            &[
++                "",
++                "ftp://example.org/a.pdf",
++                "javascript:alert(1)",
++                "app:minutes.pdf",
++            ],
++        );
++    }
++
+     #[test]
+     fn lengths_and_ratios() {
+         check(
+diff --git a/crates/processor/tests/common.rs b/crates/processor/tests/common.rs
+index d3a3de1b..79e31e5a 100644
+--- a/crates/processor/tests/common.rs
++++ b/crates/processor/tests/common.rs
+@@ -4,9 +4,12 @@
+     reason = "each test file uses some of the helpers, and this file's own build none"
+ )]
+ 
++#[path = "common/case_folder.rs"]
++mod case_folder;
+ #[path = "common/case_host.rs"]
+ mod case_host;
+ 
++use case_folder::CaseFolder;
+ #[allow(
+     unused_imports,
+     reason = "only the conformance runner's pure cases read objects without a document"
+@@ -283,7 +286,7 @@ impl Setup {
+         };
+         parsed
+             .resolve_with(
+-                Rc::clone(&self.files),
++                CaseFolder(Rc::clone(&self.files)),
+                 Rc::clone(&self.packs),
+                 &self.ambient,
+                 &self.policy,
+diff --git a/crates/processor/tests/common/case_folder.rs b/crates/processor/tests/common/case_folder.rs
+new file mode 100644
+index 00000000..fe2e0a3b
+--- /dev/null
++++ b/crates/processor/tests/common/case_folder.rs
+@@ -0,0 +1,19 @@
++//! A case's folder as the processor's files: a host that has all of them, as a command line does, so a `file` param
++//! that names none of them is W134 (spec §7.3).
++
++use compmd::host::Files;
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// The files of a case's folder, by their `/`-separated paths; every file of a case is text.
++pub(crate) struct CaseFolder(pub(crate) Rc<HashMap<String, String>>);
++
++impl Files for CaseFolder {
++    fn file(&self, path: &str) -> Option<String> {
++        self.0.get(path).cloned()
++    }
++
++    fn has_file(&self, path: &str) -> Option<bool> {
++        Some(self.0.contains_key(path))
++    }
++}
+diff --git a/guides/developers/20-the-rust-crates.md b/guides/developers/20-the-rust-crates.md
+index 64e15eac..0c713682 100644
+--- a/guides/developers/20-the-rust-crates.md
++++ b/guides/developers/20-the-rust-crates.md
+@@ -63,7 +63,7 @@ The processor does no I/O. What it reads comes through the traits of `compmd::ho
+ 
+ | Trait | Gives | In memory | None |
+ |---|---|---|---|
+-| `Files` | `file(path)`: a file under the document's root folder | `HashMap<String, String>` | `()` |
++| `Files` | `file(path)`: a file under the document's root folder; `has_file(path)`, for a host that has all the folder's files, whether one is there, so a `file` param that names none is W134 | `HashMap<String, String>`, which can't tell | `()` |
+ | `Packs` | `releases(pack)` and `pack_file(pack, version, path)` | `HashMap<String, Vec<LoadedRelease>>` | `()` |
+ | `Fetch` | `fetch(url)`: what the host fetched for a remote URL, a `Fetched { text, content_type }` | `HashMap<String, Fetched>` | `()`: every URL fails |
+ | `Data` | `data(source)`: a `host:` source's data, as JSON | `HashMap<String, serde_json::Value>` | `()` |
+@@ -110,6 +110,8 @@ assert_eq!(policy.imports, Imports::Listed);
+ assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
+ ```
+ 
++A host with URL schemes of its own (spec §15) lists them in `schemes`, without their `:`, as `["app"]`, so a `file` or `url` param takes them; it gives the renderer the same list as `ownSchemes`.
++
+ **What to fetch first.** The processor fetches nothing. After validating, `sources(&context)` says what a render needs that the host hasn't given: the remote URLs, those of origins it doesn't allow (`disallowed`, for a host that asks its reader), the `host:` sources, and the packs no release matches (each `NeededPack` with its range and pinned integrity), for a host that fetches them, then loads; `compmd::host::newest_matching(range, versions)` picks a version as the processor will.
+ 
+ ## Diagnostics
+diff --git a/guides/developers/26-the-diagnostics.md b/guides/developers/26-the-diagnostics.md
+index 8cd711b1..e93a2c73 100644
+--- a/guides/developers/26-the-diagnostics.md
++++ b/guides/developers/26-the-diagnostics.md
+@@ -150,15 +150,17 @@ W121 at rendering is the same code as above: the sandbox reports a module that c
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W115 | warning | the host gave metadata for a document that has its own frontmatter, which wins; at line 1, in parsing | host | giving metadata only for documents without frontmatter |
++| W134 | warning | a `file` param's relative destination, written in the document's folder, that names no file of it (`src=./budget-2025.xlsx`); in validating | writer | the path of a file that is there |
+ 
+-The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115.
++The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115. W134 needs a host that has all the folder's files and says whether one is there (`Files::has_file`), as the language server does; the request's `files` are what a page hands over, which may be some of them, so a host on WebAssembly never sees it.
+ 
+ ## In the catalogue, not reported
+ 
+ | Code | Severity | What causes it | Who | What fixes it |
+ |---|---|---|---|---|
+ | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
++| W133 | warning | a `file` param's file can't be had when rendering: missing, refused by its server, of a type its `accept` doesn't list, or larger than the cap for a read file; its fallback is shown | writer, host | the file there, of a type the component takes |
+ 
+-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
++W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W133 is the renderer's, which doesn't get a `file` param's file yet.
+ 
+ Next: [a glossary](27-a-glossary.md).
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 4464c4b7..223c9d09 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -673,6 +673,11 @@ export interface Policy {
+   runtimes?: Library[];
+   /** The libraries the host offers component code (spec §6.3), checked against a pack's `peerDependencies` (W121). */
+   libraries?: Library[];
++  /**
++   * The URL schemes the host names as its own (spec §15), without their `:`, such as `app`: a `file` or `url` param
++   * takes them (spec §7.3; F009 otherwise). Give the renderer the same list as `ownSchemes`.
++   */
++  schemes?: string[];
+ }
+ 
+ /** A runtime or library the host provides component code: its npm name and the version it has. */

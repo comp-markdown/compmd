@@ -1,0 +1,606 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "cc587742f91eedf8520856599d831f907fb68291",
+    "head": "5d309ec2c729834ee55a755c345248186f4f80ee"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/calendar/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/data/season.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar-css.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/calendar.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/events.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/events.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/months.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/src/months.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/calendar/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/chart/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/data-table/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/gallery/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/rating/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/sticky-note/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/codes.json",
+      "status": "deleted",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/hours.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/data/now.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/forecast.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/forecast.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/icons.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/bright-sky.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/bright-sky.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/index.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/index.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/nws.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/nws.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/open-meteo.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/open-meteo.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/rows.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/rows.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/sources/source.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/views/daily.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/views/elements.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/views/hourly.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/views/now.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/views/today.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/weather.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/weather.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/words.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/src/words.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/weather/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/wireframe/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/.gitignore",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/LICENSE",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/README.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/data/questions.csv",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/demo.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/eslint.config.js",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/index.comp.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/package.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/layout.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/word-cloud.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/word-cloud.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/words.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/src/words.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/test/page.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/word-cloud/tsconfig.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/check.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/library.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/pure/tests.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "crates/processor/src/cel/types.rs",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/first-components.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/writing-a-pack.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "guides/developers/13-your-first-pack.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/create-pack/test/pack.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/document-css.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/index.html",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/src/main.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/test/preview.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/tsconfig.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/preview/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/scripts/build.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/Preview.svelte",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/devtools.css",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/document.css",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/devtools/preview/public/document.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/editor.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.registry.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/src/processing.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/dev.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/dev.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/pack/src/test-page.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/apply-splices.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/code-frame.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/code-frame.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/component-views.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/frame.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/highlight-queue.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/highlight.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/index.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/page.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/region.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/styles.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/styles.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/test/browser/shadow-root.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/pages.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/test/view.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-11-30T23:55:24Z"
+}

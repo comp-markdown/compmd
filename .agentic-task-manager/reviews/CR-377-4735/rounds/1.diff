@@ -1,0 +1,194 @@
+diff --git a/docs/sizing-components.md b/docs/sizing-components.md
+index 46275343..00436fac 100644
+--- a/docs/sizing-components.md
++++ b/docs/sizing-components.md
+@@ -107,6 +107,10 @@ What the renderer and the sandbox do for decision 2, tried in
+   width, with `target` laid out anew as a block (WebKit otherwise gives the frame's own height or width as a
+   drawing's natural width, which never settles). The natural size doesn't depend on the frame's, so the two can't
+   feed each other: a row that stretched a box lets it shrink again (the prototype's grid rows, 20rem then 5rem).
++  Chrome still lays content out a 64th of a pixel wider or narrower depending on the layout before, so content that
++  wraps right at that edge measures two sizes in turn, each one's frame prompting the other (a wireframe's row of
++  controls, flickering without end). A measurement that only the frame's own layout prompted, back to the size reported
++  before the last, is such a flip: the frame keeps the larger of the two until its content or its box's width changes.
+ - **It reports when it has mounted, when its content changes size, and when the page says its box did.** Never from
+   an animation frame, and never from its own observers alone: a browser pauses both in a frame that is off screen
+   (Chrome), and its box would have no size until it is scrolled to. The page's observer of the sizer is never paused,
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index 34983241..c8d302a8 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -22,6 +22,7 @@ import { load } from "./load.ts";
+ import { temmlMath } from "../math.ts";
+ import { narrowed, networkPolicy } from "./narrow.ts";
+ import { withSource } from "./source.ts";
++import { SizeReports } from "./size-reports.ts";
+ import { reportUncaught } from "./uncaught.ts";
+ import { naturalSize, USE_FRAME } from "./use-layout.ts";
+ 
+@@ -118,27 +119,33 @@ function reportSize(parent: FrameEnd): (inside?: number) => void {
+   const root = document.documentElement;
+   const body = document.body;
+   const part = document.getElementById("part");
+-  let reported = "";
++  const reports = new SizeReports();
+   /** The width of the use's box's inside, as the page last said (`box`). */
+   let given: number | undefined;
+-  const report = (inside?: number) => {
+-    given = inside ?? given;
+-    const { width, height } = part && root.classList.contains(USE_FRAME) ? naturalSize(root, part, given) : contentSize(body);
+-    if (`${String(width)}x${String(height)}` === reported) return;
+-    reported = `${String(width)}x${String(height)}`;
+-    parent.size(width, height);
++  const report = (changed: boolean) => {
++    const measured = part && root.classList.contains(USE_FRAME) ? naturalSize(root, part, given) : contentSize(body);
++    const size = reports.next(measured, changed);
++    if (size) parent.size(size.width, size.height);
+   };
+   const sizes = new ResizeObserver(() => {
+-    report();
++    report(false);
+   });
+   sizes.observe(body);
+   // What the component drew, whose size may change with nothing added or removed (an image that loads).
+   const watch = () => {
+     for (const drawn of part?.firstElementChild?.children ?? []) sizes.observe(drawn);
+-    report();
++    report(true);
+   };
+   new MutationObserver(watch).observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
+-  return report;
++  // The page says its box's width each time the box changes, the frame's own resizes too, and the frame measures again
++  // each time it settles: only a new width is a change (content changes are the observer's), to the 64th of a pixel CSS
++  // lays out in (a scaled page's width wobbles below it).
++  return (inside?: number) => {
++    const width = inside === undefined ? undefined : Math.round(inside * 64) / 64;
++    const changed = width !== undefined && width !== given;
++    given = width ?? given;
++    report(changed);
++  };
+ }
+ 
+ /**
+diff --git a/npm-packages/sandbox/src/frame/size-reports.test.ts b/npm-packages/sandbox/src/frame/size-reports.test.ts
+new file mode 100644
+index 00000000..c274c1b7
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/size-reports.test.ts
+@@ -0,0 +1,57 @@
++import { describe, expect, it } from "vitest";
++import { SizeReports, type Size } from "./size-reports.ts";
++
++const tall: Size = { width: 861, height: 491 };
++const short: Size = { width: 861, height: 451 };
++
++describe("SizeReports", () => {
++  it("reports each new size, and none twice", () => {
++    const reports = new SizeReports();
++    expect(reports.next(short, true)).toEqual(short);
++    expect(reports.next(short, false)).toBeUndefined();
++    expect(reports.next(tall, false)).toEqual(tall);
++  });
++
++  it("keeps the larger of two sizes the frame's own layout flips between", () => {
++    const reports = new SizeReports();
++    reports.next(short, true);
++    reports.next(tall, false);
++    expect(reports.next(short, false)).toBeUndefined();
++    expect(reports.next(tall, false)).toBeUndefined();
++    expect(reports.next(short, false)).toBeUndefined();
++  });
++
++  it("reports the larger when the flip lands on the smaller", () => {
++    const reports = new SizeReports();
++    reports.next(tall, true);
++    reports.next(short, false);
++    expect(reports.next(tall, false)).toEqual(tall);
++    expect(reports.next(short, false)).toBeUndefined();
++    expect(reports.next(tall, false)).toBeUndefined();
++  });
++
++  it("keeps the largest width and height of a flip whose sizes differ in both", () => {
++    const reports = new SizeReports();
++    const wide = { width: 900, height: 400 };
++    reports.next(wide, true);
++    reports.next(tall, false);
++    expect(reports.next(wide, false)).toEqual({ width: 900, height: 491 });
++    expect(reports.next(tall, false)).toBeUndefined();
++    expect(reports.next(wide, false)).toBeUndefined();
++  });
++
++  it("reports a size it went back to once the content changed, as a table folded again", () => {
++    const reports = new SizeReports();
++    reports.next(short, true);
++    reports.next(tall, true);
++    expect(reports.next(short, true)).toEqual(short);
++  });
++
++  it("reports again after a flip once the content changes", () => {
++    const reports = new SizeReports();
++    reports.next(short, true);
++    reports.next(tall, false);
++    reports.next(short, false);
++    expect(reports.next(short, true)).toEqual(short);
++  });
++});
+diff --git a/npm-packages/sandbox/src/frame/size-reports.ts b/npm-packages/sandbox/src/frame/size-reports.ts
+new file mode 100644
+index 00000000..3767a52a
+--- /dev/null
++++ b/npm-packages/sandbox/src/frame/size-reports.ts
+@@ -0,0 +1,54 @@
++// The sizes a frame reports to its parent (docs/sizing-components.md, *The frame reports the component's natural
++// size*), and the one case where a measurement isn't reported: content that flips between two layouts.
++
++/** A width and a height, in CSS pixels. */
++export interface Size {
++  width: number;
++  height: number;
++}
++
++const same = (one: Size | undefined, other: Size | undefined): boolean =>
++  one !== undefined && other !== undefined && one.width === other.width && one.height === other.height;
++
++/**
++ * The sizes a frame has reported, which decide whether a new measurement is reported. A natural size doesn't depend on
++ * the frame's, but Chrome lays content out a 64th of a pixel wider or narrower depending on the layout before, so
++ * content that wraps right at that edge (a row of controls just as wide as its box) measures two sizes in turn, each
++ * one's frame prompting the other, without end. A measurement that only the frame's own layout prompted, back to the
++ * size reported before the last, is such a flip: the frame keeps the larger of the two, so nothing is cut off, until
++ * its content or its width changes.
++ *
++ * @example
++ * const reports = new SizeReports();
++ * reports.next({ width: 861, height: 451 }, true); // reported: the component mounted
++ * reports.next({ width: 861, height: 491 }, false); // reported: the frame's layout changed it
++ * reports.next({ width: 861, height: 451 }, false); // undefined: a flip, 491 is kept
++ */
++export class SizeReports {
++  #shown: Size | undefined;
++  #before: Size | undefined;
++  /** The two sizes a flip goes between, never reported again until something changes. */
++  #flip: Size[] = [];
++
++  /**
++   * The size to report for `measured`, or `undefined` when there is none to report: it is the size reported last, or
++   * one of a flip's.
++   *
++   * @param measured - The component's natural size, just measured.
++   * @param changed - Whether its content or its box's width changed since the last measurement; `false` when only the
++   *   frame's own layout prompted it.
++   */
++  next(measured: Size, changed: boolean): Size | undefined {
++    if (changed) this.#flip = [];
++    if (same(measured, this.#shown) || this.#flip.some((size) => same(size, measured))) return undefined;
++    let size = measured;
++    if (!changed && this.#shown !== undefined && same(measured, this.#before)) {
++      this.#flip = [measured, this.#shown];
++      size = { width: Math.max(measured.width, this.#shown.width), height: Math.max(measured.height, this.#shown.height) };
++      if (same(size, this.#shown)) return undefined;
++    }
++    this.#before = this.#shown;
++    this.#shown = size;
++    return size;
++  }
++}

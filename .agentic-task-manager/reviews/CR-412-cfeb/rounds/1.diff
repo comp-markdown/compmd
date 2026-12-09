@@ -1,0 +1,379 @@
+diff --git a/compmd-packs/music-abc/README.md b/compmd-packs/music-abc/README.md
+index fd7f39f2..96112f79 100644
+--- a/compmd-packs/music-abc/README.md
++++ b/compmd-packs/music-abc/README.md
+@@ -26,7 +26,8 @@ CDEF|GABc|]
+ - **A leaf** takes the tune as its `code` param, for a tune made from data or inputs: a code block is never interpolated.
+ - **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click.
+ - **Colours and size** follow the page: notes and staves in the page's text colour, in light and dark, the score as wide as its box.
+-- **On paper** the score prints and its play button doesn't.
++- **While it plays**, a cursor follows the tune: a line just before the notes being played, and those notes in a blue that stands out from the ink, as abcjs times them. It clears when the tune ends or is stopped. A reader who prefers reduced motion gets the notes marked without the moving line.
++- **On paper** the score prints and its play button and cursor don't.
+ - **A block abcjs can't read** (it finds no tune, or warns about the ABC) shows its ABC, and the host reports abcjs's first warning as W118 (an editor shows it on the block); the score draws again once the ABC is fixed.
+ 
+ ## Playing offline
+@@ -57,5 +58,6 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
+ 
+ The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
+ 
++- **0.2.0:** a cursor follows the tune while it plays.
+ - **0.1.1:** a picture for the pack index, `preview.png`.
+ - **0.1.0:** the first version.
+diff --git a/compmd-packs/music-abc/index.comp.md b/compmd-packs/music-abc/index.comp.md
+index 4e145ad6..da78dd28 100644
+--- a/compmd-packs/music-abc/index.comp.md
++++ b/compmd-packs/music-abc/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [music-abc]
+   export:
+     pack: "@comp-markdown/music-abc"
+-    version: "0.1.1"
++    version: "0.2.0"
+     names: [music-abc]
+ ---
+ 
+diff --git a/compmd-packs/music-abc/package.json b/compmd-packs/music-abc/package.json
+index c1080da4..4e27b604 100644
+--- a/compmd-packs/music-abc/package.json
++++ b/compmd-packs/music-abc/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/music-abc",
+-  "version": "0.1.1",
++  "version": "0.2.0",
+   "description": "A CompMD pack that draws sheet music in ABC notation from ```music-abc blocks with abcjs, and plays it offline on a piano it ships, in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "music", "abc", "sheet-music"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/music-abc/src/cursor.test.ts b/compmd-packs/music-abc/src/cursor.test.ts
+new file mode 100644
+index 00000000..b5164d1e
+--- /dev/null
++++ b/compmd-packs/music-abc/src/cursor.test.ts
+@@ -0,0 +1,90 @@
++// The cursor's steps, with abcjs's timing stood in for: each event marks its notes and moves the line before them, the
++// next unmarks the last, and the end of the tune, or stopping, clears both. The browser tests play a real tune.
++import type { NoteTimingEvent, TuneObject } from "abcjs";
++import { describe, expect, it, vi } from "vitest";
++
++/** The timing abcjs would run: the test calls its event callback itself. */
++const timing = { callback: undefined as ((event: NoteTimingEvent | null) => unknown) | undefined, start: vi.fn(), stop: vi.fn() };
++
++vi.mock("abcjs", () => ({
++  TimingCallbacks: class {
++    constructor(_tune: TuneObject, options: { eventCallback: (event: NoteTimingEvent | null) => unknown }) {
++      timing.callback = options.eventCallback;
++    }
++    start = timing.start;
++    stop = timing.stop;
++  },
++}));
++
++const { accentOf, CURSOR_CLASSES, follow, ScoreCursor } = await import("./cursor.ts");
++
++/** A score with an SVG and two notes, as abcjs draws one, and a cursor in it. */
++function score() {
++  const element = document.body.appendChild(document.createElement("div"));
++  element.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><g class="abcjs-note n1"></g><g class="abcjs-note n2"></g></svg>`;
++  const note = (name: string) => element.querySelector(`.${name}`) as unknown as HTMLElement;
++  return { element, note, cursor: new ScoreCursor(element, "#0969da") };
++}
++
++/** An event at `left`, playing `notes`. */
++const event = (left: number, notes: HTMLElement[]): NoteTimingEvent => ({ type: "event", milliseconds: 0, millisecondsPerMeasure: 2000, left, top: 10, height: 40, elements: [notes] });
++
++const playing = (element: Element) => element.classList.contains(CURSOR_CLASSES.playing);
++
++describe("accentOf", () => {
++  it("is a blue that stands out from each scheme's ink", () => {
++    expect([accentOf("light"), accentOf("dark")]).toEqual(["#0969da", "#4493f8"]);
++  });
++});
++
++describe("ScoreCursor", () => {
++  it("marks the playing notes and draws the line just before them, in the accent colour", () => {
++    const { element, note, cursor } = score();
++    cursor.show(event(50, [note("n1")]));
++    expect(playing(note("n1"))).toBe(true);
++    const line = element.querySelector(`svg > .${CURSOR_CLASSES.line}`);
++    expect(["x", "y", "width", "height"].map((name) => line?.getAttribute(name))).toEqual(["46", "10", "2", "40"]);
++    expect(line?.getAttribute("style")).toContain("fill: #0969da");
++  });
++
++  it("moves on: the next event's notes marked, the last's not, one line", () => {
++    const { element, note, cursor } = score();
++    cursor.show(event(50, [note("n1")]));
++    cursor.show(event(90, [note("n2")]));
++    expect([playing(note("n1")), playing(note("n2"))]).toEqual([false, true]);
++    expect(element.querySelectorAll(`.${CURSOR_CLASSES.line}`)).toHaveLength(1);
++    expect(element.querySelector(`.${CURSOR_CLASSES.line}`)?.getAttribute("x")).toBe("86");
++  });
++
++  it("clears at the tune's end", () => {
++    const { element, note, cursor } = score();
++    cursor.show(event(50, [note("n1")]));
++    cursor.show(null);
++    expect(playing(note("n1"))).toBe(false);
++    expect(element.querySelector(`.${CURSOR_CLASSES.line}`)).toBeNull();
++    cursor.show(event(50, [note("n2")]));
++    cursor.show({ type: "end", milliseconds: 4000, millisecondsPerMeasure: 2000 });
++    expect(element.querySelector(`.${CURSOR_CLASSES.line}`)).toBeNull();
++  });
++
++  it("marks the notes of an event without a place, with no line", () => {
++    const { element, note, cursor } = score();
++    cursor.show({ type: "event", milliseconds: 0, millisecondsPerMeasure: 2000, elements: [[note("n1")]] });
++    expect(playing(note("n1"))).toBe(true);
++    expect(element.querySelector(`.${CURSOR_CLASSES.line}`)).toBeNull();
++  });
++});
++
++describe("follow", () => {
++  it("starts abcjs's timing, shows each event, and clears when stopped", () => {
++    const { element, note, cursor } = score();
++    const following = follow({} as TuneObject, cursor);
++    expect(timing.start).toHaveBeenCalled();
++    expect(timing.callback?.(event(50, [note("n1")]))).toBeUndefined();
++    expect(playing(note("n1"))).toBe(true);
++    following.stop();
++    expect(timing.stop).toHaveBeenCalled();
++    expect(playing(note("n1"))).toBe(false);
++    expect(element.querySelector(`.${CURSOR_CLASSES.line}`)).toBeNull();
++  });
++});
+diff --git a/compmd-packs/music-abc/src/cursor.ts b/compmd-packs/music-abc/src/cursor.ts
+new file mode 100644
+index 00000000..a0537ac2
+--- /dev/null
++++ b/compmd-packs/music-abc/src/cursor.ts
+@@ -0,0 +1,106 @@
++// The cursor that follows a tune as it plays: a line at the notes being played, drawn in the score's SVG, and the
++// notes themselves in the accent colour. abcjs times the tune's events (`TimingCallbacks`), each with the notes'
++// elements, which `add_classes` lets a class mark, and their place in the drawing.
++import { TimingCallbacks, type NoteTimingEvent, type TuneObject } from "abcjs";
++import type { Scheme } from "@compmd/pack/component";
++
++/** The classes the pack's stylesheet styles: the line, and a note being played. */
++export const CURSOR_CLASSES = { line: "music-abc-cursor", playing: "music-abc-playing" } as const;
++
++/** The custom property the accent colour is set in, on the drawing, for the stylesheet's rule on playing notes. */
++export const ACCENT_PROPERTY = "--music-abc-accent";
++
++/** The cursor's and the playing notes' colour in `scheme`: a blue that stands out from the ink. */
++export function accentOf(scheme: Scheme): string {
++  return scheme === "dark" ? "#4493f8" : "#0969da";
++}
++
++const SVG = "http://www.w3.org/2000/svg";
++
++/** How far left of the notes the line is drawn, in the score's units: just before them. */
++const LEAD = 3;
++
++/** The line's width, in the score's units. */
++const WIDTH = 2;
++
++/** The cursor in one score: shows each event abcjs gives as the tune plays, and clears at its end. */
++export class ScoreCursor {
++  #line: SVGRectElement | undefined;
++  #lit: Element[] = [];
++
++  /**
++   * @param score - the element abcjs drew the tune in.
++   * @param accent - the line's colour.
++   */
++  constructor(readonly score: HTMLElement, readonly accent: string) {}
++
++  /** Moves to `event`: its notes marked and the line before them. The end of the tune (`null`, or `end`) clears. */
++  show(event: NoteTimingEvent | null): void {
++    this.#unmark();
++    if (event === null || event.type === "end") {
++      this.clear();
++      return;
++    }
++    for (const element of (event.elements ?? []).flat()) {
++      element.classList.add(CURSOR_CLASSES.playing);
++      this.#lit.push(element);
++    }
++    const { left, top, height } = event;
++    if (left === undefined || top === undefined || height === undefined) return;
++    const line = this.#lineIn();
++    if (line === undefined) return;
++    line.setAttribute("x", String(left - LEAD - WIDTH / 2));
++    line.setAttribute("y", String(top));
++    line.setAttribute("height", String(height));
++  }
++
++  /** Takes the line away and unmarks the notes. */
++  clear(): void {
++    this.#unmark();
++    this.#line?.remove();
++    this.#line = undefined;
++  }
++
++  #unmark(): void {
++    for (const element of this.#lit) element.classList.remove(CURSOR_CLASSES.playing);
++    this.#lit = [];
++  }
++
++  /** The line, drawn in the score's SVG the first time: a thin rectangle, which has a width, as a line's box hasn't. */
++  #lineIn(): SVGRectElement | undefined {
++    if (this.#line !== undefined) return this.#line;
++    const svg = this.score.querySelector("svg");
++    if (svg === null) return undefined;
++    const line = svg.ownerDocument.createElementNS(SVG, "rect");
++    line.setAttribute("class", CURSOR_CLASSES.line);
++    line.setAttribute("aria-hidden", "true");
++    line.setAttribute("width", String(WIDTH));
++    line.setAttribute("rx", String(WIDTH / 2));
++    line.style.cssText = `fill: ${this.accent}; pointer-events: none;`;
++    svg.append(line);
++    this.#line = line;
++    return line;
++  }
++}
++
++/** A cursor following a tune: `stop` ends it and clears the score. */
++export interface Following {
++  stop(): void;
++}
++
++/** Starts `cursor` following `tune`, from its start, at the tempo abcjs plays it at. */
++export function follow(tune: TuneObject, cursor: ScoreCursor): Following {
++  const timing = new TimingCallbacks(tune, {
++    eventCallback: (event) => {
++      cursor.show(event);
++      return undefined;
++    },
++  });
++  timing.start();
++  return {
++    stop: () => {
++      timing.stop();
++      cursor.clear();
++    },
++  };
++}
+diff --git a/compmd-packs/music-abc/src/music-abc.ts b/compmd-packs/music-abc/src/music-abc.ts
+index f545613f..0852e911 100644
+--- a/compmd-packs/music-abc/src/music-abc.ts
++++ b/compmd-packs/music-abc/src/music-abc.ts
+@@ -3,6 +3,7 @@
+ // the pack sees the ABC.
+ import { renderAbc, type TuneObject } from "abcjs";
+ import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
++import { ACCENT_PROPERTY, accentOf, CURSOR_CLASSES, follow, ScoreCursor } from "./cursor.ts";
+ import { play, type Performance } from "./player.ts";
+ 
+ /** The params, as the signature in `index.comp.md` declares them. */
+@@ -19,8 +20,13 @@ export function inkOf(scheme: Scheme): string {
+ /** The play button's class, which paper hides: a score prints, its button doesn't. */
+ const PLAY = "music-abc-play";
+ 
+-/** The pack's stylesheet: the button hidden on paper. */
+-const CSS = `@media print { .${PLAY} { display: none; } }`;
++/**
++ * The pack's stylesheet: the playing notes in the accent colour on the screen; on paper, no button and no cursor; and
++ * for a reader who prefers reduced motion, the notes marked without a moving line.
++ */
++const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${ACCENT_PROPERTY}); } }
++@media print { .${PLAY}, .${CURSOR_CLASSES.line} { display: none; } }
++@media (prefers-reduced-motion: reduce) { .${CURSOR_CLASSES.line} { display: none; } }`;
+ 
+ /**
+  * The tune `code` drawn as abcjs draws it, in `ink`, sized to its box's width, in `target`.
+@@ -38,8 +44,8 @@ export function engrave(target: HTMLElement, code: string, ink: string): TuneObj
+   return tune;
+ }
+ 
+-/** The play button for `tune`: Play, then Stop while it plays, back to Play at its end. */
+-function playButton(tune: TuneObject, signal: AbortSignal): HTMLButtonElement {
++/** The play button for `tune`: Play, then Stop while it plays, `cursor` following it, back to Play at its end. */
++function playButton(tune: TuneObject, cursor: ScoreCursor, signal: AbortSignal): HTMLButtonElement {
+   const button = globalThis.document.createElement("button");
+   button.type = "button";
+   button.className = PLAY;
+@@ -61,7 +67,9 @@ function playButton(tune: TuneObject, signal: AbortSignal): HTMLButtonElement {
+       (performance) => {
+         playing = performance;
+         show("Stop");
++        const following = follow(tune, cursor);
+         void performance.ended.then(() => {
++          following.stop();
+           playing = undefined;
+           show("Play");
+         });
+@@ -87,7 +95,9 @@ export default draw<Params>(
+     score.setAttribute("role", "img");
+     score.setAttribute("aria-label", fallback);
+     const tune = engrave(score, code, inkOf(scheme));
+-    drawing.append(playButton(tune, signal));
++    const accent = accentOf(scheme);
++    drawing.style.setProperty(ACCENT_PROPERTY, accent);
++    drawing.append(playButton(tune, new ScoreCursor(score, accent), signal));
+     if (sheet === undefined) {
+       sheet = new DrawingSheet(document.documentElement);
+       sheet.replace(CSS, document.head);
+diff --git a/compmd-packs/music-abc/test/page.test.ts b/compmd-packs/music-abc/test/page.test.ts
+index 18371710..83d1eae3 100644
+--- a/compmd-packs/music-abc/test/page.test.ts
++++ b/compmd-packs/music-abc/test/page.test.ts
+@@ -23,6 +23,9 @@ const LABELS = ["Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in
+ /** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
+ const INK = { light: "#1f2328", dark: "#e6edf3" };
+ 
++/** `accentOf("light")` in `src/cursor.ts`, as the browser computes it: the playing notes' colour. */
++const ACCENT_LIGHT = "rgb(9, 105, 218)";
++
+ let server: ViteDevServer;
+ 
+ beforeAll(async () => {
+@@ -125,8 +128,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+         .catch(async (error: unknown) => {
+           throw new Error(`${String(error)}\nAfter: ${await buttonState(frame)}`, { cause: error });
+         });
++      // The cursor follows: a line in the score, and a note in the accent colour.
++      await expect.poll(() => frame.locator(".music-abc-cursor").count(), { timeout: 4_000 }).toBe(1);
++      expect(await frame.locator(".music-abc-cursor").isVisible()).toBe(true);
++      await expect.poll(() => frame.locator(".music-abc-playing").count()).toBeGreaterThan(0);
++      expect(await frame.locator(".music-abc-playing path").first().evaluate((path) => getComputedStyle(path).fill)).toBe(ACCENT_LIGHT);
+       await button.click();
+       await expect.poll(() => button.textContent()).toContain("Play");
++      // Stopped, the cursor goes.
++      expect(await frame.locator(".music-abc-cursor, .music-abc-playing").count()).toBe(0);
+       expect(problems).toEqual([]);
+     } finally {
+       // Stopped, whatever the test saw: the button back to Play, as the page started.
+@@ -135,6 +145,21 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     }
+   });
+ 
++  it("marks the playing notes without a moving line for a reader who prefers reduced motion", async () => {
++    const frame = await frameWith(page, score(LABELS[2] ?? ""));
++    const button = frame.locator(".music-abc-play").first();
++    try {
++      await page.emulateMedia({ reducedMotion: "reduce" });
++      await button.click();
++      await expect.poll(() => frame.locator(".music-abc-playing").count(), { timeout: 4_000 }).toBeGreaterThan(0);
++      expect(await frame.locator(".music-abc-cursor").isVisible()).toBe(false);
++    } finally {
++      if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
++      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
++      await page.emulateMedia({ reducedMotion: "no-preference" });
++    }
++  });
++
+   it("shows the ABC of a block with no tune, and reports what abcjs found as W118", async () => {
+     const frame = await frameWith(page, "pre >> text=This is a note about a tune");
+     expect(await frame.locator("pre", { hasText: "This is a note about a tune" }).count()).toBe(1);
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index b59e50db..dac23d7f 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -17,7 +17,7 @@
+   "jq": "0.1.1",
+   "link-card": "0.3.0",
+   "mermaid": "0.4.1",
+-  "music-abc": "0.1.1",
++  "music-abc": "0.2.0",
+   "qr-code": "0.2.0",
+   "rating": "0.3.0",
+   "sticky-note": "0.4.0",

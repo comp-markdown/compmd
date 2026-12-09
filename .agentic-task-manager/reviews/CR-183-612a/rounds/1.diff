@@ -1,0 +1,1171 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 6652f2b2..0f1f787e 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -12,6 +12,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+ - The drawing plan (`compmd/drawing`, a request of CompMD's own): what an editor draws in place of, or beside, a document's text, for a renderer that knows no Markdown or CompMD ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)); below.
+ - Tables aligned in the text ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 7), below: by formatting (`textDocument/formatting`, and `rangeFormatting` for the tables a range meets), and as they are typed (`textDocument/onTypeFormatting`, on `|` and a newline); and changed by the code actions on a table (`refactor.rewrite`).
++- Markdown files ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 13): a `.md` file is read as the spec reads it (section 2). With an `md` key in its frontmatter it is CompMD, served as a `.comp.md` file is. Without one it is CommonMark and GFM: `:::`, `{…}` and `{{…}}` stay text, and it has Markdown's features only: the drawing, tables aligned and their code actions, folding, symbols, and the preview, which renders it as CommonMark and GFM; no CompMD diagnostic, completion, hover or inlay hint. Its one other code action, *Read as CompMD* (`refactor.rewrite`), adds `md.version: 1` to its frontmatter, or a frontmatter with it. `compmd.markdown.enabled` (`true`) set to `false` switches `.md` files off: no answers and no diagnostics, live; `compmd.render.markdownFiles` (`true`) set to `false` switches off only their drawing.
+ - Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-16.
+ - The preview: the command `compmd.preview` (`workspace/executeCommand`, the document's URI its argument) and the code action *Open preview* open the document's page in the browser, the system's or `preview.browser`. The server serves it on `127.0.0.1` under a random token, the frames on a port of their own, and sends it each change; its page is `@compmd/devtools`'s preview, built into `preview/` (`pnpm --dir npm-packages/devtools/preview build`) and embedded by `build.rs`. A build without it says so when the preview is asked for.
+ 
+@@ -105,7 +106,7 @@ Under `compmd.render`, applied at the next request, a change of them followed by
+ | `glyphs` | `unicode` | `unicode` (`─ │ ┌ ● ☐ ☑`), `nerd` (Nerd Font icons for headings, languages and callouts) or `ascii` |
+ | `glyph` | | the writer's own text for a glyph, by its name |
+ | `reveal` | `line` | `line` (a mark's part: a heading's line, a fence's, a table's lines), `element` (the whole element) or `off` (no mark gives way) |
+-| `markdownFiles` | `true` | `.md` files drawn (with `compmd.markdown.enabled`, for the Markdown files' task) |
++| `markdownFiles` | `true` | `.md` files drawn; off, their plan has no marks, for a writer who keeps another plugin's drawing (*Markdown files*, above) |
+ | `values` | `true` | values as inlay hints ([below](#values-as-inlay-hints)); a change of it is followed by `workspace/inlayHint/refresh` |
+ 
+ `render.modes` (the modes a renderer draws in) is the renderer's own, read from the same namespace; the server ignores it.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 38ab4716..f1a1e091 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -194,6 +194,8 @@ pub(crate) struct Asked<'a> {
+     pub(crate) processor: Option<&'a Processor<Expanded>>,
+     /// The document's URI.
+     pub(crate) uri: &'a Uri,
++    /// Whether it is opened as plain Markdown, a `.md` file (CompMD only with an `md` key).
++    pub(crate) markdown_file: bool,
+     /// Its text.
+     pub(crate) text: &'a str,
+     /// The editor's version of the text.
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index f5b4bf7a..95d21d54 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -12,6 +12,7 @@ pub(crate) mod open_preview;
+ mod organize_frontmatter;
+ mod organize_imports;
+ mod pack_imports;
++mod read_as_compmd;
+ mod registry_fix;
+ mod signatures;
+ mod table_actions;
+@@ -36,12 +37,33 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
+     ]
+ }
+ 
+-/// The actions at `range` of the document `asked` is about, of the kinds `only` names (any kind when `None`).
++/// The actions at `range` of the document `asked` is about, of the kinds `only` names (any kind when `None`). A plain
++/// Markdown file has Markdown's only: the table actions, *Read as CompMD* and the preview.
+ pub(crate) fn code_actions(
+     range: Range,
+     only: Option<&[CodeActionKind]>,
+     asked: &Asked,
+ ) -> Vec<CodeAction> {
++    let plain = asked.markdown_file
++        && asked
++            .processor
++            .is_some_and(|processor| !processor.is_compmd());
++    let actions = if plain {
++        let mut actions = table_actions::table_actions(range, asked);
++        actions.extend(read_as_compmd::read_as_compmd(asked));
++        actions.push(open_preview::open_preview(asked));
++        actions
++    } else {
++        compmd_actions(range, asked)
++    };
++    actions
++        .into_iter()
++        .filter(|action| only.is_none_or(|only| asked_for(action, only)))
++        .collect()
++}
++
++/// The actions at `range` of a CompMD document.
++fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
+     let mut actions = diagnostic_fixes::fixes(range, asked);
+     actions.extend(registry_fix::fixes(range, asked));
+     actions.extend(pack_imports::imports(range, asked));
+@@ -54,9 +76,6 @@ pub(crate) fn code_actions(
+     actions.extend(table_actions::table_actions(range, asked));
+     actions.push(open_preview::open_preview(asked));
+     actions
+-        .into_iter()
+-        .filter(|action| only.is_none_or(|only| asked_for(action, only)))
+-        .collect()
+ }
+ 
+ /// Whether `action`'s kind is one of `only`, or under one (`source.organizeImports` is under `source`).
+diff --git a/crates/lsp/src/features/code_actions/read_as_compmd.rs b/crates/lsp/src/features/code_actions/read_as_compmd.rs
+new file mode 100644
+index 00000000..3edbf951
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/read_as_compmd.rs
+@@ -0,0 +1,48 @@
++//! *Read as CompMD*, on a `.md` file without an `md` key, which is plain CommonMark and GFM ([a document drawn in the
++//! editor], decision 13; spec section 2, which lets a processor offer it): the key added, `md.version: 1`, at the end
++//! of the frontmatter in its own syntax, or in a new YAML frontmatter.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use compmd::frontmatter::Syntax;
++use compmd::tree::Node;
++use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
++
++use super::frontmatter::Frontmatter;
++use super::{Asked, editing};
++
++/// The action on a plain Markdown file, when its frontmatter, if it has one, reads.
++pub(super) fn read_as_compmd(asked: &Asked) -> Option<CodeAction> {
++    let processor = asked.processor?;
++    let (line, text) = match Frontmatter::of(asked) {
++        Some(frontmatter) => (
++            frontmatter.closing_line(),
++            match frontmatter.syntax {
++                Syntax::Yaml => "md:\n  version: 1\n",
++                Syntax::Toml => "[md]\nversion = 1\n",
++            },
++        ),
++        None if matches!(
++            processor.tree().children.first(),
++            Some(Node::Yaml(_) | Node::Toml(_))
++        ) =>
++        {
++            return None;
++        }
++        None => (0, "---\nmd:\n  version: 1\n---\n\n"),
++    };
++    let at = Position { line, character: 0 };
++    let edit = TextEdit {
++        range: Range { start: at, end: at },
++        new_text: text.to_owned(),
++    };
++    Some(CodeAction {
++        title: "Read as CompMD".to_owned(),
++        kind: Some(CodeActionKind::REFACTOR_REWRITE),
++        edit: Some(editing(asked, vec![edit])),
++        ..CodeAction::default()
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/code_actions/read_as_compmd/tests.rs b/crates/lsp/src/features/code_actions/read_as_compmd/tests.rs
+new file mode 100644
+index 00000000..2a67f2c1
+--- /dev/null
++++ b/crates/lsp/src/features/code_actions/read_as_compmd/tests.rs
+@@ -0,0 +1,79 @@
++use lsp_types::CodeAction;
++
++use super::super::code_actions;
++use super::super::tests::{applied, caret_at};
++use crate::features::testing::{asking_file, processed_file};
++
++/// The actions at the caret on line `line` of the file `name` with `text`.
++fn actions_in(name: &str, text: &str, line: u32) -> Vec<CodeAction> {
++    let processor = processed_file(name, text);
++    asking_file(name, text, &processor, &[], |asked| {
++        code_actions(caret_at(line, 0), None, asked)
++    })
++}
++
++fn titles(actions: &[CodeAction]) -> Vec<&str> {
++    actions.iter().map(|action| action.title.as_str()).collect()
++}
++
++/// `text` with the action *Read as CompMD* of the file `name` applied.
++fn read_as_compmd(name: &str, text: &str) -> String {
++    let actions = actions_in(name, text, 0);
++    let read = actions
++        .iter()
++        .find(|action| action.title == "Read as CompMD")
++        .unwrap_or_else(|| panic!("offered: {:?}", titles(&actions)));
++    applied(text, read)
++}
++
++#[test]
++fn a_plain_markdown_file_has_markdowns_actions_and_read_as_compmd() {
++    let text = "---\ntitle: Notes\n---\n\n::: gird\nText.\n:::\n";
++    let actions = actions_in("notes.md", text, 4);
++    assert_eq!(titles(&actions), ["Read as CompMD", "Open preview"]);
++    let table = "| a | b |\n|---|---|\n| 1 | 2 |\n";
++    let in_table = actions_in("notes.md", table, 2);
++    assert!(
++        titles(&in_table).contains(&"Insert a row below"),
++        "{:?}",
++        titles(&in_table)
++    );
++}
++
++#[test]
++fn the_md_key_goes_at_the_end_of_the_frontmatter_in_its_syntax_or_in_a_new_one() {
++    assert_eq!(
++        read_as_compmd("notes.md", "---\ntitle: Notes\n---\n# A\n"),
++        "---\ntitle: Notes\nmd:\n  version: 1\n---\n# A\n"
++    );
++    assert_eq!(
++        read_as_compmd("notes.md", "+++\ntitle = \"Notes\"\n+++\n# A\n"),
++        "+++\ntitle = \"Notes\"\n[md]\nversion = 1\n+++\n# A\n"
++    );
++    assert_eq!(
++        read_as_compmd("notes.md", "# A\n"),
++        "---\nmd:\n  version: 1\n---\n\n# A\n"
++    );
++}
++
++#[test]
++fn a_compmd_file_or_a_frontmatter_that_doesnt_read_isnt_offered_it() {
++    let offered =
++        |name: &str, text: &str| titles(&actions_in(name, text, 0)).contains(&"Read as CompMD");
++    assert!(!offered("notes.comp.md", "# A\n"));
++    assert!(!offered("notes.md", "---\nmd: {}\n---\n# A\n"));
++    assert!(
++        !offered("notes.md", "---\ntitle: [\n---\n# A\n"),
++        "a frontmatter that doesn't read"
++    );
++    let text = "---\nmd: {}\n---\n::: gird\nText.\n:::\n";
++    let processor = processed_file("notes.md", text);
++    let compmd = asking_file("notes.md", text, &processor, &[], |asked| {
++        code_actions(caret_at(3, 5), None, asked)
++    });
++    assert!(
++        titles(&compmd).contains(&"Change to `grid`"),
++        "{:?}",
++        titles(&compmd)
++    );
++}
+diff --git a/crates/lsp/src/features/definition/tests.rs b/crates/lsp/src/features/definition/tests.rs
+index bc3e7af6..11c81679 100644
+--- a/crates/lsp/src/features/definition/tests.rs
++++ b/crates/lsp/src/features/definition/tests.rs
+@@ -21,6 +21,7 @@ fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
+     let asked = Asked {
+         processor: None,
+         uri: &uri,
++        markdown_file: false,
+         text,
+         version: 1,
+         encoding: Encoding::Utf16,
+diff --git a/crates/lsp/src/features/drawing.rs b/crates/lsp/src/features/drawing.rs
+index cec6b391..f926d8cb 100644
+--- a/crates/lsp/src/features/drawing.rs
++++ b/crates/lsp/src/features/drawing.rs
+@@ -87,8 +87,9 @@ pub(crate) struct Plan {
+ /// The plan of the lines of `range` of the document `asked` is about, made with `planning`: no marks when the drawing
+ /// is off or the document couldn't be processed.
+ pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
++    let drawn = planning.render.enabled && (planning.render.markdown_files || !asked.markdown_file);
+     let marks = match asked.processor {
+-        Some(processor) if planning.render.enabled => marks(processor, range, planning, asked),
++        Some(processor) if drawn => marks(processor, range, planning, asked),
+         _ => Vec::new(),
+     };
+     Plan {
+diff --git a/crates/lsp/src/features/drawing/tests/plan.rs b/crates/lsp/src/features/drawing/tests/plan.rs
+index 11e07409..2dc014d3 100644
+--- a/crates/lsp/src/features/drawing/tests/plan.rs
++++ b/crates/lsp/src/features/drawing/tests/plan.rs
+@@ -44,6 +44,7 @@ fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
+     let asked = Asked {
+         processor: None,
+         uri: &uri,
++        markdown_file: false,
+         text: NOTES,
+         version: 7,
+         encoding: Encoding::Utf16,
+@@ -189,6 +190,7 @@ fn positions_are_in_the_encoding_agreed() {
+     let asked = Asked {
+         processor: Some(&processor),
+         uri: &uri,
++        markdown_file: false,
+         text,
+         version: 1,
+         encoding: Encoding::Utf8,
+@@ -204,3 +206,35 @@ fn positions_are_in_the_encoding_agreed() {
+     let utf8 = described(&plan(range, &planning, &asked));
+     assert_eq!(utf8[1], "style 0:0-0:12 compmd.heading.1 whole", "bytes");
+ }
++
++#[test]
++fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
++    let text = "# Notes\n\n::: box\nText.\n::: /box\n";
++    let range = Range::new(Position::new(0, 0), Position::new(5, 0));
++    let drawn_in = |name: &str, render: RenderSettings| {
++        let processor = crate::features::testing::processed_file(name, text);
++        let planning = Planning {
++            primitives: all(),
++            render,
++        };
++        crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
++            described(&plan(range, &planning, asked))
++        })
++    };
++    let markdown = drawn_in("notes.md", RenderSettings::default());
++    assert!(markdown[0].contains("compmd.heading.1"), "{markdown:?}");
++    assert!(
++        markdown
++            .iter()
++            .all(|mark| !mark.contains("compmd.container")),
++        "`:::` is text: {markdown:?}"
++    );
++    let compmd = drawn_in("notes.comp.md", RenderSettings::default());
++    assert!(compmd.iter().any(|mark| mark.contains("compmd.container")));
++    let off = RenderSettings {
++        markdown_files: false,
++        ..RenderSettings::default()
++    };
++    assert_eq!(drawn_in("notes.md", off.clone()), Vec::<String>::new());
++    assert_eq!(drawn_in("notes.comp.md", off), compmd, "only `.md` files");
++}
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+index 30cd1210..49828667 100644
+--- a/crates/lsp/src/features/testing.rs
++++ b/crates/lsp/src/features/testing.rs
+@@ -1,5 +1,6 @@
+ //! What the features' tests share.
+ 
++use std::path::Path;
+ use std::rc::Rc;
+ 
+ use compmd::context::RenderContext;
+@@ -9,19 +10,29 @@ use lsp_types::Uri;
+ 
+ use super::Asked;
+ use crate::encoding::Encoding;
++use crate::markdown_file::is_markdown_file;
+ use crate::pack_components::PackComponent;
+ use crate::places::Places;
+ 
+ /// `text`, processed as the server processes a document without a project.
+ pub(crate) fn processed(text: &str) -> Processor<Expanded> {
++    processed_file("a.comp.md", text)
++}
++
++/// `text`, the file `name`, processed as the server processes a document without a project: a `.md` file as plain
++/// Markdown unless it has an `md` key.
++pub(crate) fn processed_file(name: &str, text: &str) -> Processor<Expanded> {
+     let context = RenderContext {
+         now: 0,
+         tz: "UTC".into(),
+         time: Rc::new(()),
+         inputs: serde_json::Map::new(),
+     };
+-    Processor::new("a.comp.md", text)
+-        .parse(&ParseOptions::default())
++    Processor::new(name, text)
++        .parse(&ParseOptions {
++            markdown: is_markdown_file(Path::new(name)),
++            ..ParseOptions::default()
++        })
+         .resolve((), (), &Ambient::default())
+         .validate(&[])
+         .load(context, (), ())
+@@ -35,11 +46,23 @@ pub(crate) fn asking<R>(
+     components: &[PackComponent],
+     answer: impl FnOnce(&Asked) -> R,
+ ) -> R {
+-    let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
++    asking_file("a.comp.md", text, processor, components, answer)
++}
++
++/// As [`asking`], for the file `name` of the site.
++pub(crate) fn asking_file<R>(
++    name: &str,
++    text: &str,
++    processor: &Processor<Expanded>,
++    components: &[PackComponent],
++    answer: impl FnOnce(&Asked) -> R,
++) -> R {
++    let uri: Uri = format!("file:///site/{name}").parse().expect("a URI");
+     let places = Places::default();
+     answer(&Asked {
+         processor: Some(processor),
+         uri: &uri,
++        markdown_file: is_markdown_file(Path::new(name)),
+         text,
+         version: 1,
+         encoding: Encoding::Utf16,
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 110c6e1b..84808933 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -18,6 +18,7 @@ mod features;
+ mod fetched_packs;
+ mod files;
+ mod json_object;
++mod markdown_file;
+ mod own_packs;
+ mod pack_components;
+ mod places;
+diff --git a/crates/lsp/src/markdown_file.rs b/crates/lsp/src/markdown_file.rs
+new file mode 100644
+index 00000000..64b90b31
+--- /dev/null
++++ b/crates/lsp/src/markdown_file.rs
+@@ -0,0 +1,33 @@
++//! Which files the server opens as plain Markdown ([a document drawn in the editor], decision 13): a `.md` file that
++//! isn't a `.comp.md` one. The processor then reads it as the spec says (section 2): CompMD only with an `md` key.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use std::path::Path;
++
++/// Whether the file at `path` is opened as plain Markdown.
++pub(crate) fn is_markdown_file(path: &Path) -> bool {
++    let markdown = path
++        .extension()
++        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"));
++    let stem = path.file_stem().map(Path::new);
++    let comp = stem
++        .and_then(Path::extension)
++        .is_some_and(|extension| extension.eq_ignore_ascii_case("comp"));
++    markdown && !comp
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_md_file_is_markdown_and_a_comp_md_one_is_not() {
++        assert!(is_markdown_file(Path::new("/site/notes.md")));
++        assert!(is_markdown_file(Path::new("README.MD")));
++        assert!(!is_markdown_file(Path::new("/site/notes.comp.md")));
++        assert!(!is_markdown_file(Path::new("/site/Notes.Comp.md")));
++        assert!(!is_markdown_file(Path::new("/site/notes.txt")));
++        assert!(!is_markdown_file(Path::new("/")));
++    }
++}
+diff --git a/crates/lsp/src/preview/page_request.rs b/crates/lsp/src/preview/page_request.rs
+index a0da0a61..d1d2e402 100644
+--- a/crates/lsp/src/preview/page_request.rs
++++ b/crates/lsp/src/preview/page_request.rs
+@@ -15,6 +15,8 @@ use crate::processor_reads::Reads;
+ pub(crate) struct PageRequest {
+     /// The document's path in its root.
+     pub(crate) path: String,
++    /// Whether it is opened as plain Markdown, a `.md` file.
++    pub(crate) markdown: bool,
+     /// What its processor read, which grows as it reads more.
+     pub(crate) reads: Rc<RefCell<Reads>>,
+     pub(crate) policy: Policy,
+@@ -29,6 +31,7 @@ impl PageRequest {
+         let reads = self.reads.borrow();
+         json!({
+             "path": self.path,
++            "markdown": self.markdown,
+             "files": reads.files(),
+             "packs": reads.packs(),
+             "policy": self.policy,
+@@ -54,6 +57,7 @@ mod tests {
+         );
+         let request = PageRequest {
+             path: "a.comp.md".into(),
++            markdown: false,
+             reads: Rc::clone(&reads),
+             policy: Policy::default(),
+             ambient: vec!["@kit/notes".parse().expect("a name")],
+@@ -64,6 +68,7 @@ mod tests {
+         let json = request.json();
+         assert_eq!(json["files"], json!({ "a.comp.md": "# A" }), "read since");
+         assert_eq!(json["ambient"], json!(["@kit/notes"]));
++        assert_eq!(json["markdown"], false);
+         assert_eq!(json["allowedOrigins"], "any");
+         assert_eq!(json["policy"]["imports"], "any");
+     }
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 266fcad5..8f87b25d 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -48,6 +48,7 @@ use crate::features::{
+     DocumentRequest, code_actions, inlay_hints, on_type_formatting, semantic_tokens,
+ };
+ use crate::files::OpenTexts;
++use crate::markdown_file::is_markdown_file;
+ use crate::own_packs::NPM;
+ use crate::preview::PreviewFiles;
+ use crate::registry_packs::{RegistryPacks, user_cache};
+@@ -58,6 +59,8 @@ use crate::worker::{self, Document, Job, Output, Queue};
+ /// A document open in the editor: its worker's queue.
+ struct Open {
+     jobs: Sender<Job>,
++    /// Whether it is a `.md` file, which `markdown.enabled` switches off.
++    markdown_file: bool,
+ }
+ 
+ /// The server between `initialize` and `shutdown`.
+@@ -269,6 +272,7 @@ impl Server {
+     /// settings every open document's plan, and values shown or hidden every open document's inlay hints.
+     fn set_settings(&mut self, settings: Settings) {
+         let values_switched = settings.render.values != self.settings.render.values;
++        let markdown_switched = settings.markdown.enabled != self.settings.markdown.enabled;
+         self.registry.set_network(settings.packs.network);
+         if self
+             .registry
+@@ -286,11 +290,28 @@ impl Server {
+             }
+         }
+         self.settings = settings;
++        if markdown_switched {
++            self.markdown_switched();
++        }
+         if values_switched && !self.documents.is_empty() {
+             self.refresh_inlay_hints();
+         }
+     }
+ 
++    /// `markdown.enabled` changed: the `.md` files' diagnostics posted again (none while it is off), and their
++    /// drawing and inlay hints asked for again.
++    fn markdown_switched(&mut self) {
++        let mut any = false;
++        for open in self.documents.values().filter(|open| open.markdown_file) {
++            let _ = open.jobs.send(Job::Reload);
++            any = true;
++        }
++        if any {
++            self.refresh_drawing();
++            self.refresh_inlay_hints();
++        }
++    }
++
+     /// Asks the client to ask for its documents' plans again, when it takes refreshes.
+     fn refresh_drawing(&mut self) {
+         if self.drawing.is_some_and(|drawing| drawing.refresh_support) {
+@@ -327,9 +348,13 @@ impl Server {
+                 version,
+                 diagnostics,
+             } => {
++                let served = self
++                    .documents
++                    .get(uri.as_str())
++                    .is_none_or(|open| self.is_served(open));
+                 self.notify::<PublishDiagnostics>(PublishDiagnosticsParams {
+                     uri,
+-                    diagnostics,
++                    diagnostics: if served { diagnostics } else { Vec::new() },
+                     version,
+                 });
+             }
+@@ -413,10 +438,10 @@ impl Server {
+                 self.respond(Response::new_ok(id, Value::Null));
+             }
+             Ok((uri, request)) => match self.documents.get(uri.as_str()) {
+-                Some(open) => {
++                Some(open) if self.is_served(open) => {
+                     let _ = open.jobs.send(Job::Request { id, request });
+                 }
+-                None => self.respond(Response::new_ok(id, Value::Null)),
++                _ => self.respond(Response::new_ok(id, Value::Null)),
+             },
+             Err(error) => self.respond(Response::new_err(
+                 id,
+@@ -426,6 +451,12 @@ impl Server {
+         }
+     }
+ 
++    /// Whether the server answers about `open`: a `.md` file only while `markdown.enabled` is on (a document drawn in
++    /// the editor, decision 13).
++    fn is_served(&self, open: &Open) -> bool {
++        !open.markdown_file || self.settings.markdown.enabled
++    }
++
+     /// Whether the settings switch off what `request` asks for: tables aligned on formatting, or as they are typed;
+     /// values as inlay hints.
+     fn is_switched_off(&self, request: &DocumentRequest) -> bool {
+@@ -498,6 +529,7 @@ impl Server {
+                 root.display()
+             ));
+         }
++        let markdown_file = is_markdown_file(&path);
+         let document = Document {
+             uri: text_document.uri.clone(),
+             path,
+@@ -515,8 +547,13 @@ impl Server {
+             };
+             worker::run(document, encoding, open, queue, output, registry, previews);
+         });
+-        self.documents
+-            .insert(text_document.uri.as_str().to_owned(), Open { jobs });
++        self.documents.insert(
++            text_document.uri.as_str().to_owned(),
++            Open {
++                jobs,
++                markdown_file,
++            },
++        );
+     }
+ 
+     fn reload_all(&self) {
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index c611874a..8d2094ec 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -217,6 +217,7 @@ fn uri_of(path: &std::path::Path) -> String {
+ 
+ mod drawing;
+ mod inlay_hints;
++mod markdown_files;
+ mod own_packs;
+ mod preview;
+ mod registry;
+diff --git a/crates/lsp/src/server/tests/markdown_files.rs b/crates/lsp/src/server/tests/markdown_files.rs
+new file mode 100644
+index 00000000..d79e1b94
+--- /dev/null
++++ b/crates/lsp/src/server/tests/markdown_files.rs
+@@ -0,0 +1,80 @@
++//! `.md` files through the protocol ([a document drawn in the editor], decision 13): read as the spec reads them, a
++//! plain one with Markdown's features only, and `compmd.markdown.enabled` switching them off live.
++//!
++//! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
++
++use super::*;
++
++/// A plain Markdown file: `:::` and `{{…}}` are text, so nothing in it is CompMD's to report.
++const PLAIN: &str = "# Notes\n\n::: gird\nText {{nobody}}.\n:::\n";
++
++/// A client with the document `name` in a folder of its own open with `text`, and its first diagnostics' codes.
++fn opened(folder_name: &str, name: &str, text: &str) -> (Client, String, Vec<String>) {
++    let uri = uri_of(&folder(folder_name).join(name));
++    let (client, _) = Client::start(json!({ "capabilities": {} }));
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "markdown", "version": 1, "text": text } }));
++    let diagnostics = client.diagnostics();
++    (client, uri, diagnostics)
++}
++
++/// The hover at line `line`, character `character` of `uri`, as request `id`.
++fn hover(client: &Client, id: i32, uri: &str, (line, character): (u32, u32)) -> Value {
++    let params = json!({ "textDocument": { "uri": uri }, "position": { "line": line, "character": character } });
++    client
++        .ask(id, "textDocument/hover", params)
++        .result
++        .unwrap_or_default()
++}
++
++#[test]
++fn a_plain_markdown_file_has_no_compmd_diagnostics_or_hints() {
++    let (client, uri, diagnostics) = opened("markdown-plain", "notes.md", PLAIN);
++    assert_eq!(diagnostics, Vec::<String>::new(), "no F002 for `gird`");
++    assert_eq!(hover(&client, 3, &uri, (2, 5)), Value::Null);
++    let folding = client.ask(
++        4,
++        "textDocument/foldingRange",
++        json!({ "textDocument": { "uri": uri } }),
++    );
++    assert!(folding.result.is_some_and(|ranges| ranges.is_array()));
++    client.stop();
++}
++
++#[test]
++fn a_md_file_with_an_md_key_is_compmd() {
++    let text = format!("---\nmd:\n  version: 1\n---\n{PLAIN}");
++    let (client, uri, diagnostics) = opened("markdown-compmd", "notes.md", &text);
++    assert!(diagnostics.contains(&"F002".to_owned()), "{diagnostics:?}");
++    assert_ne!(hover(&client, 3, &uri, (6, 5)), Value::Null);
++    client.stop();
++}
++
++#[test]
++fn markdown_files_are_switched_off_and_on_live() {
++    let text = format!("---\nmd: {{}}\n---\n{PLAIN}");
++    let (client, uri, diagnostics) = opened("markdown-switch", "notes.md", &text);
++    assert!(diagnostics.contains(&"F002".to_owned()));
++    let switched = |enabled: bool| {
++        client.notify(
++            "workspace/didChangeConfiguration",
++            json!({ "settings": { "compmd": { "markdown": { "enabled": enabled } } } }),
++        );
++        client.diagnostics()
++    };
++    assert_eq!(switched(false), Vec::<String>::new(), "cleared");
++    assert_eq!(hover(&client, 3, &uri, (5, 5)), Value::Null, "not served");
++    assert!(switched(true).contains(&"F002".to_owned()), "served again");
++    assert_ne!(hover(&client, 4, &uri, (5, 5)), Value::Null);
++    client.stop();
++}
++
++#[test]
++fn a_comp_md_file_is_served_whatever_the_markdown_setting() {
++    let uri = uri_of(&folder("markdown-off-compmd").join("a.comp.md"));
++    let (client, _) = Client::start(
++        json!({ "capabilities": {}, "initializationOptions": { "markdown": { "enabled": false } } }),
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": PLAIN } }));
++    assert!(client.diagnostics().contains(&"F002".to_owned()));
++    client.stop();
++}
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index cdbfbc43..9df5894b 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -33,6 +33,7 @@ use crate::features::inlay_hints::{self, ValueLabel};
+ use crate::features::{self, Asked, DocumentRequest};
+ use crate::fetched_packs::FetchedPacks;
+ use crate::files::{EditorFiles, OpenTexts};
++use crate::markdown_file::is_markdown_file;
+ use crate::own_packs::Unregistered;
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
+@@ -176,8 +177,10 @@ fn process(
+         Origins::Any => (AllowedOrigins::Every, json!("any")),
+         Origins::Listed(origins) => (AllowedOrigins::Listed(origins.clone()), json!(origins)),
+     };
++    let markdown = is_markdown_file(path);
+     let page = PageRequest {
+         path: relative(path, root),
++        markdown,
+         reads: Rc::clone(&reads),
+         policy: translated.policy.clone(),
+         ambient: translated.ambient.clone(),
+@@ -200,7 +203,10 @@ fn process(
+         fetched.source(),
+     ]);
+     let processor = Processor::new(relative(path, root), text)
+-        .parse(&ParseOptions::default())
++        .parse(&ParseOptions {
++            markdown,
++            ..ParseOptions::default()
++        })
+         .analysing(ComponentReader)
+         .resolve_with(
+             Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
+@@ -594,6 +600,7 @@ pub(crate) fn run(
+                 let asked = Asked {
+                     processor: worker.processor.as_ref(),
+                     uri: &worker.document.uri,
++                    markdown_file: is_markdown_file(&worker.document.path),
+                     text: &worker.document.text,
+                     version: worker.document.version,
+                     encoding: worker.encoding,
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index 57476ceb..bbffee31 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -39,6 +39,10 @@ pub struct ParseOptions {
+     /// Metadata a host keeps apart from the text, equivalent to frontmatter (spec §2.1). A document with its own
+     /// frontmatter uses only that, and W115 reports the metadata as ignored.
+     pub metadata: Option<Value>,
++    /// Whether the file is opened as plain Markdown, a `.md` file, rather than as CompMD (a `.comp.md` file, or the
++    /// media type): it is then CompMD only when its frontmatter, or the host's metadata, has an `md` key, and
++    /// otherwise CommonMark and GFM, which CompMD processing never applies to (spec §2).
++    pub markdown: bool,
+ }
+ 
+ /// The result of parsing a document.
+@@ -56,6 +60,12 @@ pub(crate) struct Parsed {
+ }
+ 
+ impl Parsed {
++    /// Whether CompMD processing applies to the document, or it is plain CommonMark and GFM (F001, F033, or a `.md`
++    /// file without an `md` key).
++    pub(crate) fn compmd(&self) -> bool {
++        self.syntax.compmd
++    }
++
+     /// The tree, shared, and the settings, for resolving: the caller keeps the diagnostics and the units.
+     pub(crate) fn for_resolving(&self) -> Self {
+         Self {
+@@ -102,6 +112,17 @@ pub(crate) fn parse(text: &str, options: &ParseOptions) -> Parsed {
+             settings = Settings::read(document, "");
+         }
+     }
++    if options.markdown
++        && metadata
++            .as_ref()
++            .and_then(|value| value.get("md"))
++            .is_none()
++    {
++        // A `.md` file without an `md` key: nothing CompMD reads or reports applies to it.
++        compmd = false;
++        settings = Settings::default();
++        diagnostics.clear();
++    }
+     let syntax = Syntax {
+         compmd,
+         wiki_links: metadata.as_ref().is_some_and(frontmatter::wiki_links),
+@@ -312,6 +333,7 @@ mod tests {
+     fn host_metadata_opts_in_to_syntax_when_there_is_no_frontmatter() {
+         let options = ParseOptions {
+             metadata: Some(serde_json::json!({ "md": { "syntax": ["wiki-links"] } })),
++            ..ParseOptions::default()
+         };
+         let tree = serde_json::to_value(&*parse("[[Home]]", &options).root).unwrap();
+         assert_eq!(tree["children"][0]["children"][0]["type"], "wikiLink");
+@@ -324,6 +346,7 @@ mod tests {
+                 "title": "Notes",
+                 "md": { "import": [{ "from": "@acme/kit@1", "names": "*" }], "imports": [] }
+             })),
++            ..ParseOptions::default()
+         };
+         let parsed = parse("Text.\n", &options);
+         assert_eq!(parsed.settings.doc["title"], "Notes");
+@@ -342,6 +365,7 @@ mod tests {
+     fn host_metadata_of_another_major_version_makes_the_document_plain() {
+         let options = ParseOptions {
+             metadata: Some(serde_json::json!({ "md": { "version": 2 } })),
++            ..ParseOptions::default()
+         };
+         let parsed = parse("::: box\nText.\n::: /box\n", &options);
+         assert_eq!(parsed.diagnostics[0].code, Code::F001);
+@@ -350,4 +374,50 @@ mod tests {
+             Node::ComponentContainer(_)
+         ));
+     }
++
++    #[test]
++    fn a_markdown_file_is_compmd_only_with_an_md_key() {
++        let markdown = ParseOptions {
++            markdown: true,
++            ..ParseOptions::default()
++        };
++        let box_ = "::: box\nText {{md.doc.title}}.\n::: /box\n";
++        let container = |parsed: &Parsed| {
++            parsed
++                .root
++                .children
++                .iter()
++                .any(|node| matches!(node, Node::ComponentContainer(_)))
++        };
++        let plain = parse(box_, &markdown);
++        assert!(!plain.compmd() && !container(&plain), "no frontmatter");
++        let authors = parse(&format!("---\ntitle: A\nmd2: x\n---\n{box_}"), &markdown);
++        assert!(
++            !authors.compmd() && !container(&authors),
++            "the author's keys only"
++        );
++        assert_eq!(authors.diagnostics, [], "no W111 for an author's key");
++        assert!(
++            matches!(authors.root.children[0], Node::Yaml(_)),
++            "the frontmatter stays"
++        );
++        let compmd = parse(&format!("---\nmd:\n  version: 1\n---\n{box_}"), &markdown);
++        assert!(compmd.compmd() && container(&compmd));
++        let toml = parse(&format!("+++\n[md]\nversion = 1\n+++\n{box_}"), &markdown);
++        assert!(toml.compmd());
++        let host = ParseOptions {
++            metadata: Some(serde_json::json!({ "md": {} })),
++            markdown: true,
++        };
++        assert!(parse(box_, &host).compmd(), "the host's metadata has `md`");
++        let unknown = ParseOptions {
++            metadata: Some(serde_json::json!({ "title": "A" })),
++            markdown: true,
++        };
++        assert!(!parse(box_, &unknown).compmd());
++        assert!(
++            parse(box_, &ParseOptions::default()).compmd(),
++            "a `.comp.md` file"
++        );
++    }
+ }
+diff --git a/crates/processor/src/plain.rs b/crates/processor/src/plain.rs
+index f5b4d696..dc8e7622 100644
+--- a/crates/processor/src/plain.rs
++++ b/crates/processor/src/plain.rs
+@@ -154,6 +154,7 @@ mod tests {
+             "See [[Books|my books]] and [[Rome]].\n",
+             &ParseOptions {
+                 metadata: Some(json!({"md": {"syntax": ["wiki-links"]}})),
++                ..ParseOptions::default()
+             },
+         );
+         assert_eq!(wiki, "See my books and Rome.");
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index a98b1c9f..d0609c32 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -268,9 +268,13 @@ impl Processor<New> {
+     }
+ 
+     /// Stage 1 for an example (spec §7.8), whose text is a ` ```compmd ` block's: as [`Self::parse`], for a document
+-    /// that makes no examples of its own.
++    /// that makes no examples of its own, and is CompMD, whatever file holds it.
+     fn parse_example(self, options: &ParseOptions) -> Processor<Parsed> {
+-        let mut parsed = self.parse(options);
++        let options = ParseOptions {
++            markdown: false,
++            ..options.clone()
++        };
++        let mut parsed = self.parse(&options);
+         parsed.state.example = true;
+         parsed
+     }
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 8b6a4799..38a83914 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -98,7 +98,8 @@ impl Processor<Expanded> {
+ 
+     /// What is at code point `offset` of the processed document's text, and what it takes: a component's name, a
+     /// param's key or value, a param list, a slot, with the diagnostics there and what may be written there. `None`
+-    /// where there is nothing to say, such as in plain prose. It is a lookup in what the processor keeps, so it can
++    /// where there is nothing to say, such as in plain prose, and in a document CompMD processing doesn't apply to
++    /// ([`Self::is_compmd`]). It is a lookup in what the processor keeps, so it can
+     /// answer on every move of a caret.
+     ///
+     /// ```
+@@ -124,6 +125,9 @@ impl Processor<Expanded> {
+     /// ```
+     #[must_use]
+     pub fn hint_at(&self, offset: usize) -> Option<crate::hints::PositionalHint> {
++        if !self.is_compmd() {
++            return None;
++        }
+         crate::hints::at(&self.state.validated.resolved, &self.diagnostics, offset)
+     }
+ 
+@@ -151,6 +155,9 @@ impl Processor<Expanded> {
+     /// ```
+     #[must_use]
+     pub fn signature_at(&self, offset: usize) -> Option<crate::hints::SignatureHelp> {
++        if !self.is_compmd() {
++            return None;
++        }
+         crate::hints::signature_at(&self.state.validated.resolved, offset)
+     }
+ 
+@@ -177,12 +184,16 @@ impl Processor<Expanded> {
+     /// ```
+     #[must_use]
+     pub fn definition_at(&self, offset: usize) -> Option<crate::hints::Defined> {
++        if !self.is_compmd() {
++            return None;
++        }
+         crate::hints::definition_at(&self.state.validated.resolved, offset)
+     }
+ 
+     /// The document's syntax tokens ([`crate::tokens`]): where each span of CompMD's syntax is and what it is, in the
+     /// order they start, a name standing for no component marked `unknown`. A lookup, as [`Self::hint_at`] is: each
+-    /// line is read again, so a line being typed has its tokens too.
++    /// line is read again, so a line being typed has its tokens too. None in a document CompMD processing doesn't apply
++    /// to.
+     ///
+     /// ```
+     /// use compmd::context::RenderContext;
+@@ -204,6 +215,9 @@ impl Processor<Expanded> {
+     /// ```
+     #[must_use]
+     pub fn tokens(&self) -> Vec<crate::tokens::SyntaxToken> {
++        if !self.is_compmd() {
++            return Vec::new();
++        }
+         let resolved = &self.state.validated.resolved;
+         crate::tokens::of(resolved.document(resolved.main))
+     }
+@@ -215,6 +229,35 @@ impl Processor<Expanded> {
+         &resolved.document(resolved.main).root
+     }
+ 
++    /// Whether the document is CompMD, or plain CommonMark and GFM, which CompMD processing never applies to (spec
++    /// §2): a `.md` file without an `md` key ([`ParseOptions::markdown`](crate::ParseOptions::markdown)), or a
++    /// frontmatter that makes processing not apply (F001, F033).
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let processed = |text: &str| {
++    ///     let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    ///     Processor::new("notes.md", text)
++    ///         .parse(&ParseOptions { markdown: true, ..ParseOptions::default() })
++    ///         .resolve((), (), &Ambient::default())
++    ///         .validate(&[])
++    ///         .load(context, (), ())
++    ///         .expand(&Default::default())
++    /// };
++    /// let plain = processed("::: box\nText.\n::: /box\n");
++    /// assert!(!plain.is_compmd(), "a `.md` file without `md`");
++    /// assert!(plain.hint_at(5).is_none() && plain.tokens().is_empty(), "`:::` is text");
++    /// let compmd = processed("---\nmd:\n  version: 1\n---\n::: box\nText.\n::: /box\n");
++    /// assert!(compmd.is_compmd() && compmd.hint_at(30).is_some());
++    /// ```
++    #[must_use]
++    pub fn is_compmd(&self) -> bool {
++        self.state.validated.edit_context.parsed.compmd()
++    }
++
+     /// Whether processing failed: in strict mode ([`expand::Options::mode`](crate::expand::Options::mode)), any `F`
+     /// diagnostic fails it (spec §10.1). The tree and the diagnostics are there either way.
+     ///
+diff --git a/crates/processor/src/tokens/tests.rs b/crates/processor/src/tokens/tests.rs
+index ad9e3b46..f4553ee7 100644
+--- a/crates/processor/src/tokens/tests.rs
++++ b/crates/processor/src/tokens/tests.rs
+@@ -135,14 +135,17 @@ fn the_frontmatters_md_key_in_yaml_and_toml() {
+         ["md frontmatter-key"]
+     );
+     assert_eq!(
+-        tokens(
+-            "+++\nmd.version = 1\n[md]\nlang = \"en\"\n[[md.data]]\nfrom = \"a.csv\"\nmdx = 1\n+++\n"
+-        ),
+-        [
+-            "md frontmatter-key",
+-            "md frontmatter-key",
+-            "md frontmatter-key"
+-        ]
++        tokens("+++\nmd.version = 1\n[[md.data]]\nfrom = \"a.csv\"\nmdx = 1\n+++\n"),
++        ["md frontmatter-key", "md frontmatter-key"]
++    );
++    assert_eq!(
++        tokens("+++\n[md]\nlang = \"en\"\n+++\n"),
++        ["md frontmatter-key"]
++    );
++    assert_eq!(
++        tokens("+++\nmd.version = 1\n[md]\nlang = \"en\"\n+++\n::: box\n::: /box\n"),
++        Vec::<String>::new(),
++        "F033: CompMD processing doesn't apply"
+     );
+ }
+ 
+diff --git a/crates/processor/tests/conformance.rs b/crates/processor/tests/conformance.rs
+index bfb2ab60..8c790f3e 100644
+--- a/crates/processor/tests/conformance.rs
++++ b/crates/processor/tests/conformance.rs
+@@ -96,6 +96,7 @@ fn parse_case(dir: &Path, case: &Value) -> Parsed {
+     let context = read_json(&dir.join("context.json")).unwrap_or(Value::Null);
+     let options = ParseOptions {
+         metadata: context.get("metadata").cloned(),
++        ..ParseOptions::default()
+     };
+     let parsed = Processor::new("input.comp.md", input).parse(&options);
+     let tree = serde_json::to_value(parsed.tree()).expect("the tree serializes");
+diff --git a/crates/processor/tests/edit.rs b/crates/processor/tests/edit.rs
+index b903cb0c..20d59d8b 100644
+--- a/crates/processor/tests/edit.rs
++++ b/crates/processor/tests/edit.rs
+@@ -446,3 +446,37 @@ fn an_edit_past_the_end_appends() {
+     let json = serde_json::to_value(processor.tree()).unwrap();
+     assert_eq!(json["children"][1]["children"][0]["value"], "Two.");
+ }
++
++#[test]
++fn a_markdown_file_becomes_compmd_when_an_edit_writes_its_md_key_and_plain_again_without() {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::default(),
++    };
++    let text = "---\ntitle: A\n---\n::: box\nText.\n::: /box\n";
++    let processor = Processor::new("notes.md", text)
++        .parse(&ParseOptions {
++            markdown: true,
++            ..ParseOptions::default()
++        })
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&Options::default());
++    assert!(!processor.is_compmd());
++    let body = text.find("Text").expect("the body");
++    let processor = processor.edit(&typed(body, "More "));
++    assert!(!processor.is_compmd(), "an edit in the body");
++    let processor = processor.edit(&typed(4, "md: {}\n"));
++    assert!(processor.is_compmd(), "the `md` key");
++    let json = serde_json::to_value(processor.tree()).unwrap();
++    assert_eq!(json["children"][1]["type"], "componentContainer");
++    let processor = processor.edit(&TextEdit {
++        start: 4,
++        end: 11,
++        text: String::new(),
++    });
++    assert!(!processor.is_compmd(), "without it again");
++}
+diff --git a/crates/processor/tests/host/diagnostics_and_their_stages.rs b/crates/processor/tests/host/diagnostics_and_their_stages.rs
+index 245ec94d..4be48801 100644
+--- a/crates/processor/tests/host/diagnostics_and_their_stages.rs
++++ b/crates/processor/tests/host/diagnostics_and_their_stages.rs
+@@ -54,6 +54,7 @@ fn a_hosts_metadata_is_a_document_without_frontmatter_s_frontmatter() {
+     let host = Host {
+         parse: ParseOptions {
+             metadata: Some(json!({ "title": "From the host" })),
++            ..ParseOptions::default()
+         },
+         ..Host::default()
+     };
+@@ -69,6 +70,7 @@ fn a_hosts_metadata_gives_every_md_key_a_frontmatter_would_imports_too() {
+             metadata: Some(
+                 json!({ "md": { "import": [{ "from": "@acme/kit@1", "names": "*" }] } }),
+             ),
++            ..ParseOptions::default()
+         },
+         ..Host::default().with(
+             "@acme/kit",
+@@ -85,6 +87,7 @@ fn what_is_wrong_in_a_hosts_metadata_is_reported_at_line_1_since_it_isnt_in_the_
+     let host = Host {
+         parse: ParseOptions {
+             metadata: Some(json!({ "md": { "imports": [] } })),
++            ..ParseOptions::default()
+         },
+         ..Host::default()
+     };
+@@ -108,6 +111,7 @@ fn a_hosts_metadata_for_a_document_with_frontmatter_is_ignored_with_w115() {
+     let host = Host {
+         parse: ParseOptions {
+             metadata: Some(json!({ "title": "From the host" })),
++            ..ParseOptions::default()
+         },
+         ..Host::default()
+     };
+diff --git a/grammars/compmd-grammars b/grammars/compmd-grammars
+index 9f11aacb..04ebd60c 160000
+--- a/grammars/compmd-grammars
++++ b/grammars/compmd-grammars
+@@ -1 +1 @@
+-Subproject commit 9f11aacb4934d4a2c67ff5a451db23fc8b4a0947
++Subproject commit 04ebd60cd01299d0d95dd13f4b911c496790566a
+diff --git a/npm-packages/wasm/src/index.test.ts b/npm-packages/wasm/src/index.test.ts
+index b9550716..2234f765 100644
+--- a/npm-packages/wasm/src/index.test.ts
++++ b/npm-packages/wasm/src/index.test.ts
+@@ -68,6 +68,16 @@ describe("process", () => {
+     });
+   });
+ 
++  it("reads a file opened as Markdown as CompMD only with an `md` key", () => {
++    const text = ":: nothing[Text]\n";
++    const opened = (files: Record<string, string>): Request => ({ path: "notes.md", files, markdown: true, now: "2026-10-22T09:00:00Z" });
++    const plain = process(opened({ "notes.md": text }));
++    expect(plain.diagnostics).toEqual([]);
++    expect(plain.parse.children[0]?.type).toBe("paragraph");
++    const compmd = process(opened({ "notes.md": `---\nmd: {}\n---\n${text}` }));
++    expect(compmd.diagnostics.map(({ code }) => code)).toEqual(["F002"]);
++  });
++
+   it("reports diagnostics with their stage", () => {
+     const processed = process({ path: "a.comp.md", files: { "a.comp.md": ":: nothing[Text]\n" }, now: "2026-10-22T09:00:00Z" });
+     expect(processed.diagnostics).toMatchObject([{ code: "F002", severity: "error", range: { start: { line: 1, column: 4 } }, stage: "resolve" }]);
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 613c1bc8..bb012fca 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -36,6 +36,8 @@ export interface Request {
+   path: string;
+   /** The files of the document's root folder by their `/`-separated paths: the processed document, what it imports, its data. */
+   files?: Record<string, string>;
++  /** Whether the document is opened as plain Markdown, a `.md` file: CompMD only when its frontmatter has an `md` key, otherwise CommonMark and GFM (spec §2). */
++  markdown?: boolean;
+   /** The registry's packs by name, each with its releases. */
+   packs?: Record<string, PackRelease[]>;
+   /** Packs every document imports, at the lowest priority (spec §6.3). */
+diff --git a/npm-packages/wasm/src/request.rs b/npm-packages/wasm/src/request.rs
+index 313b697e..77213ad4 100644
+--- a/npm-packages/wasm/src/request.rs
++++ b/npm-packages/wasm/src/request.rs
+@@ -24,6 +24,9 @@ struct Request {
+     /// The files of the document's root folder by their `/`-separated paths.
+     #[serde(default)]
+     files: HashMap<String, String>,
++    /// Whether the document is opened as plain Markdown, a `.md` file: CompMD only with an `md` key (spec §2).
++    #[serde(default)]
++    markdown: bool,
+     /// The registry's packs, by name.
+     #[serde(default)]
+     packs: HashMap<String, Vec<LoadedRelease>>,
+@@ -204,7 +207,10 @@ impl Request {
+             pending: pending_packs,
+         };
+         let validated = Processor::new(self.path, text.as_str())
+-            .parse(&ParseOptions::default())
++            .parse(&ParseOptions {
++                markdown: self.markdown,
++                ..ParseOptions::default()
++            })
+             .analysing(reader)
+             .resolve_with(self.files, packs, &ambient, &self.policy)
+             .validate(&self.allowed_origins);

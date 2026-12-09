@@ -1,0 +1,32 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "0165c90b506ee296daaa30f214e67d1954a4028a",
+    "head": "6b2daa8661cd1241d9b7350307dc195d2f091a9b"
+  },
+  "files": [
+    {
+      "path": "npm-packages/render/src/block-lines.test.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/block-lines.ts",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/blocks.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/render/src/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-26T00:01:29Z"
+}

@@ -1,0 +1,1256 @@
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 5aea553b..9c164288 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -43,6 +43,7 @@ The stages are the states of a `compmd::Processor`: each stage takes the process
+ - `hint_at`, from the expanded state: what is at a place in the text, and what it takes (`hints::PositionalHint`): a component's name, a param's key or value, a param list, a slot, a step of an interpolation's or an expression's path, a function, a frontmatter key or a type name; with what may be written there and the diagnostics there. It is a lookup, so an editor asks on every move of the caret, and it reads the caret's line again, so half-typed text has a hint too ([its design](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)).
+ - `signature_at` and `definition_at`, from the expanded state, lookups as `hint_at` is: what is being written at a place (`hints::SignatureHelp`: the call of an expression with its function and argument, or a component's param list with every param it takes and the one written), and where what a place names is defined (`hints::Defined`: a component's definition fence or the file that exports it, what an import's `from` loads, a data import). A ` ```compmd ` example's param list has its hints too: `render`, the common params, `class` and `id`. `tree::DeclaredType::written` is public.
+ - `tokens`, from the expanded state: where each span of CompMD's syntax is and what it is (`tokens::SyntaxToken`, by the token names every grammar and the language server share: a component's marker and name, a slot's name, a param's breakpoint, key and value, an expression's parentheses, an interpolation's braces and path, the frontmatter's `md` key), a name that stands for no component marked `unknown`. A lookup that reads each line again, as `hint_at` does.
++- `path_references` and `rename_key`, from the expanded state: every place the document reads a metadata path (`md.doc.due_date`, `md.input.week`, `md.data.sales`), in every expression it writes (a param's `(…)`, an interpolation's `{{…}}`), by dot, in `has(…)` or by a string literal index, in code points; and the `TextEdit`s that rename its key, each over the key's name only (`path_references::KeyRename`). An index computed when it runs (`md.doc[name]`) is listed as `unrewritable`, not edited; text that only looks like a read, in code, prose or a CEL string, isn't one. For a host that lets a writer rename a field its documents read. `Program::indexings` gives an expression's indexes of a path, as `selections` gives its selections.
+ - `evaluate`, from the expanded state: a CEL expression's value in the scope the document's body sees at its top level (`md.doc`, `md.data`, `md.input` with this render's values, the `md.` functions at its time), as JSON, or its F024 placed in the expression. It is checked against the document's types and evaluated within the work budget, as an expression in the document is, and changes nothing: for a developer's console.
+ - `evaluations`, from the expanded state: what the render evaluated of each interpolation and expression param written in the document, in its body and its own definitions (`evaluations::Evaluation`): where it is, the value its first evaluation gave, or none when one failed, and how many times it was evaluated (once per iteration, invocation and responsive breakpoint), kept in place across edits; for an editor that shows a value beside what gave it. What the render didn't reach, as an `if`'s other branch, isn't there.
+ - `splice`, from the expanded state: what the last edit changed in the expanded tree (`processor::Splice`), for a host that keeps its own copy of the tree.
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index bef98803..ee5fa0ee 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -25,7 +25,7 @@ mod variables;
+ 
+ pub use eval::BUDGET;
+ pub use parser::MAX_DEPTH;
+-pub use selections::Selection;
++pub use selections::{Indexing, Selection};
+ pub use types::Type;
+ pub use value::{Key, Value};
+ 
+@@ -296,7 +296,24 @@ impl Program {
+     #[must_use]
+     pub fn selections(&self, path: &str) -> Vec<Selection> {
+         let path: Vec<&str> = path.split('.').collect();
+-        selections::selections(&self.expr, &path)
++        selections::reads(&self.expr, &path).selections
++    }
++
++    /// Each index the program takes of `path`, `md.doc` say, in the order they are written: the key of a string
++    /// literal (`md.doc["title"]`), or none for a key computed when it runs (`md.doc[name]`), and where the index is.
++    /// An index by another literal (`[0]`) names no field and isn't one of them.
++    ///
++    /// ```
++    /// use compmd::cel::Program;
++    ///
++    /// let program = Program::parse("md.doc['due'] + md.doc[key] + md.doc.note").expect("an expression");
++    /// let keys: Vec<_> = program.indexings("md.doc").into_iter().map(|i| (i.key, i.at)).collect();
++    /// assert_eq!(keys, [(Some("due".to_string()), 7), (None, 22)]);
++    /// ```
++    #[must_use]
++    pub fn indexings(&self, path: &str) -> Vec<Indexing> {
++        let path: Vec<&str> = path.split('.').collect();
++        selections::reads(&self.expr, &path).indexings
+     }
+ 
+     /// The variables the program reads, each once, in the order it reads them; a comprehension's own variable is
+diff --git a/crates/processor/src/cel/selections.rs b/crates/processor/src/cel/selections.rs
+index ee67f2db..5de89b11 100644
+--- a/crates/processor/src/cel/selections.rs
++++ b/crates/processor/src/cel/selections.rs
+@@ -1,7 +1,8 @@
+-//! Where an expression selects a field by dot under a path, `title` in `md.doc.title`: for a caller that rewrites the
+-//! names of the fields an expression reads, such as one that stores them by an ID and shows them by their name.
++//! Where an expression reads a field under a path: by dot, `title` in `md.doc.title`, or by index, `md.doc["title"]`.
++//! For a caller that rewrites the names of the fields an expression reads, such as one that stores them by an ID and
++//! shows them by their name, or one that renames a key.
+ 
+-use super::ast::Expr;
++use super::ast::{Expr, Literal};
+ use std::ops::Range;
+ 
+ /// A field an expression selects by dot under a path: `title` in `md.doc.title`, or in `has(md.doc.title)`.
+@@ -13,12 +14,33 @@ pub struct Selection {
+     pub range: Range<usize>,
+ }
+ 
+-/// The fields `expr` selects by dot under `path` (`["md", "doc"]`), in the order they are written. A comprehension's
+-/// own variable that has `path`'s first name hides it, so what is selected from that variable isn't counted.
+-pub(super) fn selections(expr: &Expr, path: &[&str]) -> Vec<Selection> {
+-    let mut found = Vec::new();
++/// An index an expression takes of a path: `md.doc["title"]`, or `md.doc[name]`, whose key is computed.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Indexing {
++    /// The key, when the index is a string literal; `None` for one computed when the expression runs.
++    pub key: Option<String>,
++    /// Where the index is written, in code points from the start of the expression: a string literal's opening quote
++    /// (or its prefix), else the `[`.
++    pub at: usize,
++}
++
++/// What an expression reads under a path, each in the order it is written.
++#[derive(Debug, Default)]
++pub(super) struct Reads {
++    pub(super) selections: Vec<Selection>,
++    pub(super) indexings: Vec<Indexing>,
++}
++
++/// What `expr` reads under `path` (`["md", "doc"]`), by dot and by index, in the order they are written. A
++/// comprehension's own variable that has `path`'s first name hides it, so what is read of that variable isn't counted.
++/// An index by a literal that isn't a string (`[0]`) names no field, and isn't counted.
++pub(super) fn reads(expr: &Expr, path: &[&str]) -> Reads {
++    let mut found = Reads::default();
+     walk(expr, path, &mut Vec::new(), &mut found);
+-    found.sort_by_key(|selection| selection.range.start);
++    found
++        .selections
++        .sort_by_key(|selection| selection.range.start);
++    found.indexings.sort_by_key(|indexing| indexing.at);
+     found
+ }
+ 
+@@ -33,12 +55,12 @@ fn is_path(expr: &Expr, path: &[&str], bound: &[String]) -> bool {
+     }
+ }
+ 
+-fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Vec<Selection>) {
++fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) {
+     match expr {
+         Expr::Literal(..) | Expr::Ident(..) => {}
+         Expr::Select(operand, field, at) | Expr::Has(operand, field, _, at) => {
+             if is_path(operand, path, bound) {
+-                found.push(Selection {
++                found.selections.push(Selection {
+                     name: field.clone(),
+                     range: *at..*at + field.chars().count(),
+                 });
+@@ -46,10 +68,23 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Vec<Sel
+             walk(operand, path, bound, found);
+         }
+         Expr::Unary(_, operand, _) => walk(operand, path, bound, found),
+-        Expr::Index(left, right, _)
+-        | Expr::Binary(_, left, right, _)
+-        | Expr::And(left, right, _)
+-        | Expr::Or(left, right, _) => {
++        Expr::Index(left, right, at) => {
++            if is_path(left, path, bound) {
++                match &**right {
++                    Expr::Literal(Literal::String(key), literal) => {
++                        found.indexings.push(Indexing {
++                            key: Some(key.clone()),
++                            at: *literal,
++                        });
++                    }
++                    Expr::Literal(..) => {}
++                    _ => found.indexings.push(Indexing { key: None, at: *at }),
++                }
++            }
++            walk(left, path, bound, found);
++            walk(right, path, bound, found);
++        }
++        Expr::Binary(_, left, right, _) | Expr::And(left, right, _) | Expr::Or(left, right, _) => {
+             walk(left, path, bound, found);
+             walk(right, path, bound, found);
+         }
+@@ -154,4 +189,47 @@ mod tests {
+         // A comprehension's own `md` hides the document's.
+         assert_eq!(names("[1].map(md, md.doc.a) + [md.doc.b]"), ["b"]);
+     }
++
++    /// Each index `source` takes of `md.doc`: its key, and what is written from where it is.
++    fn indexed(source: &str) -> Vec<(Option<String>, String)> {
++        Program::parse(source)
++            .expect("an expression")
++            .indexings("md.doc")
++            .into_iter()
++            .map(|indexing| (indexing.key, source.chars().skip(indexing.at).collect()))
++            .collect()
++    }
++
++    #[test]
++    fn each_index_of_the_path_with_its_key_when_it_is_a_string() {
++        assert_eq!(
++            indexed(r#"md.doc["due"] < md.doc[r'note'] + md.doc[name]"#),
++            [
++                (
++                    Some("due".into()),
++                    r#""due"] < md.doc[r'note'] + md.doc[name]"#.into()
++                ),
++                (Some("note".into()), "r'note'] + md.doc[name]".into()),
++                (None, "[name]".into()),
++            ]
++        );
++        assert_eq!(
++            indexed("md.data[0] + md.doc.a[1] + [md.doc][0]"),
++            [],
++            "not the path's, or a number"
++        );
++        assert_eq!(
++            indexed("[1].map(md, md.doc['a'])"),
++            [],
++            "a comprehension's own `md`"
++        );
++        assert_eq!(
++            indexed("md.doc[md.doc['k']]"),
++            [
++                (None, "[md.doc['k']]".into()),
++                (Some("k".into()), "'k']]".into())
++            ],
++            "an index within an index"
++        );
++    }
+ }
+diff --git a/crates/processor/src/lib.rs b/crates/processor/src/lib.rs
+index 72a0b7df..ad4d2bb3 100644
+--- a/crates/processor/src/lib.rs
++++ b/crates/processor/src/lib.rs
+@@ -43,6 +43,7 @@ mod named;
+ mod nearest;
+ mod nesting;
+ mod parse;
++pub mod path_references;
+ pub mod plain;
+ pub mod policy;
+ pub mod processor;
+@@ -57,6 +58,7 @@ pub mod tree;
+ pub mod unresolved_references;
+ mod validate;
+ pub mod values;
++mod written_expressions;
+ 
+ /// The names packs and their files are known by: `PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`.
+ pub use allowed_origins::AllowedOrigins;
+diff --git a/crates/processor/src/path_references.rs b/crates/processor/src/path_references.rs
+new file mode 100644
+index 00000000..5fd17661
+--- /dev/null
++++ b/crates/processor/src/path_references.rs
+@@ -0,0 +1,225 @@
++//! Every place a document reads a metadata path, `md.doc.due_date` (spec §8.1), and the edits that rename its key: for
++//! a host that lets a writer rename a field its documents read, and for an editor's references and rename. The reads
++//! are found in the document's expressions as the processor parses them ([`crate::written_expressions`]), so text that
++//! only looks like one, in a code block, in prose or inside a CEL string, isn't one.
++
++use std::fmt;
++
++use crate::cel::Program;
++use crate::parse::TextEdit;
++use crate::resolve::Document;
++use crate::written_expressions::{self, WrittenExpression};
++
++/// A metadata path's key and the path it is under: `md.doc.due_date` is the key `due_date` under `md.doc`.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct MetadataPath {
++    parent: String,
++    key: String,
++}
++
++impl MetadataPath {
++    /// The path `path`: `md`, then two names or more, each a CEL identifier (`md.doc.due_date`, `md.input.week`,
++    /// `md.data.sales`, `md.doc.address.city`).
++    ///
++    /// # Errors
++    ///
++    /// [`PathError::NotAPath`] for anything else.
++    pub fn new(path: &str) -> Result<Self, PathError> {
++        let segments: Vec<&str> = path.split('.').collect();
++        let valid = segments.len() >= 3
++            && segments[0] == "md"
++            && segments.iter().all(|segment| is_name(segment));
++        match segments.split_last() {
++            Some((key, parent)) if valid => Ok(Self {
++                parent: parent.join("."),
++                key: (*key).to_string(),
++            }),
++            _ => Err(PathError::NotAPath(path.to_string())),
++        }
++    }
++
++    /// The path it is under: `md.doc`.
++    #[must_use]
++    pub fn parent(&self) -> &str {
++        &self.parent
++    }
++
++    /// Its key: `due_date`.
++    #[must_use]
++    pub fn key(&self) -> &str {
++        &self.key
++    }
++}
++
++/// Why a path or a key can't be found or renamed.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum PathError {
++    /// Not a metadata path: `md`, then two names or more, each a CEL identifier.
++    NotAPath(String),
++    /// Not a key an expression can select by dot: a name the CEL parser reads after a `.`.
++    NotAKey(String),
++}
++
++impl fmt::Display for PathError {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::NotAPath(path) => {
++                write!(f, "`{path}` isn't a metadata path such as `md.doc.title`")
++            }
++            Self::NotAKey(key) => write!(
++                f,
++                "`{key}` isn't a key an expression can select, such as `due`"
++            ),
++        }
++    }
++}
++
++impl std::error::Error for PathError {}
++
++/// Where a key is read, in code points of the document's text, as the trees and [`TextEdit`] count them: the first
++/// code point and the one after the last.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++pub struct KeyRead {
++    /// The first code point.
++    pub start: usize,
++    /// The code point after the last.
++    pub end: usize,
++}
++
++/// Every place a document reads a path's key.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct PathReferences {
++    /// The reads of the key, each where its name is written: a selection by dot (`md.doc.due_date`, in
++    /// `has(md.doc.due_date)` too), or the text of a string literal indexing the path (`md.doc["due_date"]`). In the
++    /// order they are written.
++    pub reads: Vec<KeyRead>,
++    /// What may read the key and no edit can rename: an index of the path whose key is computed when it runs
++    /// (`md.doc[name]`), at its `[`, and a string literal naming the key with escapes, at the literal.
++    pub unrewritable: Vec<KeyRead>,
++}
++
++/// The edits that rename a path's key, and what may read it that they can't rename.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct KeyRename {
++    /// The edits, each over a read's name only, in the order they are written; applied from the last, or all at once.
++    pub edits: Vec<TextEdit>,
++    /// As [`PathReferences::unrewritable`]: left as they are, for the caller to report.
++    pub unrewritable: Vec<KeyRead>,
++}
++
++/// Every place `document` reads `path`'s key.
++pub(crate) fn find(document: &Document, path: &MetadataPath) -> PathReferences {
++    let mut found = PathReferences::default();
++    for expression in written_expressions::of(document) {
++        reads_in(&expression, path, &mut found);
++    }
++    found
++}
++
++/// Whether `key` is one an expression can select by dot, so a rename may write it.
++///
++/// # Errors
++///
++/// [`PathError::NotAKey`] when it isn't.
++pub(crate) fn check_key(key: &str) -> Result<(), PathError> {
++    if is_key(key) {
++        Ok(())
++    } else {
++        Err(PathError::NotAKey(key.to_string()))
++    }
++}
++
++/// The edits that rename `path`'s key in `document` to `key`, a key [`check_key`] admits.
++pub(crate) fn rename(document: &Document, path: &MetadataPath, key: &str) -> KeyRename {
++    let PathReferences {
++        reads,
++        unrewritable,
++    } = find(document, path);
++    let edits = reads
++        .into_iter()
++        .map(|read| TextEdit {
++            start: read.start,
++            end: read.end,
++            text: key.to_string(),
++        })
++        .collect();
++    KeyRename {
++        edits,
++        unrewritable,
++    }
++}
++
++/// The reads of `path`'s key in `expression`, added to `found`. An expression that doesn't parse reads nothing.
++fn reads_in(expression: &WrittenExpression, path: &MetadataPath, found: &mut PathReferences) {
++    let Ok(program) = Program::parse(&expression.source) else {
++        return;
++    };
++    let source: Vec<char> = expression.source.chars().collect();
++    let at = |range: (usize, usize)| KeyRead {
++        start: expression.start + range.0,
++        end: expression.start + range.1,
++    };
++    for selection in program.selections(&path.parent) {
++        if selection.name == path.key {
++            found
++                .reads
++                .push(at((selection.range.start, selection.range.end)));
++        }
++    }
++    for indexing in program.indexings(&path.parent) {
++        match indexing.key {
++            Some(key) if key == path.key => match literal_text(&source, indexing.at, &key) {
++                Some(text) => found.reads.push(at(text)),
++                None => found.unrewritable.push(at((indexing.at, indexing.at + 1))),
++            },
++            Some(_) => {}
++            None => found.unrewritable.push(at((indexing.at, indexing.at + 1))),
++        }
++    }
++    found.reads.sort();
++    found.unrewritable.sort();
++}
++
++/// Where the text of the string literal at `at` of `source` is, when it is `key` as written (no escapes): past its
++/// prefix (`r`) and its quotes, single or triple.
++fn literal_text(source: &[char], at: usize, key: &str) -> Option<(usize, usize)> {
++    let mut start = at
++        + source[at..]
++            .iter()
++            .take_while(|c| matches!(c, 'r' | 'R'))
++            .count();
++    let quote = *source.get(start).filter(|c| matches!(c, '\'' | '"'))?;
++    let quotes = if source[start..].starts_with(&[quote; 3]) {
++        3
++    } else {
++        1
++    };
++    start += quotes;
++    let end = start + key.chars().count();
++    let written: String = source.get(start..end)?.iter().collect();
++    let closed = source.get(end..end + quotes) == Some(&vec![quote; quotes][..]);
++    (written == key && closed).then_some((start, end))
++}
++
++/// Whether `name` is a CEL identifier: a letter or `_`, then letters, digits and `_`.
++fn is_name(name: &str) -> bool {
++    let mut characters = name.chars();
++    characters
++        .next()
++        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
++        && characters.all(|c| c.is_ascii_alphanumeric() || c == '_')
++}
++
++/// Whether an expression can select `key` by dot: a CEL identifier its parser reads as a field's name.
++fn is_key(key: &str) -> bool {
++    is_name(key)
++        && Program::parse(&format!("x.{key}")).is_ok_and(|program| {
++            program
++                .selections("x")
++                .first()
++                .is_some_and(|selection| selection.name == key)
++        })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/path_references/tests.rs b/crates/processor/src/path_references/tests.rs
+new file mode 100644
+index 00000000..079af2f7
+--- /dev/null
++++ b/crates/processor/src/path_references/tests.rs
+@@ -0,0 +1,230 @@
++use std::rc::Rc;
++
++use serde_json::Value;
++
++use super::{KeyRead, MetadataPath, PathError};
++use crate::context::RenderContext;
++use crate::processor::Expanded;
++use crate::{Ambient, ParseOptions, Processor};
++
++/// A document reading `md.doc.due_date` in each place an expression can be, and the same text where it is no read: in
++/// code, in prose, in a CEL string. `KEY` is the frontmatter's key.
++const DOCUMENT: &str = r#"---
++KEY: "1 December"
++key: KEY
++items: [a, b]
++---
++
++Due {{md.doc.due_date}}.
++
++::: if {when=(has(md.doc.due_date))}
++::: box {title="Due {{ md.doc.due_date }}" padding=(md.doc['due_date'] == "" ? "s" : "m")}
++Soon.
++::: /box
++::: /if
++
++::: each {in=(md.doc.items.filter(i, md.doc.due_date != "")) as=i}
++Item {{i}}, :value[due]{of=(md.doc.due_date)}.
++::: /each
++
++```compmd component=due
++params:
++  when: string
++---
++Due {{when}}.
++```
++
++:: due[Due] {when=(md.doc.due_date)}
++
++Not reads: `md.doc.due_date` in code, md.doc.due_date in prose, :value[x]{of=("md.doc.due_date")} in a string, and {{md.doc.due_dates}}.
++
++```text
++{{md.doc.due_date}}
++```
++
++A key built when it runs: :value[x]{of=(md.doc[md.doc.key])}.
++"#;
++
++fn processed(text: &str) -> Processor<Expanded> {
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    Processor::new("a.comp.md", text)
++        .parse(&ParseOptions::default())
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&crate::expand::Options::default())
++}
++
++/// The document with its frontmatter's key `due_date`, or `due` after a rename.
++fn document(key: &str) -> String {
++    DOCUMENT.replacen("KEY", key, 1).replacen("KEY", key, 1)
++}
++
++/// What each read covers in `text`, with its line.
++fn written(text: &str, reads: &[KeyRead]) -> Vec<(usize, String)> {
++    let chars: Vec<char> = text.chars().collect();
++    reads
++        .iter()
++        .map(|read| {
++            let line = chars[..read.start].iter().filter(|c| **c == '\n').count() + 1;
++            (line, chars[read.start..read.end].iter().collect())
++        })
++        .collect()
++}
++
++/// The expanded tree without what says where it is, which a rename moves, and without the frontmatter, whose key the
++/// rename changes.
++fn placeless(value: Value) -> Value {
++    match value {
++        Value::Object(map) => Value::Object(
++            map.into_iter()
++                .filter(|(key, _)| !key.to_lowercase().contains("position") && key != "origin")
++                .map(|(key, value)| (key, placeless(value)))
++                .collect(),
++        ),
++        Value::Array(items) => Value::Array(
++            items
++                .into_iter()
++                .filter(|item| item["type"] != "yaml")
++                .map(placeless)
++                .collect(),
++        ),
++        other => other,
++    }
++}
++
++#[test]
++fn every_read_of_the_key_in_every_place_and_none_of_the_look_alikes() {
++    let text = document("due_date");
++    let found = processed(&text)
++        .path_references("md.doc.due_date")
++        .expect("a path");
++    let due = |line: usize| (line, "due_date".to_string());
++    assert_eq!(
++        written(&text, &found.reads),
++        [due(7), due(9), due(10), due(10), due(15), due(16), due(26)],
++        "text, an if, a quoted param and an expression, an each, :value and a param of a definition"
++    );
++    assert_eq!(
++        written(&text, &found.unrewritable),
++        [(34, "[".to_string())],
++        "the index whose key is computed"
++    );
++}
++
++#[test]
++fn renamed_the_document_processes_to_the_same_output_with_the_new_key() {
++    let text = document("due_date");
++    let before = processed(&text);
++    let renamed = before
++        .rename_key("md.doc.due_date", "due")
++        .expect("a rename");
++    assert_eq!(renamed.edits.len(), 7);
++    assert!(renamed.edits.iter().all(|edit| edit.text == "due"));
++    let mut chars: Vec<char> = text.chars().collect();
++    for edit in renamed.edits.iter().rev() {
++        chars.splice(edit.start..edit.end, edit.text.chars());
++    }
++    // The frontmatter is the host's to rename: its key, and the value the computed index reads.
++    let edited: String = chars
++        .into_iter()
++        .collect::<String>()
++        .replacen("due_date:", "due:", 1)
++        .replacen("key: due_date", "key: due", 1);
++    for untouched in [
++        "Not reads: `md.doc.due_date` in code, md.doc.due_date in prose, :value[x]{of=(\"md.doc.due_date\")} in a string, and {{md.doc.due_dates}}.",
++        "```text\n{{md.doc.due_date}}\n```",
++        ":value[x]{of=(md.doc[md.doc.key])}",
++    ] {
++        assert!(edited.contains(untouched), "{untouched}");
++    }
++    assert_eq!(
++        edited.matches("due_date").count(),
++        5,
++        "the look-alikes only"
++    );
++    let after = processed(&edited);
++    assert_eq!(
++        placeless(serde_json::to_value(after.expanded()).expect("JSON")),
++        placeless(serde_json::to_value(before.expanded()).expect("JSON")),
++    );
++}
++
++#[test]
++fn a_path_is_md_and_two_names_and_a_key_one_a_dot_can_select() {
++    let path = MetadataPath::new("md.doc.address.city").expect("a path");
++    assert_eq!((path.parent(), path.key()), ("md.doc.address", "city"));
++    for wrong in ["md.doc", "doc.due", "md.doc.due-date", "md..due", ""] {
++        assert_eq!(
++            MetadataPath::new(wrong),
++            Err(PathError::NotAPath(wrong.into())),
++            "{wrong}"
++        );
++    }
++    let processor = processed("{{md.doc.due}}\n");
++    for wrong in ["due date", "due-date", "1st", ""] {
++        assert_eq!(
++            processor.rename_key("md.doc.due", wrong),
++            Err(PathError::NotAKey(wrong.into())),
++            "{wrong}"
++        );
++    }
++    assert_eq!(
++        PathError::NotAKey("due date".into()).to_string(),
++        "`due date` isn't a key an expression can select, such as `due`"
++    );
++    assert_eq!(
++        PathError::NotAPath("md".into()).to_string(),
++        "`md` isn't a metadata path such as `md.doc.title`"
++    );
++}
++
++#[test]
++fn other_paths_literals_with_escapes_and_a_plain_markdown_file() {
++    let text = ":value[x]{of=(md.input.week + md.data.sales.size() + md.doc[\"due\\u005fdate\"].size() + md.doc[r'''due_date'''].size())}\n";
++    let processor = processed(text);
++    let week = processor.path_references("md.input.week").expect("a path");
++    assert_eq!(written(text, &week.reads), [(1, "week".to_string())]);
++    let sales = processor.path_references("md.data.sales").expect("a path");
++    assert_eq!(written(text, &sales.reads), [(1, "sales".to_string())]);
++    let due = processor
++        .path_references("md.doc.due_date")
++        .expect("a path");
++    assert_eq!(
++        written(text, &due.reads),
++        [(1, "due_date".to_string())],
++        "a raw triple-quoted string as written"
++    );
++    assert_eq!(due.unrewritable.len(), 1, "one with an escape");
++    let context = RenderContext {
++        now: 0,
++        tz: "UTC".into(),
++        time: Rc::new(()),
++        inputs: serde_json::Map::new(),
++    };
++    let plain = Processor::new("notes.md", "{{md.doc.due}}\n")
++        .parse(&ParseOptions {
++            plain_markdown: true,
++            ..ParseOptions::default()
++        })
++        .resolve((), (), &Ambient::default())
++        .validate(&[])
++        .load(context, (), ())
++        .expand(&crate::expand::Options::default());
++    assert_eq!(
++        plain.path_references("md.doc.due").expect("a path").reads,
++        []
++    );
++    assert_eq!(
++        plain
++            .rename_key("md.doc.due", "when")
++            .expect("a rename")
++            .edits,
++        []
++    );
++}
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index 34698be5..2c53916d 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -221,6 +221,101 @@ impl Processor<Expanded> {
+         crate::tokens::of(resolved.document(resolved.main))
+     }
+ 
++    /// Every place the processed document reads the metadata path `path` (`md.doc.due_date`, `md.input.week`,
++    /// `md.data.sales`): each read of its key, in every expression the document writes (a param's `(…)` on a component
++    /// line, an inline component or a definition fence, and an interpolation's `{{…}}`, in text and in quoted params),
++    /// by dot, in `has(…)`, or by a string literal index; and what may read it and can't be renamed, an index computed
++    /// when it runs (`md.doc[name]`). Text that only looks like one, in a code block, in prose or inside a CEL string,
++    /// isn't one. None in a plain Markdown document. A lookup, as [`Self::hint_at`] is.
++    ///
++    /// # Errors
++    ///
++    /// [`PathError::NotAPath`](crate::path_references::PathError::NotAPath) for a path that isn't `md` and two names
++    /// or more.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "---\ndue_date: \"1 December\"\n---\n\nDue {{md.doc.due_date}}.\n\n:: badge[Due] {show=(has(md.doc.due_date))}\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let found = processor.path_references("md.doc.due_date").unwrap();
++    /// let chars: Vec<char> = text.chars().collect();
++    /// let written: Vec<String> = found.reads.iter().map(|read| chars[read.start..read.end].iter().collect()).collect();
++    /// assert_eq!(written, ["due_date", "due_date"]);
++    /// ```
++    pub fn path_references(
++        &self,
++        path: &str,
++    ) -> Result<crate::path_references::PathReferences, crate::path_references::PathError> {
++        let path = crate::path_references::MetadataPath::new(path)?;
++        if self.is_plain_markdown() {
++            return Ok(crate::path_references::PathReferences::default());
++        }
++        let resolved = &self.state.validated.resolved;
++        Ok(crate::path_references::find(
++            resolved.document(resolved.main),
++            &path,
++        ))
++    }
++
++    /// The edits that rename the key of the metadata path `path` to `key` wherever the processed document reads it,
++    /// as [`Self::path_references`] finds them: each over the key's name only, so `md.doc.due_date` becomes
++    /// `md.doc.due` and nothing else changes; and what may read it that they can't rename, for the caller to report.
++    /// The frontmatter's own key, if it has one, isn't among them: it is the host's, or the writer's, to rename.
++    ///
++    /// # Errors
++    ///
++    /// [`PathError::NotAPath`](crate::path_references::PathError::NotAPath) for `path`, as
++    /// [`Self::path_references`]; [`PathError::NotAKey`](crate::path_references::PathError::NotAKey) for a `key` an
++    /// expression can't select by dot.
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let text = "Due {{md.doc.due_date}}.\n\n:: badge[Due] {title=(md.doc['due_date'])}\n";
++    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    /// let processor = Processor::new("a.comp.md", text)
++    ///     .parse(&ParseOptions::default())
++    ///     .resolve((), (), &Ambient::default())
++    ///     .validate(&[])
++    ///     .load(context, (), ())
++    ///     .expand(&Default::default());
++    /// let renamed = processor.rename_key("md.doc.due_date", "due").unwrap();
++    /// let mut chars: Vec<char> = text.chars().collect();
++    /// for edit in renamed.edits.iter().rev() {
++    ///     chars.splice(edit.start..edit.end, edit.text.chars());
++    /// }
++    /// assert_eq!(chars.into_iter().collect::<String>(), "Due {{md.doc.due}}.\n\n:: badge[Due] {title=(md.doc['due'])}\n");
++    /// assert!(processor.rename_key("md.doc.due_date", "due date").is_err());
++    /// ```
++    pub fn rename_key(
++        &self,
++        path: &str,
++        key: &str,
++    ) -> Result<crate::path_references::KeyRename, crate::path_references::PathError> {
++        let path = crate::path_references::MetadataPath::new(path)?;
++        crate::path_references::check_key(key)?;
++        if self.is_plain_markdown() {
++            return Ok(crate::path_references::KeyRename::default());
++        }
++        let resolved = &self.state.validated.resolved;
++        Ok(crate::path_references::rename(
++            resolved.document(resolved.main),
++            &path,
++            key,
++        ))
++    }
++
+     /// The references in the processed document whose label no definition of it defines (`[text][label]`,
+     /// `[label][]`, `[label]`), which CommonMark makes text, in written order, each with its label as written and
+     /// where the label is: what an editor warns about. In a plain Markdown document too. It parses the text again, so
+diff --git a/crates/processor/src/tokens.rs b/crates/processor/src/tokens.rs
+index aa0020b1..5e74689f 100644
+--- a/crates/processor/src/tokens.rs
++++ b/crates/processor/src/tokens.rs
+@@ -5,7 +5,7 @@
+ //! Like positional hints, the tokens are a lookup, not a pass: each line is read again as the parser reads it, once
+ //! the tree says it is text, so a line being typed, or one whose param list broke, has its tokens too.
+ 
+-mod reader;
++pub(crate) mod reader;
+ 
+ use crate::diagnostic::Range;
+ use serde::Serialize;
+@@ -97,7 +97,7 @@ pub struct SyntaxToken {
+ 
+ /// The tokens of `document`, in the order they start.
+ pub(crate) fn of(document: &crate::resolve::Document) -> Vec<SyntaxToken> {
+-    reader::read(document)
++    reader::read(document).tokens
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/processor/src/tokens/reader.rs b/crates/processor/src/tokens/reader.rs
+index 91e0d643..06aa988e 100644
+--- a/crates/processor/src/tokens/reader.rs
++++ b/crates/processor/src/tokens/reader.rs
+@@ -1,6 +1,7 @@
+ //! Each line of a document read again for its tokens, as the parser reads it: a component line by its form, text for
+ //! its inline components and interpolations, the frontmatter for its `md` key, a definition's fence for its name and
+-//! params.
++//! params. The expressions it reads on the way, params' `(…)` and interpolations' `{{…}}`, are kept with where they
++//! are, for what looks into them ([`crate::written_expressions`]).
+ 
+ use std::collections::BTreeSet;
+ 
+@@ -11,13 +12,22 @@ use crate::parse::params::{self, List, Written, interpolation_at, is_space, name
+ use crate::resolve::Document;
+ use crate::surrounding::{Surrounding, indent, surrounding};
+ use crate::tree::{Node, ParamValue};
++use crate::written_expressions::WrittenExpression;
+ 
+-/// The tokens of `document`, in the order they start.
+-pub(super) fn read(document: &Document) -> Vec<SyntaxToken> {
++/// What reading a document's lines gives.
++pub(crate) struct Read {
++    /// Its tokens, in the order they start.
++    pub(crate) tokens: Vec<SyntaxToken>,
++    /// Its expressions, in the order they start.
++    pub(crate) expressions: Vec<WrittenExpression>,
++}
++
++/// The tokens and the expressions of `document`, each in the order they start.
++pub(crate) fn read(document: &Document) -> Read {
+     let mut fences = BTreeSet::new();
+     fence_lines(&document.root.children, &mut fences);
+     let lines = document.lines();
+-    let mut tokens = Vec::new();
++    let (mut tokens, mut expressions) = (Vec::new(), Vec::new());
+     for number in 1..=document.line_starts.count() {
+         let (Some(text), Some(start)) = (lines.line(number), document.line_starts.start(number))
+         else {
+@@ -29,6 +39,7 @@ pub(super) fn read(document: &Document) -> Vec<SyntaxToken> {
+             start,
+             text: text.chars().collect(),
+             tokens: &mut tokens,
++            expressions: &mut expressions,
+         };
+         if fences.contains(&number) {
+             line.fence();
+@@ -37,7 +48,11 @@ pub(super) fn read(document: &Document) -> Vec<SyntaxToken> {
+         }
+     }
+     tokens.sort_by_key(|token| token.range.start);
+-    tokens
++    expressions.sort_by_key(|expression| expression.start);
++    Read {
++        tokens,
++        expressions,
++    }
+ }
+ 
+ /// The lines of `nodes` on which a definition or signature fence opens.
+@@ -68,6 +83,7 @@ struct Line<'d, 't> {
+     start: usize,
+     text: Vec<char>,
+     tokens: &'t mut Vec<SyntaxToken>,
++    expressions: &'t mut Vec<WrittenExpression>,
+ }
+ 
+ impl<'d> Line<'d, '_> {
+@@ -89,6 +105,16 @@ impl<'d> Line<'d, '_> {
+         surrounding(&self.document.root.children, self.start + at)
+     }
+ 
++    /// The line's code points `start..end` as an expression.
++    fn expression(&mut self, start: usize, end: usize) {
++        if end > start {
++            self.expressions.push(WrittenExpression {
++                start: self.start + start,
++                source: self.text[start..end].iter().collect(),
++            });
++        }
++    }
++
+     /// The code points `start..end` as a token of `kind`.
+     fn token(&mut self, start: usize, end: usize, kind: TokenKind) {
+         self.push(start, end, kind, false);
+@@ -199,6 +225,7 @@ impl<'d> Line<'d, '_> {
+             ParamValue::Expr(_) => {
+                 self.token(value_start, value_start + 1, TokenKind::ExpressionParen);
+                 self.token(end - 1, end, TokenKind::ExpressionParen);
++                self.expression(value_start + 1, end - 1);
+             }
+             // A flag has no value; JSON is its own language.
+             _ => {}
+@@ -243,6 +270,7 @@ impl<'d> Line<'d, '_> {
+             TokenKind::InterpolationPath,
+         );
+         self.token(at + len - 2, at + len, TokenKind::InterpolationBrace);
++        self.expression(at + 2, at + len - 2);
+     }
+ 
+     /// The inline components and interpolations of the text at `from..to`, outside code spans and math.
+diff --git a/crates/processor/src/written_expressions.rs b/crates/processor/src/written_expressions.rs
+new file mode 100644
+index 00000000..d66635fc
+--- /dev/null
++++ b/crates/processor/src/written_expressions.rs
+@@ -0,0 +1,20 @@
++//! The expressions a document writes, where it writes them (spec §8): each param's `(…)` and each interpolation's
++//! `{{…}}`, on component lines, in definition fences and in text, as the parser reads them. Computation happens only
++//! there, so nothing in the frontmatter or in prose is an expression. They come from reading each line again, as the
++//! syntax tokens do, so a line being typed has its expressions too.
++
++use crate::resolve::Document;
++
++/// An expression as the document writes it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct WrittenExpression {
++    /// The document's code point its source starts at.
++    pub(crate) start: usize,
++    /// Its source: a param's expression without its parentheses, an interpolation's without its braces.
++    pub(crate) source: String,
++}
++
++/// The expressions of `document`, in the order they start.
++pub(crate) fn of(document: &Document) -> Vec<WrittenExpression> {
++    crate::tokens::reader::read(document).expressions
++}
+diff --git a/npm-packages/wasm/README.md b/npm-packages/wasm/README.md
+index 98ee7946..a9ebb588 100644
+--- a/npm-packages/wasm/README.md
++++ b/npm-packages/wasm/README.md
+@@ -84,6 +84,7 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
+ - For an edit inside one block, neither the processing nor the splice grows with the document. Moving the origins after the edit does: it is a pass over those nodes.
+ - **`hintAt(offset)`** gives what is at a UTF-16 position of the text as the last change left it ([positional hints](https://github.com/comp-markdown/compmd/blob/main/crates/processor/docs/positional-hints.md)): `{range, subject, completions, diagnostics}`, or `undefined` in plain prose. Its `range` is in lines and code point columns, as a diagnostic's `fix` is, and a completion replaces it.
+ - **`evaluate(expression)`** evaluates a CEL expression of the profile (spec §8.2) in the scope the document's body sees at its top level, as the last change left it: `md.doc`, `md.data`, `md.input` with the inputs' values, the `md.` functions at the render's time. It is checked against the document's types, evaluated within the same work budget, and changes nothing: for a developer's console. It gives `{value}`, as JSON, or `{error}`, F024 with its message and its line and column in `expression`.
++- **`pathReferences(path)`** gives every place the text as the last change left it reads a metadata path (`md.doc.due_date`), in UTF-16 positions: `{reads, unrewritable}`, each read where the key's name is written, by dot, in `has(…)` or by a string literal index, and an index computed when it runs as `unrewritable`. **`renameKey(path, key)`** gives the edits that rename its key, `{edits: [{start, end, text}], unrewritable}`, each over the key's name only; the frontmatter's own key is the host's to rename. Both throw for a path that isn't `md` and two names or more, and `renameKey` for a key an expression can't select by dot.
+ - **`cacheKeys()`** gives each data import's cache key for the text and inputs as they are now, as `process` gives `cacheKeys`; it is computed when asked, not with each change.
+ - `free()` releases the module's memory for the document.
+ - **`frontmatterOf(request)`** gives what a document's frontmatter gives its render: its own fields, its settings, each data import with what was loaded, and its inputs.
+diff --git a/npm-packages/wasm/src/document.rs b/npm-packages/wasm/src/document.rs
+index f6d2bbb8..ef6e0bf1 100644
+--- a/npm-packages/wasm/src/document.rs
++++ b/npm-packages/wasm/src/document.rs
+@@ -153,6 +153,47 @@ impl Document {
+         Ok(serde_json::to_string(&evaluated)?)
+     }
+ 
++    /// Every place the document reads the metadata path `path`, as the last change left it
++    /// (`compmd::Processor::path_references`), each range in UTF-16 units: `{reads, unrewritable}`.
++    pub(crate) fn path_references(&self, path: &str) -> Result<String, Error> {
++        let found = self.processor.path_references(path)?;
++        Ok(serde_json::to_string(&serde_json::json!({
++            "reads": self.ranges(&found.reads),
++            "unrewritable": self.ranges(&found.unrewritable),
++        }))?)
++    }
++
++    /// The edits that rename `path`'s key to `key` (`compmd::Processor::rename_key`), in UTF-16 units:
++    /// `{edits: [{start, end, text}], unrewritable}`.
++    pub(crate) fn rename_key(&self, path: &str, key: &str) -> Result<String, Error> {
++        let renamed = self.processor.rename_key(path, key)?;
++        let edits: Vec<Json> = renamed
++            .edits
++            .iter()
++            .map(|edit| {
++                serde_json::json!({
++                    "start": self.text.utf16(edit.start),
++                    "end": self.text.utf16(edit.end),
++                    "text": edit.text,
++                })
++            })
++            .collect();
++        Ok(serde_json::to_string(&serde_json::json!({
++            "edits": edits,
++            "unrewritable": self.ranges(&renamed.unrewritable),
++        }))?)
++    }
++
++    /// `reads`, each `{start, end}` in UTF-16 units.
++    fn ranges(&self, reads: &[compmd::path_references::KeyRead]) -> Vec<Json> {
++        reads
++            .iter()
++            .map(|read| {
++                serde_json::json!({ "start": self.text.utf16(read.start), "end": self.text.utf16(read.end) })
++            })
++            .collect()
++    }
++
+     /// The document's inputs, by name: what the splice carries too, without the nodes.
+     pub(crate) fn inputs(&self) -> Result<String, Error> {
+         Ok(serde_json::to_string(&self.processor.expanded().inputs)?)
+@@ -356,6 +397,29 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_paths_reads_and_its_renames_edits_are_in_utf16_positions() {
++        // `😀` is two UTF-16 units: `due` starts at 16 for JavaScript, at 15 for the processor.
++        let document = open("😀 Due {{md.doc.due}} :value[x]{of=(md.doc[k])}\n");
++        let found: Json =
++            serde_json::from_str(&document.path_references("md.doc.due").expect("found"))
++                .expect("JSON");
++        assert_eq!(
++            found,
++            json!({ "reads": [{ "start": 16, "end": 19 }], "unrewritable": [{ "start": 42, "end": 43 }] })
++        );
++        let renamed: Json =
++            serde_json::from_str(&document.rename_key("md.doc.due", "when").expect("renamed"))
++                .expect("JSON");
++        assert_eq!(
++            renamed["edits"],
++            json!([{ "start": 16, "end": 19, "text": "when" }])
++        );
++        assert_eq!(renamed["unrewritable"], found["unrewritable"]);
++        assert!(document.path_references("doc.due").is_err());
++        assert!(document.rename_key("md.doc.due", "due date").is_err());
++    }
++
+     #[test]
+     fn a_packs_built_module_comes_by_its_place_with_its_packs_trust() {
+         let index = "---\nmd:\n  import:\n    - from: ./map.js\n      names: [map]\n  export:\n    names: [map]\n---\n\n```compmd component=map signature\nparams: {}\n```\n";
+diff --git a/npm-packages/wasm/src/index.test.ts b/npm-packages/wasm/src/index.test.ts
+index 8cc10ed8..8b5007b1 100644
+--- a/npm-packages/wasm/src/index.test.ts
++++ b/npm-packages/wasm/src/index.test.ts
+@@ -431,6 +431,21 @@ describe("OpenDocument", () => {
+     document.free();
+   });
+ 
++  it("finds a metadata path's reads and renames its key, in UTF-16 positions", () => {
++    const text = "😀 Due {{md.doc.due_date}}, `{{md.doc.due_date}}` in code. :value[x]{of=(md.doc[k])}\n";
++    const document = new OpenDocument(request(text));
++    const { reads, unrewritable } = document.pathReferences("md.doc.due_date");
++    expect(reads.map(({ start, end }) => text.slice(start, end))).toEqual(["due_date"]);
++    expect(unrewritable.map(({ start, end }) => text.slice(start, end))).toEqual(["["]);
++    const { edits } = document.renameKey("md.doc.due_date", "due");
++    let renamed = text;
++    for (const { start, end, text: key } of edits.toReversed()) renamed = renamed.slice(0, start) + key + renamed.slice(end);
++    expect(renamed).toBe("😀 Due {{md.doc.due}}, `{{md.doc.due_date}}` in code. :value[x]{of=(md.doc[k])}\n");
++    expect(() => document.pathReferences("doc.due")).toThrow("`doc.due` isn't a metadata path");
++    expect(() => document.renameKey("md.doc.due_date", "due date")).toThrow("`due date` isn't a key");
++    document.free();
++  });
++
+   it("throws on a request it can't open", () => {
+     expect(() => new OpenDocument({ path: "a.comp.md", files: {}, now })).toThrow("`a.comp.md` isn't one of the request's files");
+   });
+diff --git a/npm-packages/wasm/src/index.ts b/npm-packages/wasm/src/index.ts
+index 034344e0..569f4268 100644
+--- a/npm-packages/wasm/src/index.ts
++++ b/npm-packages/wasm/src/index.ts
+@@ -583,6 +583,28 @@ export interface Library {
+ /** An expression's value in a document's scope ({@link OpenDocument.evaluate}), or its F024. */
+ export type Evaluated = { value: unknown } | { error: Diagnostic };
+ 
++/** Where a key is read, in UTF-16 positions of the text, as {@link OpenDocument.edit} takes them: the first unit and the one after the last. */
++export interface KeyRead {
++  start: number;
++  end: number;
++}
++
++/** Every place an open document reads a metadata path ({@link OpenDocument.pathReferences}). */
++export interface PathReferences {
++  /** Each read of the key, where its name is written: `due_date` in `md.doc.due_date`, in `has(…)`, or in `md.doc["due_date"]`. */
++  reads: KeyRead[];
++  /** What may read the key and no edit can rename: an index computed when it runs (`md.doc[name]`), at its `[`, and a string literal with escapes. */
++  unrewritable: KeyRead[];
++}
++
++/** The edits that rename a metadata path's key ({@link OpenDocument.renameKey}), and what they can't rename. */
++export interface KeyRename {
++  /** Each over a read's name only, in written order: apply them from the last, or all at once. */
++  edits: { start: number; end: number; text: string }[];
++  /** As {@link PathReferences.unrewritable}, left as they are for the host to report. */
++  unrewritable: KeyRead[];
++}
++
+ /** Data the host fetched for {@link OpenDocument.reload}, as a request gives it, and what of it is still pending. */
+ export interface FetchedData {
+   remote?: Record<string, Fetched>;
+diff --git a/npm-packages/wasm/src/lib.rs b/npm-packages/wasm/src/lib.rs
+index 49bb6bce..b82ff6c9 100644
+--- a/npm-packages/wasm/src/lib.rs
++++ b/npm-packages/wasm/src/lib.rs
+@@ -196,6 +196,28 @@ impl Handle {
+         Ok(self.document()?.evaluate(expression)?)
+     }
+ 
++    /// Every place the text as the last change left it reads the metadata path `path` (`md.doc.due_date`), in UTF-16
++    /// positions: `{reads, unrewritable}`, each `[{start, end}]`.
++    ///
++    /// # Errors
++    ///
++    /// A `path` that isn't `md` and two names or more.
++    #[wasm_bindgen(js_name = pathReferences)]
++    pub fn path_references(&self, path: &str) -> Result<String, JsError> {
++        Ok(self.document()?.path_references(path)?)
++    }
++
++    /// The edits that rename the key of the metadata path `path` to `key`, in UTF-16 positions:
++    /// `{edits: [{start, end, text}], unrewritable}`.
++    ///
++    /// # Errors
++    ///
++    /// A `path` as `pathReferences`, or a `key` an expression can't select by dot.
++    #[wasm_bindgen(js_name = renameKey)]
++    pub fn rename_key(&self, path: &str, key: &str) -> Result<String, JsError> {
++        Ok(self.document()?.rename_key(path, key)?)
++    }
++
+     /// The text's UTF-16 `start..end` became `text`.
+     ///
+     /// # Errors
+diff --git a/npm-packages/wasm/src/open-document.ts b/npm-packages/wasm/src/open-document.ts
+index c390c935..eae461dd 100644
+--- a/npm-packages/wasm/src/open-document.ts
++++ b/npm-packages/wasm/src/open-document.ts
+@@ -4,7 +4,7 @@
+ import type { ExpandedInput, ExpandedRoot, Origin, Splice } from "@compmd/render";
+ import { Document as Kept } from "../pkg/compmd_wasm.js";
+ import { readerJson } from "./reader-json.ts";
+-import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, Needed, Pending, PositionalHint, ProcessOptions, Request } from "./index.ts";
++import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, KeyRename, Needed, PathReferences, Pending, PositionalHint, ProcessOptions, Request } from "./index.ts";
+ 
+ /**
+  * What holds nodes or has an origin: a node, a named slot, a template slot's instance. Only these fields are walked,
+@@ -83,6 +83,16 @@ export class OpenDocumentJson {
+     return JSON.parse(this.#kept.evaluate(expression)) as Evaluated;
+   }
+ 
++  /** Every place the document reads `path`, as {@link OpenDocument.pathReferences}. */
++  pathReferences(path: string): PathReferences {
++    return JSON.parse(this.#kept.pathReferences(path)) as PathReferences;
++  }
++
++  /** The edits that rename `path`'s key to `key`, as {@link OpenDocument.renameKey}. */
++  renameKey(path: string, key: string): KeyRename {
++    return JSON.parse(this.#kept.renameKey(path, key)) as KeyRename;
++  }
++
+   /** What a render needs now that the request didn't hold, as {@link OpenDocument.sources}. */
+   sources(): Needed {
+     return JSON.parse(this.#kept.sources()) as Needed;
+@@ -195,6 +205,39 @@ export class OpenDocument {
+     return this.#json.evaluate(expression);
+   }
+ 
++  /**
++   * Every place the text as the last change left it reads the metadata path `path` (`md.doc.due_date`, and any `md.*`
++   * path: `md.input.week`, `md.data.sales`), in UTF-16 positions: each read of its key in every expression the
++   * document writes (a param's `(…)`, an interpolation's `{{…}}`), by dot, in `has(…)` or by a string literal index;
++   * and what may read it that can't be renamed, an index computed when it runs (`md.doc[name]`). Text that only
++   * looks like one, in a code block, in prose or inside a CEL string, isn't one.
++   *
++   * @throws Error for a `path` that isn't `md` and two names or more.
++   *
++   * @example
++   * const { reads } = document.pathReferences("md.doc.due_date");
++   * for (const { start, end } of reads) highlight(start, end);
++   */
++  pathReferences(path: string): PathReferences {
++    return this.#json.pathReferences(path);
++  }
++
++  /**
++   * The edits that rename the key of the metadata path `path` to `key` wherever the document reads it, as
++   * {@link pathReferences} finds them: each over the key's name only, so `md.doc.due_date` becomes `md.doc.due`; and
++   * what may read it that they can't rename, for the host to report. The frontmatter's own key isn't edited: it is
++   * the host's, or the writer's.
++   *
++   * @throws Error for a `path` as {@link pathReferences}, or a `key` an expression can't select by dot (`due date`).
++   *
++   * @example
++   * const { edits, unrewritable } = document.renameKey("md.doc.due_date", "due");
++   * for (const { start, end, text } of edits.toReversed()) source = source.slice(0, start) + text + source.slice(end);
++   */
++  renameKey(path: string, key: string): KeyRename {
++    return this.#json.renameKey(path, key);
++  }
++
+   /**
+    * The remote and `host:` sources a render needs now, and the packs the request has no release of. After an edit to
+    * the frontmatter, a host that fetches ahead fetches what it hasn't yet and calls {@link reload}; a pack it gets
+diff --git a/npm-packages/wasm/src/request.rs b/npm-packages/wasm/src/request.rs
+index 0d38fd59..946c7d65 100644
+--- a/npm-packages/wasm/src/request.rs
++++ b/npm-packages/wasm/src/request.rs
+@@ -120,6 +120,9 @@ pub(crate) enum Error {
+     /// `path` isn't one of `files`.
+     #[error("`{0}` isn't one of the request's files")]
+     NoDocument(String),
++    /// A metadata path, or a key to rename it to, that isn't one.
++    #[error(transparent)]
++    Path(#[from] compmd::path_references::PathError),
+ }
+ 
+ /// Runs stages 1 to 4b on the request in `json`, its components analysed by `reader`:
+diff --git a/npm-packages/wasm/src/text.rs b/npm-packages/wasm/src/text.rs
+index b571319e..6c3869b2 100644
+--- a/npm-packages/wasm/src/text.rs
++++ b/npm-packages/wasm/src/text.rs
+@@ -60,6 +60,21 @@ impl Text {
+         self.place(utf16).offset
+     }
+ 
++    /// The UTF-16 position code point `offset` is at, as a JavaScript string counts it: past the end, at the end.
++    pub(crate) fn utf16(&self, offset: usize) -> usize {
++        let line = self
++            .starts
++            .partition_point(|start| start.offset <= offset)
++            .saturating_sub(1);
++        let start = self.starts[line];
++        self.text[start.byte..]
++            .chars()
++            .take(offset - start.offset)
++            .map(char::len_utf16)
++            .sum::<usize>()
++            + start.utf16
++    }
++
+     /// Where UTF-16 position `utf16` is: in its line, at the start of a character it is inside; past the end, at the
+     /// end.
+     fn place(&self, utf16: usize) -> Place {
+@@ -178,6 +193,20 @@ mod tests {
+         assert_eq!(offsets("\ta", &[1]), [1]);
+     }
+ 
++    #[test]
++    fn a_code_point_is_at_its_utf16_position() {
++        let text = Text::new("\u{feff}😀 a\n👍🏽b\n".to_string());
++        let positions: Vec<usize> = [0, 1, 2, 3, 4, 5, 6, 7, 99]
++            .iter()
++            .map(|&offset| text.utf16(offset))
++            .collect();
++        assert_eq!(
++            positions,
++            [1, 3, 4, 5, 6, 8, 10, 11, 12],
++            "past the byte order mark, two units an emoji"
++        );
++    }
++
+     #[test]
+     fn lines_are_found_by_their_starts() {
+         let text = "one\r\n😀\r\nthree";

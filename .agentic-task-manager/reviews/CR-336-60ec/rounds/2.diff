@@ -1,0 +1,50 @@
+diff --git a/docs/expression-functions.md b/docs/expression-functions.md
+index a3545099..26c4890c 100644
+--- a/docs/expression-functions.md
++++ b/docs/expression-functions.md
+@@ -31,10 +31,13 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
+    exact behaviour is cel-go's at a release the spec names, with conformance cases for its edges (an empty list, a
+    `NaN`, a negative range, a pattern that matches nothing).
+ 
+-2. **`md.` functions stay, and the overlap is resolved in CEL's favour for new writing.** `md.sort`, `md.sortBy`,
+-   `md.reverse`, `md.slice` and `md.unique` do what `sort()`, `sortBy`, `reverse()`, `slice()` and `distinct()` do;
+-   `md.min` and `md.max` what `math.least` and `math.greatest` do on a list. The `md.` ones stay (documents use them),
+-   their documentation names the CEL form, and the guides teach the CEL form. No `md.` function is removed in version 1.
++2. **The `md.` functions CEL's extensions repeat are removed** (asked in CR-336): `md.sort`, `md.sortBy`,
++   `md.reverse`, `md.slice` and `md.unique`, for `sort()`, `sortBy`, `reverse()`, `slice()` and `distinct()`;
++   `md.min` and `md.max`, for `math.least` and `math.greatest` on a list. One way to write each, CEL's, which a reader
++   who knows CEL already knows. A call to a removed one is F024 (*unknown function*) with the CEL form as its fix, so
++   an editor rewrites it in one step. This breaks documents that call them, which a draft may (spec §1): the
++   changelog says so. The repository's own uses (the guides, the website, the playground's tour, the spec's examples)
++   are rewritten in the same change.
+ 
+ 3. **`md.encodeUriComponent(text)`**, CompMD's own: `text` percent-encoded as one component of a URL, its UTF-8 bytes,
+    leaving only `A–Z a–z 0–9 - _ . ! ~ * ' ( )` as they are, as JavaScript's `encodeURIComponent`. A string with an
+@@ -80,12 +83,14 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
+ 
+ ## The spec's change
+ 
+-- §8.2, *Profile*: the extensions' list (decision 1), the overlap (decision 2), `md.encodeUriComponent` in the table.
++- §8.2, *Profile*: the extensions' list (decision 1), the removed `md.` functions out of the table (decision 2),
++  `md.encodeUriComponent` in it.
+ - §7 (or a new §7.9, *Functions*): the fence, its header and body, checking, names, termination (decisions 4, 6).
+ - §6 (imports and exports): `functions` beside `names`; `@compmd/core`'s functions.
+ - §10.2: the new diagnostic for a cycle of calls; F013 and F024's descriptions widened.
+-- The changelog's entry: not breaking, since every document that was valid computes the same; a document that named a
+-  param or an `as` like a new function (`sort`) is unaffected, since functions and variables are apart in CEL.
++- The changelog's entry: breaking for a document that calls a removed `md.` function (decision 2), with its CEL form
++  named for each; otherwise every document that was valid computes the same, and a document that named a param or an
++  `as` like a new function (`sort`) is unaffected, since functions and variables are apart in CEL.
+ - Conformance: a `pure/` case per extension and its edges; `pure/encode-uri-component`; `definitions/function`,
+   `resolve/function-import` (a file's, a pack's, renamed), `validate/function-F024` (a body of the wrong type, an
+   unknown function), `validate/function-cycle`, and an F013 for a reserved name.
+@@ -102,7 +107,8 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
+ ## The tasks that build it, once agreed
+ 
+ 1. The spec's change, its changelog entry and conformance cases.
+-2. The processor: the extensions and `md.encodeUriComponent` in the evaluator and the checker, with their costs.
++2. The processor: the extensions and `md.encodeUriComponent` in the evaluator and the checker, with their costs; the
++   removed `md.` functions out, F024 with the CEL form as the fix; the repository's uses rewritten.
+ 3. The processor: defined functions (the fence, checking, imports and exports, cycles).
+ 4. The language server: completion, hover and signature help for the new and defined functions; go to a function's
+    definition.

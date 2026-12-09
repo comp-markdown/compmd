@@ -1,0 +1,45 @@
+{
+  "number": 2,
+  "kind": {
+    "kind": "commits",
+    "base": "8f93b064fcf0b30f788733f666c76e5f8db453fe",
+    "head": "c93ab223819a01d2c43729cbbd9d59faad8fc673",
+    "commits": [
+      "c93ab223819a01d2c43729cbbd9d59faad8fc673"
+    ]
+  },
+  "files": [
+    {
+      "path": "compmd-packs/graphviz/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/demo.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/src/graphviz.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/src/graphviz.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/graphviz/test/page.test.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-05T08:25:27Z"
+}

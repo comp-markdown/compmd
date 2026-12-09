@@ -1,0 +1,1146 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 86e55d6e..f6ce3df5 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -6,6 +6,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
++- An import of one of CompMD's own packs (`@comp-markdown`) that the site can't load is warned about on its line. The server asks once per project whether to add npm as their registry (`window/showMessageRequest`); **Add**, or the import's quick fix, the command `compmd.addRegistry` (the document's URI its argument), writes it into the configuration on the disk, or a new `compmd.config.json`, and says which file it wrote (`window/showMessage`).
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+ - Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a passage's first match, a reference's definition), references (on a heading, every link to its anchor and every wiki link to it across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; after `[[`, in a document that has wiki links, the project's pages by name and, after `#`, their headings by text; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a passage that matches nothing in it, a wiki link to a page or a heading that isn't there, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked, and a wiki link's page is checked once the index has read the root; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text and every wiki link to it the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying, and a wiki link given the file's new name; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). **Wiki links** (`[[Page#Heading|label]]`) are links in a CompMD document that opts in with `md.syntax` and, with `compmd.markdown.wikiLinks` (`false`), in a `.md` file: a page is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first, or by the end of its path where it writes folders; a heading is named by its text, any case, or its anchor; `compmd.links.wiki` (`true`) set to `false` leaves them unfollowed. A **passage** link (`#:~:text=[prefix-,]start[,end][,-suffix]`) is matched in its target's source text as written. A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+@@ -79,7 +80,7 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
+ 
+ For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
+ 
+-- **a table**: each column narrowed, the widest first, down to its longest word, and each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose longest words don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
++- **a table**: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
+ - **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
+ 
+ The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
+@@ -154,4 +155,4 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
+-- **0.12.0:** the first version: documents and their diagnostics, settings, watched files, semantic tokens, completion, hover, signature help, go to definition, document symbols, folding and `compmd/blocks`. Packs: CompMD's own (`@comp-markdown`) with no configuration, known packs from registries that complete with their import (`packs.suggest`, `packs.network`), the quick fix that adds a pack's registry to `compmd.config.json`, and *generate* and *update signature* for a host-language component. Links and headings, in CompMD and Markdown files: go to definition, references, hover, completion, the `broken-link` warning, rename of headings, labels and files, and workspace symbols, from a project index, wiki links and passage links included (`links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki`, `markdown.wikiLinks`). Markdown files: a `.md` file without an `md` key is CommonMark and GFM, with Markdown's features and the code action *Read as CompMD* (`markdown.enabled`). The drawing plan, `compmd/drawing` and `compmd/drawing/refresh`, for an editor's renderer (`render`); tables aligned on formatting and as they are typed, with code actions on their rows and columns (`tables.alignOnType`, `tables.alignOnFormat`); values as inlay hints (`render.values`); and the preview in the browser, `compmd.preview` and *Open preview* (`preview.browser`).
++- **0.12.0:** the first version: documents and their diagnostics, settings, watched files, semantic tokens, completion, hover, signature help, go to definition, document symbols, folding and `compmd/blocks`. Packs: CompMD's own (`@comp-markdown`) with no configuration, known packs from registries that complete with their import (`packs.suggest`, `packs.network`), the question and the quick fix that write their registry into the configuration (`compmd.addRegistry`), and *generate* and *update signature* for a host-language component. Links and headings, in CompMD and Markdown files: go to definition, references, hover, completion, the `broken-link` warning, rename of headings, labels and files, and workspace symbols, from a project index, wiki links and passage links included (`links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki`, `markdown.wikiLinks`). Markdown files: a `.md` file without an `md` key is CommonMark and GFM, with Markdown's features and the code action *Read as CompMD* (`markdown.enabled`). The drawing plan, `compmd/drawing` and `compmd/drawing/refresh`, for an editor's renderer (`render`); tables aligned on formatting and as they are typed, with code actions on their rows and columns (`tables.alignOnType`, `tables.alignOnFormat`); values as inlay hints (`render.values`); and the preview in the browser, `compmd.preview` and *Open preview* (`preview.browser`).
+diff --git a/crates/lsp/src/add_registry.rs b/crates/lsp/src/add_registry.rs
+index 14df696d..c98ea42a 100644
+--- a/crates/lsp/src/add_registry.rs
++++ b/crates/lsp/src/add_registry.rs
+@@ -1,50 +1,33 @@
+-//! Adding the registry of CompMD's own packs to a site's configuration ([the language server], Q4): the edit, which
+-//! the writer sees and can undo, made to the file the configuration is in, or to a new `compmd.config.json`; and who
+-//! then fetches the packs, which the question says. Nothing is installed.
++//! Adding the registry of CompMD's own packs to a site's configuration ([the language server], Q4): the change, which
++//! the server writes on the writer's word to the file the configuration is in, or to a new `compmd.config.json`; and
++//! who then fetches the packs, which the question says. Nothing is installed.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+-use std::collections::HashMap;
+ use std::fs;
+-use std::path::Path;
++use std::io;
++use std::path::{Path, PathBuf};
+ 
+ use compmd_project::Fetch;
+-use lsp_types::{
+-    CreateFile, DocumentChangeOperation, DocumentChanges, OneOf,
+-    OptionalVersionedTextDocumentIdentifier, Position, Range, ResourceOp, TextDocumentEdit,
+-    TextEdit, Uri, WorkspaceEdit,
+-};
+ use serde_json::Value;
+ 
+-use crate::encoding::Encoding;
+ use crate::json_object::JsonObject;
+ use crate::own_packs::SCOPE;
+ 
+ /// The configuration's own file.
+ const CONFIG_FILE: &str = "compmd.config.json";
+ 
+-/// The edit that adds a registry for CompMD's own packs to a site's configuration.
++/// The change that adds a registry for CompMD's own packs to a site's configuration.
+ #[derive(Clone, Debug)]
+ pub(crate) struct AddRegistry {
+     /// The file the configuration is in, or will be: `compmd.config.json`, or `package.json`.
+     pub(crate) file: &'static str,
+     /// Who fetches the packs once it is added.
+     pub(crate) fetch: Fetch,
+-    /// The edit.
+-    pub(crate) edit: WorkspaceEdit,
+-}
+-
+-/// The `file:` URI of `path`.
+-fn uri_of(path: &Path) -> Option<Uri> {
+-    url::Url::from_file_path(path).ok()?.as_str().parse().ok()
+-}
+-
+-/// The position of the byte `offset` of `text`.
+-fn position_of(text: &str, offset: usize, encoding: Encoding) -> Position {
+-    let before = &text[..offset];
+-    let line_start = before.rfind('\n').map_or(0, |newline| newline + 1);
+-    let line = before.matches('\n').count() + 1;
+-    encoding.position(text, line, before[line_start..].chars().count() + 1)
++    /// Where that file is.
++    path: PathBuf,
++    /// Its text with the registry added.
++    text: String,
+ }
+ 
+ /// Whether the project at `root` has a server to proxy registries: it builds with `@compmd/vite`.
+@@ -81,34 +64,45 @@ fn fetch_of(value: &Value, root: &Path) -> (Fetch, bool) {
+     }
+ }
+ 
++/// `text` with each of `insertions` (a byte offset and what goes there) made.
++fn inserted(text: &str, mut insertions: Vec<(usize, String)>) -> String {
++    insertions.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
++    let mut text = text.to_owned();
++    for (at, insertion) in insertions {
++        text.insert_str(at, &insertion);
++    }
++    text
++}
++
+ impl AddRegistry {
+-    /// The edit that adds `registry` for CompMD's own packs to the configuration of the project at `root`, its
+-    /// positions counted in `encoding`; `None` when the configuration's file isn't a JSON object.
+-    pub(crate) fn of(root: &Path, registry: &str, encoding: Encoding) -> Option<Self> {
++    /// The change that adds `registry` for CompMD's own packs to the configuration of the project at `root`; `None`
++    /// when the configuration's file isn't a JSON object. An empty `compmd.config.json` is written whole.
++    pub(crate) fn of(root: &Path, registry: &str) -> Option<Self> {
+         let scoped = format!("{}: {}", Value::from(SCOPE), Value::from(registry));
+         let config = root.join(CONFIG_FILE);
+-        if let Ok(text) = fs::read_to_string(&config) {
++        if let Ok(text) = fs::read_to_string(&config)
++            && !text.trim().is_empty()
++        {
+             let object = JsonObject::top(&text)?;
+-            return Self::into_object(&config, CONFIG_FILE, &text, &object, &scoped, encoding);
++            return Self::into_object(config, CONFIG_FILE, &text, &object, &scoped);
+         }
+         let manifest = root.join("package.json");
+         if let Ok(text) = fs::read_to_string(&manifest)
+             && let Some(object) = JsonObject::top(&text)?.member(&text, "compmd")
+         {
+-            return Self::into_object(&manifest, "package.json", &text, &object, &scoped, encoding);
++            return Self::into_object(manifest, "package.json", &text, &object, &scoped);
+         }
+-        Some(Self::new_file(&config, root, &scoped))
++        Some(Self::new_file(config, root, &scoped))
+     }
+ 
+-    /// The edit that adds the member `scoped` to the registries of the configuration `object` in `text`, the file at
+-    /// `path`, named `file`.
++    /// The change that adds the member `scoped` to the registries of the configuration `object` in `text`, the file
++    /// at `path`, named `file`.
+     fn into_object(
+-        path: &Path,
++        path: PathBuf,
+         file: &'static str,
+         text: &str,
+         object: &JsonObject,
+         scoped: &str,
+-        encoding: Encoding,
+     ) -> Option<Self> {
+         let value: Value = serde_json::from_str(text).ok()?;
+         let value = if file == CONFIG_FILE {
+@@ -129,61 +123,40 @@ impl AddRegistry {
+         if !members.is_empty() {
+             added.push(object.adding(text, &members));
+         }
+-        let edits = added
+-            .into_iter()
+-            .map(|(at, new_text)| {
+-                let at = position_of(text, at, encoding);
+-                TextEdit {
+-                    range: Range { start: at, end: at },
+-                    new_text,
+-                }
+-            })
+-            .collect();
+         Some(Self {
+             file,
+             fetch,
+-            edit: WorkspaceEdit {
+-                changes: Some(HashMap::from([(uri_of(path)?, edits)])),
+-                ..WorkspaceEdit::default()
+-            },
++            text: inserted(text, added),
++            path,
+         })
+     }
+ 
+-    /// The edit that writes a new configuration at `path`, with `scoped` as its registries, of the project at `root`.
+-    fn new_file(path: &Path, root: &Path, scoped: &str) -> Self {
++    /// The change that writes a new configuration at `path`, with `scoped` as its registries, of the project at
++    /// `root`.
++    fn new_file(path: PathBuf, root: &Path, scoped: &str) -> Self {
+         let (fetch, write_fetch) = fetch_of(&Value::Null, root);
+         let fetch_member = if write_fetch {
+             ",\n  \"fetch\": \"direct\""
+         } else {
+             ""
+         };
+-        let text = format!("{{\n  \"registries\": {{ {scoped} }}{fetch_member}\n}}\n");
+-        let operations = uri_of(path).map(|uri| {
+-            vec![
+-                DocumentChangeOperation::Op(ResourceOp::Create(CreateFile {
+-                    uri: uri.clone(),
+-                    options: None,
+-                    annotation_id: None,
+-                })),
+-                DocumentChangeOperation::Edit(TextDocumentEdit {
+-                    text_document: OptionalVersionedTextDocumentIdentifier { uri, version: None },
+-                    edits: vec![OneOf::Left(TextEdit {
+-                        range: Range::default(),
+-                        new_text: text,
+-                    })],
+-                }),
+-            ]
+-        });
+         Self {
+             file: CONFIG_FILE,
+             fetch,
+-            edit: WorkspaceEdit {
+-                document_changes: operations.map(DocumentChanges::Operations),
+-                ..WorkspaceEdit::default()
+-            },
++            text: format!("{{\n  \"registries\": {{ {scoped} }}{fetch_member}\n}}\n"),
++            path,
+         }
+     }
+ 
++    /// Writes the change to the disk.
++    ///
++    /// # Errors
++    ///
++    /// The file system's, when the file can't be written.
++    pub(crate) fn write(&self) -> io::Result<()> {
++        fs::write(&self.path, &self.text)
++    }
++
+     /// The question asked when a document first imports one of CompMD's own packs its site can't load: what adding
+     /// the registry does, and who then fetches the packs.
+     pub(crate) fn question(&self) -> String {
+@@ -203,6 +176,11 @@ impl AddRegistry {
+     pub(crate) fn title(&self) -> String {
+         format!("Add npm for `{SCOPE}` to {}", self.file)
+     }
++
++    /// What the writer is told once it is written: the file.
++    pub(crate) fn written(&self) -> String {
++        format!("Added npm for `{SCOPE}` to {}", self.path.display())
++    }
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/lsp/src/add_registry/tests.rs b/crates/lsp/src/add_registry/tests.rs
+index 60b10a3c..a6ab8688 100644
+--- a/crates/lsp/src/add_registry/tests.rs
++++ b/crates/lsp/src/add_registry/tests.rs
+@@ -18,26 +18,10 @@ fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
+     dir
+ }
+ 
+-/// The text of `file` in `root` once `add`'s edit is made to it.
+-fn edited(add: &AddRegistry, root: &Path, file: &str) -> String {
+-    let path = root.join(file);
+-    let text = fs::read_to_string(&path).expect("the file");
+-    let uri = uri_of(&path).expect("a URI");
+-    let (_, edits) = add
+-        .edit
+-        .changes
+-        .iter()
+-        .flatten()
+-        .find(|(changed, _)| **changed == uri)
+-        .expect("the file's edits");
+-    let mut edits = edits.clone();
+-    edits.sort_by_key(|edit| std::cmp::Reverse(edit.range.start));
+-    let mut chars: Vec<char> = text.chars().collect();
+-    for edit in edits {
+-        let at = Encoding::Utf16.offset(&text, edit.range.start);
+-        chars.splice(at..at, edit.new_text.chars());
+-    }
+-    chars.into_iter().collect()
++/// The text of `file` in `root` once `add` is written.
++fn written(add: &AddRegistry, root: &Path, file: &str) -> String {
++    add.write().expect("written");
++    fs::read_to_string(root.join(file)).expect("the file")
+ }
+ 
+ #[test]
+@@ -46,10 +30,10 @@ fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
+         "direct",
+         &[("compmd.config.json", "{\n  \"imports\": \"any\"\n}\n")],
+     );
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Direct));
+     assert_eq!(
+-        edited(&add, &root, CONFIG_FILE),
++        written(&add, &root, CONFIG_FILE),
+         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\",\n  \"imports\": \"any\"\n}\n"
+     );
+     assert!(add.question().contains("compmd.config.json names it"));
+@@ -58,16 +42,23 @@ fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
+         add.title(),
+         "Add npm for `@comp-markdown` to compmd.config.json"
+     );
++    assert_eq!(
++        add.written(),
++        format!(
++            "Added npm for `@comp-markdown` to {}",
++            root.join(CONFIG_FILE).display()
++        )
++    );
+ }
+ 
+ #[test]
+ fn registries_already_named_get_one_more_and_their_host_fetches_it() {
+     let config = "{ \"registries\": { \"@kit\": \"https://npm.kit.example/\" } }";
+     let root = project("named", &[("compmd.config.json", config)]);
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!(add.fetch, Fetch::Host);
+     assert_eq!(
+-        edited(&add, &root, CONFIG_FILE),
++        written(&add, &root, CONFIG_FILE),
+         "{ \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\", \"@kit\": \"https://npm.kit.example/\" } }"
+     );
+     assert!(
+@@ -77,13 +68,13 @@ fn registries_already_named_get_one_more_and_their_host_fetches_it() {
+ }
+ 
+ #[test]
+-fn a_configuration_in_package_json_is_edited_there_and_vite_proxies() {
++fn a_configuration_in_package_json_is_written_there_and_vite_proxies() {
+     let manifest = "{\n  \"name\": \"site\",\n  \"devDependencies\": { \"@compmd/vite\": \"^0.11.0\" },\n  \"compmd\": {}\n}\n";
+     let root = project("manifest", &[("package.json", manifest)]);
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!((add.file, add.fetch), ("package.json", Fetch::Host));
+     assert!(
+-        edited(&add, &root, "package.json").contains(
++        written(&add, &root, "package.json").contains(
+             "\"compmd\": {\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}"
+         )
+     );
+@@ -95,48 +86,45 @@ fn what_the_configuration_says_of_fetch_stays() {
+         "stated",
+         &[("compmd.config.json", "{\"fetch\": \"direct\"}")],
+     );
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!(add.fetch, Fetch::Direct);
+     assert_eq!(
+-        edited(&add, &root, CONFIG_FILE),
++        written(&add, &root, CONFIG_FILE),
+         "{\"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\"fetch\": \"direct\"}"
+     );
+     let root = project("host", &[("compmd.config.json", "{\"fetch\": \"host\"}")]);
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!(add.fetch, Fetch::Host);
+ }
+ 
+ #[test]
+-fn without_a_configuration_one_is_created() {
++fn without_a_configuration_or_with_an_empty_one_one_is_written() {
+     let manifest = r#"{"dependencies": {"@compmd/vite": "^0.11.0"}}"#;
+     let root = project("created", &[("package.json", manifest)]);
+-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
++    let add = AddRegistry::of(&root, NPM).expect("a change");
+     assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Host));
+-    let Some(DocumentChanges::Operations(operations)) = &add.edit.document_changes else {
+-        panic!("operations");
+-    };
+-    let [
+-        DocumentChangeOperation::Op(ResourceOp::Create(created)),
+-        DocumentChangeOperation::Edit(edit),
+-    ] = operations.as_slice()
+-    else {
+-        panic!("a file created and written");
+-    };
+-    assert_eq!(created.uri, uri_of(&root.join(CONFIG_FILE)).expect("a URI"));
+-    let [OneOf::Left(written)] = edit.edits.as_slice() else {
+-        panic!("one edit");
+-    };
+     assert_eq!(
+-        written.new_text,
++        written(&add, &root, CONFIG_FILE),
+         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}\n"
+     );
+-    let bare = project("bare", &[]);
+-    let add = AddRegistry::of(&bare, NPM, Encoding::Utf16).expect("an edit");
++    let empty = project("empty", &[("compmd.config.json", "")]);
++    let add = AddRegistry::of(&empty, NPM).expect("a change");
+     assert_eq!(add.fetch, Fetch::Direct, "no proxy");
++    assert_eq!(
++        written(&add, &empty, CONFIG_FILE),
++        "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\"\n}\n"
++    );
+ }
+ 
+ #[test]
+-fn a_configuration_that_isnt_an_object_has_no_edit() {
++fn a_configuration_that_isnt_an_object_has_no_change() {
+     let root = project("broken", &[("compmd.config.json", "[]")]);
+-    assert!(AddRegistry::of(&root, NPM, Encoding::Utf16).is_none());
++    assert!(AddRegistry::of(&root, NPM).is_none());
++}
++
++#[test]
++fn a_file_that_cant_be_written_says_why() {
++    let root = project("unwritable", &[]);
++    let add = AddRegistry::of(&root.join("gone"), NPM).expect("a change");
++    assert!(add.write().is_err());
+ }
+diff --git a/crates/lsp/src/features/code_actions.rs b/crates/lsp/src/features/code_actions.rs
+index 00b55be4..e09e15bb 100644
+--- a/crates/lsp/src/features/code_actions.rs
++++ b/crates/lsp/src/features/code_actions.rs
+@@ -13,7 +13,7 @@ mod organize_frontmatter;
+ mod organize_imports;
+ mod pack_imports;
+ mod read_as_compmd;
+-mod registry_fix;
++pub(crate) mod registry_fix;
+ mod signatures;
+ mod table_actions;
+ 
+diff --git a/crates/lsp/src/features/code_actions/registry_fix.rs b/crates/lsp/src/features/code_actions/registry_fix.rs
+index c691cc6a..d0b7d12c 100644
+--- a/crates/lsp/src/features/code_actions/registry_fix.rs
++++ b/crates/lsp/src/features/code_actions/registry_fix.rs
+@@ -1,14 +1,19 @@
+ //! The quick fix of an import of one of CompMD's own packs its site can't load ([the language server], decision 4 and
+-//! Q4): adding their registry to the configuration.
++//! Q4): the command that adds their registry to the configuration, `compmd.addRegistry`, with the document's URI,
++//! offered with the cursor anywhere on the import's line.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+-use lsp_types::{CodeAction, CodeActionKind, Range};
++use lsp_types::{CodeAction, CodeActionKind, Command, Range};
++use serde_json::Value;
+ 
+ use super::Asked;
+ use crate::own_packs::Unregistered;
+ 
+-/// The fix of each such import's warning that meets `range`.
++/// The command that adds the registry to the configuration of a document's project, its URI its one argument.
++pub(crate) const COMMAND: &str = "compmd.addRegistry";
++
++/// The fix of each such import's warning on the lines of `range`.
+ pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
+     let Some(Unregistered {
+         add: Some(add),
+@@ -17,14 +22,19 @@ pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
+     else {
+         return Vec::new();
+     };
++    let lines = range.start.line..=range.end.line;
+     warnings
+         .iter()
+-        .filter(|warning| warning.range.start <= range.end && range.start <= warning.range.end)
++        .filter(|warning| lines.contains(&warning.range.start.line))
+         .map(|warning| CodeAction {
+             title: add.title(),
+             kind: Some(CodeActionKind::QUICKFIX),
+             diagnostics: Some(vec![warning.clone()]),
+-            edit: Some(add.edit.clone()),
++            command: Some(Command {
++                title: add.title(),
++                command: COMMAND.to_owned(),
++                arguments: Some(vec![Value::String(asked.uri.as_str().to_owned())]),
++            }),
+             is_preferred: Some(true),
+             ..CodeAction::default()
+         })
+diff --git a/crates/lsp/src/features/drawing/tests/wide.rs b/crates/lsp/src/features/drawing/tests/wide.rs
+index e01b2c4a..9114ca2f 100644
+--- a/crates/lsp/src/features/drawing/tests/wide.rs
++++ b/crates/lsp/src/features/drawing/tests/wide.rs
+@@ -121,14 +121,34 @@ fn a_table_without_borders_is_laid_out_without_them() {
+     assert!(rows(&plan)[0][0].starts_with("│ Port"));
+ }
+ 
++#[test]
++fn a_word_wider_than_any_column_that_fits_is_broken_at_its_columns_edge() {
++    let plan = neovim_plan(
++        "| Port | Site |\n| ---- | ---- |\n| Hull | harbourmasters-office |\n",
++        20,
++    );
++    assert_eq!(
++        rows(&plan),
++        [[
++            "┌──────┬───────────┐",
++            "│ Port │ Site      │",
++            "├──────┼───────────┤",
++            "│ Hull │ harbourma │",
++            "│      │ sters-off │",
++            "│      │ ice       │",
++            "└──────┴───────────┘",
++        ]]
++    );
++}
++
+ #[test]
+ fn a_table_that_fits_or_cant_be_narrowed_enough_is_drawn_as_written() {
+     let as_written = drawn(TIDES, neovim());
+     assert_eq!(described(&neovim_plan(TIDES, 80)), as_written, "it fits");
+     assert_eq!(
+-        described(&neovim_plan(TIDES, 12)),
++        described(&neovim_plan(TIDES, 8)),
+         as_written,
+-        "its longest words don't fit"
++        "its columns at one cell each don't fit"
+     );
+     let unpiped = "Port | Notes\n---- | -----\nHull | The tide comes in at dawn\n";
+     assert_eq!(
+diff --git a/crates/lsp/src/features/drawing/wide_table.rs b/crates/lsp/src/features/drawing/wide_table.rs
+index 6e5bedf8..35c40996 100644
+--- a/crates/lsp/src/features/drawing/wide_table.rs
++++ b/crates/lsp/src/features/drawing/wide_table.rs
+@@ -2,8 +2,9 @@
+ //! natural width is its widest cell's and its least its longest word's; the widest column is narrowed a cell at a time
+ //! until the table fits, and each cell is word-wrapped in its column, aligned as the column is. The rows are the top
+ //! border, the rows each as tall as its tallest cell, the delimiter row and the bottom border, at the new widths,
+-//! each after what is drawn before the table on its line (a container's gutter, a quote's bar). A table whose rows
+-//! aren't each a pipe, cells and a pipe, or whose least widths don't fit, isn't laid out.
++//! each after what is drawn before the table on its line (a container's gutter, a quote's bar). When the least widths
++//! don't fit, columns are narrowed on, down to one cell, and a word wider than its column is broken. A table whose
++//! rows aren't each a pipe, cells and a pipe, or whose columns at one cell each don't fit, isn't laid out.
+ //!
+ //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
+ 
+@@ -109,7 +110,8 @@ impl WideTable {
+     }
+ 
+     /// Each column's width for the table to fit `width`: the natural widths, the widest narrowed a cell at a time down
+-    /// to its least; `None` when even the least don't fit.
++    /// to its least, then, when those don't fit, down to one cell, its words broken; `None` when even one cell each
++    /// doesn't fit.
+     fn widths(&self, rows: &[Row], width: usize) -> Option<Vec<usize>> {
+         let columns = self.align.len();
+         let rows_with_cells = rows.iter().filter(|row| !row.cells.is_empty());
+@@ -127,15 +129,21 @@ impl WideTable {
+             .max()
+             .unwrap_or(0);
+         let total = |widths: &[usize]| prefix + widths.iter().sum::<usize>() + 3 * columns + 1;
+-        if total(&least) > width {
++        let one_cell = vec![1; columns];
++        if total(&one_cell) > width {
+             return None;
+         }
+         let mut widths: Vec<usize> = natural.iter().zip(&least).map(|(n, l)| *n.max(l)).collect();
+-        while total(&widths) > width {
+-            let widest = (0..columns)
+-                .filter(|&column| widths[column] > least[column])
+-                .max_by_key(|&column| (widths[column], std::cmp::Reverse(column)))?;
+-            widths[widest] -= 1;
++        for floor in [&least, &one_cell] {
++            while total(&widths) > width {
++                let Some(widest) = (0..columns)
++                    .filter(|&column| widths[column] > floor[column])
++                    .max_by_key(|&column| (widths[column], std::cmp::Reverse(column)))
++                else {
++                    break;
++                };
++                widths[widest] -= 1;
++            }
+         }
+         Some(widths)
+     }
+diff --git a/crates/lsp/src/own_packs.rs b/crates/lsp/src/own_packs.rs
+index d7039bd5..e8f9c42b 100644
+--- a/crates/lsp/src/own_packs.rs
++++ b/crates/lsp/src/own_packs.rs
+@@ -36,9 +36,10 @@ fn is_own(pack: &PackName) -> bool {
+ /// them.
+ #[derive(Debug, Default)]
+ pub(crate) struct Unregistered {
+-    /// The edit that adds npm for them, when the configuration's file can be edited.
++    /// The change that adds npm for them, when the configuration's file can be changed.
+     pub(crate) add: Option<AddRegistry>,
+-    /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning.
++    /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning to the end
++    /// of the import's line.
+     pub(crate) warnings: Vec<LspDiagnostic>,
+ }
+ 
+@@ -57,9 +58,17 @@ impl Unregistered {
+             .into_iter()
+             .filter(|(_, release)| is_own(&release.pack) && !places.holds(release))
+             .map(|(at, release)| {
+-                let at = encoding.position(text, at.line, at.column);
++                let line = text
++                    .lines()
++                    .nth(at.line.saturating_sub(1))
++                    .unwrap_or_default();
++                let line_end = line.trim_end().chars().count() + 1;
++                let range = Range {
++                    start: encoding.position(text, at.line, at.column),
++                    end: encoding.position(text, at.line, line_end),
++                };
+                 LspDiagnostic {
+-                    range: Range { start: at, end: at },
++                    range,
+                     severity: Some(DiagnosticSeverity::WARNING),
+                     source: Some(SOURCE.to_owned()),
+                     message: format!(
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index b6e0dd73..f15f7db9 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -16,15 +16,15 @@ use lsp_server::ErrorCode;
+ use lsp_server::{Connection, Message, Notification, Request, RequestId, Response};
+ use lsp_types::notification::{
+     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
+-    DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
++    DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics, ShowMessage,
+ };
+ use lsp_types::request::{
+-    ApplyWorkspaceEdit, ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _,
+-    ShowMessageRequest, WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
++    ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _, ShowMessageRequest,
++    WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
+ };
+ use lsp_types::{
+-    ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
+-    CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
++    ClientCapabilities, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
++    ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidCloseTextDocumentParams,
+     DidOpenTextDocumentParams, DocumentOnTypeFormattingOptions, ExecuteCommandOptions,
+     ExecuteCommandParams, FileEvent, FileOperationFilter, FileOperationPattern,
+@@ -32,10 +32,10 @@ use lsp_types::{
+     InitializeParams, InitializeResult, LogMessageParams, MessageActionItem, MessageType, OneOf,
+     PublishDiagnosticsParams, RegistrationParams, RenameFilesParams, RenameOptions,
+     SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
+-    ServerCapabilities, ServerInfo, ShowMessageRequestParams, SignatureHelpOptions,
+-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+-    WorkDoneProgressOptions, WorkspaceEdit, WorkspaceFileOperationsServerCapabilities,
+-    WorkspaceServerCapabilities, WorkspaceSymbolParams,
++    ServerCapabilities, ServerInfo, ShowMessageParams, ShowMessageRequestParams,
++    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
++    TextDocumentSyncOptions, Uri, WorkDoneProgressOptions,
++    WorkspaceFileOperationsServerCapabilities, WorkspaceServerCapabilities, WorkspaceSymbolParams,
+ };
+ use serde::de::DeserializeOwned;
+ use serde_json::Value;
+@@ -46,7 +46,7 @@ use crate::document_preview::PreviewSource;
+ use crate::encoding::Encoding;
+ use crate::error::ServerError;
+ use crate::features::broken_links::is_broken_link;
+-use crate::features::code_actions::open_preview;
++use crate::features::code_actions::{open_preview, registry_fix};
+ use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
+ use crate::features::{
+     DocumentRequest, code_actions, file_renames, inlay_hints, on_type_formatting, semantic_tokens,
+@@ -87,12 +87,10 @@ struct Server {
+     output: Sender<Output>,
+     /// The fetch thread for registry packs.
+     registry: RegistryPacks,
+-    /// Whether the client applies the server's edits (`workspace/applyEdit`).
+-    applies_edits: bool,
+     /// The projects whose writer was asked to add the registry of CompMD's own packs, each once.
+     questioned: HashSet<PathBuf>,
+-    /// The edit each question still unanswered offers, by its request's id.
+-    questions: HashMap<RequestId, WorkspaceEdit>,
++    /// The project root each question still unanswered is about, by its request's id.
++    questions: HashMap<RequestId, PathBuf>,
+     /// What opens a page in the browser: the system's, or the one the settings name.
+     open_page: Opener,
+     /// Where a document's preview gets its page and bundle.
+@@ -196,7 +194,10 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
+             ..CodeActionOptions::default()
+         })),
+         execute_command_provider: Some(ExecuteCommandOptions {
+-            commands: vec![open_preview::COMMAND.to_owned()],
++            commands: vec![
++                open_preview::COMMAND.to_owned(),
++                registry_fix::COMMAND.to_owned(),
++            ],
+             ..ExecuteCommandOptions::default()
+         }),
+         // Tables aligned (a document drawn in the editor, decision 7).
+@@ -265,8 +266,8 @@ impl Server {
+     /// The client's answer to a request: the settings, when it answers the last `workspace/configuration`; a client
+     /// with none keeps those it gave at `initialize`.
+     fn answered(&mut self, response: Response) {
+-        if let Some(edit) = self.questions.remove(&response.id) {
+-            return self.question_answered(response.result.as_ref(), edit);
++        if let Some(root) = self.questions.remove(&response.id) {
++            return self.question_answered(response.result.as_ref(), &root);
+         }
+         if self.settings_request.as_ref() != Some(&response.id) {
+             return;
+@@ -280,9 +281,9 @@ impl Server {
+     }
+ 
+     /// Asks the writer whether to add the registry of CompMD's own packs to the configuration of the project at
+-    /// `root`, as `add` does: once for each project, and only of a client that applies the server's edits.
++    /// `root`, as `add` does: once for each project.
+     fn ask_to_add(&mut self, root: PathBuf, add: &AddRegistry) {
+-        if !self.applies_edits || !self.questioned.insert(root) {
++        if !self.questioned.insert(root.clone()) {
+             return;
+         }
+         let action = |title: &str| MessageActionItem {
+@@ -294,20 +295,40 @@ impl Server {
+             message: add.question(),
+             actions: Some(vec![action(ADD), action("Not now")]),
+         });
+-        self.questions.insert(id, add.edit.clone());
++        self.questions.insert(id, root);
+     }
+ 
+-    /// The writer's answer to a question that offers `edit`: **Add** has the client make it; anything else leaves the
+-    /// import's warning and its quick fix.
+-    fn question_answered(&mut self, answer: Option<&Value>, edit: WorkspaceEdit) {
++    /// The writer's answer to the question about the project at `root`: **Add** writes the registry into its
++    /// configuration; anything else leaves the import's warning and its quick fix.
++    fn question_answered(&self, answer: Option<&Value>, root: &Path) {
+         let chosen = answer
+             .and_then(|answer| answer.get("title"))
+             .and_then(Value::as_str);
+         if chosen == Some(ADD) {
+-            self.request::<ApplyWorkspaceEdit>(ApplyWorkspaceEditParams {
+-                label: Some("Add a registry for CompMD's packs".into()),
+-                edit,
+-            });
++            self.add_registry(root);
++        }
++    }
++
++    /// Writes the registry of CompMD's own packs into the configuration of the project at `root`, as it is on the disk
++    /// now, tells the writer which file, and processes every document again; or tells why it can't.
++    fn add_registry(&self, root: &Path) {
++        let shown = |typ, message| self.notify::<ShowMessage>(ShowMessageParams { typ, message });
++        let Some(add) = AddRegistry::of(root, self.registry.own()) else {
++            let message = format!(
++                "the configuration in {} isn't a JSON object: npm for CompMD's packs can't be added to it",
++                root.display()
++            );
++            return shown(MessageType::ERROR, message);
++        };
++        match add.write() {
++            Ok(()) => {
++                shown(MessageType::INFO, add.written());
++                self.reload_all();
++            }
++            Err(error) => shown(
++                MessageType::ERROR,
++                format!("{} can't be written: {error}", add.file),
++            ),
+         }
+     }
+ 
+@@ -459,7 +480,9 @@ impl Server {
+         self.respond(response);
+     }
+ 
+-    /// `workspace/executeCommand`: `compmd.preview` goes to its document's worker, which opens its preview.
++    /// `workspace/executeCommand`, each command taking the URI of a document open in the editor: `compmd.preview`
++    /// goes to its document's worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own
++    /// packs into its project's configuration.
+     fn command(&self, id: RequestId, params: Value) {
+         let invalid = |message: String| {
+             Response::new_err(id.clone(), ErrorCode::InvalidParams as i32, message)
+@@ -468,22 +491,26 @@ impl Server {
+             Ok(params) => params,
+             Err(error) => return self.respond(invalid(error.to_string())),
+         };
+-        if params.command != open_preview::COMMAND {
++        let command = params.command.as_str();
++        if ![open_preview::COMMAND, registry_fix::COMMAND].contains(&command) {
+             return self.respond(invalid(format!(
+-                "`{}` isn't a command this server runs",
+-                params.command
++                "`{command}` isn't a command this server runs"
+             )));
+         }
+         let uri = params.arguments.first().and_then(Value::as_str);
+-        match uri.and_then(|uri| self.documents.get(uri)) {
+-            Some(open) => {
+-                let _ = open.jobs.send(Job::Preview { id });
+-            }
+-            None => self.respond(invalid(format!(
+-                "`{}` takes the URI of a document open in the editor",
+-                open_preview::COMMAND
+-            ))),
++        let Some((uri, open)) = uri.and_then(|uri| Some((uri, self.documents.get(uri)?))) else {
++            return self.respond(invalid(format!(
++                "`{command}` takes the URI of a document open in the editor"
++            )));
++        };
++        if command == open_preview::COMMAND {
++            let _ = open.jobs.send(Job::Preview { id });
++            return;
++        }
++        if let Some(path) = file_path(uri) {
++            self.add_registry(&root_of(&path, &self.workspace_folders, &DiskFiles));
+         }
++        self.respond(Response::new_ok(id, Value::Null));
+     }
+ 
+     /// The client's request: one about a document goes to its worker, which answers it; one about a document that
+@@ -788,12 +815,6 @@ fn serve_with(
+         documents: HashMap::new(),
+         output,
+         registry: RegistryPacks::start(cache, own),
+-        applies_edits: initialize
+-            .capabilities
+-            .workspace
+-            .as_ref()
+-            .and_then(|workspace| workspace.apply_edit)
+-            == Some(true),
+         questioned: HashSet::new(),
+         questions: HashMap::new(),
+         open_page,
+diff --git a/crates/lsp/src/server/tests/own_packs.rs b/crates/lsp/src/server/tests/own_packs.rs
+index e03a69de..505bd000 100644
+--- a/crates/lsp/src/server/tests/own_packs.rs
++++ b/crates/lsp/src/server/tests/own_packs.rs
+@@ -24,10 +24,14 @@ fn notes() -> ServedPack {
+     )
+ }
+ 
+-/// A client that applies the server's edits, CompMD's own packs from `registry`, its cache in `dir`.
++/// A client, CompMD's own packs from `registry`, its cache in `dir`.
+ fn client(dir: &Path, registry: &LocalRegistry) -> Client {
+-    let params = json!({ "capabilities": { "workspace": { "applyEdit": true } } });
+-    Client::start_own(params, dir.join("cache"), registry.url().to_owned()).0
++    Client::start_own(
++        json!({ "capabilities": {} }),
++        dir.join("cache"),
++        registry.url().to_owned(),
++    )
++    .0
+ }
+ 
+ /// Opens the document `name` in `dir`, and gives its URI.
+@@ -91,45 +95,57 @@ fn with_no_configuration_compmds_pack_loads_and_its_import_says_what_the_site_ne
+     let warning = &loaded[1];
+     assert_eq!(warning["severity"], 2);
+     assert_eq!(
+-        warning["range"]["start"],
+-        json!({ "line": 3, "character": 12 })
++        warning["range"],
++        json!({ "start": { "line": 3, "character": 12 }, "end": { "line": 3, "character": 36 } }),
++        "to the end of the import's line"
+     );
+ 
+     client.send(Message::Response(Response::new_ok(
+         question.id,
+         json!({ "title": "Add" }),
+     )));
+-    let applied = client.next_request();
+-    assert_eq!(applied.method, "workspace/applyEdit");
+-    let operations = &applied.params["edit"]["documentChanges"];
+-    assert_eq!(operations[0]["kind"], "create");
++    let config = dir.join("compmd.config.json");
++    let shown = client.next_unasked("window/showMessage");
+     assert_eq!(
+-        operations[0]["uri"],
+-        uri_of(&dir.join("compmd.config.json"))
++        shown["message"],
++        format!("Added npm for `@comp-markdown` to {}", config.display())
+     );
+-    let written = operations[1]["edits"][0]["newText"]
+-        .as_str()
+-        .unwrap_or_default();
+-    let config: Value = serde_json::from_str(written).expect("JSON");
++    let written: Value =
++        serde_json::from_str(&fs::read_to_string(&config).expect("written")).expect("JSON");
+     assert_eq!(
+-        config,
++        written,
+         json!({ "registries": { "@comp-markdown": registry.url() }, "fetch": "direct" })
+     );
++    loop {
++        let published = client.next_unasked(PublishDiagnostics::METHOD);
++        if published["uri"] == uri
++            && codes(published["diagnostics"].as_array().expect("a list")) == ["F021"]
++        {
++            break;
++        }
++    }
++    client.stop();
++}
+ 
+-    let at = &warning["range"];
+-    let actions = client.ask(3, "textDocument/codeAction", json!({ "textDocument": { "uri": uri }, "range": at, "context": { "diagnostics": [], "only": ["quickfix"] } }));
+-    let actions = actions.result.expect("actions");
+-    let fix = actions
++/// The titles of the code actions for `uri` with the cursor at `line`:`character`, as request `id`.
++fn actions_at(client: &Client, id: i32, uri: &str, (line, character): (u32, u32)) -> Vec<Value> {
++    let at = json!({ "line": line, "character": character });
++    let actions = client.ask(
++        id,
++        "textDocument/codeAction",
++        json!({ "textDocument": { "uri": uri }, "range": { "start": at, "end": at }, "context": { "diagnostics": [] } }),
++    );
++    actions
++        .result
++        .expect("actions")
+         .as_array()
+         .expect("a list")
+-        .iter()
+-        .find(|action| action["title"] == "Add npm for `@comp-markdown` to compmd.config.json")
+-        .expect("the fix");
+-    assert_eq!(fix["edit"], applied.params["edit"]);
+-    assert_eq!(fix["diagnostics"][0]["message"], WARNING);
+-    client.stop();
++        .clone()
+ }
+ 
++/// The quick fix's title.
++const FIX: &str = "Add npm for `@comp-markdown` to compmd.config.json";
++
+ #[test]
+ fn not_now_keeps_the_warning_and_a_project_is_asked_once() {
+     let dir = folder("own-not-now");
+@@ -151,24 +167,88 @@ fn not_now_keeps_the_warning_and_a_project_is_asked_once() {
+             break;
+         }
+     }
+-    let at =
+-        json!({ "start": { "line": 3, "character": 12 }, "end": { "line": 3, "character": 12 } });
+-    let actions = client.ask(
+-        3,
+-        "textDocument/codeAction",
+-        json!({ "textDocument": { "uri": uri }, "range": at, "context": { "diagnostics": [] } }),
++    let fixes = |id, at| {
++        actions_at(&client, id, &uri, at)
++            .into_iter()
++            .filter(|action| action["title"] == FIX)
++            .collect::<Vec<Value>>()
++    };
++    assert_eq!(fixes(3, (3, 0)).len(), 1, "anywhere on the import's line");
++    assert_eq!(fixes(4, (3, 30)).len(), 1);
++    assert_eq!(fixes(5, (4, 6)), Vec::<Value>::new(), "not on another line");
++    let fix = fixes(6, (3, 4)).remove(0);
++    assert_eq!(fix["diagnostics"][0]["message"], WARNING);
++    assert_eq!(
++        fix["command"],
++        json!({ "title": FIX, "command": "compmd.addRegistry", "arguments": [uri] })
+     );
+-    let titles: Vec<String> = actions
+-        .result
+-        .expect("actions")
+-        .as_array()
+-        .expect("a list")
+-        .iter()
+-        .filter_map(|action| action["title"].as_str().map(str::to_owned))
+-        .collect();
++
++    let ran = client.ask(
++        7,
++        "workspace/executeCommand",
++        json!({ "command": "compmd.addRegistry", "arguments": [uri] }),
++    );
++    assert_eq!(ran.result, Some(Value::Null));
++    let config = dir.join("compmd.config.json");
++    let written: Value =
++        serde_json::from_str(&fs::read_to_string(&config).expect("written")).expect("JSON");
++    assert_eq!(written["registries"]["@comp-markdown"], registry.url());
++    let unopened = client.ask(
++        8,
++        "workspace/executeCommand",
++        json!({ "command": "compmd.addRegistry", "arguments": ["file:///nowhere.comp.md"] }),
++    );
++    assert_eq!(
++        unopened.error.map(|error| error.message),
++        Some("`compmd.addRegistry` takes the URI of a document open in the editor".to_owned())
++    );
++    client.stop();
++}
++
++#[test]
++fn a_configuration_that_cant_take_the_registry_says_so() {
++    let dir = folder("own-unwritable");
++    fs::write(dir.join("compmd.config.json"), "[]").expect("written");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let client = client(&dir, &registry);
++    let uri = open(&client, &dir, "a.comp.md");
++    client.send(Message::Request(Request::new(
++        3.into(),
++        "workspace/executeCommand".into(),
++        json!({ "command": "compmd.addRegistry", "arguments": [uri] }),
++    )));
++    let shown = client.next_of("window/showMessage");
++    assert_eq!(shown["type"], 1, "an error");
++    assert!(
++        shown["message"]
++            .as_str()
++            .unwrap_or_default()
++            .contains("can't be added"),
++        "{shown}"
++    );
++    client.stop();
++}
++
++#[test]
++fn a_configuration_that_cant_be_written_says_why() {
++    let dir = folder("own-unwritten");
++    fs::create_dir_all(dir.join("compmd.config.json")).expect("a folder in its place");
++    let registry = LocalRegistry::serve(&[notes()]).expect("served");
++    let client = client(&dir, &registry);
++    let uri = open(&client, &dir, "a.comp.md");
++    client.send(Message::Request(Request::new(
++        3.into(),
++        "workspace/executeCommand".into(),
++        json!({ "command": "compmd.addRegistry", "arguments": [uri] }),
++    )));
++    let shown = client.next_of("window/showMessage");
++    assert_eq!(shown["type"], 1, "an error");
+     assert!(
+-        titles.contains(&"Add npm for `@comp-markdown` to compmd.config.json".to_owned()),
+-        "{titles:?}"
++        shown["message"]
++            .as_str()
++            .unwrap_or_default()
++            .starts_with("compmd.config.json can't be written: "),
++        "{shown}"
+     );
+     client.stop();
+ }
+diff --git a/crates/lsp/src/server/tests/preview.rs b/crates/lsp/src/server/tests/preview.rs
+index 37b1e53b..020bae1c 100644
+--- a/crates/lsp/src/server/tests/preview.rs
++++ b/crates/lsp/src/server/tests/preview.rs
+@@ -27,7 +27,7 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
+     let (client, initialized) = Client::start(settings);
+     assert_eq!(
+         initialized["capabilities"]["executeCommandProvider"]["commands"],
+-        json!(["compmd.preview"])
++        json!(["compmd.preview", "compmd.addRegistry"])
+     );
+     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
+     let url = preview(&client, 3, &uri)
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index cfa0ac89..6a9315ef 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -318,7 +318,7 @@ impl Worker {
+                 self.preview.processed(page);
+                 self.suggest(registries, &suggest);
+                 self.unregistered = (!site_fetches_own).then(|| Unregistered {
+-                    add: AddRegistry::of(&self.document.root, self.registry.own(), self.encoding),
++                    add: AddRegistry::of(&self.document.root, self.registry.own()),
+                     warnings: Vec::new(),
+                 });
+                 let diagnostics = self.diagnostics_of(&processor);
+diff --git a/crates/project/src/config_file.rs b/crates/project/src/config_file.rs
+index 478f8a87..515e4b6a 100644
+--- a/crates/project/src/config_file.rs
++++ b/crates/project/src/config_file.rs
+@@ -19,6 +19,11 @@ fn json_at(path: &Path, files: &impl ProjectFiles) -> Result<Option<Value>, Proj
+     files
+         .text(path)
+         .map(|text| {
++            if text.trim().is_empty() {
++                return Err(ProjectError::Empty {
++                    path: path.to_owned(),
++                });
++            }
+             serde_json::from_str(&text).map_err(|error| ProjectError::NotJson {
+                 path: path.to_owned(),
+                 message: error.to_string(),
+@@ -48,7 +53,8 @@ pub fn holds_config(dir: &Path, files: &impl ProjectFiles) -> bool {
+ ///
+ /// # Errors
+ ///
+-/// [`ProjectError::NotJson`] when either file isn't JSON, [`ProjectError::TwoConfigurations`] when both have one,
++/// [`ProjectError::Empty`] or [`ProjectError::NotJson`] when either file is empty or isn't JSON,
++/// [`ProjectError::TwoConfigurations`] when both have one,
+ /// and [`ProjectError::Config`] when the configuration is wrong.
+ pub fn config_of(folder: &Path, files: &impl ProjectFiles) -> Result<Config, ProjectError> {
+     let in_manifest = manifest_config(json_at(&folder.join("package.json"), files)?);
+@@ -114,8 +120,15 @@ mod tests {
+             ("/two/compmd.config.json", "{}"),
+             ("/two/package.json", r#"{"compmd": {}}"#),
+             ("/broken/compmd.config.json", "{"),
++            ("/empty/compmd.config.json", "\n"),
+             ("/wrong/package.json", r#"{"compmd": {"fetch": "proxy"}}"#),
+         ]);
++        assert_eq!(
++            config_of(Path::new("/empty"), &files),
++            Err(ProjectError::Empty {
++                path: "/empty/compmd.config.json".into()
++            })
++        );
+         assert_eq!(
+             config_of(Path::new("/two"), &files),
+             Err(ProjectError::TwoConfigurations)
+diff --git a/crates/project/src/project_error.rs b/crates/project/src/project_error.rs
+index 18297404..e905e73f 100644
+--- a/crates/project/src/project_error.rs
++++ b/crates/project/src/project_error.rs
+@@ -15,6 +15,12 @@ pub enum ProjectError {
+         /// What the JSON reader found.
+         message: String,
+     },
++    /// A file that holds JSON is empty.
++    #[error("{} is empty: a JSON file holds `{{}}` at least", path.display())]
++    Empty {
++        /// The file.
++        path: PathBuf,
++    },
+     /// The folder has both `compmd.config.json` and `package.json`'s `compmd` object.
+     #[error(
+         "the configuration is in both compmd.config.json and package.json's `compmd` key: keep one"
+@@ -77,6 +83,13 @@ mod tests {
+             not_json.to_string(),
+             "/site/compmd.config.json isn't JSON: EOF while parsing"
+         );
++        assert_eq!(
++            ProjectError::Empty {
++                path: "/site/compmd.config.json".into()
++            }
++            .to_string(),
++            "/site/compmd.config.json is empty: a JSON file holds `{}` at least"
++        );
+         assert_eq!(
+             ProjectError::TwoConfigurations.to_string(),
+             "the configuration is in both compmd.config.json and package.json's `compmd` key: keep one"
+diff --git a/docs/editor-rendering.md b/docs/editor-rendering.md
+index ec161c7a..b3aa3df1 100644
+--- a/docs/editor-rendering.md
++++ b/docs/editor-rendering.md
+@@ -255,10 +255,11 @@ too, which no tool today draws the same in two editors.
+     plans, for a renderer that declares `block` and sends a window that wraps:
+     - **A table**: its widest row, with the column it starts at, wider than the window is laid out. Each column's
+       natural width is its widest cell's, its least its longest word's; the widest column is narrowed a cell at a
+-      time until the table fits. The table is then one `block` over all its lines: the top border, each row with its
+-      cells word-wrapped in their columns (as many rows as its tallest cell needs, each cell aligned as its column is),
+-      the delimiter row and the bottom border, all at the new widths. When even the least widths don't fit, the table
+-      is drawn as decision 7 says.
++      time until the table fits. When even the least widths don't fit, the widest column goes on being narrowed, down
++      to one cell, and a word wider than its column is broken at the column's edge. The table is then one `block` over
++      all its lines: the top border, each row with its cells word-wrapped in their columns (as many rows as its
++      tallest cell needs, each cell aligned as its column is), the delimiter row and the bottom border, all at the new
++      widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says.
+     - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
+       is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
+       the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.
+diff --git a/docs/language-server.md b/docs/language-server.md
+index ff5d12fe..0e297354 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -219,8 +219,8 @@ crates/
+ 
+ **Q4. A pack the site can't load yet.** *Settled in the review: a runtime dependency, with the registry added on the writer's word, and nothing installed.* When auto-import picks a pack the document's configuration couldn't load:
+ 1. **A runtime dependency, by default.** The import is added, and the editor resolves the pack (decision 4). The server asks the writer at once (`window/showMessageRequest`): *Your site loads packs from npm at runtime only if `compmd.config.json` names it. Add npm for `@comp-markdown`?*, with **Add** and **Not now**.
+-2. **Add:** the server edits `compmd.config.json` with `workspace/applyEdit`, so the edit shows and can be undone. It adds `registries["@comp-markdown"]`, and every host with that configuration then fetches the pack at runtime, checked against its integrity. The registry's `fetch` is `"host"` when the project has a server to proxy it (it uses `@compmd/vite`, or it already proxies a registry), else `"direct"`. The question says which, and for `"direct"` that npm then sees readers' addresses (spec §15), so it is the writer's stated choice. `fetch` is the configuration's, for all its registries: one it already states, or that its registries already imply (`"host"`, the default), stays, and `"fetch": "direct"` is written only for a configuration that had neither. The edit is made where the configuration is (`compmd.config.json`, or `package.json`'s `compmd`), or creates `compmd.config.json`, and leaves the rest of the file as written. The server asks once per project in a session, and only a client that applies its edits.
+-3. **Not now:** the import keeps the warning, with adding the registry as its quick fix.
++2. **Add:** the server writes the change to the disk itself, and says which file it wrote (`window/showMessage`); the project's version control shows it and undoes it. *Settled with the user (CMD-463):* an edit sent with `workspace/applyEdit` left the file empty on the disk in Neovim, Helix and Emacs, which create the file, put its text in a buffer and don't save it. It adds `registries["@comp-markdown"]`, and every host with that configuration then fetches the pack at runtime, checked against its integrity. The registry's `fetch` is `"host"` when the project has a server to proxy it (it uses `@compmd/vite`, or it already proxies a registry), else `"direct"`. The question says which, and for `"direct"` that npm then sees readers' addresses (spec §15), so it is the writer's stated choice. `fetch` is the configuration's, for all its registries: one it already states, or that its registries already imply (`"host"`, the default), stays, and `"fetch": "direct"` is written only for a configuration that had neither. The change is made where the configuration is (`compmd.config.json`, or `package.json`'s `compmd`), or creates `compmd.config.json` (an empty one is written whole), and leaves the rest of the file as written. The server asks once per project in a session.
++3. **Not now:** the import keeps the warning, on the import's line, with adding the registry as its quick fix: a command of the server's (`compmd.addRegistry`), which writes it as **Add** does, offered with the cursor anywhere on that line.
+ 
+ The server never installs a pack nor runs a package manager, which would run a project's scripts; installing stays the writer's step.
+ 

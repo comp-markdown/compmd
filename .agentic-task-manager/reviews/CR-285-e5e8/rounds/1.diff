@@ -1,0 +1,148 @@
+diff --git a/compmd-index b/compmd-index
+index cfb93d40..d95178b0 160000
+--- a/compmd-index
++++ b/compmd-index
+@@ -1 +1 @@
+-Subproject commit cfb93d40d68656a16810b14ca04b2e738c255672
++Subproject commit d95178b0f8885c9d82b32451a6f07af61313b599
+diff --git a/docs/releases.md b/docs/releases.md
+index 1d37ea1a..b1e87d46 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -17,7 +17,7 @@ What this repository releases, how each is versioned, and what a release does. T
+    - **`cargo make pack-placeholders <pack>...`** creates new packs on npm: for each one npm doesn't have, it publishes the `0.0.0` placeholder of *A placeholder first* (RELEASING.md), written outside the repository, then sets its trusted publisher with `npm trust github` (the repository, `release-packs.yml`, staging only, `--allow-stage-publish`). One one-time code covers the run while it is valid; npm allows about 80 packages in its 5-minute window.
+    - **`compmd-packs/versions.json` is the one place a pack's version is written** (`{ "card": "0.1.0", … }`); each pack's `package.json` and its document's `export.version` follow it, and `cargo make ci` fails when one doesn't (`cargo make pack-versions`). **`cargo make release-packs`** writes the versions into the packs' files when they differ (then stops, for a commit), asks npm which of those versions it doesn't have, shows them, and on the author's yes tags each `<pack>-v<version>` at `main`'s pushed commit, pushes the tags and starts one run of **`release-packs.yml`** (`gh workflow run`), which runs `cargo make ci` once and stages every pack tagged at its commit whose version npm doesn't have: one run for a batch, not one per tag. It is started by hand, not by the tags: GitHub starts nothing for a push of more than three tags at once.
+    - **`cargo make approve-packs`** lists what is staged for every pack as checkboxes (`@inquirer/checkbox`), all chosen; Enter approves the chosen ones (`npm stage approve`) in the order they were staged.
+-   - **Each pack's picture**, the `preview.png` its `compmd.preview` names for the pack index ([its design](pack-index.md), decision 11; added 2026-12-01, CMD-502), is taken by **`node tools/packs/take-previews.ts [pack...]`**: the first screen of its demo in its test page, in Chrome, light, 960 by 540, declining any other site the demo reads. It is committed, and taken again when a demo changes what it shows first; `compmd-pack build` refuses one larger than 200 KB.
++   - **Each pack's picture**, the `preview.png` its `compmd.preview` names for the pack index ([its design](pack-index.md), decision 11; added 2026-12-01, CMD-502), is taken by **`node tools/packs/take-previews.ts [pack...]`**: the first screen of its demo in its test page, in Chrome, light, 960 by 540, declining any other site the demo reads. It is committed, and taken again when a demo changes what it shows first; `compmd-pack build` refuses one larger than 200 KB. **`--builtins`** takes the built-ins' instead, in `compmd-index/builtins/` (decided in CR-284): each one's picture, and one per component, `previews/<component>.png`, its demo's section headed by the component's name; committed in the index's repository, whose builder copies them into the built-ins' entries.
+ 
+    The Mermaid and wireframe packs are released the same way: `release-mermaid.yml` and `release-wireframe.yml` go, and their trusted publishers are revoked (`npm trust revoke`) and set again for `release-packs.yml`, since a package has one and its workflow can't be changed. The commands run a pinned npm with staging and `npm trust` (11.15 or newer), as the release workflow does.
+ 
+diff --git a/tools/packs/take-previews.test.ts b/tools/packs/take-previews.test.ts
+index e147d4bb..1c3d6f7a 100644
+--- a/tools/packs/take-previews.test.ts
++++ b/tools/packs/take-previews.test.ts
+@@ -1,6 +1,6 @@
+ import assert from "node:assert/strict";
+ import { describe, it } from "node:test";
+-import { packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip } from "./take-previews.ts";
++import { packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip, sectionsOf } from "./take-previews.ts";
+ 
+ describe("the packs' pictures", () => {
+   it("are taken of every pack, or of those named", () => {
+@@ -16,4 +16,8 @@ describe("the packs' pictures", () => {
+     assert.deepEqual(previewClip({ x: 0, y: 41 }), { x: 0, y: 41, width: 960, height: 540 });
+     assert.equal(PREVIEW_WIDTH / PREVIEW_HEIGHT, 16 / 9);
+   });
++
++  it("of a built-in, one per component, each its demo's section headed by the component's name", () => {
++    assert.deepEqual(sectionsOf("Intro.\n\n# box\n\nA box.\n\n## Not one\n\n# select-input\n\n# A heading of words\n"), ["box", "select-input"]);
++  });
+ });
+diff --git a/tools/packs/take-previews.ts b/tools/packs/take-previews.ts
+index 71ccafcc..97ad6bcd 100644
+--- a/tools/packs/take-previews.ts
++++ b/tools/packs/take-previews.ts
+@@ -4,8 +4,12 @@
+ //
+ //   node tools/packs/take-previews.ts             # every pack
+ //   node tools/packs/take-previews.ts chart card  # these
++//   node tools/packs/take-previews.ts --builtins  # the built-ins', in compmd-index/builtins/, and one per component
++//
++// A built-in's folder in the index (`compmd-index/builtins/core`) is served as a pack is; its demo has a section per
++// component, headed by the component's name, and each section's picture is `previews/<component>.png`.
+ 
+-import { statSync } from "node:fs";
++import { mkdirSync, readFileSync, statSync } from "node:fs";
+ import { join } from "node:path";
+ import { MAX_PREVIEW_SIZE, readPack, servePack } from "@compmd/pack";
+ import { chromium, type Page } from "playwright-core";
+@@ -31,10 +35,9 @@ export function previewClip(page: { x: number; y: number }): { x: number; y: num
+   return { x: page.x, y: page.y, width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT };
+ }
+ 
+-/** Takes the picture of the demo `page` shows, once it has drawn, to `file`. */
+-async function takePicture(page: Page, file: string): Promise<void> {
+-  const frame = page.locator(".page-frame");
+-  await frame.locator("h1, h2, p").first().waitFor();
++/** Waits for the demo `page` shows to draw, declining what it asks of other sites. */
++async function drawn(page: Page): Promise<void> {
++  await page.locator(".page-frame").locator("h1, h2, p").first().waitFor();
+   await page.waitForTimeout(DRAWING);
+   // A demo that reads another site asks first: the picture loads nothing from one.
+   const decline = page.getByRole("button", { name: "Don’t allow" }).first();
+@@ -42,13 +45,73 @@ async function takePicture(page: Page, file: string): Promise<void> {
+     await decline.click();
+     await page.waitForTimeout(500);
+   }
+-  const box = await frame.boundingBox();
++}
++
++/** Takes the picture of the demo `page` shows, once it has drawn, to `file`. */
++async function takePicture(page: Page, file: string): Promise<void> {
++  await drawn(page);
++  const box = await page.locator(".page-frame").boundingBox();
+   if (!box) throw new Error("the preview's page isn't showing");
+   await page.screenshot({ path: file, clip: previewClip(box) });
+ }
+ 
++/**
++ * Takes a picture of each section of the demo `page` shows that `components` names by its heading, from the heading
++ * down, to `previews/<component>.png` in `dir`.
++ */
++async function takeSections(page: Page, dir: string, components: readonly string[]): Promise<void> {
++  const frame = page.locator(".page-frame");
++  const left = (await frame.boundingBox())?.x ?? 0;
++  mkdirSync(join(dir, "previews"), { recursive: true });
++  for (const component of components) {
++    const heading = frame.locator("h1", { hasText: new RegExp(`^${component}$`) }).first();
++    // A section whose example draws late is drawn again meanwhile: its heading is found afresh until it holds still.
++    await page.waitForTimeout(DRAWING);
++    await heading.evaluate((element) => {
++      element.scrollIntoView({ block: "start" });
++    });
++    await page.waitForTimeout(300);
++    const box = await heading.boundingBox();
++    if (!box) throw new Error(`the demo has no section headed ${component}`);
++    await page.screenshot({ path: join(dir, "previews", `${component}.png`), clip: previewClip({ x: left, y: box.y }) });
++  }
++}
++
++/** The components a built-in's demo has a section for: its `# <name>` headings, in order. */
++export function sectionsOf(demo: string): string[] {
++  return [...demo.matchAll(/^# ([a-z][a-z-]*)$/gm)].map((found) => found[1] ?? "");
++}
++
++/** The built-ins' folders in the index. */
++export const BUILTINS = ["core", "basics"].map((name) => join("compmd-index", "builtins", name));
++
++/** Takes each built-in's picture and one per component; the exit code. */
++async function takeBuiltIns(root: string): Promise<number> {
++  const browser = await chromium.launch({ channel: "chrome", headless: true });
++  try {
++    for (const folder of BUILTINS) {
++      const dir = join(root, folder);
++      const server = await servePack(await readPack(dir), { port: PORT });
++      try {
++        const page = await browser.newPage({ viewport: { width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT }, deviceScaleFactor: 1, colorScheme: "light" });
++        await page.goto(`http://localhost:${String(PORT)}/`);
++        await takePicture(page, join(dir, "preview.png"));
++        await takeSections(page, dir, sectionsOf(readFileSync(join(dir, "demo.comp.md"), "utf8")));
++        console.log(`${folder}: preview.png and previews/`);
++        await page.close();
++      } finally {
++        await server.close();
++      }
++    }
++  } finally {
++    await browser.close();
++  }
++  return 0;
++}
++
+ /** Takes the picture of each pack `args` names (every pack without any); the exit code. */
+ export async function main(args: readonly string[], root: string): Promise<number> {
++  if (args.includes("--builtins")) return takeBuiltIns(root);
+   const names = packsToTake(args, readPacks(root).packs.map((pack) => pack.name));
+   const browser = await chromium.launch({ channel: "chrome", headless: true });
+   let failed = 0;

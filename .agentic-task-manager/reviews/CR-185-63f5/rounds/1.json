@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "e4aafad30cbc2d5104a3a3a5e188f9bda35a2e16",
+    "head": "c40da7ac2d18010a00cb32f7c35858bfe8445410"
+  },
+  "files": [
+    {
+      "path": "editors/helix/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/languages.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "editors/helix/test/check.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-27T07:50:22Z"
+}

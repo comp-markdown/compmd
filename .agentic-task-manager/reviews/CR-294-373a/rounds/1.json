@@ -1,0 +1,47 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "984eca2301b4a55ff48fe3409482c70b4ec76563",
+    "head": "5bcd49ba0cb6088c12521c681716e5835f8e9cdc"
+  },
+  "files": [
+    {
+      "path": "compmd-packs/mermaid/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/grammars/THIRD-PARTY-NOTICES.md",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/grammars/mermaid.tmLanguage.json",
+      "status": "added",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/grammars/tree-sitter-mermaid.wasm",
+      "status": "added",
+      "binary": true
+    },
+    {
+      "path": "compmd-packs/mermaid/index.comp.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/mermaid/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "compmd-packs/versions.json",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-03T04:54:52Z"
+}

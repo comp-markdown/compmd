@@ -1,0 +1,347 @@
+diff --git a/Makefile.toml b/Makefile.toml
+index 8067055..1321f69 100644
+--- a/Makefile.toml
++++ b/Makefile.toml
+@@ -160,10 +160,10 @@ command = "node"
+ args = ["tools/packs/pack-placeholders.ts", "${@}"]
+ 
+ [tasks.spec-revision]
+-description = "Cut the spec's next revision (docs/releases.md, decision 1): the changelog's `### Unreleased` becomes `1.0-draft.N`, with today's date, in the spec's header and its companion's; commits the three files and tags `spec-v1.0-draft.N`, which `git push --follow-tags` pushes with it. Before a push of spec changes"
++description = "Cut the spec's next revision (docs/releases.md, decision 1): the changelog's `### Unreleased` becomes `1.0-draft.N`, with today's date, in the spec's header and its companion's; commits the three files and tags `spec-v1.0-draft.N`, which `git push --follow-tags` pushes with it. Before a push of spec changes. `cargo make spec-revision --release` cuts the release the draft leads to, `1.0`, tagged `spec-v1.0` (RELEASING.md). Whole or not at all: an existing tag stops it before anything is written, and a commit that fails puts the files back"
+ clear = true
+ command = "node"
+-args = ["tools/spec-revision/spec-revision.ts", "cut"]
++args = ["tools/spec-revision/spec-revision.ts", "cut", "${@}"]
+ 
+ [tasks.spec-check]
+ description = "Fail while the spec is dirty: changed since its revision's tag, the tag missing, or entries under `### Unreleased`. Not part of `ci`, so a spec change can be checked before its revision is cut; CI runs it on pushes to `main`, and the release workflow before a release"
+diff --git a/RELEASING.md b/RELEASING.md
+index fc07df4..0791c72 100644
+--- a/RELEASING.md
++++ b/RELEASING.md
+@@ -145,12 +145,12 @@ and the same for `@comp-markdown/wireframe`. A new trusted publisher that hasn't
+ 
+ ## The spec
+ 
+-1. The spec's changelog says what the version holds, and `cargo make ci` is green.
+-2. Tag the commit and push the tag:
++1. The spec's changelog says what the version holds, under `### Unreleased`, and `cargo make ci` is green.
++2. Cut the release, then push it with its tag:
+ 
+    ```sh
+-   git tag spec-v1.0
+-   git push origin spec-v1.0
++   cargo make spec-revision --release   # 1.0: the headers and the changelog's heading, a commit and the tag spec-v1.0
++   git push --follow-tags
+    ```
+ 
+ 3. The Pages workflow deploys the site with the version at `/spec/1.0/`, frozen. `/spec/` shows the latest release, and `/spec/draft/` the draft.
+diff --git a/docs/releases.md b/docs/releases.md
+index 869d6be..fccc7ac 100644
+--- a/docs/releases.md
++++ b/docs/releases.md
+@@ -6,7 +6,7 @@ What this repository releases, how each is versioned, and what a release does. T
+ 
+ ## Decisions
+ 
+-1. **The spec's releases are tags `spec-v<major>.<minor>`**, such as `spec-v1.0`. A tag freezes the spec as it is at that commit: the website gives it an address of its own, `/spec/1.0/`, which never changes. Until version 1 is released, the spec is a draft, published from `main` with a "Draft" banner, and `/spec/` is the draft; after it, `/spec/` is the latest release and `/spec/draft/` the draft ([the website's design](../website/docs/design.md), decision 11). **Each revision of a draft is numbered and tagged** (decided 2026-11-17, spec §1): `1.0-draft.N`, N going up by one with each revision, written in the spec's header, its companion's and the changelog entry's heading, and tagged `spec-v1.0-draft.N`. A change to the spec or its companion goes under `### Unreleased` in the changelog, which makes the spec *dirty*; so does any change to their files since the tag of the revision the header names, written there or not. Before a push of spec changes, `cargo make spec-revision` cuts the next revision (the heading and both headers, today's date, a commit and its tag), and `git push --follow-tags` pushes the tag with it. The spec may be dirty locally, and `cargo make ci` passes; a push to `main` (CI's `spec-revision` job) and a release (the release workflow) fail while it is (`cargo make spec-check`). A draft's tag makes no page of its own (the site's pages follow `main`), so the Pages workflow skips it.
++1. **The spec's releases are tags `spec-v<major>.<minor>`**, such as `spec-v1.0`. A tag freezes the spec as it is at that commit: the website gives it an address of its own, `/spec/1.0/`, which never changes. Until version 1 is released, the spec is a draft, published from `main` with a "Draft" banner, and `/spec/` is the draft; after it, `/spec/` is the latest release and `/spec/draft/` the draft ([the website's design](../website/docs/design.md), decision 11). **Each revision of a draft is numbered and tagged** (decided 2026-11-17, spec §1): `1.0-draft.N`, N going up by one with each revision, written in the spec's header, its companion's and the changelog entry's heading, and tagged `spec-v1.0-draft.N`. A change to the spec or its companion goes under `### Unreleased` in the changelog, which makes the spec *dirty*; so does any change to their files since the tag of the revision the header names, written there or not. Before a push of spec changes, `cargo make spec-revision` cuts the next revision (the heading and both headers, today's date, a commit and its tag), and `git push --follow-tags` pushes the tag with it. A release's revision is cut the same way, `cargo make spec-revision --release`: `1.0` from `1.0-draft.N`, tagged `spec-v1.0`. A cut is whole or not at all (added 2026-11-24, audit B26): an existing tag, or a current revision without its tag, stops it before anything is written, and a commit that fails puts the three files back. The spec may be dirty locally, and `cargo make ci` passes; a push to `main` (CI's `spec-revision` job) and a release (the release workflow) fail while it is (`cargo make spec-check`). A draft's tag makes no page of its own (the site's pages follow `main`), so the Pages workflow skips it.
+ 2. **The implementation's releases are tags `v<major>.<minor>.<patch>`**, such as `v0.2.0`, and its version is [semantic](https://semver.org). It is one version for every package: `@compmd/processor` and `@compmd/render` are released together, always with the same number, since the processor depends on the renderer's types; the crate `compmd` takes the same number once it is published.
+ 3. **`0.x` until the spec's version 1 is released.** While the spec is a draft, the implementation is `0.x`, and any minor release may break, as semantic versioning allows below `1.0.0`. With the spec's version 1, the implementation becomes `1.0.0`, and a breaking change needs a new major version from then on. The spec never names an implementation's version; each implementation names the spec's it implements: `compmd::SPEC_VERSION` in the crate, `SPEC_VERSION` in `@compmd/processor`, and each implementing package's README, which tests keep the same. Between releases the spec may move ahead of the code, so a spec change can be written and checked locally before the code follows; **a release must implement the spec's revision at its commit** (decided 2026-11-17): the release workflow fails when `SPEC_VERSION` isn't the spec header's revision.
+ 4. **npm gets releases only.** A published version can never be changed, and applications pin to it, so nothing is published from `main`: no `next` versions, since the playground already shows the latest `main`.
+diff --git a/tools/spec-revision/spec-revision.test.ts b/tools/spec-revision/spec-revision.test.ts
+index ba7215e..a29a4ef 100644
+--- a/tools/spec-revision/spec-revision.test.ts
++++ b/tools/spec-revision/spec-revision.test.ts
+@@ -1,6 +1,9 @@
+ import assert from "node:assert/strict";
++import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import { describe, it } from "node:test";
+-import { cut, nextRevision, problems, revisionOf, unreleasedOf, type Files, type Git } from "./spec-revision.ts";
++import { CHANGELOG, COMPANION, cut, cutRevision, localDay, nextRevision, problems, releaseOf, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
+ 
+ const FILES: Files = {
+   spec: "# CompMD Specification v1 (draft)\n\n**Version 1.0-draft.13. Last changed 2026-11-17.** Every change is in the changelog.\n",
+@@ -19,6 +22,18 @@ describe("revisionOf and nextRevision", () => {
+     assert.equal(nextRevision("1.0-draft.13"), "1.0-draft.14");
+     assert.equal(nextRevision("1.0"), "1.1-draft.1");
+   });
++
++  it("give the release a draft leads to, and refuse a release", () => {
++    assert.equal(releaseOf("1.0-draft.13"), "1.0");
++    assert.throws(() => releaseOf("1.0"), /a release already/);
++  });
++});
++
++describe("localDay", () => {
++  it("gives the day of this machine's calendar, late in the evening and early in the morning", () => {
++    assert.equal(localDay(new Date(2026, 10, 23, 23, 30)), "2026-11-23");
++    assert.equal(localDay(new Date(2026, 0, 1, 0, 15)), "2026-01-01");
++  });
+ });
+ 
+ describe("unreleasedOf", () => {
+@@ -27,6 +42,12 @@ describe("unreleasedOf", () => {
+     assert.equal(unreleasedOf("## V\n\n### Unreleased\n\n### 1.0-draft.13, 2026-11-17\n"), "");
+     assert.equal(unreleasedOf("## V\n\n### 1.0-draft.13, 2026-11-17\n"), undefined);
+   });
++
++  it("reads a changelog with CRLF line endings, and a cut keeps them", () => {
++    const crlf = FILES.changelog.replaceAll("\n", "\r\n");
++    assert.equal(unreleasedOf(crlf), "- **A change (§2).** Said.");
++    assert.match(cut({ ...FILES, changelog: crlf }, "2026-11-20", false).changelog, /\r\n### 1\.0-draft\.14, 2026-11-20\r\n/);
++  });
+ });
+ 
+ describe("cut", () => {
+@@ -40,6 +61,15 @@ describe("cut", () => {
+     assert.match(cut(FILES, "2026-11-20", true).companion, /Last changed 2026-11-20, in 1\.0-draft\.14\./);
+   });
+ 
++  it("cuts a release's revision, 1.0, from a draft", () => {
++    const release = cut(FILES, "2027-01-04", true, true);
++    assert.equal(release.revision, "1.0");
++    assert.match(release.spec, /^\*\*Version 1\.0\. Last changed 2027-01-04\.\*\*/m);
++    assert.equal(revisionOf(release.spec), "1.0");
++    assert.match(release.changelog, /\n### 1\.0, 2027-01-04\n/);
++    assert.match(release.companion, /^\*\*Version 1\.0, with the spec\. Last changed 2027-01-04, in 1\.0\.\*\*$/m);
++  });
++
+   it("refuses a changelog with nothing unreleased, and headers it can't read", () => {
+     assert.throws(() => cut({ ...FILES, changelog: "## V\n\n### Unreleased\n\n" }, "2026-11-20", false), /nothing under "### Unreleased"/);
+     assert.throws(() => cut({ ...FILES, spec: "no header" }, "2026-11-20", false), /names no revision/);
+@@ -47,6 +77,52 @@ describe("cut", () => {
+   });
+ });
+ 
++describe("cutRevision", () => {
++  /** A repository folder holding `FILES`; and a git with `tags`, recording what it was asked, whose commit `fails` if given. */
++  const repository = (tags: string[], fails?: string) => {
++    const root = mkdtempSync(join(tmpdir(), "spec-revision-"));
++    mkdirSync(join(root, "spec"));
++    writeFileSync(join(root, SPEC), FILES.spec);
++    writeFileSync(join(root, COMPANION), FILES.companion);
++    writeFileSync(join(root, CHANGELOG), FILES.changelog);
++    const asked: string[] = [];
++    const git: Repository = {
++      ...gitWith(tags),
++      commit: (message) => {
++        asked.push(`commit ${message}`);
++        if (fails !== undefined) throw new Error(fails);
++      },
++      tag: (name) => {
++        asked.push(`tag ${name}`);
++      },
++    };
++    const files = () => [SPEC, COMPANION, CHANGELOG].map((path) => readFileSync(join(root, path), "utf8"));
++    return { root, git, asked, files };
++  };
++
++  it("writes the next revision, commits it and tags it", () => {
++    const { root, git, asked, files } = repository(["spec-v1.0-draft.13"]);
++    assert.equal(cutRevision(root, "2026-11-20", git), "1.0-draft.14");
++    assert.deepEqual(asked, ["commit spec: 1.0-draft.14", "tag spec-v1.0-draft.14"]);
++    assert.equal(revisionOf(files()[0] ?? ""), "1.0-draft.14");
++  });
++
++  it("leaves the three files as they were when the commit fails", () => {
++    const { root, git, files } = repository(["spec-v1.0-draft.13"], "a hook refused it");
++    assert.throws(() => cutRevision(root, "2026-11-20", git), /the commit failed, and the three files are as they were: a hook refused it/);
++    assert.deepEqual(files(), [FILES.spec, FILES.companion, FILES.changelog]);
++  });
++
++  it("stops before anything is written when the next revision's tag exists, or the current one's is missing", () => {
++    const tagged = repository(["spec-v1.0-draft.13", "spec-v1.0-draft.14"]);
++    assert.throws(() => cutRevision(tagged.root, "2026-11-20", tagged.git), /spec-v1\.0-draft\.14 exists already: nothing was written/);
++    assert.deepEqual([tagged.files(), tagged.asked], [[FILES.spec, FILES.companion, FILES.changelog], []]);
++    const untagged = repository([]);
++    assert.throws(() => cutRevision(untagged.root, "2026-11-20", untagged.git), /1\.0-draft\.13 has no tag spec-v1\.0-draft\.13, so whether spec\/compmd-registry-v1\.md changed since it can't be told/);
++    assert.deepEqual(untagged.files(), [FILES.spec, FILES.companion, FILES.changelog]);
++  });
++});
++
+ describe("problems", () => {
+   const clean: Files = { ...FILES, changelog: "## V\n\n### 1.0-draft.13, 2026-11-17\n\n- Older.\n" };
+ 
+diff --git a/tools/spec-revision/spec-revision.ts b/tools/spec-revision/spec-revision.ts
+index a32337b..380bce8 100644
+--- a/tools/spec-revision/spec-revision.ts
++++ b/tools/spec-revision/spec-revision.ts
+@@ -55,14 +55,28 @@ export function nextRevision(revision: string): string {
+   return `${major}.${String(Number(minor) + 1)}-draft.1`;
+ }
+ 
++/**
++ * The release a draft leads to: `1.0` for `1.0-draft.14`.
++ *
++ * @throws Error when `revision` is a release already.
++ */
++export function releaseOf(revision: string): string {
++  const draft = /^(\d+\.\d+)-draft\.\d+$/.exec(revision);
++  if (!draft?.[1]) throw new Error(`the spec is ${revision}, a release already: a release is cut from a draft`);
++  return draft[1];
++}
++
+ /** A revision's tag: `spec-v1.0-draft.13`. */
+ export const tagOf = (revision: string): string => `spec-v${revision}`;
+ 
++/** The `### Unreleased` heading's line, with its line ending, LF or CRLF. */
++const UNRELEASED_LINE = /^### Unreleased(\r?)$/m;
++
+ /** The changelog's entries under `### Unreleased`, up to the next heading; `undefined` without the heading. */
+ export function unreleasedOf(changelog: string): string | undefined {
+-  const start = changelog.indexOf(`\n${UNRELEASED}\n`);
+-  if (start === -1) return undefined;
+-  const after = changelog.slice(start + UNRELEASED.length + 2);
++  const found = UNRELEASED_LINE.exec(changelog);
++  if (!found) return undefined;
++  const after = changelog.slice(found.index + found[0].length);
+   const end = after.search(/^#{2,3} /m);
+   return (end === -1 ? after : after.slice(0, end)).trim();
+ }
+@@ -70,16 +84,18 @@ export function unreleasedOf(changelog: string): string | undefined {
+ /**
+  * The files with the next revision cut on `date` (`YYYY-MM-DD`): the changelog's `### Unreleased` becomes the
+  * revision's heading, the spec's header names it with the date, and the companion's names it too, with its own date
+- * and revision when `companionChanged`.
++ * and revision when `companionChanged`. The next revision is the next draft, or with `release` the release the draft
++ * leads to (`1.0`).
+  *
+- * @throws Error when the changelog has nothing unreleased, or a header isn't as expected.
++ * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the spec is
++ * a release already.
+  */
+-export function cut(files: Files, date: string, companionChanged: boolean): Files & { revision: string } {
++export function cut(files: Files, date: string, companionChanged: boolean, release = false): Files & { revision: string } {
+   if (!unreleasedOf(files.changelog)) throw new Error(`${CHANGELOG} has nothing under "${UNRELEASED}": write the changes there first`);
+   const current = revisionOf(files.spec);
+   if (current === undefined) throw new Error(`${SPEC}'s header names no revision`);
+   if (!COMPANION_HEADER.test(files.companion)) throw new Error(`${COMPANION}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
+-  const revision = nextRevision(current);
++  const revision = release ? releaseOf(current) : nextRevision(current);
+   const companion = files.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
+     companionChanged ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${changed}, in ${changedIn}.**`,
+   );
+@@ -87,7 +103,7 @@ export function cut(files: Files, date: string, companionChanged: boolean): File
+     revision,
+     spec: files.spec.replace(HEADER, `**Version ${revision}. Last changed ${date}.**`),
+     companion,
+-    changelog: files.changelog.replace(`\n${UNRELEASED}\n`, `\n### ${revision}, ${date}\n`),
++    changelog: files.changelog.replace(UNRELEASED_LINE, (_, ending: string) => `### ${revision}, ${date}${ending}`),
+   };
+ }
+ 
+@@ -109,8 +125,54 @@ export function problems(files: Files, git: Git): string[] {
+   return found;
+ }
+ 
++/** What `cut` asks of git besides `check`'s: a commit of `paths`, and a tag on it. */
++export interface Repository extends Git {
++  commit(message: string, paths: string[]): void;
++  tag(name: string): void;
++}
++
++/**
++ * Cuts the next revision of the spec in `root` on `today`, as {@link cut} does, writes it, commits it and tags it,
++ * whole or not at all (audit B26): the tag is checked before anything is written, and a commit that fails puts the
++ * three files back as they were. The revision cut.
++ *
++ * @throws Error when the current revision has no tag (so whether the companion changed since it can't be told), the
++ * next revision's tag exists, the cut can't be made, or the commit fails; or when the tag fails after the commit,
++ * saying how to tag it.
++ */
++export function cutRevision(root: string, today: string, git: Repository, { release = false } = {}): string {
++  const paths = [SPEC, COMPANION, CHANGELOG] as const;
++  const [spec, companion, changelog] = paths.map((path) => readFileSync(join(root, path), "utf8")) as [string, string, string];
++  const current = revisionOf(spec);
++  if (current !== undefined && !git.hasTag(tagOf(current))) {
++    throw new Error(`the spec's revision ${current} has no tag ${tagOf(current)}, so whether ${COMPANION} changed since it can't be told: tag the commit that cut it first`);
++  }
++  const companionChanged = current !== undefined && git.changedSince(tagOf(current), [COMPANION]).length > 0;
++  const next = cut({ spec, companion, changelog }, today, companionChanged, release);
++  const tag = tagOf(next.revision);
++  if (git.hasTag(tag)) throw new Error(`${tag} exists already: nothing was written`);
++  const write = (texts: readonly string[]) => {
++    paths.forEach((path, index) => {
++      writeFileSync(join(root, path), texts[index] ?? "");
++    });
++  };
++  write([next.spec, next.companion, next.changelog]);
++  try {
++    git.commit(`spec: ${next.revision}`, [...paths]);
++  } catch (error) {
++    write([spec, companion, changelog]);
++    throw new Error(`the commit failed, and the three files are as they were: ${error instanceof Error ? error.message : String(error)}`);
++  }
++  try {
++    git.tag(tag);
++  } catch (error) {
++    throw new Error(`committed ${next.revision}, but tagging it failed: ${error instanceof Error ? error.message : String(error)}; tag it with \`git tag --annotate ${tag} --message ${tag}\``);
++  }
++  return next.revision;
++}
++
+ /** The repository's git, at `root`. */
+-function gitAt(root: string): Git & { commit(message: string, paths: string[]): void; tag(name: string): void } {
++function gitAt(root: string): Repository {
+   const git = (...args: string[]): string => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+   return {
+     hasTag(tag) {
+@@ -128,30 +190,36 @@ function gitAt(root: string): Git & { commit(message: string, paths: string[]):
+   };
+ }
+ 
+-/** Runs `command`, `cut` or `check`, in the repository at `root`; the exit code. */
+-export function main(command: string | undefined, root: string, today: string): number {
+-  const read = (path: string) => readFileSync(join(root, path), "utf8");
+-  const files: Files = { spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) };
+-  const git = gitAt(root);
++/** Today as this machine's calendar has it, `YYYY-MM-DD`: not UTC's, which is another day near midnight. */
++export function localDay(date: Date = new Date()): string {
++  const two = (n: number): string => String(n).padStart(2, "0");
++  return `${String(date.getFullYear())}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
++}
++
++const USAGE = "usage: node tools/spec-revision/spec-revision.ts cut [--release] | check";
++
++/** Runs `args`, `cut` (with `--release` for a release's revision) or `check`, in the repository at `root`; the exit code. */
++export function main(args: readonly string[], root: string, today: string, git: Repository = gitAt(root)): number {
++  const [command, ...rest] = args;
+   if (command === "check") {
+-    const found = problems(files, git);
++    const read = (path: string) => readFileSync(join(root, path), "utf8");
++    const found = problems({ spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) }, git);
+     for (const problem of found) console.error(`${problem}: cut a revision with \`cargo make spec-revision\` (docs/releases.md, decision 1)`);
+     return found.length === 0 ? 0 : 1;
+   }
+-  if (command !== "cut") {
+-    console.error("usage: node tools/spec-revision/spec-revision.ts cut|check");
++  const release = rest.length === 1 && rest[0] === "--release";
++  if (command !== "cut" || (rest.length > 0 && !release)) {
++    console.error(USAGE);
+     return 2;
+   }
+-  const current = revisionOf(files.spec);
+-  const companionChanged = current !== undefined && git.hasTag(tagOf(current)) && git.changedSince(tagOf(current), [COMPANION]).length > 0;
+-  const next = cut(files, today, companionChanged);
+-  writeFileSync(join(root, SPEC), next.spec);
+-  writeFileSync(join(root, COMPANION), next.companion);
+-  writeFileSync(join(root, CHANGELOG), next.changelog);
+-  git.commit(`spec: ${next.revision}`, [SPEC, COMPANION, CHANGELOG]);
+-  git.tag(tagOf(next.revision));
+-  console.log(`cut ${next.revision}, tagged ${tagOf(next.revision)}; push it with \`git push --follow-tags\``);
+-  return 0;
++  try {
++    const revision = cutRevision(root, today, git, { release });
++    console.log(`cut ${revision}, tagged ${tagOf(revision)}; push it with \`git push --follow-tags\``);
++    return 0;
++  } catch (error) {
++    console.error(error instanceof Error ? error.message : String(error));
++    return 1;
++  }
+ }
+ 
+-if (import.meta.main) process.exit(main(process.argv[2], join(import.meta.dirname, "../.."), new Date().toISOString().slice(0, 10)));
++if (import.meta.main) process.exit(main(process.argv.slice(2), join(import.meta.dirname, "../.."), localDay()));

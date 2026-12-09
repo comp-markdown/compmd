@@ -1,0 +1,804 @@
+diff --git a/conformance/expand/reading-and-showing-numbers/case.json b/conformance/expand/reading-and-showing-numbers/case.json
+new file mode 100644
+index 00000000..cf830d91
+--- /dev/null
++++ b/conformance/expand/reading-and-showing-numbers/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/reading-and-showing-numbers/diagnostics.json b/conformance/expand/reading-and-showing-numbers/diagnostics.json
+new file mode 100644
+index 00000000..213c04d3
+--- /dev/null
++++ b/conformance/expand/reading-and-showing-numbers/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F024",
++    "line": 8,
++    "column": 38
++  }
++]
+diff --git a/conformance/expand/reading-and-showing-numbers/expanded.json b/conformance/expand/reading-and-showing-numbers/expanded.json
+new file mode 100644
+index 00000000..0e563e79
+--- /dev/null
++++ b/conformance/expand/reading-and-showing-numbers/expanded.json
+@@ -0,0 +1,23 @@
++{
++  "type": "root",
++  "children": [
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "12.5 km, none, 1:05,   7.5|100%."
++        }
++      ]
++    },
++    {
++      "type": "paragraph",
++      "children": [
++        {
++          "type": "text",
++          "value": "one value a verb"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/conformance/expand/reading-and-showing-numbers/input.comp.md b/conformance/expand/reading-and-showing-numbers/input.comp.md
+new file mode 100644
+index 00000000..8b5dd1e5
+--- /dev/null
++++ b/conformance/expand/reading-and-showing-numbers/input.comp.md
+@@ -0,0 +1,8 @@
++---
++distance: " 12.5 "
++elapsed: "1,000"
++---
++
++:value[12.5 km]{of=("%.1f km".format([md.parseNumber(md.doc.distance).orValue(0.0)]))}, :value[none]{of=(md.parseNumber(md.doc.elapsed).hasValue() ? "a number" : "none")}, :value[1:05]{of=("%d:%02d".format([65 / 60, 65 % 60]))}, :value[  7.5|100%]{of=("%5.1f|%d%%".format([7.5, 100]))}.
++
++:value[one value a verb]{of=("%d %d".format([1]))}
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index a79d0afe..061ea605 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -8,6 +8,7 @@
+ pub(crate) mod ast;
+ mod check;
+ mod eval;
++mod format;
+ pub(crate) mod functions;
+ mod getters;
+ mod lexer;
+diff --git a/crates/processor/src/cel/format.rs b/crates/processor/src/cel/format.rs
+new file mode 100644
+index 00000000..3cb0cc23
+--- /dev/null
++++ b/crates/processor/src/cel/format.rs
+@@ -0,0 +1,235 @@
++//! The strings extension's `format` (spec §8.2), locale-free: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Its
++//! verbs are `%s`, `%d`, `%f` and `%.Nf`, each with a width, padded with spaces before it or, after a `0`, with
++//! zeros for `%d` and `%f`; and `%%`.
++
++use super::Functions;
++use super::library::{INT_HINT, text};
++use super::value::Value;
++use std::iter::Peekable;
++use std::str::Chars;
++
++/// The decimals `%f` writes without a precision.
++const DECIMALS: usize = 6;
++
++/// The template written with the values, one for each verb.
++pub(crate) fn format(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
++    let mut out = String::new();
++    for (piece, value) in pieces(args)? {
++        match piece {
++            Piece::Text(text) => out.push_str(&text),
++            Piece::Verb(verb) => out.push_str(&verb.written(value.unwrap_or(&Value::Null))?),
++        }
++    }
++    Ok(Value::string(&out))
++}
++
++/// The characters `format` writes, at least, worked out without writing them; 0 for a template it refuses.
++pub(crate) fn format_size(args: &[Value]) -> usize {
++    pieces(args).map_or(0, |pieces| {
++        pieces
++            .iter()
++            .map(|(piece, value)| match piece {
++                Piece::Text(text) => text.chars().count(),
++                Piece::Verb(verb) => verb.size(value.unwrap_or(&Value::Null)),
++            })
++            .sum()
++    })
++}
++
++/// A part of a template: text, `%%` included, or a verb.
++enum Piece {
++    Text(String),
++    Verb(Verb),
++}
++
++/// A verb of a template, `%05.1f`: its letter, its width and whether it is padded with zeros, and its precision.
++struct Verb {
++    letter: char,
++    width: usize,
++    zeros: bool,
++    precision: Option<usize>,
++}
++
++/// The pieces of the template `args[0]`, each verb with its value from the list `args[1]`.
++fn pieces(args: &[Value]) -> Result<Vec<(Piece, Option<&Value>)>, String> {
++    let values: &[Value] = match args.get(1) {
++        Some(Value::List(values)) => values,
++        _ => &[],
++    };
++    let mut pieces = Vec::new();
++    let mut given = values.iter();
++    let mut text_so_far = String::new();
++    let mut chars = text(args, 0).chars().peekable();
++    while let Some(c) = chars.next() {
++        if c != '%' {
++            text_so_far.push(c);
++        } else if chars.next_if_eq(&'%').is_some() {
++            text_so_far.push('%');
++        } else {
++            let verb = Verb::read(&mut chars)?;
++            let value = given.next().ok_or_else(|| {
++                format!(
++                    "format() takes a value for each verb, and was given {}",
++                    values.len()
++                )
++            })?;
++            pieces.push((Piece::Text(std::mem::take(&mut text_so_far)), None));
++            pieces.push((Piece::Verb(verb), Some(value)));
++        }
++    }
++    if given.next().is_some() {
++        let verbs = pieces.len() / 2;
++        return Err(format!(
++            "format() takes a value for each verb: {verbs} verbs, {} values",
++            values.len()
++        ));
++    }
++    pieces.push((Piece::Text(text_so_far), None));
++    Ok(pieces)
++}
++
++impl Verb {
++    /// Reads the verb after a `%`.
++    fn read(chars: &mut Peekable<Chars>) -> Result<Self, String> {
++        let zeros = chars.next_if_eq(&'0').is_some();
++        let width = number(chars).unwrap_or(0);
++        let precision = chars.next_if_eq(&'.').map(|_| number(chars).unwrap_or(0));
++        let letter = chars
++            .next()
++            .ok_or("format()'s template ends in a verb without its letter")?;
++        let verb = Self {
++            letter,
++            width,
++            zeros,
++            precision,
++        };
++        match letter {
++            's' | 'd' | 'f' => {}
++            other => {
++                return Err(format!(
++                    "format() has the verbs %s, %d, %f and %%, not %{other}"
++                ));
++            }
++        }
++        if zeros && letter == 's' {
++            return Err("format()'s %s is padded with spaces, not zeros".to_string());
++        }
++        if precision.is_some() && letter != 'f' {
++            return Err(format!("format()'s %{letter} takes no precision"));
++        }
++        Ok(verb)
++    }
++
++    /// `value` written by the verb.
++    fn written(&self, value: &Value) -> Result<String, String> {
++        let text = match (self.letter, value) {
++            ('d', Value::Int(n)) => n.to_string(),
++            ('f', Value::Int(_) | Value::Double(_)) => {
++                fixed(number_of(value), self.precision.unwrap_or(DECIMALS))
++            }
++            ('s', value) => value
++                .written()
++                .map_err(|reason| format!("format()'s %s: {reason}"))?
++                .unwrap_or_default(),
++            ('d', Value::Double(_)) => {
++                return Err(format!("format()'s %d takes an int, not double{INT_HINT}"));
++            }
++            (letter, value) => {
++                return Err(format!(
++                    "format()'s %{letter} takes a number, not {}",
++                    value.kind()
++                ));
++            }
++        };
++        Ok(padded(text, self.width, self.zeros))
++    }
++
++    /// The characters it writes for `value`, at least as many as `written` gives, without writing them: a wide
++    /// verb's are its width.
++    #[allow(
++        clippy::cast_possible_truncation,
++        clippy::cast_sign_loss,
++        reason = "the whole part's digits are few, and the number is rounded and made positive first"
++    )]
++    fn size(&self, value: &Value) -> usize {
++        let written = match (self.letter, value) {
++            ('f', Value::Int(_) | Value::Double(_)) => {
++                let n = number_of(value);
++                let decimals = self.precision.unwrap_or(DECIMALS);
++                let whole = n.abs().round();
++                let digits = if whole < 1.0 {
++                    1
++                } else {
++                    whole.log10().floor() as usize + 1
++                };
++                usize::from(n.is_sign_negative()) + digits + usize::from(decimals > 0) + decimals
++            }
++            (_, value) => value
++                .written()
++                .ok()
++                .flatten()
++                .map_or(0, |text| text.chars().count()),
++        };
++        written.max(self.width)
++    }
++}
++
++/// `n` with `decimals` decimals, rounded half to even on its exact value. A `double`'s exact value has fewer than
++/// [`EXACT_DECIMALS`] decimals, so those after are zeros.
++fn fixed(n: f64, decimals: usize) -> String {
++    let exact = decimals.min(EXACT_DECIMALS);
++    let mut text = format!("{n:.exact$}");
++    text.extend(std::iter::repeat_n('0', decimals - exact));
++    text
++}
++
++/// More decimals than any `double`'s exact value has (1074 at most).
++const EXACT_DECIMALS: usize = 1100;
++
++/// `text` padded before to `width` characters: with zeros after its sign when `zeros` is, with spaces otherwise.
++fn padded(text: String, width: usize, zeros: bool) -> String {
++    let fill = width.saturating_sub(text.chars().count());
++    if fill == 0 {
++        return text;
++    }
++    let (sign, digits) = match text.strip_prefix('-') {
++        Some(digits) if zeros => ("-", digits),
++        _ => ("", text.as_str()),
++    };
++    let pad = if zeros { '0' } else { ' ' };
++    let mut out = String::with_capacity(text.len() + fill);
++    out.push_str(sign);
++    out.extend(std::iter::repeat_n(pad, fill));
++    out.push_str(digits);
++    out
++}
++
++#[allow(
++    clippy::cast_precision_loss,
++    reason = "an int is written as the nearest double, as CEL converts it"
++)]
++fn number_of(value: &Value) -> f64 {
++    match value {
++        Value::Int(n) => *n as f64,
++        Value::Double(n) => *n,
++        _ => 0.0,
++    }
++}
++
++/// The digits next in `chars`, as a number; `None` when there are none. Too many to count are as many as can be.
++fn number(chars: &mut Peekable<Chars>) -> Option<usize> {
++    let mut found = None;
++    while let Some(digit) = chars.next_if(char::is_ascii_digit) {
++        let digit = digit.to_digit(10).map_or(0, |d| d as usize);
++        found = Some(
++            found
++                .unwrap_or(0_usize)
++                .saturating_mul(10)
++                .saturating_add(digit),
++        );
++    }
++    found
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/cel/format/tests.rs b/crates/processor/src/cel/format/tests.rs
+new file mode 100644
+index 00000000..a227dfc8
+--- /dev/null
++++ b/crates/processor/src/cel/format/tests.rs
+@@ -0,0 +1,159 @@
++//! `format`'s verbs, widths and padding, what it refuses, and the size it gives the budget.
++
++use super::{format, format_size};
++use crate::cel::Value;
++
++/// `format` reads nothing of the render.
++struct NoRender;
++
++impl crate::cel::Functions for NoRender {
++    fn names(&self) -> &[&'static str] {
++        &[]
++    }
++    fn call(&self, _: &str, _: &[Value]) -> Result<Value, String> {
++        unreachable!("format calls no md. function")
++    }
++    fn offset(&self, _: Option<&str>, _: i64) -> Result<i32, String> {
++        unreachable!("format reads no time zone")
++    }
++}
++
++fn args(template: &str, values: Vec<Value>) -> Vec<Value> {
++    vec![Value::string(template), Value::list(values)]
++}
++
++fn formatted(template: &str, values: Vec<Value>) -> Result<String, String> {
++    let args = args(template, values);
++    let written = format(&NoRender, &args)?;
++    let Value::String(text) = written else {
++        panic!("a string");
++    };
++    assert!(
++        format_size(&args) >= text.chars().count(),
++        "{template}: the size is at least what is written"
++    );
++    Ok(text.to_string())
++}
++
++fn written(template: &str, values: Vec<Value>) -> String {
++    formatted(template, values).unwrap_or_else(|reason| panic!("{template}: {reason}"))
++}
++
++#[test]
++fn each_verb_writes_its_value() {
++    assert_eq!(
++        written(
++            "%s %d %f %.2f %%",
++            vec![
++                Value::string("mi"),
++                Value::Int(-3),
++                Value::Double(7.5),
++                Value::Int(2),
++            ]
++        ),
++        "mi -3 7.500000 2.00 %"
++    );
++    assert_eq!(
++        written("%s|%s", vec![Value::Double(3.0), Value::Bool(true)]),
++        "3|true"
++    );
++    assert_eq!(
++        written("[%s]", vec![Value::Null]),
++        "[]",
++        "null writes nothing"
++    );
++    assert_eq!(
++        written("%.0f %.1f", vec![Value::Double(2.5), Value::Double(0.25)]),
++        "2 0.2",
++        "half to even"
++    );
++    assert_eq!(written("no verbs", vec![]), "no verbs");
++}
++
++#[test]
++fn a_width_pads_before_with_spaces_or_zeros() {
++    assert_eq!(
++        written("%d:%02d", vec![Value::Int(1), Value::Int(5)]),
++        "1:05"
++    );
++    assert_eq!(written("%5.1f", vec![Value::Double(7.5)]), "  7.5");
++    assert_eq!(written("%05.1f", vec![Value::Double(-7.5)]), "-07.5");
++    assert_eq!(
++        written("%4s|%1s", vec![Value::string("ab"), Value::string("abc")]),
++        "  ab|abc"
++    );
++    assert_eq!(written("%03d", vec![Value::Int(-1234)]), "-1234");
++}
++
++#[test]
++fn many_decimals_are_exact_then_zeros() {
++    let text = written("%.1200f", vec![Value::Double(0.1)]);
++    assert_eq!(text.len(), 1202);
++    assert!(text.starts_with("0.1000000000000000055511151231257827"));
++    assert!(text.ends_with("000"));
++}
++
++#[test]
++fn what_it_refuses() {
++    for (template, values, reason) in [
++        (
++            "%x",
++            vec![Value::Int(1)],
++            "format() has the verbs %s, %d, %f and %%, not %x",
++        ),
++        (
++            "%",
++            vec![],
++            "format()'s template ends in a verb without its letter",
++        ),
++        (
++            "%05s",
++            vec![Value::string("a")],
++            "format()'s %s is padded with spaces, not zeros",
++        ),
++        (
++            "%.2d",
++            vec![Value::Int(1)],
++            "format()'s %d takes no precision",
++        ),
++        (
++            "%d %d",
++            vec![Value::Int(1)],
++            "format() takes a value for each verb, and was given 1",
++        ),
++        (
++            "%d",
++            vec![Value::Int(1), Value::Int(2)],
++            "format() takes a value for each verb: 1 verbs, 2 values",
++        ),
++        (
++            "%d",
++            vec![Value::Double(1.0)],
++            "format()'s %d takes an int, not double; wrap the number in int(…) to drop its fraction",
++        ),
++        (
++            "%f",
++            vec![Value::string("1")],
++            "format()'s %f takes a number, not string",
++        ),
++        (
++            "%s",
++            vec![Value::list(vec![])],
++            "format()'s %s: a list isn't written; use each, or md.list()",
++        ),
++    ] {
++        assert_eq!(formatted(template, values).expect_err(template), reason);
++    }
++}
++
++#[test]
++fn the_size_is_worked_out_without_writing() {
++    assert_eq!(format_size(&args("%100000d", vec![Value::Int(1)])), 100_000);
++    assert_eq!(format_size(&args("%.3f", vec![Value::Double(-0.5)])), 6);
++    assert_eq!(format_size(&args("%f", vec![Value::Double(12345.0)])), 12);
++    assert_eq!(
++        format_size(&args("%99999999999999999999999d", vec![Value::Int(1)])),
++        usize::MAX
++    );
++    assert_eq!(format_size(&args("%x", vec![Value::Int(1)])), 0, "refused");
++}
+diff --git a/crates/processor/src/cel/functions.rs b/crates/processor/src/cel/functions.rs
+index 846c2cf9..b57c78d2 100644
+--- a/crates/processor/src/cel/functions.rs
++++ b/crates/processor/src/cel/functions.rs
+@@ -8,7 +8,7 @@
+ 
+ use super::library::text;
+ use super::value::Value;
+-use super::{Functions, getters, optionals, patterns, strings, time};
++use super::{Functions, format, getters, optionals, patterns, strings, time};
+ use compmd_macros::library;
+ 
+ /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
+@@ -314,6 +314,18 @@ pub(crate) enum Function {
+     #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
+     Join,
+ 
++    /// The string with each verb written with its value from the list, locale-free: `%s` a value as interpolation
++    /// writes it, `%d` an int, `%f` and `%.Nf` a number with 6 or `N` decimals, `%%` a `%`. A width pads with spaces
++    /// before, or with zeros after a `0` for `%d` and `%f`.
++    ///
++    /// ```cel
++    /// "%.1f %s".format([7.5, "mi"]) // "7.5 mi"
++    /// "%d:%02d".format([1, 5]) // "1:05"
++    /// "%5.1f".format([7.5]) // "  7.5"
++    /// ```
++    #[overload(fn(self: String, values: List) -> String = format::format, size = format::format_size)]
++    Format,
++
+     /// Whether the optional has a value.
+     ///
+     /// ```cel
+@@ -349,8 +361,7 @@ pub(crate) enum Function {
+ }
+ 
+ /// CEL functions the profile leaves out, named as such when used.
+-pub(crate) const LEFT_OUT: [&str; 7] =
+-    ["uint", "bytes", "type", "dyn", "format", "quote", "reverse"];
++pub(crate) const LEFT_OUT: [&str; 6] = ["uint", "bytes", "type", "dyn", "quote", "reverse"];
+ 
+ fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+     let n = match args.first() {
+diff --git a/crates/processor/src/cel/library.rs b/crates/processor/src/cel/library.rs
+index 62135d27..b9c3b61b 100644
+--- a/crates/processor/src/cel/library.rs
++++ b/crates/processor/src/cel/library.rs
+@@ -98,6 +98,8 @@ pub(crate) enum Returns {
+     Strings,
+     /// `optional(list(string))`: the groups of a pattern, when it matches.
+     OptionalStrings,
++    /// `optional(double)`: a number read from text, when it is one.
++    OptionalDouble,
+     /// The type of the argument at this index, such as a sorted list's.
+     Same(usize),
+     /// The values' type of the map at this index, such as a plural form's.
+@@ -125,6 +127,7 @@ impl Returns {
+             Self::Duration => Type::Duration,
+             Self::Strings => Type::list(Type::String),
+             Self::OptionalStrings => Type::optional(Type::list(Type::String)),
++            Self::OptionalDouble => Type::optional(Type::Double),
+             Self::Same(i) => arg(i),
+             Self::Values(i) => match arg(i) {
+                 Type::Map(_, value) => (*value).clone(),
+@@ -256,6 +259,7 @@ impl<Call> Overload<Call> {
+             Returns::Duration => "duration",
+             Returns::Strings => "list(string)",
+             Returns::OptionalStrings => "optional(list(string))",
++            Returns::OptionalDouble => "optional(double)",
+             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
+             Returns::Groups(_) => "map",
+diff --git a/crates/processor/src/cel/tests/profile.rs b/crates/processor/src/cel/tests/profile.rs
+index d955759b..070edac7 100644
+--- a/crates/processor/src/cel/tests/profile.rs
++++ b/crates/processor/src/cel/tests/profile.rs
+@@ -2,6 +2,7 @@
+ 
+ mod optionals;
+ mod patterns;
++mod reading_and_showing;
+ 
+ use crate::cel::{Program, Scope, Type, Value, Values};
+ use crate::host::Time;
+@@ -203,7 +204,6 @@ fn what_the_profile_leaves_out_is_refused() {
+     check(&[
+         ("\"abc\".reverse()", Refused(7)),
+         ("strings.quote(\"a\")", Refused(1)),
+-        ("\"%s\".format([\"a\"])", Refused(6)),
+         ("math.greatest(1, 2)", Refused(1)),
+         ("uint(1)", Refused(1)),
+         ("'a'.quote()", Refused(5)),
+diff --git a/crates/processor/src/cel/tests/profile/reading_and_showing.rs b/crates/processor/src/cel/tests/profile/reading_and_showing.rs
+new file mode 100644
+index 00000000..3dfbb3ed
+--- /dev/null
++++ b/crates/processor/src/cel/tests/profile/reading_and_showing.rs
+@@ -0,0 +1,110 @@
++//! Reading a number from text with `md.parseNumber` and showing one with `format` (spec §8.2), locale-free, and the
++//! examples of the design they come from (`docs/typed-values-in-cel.md`).
++
++use super::{Failed, Outcome, Refused, V, check, run_in};
++use serde_json::json;
++
++/// Checks that the expression built from a template gives `outcome`.
++fn gives(source: &str, outcome: Outcome) {
++    check(&[(source, outcome)]);
++}
++
++#[test]
++fn parse_number_reads_a_decimal_number_and_nothing_else() {
++    check(&[
++        (r#"md.parseNumber(" 7.5 ").value()"#, V(json!(7.5))),
++        (r#"md.parseNumber("-12").value()"#, V(json!(-12.0))),
++        (r#"md.parseNumber("1.5e3").value()"#, V(json!(1500.0))),
++        (r#"md.parseNumber("2E-1").value()"#, V(json!(0.2))),
++        (r#"md.parseNumber("1e+2").value()"#, V(json!(100.0))),
++    ]);
++    for not_a_number in [
++        "1,000", "7,5", "NaN", "Infinity", "", "+1", ".5", "5.", "1e", "1e999", "--1", "1.2.3", "٣",
++    ] {
++        gives(
++            &format!(r#"md.parseNumber("{not_a_number}").hasValue()"#),
++            V(json!(false)),
++        );
++    }
++}
++
++#[test]
++fn parse_number_is_the_same_in_every_language() {
++    assert_eq!(
++        run_in(r#"md.parseNumber("7.5").value()"#, "de", "UTC"),
++        V(json!(7.5))
++    );
++    assert_eq!(
++        run_in(r#"md.parseNumber("7,5").hasValue()"#, "de", "UTC"),
++        V(json!(false))
++    );
++}
++
++#[test]
++fn format_writes_each_verb_with_its_value() {
++    check(&[
++        (r#""%.1f %s".format([7.5, "mi"])"#, V(json!("7.5 mi"))),
++        (r#""%d:%02d".format([1, 5])"#, V(json!("1:05"))),
++        (r#""%5.1f".format([7.5])"#, V(json!("  7.5"))),
++        (r#""%s".format([md.doc.title])"#, V(json!("Release"))),
++        (r#""%d".format([size(rows)])"#, V(json!("3"))),
++        (r#""%d".format([count])"#, Failed(6)),
++        (r#""%q".format([1])"#, Failed(6)),
++        ("\"%d\".format(1)", Refused(6)),
++    ]);
++    assert_eq!(
++        run_in(r#""%.1f".format([7.5])"#, "de", "UTC"),
++        V(json!("7.5")),
++        "locale-free"
++    );
++}
++
++#[test]
++fn the_designs_examples_read_and_show_a_duration_and_a_distance() {
++    let read_duration = |text: &str| {
++        format!(
++            r#""{text}".trim().lowerAscii().captures("^(\\d+)\\s*h\\s*(\\d+)\\s*m$").optMap(g, double(g[0]) * 60.0 + double(g[1]))
++              .or("{text}".trim().captures("^(\\d+):(\\d{{2}})$").optMap(g, double(g[0]) * 60.0 + double(g[1])))
++              .or("{text}".trim().lowerAscii().captures("^(\\d+)\\s*min$").optMap(g, double(g[0])))"#
++        )
++    };
++    for (text, minutes) in [
++        ("1h 30m", json!(90.0)),
++        ("1:30", json!(90.0)),
++        ("90 MIN", json!(90.0)),
++    ] {
++        gives(&format!("({}).value()", read_duration(text)), V(minutes));
++    }
++    gives(
++        &format!("({}).hasValue()", read_duration("soon")),
++        V(json!(false)),
++    );
++    let show_duration = |value: f64| {
++        format!(
++            r#"int({value}) >= 60 ? "%dh %dm".format([int({value}) / 60, int({value}) % 60]) : "%d min".format([int({value})])"#
++        )
++    };
++    gives(&show_duration(90.0), V(json!("1h 30m")));
++    gives(&show_duration(45.0), V(json!("45 min")));
++    gives(
++        r#""%d:%02d".format([int(65.0) / 60, int(65.0) % 60])"#,
++        V(json!("1:05")),
++    );
++    let read_distance = |text: &str| {
++        format!(
++            r#""{text}".trim().lowerAscii().captures("^([0-9.]+)\\s*(mi|km)$").optFlatMap(g, md.parseNumber(g[0]).optMap(n, g[1] == "km" ? n / 1.609344 : n))"#
++        )
++    };
++    gives(
++        &format!("{}.value()", read_distance("7.5 mi")),
++        V(json!(7.5)),
++    );
++    gives(
++        &format!(r#""%.1f mi".format([{}.value()])"#, read_distance("12 KM")),
++        V(json!("7.5 mi")),
++    );
++    gives(
++        &format!("{}.hasValue()", read_distance("1.2.3 mi")),
++        V(json!(false)),
++    );
++}
+diff --git a/crates/processor/src/functions/tests.rs b/crates/processor/src/functions/tests.rs
+index 5c29bc20..977f2a40 100644
+--- a/crates/processor/src/functions/tests.rs
++++ b/crates/processor/src/functions/tests.rs
+@@ -232,6 +232,7 @@ fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
+         "trim",
+         "matches",
+         "captures",
++        "format",
+     ];
+     assert_eq!(names_of(&Type::String), strings);
+     assert_eq!(names_of(&Type::Date), strings, "a date is a string");
+diff --git a/crates/processor/src/md.rs b/crates/processor/src/md.rs
+index 64d7f4f7..366ce87b 100644
+--- a/crates/processor/src/md.rs
++++ b/crates/processor/src/md.rs
+@@ -66,6 +66,16 @@ pub(crate) enum MdFunction {
+     #[overload(fn(n: Number, forms: Map) -> Values(1) = plural)]
+     Plural,
+ 
++    /// The number the text writes, trimmed, locale-free: digits with a `-` before them or not, a fraction after a
++    /// `.` or not, and an exponent or not. None for anything else, such as `1,000`, `7,5` or `NaN`.
++    ///
++    /// ```cel
++    /// md.parseNumber(" 7.5 ").value() // 7.5
++    /// md.parseNumber("1,000").hasValue() // false
++    /// ```
++    #[overload(fn(text: String) -> OptionalDouble = parse_number)]
++    ParseNumber,
++
+     /// The render date, a `date`, in the render's time zone (`md.tz`).
+     ///
+     /// ```cel
+@@ -359,6 +369,36 @@ fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
+ }
+ 
+ /// The shorthand for `{"one": one, "other": other}`.
++#[allow(
++    clippy::unnecessary_wraps,
++    reason = "every implementation has an overload's signature, which can fail"
++)]
++fn parse_number(_: &Md, args: &[Value]) -> Result<Value, String> {
++    let text = library::text(args, 0).trim();
++    let number = is_decimal(text)
++        .then(|| text.parse::<f64>().ok())
++        .flatten()
++        .filter(|n| n.is_finite());
++    Ok(Value::optional(number.map(Value::Double)))
++}
++
++/// Whether `text` is `-?digits(.digits)?`, with an exponent (`e`, a sign or not, digits) or not.
++fn is_decimal(text: &str) -> bool {
++    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
++    let unsigned = text.strip_prefix('-').unwrap_or(text);
++    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
++        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
++        None => (unsigned, None),
++    };
++    let mantissa = match mantissa.split_once('.') {
++        Some((whole, fraction)) => digits(whole) && digits(fraction),
++        None => digits(mantissa),
++    };
++    let exponent = exponent
++        .is_none_or(|exponent| digits(exponent.strip_prefix(['+', '-']).unwrap_or(exponent)));
++    mantissa && exponent
++}
++
+ fn plural_of_two(md: &Md, args: &[Value]) -> Result<Value, String> {
+     let one = md.language.is_one(number_arg(args, 0))?;
+     Ok(args[if one { 1 } else { 2 }].clone())
+diff --git a/guides/authors/20-the-syntax-at-a-glance.md b/guides/authors/20-the-syntax-at-a-glance.md
+index 3d88773b..a3f0cff1 100644
+--- a/guides/authors/20-the-syntax-at-a-glance.md
++++ b/guides/authors/20-the-syntax-at-a-glance.md
+@@ -106,7 +106,7 @@ A slot line starts at the container's own level, never indented under a list ite
+ 
+ `{{…}}` takes a path only: names joined by dots, a param named with `-` written with `_`. It works in text, headings, table cells, link addresses and quoted params, never in code. A list, or a record without a `name`, can't be inserted (`F024`).
+ 
+-**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`.
++**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`; `"%d:%02d".format([1, 5])` writes `1:05`, and `md.parseNumber(text)` reads a number from text.
+ 
+ | CompMD's functions | |
+ | --- | --- |
+diff --git a/spec/CHANGELOG.md b/spec/CHANGELOG.md
+index 703a0427..52c3eadd 100644
+--- a/spec/CHANGELOG.md
++++ b/spec/CHANGELOG.md
+@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
+ 
+ ### Unreleased
+ 
++- **Reading and showing numbers, locale-free: `md.parseNumber` and `format` (§8.2).** `md.parseNumber(text)` is an `optional(double)`: the number `text` writes, trimmed, when it is `-?digits(.digits)?` with an exponent or not, and none otherwise, in every language. The profile takes the strings extension's `format` with the verbs `%s`, `%d`, `%f`, `%.Nf` and `%%`, each but `%%` with a width, padded with spaces or, after a `0`, zeros: `"%d:%02d".format([1, 5])` is `"1:05"`. Before, `format` was left out, and text became a number only through `double(text)`, an error on what isn't one. Not breaking: `md.parseNumber` and `format` were F024 before. Conformance: `expand/reading-and-showing-numbers`.
+ - **Patterns: `matches` and `captures` (§8.2).** The profile takes CEL's `text.matches(pattern)` and adds `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups when the whole text matches it. A pattern is in RE2's syntax, which runs in time linear in the text, with `\d`, `\s`, `\w` and `\b` ASCII and without `\C`; it MUST be a string literal, checked and compiled with the expression, and one that isn't RE2's is F024. Before, §8.2 left `matches` out because regular expression dialects differ and some can be made slow; naming RE2 settles both. Not breaking: `matches` and `captures` were F024 before. Conformance: `expand/patterns`.
+ - **Optional values (§8.2).** The profile takes CEL's optional types: `optional.of` and `optional.none`, `x.?field`, `list[?i]` and `map[?key]`, the methods `hasValue`, `value`, `orValue` and `or`, and the macros `optMap` and `optFlatMap`; the checker types them `optional(T)`. A field, an element or a key that isn't there is then none rather than F024 (`md.doc.?subtitle.orValue("")`), and a select or an index on an optional reads its value and stays optional. Before, a reading that might find nothing had to be guarded with `has()` or a size, and an expression couldn't say "no value". Not breaking: `.?`, `[?` and the `optional` namespace were syntax errors or unknown names before. Conformance: `expand/optional-values`.
+ - **What a registry still learns, and what any registry pack can do (companion §3, §4).** §4 says that npm publishes each version's download count, so even when the host fetches, a pack's publisher can tell a version was fetched somewhere, once per host or cache; a host that wants to tell less MAY accept from a registry only imports pinned to an exact version with its `integrity`. §3 says that any published pack a document imports runs at its configured trust, strict by default, and so can do what a sandbox can't stop, such as a frame WebKit can't stop; a host that doesn't want that MAY allow only the packs its configuration lists. Not breaking: nothing a document or a host does changes.
+diff --git a/spec/compmd-spec-v1.md b/spec/compmd-spec-v1.md
+index bf800ba2..ceb075bc 100644
+--- a/spec/compmd-spec-v1.md
++++ b/spec/compmd-spec-v1.md
+@@ -866,7 +866,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
+ **Profile.** The profile is exactly:
+ 
+ - **From CEL's standard definitions:** the operators, the conditional `?:`, the macros `has`, `all`, `exists`, `exists_one`, `filter` and `map`, and the functions `size`, `in`, `contains`, `startsWith`, `endsWith`, `int`, `double`, `string`, `timestamp` and `duration` with their `timestamp` and `duration` operations: arithmetic, comparison and the getters. A timestamp's getters (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) read it in the time zone given, an IANA name or an offset such as `"+02:00"`, and without one, unlike CEL's UTC, in `md.tz`: `md.now().getHours()` is the hour of the render where the document is read. A duration's (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) count its whole units.
+-- **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`.
++- **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`; and `format`, locale-free, with the verbs `%s` (a value as interpolation writes it, section 8.1), `%d` (an `int`), `%f` and `%.Nf` (a number with 6 or `N` decimals, rounded half to even), and `%%`: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`. The list holds one value for each verb; any other verb, or a value of another type, is F024.
+ - **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024.
+ - **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+ - **The CompMD functions** in the tables below.
+@@ -880,6 +880,7 @@ It excludes protocol buffer messages and every other extension.
+ | `md.date(d, style)`        | `md.date(md.doc.released, "long")`            | `"October 21, 2026"`  |
+ | `md.plural(n, one, other)` | `md.plural(count, "item", "items")`            | `"items"`             |
+ | `md.plural(n, forms)`      | `md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"})` | the form for `n` |
++| `md.parseNumber(text)`     | `md.parseNumber(" 7.5 ").value()`             | `7.5`; an `optional(double)`, the number `text` writes, trimmed, when it is `-?digits(.digits)?` with an exponent or not, and none otherwise (`1,000`, `7,5`, `NaN`), in every language |
+ | `md.today()`               | `md.today()`                                   | the render date, a `date` |
+ | `md.now()`                 | `md.now()`                                     | the render time, a `timestamp` |
+ | `md.dateOf(t)`             | `md.daysBetween(md.dateOf(timestamp(md.doc.created)), md.today())` | the `date` of a `timestamp` in the render's time zone (`md.tz`) |

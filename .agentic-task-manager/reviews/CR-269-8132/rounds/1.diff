@@ -1,0 +1,969 @@
+diff --git a/crates/processor/src/cel.rs b/crates/processor/src/cel.rs
+index d578f7d5..8f65dbfb 100644
+--- a/crates/processor/src/cel.rs
++++ b/crates/processor/src/cel.rs
+@@ -13,7 +13,9 @@ pub(crate) mod functions;
+ mod getters;
+ mod lexer;
+ pub(crate) mod library;
++mod object_reader;
+ mod object_type;
++mod object_value;
+ mod ops;
+ pub(crate) mod optionals;
+ mod parser;
+@@ -31,7 +33,9 @@ mod variables;
+ pub(crate) mod zones;
+ 
+ pub use eval::BUDGET;
++pub use object_reader::{Misfit, OBJECT_KEY, ObjectReader};
+ pub use object_type::ObjectRef;
++pub use object_value::Object;
+ pub use parser::MAX_DEPTH;
+ pub use paths::{FieldBy, ReadPath, Segment};
+ pub use pure::Pure;
+@@ -312,6 +316,17 @@ impl Program {
+         eval::evaluate(&self.expr, values, functions, BUDGET)
+     }
+ 
++    /// Evaluates the program within `budget` steps, for tests of what an evaluation spends.
++    #[cfg(test)]
++    pub(crate) fn evaluate_within(
++        &self,
++        values: &Values,
++        functions: &dyn Functions,
++        budget: u64,
++    ) -> Result<Value, Error> {
++        eval::evaluate(&self.expr, values, functions, budget)
++    }
++
+     /// Each field the program selects by dot under `path`, `md.doc` say, in the order they are written: its name,
+     /// and where the name is in the source, from its parse, so a string, raw or triple-quoted, that looks like one
+     /// isn't one. A field read by index (`md.doc["title"]`) isn't selected by dot, and what a comprehension's own
+diff --git a/crates/processor/src/cel/eval.rs b/crates/processor/src/cel/eval.rs
+index 4a6b17b2..c7f74ec2 100644
+--- a/crates/processor/src/cel/eval.rs
++++ b/crates/processor/src/cel/eval.rs
+@@ -3,6 +3,8 @@
+ use super::ast::{Expr, Macro, OPTIONAL};
+ use super::functions::Function;
+ use super::library;
++use super::object_reader::Read;
++use super::object_value::Object;
+ use super::optionals::OptionalFunction;
+ use super::value::{Key, Value};
+ use super::{Error, Functions, Values};
+@@ -86,9 +88,10 @@ impl<'a> Evaluator<'a> {
+                 .ok_or_else(|| Error::evaluation(*at, format!("unknown name '{name}'"))),
+             Expr::Select(operand, field, at) => {
+                 let operand = self.eval(operand)?;
+-                within(&operand, |value| {
+-                    select(value, field, *at)?
+-                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'")))
++                within(&operand, |value| match value {
++                    Value::Object(object) => self.object_field(object, field, *at),
++                    value => select(value, field, *at)?
++                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'"))),
+                 })
+             }
+             Expr::Index(operand, index, at) => {
+@@ -157,15 +160,7 @@ impl<'a> Evaluator<'a> {
+                 }
+                 Ok(Value::Map(Rc::new(map)))
+             }
+-            Expr::Has(operand, field, at, _) => match self.eval(operand)? {
+-                Value::Map(entries) => Ok(Value::Bool(
+-                    entries.contains_key(&Key::String(Rc::from(field.as_str()))),
+-                )),
+-                other => Err(Error::evaluation(
+-                    *at,
+-                    format!("has() needs a map, not {}", other.kind()),
+-                )),
+-            },
++            Expr::Has(operand, field, at, field_at) => self.has(operand, field, *at, *field_at),
+             Expr::Comprehension {
+                 kind,
+                 range,
+@@ -185,7 +180,77 @@ impl<'a> Evaluator<'a> {
+         at: usize,
+     ) -> Result<Value, Error> {
+         let operand = self.eval(operand)?;
+-        found(&operand, |value| select(value, field, at))
++        let object = match &operand {
++            Value::Object(object) => Some(object),
++            Value::Optional(Some(value)) => match &**value {
++                Value::Object(object) => Some(object),
++                _ => None,
++            },
++            _ => None,
++        };
++        match object {
++            Some(object) => self.optional_object_field(&Rc::clone(object), field, at),
++            None => found(&operand, |value| select(value, field, at)),
++        }
++    }
++
++    /// `has(operand.field)`: whether a map has the key, or a host's record a value for the field (at `field_at` when
++    /// the host couldn't read it).
++    fn has(
++        &mut self,
++        operand: &'a Expr,
++        field: &str,
++        at: usize,
++        field_at: usize,
++    ) -> Result<Value, Error> {
++        match self.eval(operand)? {
++            Value::Map(entries) => Ok(Value::Bool(
++                entries.contains_key(&Key::String(Rc::from(field))),
++            )),
++            Value::Object(object) => {
++                let read = object.reader().has(&object, field);
++                self.answer(read, field_at)
++            }
++            other => Err(Error::evaluation(
++                at,
++                format!("has() needs a map, not {}", other.kind()),
++            )),
++        }
++    }
++
++    /// `object.?field`: the field when the record has a value for it, none otherwise; an optional field's own
++    /// optional, not nested (spec §8.6).
++    fn optional_object_field(
++        &mut self,
++        object: &Rc<Object>,
++        field: &str,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let has = object.reader().has(object, field);
++        let set = matches!(self.answer(has, at)?, Value::Bool(true));
++        let value = self.object_field(object, field, at)?;
++        Ok(match value {
++            Value::Optional(_) => value,
++            value if set => Value::optional(Some(value)),
++            _ => Value::optional(None),
++        })
++    }
++
++    /// `object.field`, read through its reader, the budget spent for what the host gave when this read asked it.
++    fn object_field(
++        &mut self,
++        object: &Rc<Object>,
++        field: &str,
++        at: usize,
++    ) -> Result<Value, Error> {
++        let read = object.reader().field(object, field);
++        self.answer(read, at)
++    }
++
++    /// A read's value, or its error at `at`, with the budget spent for what the host gave.
++    fn answer(&mut self, read: Read, at: usize) -> Result<Value, Error> {
++        self.spend(at, read.asked)?;
++        read.value.map_err(|message| Error::evaluation(at, message))
+     }
+ 
+     /// `operand[?index]`: the element or the key's value as an optional, none when there is none.
+diff --git a/crates/processor/src/cel/object_reader.rs b/crates/processor/src/cel/object_reader.rs
+new file mode 100644
+index 00000000..b8510075
+--- /dev/null
++++ b/crates/processor/src/cel/object_reader.rs
+@@ -0,0 +1,255 @@
++//! The reader of a host's objects for one processing (spec §8.6): it asks the host for a field the first time an
++//! expression reads it and keeps the answer, a failed read too, so one processing sees one value of each field; it
++//! reads a value by its field's type, and counts the values that don't fit, once per type and field.
++
++use super::object_type::ObjectRef;
++use super::object_value::Object;
++use super::value::{Key, Value};
++use crate::host::{Field, FieldType, ObjectTypes, Objects, ReadError};
++use indexmap::IndexMap;
++use serde_json::Value as Json;
++use std::cell::RefCell;
++use std::collections::{BTreeMap, HashMap};
++use std::fmt;
++use std::rc::Rc;
++
++/// The key `$object` writes an object's type with, in the JSON a host gives (spec §8.6).
++pub const OBJECT_KEY: &str = "$object";
++
++/// A field of a record: its type's identifier, its id and the field's identifier.
++type FieldKey = (String, String, String);
++
++/// What the host answers for a field: its value, none when unset, or why it couldn't read it.
++type Answer = Result<Option<Json>, ReadError>;
++
++/// A host's objects as one processing reads them. Make one for each processing: what it keeps lasts as long as it.
++pub struct ObjectReader {
++    types: Rc<ObjectTypes>,
++    objects: Rc<dyn Objects>,
++    /// Each field read, by type, id and field: the host's answer.
++    kept: RefCell<HashMap<FieldKey, Answer>>,
++    /// How many values of each type's field didn't fit it.
++    misfits: RefCell<BTreeMap<(String, String), usize>>,
++}
++
++/// Values a host gave for a field that don't fit its type: one W128 (spec §8.6).
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Misfit {
++    /// The type's identifier.
++    pub ty: String,
++    /// The field's identifier.
++    pub field: String,
++    /// How many values didn't fit.
++    pub count: usize,
++}
++
++/// What a field read gives the evaluator: the value, and the size of what the host gave for it when this read asked
++/// the host, which the evaluation's budget is spent for.
++pub(crate) struct Read {
++    pub(crate) value: Result<Value, String>,
++    pub(crate) asked: usize,
++}
++
++impl ObjectReader {
++    /// A reader of `objects`, typed by `types`.
++    #[must_use]
++    pub fn new(types: Rc<ObjectTypes>, objects: Rc<dyn Objects>) -> Rc<Self> {
++        Rc::new(Self {
++            types,
++            objects,
++            kept: RefCell::default(),
++            misfits: RefCell::default(),
++        })
++    }
++
++    /// The value of `json` as the host gives a source or a variable: `{"$object": "Book", "id": "book-17"}` an
++    /// object, `{"$object": "Book"}` its type's empty object, and a list of them a list. `None` when it is none of
++    /// these, or names a type the declarations don't have.
++    #[must_use]
++    pub fn value(self: &Rc<Self>, json: &Json) -> Option<Value> {
++        match json {
++            Json::Array(items) => items
++                .iter()
++                .map(|item| self.object(item, None))
++                .collect::<Option<_>>()
++                .map(Value::list),
++            other => self.object(other, None),
++        }
++    }
++
++    /// The values that didn't fit their fields so far, by type and field.
++    #[must_use]
++    pub fn misfits(&self) -> Vec<Misfit> {
++        self.misfits
++            .borrow()
++            .iter()
++            .map(|((ty, field), count)| Misfit {
++                ty: ty.clone(),
++                field: field.clone(),
++                count: *count,
++            })
++            .collect()
++    }
++
++    /// The object `json` writes, of type `expected` when one is: `None` when it isn't one.
++    fn object(self: &Rc<Self>, json: &Json, expected: Option<&str>) -> Option<Value> {
++        let Json::Object(entries) = json else {
++            return None;
++        };
++        let ty = entries.get(OBJECT_KEY)?.as_str()?;
++        if expected.is_some_and(|expected| expected != ty) {
++            return None;
++        }
++        let id = match entries.get("id") {
++            None => None,
++            Some(Json::String(id)) => Some(Rc::from(id.as_str())),
++            Some(_) => return None,
++        };
++        let ty = ObjectRef::new(&self.types, ty)?;
++        Some(Value::Object(Rc::new(Object::new(ty, id, Rc::clone(self)))))
++    }
++
++    /// The field `field` of `object`: the host's value read by the field's type, or what an unset field reads as.
++    /// `Ok(None)` for an unset field the caller reads as unset; `Err` with the message of a read the host failed.
++    pub(crate) fn field(self: &Rc<Self>, object: &Object, field: &str) -> Read {
++        let Some((declared, _)) = object.ty().field(field) else {
++            return Read {
++                value: Err(format!("`{}` has no field `{field}`", object.ty())),
++                asked: 0,
++            };
++        };
++        let (given, asked) = self.given(object, field);
++        let value = given
++            .map(|given| self.read(object.ty(), declared, given.as_ref()))
++            .map_err(|error| failed(object, field, &error));
++        Read { value, asked }
++    }
++
++    /// Whether the record `object` is has a value for `field` that fits it (spec §8.6, `has()`): never on the empty
++    /// object; `Err` when the host couldn't read it.
++    pub(crate) fn has(self: &Rc<Self>, object: &Object, field: &str) -> Read {
++        let Some((declared, _)) = object.ty().field(field) else {
++            return Read {
++                value: Err(format!("`{}` has no field `{field}`", object.ty())),
++                asked: 0,
++            };
++        };
++        let (given, asked) = self.given(object, field);
++        let value = given
++            .map(|given| Value::Bool(given.is_some_and(|given| self.fits(declared, &given))))
++            .map_err(|error| failed(object, field, &error));
++        Read { value, asked }
++    }
++
++    /// What the host gave for `object`'s `field`, asked once, with the size this read asked for: nothing for the
++    /// empty object, which is no record.
++    fn given(&self, object: &Object, field: &str) -> (Result<Option<Json>, ReadError>, usize) {
++        match object.id() {
++            None => (Ok(None), 0),
++            Some(id) => self.ask(object.ty().id(), id, field),
++        }
++    }
++
++    /// The host's answer for a field, asked once: with the size of what it gave when this read asked.
++    fn ask(&self, ty: &str, id: &str, field: &str) -> (Result<Option<Json>, ReadError>, usize) {
++        let key = (ty.to_string(), id.to_string(), field.to_string());
++        if let Some(kept) = self.kept.borrow().get(&key) {
++            return (kept.clone(), 0);
++        }
++        let given = self.objects.field(ty, id, field);
++        let asked = match &given {
++            Ok(Some(json)) => json.to_string().chars().count(),
++            _ => 1,
++        };
++        self.kept.borrow_mut().insert(key, given.clone());
++        (given, asked)
++    }
++
++    /// What `given`, the host's value for `declared` of `ty` (`None` when unset), reads as: by the field's type, or
++    /// as unset when it doesn't fit, counted.
++    fn read(self: &Rc<Self>, ty: &ObjectRef, declared: &Field, given: Option<&Json>) -> Value {
++        let found = given.and_then(|given| {
++            let value = self.typed(&declared.field_type, given);
++            if value.is_none() {
++                *self
++                    .misfits
++                    .borrow_mut()
++                    .entry((ty.id().to_string(), declared.id.clone()))
++                    .or_default() += 1;
++            }
++            value
++        });
++        match (found, declared.optional) {
++            (Some(value), true) => Value::optional(Some(value)),
++            (Some(value), false) => value,
++            (None, true) => Value::optional(None),
++            (None, false) => self.unset(declared),
++        }
++    }
++
++    /// What an unset field that isn't optional reads as: a link, its type's empty object; any other, its default or
++    /// its type's zero value.
++    fn unset(self: &Rc<Self>, declared: &Field) -> Value {
++        if let FieldType::Object(id) = &declared.field_type
++            && let Some(ty) = ObjectRef::new(&self.types, id)
++        {
++            return Value::Object(Rc::new(Object::new(ty, None, Rc::clone(self))));
++        }
++        declared
++            .unset
++            .as_ref()
++            .map_or(Value::Null, Value::from_json)
++    }
++
++    /// Whether `given` fits `declared`'s type.
++    fn fits(self: &Rc<Self>, declared: &Field, given: &Json) -> bool {
++        self.typed(&declared.field_type, given).is_some()
++    }
++
++    /// `json` read as a value of `field_type`, or `None` when it doesn't fit.
++    fn typed(self: &Rc<Self>, field_type: &FieldType, json: &Json) -> Option<Value> {
++        match field_type {
++            FieldType::Object(id) => self.object(json, Some(id)),
++            FieldType::List(element) => match json {
++                Json::Array(items) => items
++                    .iter()
++                    .map(|item| self.typed(element, item))
++                    .collect::<Option<_>>()
++                    .map(Value::list),
++                _ => None,
++            },
++            FieldType::Map(value) => match json {
++                Json::Object(entries) => entries
++                    .iter()
++                    .map(|(key, entry)| {
++                        Some((
++                            Key::String(Rc::from(key.as_str())),
++                            self.typed(value, entry)?,
++                        ))
++                    })
++                    .collect::<Option<IndexMap<_, _>>>()
++                    .map(|map| Value::Map(Rc::new(map))),
++                _ => None,
++            },
++            scalar => scalar.fits(json).then(|| Value::from_json(json)),
++        }
++    }
++}
++
++/// The message of a read the host failed, with its own words: `` the host couldn't read `Book.author` of `book-17`:
++/// … ``.
++fn failed(object: &Object, field: &str, error: &ReadError) -> String {
++    format!(
++        "the host couldn't read `{}.{field}` of `{}`: {error}",
++        object.ty().id(),
++        object.id().unwrap_or_default()
++    )
++}
++
++impl fmt::Debug for ObjectReader {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.debug_struct("ObjectReader")
++            .field("kept", &self.kept.borrow().len())
++            .finish_non_exhaustive()
++    }
++}
+diff --git a/crates/processor/src/cel/object_type.rs b/crates/processor/src/cel/object_type.rs
+index 254127a1..28661abe 100644
+--- a/crates/processor/src/cel/object_type.rs
++++ b/crates/processor/src/cel/object_type.rs
+@@ -29,7 +29,6 @@ impl ObjectRef {
+     pub fn id(&self) -> &str {
+         &self.id
+     }
+-
+     /// Its declaration.
+     fn declared(&self) -> &ObjectType {
+         self.types
+diff --git a/crates/processor/src/cel/object_value.rs b/crates/processor/src/cel/object_value.rs
+new file mode 100644
+index 00000000..22863cfb
+--- /dev/null
++++ b/crates/processor/src/cel/object_value.rs
+@@ -0,0 +1,50 @@
++//! A host's object as a value (spec §8.6): its type and its id, the host's string for the record, or no id for its
++//! type's empty object; its fields are read through the processing's reader when an expression reads them.
++
++use super::object_reader::ObjectReader;
++use super::object_type::ObjectRef;
++use std::fmt;
++use std::rc::Rc;
++
++/// One of a host's objects, or a type's empty object.
++pub struct Object {
++    ty: ObjectRef,
++    id: Option<Rc<str>>,
++    reader: Rc<ObjectReader>,
++}
++
++impl Object {
++    pub(crate) fn new(ty: ObjectRef, id: Option<Rc<str>>, reader: Rc<ObjectReader>) -> Self {
++        Self { ty, id, reader }
++    }
++
++    /// Its type.
++    #[must_use]
++    pub fn ty(&self) -> &ObjectRef {
++        &self.ty
++    }
++
++    /// Its id; `None` for its type's empty object.
++    #[must_use]
++    pub fn id(&self) -> Option<&str> {
++        self.id.as_deref()
++    }
++
++    /// The reader its fields are read through.
++    pub(crate) fn reader(&self) -> &Rc<ObjectReader> {
++        &self.reader
++    }
++
++    /// Whether it is the record `other` is: one type and one id. The empty object is no record, so it is never one,
++    /// not even itself.
++    #[must_use]
++    pub fn is_same_record(&self, other: &Self) -> bool {
++        self.ty == other.ty && self.id.is_some() && self.id == other.id
++    }
++}
++
++impl fmt::Debug for Object {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(f, "{}({})", self.ty.id(), self.id().unwrap_or("empty"))
++    }
++}
+diff --git a/crates/processor/src/cel/tests/profile.rs b/crates/processor/src/cel/tests/profile.rs
+index f230b8e2..3a59dbcb 100644
+--- a/crates/processor/src/cel/tests/profile.rs
++++ b/crates/processor/src/cel/tests/profile.rs
+@@ -1,5 +1,6 @@
+ //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
+ 
++mod object_reads;
+ mod objects;
+ mod optionals;
+ mod patterns;
+diff --git a/crates/processor/src/cel/tests/profile/object_reads.rs b/crates/processor/src/cel/tests/profile/object_reads.rs
+new file mode 100644
+index 00000000..0c2086a3
+--- /dev/null
++++ b/crates/processor/src/cel/tests/profile/object_reads.rs
+@@ -0,0 +1,382 @@
++//! A host's objects evaluated (spec §8.6): fields read through links when an expression reads them, once each; what an
++//! unset field reads as; `has()` and `.?`; identity, the empty object equal to nothing; a failed read; values that don't
++//! fit, counted; the budget spent for what the host gives. The design's *Examples* (docs/host-object-types.md).
++
++use super::{NOW, Zones};
++use crate::cel::{Misfit, ObjectReader, ObjectRef, Program, Scope, Type, Values};
++use crate::host::{ObjectTypes, Objects, ReadError, TypeDeclaration};
++use crate::md::{Md, Signatures};
++use serde_json::{Map, Value as Json, json};
++use std::cell::RefCell;
++use std::collections::HashMap;
++use std::rc::Rc;
++
++/// The declarations: books by authors in countries, and tasks linked to their parents.
++fn declarations() -> Rc<ObjectTypes> {
++    let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
++        { "id": "Book", "label": "Book", "fields": [
++            { "id": "title", "label": "Title", "type": "string" },
++            { "id": "author", "label": "Author", "type": "Author" },
++            { "id": "rating", "label": "Rating", "type": "number?" },
++            { "id": "pages", "label": "Pages", "type": "number", "default": 100 },
++            { "id": "tags", "label": "Tags", "type": "list<string>" },
++            { "id": "counts", "label": "Counts", "type": "map<number>" } ] },
++        { "id": "Author", "label": "Author", "fields": [
++            { "id": "name", "label": "Name", "type": "string" },
++            { "id": "country", "label": "Country", "type": "Country" },
++            { "id": "books", "label": "Books", "type": "list<Book>" } ] },
++        { "id": "Country", "label": "Country", "fields": [{ "id": "name", "label": "Name", "type": "string" }] },
++        { "id": "Task", "label": "Task", "fields": [
++            { "id": "name", "label": "Name", "type": "string" },
++            { "id": "parent", "label": "Parent", "type": "Task" } ] }
++    ]))
++    .expect("declarations");
++    Rc::new(ObjectTypes::new(&declared).expect("well declared"))
++}
++
++/// The host's records, which counts each field it is asked for and fails to read `b9`'s author.
++struct Library {
++    records: HashMap<String, HashMap<String, Map<String, Json>>>,
++    asked: RefCell<Vec<String>>,
++}
++
++impl Objects for Library {
++    fn field(&self, ty: &str, id: &str, field: &str) -> Result<Option<Json>, ReadError> {
++        self.asked
++            .borrow_mut()
++            .push(format!("{ty}.{field} of {id}"));
++        if (ty, id, field) == ("Book", "b9", "author") {
++            return Err(ReadError("the library is offline".into()));
++        }
++        self.records.field(ty, id, field)
++    }
++}
++
++fn library() -> Rc<Library> {
++    let book = |id: &str| json!({ "$object": "Book", "id": id });
++    let author = |id: &str| json!({ "$object": "Author", "id": id });
++    let task = |id: &str| json!({ "$object": "Task", "id": id });
++    let records = serde_json::from_value(json!({
++        "Book": {
++            "b1": { "title": "Dune", "author": author("a3"), "rating": 4.5, "tags": ["sand"], "counts": { "loans": 3 } },
++            "b2": { "title": "Children of Dune", "author": author("a3") },
++            "b3": { "title": "Anonymous verses" },
++            "b4": { "title": "The Dispossessed", "author": author("a5"), "rating": "great", "pages": "many", "tags": "sf", "counts": [] },
++            "b5": { "title": "Atlas", "author": { "$object": "Country", "id": "usa" }, "counts": { "loans": "many" } },
++            "b9": { "title": "Lost" }
++        },
++        "Author": {
++            "a3": { "name": "Frank", "country": { "$object": "Country", "id": "usa" }, "books": [book("b1"), book("b2")] },
++            "a5": { "name": "Ursula", "books": [book("b4")] }
++        },
++        "Country": { "usa": { "name": "USA" } },
++        "Task": {
++            "t1": { "name": "Garden", "parent": task("t2") },
++            "t2": { "name": "Shed", "parent": task("t1") },
++            "t3": { "name": "Fence" },
++            "t4": { "name": "Gate" }
++        }
++    }))
++    .expect("records");
++    Rc::new(Library {
++        records,
++        asked: RefCell::default(),
++    })
++}
++
++/// A processing: the library's reader, and its variables.
++struct Processing {
++    library: Rc<Library>,
++    reader: Rc<ObjectReader>,
++    scope: Scope,
++    values: Values,
++}
++
++impl Processing {
++    fn new() -> Self {
++        let (types, library) = (declarations(), library());
++        let reader = ObjectReader::new(Rc::clone(&types), Rc::clone(&library) as Rc<dyn Objects>);
++        let variables = [
++            ("book", "Book", json!({ "$object": "Book", "id": "b1" })),
++            ("other", "Book", json!({ "$object": "Book", "id": "b2" })),
++            ("nameless", "Book", json!({ "$object": "Book", "id": "b3" })),
++            ("misfit", "Book", json!({ "$object": "Book", "id": "b4" })),
++            ("broken", "Book", json!({ "$object": "Book", "id": "b9" })),
++            ("atlas", "Book", json!({ "$object": "Book", "id": "b5" })),
++            ("task", "Task", json!({ "$object": "Task", "id": "t1" })),
++            ("none", "Task", json!({ "$object": "Task" })),
++        ];
++        let (mut scope, mut values) = (Scope::default(), Values::default());
++        for (name, ty, json) in variables {
++            let ty = Type::Object(ObjectRef::new(&types, ty).expect("declared"));
++            scope = scope.with(name, ty);
++            values = values.with(name, reader.value(&json).expect("an object"));
++        }
++        let tasks =
++            json!(["t1", "t2", "t3", "t4"].map(|id| json!({ "$object": "Task", "id": id })));
++        let task_type = Type::Object(ObjectRef::new(&types, "Task").expect("declared"));
++        Self {
++            scope: scope.with("tasks", Type::list(task_type)),
++            values: values.with("tasks", reader.value(&tasks).expect("objects")),
++            library,
++            reader,
++        }
++    }
++
++    /// What `source` gives, as JSON, or the 1-based column and message it fails with.
++    fn run(&self, source: &str) -> Result<Json, (usize, String)> {
++        let program = Program::parse(source)
++            .and_then(|program| program.check(&self.scope, &Signatures).map(|_| program))
++            .map_err(|error| (error.at() + 1, format!("refused: {}", error.message())))?;
++        program
++            .evaluate(&self.values, &Md::new(NOW, "en", "UTC", &Zones))
++            .map(|value| value.to_json())
++            .map_err(|error| (error.at() + 1, error.message().to_string()))
++    }
++}
++
++/// Runs each row in one processing, and lists the ones that give something else.
++fn rows(rows: &[(&str, Json)]) {
++    let processing = Processing::new();
++    let wrong: Vec<String> = rows
++        .iter()
++        .filter_map(|(source, expected)| {
++            let got = processing.run(source);
++            (got.as_ref() != Ok(expected))
++                .then(|| format!("{source}\n    expected {expected}\n    got      {got:?}"))
++        })
++        .collect();
++    assert!(
++        wrong.is_empty(),
++        "{} of {} rows:\n{}",
++        wrong.len(),
++        rows.len(),
++        wrong.join("\n")
++    );
++}
++
++#[test]
++fn the_designs_examples_read_through_links_and_unset_ones() {
++    rows(&[
++        // All set, no country (Ursula), no author (b3).
++        ("book.author.name", json!("Frank")),
++        ("misfit.author.name", json!("Ursula")),
++        ("nameless.author.name", json!("")),
++        ("book.author.country.name", json!("USA")),
++        ("misfit.author.country.name", json!("")),
++        ("nameless.author.country.name", json!("")),
++        (
++            "[has(book.author), has(misfit.author), has(nameless.author)]",
++            json!([true, true, false]),
++        ),
++        (
++            "[has(book.author.country), has(misfit.author.country), has(nameless.author.country)]",
++            json!([true, false, false]),
++        ),
++        ("book.author == other.author", json!(true)),
++        ("nameless.author == other.author", json!(false)),
++        ("book.rating.orValue(0.0)", json!(4.5)),
++        ("nameless.rating.orValue(0.0)", json!(0)),
++        ("book.?author.optMap(a, a.name)", json!("Frank")),
++        (
++            "nameless.?author.optMap(a, a.name).hasValue()",
++            json!(false),
++        ),
++        (
++            "book.author.books.map(b, b.title)",
++            json!(["Dune", "Children of Dune"]),
++        ),
++        (
++            "book.author.books.exists(b, has(b.rating) && b.rating.value() > 4.0)",
++            json!(true),
++        ),
++        ("size(book.author.books.filter(b, has(b.author)))", json!(2)),
++    ]);
++}
++
++#[test]
++fn an_unset_field_reads_as_its_default_zero_or_none() {
++    rows(&[
++        ("nameless.tags", json!([])),
++        ("nameless.pages", json!(100)),
++        ("book.?rating", json!(4.5)),
++        ("nameless.?rating.hasValue()", json!(false)),
++        ("book.?title", json!("Dune")),
++        ("nameless.?author.hasValue()", json!(false)),
++        ("book.?author.?name", json!("Frank")),
++        ("book.counts.loans", json!(3)),
++        ("nameless.counts", json!({})),
++        // A value of another shape, or a link to another type, doesn't fit: it reads as unset.
++        (
++            "[misfit.tags, misfit.counts, atlas.counts]",
++            json!([[], {}, {}]),
++        ),
++        ("[atlas.author.name, has(atlas.author)]", json!(["", false])),
++        // The empty object, a source with no record: every field unset.
++        (
++            "[none.name, has(none.name), has(none.parent), none.parent.parent.name]",
++            json!(["", false, false, ""]),
++        ),
++    ]);
++}
++
++#[test]
++fn equality_is_identity_and_the_empty_object_equals_nothing() {
++    rows(&[
++        ("task.parent.parent == task", json!(true)),
++        ("task.parent.parent.name", json!("Garden")),
++        (
++            "tasks.filter(t, t.parent == task.parent).map(t, t.name)",
++            json!(["Garden"]),
++        ),
++        // A top-level task's siblings: none, an unset parent equals no other.
++        ("tasks.filter(t, t.parent == tasks[2].parent)", json!([])),
++        ("tasks[2].parent == tasks[2].parent", json!(false)),
++        ("none == none", json!(false)),
++        ("tasks[3].parent != tasks[2].parent", json!(true)),
++        ("task in tasks", json!(true)),
++        ("none in tasks", json!(false)),
++        ("book.author.books[0] == book", json!(true)),
++        ("book == other", json!(false)),
++        ("[book, other][1] == other", json!(true)),
++        // Different types through `dyn` are unequal.
++        ("[book, task][0] == [task, book][0]", json!(false)),
++        (
++            "{\"title\": book.title, ?\"rating\": book.rating, ?\"none\": nameless.rating}",
++            json!({ "title": "Dune", "rating": 4.5 }),
++        ),
++    ]);
++}
++
++#[test]
++fn a_failed_read_is_an_error_where_the_field_is_written_every_time() {
++    let processing = Processing::new();
++    let message =
++        "the host couldn't read `Book.author` of `b9`: the library is offline".to_string();
++    assert_eq!(
++        processing.run("broken.author.name"),
++        Err((8, message.clone()))
++    );
++    assert_eq!(
++        processing.run("has(broken.author)"),
++        Err((12, message.clone()))
++    );
++    assert_eq!(processing.run("broken.?author"), Err((9, message)));
++    assert_eq!(processing.run("broken.title"), Ok(json!("Lost")));
++    // A field the type lacks, reached through `dyn`, where the checker couldn't tell.
++    let no_title = "`Task` has no field `title`".to_string();
++    assert_eq!(
++        processing.run("[book, task][1].title"),
++        Err((17, no_title.clone()))
++    );
++    assert_eq!(
++        processing.run("has([book, task][1].title)"),
++        Err((21, no_title))
++    );
++    let asked = processing.library.asked.borrow();
++    assert_eq!(
++        asked
++            .iter()
++            .filter(|asked| *asked == "Book.author of b9")
++            .count(),
++        1,
++        "asked once, kept failed"
++    );
++}
++
++#[test]
++fn a_field_is_asked_for_once_in_a_processing() {
++    let processing = Processing::new();
++    for _ in 0..3 {
++        assert_eq!(
++            processing.run("book.author.name + book.title"),
++            Ok(json!("FrankDune"))
++        );
++    }
++    assert_eq!(
++        *processing.library.asked.borrow(),
++        ["Book.author of b1", "Author.name of a3", "Book.title of b1"]
++    );
++    // A new processing asks again.
++    let again = Processing::new();
++    assert_eq!(again.run("book.title"), Ok(json!("Dune")));
++    assert_eq!(*again.library.asked.borrow(), ["Book.title of b1"]);
++}
++
++#[test]
++fn a_value_that_doesnt_fit_reads_as_unset_and_is_counted_once_per_field() {
++    let processing = Processing::new();
++    assert_eq!(processing.run("misfit.rating.hasValue()"), Ok(json!(false)));
++    assert_eq!(processing.run("has(misfit.rating)"), Ok(json!(false)));
++    assert_eq!(processing.run("misfit.pages"), Ok(json!(100)));
++    assert_eq!(
++        processing.run("misfit.rating.orValue(1.0) + misfit.pages"),
++        Ok(json!(101))
++    );
++    assert_eq!(
++        processing.reader.misfits(),
++        [
++            Misfit {
++                ty: "Book".into(),
++                field: "pages".into(),
++                count: 2
++            },
++            Misfit {
++                ty: "Book".into(),
++                field: "rating".into(),
++                count: 2
++            },
++        ]
++    );
++}
++
++#[test]
++fn an_object_is_written_as_the_host_gives_it_and_never_as_text() {
++    let processing = Processing::new();
++    assert_eq!(
++        processing.run("book"),
++        Ok(json!({ "$object": "Book", "id": "b1" }))
++    );
++    assert_eq!(processing.run("none"), Ok(json!({ "$object": "Task" })));
++    let reader = &processing.reader;
++    let book = reader
++        .value(&json!({ "$object": "Book", "id": "b1" }))
++        .expect("an object");
++    assert_eq!(
++        book.written(),
++        Err("an object can't be shown; show one of its fields")
++    );
++    assert_eq!(book.kind(), "object");
++    assert_eq!(book.text(), r#"{"$object":"Book","id":"b1"}"#);
++    assert_eq!(format!("{book:?}"), "Object(Book(b1))");
++    let none = reader
++        .value(&json!({ "$object": "Task" }))
++        .expect("the empty object");
++    assert_eq!(format!("{none:?}"), "Object(Task(empty))");
++    assert!(format!("{reader:?}").starts_with("ObjectReader"));
++    for not_one in [
++        json!({ "$object": "Shelf", "id": "s1" }),
++        json!({ "$object": "Book", "id": 7 }),
++        json!("b1"),
++        json!([{ "id": "b1" }]),
++    ] {
++        assert!(reader.value(&not_one).is_none(), "{not_one}");
++    }
++}
++
++#[test]
++fn the_budget_is_spent_for_what_the_host_gives_once() {
++    let processing = Processing::new();
++    let program = |source: &str| Program::parse(source).expect("an expression");
++    let md = Md::new(NOW, "en", "UTC", &Zones);
++    let title = program("book.title");
++    // The first read asks the host: one step a node, and the size of `"Dune"`, 6 characters as JSON.
++    assert!(title.evaluate_within(&processing.values, &md, 8).is_ok());
++    let fresh = Processing::new();
++    assert!(
++        title.evaluate_within(&fresh.values, &md, 7).is_err(),
++        "too little for the first read"
++    );
++    // A later read of the kept value costs its node alone.
++    assert!(title.evaluate_within(&processing.values, &md, 2).is_ok());
++}
+diff --git a/crates/processor/src/cel/value.rs b/crates/processor/src/cel/value.rs
+index 449d451a..de6fbe04 100644
+--- a/crates/processor/src/cel/value.rs
++++ b/crates/processor/src/cel/value.rs
+@@ -1,6 +1,8 @@
+ //! Values, their equality and order, their JSON form, and how they are written as text (spec §8.1).
+ 
+ use super::ast::Literal;
++use super::object_reader::OBJECT_KEY;
++use super::object_value::Object;
+ use super::time;
+ use crate::tree::{DeclaredType, TypeName};
+ use indexmap::IndexMap;
+@@ -34,6 +36,8 @@ pub enum Value {
+     Map(Rc<IndexMap<Key, Value>>),
+     /// An optional value (CEL's optional types): `optional.of(v)`, or `optional.none()`.
+     Optional(Option<Rc<Value>>),
++    /// One of a host's objects (spec §8.6), whose fields are read when an expression reads them.
++    Object(Rc<Object>),
+ }
+ 
+ /// A map key: an `int`, `uint`, `bool` or `string`, as in CEL. Number keys are equal by value, so `1` and `1u`
+@@ -275,6 +279,17 @@ impl Value {
+             Self::Optional(value) => value
+                 .as_ref()
+                 .map_or(Json::Null, |value| value.json_with(double)),
++            // As the host gives one: its type and its id, none of its fields.
++            Self::Object(object) => {
++                let mut json = serde_json::Map::from_iter([(
++                    OBJECT_KEY.to_string(),
++                    Json::from(object.ty().id()),
++                )]);
++                if let Some(id) = object.id() {
++                    json.insert("id".into(), Json::from(id));
++                }
++                Json::Object(json)
++            }
+         }
+     }
+ 
+@@ -293,6 +308,7 @@ impl Value {
+             Self::List(_) => "list",
+             Self::Map(_) => "map",
+             Self::Optional(_) => "optional",
++            Self::Object(_) => "object",
+         }
+     }
+ 
+@@ -321,6 +337,8 @@ impl Value {
+             }
+             (Self::Null, Self::Null) | (Self::Optional(None), Self::Optional(None)) => true,
+             (Self::Optional(Some(a)), Self::Optional(Some(b))) => a.equals_visiting(b, visited),
++            // Identity: one record, however deep each was read (spec §8.6).
++            (Self::Object(a), Self::Object(b)) => a.is_same_record(b),
+             _ => self.order(other) == Ok(Some(Ordering::Equal)),
+         }
+     }
+@@ -369,6 +387,7 @@ impl Value {
+                 _ => return Err("a map is written only when it has a string 'name'"),
+             },
+             Self::List(_) => return Err("a list isn't written; use each, or md.list()"),
++            Self::Object(_) => return Err("an object can't be shown; show one of its fields"),
+             other => other.text(),
+         }))
+     }
+@@ -383,7 +402,9 @@ impl Value {
+             Self::Bool(b) => b.to_string(),
+             Self::Timestamp(t) => time::format_timestamp(*t),
+             Self::Duration(d) => time::format_duration(*d),
+-            Self::Null | Self::List(_) | Self::Map(_) => self.to_json().to_string(),
++            Self::Null | Self::List(_) | Self::Map(_) | Self::Object(_) => {
++                self.to_json().to_string()
++            }
+             Self::Optional(None) => "optional.none()".to_string(),
+             Self::Optional(Some(value)) => format!("optional.of({})", value.text()),
+         }

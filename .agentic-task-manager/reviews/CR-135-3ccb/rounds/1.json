@@ -1,0 +1,547 @@
+{
+  "number": 1,
+  "kind": {
+    "kind": "range",
+    "base": "ac13ab77df4e2d160af3fc58b90855f7b6a639c9",
+    "head": "1c6b0aa1c813cd43347b446e41c0f14763d88889"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/pages.yml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "Makefile.toml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/devtools.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "docs/editor-support.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "lychee-inputs.txt",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/devtools/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "npm-packages/sandbox/src/frame/compile.test.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/README.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/docs/design.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/eslint.config.js",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/package.json",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/playground/.gitignore",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/.gitignore"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/README.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/README.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/bench/run.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/bench/run.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/compmd.config.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/compmd.config.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/eslint.config.js",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/eslint.config.js"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/area-chart.jsx",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/area-chart.jsx"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/bar-chart.jsx",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/bar-chart.jsx"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/data-table.svelte",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/data-table.svelte"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/index.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/index.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/package.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/package.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/pie-chart.svelte",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/pie-chart.svelte"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/charts/timeline.jsx",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/charts/timeline.jsx"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/dashboard/dashboard.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/dashboard/dashboard.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/dashboard/milestones.yaml",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/dashboard/milestones.yaml"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/dashboard/sales.csv",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/dashboard/sales.csv"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/definitions/definitions.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/definitions/definitions.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/diagnostics/diagnostics.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/diagnostics/diagnostics.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/diagrams/diagrams.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/diagrams/diagrams.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/inputs/planner.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/inputs/planner.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/kyoto/kyoto.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/kyoto/kyoto.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/npm/npm.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/npm/npm.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/remote/pack.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/remote/pack.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/remote/remote.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/remote/remote.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/tour/books.csv",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/tour/books.csv"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/examples/tour/tour.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/examples/tour/tour.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/index.html",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/index.html"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/package.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/package.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/.gitignore",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/.gitignore"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/README.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/README.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/demo.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/demo.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/index.comp.md",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/index.comp.md"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/package.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/package.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/src/minimermaid.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/src/minimermaid.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/src/minimermaid.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/src/minimermaid.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/packs/minimermaid/tsconfig.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/packs/minimermaid/tsconfig.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/public/frame.css",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/public/frame.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/App.svelte",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/App.svelte"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.processing.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/documents.processing.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/documents.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/documents.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/documents.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/editor.css",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/editor.css"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/main.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/main.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/stored.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/stored.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/stored.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/stored.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/src/styles.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/src/styles.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/diagnostics.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/test/diagnostics.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/test/npm.test.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/test/npm.test.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/tsconfig.json",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/tsconfig.json"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/vite.config.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/vite.config.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/playground/vitest.config.ts",
+      "status": {
+        "renamed": {
+          "from": "npm-packages/editor/vitest.config.ts"
+        }
+      },
+      "binary": false
+    },
+    {
+      "path": "website/scripts/assemble.ts",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "website/vite.config.ts",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:89a77ee9",
+  "at": "2026-11-25T06:33:39Z"
+}

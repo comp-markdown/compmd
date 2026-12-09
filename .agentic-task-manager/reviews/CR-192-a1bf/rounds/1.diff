@@ -1,0 +1,2639 @@
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 7c8cb386..2307113f 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ - The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+-- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a reference's definition), references (on a heading, every link to its anchor across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
++- Links and headings ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings), decision 15), in CompMD and plain Markdown files alike: go to definition on a link (its file, the heading its `#anchor` names, a passage's first match, a reference's definition), references (on a heading, every link to its anchor and every wiki link to it across the project; on a reference or a definition, its label's uses), a hover on a link (the target's section, its first 12 lines), completion (after `](` and in a reference definition's target, the project's files relative to the document; after `#`, the anchors of the file before it or of the document; after `[text][`, the document's reference labels; after `[[`, in a document that has wiki links, the project's pages by name and, after `#`, their headings by text; `compmd.links.completion`, `true`), a warning on a broken link (a link to a project file that isn't there, a heading anchor its target hasn't, a passage that matches nothing in it, a wiki link to a page or a heading that isn't there, a reference whose label no definition defines; source `compmd`, code `broken-link`, the server's own; a target the index hasn't read, or that isn't Markdown, has its anchors unchecked, and a wiki link's page is checked once the index has read the root; `compmd.links.diagnostics`, `true`), rename (`textDocument/prepareRename` and `rename`: a heading's text, with every link to its anchor across the project given the anchor the processor gives the new text and every wiki link to it the new text; a reference's or a definition's label, with its uses; `workspace/willRenameFiles`: a file or a folder renamed or moved, every link to it given its new path and a moved file's own relative links written from its new folder, a link from the root staying one and a `./` staying, and a wiki link given the file's new name; `compmd.links.rename`, `true`), and workspace symbols (`workspace/symbol`: every file's headings, the query's characters in order, any case). **Wiki links** (`[[Page#Heading|label]]`) are links in a CompMD document that opts in with `md.syntax` and, with `compmd.markdown.wikiLinks` (`false`), in a `.md` file: a page is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first, or by the end of its path where it writes folders; a heading is named by its text, any case, or its anchor; `compmd.links.wiki` (`true`) set to `false` leaves them unfollowed. A **passage** link (`#:~:text=[prefix-,]start[,end][,-suffix]`) is matched in its target's source text as written. A heading's anchor is the expanded tree's (spec §12.3). They come from a **project index** per root: its Markdown files' headings and links, read in the background when its first document opens, skipping `node_modules`, hidden folders and what `.gitignore` names, at most 10,000 files of at most 1 MB; an open document's entry follows its edits, and a file changed on the disk is read again. `compmd.links.enabled` (`true`) set to `false` switches them all off.
+ - Document symbols (headings, containers and their slots, leaves, definitions, nested as the document nests them), folding (the frontmatter, containers, definitions, code blocks), and `compmd/blocks`, a request of CompMD's own: each code block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to hand to the writer's server for that language.
+ - Semantic tokens (`textDocument/semanticTokens/full` and `/range`) by the token names every CompMD grammar shares (`compmd-grammars`' `syntax/tokens.json`), from the processor's `tokens()`; a name that stands for no component has the modifier `unknown`.
+ - Values as inlay hints (`textDocument/inlayHint`): beside each interpolation and expression param, the value the last render gave it, from the processor's `evaluations()` ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 9); below.
+diff --git a/crates/lsp/src/features.rs b/crates/lsp/src/features.rs
+index 390a6a93..15f72636 100644
+--- a/crates/lsp/src/features.rs
++++ b/crates/lsp/src/features.rs
+@@ -29,6 +29,7 @@ mod symbols;
+ mod tables;
+ #[cfg(test)]
+ pub(crate) mod testing;
++mod wiki_completion;
+ pub(crate) mod workspace_symbols;
+ 
+ use std::path::Path;
+diff --git a/crates/lsp/src/features/broken_links.rs b/crates/lsp/src/features/broken_links.rs
+index ee58f587..ad067556 100644
+--- a/crates/lsp/src/features/broken_links.rs
++++ b/crates/lsp/src/features/broken_links.rs
+@@ -1,17 +1,21 @@
+ //! The broken-link warning ([the language server], *Links and headings*, `links.diagnostics`): a link to a project
+-//! file that isn't there, to a heading anchor its target hasn't, and a reference whose label no definition defines
+-//! (Q10). The server's own warning, beside the processor's diagnostics: source `compmd`, code `broken-link`, never one
+-//! of the spec's codes. A target the index hasn't read yet, or that isn't Markdown, has its anchors left unchecked.
++//! file that isn't there, to a heading anchor its target hasn't, to a passage that matches nothing in it, a wiki link
++//! to a page or a heading that isn't there, and a reference whose label no definition defines (Q10). The server's own
++//! warning, beside the processor's diagnostics: source `compmd`, code `broken-link`, never one of the spec's codes. A
++//! target the index hasn't read yet, or that isn't Markdown, has its anchors left unchecked, and a wiki link's page is
++//! checked once the index has read the root.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+ use lsp_types::{Diagnostic, DiagnosticSeverity, NumberOrString, Range};
+ 
+ use super::Asked;
+-use super::link_targets::{headings_of, links, root};
++use super::link_targets::{headings_of, links, root, text_of, wiki_file_of, wiki_heading};
+ use crate::diagnostics::SOURCE;
+-use crate::links::document_links::DocumentLink;
++use crate::links::document_links::{DocumentLink, LinkKind};
+ use crate::links::target::target_of;
++use crate::links::wiki_target::{WikiTarget, wiki_target};
++use crate::project_index::ProjectIndex;
+ 
+ /// The warning's code.
+ pub(crate) const CODE: &str = "broken-link";
+@@ -46,8 +50,12 @@ pub(crate) fn broken_links(asked: &Asked) -> Vec<Diagnostic> {
+     found
+ }
+ 
+-/// What is broken about `link`, when something is: its file isn't there, or the heading its anchor names isn't in it.
++/// What is broken about `link`, when something is: its file isn't there, or the heading its anchor names or its
++/// passage isn't in it.
+ fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
++    if let LinkKind::Wiki { target } = &link.kind {
++        return broken_wiki(target, asked);
++    }
+     let url = link.url()?;
+     let target = target_of(url, asked.path, &root(asked))?;
+     // The file as the link writes it, without its anchor.
+@@ -61,6 +69,21 @@ fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
+         }
+         _ => asked.path.to_path_buf(),
+     };
++    if let Some(passage) = target.passage {
++        let text = text_of(&file, asked)?;
++        if passage.find(&text).is_some() {
++            return None;
++        }
++        let place = if file == asked.path {
++            "the document".to_owned()
++        } else {
++            format!("`{written}`")
++        };
++        return Some(format!(
++            "nothing in {place} matches the passage `{}`",
++            passage.start()
++        ));
++    }
+     let anchor = target.anchor?;
+     let headings = headings_of(&file, asked)?;
+     if headings.iter().any(|heading| heading.anchor == anchor) {
+@@ -73,6 +96,26 @@ fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
+     })
+ }
+ 
++/// What is broken about a wiki link to `target`, when something is: no file has its page's name, or the heading it
++/// names isn't in it.
++fn broken_wiki(target: &str, asked: &Asked) -> Option<String> {
++    let WikiTarget { page, heading } = wiki_target(target);
++    let Some(file) = wiki_file_of(&page, asked.path, asked) else {
++        let read = asked.index.is_some_and(ProjectIndex::is_read);
++        return read.then(|| format!("no page `{page}` is in the project"));
++    };
++    let heading = heading?;
++    headings_of(&file, asked)?;
++    if wiki_heading(&heading, &file, asked).is_some() {
++        return None;
++    }
++    Some(if file == asked.path {
++        format!("the document has no heading `{heading}`")
++    } else {
++        format!("`{page}` has no heading `{heading}`")
++    })
++}
++
+ /// Whether `diagnostic` is a broken-link warning.
+ pub(crate) fn is_broken_link(diagnostic: &Diagnostic) -> bool {
+     diagnostic.code == Some(NumberOrString::String(CODE.to_owned()))
+diff --git a/crates/lsp/src/features/broken_links/tests.rs b/crates/lsp/src/features/broken_links/tests.rs
+index 33722c35..18bd3054 100644
+--- a/crates/lsp/src/features/broken_links/tests.rs
++++ b/crates/lsp/src/features/broken_links/tests.rs
+@@ -56,3 +56,69 @@ fn a_definitions_target_and_a_label_no_definition_defines() {
+         ]
+     );
+ }
++
++#[test]
++fn a_passage_that_matches_nothing() {
++    let text = "[a](../tides.md#:~:text=High) [b](../tides.md#:~:text=dawn) [c](#:~:text=nowhere%20at%20all) [d](#:~:text=%5Ba%5D)\n";
++    assert_eq!(
++        warned("passages", text),
++        [
++            (
++                0,
++                30,
++                "nothing in `../tides.md` matches the passage `dawn`".into()
++            ),
++            (
++                0,
++                60,
++                "nothing in the document matches the passage `nowhere at all`".into()
++            ),
++        ]
++    );
++}
++
++#[test]
++fn a_wiki_link_to_a_page_or_a_heading_that_isnt_there() {
++    let text = "---\nmd:\n  syntax: [wiki-links]\n---\n# Harbour\n\n[[Tides]] [[Gone]] [[tides#high water]] [[Tides#Low water]] [[#Harbour]] [[#Nowhere]] [[Tides|tides]]\n";
++    assert_eq!(
++        warned("wiki", text),
++        [
++            (6, 10, "no page `Gone` is in the project".into()),
++            (6, 40, "`Tides` has no heading `Low water`".into()),
++            (6, 73, "the document has no heading `Nowhere`".into()),
++        ]
++    );
++}
++
++#[test]
++fn without_wiki_links_double_brackets_are_a_reference_in_brackets() {
++    assert_eq!(
++        warned("no-wiki", "[[Gone]]\n"),
++        [(0, 2, "no definition defines the label `Gone`".into())],
++        "not the outer brackets', which no definition can define"
++    );
++}
++
++#[test]
++fn a_wiki_links_page_waits_for_the_index_and_isnt_checked_with_links_wiki_off() {
++    let text = "---\nmd:\n  syntax: [wiki-links]\n---\n[[Gone]]\n";
++    let processor = crate::features::testing::processed_file("notes.comp.md", text);
++    let without_index =
++        crate::features::testing::asking_file("notes.comp.md", text, &processor, &[], broken_links);
++    assert_eq!(without_index, [], "a page isn't known missing");
++    let off = asking_in_project(
++        &project_folder("wiki-off"),
++        &[],
++        ("notes.comp.md", text),
++        |asked| {
++            broken_links(&crate::features::Asked {
++                links: crate::settings::LinkSettings {
++                    wiki: false,
++                    ..crate::settings::LinkSettings::default()
++                },
++                ..*asked
++            })
++        },
++    );
++    assert_eq!(off, []);
++}
+diff --git a/crates/lsp/src/features/file_renames.rs b/crates/lsp/src/features/file_renames.rs
+index 9d8fe42a..a6479b2c 100644
+--- a/crates/lsp/src/features/file_renames.rs
++++ b/crates/lsp/src/features/file_renames.rs
+@@ -1,7 +1,8 @@
+ //! A file or a folder renamed or moved (`workspace/willRenameFiles`, [the language server], *Links and headings*,
+ //! `links.rename`): every indexed file's links to it given its new path, and a moved file's own relative links
+ //! written again from its new folder. A link from the root (`/notes/tides.md`) stays one; a `./` the link wrote
+-//! stays. The edits are of the files as they are before the rename.
++//! stays. A wiki link to a file whose name changes is given its new name (its path from the root, where it wrote
++//! folders). The edits are of the files as they are before the rename.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -14,11 +15,12 @@ use lsp_types::{TextEdit, WorkspaceEdit};
+ use super::link_targets::uri_of;
+ use crate::encoding::Encoding;
+ use crate::files::OpenTexts;
+-use crate::links::document_links::DocumentLink;
+-use crate::links::link_parts::path_span;
++use crate::links::document_links::{DocumentLink, LinkKind};
++use crate::links::link_parts::{path_span, wiki_spans};
+ use crate::links::relative_path::relative_path;
+ use crate::links::target::target_of;
+ use crate::links::text_span::{range_of, spanned};
++use crate::links::wiki_target::{page_name, page_path, wiki_file, wiki_target};
+ use crate::project_index::ProjectIndex;
+ 
+ /// A rename: a file's or a folder's path before it, and after.
+@@ -34,19 +36,26 @@ pub(crate) fn file_renames<'a>(
+     // By file: one in two roots' indexes (a root inside another) is edited once.
+     let mut by_file: BTreeMap<PathBuf, Vec<TextEdit>> = BTreeMap::new();
+     for index in indexes {
++        let follows_wiki = index.wiki_links().followed;
+         let files: Vec<(PathBuf, Vec<DocumentLink>)> = index
+             .files()
+             .iter()
+             .map(|(file, indexed)| (file.clone(), indexed.links.clone()))
+             .collect();
+-        for (file, links) in files {
+-            let Some(text) = open.text(&file).or_else(|| fs::read_to_string(&file).ok()) else {
++        let paths: Vec<&Path> = files.iter().map(|(file, _)| file.as_path()).collect();
++        let project = Project {
++            root: index.root(),
++            files: &paths,
++        };
++        for (file, links) in &files {
++            let Some(text) = open.text(file).or_else(|| fs::read_to_string(file).ok()) else {
+                 continue;
+             };
+             let edits: Vec<TextEdit> = links
+                 .iter()
++                .filter(|link| follows_wiki || !matches!(link.kind, LinkKind::Wiki { .. }))
+                 .filter_map(|link| {
+-                    let (span, new_path) = rewritten(link, &file, &text, (index.root(), renames))?;
++                    let (span, new_path) = rewritten(link, file, &text, (&project, renames))?;
+                     Some(TextEdit {
+                         range: range_of(&text, encoding, span),
+                         new_text: new_path,
+@@ -54,7 +63,7 @@ pub(crate) fn file_renames<'a>(
+                 })
+                 .collect();
+             if !edits.is_empty() {
+-                by_file.insert(file, edits);
++                by_file.insert(file.clone(), edits);
+             }
+         }
+     }
+@@ -69,14 +78,24 @@ pub(crate) fn file_renames<'a>(
+     }
+ }
+ 
+-/// Where `link`'s path is in `text`, `file`'s, and the path it takes after `renames` under `root`; `None` when it
++/// A root and its indexed files, which wiki links name.
++struct Project<'a> {
++    root: &'a Path,
++    files: &'a [&'a Path],
++}
++
++/// Where `link`'s path is in `text`, `file`'s, and the path it takes after `renames` in `project`; `None` when it
+ /// stays.
+ fn rewritten(
+     link: &DocumentLink,
+     file: &Path,
+     text: &str,
+-    (root, renames): (&Path, &[Moved]),
++    (project, renames): (&Project, &[Moved]),
+ ) -> Option<((usize, usize), String)> {
++    if let LinkKind::Wiki { target } = &link.kind {
++        return rewritten_page(target, link, (file, text), (project, renames));
++    }
++    let root = project.root;
+     let url = link.url()?;
+     let target = target_of(url, file, root)?.file?;
+     let moved_target = moved(&target, renames);
+@@ -105,6 +124,30 @@ fn rewritten(
+     (unchanged != path).then_some(((start + from, start + to), path))
+ }
+ 
++/// Where a wiki link to `target`'s page is in `text`, `file`'s, and the page it names after `renames` in `project`:
++/// the moved file's new name, or its path from the root where the page wrote folders; `None` when it stays.
++fn rewritten_page(
++    target: &str,
++    link: &DocumentLink,
++    (file, text): (&Path, &str),
++    (project, renames): (&Project, &[Moved]),
++) -> Option<((usize, usize), String)> {
++    let page = wiki_target(target).page;
++    let named = wiki_file(&page, file, project.root, project.files.iter().copied())?;
++    let moved = moved(&named, renames)?;
++    let new_page = if page.contains('/') {
++        page_path(&moved, project.root)
++    } else {
++        page_name(&moved)
++    };
++    if new_page.to_lowercase() == page.to_lowercase() {
++        return None;
++    }
++    let ((from, to), _) = wiki_spans(&spanned(text, &link.position))?;
++    let start = link.position.start.offset;
++    Some(((start + from, start + to), new_page))
++}
++
+ /// Where `path` is after `renames`: the new path of it or of the folder it is in; `None` when it stays.
+ fn moved(path: &Path, renames: &[Moved]) -> Option<PathBuf> {
+     renames.iter().find_map(|(old, new)| {
+diff --git a/crates/lsp/src/features/file_renames/tests.rs b/crates/lsp/src/features/file_renames/tests.rs
+index 89357b6f..a3608319 100644
+--- a/crates/lsp/src/features/file_renames/tests.rs
++++ b/crates/lsp/src/features/file_renames/tests.rs
+@@ -22,7 +22,7 @@ fn project(
+         let path = root.join(file);
+         std::fs::create_dir_all(path.parent().expect("a folder")).expect("its folder");
+         std::fs::write(&path, content).expect("written");
+-        index.set(path.clone(), IndexedFile::read(&path, content));
++        index.set(path.clone(), IndexedFile::read(&path, content, false));
+     }
+     (root, index)
+ }
+@@ -113,6 +113,40 @@ fn the_links_to_a_moved_file_and_its_own_relative_links_are_written_again() {
+     );
+ }
+ 
++#[test]
++fn a_wiki_link_is_given_its_files_new_name_and_a_move_alone_leaves_it() {
++    let wiki = "---\nmd:\n  syntax: [wiki-links]\n---\n";
++    let index_text = format!("{wiki}[[Harbour#Top|the top]] [[notes/harbour]] [[Log]]\n");
++    let (root, index) = project(
++        "rename-wiki-file",
++        &[
++            ("index.md", &index_text),
++            ("notes/harbour.comp.md", "# Top\n"),
++            ("notes/log.md", "A log.\n"),
++        ],
++    );
++    let renames = [
++        (
++            root.join("notes/harbour.comp.md"),
++            root.join("notes/port.comp.md"),
++        ),
++        (root.join("notes/log.md"), root.join("archive/log.md")),
++    ];
++    let edit = file_renames(
++        &renames,
++        [index.as_ref()],
++        &OpenTexts::default(),
++        Encoding::Utf16,
++    );
++    assert_eq!(
++        edits_of(&root, &edit),
++        [(
++            "index.md".into(),
++            vec![(4, 2, 9, "port".into()), (4, 26, 39, "notes/port".into())]
++        )]
++    );
++}
++
+ #[test]
+ fn a_folder_moved_moves_the_files_in_it() {
+     let (root, index) = project(
+@@ -126,7 +160,7 @@ fn a_folder_moved_moves_the_files_in_it() {
+     let gone = root.join("gone.md");
+     index.set(
+         gone.clone(),
+-        IndexedFile::read(&gone, "[Log](notes/log.md)\n"),
++        IndexedFile::read(&gone, "[Log](notes/log.md)\n", false),
+     );
+     std::fs::remove_file(&gone).expect("removed");
+     let renames = [(root.join("notes"), root.join("archive/notes"))];
+diff --git a/crates/lsp/src/features/link_completion.rs b/crates/lsp/src/features/link_completion.rs
+index 255df2cf..0e3eb4a2 100644
+--- a/crates/lsp/src/features/link_completion.rs
++++ b/crates/lsp/src/features/link_completion.rs
+@@ -1,6 +1,7 @@
+ //! Completion of links ([the language server], *Links and headings*, `links.completion`): after `](` and in a reference
+ //! definition's target, the project's files relative to the document; after `#`, the anchors of the file before it, or
+-//! of the document; after `[text][`, the document's reference labels. Each replaces what is written of its part.
++//! of the document; after `[text][`, the document's reference labels; after `[[`, wiki links' pages and headings
++//! (`wiki_completion`). Each replaces what is written of its part.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -17,6 +18,8 @@ use crate::links::relative_path::relative_path;
+ use crate::links::target::target_of;
+ use crate::links::typed_link::{TypedLink, typed_link};
+ 
++use super::wiki_completion::wiki_completions;
++
+ /// The completions of the link being typed at `position`; `None` when no link is.
+ pub(super) fn link_completions(position: Position, asked: &Asked) -> Option<Vec<CompletionItem>> {
+     let start = asked.offset(Position {
+@@ -35,12 +38,13 @@ pub(super) fn link_completions(position: Position, asked: &Asked) -> Option<Vec<
+             None => files(written_range(&written, position, asked), asked),
+         },
+         TypedLink::Label(written) => labels(written_range(&written, position, asked), asked),
++        TypedLink::Wiki(written) => wiki_completions(&written, position, asked)?,
+     };
+     Some(items)
+ }
+ 
+ /// The range of `written`, which ends at `position`.
+-fn written_range(written: &str, position: Position, asked: &Asked) -> Range {
++pub(super) fn written_range(written: &str, position: Position, asked: &Asked) -> Range {
+     let start = Position {
+         line: position.line,
+         character: position
+@@ -119,7 +123,7 @@ fn labels(range: Range, asked: &Asked) -> Vec<CompletionItem> {
+ }
+ 
+ /// The completion writing `label` over `range`.
+-fn item(
++pub(super) fn item(
+     label: String,
+     kind: CompletionItemKind,
+     detail: Option<String>,
+diff --git a/crates/lsp/src/features/link_definition.rs b/crates/lsp/src/features/link_definition.rs
+index b6de997a..d7e8f18d 100644
+--- a/crates/lsp/src/features/link_definition.rs
++++ b/crates/lsp/src/features/link_definition.rs
+@@ -1,13 +1,14 @@
+-//! Go to definition on a link ([the language server], *Links and headings*): to its file, to the heading it names,
+-//! and a reference to its definition.
++//! Go to definition on a link ([the language server], *Links and headings*): to its file, to the heading it names, to
++//! the first match of its passage, and a reference to its definition.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+ use lsp_types::{Location, Position};
+ 
+ use super::Asked;
+-use super::link_targets::{definition_of, link_at, location, reached};
++use super::link_targets::{definition_of, link_at, location, reached, text_of, uri_of};
+ use crate::links::document_links::LinkKind;
++use crate::links::text_span::range_of;
+ 
+ /// Where the link at `position` leads; `None` off a link, or for one that leads nowhere in the project.
+ pub(crate) fn link_definition(position: Position, asked: &Asked) -> Option<Location> {
+@@ -17,6 +18,13 @@ pub(crate) fn link_definition(position: Position, asked: &Asked) -> Option<Locat
+         return location(asked.path, Some(&definition.position), asked);
+     }
+     let reached = reached(&link, asked)?;
++    if let Some(passage) = reached.passage {
++        let text = text_of(&reached.file, asked)?;
++        return Some(Location {
++            uri: uri_of(&reached.file)?,
++            range: range_of(&text, asked.encoding, passage),
++        });
++    }
+     location(
+         &reached.file,
+         reached.heading.as_ref().map(|heading| &heading.position),
+diff --git a/crates/lsp/src/features/link_targets.rs b/crates/lsp/src/features/link_targets.rs
+index cb14950a..c4f14210 100644
+--- a/crates/lsp/src/features/link_targets.rs
++++ b/crates/lsp/src/features/link_targets.rs
+@@ -12,13 +12,18 @@ use lsp_types::{Location, Position, Range, Uri};
+ use super::Asked;
+ use crate::links::document_links::{DocumentLink, LinkKind, document_links};
+ use crate::links::headings::{Heading, headings};
++use crate::links::link_parts::Span;
+ use crate::links::target::target_of;
++use crate::links::wiki_target::{WikiTarget, names_heading, wiki_file, wiki_target};
+ 
+-/// Where a link leads: a file, and a heading of it when the link names one that is there.
++/// Where a link leads: a file, and a heading of it when the link names one that is there, or a passage of it where
++/// the passage matches.
+ #[derive(Clone, Debug, PartialEq)]
+ pub(super) struct Reached {
+     pub(super) file: PathBuf,
+     pub(super) heading: Option<Heading>,
++    /// The passage's code points in the file's text.
++    pub(super) passage: Option<Span>,
+ }
+ 
+ /// The project's root: the index's, or the document's folder without one.
+@@ -34,12 +39,39 @@ pub(super) fn root(asked: &Asked) -> PathBuf {
+     )
+ }
+ 
+-/// The document's links.
++/// The document's links the server follows.
+ pub(super) fn links(asked: &Asked) -> Vec<DocumentLink> {
+     asked
+         .processor
+         .map(|processor| document_links(&processor.tree().children))
+         .unwrap_or_default()
++        .into_iter()
++        .filter(|link| followed(link, asked))
++        .collect()
++}
++
++/// Whether the server follows `link`: a wiki link while `links.wiki` is on, any other always.
++pub(super) fn followed(link: &DocumentLink, asked: &Asked) -> bool {
++    asked.links.follows_wiki() || !matches!(link.kind, LinkKind::Wiki { .. })
++}
++
++/// The file a wiki link's `page`, in `file`, names among the project's: the index's, and the document.
++pub(super) fn wiki_file_of(page: &str, file: &Path, asked: &Asked) -> Option<PathBuf> {
++    let mut files: Vec<PathBuf> = asked
++        .index
++        .map(|index| index.files().keys().cloned().collect())
++        .unwrap_or_default();
++    if !files.iter().any(|known| known == asked.path) {
++        files.push(asked.path.to_path_buf());
++    }
++    wiki_file(page, file, &root(asked), files.iter().map(PathBuf::as_path))
++}
++
++/// The heading of `file` that `written`, a wiki link's heading, names.
++pub(super) fn wiki_heading(written: &str, file: &Path, asked: &Asked) -> Option<Heading> {
++    headings_of(file, asked)?
++        .into_iter()
++        .find(|heading| names_heading(written, heading))
+ }
+ 
+ /// The link whose text holds `position`.
+@@ -78,11 +110,13 @@ pub(super) fn text_of(file: &Path, asked: &Asked) -> Option<String> {
+     fs::read_to_string(file).ok()
+ }
+ 
+-/// Where `link` leads: its destination's file (the document's own for an anchor alone) when that file is there, with
+-/// the heading it names; a reference by the definition of its label. `None` for a URL or a file that isn't there.
++/// Where `link` leads: its destination's file (the document's own for an anchor or a passage alone) when that file is
++/// there, with the heading it names or its passage; a reference by the definition of its label; a wiki link by its
++/// page. `None` for a URL or a file that isn't there.
+ pub(super) fn reached(link: &DocumentLink, asked: &Asked) -> Option<Reached> {
+     let url = match &link.kind {
+         LinkKind::Reference { identifier } => definition_url(identifier, asked)?,
++        LinkKind::Wiki { target } => return wiki_reached(target, asked),
+         _ => link.url()?.to_owned(),
+     };
+     let target = target_of(&url, asked.path, &root(asked))?;
+@@ -95,7 +129,26 @@ pub(super) fn reached(link: &DocumentLink, asked: &Asked) -> Option<Reached> {
+             .into_iter()
+             .find(|heading| heading.anchor == anchor)
+     });
+-    Some(Reached { file, heading })
++    let passage = target
++        .passage
++        .and_then(|passage| passage.find(&text_of(&file, asked)?));
++    Some(Reached {
++        file,
++        heading,
++        passage,
++    })
++}
++
++/// Where a wiki link to `target` leads: the file its page names, with the heading it names.
++fn wiki_reached(target: &str, asked: &Asked) -> Option<Reached> {
++    let WikiTarget { page, heading } = wiki_target(target);
++    let file = wiki_file_of(&page, asked.path, asked)?;
++    let heading = heading.and_then(|written| wiki_heading(&written, &file, asked));
++    Some(Reached {
++        file,
++        heading,
++        passage: None,
++    })
+ }
+ 
+ /// The destination of the document's definition of the label `identifier`.
+@@ -142,3 +195,5 @@ pub(super) fn line_of(position: &TreePosition) -> u32 {
+ 
+ #[cfg(test)]
+ mod tests;
++#[cfg(test)]
++mod wiki_tests;
+diff --git a/crates/lsp/src/features/link_targets/wiki_tests.rs b/crates/lsp/src/features/link_targets/wiki_tests.rs
+new file mode 100644
+index 00000000..5acb8b67
+--- /dev/null
++++ b/crates/lsp/src/features/link_targets/wiki_tests.rs
+@@ -0,0 +1,116 @@
++//! Wiki links and passages on a project on the disk: go to definition, references and hover.
++
++use lsp_types::{HoverContents, Location, Position};
++
++use super::super::link_definition::link_definition;
++use super::super::link_hover::link_hover;
++use super::super::references::references;
++use crate::features::Asked;
++use crate::features::testing::{asking_in_project, project_folder};
++use crate::settings::LinkSettings;
++
++/// The frontmatter of a document with wiki links.
++const WIKI: &str = "---\nmd:\n  syntax: [wiki-links]\n---\n";
++
++const TIDES: &str = "# Tides\n\n## High water\n\nAt noon, the price: 12.\n";
++
++fn at(line: u32, character: u32) -> Position {
++    Position { line, character }
++}
++
++/// The file `location` is in, its line and its column.
++fn place(location: &Location) -> (String, u32, u32) {
++    let file = location
++        .uri
++        .as_str()
++        .rsplit('/')
++        .next()
++        .unwrap_or_default()
++        .to_owned();
++    (
++        file,
++        location.range.start.line,
++        location.range.start.character,
++    )
++}
++
++/// `answer` on the document `harbour.comp.md`, whose line 6 has wiki links and line 8 a passage link, in a project
++/// with `tides.md` and a log linking to its heading.
++fn in_project<R>(name: &str, answer: impl FnOnce(&Asked) -> R) -> R {
++    let harbour = format!(
++        "{WIKI}# Harbour notes\n\n[[Tides#High water|high water]] [[tides]] [[#Harbour notes]] [[Gone]]\n\n[noon](tides.md#:~:text=price:%2012)\n"
++    );
++    let log =
++        format!("{WIKI}See [[harbour#harbour notes]], [[Harbour#Tides]] and [[#Harbour notes]].\n");
++    asking_in_project(
++        &project_folder(name),
++        &[("tides.md", TIDES), ("posts/log.md", &log)],
++        ("harbour.comp.md", &harbour),
++        answer,
++    )
++}
++
++#[test]
++fn a_wiki_link_goes_to_its_page_and_heading_and_a_passage_to_its_match() {
++    in_project("wiki-definition", |asked| {
++        let go = |line, character| {
++            link_definition(at(line, character), asked).map(|found| place(&found))
++        };
++        assert_eq!(go(6, 2), Some(("tides.md".into(), 2, 0)), "its heading");
++        assert_eq!(
++            go(6, 34),
++            Some(("tides.md".into(), 0, 0)),
++            "its page, any case"
++        );
++        assert_eq!(
++            go(6, 45),
++            Some(("harbour.comp.md".into(), 4, 0)),
++            "the document's heading"
++        );
++        assert_eq!(go(6, 63), None, "a page that isn't there");
++        assert_eq!(
++            go(8, 2),
++            Some(("tides.md".into(), 4, 13)),
++            "the passage's first match"
++        );
++    });
++}
++
++#[test]
++fn a_wiki_link_hovers_with_its_section_and_isnt_followed_with_links_wiki_off() {
++    in_project("wiki-hover", |asked| {
++        let hover = link_hover(at(6, 2), asked).expect("a hover");
++        let HoverContents::Markup(markup) = hover.contents else {
++            panic!("Markdown");
++        };
++        assert_eq!(markup.value, "## High water\n\nAt noon, the price: 12.");
++        let off = Asked {
++            links: LinkSettings {
++                wiki: false,
++                ..LinkSettings::default()
++            },
++            ..*asked
++        };
++        assert_eq!(link_definition(at(6, 2), &off), None);
++        assert!(
++            link_definition(at(8, 2), &off).is_some(),
++            "a passage link is a link"
++        );
++    });
++}
++
++#[test]
++fn a_headings_references_are_its_wiki_links_across_the_project() {
++    in_project("wiki-references", |asked| {
++        let mut found: Vec<(String, u32, u32)> = references(at(4, 3), false, asked)
++            .iter()
++            .map(place)
++            .collect();
++        found.sort();
++        assert_eq!(
++            found,
++            [("harbour.comp.md".into(), 6, 42), ("log.md".into(), 4, 4),],
++            "by its text any case, and not the log's own `[[#Harbour notes]]`"
++        );
++    });
++}
+diff --git a/crates/lsp/src/features/references.rs b/crates/lsp/src/features/references.rs
+index f7505bd7..920edad3 100644
+--- a/crates/lsp/src/features/references.rs
++++ b/crates/lsp/src/features/references.rs
+@@ -1,5 +1,6 @@
+ //! References (`textDocument/references`, [the language server], *Links and headings*): on a heading, every link to
+-//! its anchor across the project; on a reference or a definition, the uses of its label in the document.
++//! its anchor and every wiki link to it across the project; on a reference or a definition, the uses of its label in
++//! the document.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -8,10 +9,11 @@ use std::path::{Path, PathBuf};
+ use lsp_types::{Location, Position};
+ 
+ use super::Asked;
+-use super::link_targets::{heading_at, link_at, links, location, root};
++use super::link_targets::{followed, heading_at, link_at, links, location, root, wiki_file_of};
+ use crate::links::document_links::{DocumentLink, LinkKind};
+ use crate::links::headings::Heading;
+ use crate::links::target::target_of;
++use crate::links::wiki_target::{WikiTarget, names_heading, wiki_target};
+ 
+ /// The references of what is at `position`, with its own place when `with_declaration`.
+ pub(crate) fn references(
+@@ -43,7 +45,7 @@ pub(super) fn label_of(link: &DocumentLink) -> Option<String> {
+         LinkKind::Reference { identifier } | LinkKind::Definition { identifier, .. } => {
+             Some(identifier.clone())
+         }
+-        LinkKind::Inline { .. } => None,
++        LinkKind::Inline { .. } | LinkKind::Wiki { .. } => None,
+     }
+ }
+ 
+@@ -58,7 +60,6 @@ fn links_to(heading: &Heading, asked: &Asked) -> Vec<Location> {
+ /// The links across the project to `heading` of the document, each with its file: the document's own, then each
+ /// indexed file's.
+ pub(super) fn links_reaching(heading: &Heading, asked: &Asked) -> Vec<(PathBuf, DocumentLink)> {
+-    let root = root(asked);
+     let mut files: Vec<(PathBuf, Vec<DocumentLink>)> =
+         vec![(asked.path.to_path_buf(), links(asked))];
+     if let Some(index) = asked.index {
+@@ -75,24 +76,29 @@ pub(super) fn links_reaching(heading: &Heading, asked: &Asked) -> Vec<(PathBuf,
+         .flat_map(|(file, links)| {
+             links
+                 .into_iter()
+-                .filter(|link| leads_to(link, &file, heading, asked.path, &root))
++                .filter(|link| followed(link, asked) && leads_to(link, &file, heading, asked))
+                 .map(|link| (file.clone(), link))
+                 .collect::<Vec<_>>()
+         })
+         .collect()
+ }
+ 
+-/// Whether `link`, in `file`, leads to `heading` of the document at `document`.
+-fn leads_to(
+-    link: &DocumentLink,
+-    file: &Path,
+-    heading: &Heading,
+-    document: &Path,
+-    root: &Path,
+-) -> bool {
+-    let Some(target) = link.url().and_then(|url| target_of(url, file, root)) else {
++/// Whether `link`, in `file`, leads to `heading` of the document: by its anchor, or a wiki link by its text.
++fn leads_to(link: &DocumentLink, file: &Path, heading: &Heading, asked: &Asked) -> bool {
++    if let LinkKind::Wiki { target } = &link.kind {
++        let WikiTarget {
++            page,
++            heading: written,
++        } = wiki_target(target);
++        return written.is_some_and(|written| names_heading(&written, heading))
++            && wiki_file_of(&page, file, asked).as_deref() == Some(asked.path);
++    }
++    let Some(target) = link
++        .url()
++        .and_then(|url| target_of(url, file, &root(asked)))
++    else {
+         return false;
+     };
+-    target.file.as_deref().unwrap_or(file) == document
++    target.file.as_deref().unwrap_or(file) == asked.path
+         && target.anchor.as_deref() == Some(&heading.anchor)
+ }
+diff --git a/crates/lsp/src/features/rename.rs b/crates/lsp/src/features/rename.rs
+index 92d03dfe..24979733 100644
+--- a/crates/lsp/src/features/rename.rs
++++ b/crates/lsp/src/features/rename.rs
+@@ -1,7 +1,8 @@
+ //! Rename ([the language server], *Links and headings*, `links.rename`; `textDocument/prepareRename` and `rename`): a
+-//! heading's text, with every link to its anchor across the project given the new anchor; a reference's or a
+-//! definition's label, with its uses in the document. The new anchor is the one the processor gives the heading with
+-//! its new text, so a heading of the same text elsewhere is counted as the spec counts it (`-1`).
++//! heading's text, with every link to its anchor across the project given the new anchor and every wiki link to it
++//! the new text; a reference's or a definition's label, with its uses in the document. The new anchor is the one the
++//! processor gives the heading with its new text, so a heading of the same text elsewhere is counted as the spec
++//! counts it (`-1`).
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -14,8 +15,9 @@ use super::Asked;
+ use super::link_targets::{heading_at, link_at, links, text_of, uri_of};
+ use super::references::{label_of, links_reaching};
+ use crate::encoding::Encoding;
++use crate::links::document_links::{DocumentLink, LinkKind};
+ use crate::links::headings::Heading;
+-use crate::links::link_parts::{fragment_span, label_span};
++use crate::links::link_parts::{Span, fragment_span, label_span, wiki_spans};
+ use crate::links::text_span::{range_of, spanned};
+ use crate::project_index::IndexedFile;
+ 
+@@ -70,27 +72,57 @@ fn rename_heading(
+         .chain(new_name.chars())
+         .chain(asked.text.chars().skip(to))
+         .collect();
+-    let anchor = IndexedFile::read(asked.path, &renamed)
++    let markdown_wiki_links = asked
++        .index
++        .is_some_and(|index| index.wiki_links().in_markdown_files);
++    let anchor = IndexedFile::read(asked.path, &renamed, markdown_wiki_links)
+         .headings
+         .into_iter()
+         .find(|new| new.position.start.line == heading.position.start.line)?
+         .anchor;
+     edits.add(asked.path, asked.text, (from, to), new_name);
+-    if anchor == heading.anchor {
+-        return Some(());
+-    }
+     for (file, link) in links_reaching(heading, asked) {
+         let Some(text) = text_of(&file, asked) else {
+             continue;
+         };
+-        if let Some((from, to)) = fragment_span(&spanned(&text, &link.position), &link) {
++        let written = spanned(&text, &link.position);
++        let Some(((from, to), new)) = heading_part(&written, &link, heading, (&anchor, new_name))
++        else {
++            continue;
++        };
++        let unchanged: String = written.chars().skip(from).take(to - from).collect();
++        if unchanged != new {
+             let start = link.position.start.offset;
+-            edits.add(&file, &text, (start + from, start + to), &anchor);
++            edits.add(&file, &text, (start + from, start + to), new);
+         }
+     }
+     Some(())
+ }
+ 
++/// Where `written`, `link`'s text, names `heading`, and what it names it after the rename, given the heading's new
++/// `anchor` and `text`: a link's anchor the new anchor; a wiki link's heading the new text, or the new anchor where
++/// it wrote the anchor.
++fn heading_part<'a>(
++    written: &str,
++    link: &DocumentLink,
++    heading: &Heading,
++    (anchor, text): (&'a str, &'a str),
++) -> Option<(Span, &'a str)> {
++    if !matches!(link.kind, LinkKind::Wiki { .. }) {
++        return Some((fragment_span(written, link)?, anchor));
++    }
++    let (from, to) = wiki_spans(written)?.1?;
++    let named: String = written.chars().skip(from).take(to - from).collect();
++    Some((
++        (from, to),
++        if named == heading.anchor {
++            anchor
++        } else {
++            text
++        },
++    ))
++}
++
+ /// The label of the reference or definition at `position` renamed, with every use of it in the document.
+ fn rename_label(
+     position: Position,
+diff --git a/crates/lsp/src/features/rename/tests.rs b/crates/lsp/src/features/rename/tests.rs
+index df06742c..405a3c57 100644
+--- a/crates/lsp/src/features/rename/tests.rs
++++ b/crates/lsp/src/features/rename/tests.rs
+@@ -157,6 +157,41 @@ fn a_headings_text_is_without_its_closing_marks_and_a_setext_headings_is_its_lin
+     );
+ }
+ 
++#[test]
++fn a_headings_wiki_links_are_given_its_new_text_or_its_new_anchor() {
++    let wiki = "---\nmd:\n  syntax: [wiki-links]\n---\n";
++    let log = format!(
++        "{wiki}[[Harbour#harbour notes|the notes]] [[harbour#harbour-notes]] [[Harbour]] [[#Top]]\n"
++    );
++    asking_in_project(
++        &project_folder("rename-wiki"),
++        &[("log.md", &log)],
++        ("harbour.md", "# Harbour notes\n"),
++        |asked| {
++            let edit = rename(at(0, 4), "Harbour Notes", asked).expect("an edit");
++            assert_eq!(
++                edits_of(&edit),
++                [
++                    (
++                        "harbour.md".into(),
++                        vec![(0, 2, 15, "Harbour Notes".into())]
++                    ),
++                    ("log.md".into(), vec![(4, 10, 23, "Harbour Notes".into())]),
++                ],
++                "the anchor stays, the text written changes"
++            );
++            let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
++            assert_eq!(
++                edits_of(&edit)[1].1,
++                [
++                    (4, 10, 23, "Harbour log".into()),
++                    (4, 46, 59, "harbour-log".into())
++                ]
++            );
++        },
++    );
++}
++
+ #[test]
+ fn an_inline_link_has_no_label_to_rename() {
+     in_project("rename-inline", |asked| {
+diff --git a/crates/lsp/src/features/testing.rs b/crates/lsp/src/features/testing.rs
+index b3abd435..84903fc6 100644
+--- a/crates/lsp/src/features/testing.rs
++++ b/crates/lsp/src/features/testing.rs
+@@ -5,15 +5,15 @@ use std::rc::Rc;
+ 
+ use compmd::context::RenderContext;
+ use compmd::processor::Expanded;
+-use compmd::{Ambient, ParseOptions, Processor};
++use compmd::{Ambient, Processor};
+ use lsp_types::Uri;
+ 
+ use super::Asked;
+ use crate::encoding::Encoding;
+ use crate::pack_components::PackComponent;
+ use crate::places::Places;
+-use crate::plain_markdown_file::is_plain_markdown_file;
+-use crate::project_index::{IndexedFile, ProjectIndex};
++use crate::plain_markdown_file::{is_plain_markdown_file, parse_options};
++use crate::project_index::ProjectIndex;
+ use crate::settings::LinkSettings;
+ 
+ /// `text`, processed as the server processes a document without a project.
+@@ -31,10 +31,7 @@ pub(crate) fn processed_file(name: &str, text: &str) -> Processor<Expanded> {
+         inputs: serde_json::Map::new(),
+     };
+     Processor::new(name, text)
+-        .parse(&ParseOptions {
+-            plain_markdown: is_plain_markdown_file(Path::new(name)),
+-            ..ParseOptions::default()
+-        })
++        .parse(&parse_options(Path::new(name), false))
+         .resolve((), (), &Ambient::default())
+         .validate(&[])
+         .load(context, (), ())
+@@ -82,7 +79,7 @@ pub(crate) fn asking_file<R>(
+ }
+ 
+ /// What `answer` takes about the file `name` of the project at `root`, which holds `files` (a path in it and its
+-/// text, written to the disk and indexed), the document's text being `text`.
++/// text, written to the disk and indexed as the server reads them), the document's text being `text`.
+ pub(crate) fn asking_in_project<R>(
+     root: &Path,
+     files: &[(&str, &str)],
+@@ -90,12 +87,17 @@ pub(crate) fn asking_in_project<R>(
+     answer: impl FnOnce(&Asked) -> R,
+ ) -> R {
+     let _ = std::fs::remove_dir_all(root);
+-    let index = ProjectIndex::new(root.to_path_buf());
+     for (file, content) in files.iter().chain([&(name, text)]) {
+         let path = root.join(file);
+         std::fs::create_dir_all(path.parent().expect("a folder")).expect("its folder");
+         std::fs::write(&path, content).expect("written");
+-        index.set(path.clone(), IndexedFile::read(&path, content));
++    }
++    let index = ProjectIndex::new(root.to_path_buf());
++    let (log, _) = crossbeam_channel::unbounded();
++    index.read_in_background(log);
++    let started = std::time::Instant::now();
++    while !index.is_read() && started.elapsed() < std::time::Duration::from_secs(20) {
++        std::thread::sleep(std::time::Duration::from_millis(5));
+     }
+     let path = root.join(name);
+     let processor = processed_file(name, text);
+diff --git a/crates/lsp/src/features/wiki_completion.rs b/crates/lsp/src/features/wiki_completion.rs
+new file mode 100644
+index 00000000..2d69fbc1
+--- /dev/null
++++ b/crates/lsp/src/features/wiki_completion.rs
+@@ -0,0 +1,85 @@
++//! Completion of wiki links ([the language server], *Links and headings*, `links.completion` and `links.wiki`): after
++//! `[[`, the project's pages by name, each once; after `#`, the headings of the page before it, or of the document,
++//! by their text. Only in a document that has wiki links.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use std::path::PathBuf;
++
++use lsp_types::{CompletionItem, CompletionItemKind, Position, Range};
++
++use super::Asked;
++use super::link_completion::{item, written_range};
++use super::link_targets::{headings_of, root, wiki_file_of};
++use crate::links::wiki_target::page_name;
++
++/// The completions of a wiki link's target, `written` so far up to `position`; `None` where the document has no wiki
++/// links, or while `links.wiki` is off.
++pub(super) fn wiki_completions(
++    written: &str,
++    position: Position,
++    asked: &Asked,
++) -> Option<Vec<CompletionItem>> {
++    if !asked.links.follows_wiki() || !asked.processor?.has_wiki_links() {
++        return None;
++    }
++    Some(match written.split_once('#') {
++        Some((page, heading)) => {
++            headings(page.trim(), written_range(heading, position, asked), asked)
++        }
++        None => pages(written_range(written, position, asked), asked),
++    })
++}
++
++/// The names of the project's files but the document, each once, with the path of the first.
++fn pages(range: Range, asked: &Asked) -> Vec<CompletionItem> {
++    let Some(index) = asked.index else {
++        return Vec::new();
++    };
++    let root = root(asked);
++    let files: Vec<PathBuf> = index
++        .files()
++        .keys()
++        .filter(|file| *file != asked.path)
++        .cloned()
++        .collect();
++    let mut items: Vec<CompletionItem> = Vec::new();
++    for file in files {
++        let name = page_name(&file);
++        if items.iter().any(|item| item.label == name) {
++            continue;
++        }
++        let path = file
++            .strip_prefix(&root)
++            .unwrap_or(&file)
++            .display()
++            .to_string();
++        items.push(item(name, CompletionItemKind::FILE, Some(path), range));
++    }
++    items
++}
++
++/// The headings of the page `page` names, or of the document's when it is empty, by their text.
++fn headings(page: &str, range: Range, asked: &Asked) -> Vec<CompletionItem> {
++    wiki_file_of(page, asked.path, asked)
++        .and_then(|file| headings_of(&file, asked))
++        .unwrap_or_default()
++        .into_iter()
++        .map(|heading| {
++            let detail = format!(
++                "{} {}",
++                "#".repeat(usize::from(heading.depth)),
++                heading.text
++            );
++            item(
++                heading.text,
++                CompletionItemKind::REFERENCE,
++                Some(detail),
++                range,
++            )
++        })
++        .collect()
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/features/wiki_completion/tests.rs b/crates/lsp/src/features/wiki_completion/tests.rs
+new file mode 100644
+index 00000000..59f4d23c
+--- /dev/null
++++ b/crates/lsp/src/features/wiki_completion/tests.rs
+@@ -0,0 +1,65 @@
++//! Completion of wiki links on a project on the disk.
++
++use lsp_types::{CompletionItem, Position};
++
++use super::super::link_completion::link_completions;
++use crate::features::testing::{asking_in_project, caret, project_folder};
++
++const WIKI: &str = "---\nmd:\n  syntax: [wiki-links]\n---\n";
++
++/// The labels completed at the caret `|` of the line after the frontmatter `front` of `posts/harbour.comp.md`, in a
++/// project with `tides.md`, `posts/log.md` and `notes/log.md`; `None` where nothing is.
++fn completed(name: &str, front: &str, marked: &str) -> Option<Vec<(String, Option<String>)>> {
++    let (line, at) = caret(marked);
++    let text = format!("{front}# Harbour\n\n{line}\n");
++    let position = Position {
++        line: u32::try_from(text.matches('\n').count() - 1).expect("a line"),
++        character: u32::try_from(at).expect("a column"),
++    };
++    asking_in_project(
++        &project_folder(name),
++        &[
++            ("tides.md", "# Tides\n\n## High water\n"),
++            ("posts/log.md", "A log.\n"),
++            ("notes/log.md", "Another log.\n"),
++        ],
++        ("posts/harbour.comp.md", &text),
++        |asked| link_completions(position, asked),
++    )
++    .map(|items: Vec<CompletionItem>| {
++        items
++            .into_iter()
++            .map(|item| (item.label, item.detail))
++            .collect()
++    })
++}
++
++#[test]
++fn after_two_brackets_the_projects_pages_each_once() {
++    assert_eq!(
++        completed("wiki-pages", WIKI, "See [[ti|"),
++        Some(vec![
++            ("log".into(), Some("notes/log.md".into())),
++            ("tides".into(), Some("tides.md".into())),
++        ])
++    );
++}
++
++#[test]
++fn after_a_hash_the_pages_headings_or_the_documents_by_their_text() {
++    let labels = |marked| {
++        completed("wiki-headings", WIKI, marked)
++            .expect("completions")
++            .into_iter()
++            .map(|(label, _)| label)
++            .collect::<Vec<_>>()
++    };
++    assert_eq!(labels("[[Tides#|"), ["Tides", "High water"]);
++    assert_eq!(labels("[[#H|"), ["Harbour"]);
++    assert_eq!(labels("[[Gone#|"), Vec::<String>::new());
++}
++
++#[test]
++fn a_document_without_wiki_links_completes_none() {
++    assert_eq!(completed("wiki-none", "", "See [[ti|"), None);
++}
+diff --git a/crates/lsp/src/features/workspace_symbols.rs b/crates/lsp/src/features/workspace_symbols.rs
+index a028bcdb..def2b2c6 100644
+--- a/crates/lsp/src/features/workspace_symbols.rs
++++ b/crates/lsp/src/features/workspace_symbols.rs
+@@ -81,7 +81,7 @@ mod tests {
+         let file = PathBuf::from("/site/posts/harbour.md");
+         index.set(
+             file.clone(),
+-            IndexedFile::read(&file, "# Harbour notes\n\n## Tides\n"),
++            IndexedFile::read(&file, "# Harbour notes\n\n## Tides\n", false),
+         );
+         let found = workspace_symbols("tid", [index.as_ref()]);
+         assert_eq!(found.len(), 1);
+diff --git a/crates/lsp/src/links.rs b/crates/lsp/src/links.rs
+index cded0d20..34c11139 100644
+--- a/crates/lsp/src/links.rs
++++ b/crates/lsp/src/links.rs
+@@ -6,7 +6,10 @@
+ pub(crate) mod document_links;
+ pub(crate) mod headings;
+ pub(crate) mod link_parts;
++pub(crate) mod passage;
+ pub(crate) mod relative_path;
+ pub(crate) mod target;
+ pub(crate) mod text_span;
+ pub(crate) mod typed_link;
++pub(crate) mod wiki_links;
++pub(crate) mod wiki_target;
+diff --git a/crates/lsp/src/links/document_links.rs b/crates/lsp/src/links/document_links.rs
+index c41dd3db..fbe2866d 100644
+--- a/crates/lsp/src/links/document_links.rs
++++ b/crates/lsp/src/links/document_links.rs
+@@ -1,5 +1,6 @@
+ //! The links a document's parse tree holds ([the language server], *Links and headings*): inline links and images
+-//! with their destination, references with their label, and reference definitions with both.
++//! with their destination, references with their label, reference definitions with both, and wiki links with their
++//! target, where the document has them.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -14,6 +15,8 @@ pub(crate) enum LinkKind {
+     Reference { identifier: String },
+     /// `[label]: url`.
+     Definition { identifier: String, url: String },
++    /// `[[target]]` or `[[target|label]]`: by its target, `Page#Heading`.
++    Wiki { target: String },
+ }
+ 
+ /// A link of a document, where it is written.
+@@ -28,7 +31,7 @@ impl DocumentLink {
+     pub(crate) fn url(&self) -> Option<&str> {
+         match &self.kind {
+             LinkKind::Inline { url } | LinkKind::Definition { url, .. } => Some(url),
+-            LinkKind::Reference { .. } => None,
++            LinkKind::Reference { .. } | LinkKind::Wiki { .. } => None,
+         }
+     }
+ }
+@@ -59,6 +62,9 @@ fn walk(nodes: &[Node], found: &mut Vec<DocumentLink>) {
+                 identifier: definition.identifier.clone(),
+                 url: definition.url.clone(),
+             }),
++            Node::WikiLink(link) => Some(LinkKind::Wiki {
++                target: link.target.clone(),
++            }),
+             _ => None,
+         };
+         if let (Some(kind), Some(position)) = (kind, node.position()) {
+@@ -118,4 +124,19 @@ mod tests {
+         let urls: Vec<Option<&str>> = found.iter().map(DocumentLink::url).collect();
+         assert_eq!(urls, [Some("a.md"), Some("b.md")]);
+     }
++
++    #[test]
++    fn wiki_links_where_the_document_has_them() {
++        let text = "---\nmd:\n  syntax: [wiki-links]\n---\nSee [[Tides#High water|the tides]].\n";
++        let found = document_links(&processed_file("notes.comp.md", text).tree().children);
++        assert_eq!(
++            found[0].kind,
++            LinkKind::Wiki {
++                target: "Tides#High water".into()
++            }
++        );
++        assert_eq!(found[0].url(), None);
++        let plain = document_links(&processed_file("notes.md", "[[Tides]]\n").tree().children);
++        assert_eq!(plain, [], "a `.md` file without them");
++    }
+ }
+diff --git a/crates/lsp/src/links/link_parts.rs b/crates/lsp/src/links/link_parts.rs
+index 39b33d16..24788adb 100644
+--- a/crates/lsp/src/links/link_parts.rs
++++ b/crates/lsp/src/links/link_parts.rs
+@@ -1,5 +1,6 @@
+ //! Where a link's parts are written in its text ([the language server], *Links and headings*, rename): its
+-//! destination's path and fragment, and a reference's or a definition's label, in code points from the link's start.
++//! destination's path and fragment, a reference's or a definition's label, and a wiki link's page and heading, in code
++//! points from the link's start.
+ //! The tree gives a link's destination and label, not where they are; rename edits them where they are.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+@@ -31,7 +32,7 @@ pub(crate) fn label_span(written: &str, link: &DocumentLink) -> Option<Span> {
+     let text = written.strip_prefix('!').unwrap_or(written);
+     let skipped = written.len() - text.len();
+     let (open, close) = match link.kind {
+-        LinkKind::Inline { .. } => return None,
++        LinkKind::Inline { .. } | LinkKind::Wiki { .. } => return None,
+         LinkKind::Definition { .. } => (0, text.find(']')?),
+         LinkKind::Reference { .. } => {
+             let last = text.rfind('[')?;
+@@ -60,13 +61,35 @@ fn destination<'a>(written: &str, link: &'a DocumentLink) -> Option<(usize, &'a
+             let rest = &written[at + 2..];
+             opened(at + 2 + (rest.len() - rest.trim_start().len()))
+         }),
+-        LinkKind::Reference { .. } => None,
++        LinkKind::Reference { .. } | LinkKind::Wiki { .. } => None,
+     }?;
+     written[after..]
+         .starts_with(url)
+         .then(|| (written[..after].chars().count(), url))
+ }
+ 
++/// Where a wiki link's page and heading are in `written`, its text (`[[Page#Heading|label]]`), without the spaces
++/// around them: the page's, and the heading's when it has one.
++pub(crate) fn wiki_spans(written: &str) -> Option<(Span, Option<Span>)> {
++    let inner = written.strip_prefix("[[")?;
++    let end = ["\\|", "|", "]]"]
++        .iter()
++        .filter_map(|mark| inner.find(mark))
++        .min()?;
++    let target = &inner[..end];
++    let chars = |bytes: usize| written[..2 + bytes].chars().count();
++    let trimmed = |from: usize, to: usize| {
++        let part = &target[from..to];
++        let start = from + part.len() - part.trim_start().len();
++        (chars(start), chars(start + part.trim().len()))
++    };
++    let Some(hash) = target.find('#') else {
++        return Some((trimmed(0, target.len()), None));
++    };
++    let heading = trimmed(hash + 1, target.len());
++    Some((trimmed(0, hash), (heading.0 < heading.1).then_some(heading)))
++}
++
+ #[cfg(test)]
+ mod tests {
+     use compmd::tree::{Point, Position};
+@@ -150,6 +173,30 @@ mod tests {
+         assert_eq!(label_span("[a](b)", &inline("b")), None);
+     }
+ 
++    #[test]
++    fn a_wiki_links_page_and_heading() {
++        let parts = |written: &str| {
++            let (page, heading) = wiki_spans(written).expect("a wiki link");
++            (part(written, Some(page)), part(written, heading))
++        };
++        assert_eq!(
++            parts("[[Tides # High water |the tides]]"),
++            (Some("Tides".into()), Some("High water".into()))
++        );
++        assert_eq!(parts("[[Café]]"), (Some("Café".into()), None));
++        assert_eq!(
++            parts("[[#Top\\|top]]"),
++            (Some(String::new()), Some("Top".into()))
++        );
++        assert_eq!(parts("[[Tides#]]").1, None);
++        assert_eq!(wiki_spans("[a](b)"), None);
++        let wiki = link(LinkKind::Wiki {
++            target: "Tides".into(),
++        });
++        assert_eq!(label_span("[[Tides]]", &wiki), None);
++        assert_eq!(path_span("[[Tides]]", &wiki), None);
++    }
++
+     #[test]
+     fn a_destination_written_otherwise_than_the_tree_has_it_isnt_found() {
+         let written = r"[a](tides\_high.md)";
+diff --git a/crates/lsp/src/links/passage.rs b/crates/lsp/src/links/passage.rs
+new file mode 100644
+index 00000000..358247f9
+--- /dev/null
++++ b/crates/lsp/src/links/passage.rs
+@@ -0,0 +1,154 @@
++//! A link to a passage ([the language server], *Links and headings*; spec §2.3): the web's text directive,
++//! `#:~:text=[prefix-,]start[,end][,-suffix]`, each part percent-decoded, matched in the target's source text. The
++//! passage is the first match of `start` (through `end`) after `prefix` and before `suffix`, as the spec lets a tool
++//! show it.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use percent_encoding::percent_decode_str;
++
++/// A text directive's parts, decoded.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct Passage {
++    prefix: Option<String>,
++    start: String,
++    end: Option<String>,
++    suffix: Option<String>,
++}
++
++/// The passage a link's `fragment` (after `#`) names; `None` for a fragment that isn't a text directive.
++pub(crate) fn passage_of(fragment: &str) -> Option<Passage> {
++    let directive = fragment
++        .strip_prefix(":~:")?
++        .split('&')
++        .find_map(|directive| directive.strip_prefix("text="))?;
++    let mut parts: Vec<&str> = directive.split(',').collect();
++    let prefix = match parts.first() {
++        Some(first) if parts.len() > 1 && first.ends_with('-') => {
++            let prefix = first.trim_end_matches('-');
++            parts.remove(0);
++            Some(decoded(prefix))
++        }
++        _ => None,
++    };
++    let suffix = match parts.last() {
++        Some(last) if parts.len() > 1 && last.starts_with('-') => {
++            let suffix = decoded(last.trim_start_matches('-'));
++            parts.pop();
++            Some(suffix)
++        }
++        _ => None,
++    };
++    let (start, end) = match parts[..] {
++        [start] => (start, None),
++        [start, end] => (start, Some(decoded(end))),
++        _ => return None,
++    };
++    let start = decoded(start);
++    (!start.is_empty()).then_some(Passage {
++        prefix,
++        start,
++        end,
++        suffix,
++    })
++}
++
++impl Passage {
++    /// The text it starts with.
++    pub(crate) fn start(&self) -> &str {
++        &self.start
++    }
++
++    /// Where the passage is in `text`, in code points: its first character and the one after its last.
++    pub(crate) fn find(&self, text: &str) -> Option<(usize, usize)> {
++        for (at, _) in text.match_indices(&self.start) {
++            if let Some(prefix) = &self.prefix
++                && !text[..at].trim_end().ends_with(prefix.as_str())
++            {
++                continue;
++            }
++            let mut end = at + self.start.len();
++            if let Some(last) = &self.end {
++                end += text[end..].find(last.as_str())? + last.len();
++            }
++            if let Some(suffix) = &self.suffix
++                && !text[end..].trim_start().starts_with(suffix.as_str())
++            {
++                continue;
++            }
++            let chars = |bytes: usize| text[..bytes].chars().count();
++            return Some((chars(at), chars(end)));
++        }
++        None
++    }
++}
++
++fn decoded(part: &str) -> String {
++    percent_decode_str(part).decode_utf8_lossy().into_owned()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn found(fragment: &str, text: &str) -> Option<String> {
++        let (from, to) = passage_of(fragment)?.find(text)?;
++        Some(text.chars().skip(from).take(to - from).collect())
++    }
++
++    const TEXT: &str = "Café prices: 12 at noon.\n\nThe price: 12, then the price: 14 at dusk.\n";
++
++    #[test]
++    fn a_passage_is_its_starts_first_match() {
++        assert_eq!(
++            found(":~:text=price:%2012", TEXT).as_deref(),
++            Some("price: 12")
++        );
++        assert_eq!(
++            found(":~:text=Caf%C3%A9", TEXT).as_deref(),
++            Some("Café"),
++            "percent-decoded"
++        );
++        assert_eq!(found(":~:text=tides", TEXT), None);
++        assert_eq!(
++            passage_of(":~:text=a-,price,-b").map(|passage| passage.start().to_owned()),
++            Some("price".into())
++        );
++    }
++
++    #[test]
++    fn through_its_end_after_its_prefix_and_before_its_suffix() {
++        assert_eq!(
++            found(":~:text=then-,the%20price,-%3A%2014", TEXT).as_deref(),
++            Some("the price"),
++        );
++        assert_eq!(
++            found(":~:text=The,dusk", TEXT).as_deref(),
++            Some("The price: 12, then the price: 14 at dusk")
++        );
++        assert_eq!(
++            found(":~:text=price:%2012,-then", TEXT).as_deref(),
++            None,
++            "the suffix comes after `,`"
++        );
++        assert_eq!(found(":~:text=price,dawn", TEXT), None);
++        assert_eq!(
++            found(":~:x=1&text=noon", TEXT).as_deref(),
++            Some("noon"),
++            "among other directives"
++        );
++    }
++
++    #[test]
++    fn a_fragment_that_isnt_a_text_directive_is_none() {
++        for fragment in [
++            "high-water",
++            ":~:",
++            ":~:text=",
++            ":~:text=a,b,c",
++            ":~:other=a",
++        ] {
++            assert_eq!(passage_of(fragment), None, "{fragment}");
++        }
++    }
++}
+diff --git a/crates/lsp/src/links/target.rs b/crates/lsp/src/links/target.rs
+index df2a5aca..af93892c 100644
+--- a/crates/lsp/src/links/target.rs
++++ b/crates/lsp/src/links/target.rs
+@@ -1,5 +1,5 @@
+ //! A link's destination as the server follows it ([the language server], *Links and headings*): a project file, a
+-//! heading of it, or both; a URL with a scheme (`https:`, `mailto:`) is never followed.
++//! heading or a passage of it, or the document's own; a URL with a scheme (`https:`, `mailto:`) is never followed.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -7,17 +7,21 @@ use std::path::{Component, Path, PathBuf};
+ 
+ use percent_encoding::percent_decode_str;
+ 
+-/// Where a link leads: a file of the project, a heading's anchor, or both.
++use crate::links::passage::{Passage, passage_of};
++
++/// Where a link leads: a file of the project, a heading's anchor or a passage, or a file and one of those.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub(crate) struct Target {
+     /// The file, resolved; `None` for the document's own (`#anchor`).
+     pub(crate) file: Option<PathBuf>,
+     /// The anchor after `#`, percent-decoded; `None` without one. A passage (`#:~:text=…`) is no anchor.
+     pub(crate) anchor: Option<String>,
++    /// The passage after `#:~:text=`.
++    pub(crate) passage: Option<Passage>,
+ }
+ 
+ /// Where the destination `url` of a link in the document at `document` leads, under the project root `root`; `None`
+-/// for a URL with a scheme, a passage alone, or an empty destination.
++/// for a URL with a scheme, or an empty destination.
+ pub(crate) fn target_of(url: &str, document: &Path, root: &Path) -> Option<Target> {
+     if url.is_empty() || has_scheme(url) {
+         return None;
+@@ -33,6 +37,7 @@ pub(crate) fn target_of(url: &str, document: &Path, root: &Path) -> Option<Targe
+                 .decode_utf8_lossy()
+                 .into_owned()
+         });
++    let passage = fragment.and_then(passage_of);
+     let file = (!path.is_empty()).then(|| {
+         resolved(
+             &percent_decode_str(path).decode_utf8_lossy(),
+@@ -40,7 +45,11 @@ pub(crate) fn target_of(url: &str, document: &Path, root: &Path) -> Option<Targe
+             root,
+         )
+     });
+-    (file.is_some() || anchor.is_some()).then_some(Target { file, anchor })
++    (file.is_some() || anchor.is_some() || passage.is_some()).then_some(Target {
++        file,
++        anchor,
++        passage,
++    })
+ }
+ 
+ /// Whether `url` starts with a scheme, `name:` (RFC 3986: a letter, then letters, digits, `+`, `-` and `.`).
+@@ -93,6 +102,7 @@ mod tests {
+             Some(Target {
+                 file: Some(PathBuf::from("/site/tides.comp.md")),
+                 anchor: Some("high-water".into()),
++                passage: None,
+             })
+         );
+         assert_eq!(
+@@ -113,26 +123,25 @@ mod tests {
+             Some(Target {
+                 file: None,
+                 anchor: Some("café--bar".into()),
++                passage: None,
+             })
+         );
+     }
+ 
+     #[test]
+-    fn urls_passages_and_nothing_arent_followed() {
+-        for url in [
+-            "https://example.com/a.md",
+-            "mailto:a@b.c",
+-            "",
+-            "#",
+-            "#:~:text=tide",
+-        ] {
++    fn a_passage_is_no_anchor_and_alone_is_the_documents_own() {
++        let passage = target("tides.md#:~:text=high").expect("a target");
++        assert_eq!(passage.anchor, None);
++        assert_eq!(passage.passage, passage_of(":~:text=high"));
++        let own = target("#:~:text=tide").expect("a target");
++        assert!(own.file.is_none() && own.passage.is_some());
++    }
++
++    #[test]
++    fn urls_and_nothing_arent_followed() {
++        for url in ["https://example.com/a.md", "mailto:a@b.c", "", "#"] {
+             assert_eq!(target(url), None, "{url}");
+         }
+-        assert_eq!(
+-            target("tides.md#:~:text=high").and_then(|target| target.anchor),
+-            None,
+-            "a passage is no anchor"
+-        );
+         assert!(!has_scheme("1http:x"), "a scheme starts with a letter");
+         assert!(!has_scheme("a b:c"));
+     }
+diff --git a/crates/lsp/src/links/typed_link.rs b/crates/lsp/src/links/typed_link.rs
+index d0b245ab..38d314c4 100644
+--- a/crates/lsp/src/links/typed_link.rs
++++ b/crates/lsp/src/links/typed_link.rs
+@@ -3,17 +3,25 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+-/// A link's part the cursor is at the end of, with what is written of it so far.
++/// A link's part the cursor is at the end of, with what is written of it so far; a wiki link's whether or not the
++/// document has them, which completion asks.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub(crate) enum TypedLink {
+     /// A destination: after `](`, or a reference definition's after `[label]: `.
+     Target(String),
+     /// A reference's label, after `[text][`.
+     Label(String),
++    /// A wiki link's target, `Page#Heading`, after `[[`.
++    Wiki(String),
+ }
+ 
+ /// What is being typed at the end of `before`, the line's text up to the cursor; `None` outside a link.
+ pub(crate) fn typed_link(before: &str) -> Option<TypedLink> {
++    if let Some((_, written)) = before.rsplit_once("[[")
++        && !written.contains([']', '|'])
++    {
++        return Some(TypedLink::Wiki(written.to_owned()));
++    }
+     if let Some((_, written)) = before.rsplit_once("](")
+         && !written.contains([')', ' ', '\t'])
+     {
+@@ -72,6 +80,21 @@ mod tests {
+         assert_eq!(typed_link("[a][]"), None, "a collapsed reference, closed");
+     }
+ 
++    #[test]
++    fn after_two_brackets_is_a_wiki_links_target() {
++        assert_eq!(
++            typed_link("See [a](b.md) and [[Tides#Hi"),
++            Some(TypedLink::Wiki("Tides#Hi".into()))
++        );
++        assert_eq!(typed_link("[["), Some(TypedLink::Wiki(String::new())));
++        assert_eq!(typed_link("[[Tides|the ti"), None, "its label");
++        assert_eq!(
++            typed_link("[[Tides]] and [b]("),
++            Some(target("")),
++            "a wiki link closed"
++        );
++    }
++
+     #[test]
+     fn anything_else_is_no_link() {
+         for before in [
+diff --git a/crates/lsp/src/links/wiki_links.rs b/crates/lsp/src/links/wiki_links.rs
+new file mode 100644
+index 00000000..240ecc26
+--- /dev/null
++++ b/crates/lsp/src/links/wiki_links.rs
+@@ -0,0 +1,33 @@
++//! How a root's wiki links are read and followed ([the language server], *Links and headings*, Q11): a CompMD
++//! document has them when it opts in with `md.syntax`, a plain `.md` file when `markdown.wikiLinks` is on, and the
++//! server follows them while `links.wiki` is on. The project index keeps them, as its files are parsed with them and
++//! the documents' workers read them.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use crate::settings::Settings;
++
++/// The wiki-link switches of a root.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct WikiLinks {
++    /// Whether a plain `.md` file parses them (`markdown.wikiLinks`).
++    pub(crate) in_markdown_files: bool,
++    /// Whether the server follows them (`links.enabled` and `links.wiki`).
++    pub(crate) followed: bool,
++}
++
++impl WikiLinks {
++    /// The switches `settings` give.
++    pub(crate) const fn of(settings: &Settings) -> Self {
++        Self {
++            in_markdown_files: settings.markdown.wiki_links,
++            followed: settings.links.follows_wiki(),
++        }
++    }
++}
++
++impl Default for WikiLinks {
++    fn default() -> Self {
++        Self::of(&Settings::default())
++    }
++}
+diff --git a/crates/lsp/src/links/wiki_target.rs b/crates/lsp/src/links/wiki_target.rs
+new file mode 100644
+index 00000000..9b99aeb6
+--- /dev/null
++++ b/crates/lsp/src/links/wiki_target.rs
+@@ -0,0 +1,196 @@
++//! Where a wiki link leads ([the language server], *Links and headings*, as Marksman and Obsidian resolve them):
++//! `[[Page#Heading|label]]` names a project file by its name without `.comp.md` or `.md`, any case, the nearest to the
++//! document first when two share one, and a heading of it by its text, any case, after `#`. A page written with
++//! folders (`notes/Page`) names the file whose path ends with them; `[[#Heading]]` is a heading of the document.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
++
++use std::path::{Component, Path, PathBuf};
++
++use crate::links::headings::Heading;
++
++/// A wiki link's target, `Page#Heading`, in its parts.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct WikiTarget {
++    /// The page, as written; empty for the document's own heading.
++    pub(crate) page: String,
++    /// The heading after `#`, when there is one.
++    pub(crate) heading: Option<String>,
++}
++
++/// The parts of a wiki link's `target`.
++pub(crate) fn wiki_target(target: &str) -> WikiTarget {
++    let (page, heading) = target
++        .split_once('#')
++        .map_or((target, None), |(page, heading)| (page, Some(heading)));
++    WikiTarget {
++        page: page.trim().to_owned(),
++        heading: heading
++            .map(str::trim)
++            .filter(|heading| !heading.is_empty())
++            .map(str::to_owned),
++    }
++}
++
++/// The name a wiki link writes for `file`: its file name without `.comp.md` or `.md`.
++pub(crate) fn page_name(file: &Path) -> String {
++    let name = file
++        .file_name()
++        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
++    without_extension(&name).to_owned()
++}
++
++/// The file among `files` that `page`, written in a wiki link of the document at `document` under `root`, names; the
++/// document itself for an empty page.
++pub(crate) fn wiki_file<'a>(
++    page: &str,
++    document: &Path,
++    root: &Path,
++    files: impl IntoIterator<Item = &'a Path>,
++) -> Option<PathBuf> {
++    if page.is_empty() {
++        return Some(document.to_path_buf());
++    }
++    let wanted = without_extension(page.trim_start_matches('/')).to_lowercase();
++    let folder = document.parent().unwrap_or(root);
++    files
++        .into_iter()
++        .filter(|file| {
++            let path = page_path(file, root).to_lowercase();
++            path == wanted || path.ends_with(&format!("/{wanted}"))
++        })
++        .min_by_key(|file| distance(file, folder))
++        .map(Path::to_path_buf)
++}
++
++/// Whether `written`, a wiki link's heading, names `heading`: its text, any case, or its anchor.
++pub(crate) fn names_heading(written: &str, heading: &Heading) -> bool {
++    written.to_lowercase() == heading.text.to_lowercase() || written == heading.anchor
++}
++
++/// `file`'s path from `root`, `/`-separated, without `.comp.md` or `.md`: what a wiki link writes for it with its
++/// folders.
++pub(crate) fn page_path(file: &Path, root: &Path) -> String {
++    let inside = file.strip_prefix(root).unwrap_or(file);
++    let parts: Vec<String> = inside
++        .components()
++        .filter_map(|part| match part {
++            Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
++            _ => None,
++        })
++        .collect();
++    without_extension(&parts.join("/")).to_owned()
++}
++
++/// `name` without `.comp.md` or `.md`, any case.
++fn without_extension(name: &str) -> &str {
++    [".comp.md", ".md"]
++        .iter()
++        .find_map(|extension| {
++            let cut = name.len().checked_sub(extension.len())?;
++            (name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(extension))
++                .then(|| &name[..cut])
++        })
++        .unwrap_or(name)
++}
++
++/// How many folders up and down `file` is from `folder`.
++fn distance(file: &Path, folder: &Path) -> usize {
++    let file: Vec<Component> = file.components().collect();
++    let folder: Vec<Component> = folder.components().collect();
++    let shared = file.iter().zip(&folder).take_while(|(a, b)| a == b).count();
++    file.len() - shared + folder.len() - shared
++}
++
++#[cfg(test)]
++mod tests {
++    use compmd::tree::{Point, Position};
++
++    use super::*;
++
++    const ROOT: &str = "/site";
++
++    fn files() -> Vec<PathBuf> {
++        [
++            "/site/Tides.md",
++            "/site/posts/tides.comp.md",
++            "/site/posts/harbour.md",
++            "/site/notes/Knots and Bends.md",
++        ]
++        .into_iter()
++        .map(PathBuf::from)
++        .collect()
++    }
++
++    fn file(page: &str, document: &str) -> Option<PathBuf> {
++        let files = files();
++        wiki_file(
++            page,
++            Path::new(document),
++            Path::new(ROOT),
++            files.iter().map(PathBuf::as_path),
++        )
++    }
++
++    #[test]
++    fn a_target_is_its_page_and_heading() {
++        assert_eq!(
++            wiki_target("Tides # High water "),
++            WikiTarget {
++                page: "Tides".into(),
++                heading: Some("High water".into())
++            }
++        );
++        assert_eq!(wiki_target("#Top").page, "");
++        assert_eq!(wiki_target("Tides#").heading, None);
++    }
++
++    #[test]
++    fn a_page_is_a_files_name_any_case_the_nearest_first() {
++        assert_eq!(
++            file("tides", "/site/posts/harbour.md"),
++            Some(PathBuf::from("/site/posts/tides.comp.md"))
++        );
++        assert_eq!(
++            file("TIDES", "/site/index.md"),
++            Some(PathBuf::from("/site/Tides.md"))
++        );
++        assert_eq!(
++            file("knots and bends", "/site/index.md"),
++            Some(PathBuf::from("/site/notes/Knots and Bends.md"))
++        );
++        assert_eq!(
++            file("notes/Knots and Bends.md", "/site/index.md"),
++            Some(PathBuf::from("/site/notes/Knots and Bends.md")),
++            "with its folder and its extension"
++        );
++        assert_eq!(file("ots and Bends", "/site/index.md"), None);
++        assert_eq!(
++            file("", "/site/index.md"),
++            Some(PathBuf::from("/site/index.md"))
++        );
++    }
++
++    #[test]
++    fn a_files_page_name_and_a_heading_by_its_text_or_anchor() {
++        assert_eq!(page_name(Path::new("/site/posts/Tides.Comp.MD")), "Tides");
++        assert_eq!(page_name(Path::new("/site/notes.txt")), "notes.txt");
++        let point = Point {
++            line: 1,
++            column: 1,
++            offset: 0,
++        };
++        let heading = Heading {
++            anchor: "high-water".into(),
++            depth: 2,
++            text: "High Water".into(),
++            position: Position {
++                start: point,
++                end: point,
++            },
++        };
++        assert!(names_heading("high water", &heading));
++        assert!(names_heading("high-water", &heading));
++        assert!(!names_heading("Low water", &heading));
++    }
++}
+diff --git a/crates/lsp/src/plain_markdown_file.rs b/crates/lsp/src/plain_markdown_file.rs
+index 4373865b..b589a41d 100644
+--- a/crates/lsp/src/plain_markdown_file.rs
++++ b/crates/lsp/src/plain_markdown_file.rs
+@@ -5,6 +5,18 @@
+ 
+ use std::path::Path;
+ 
++use compmd::ParseOptions;
++
++/// How the server parses the file at `path`: as plain Markdown when it is opened as such, with wiki links then when
++/// `markdown_wiki_links` (`markdown.wikiLinks`, Q11).
++pub(crate) fn parse_options(path: &Path, markdown_wiki_links: bool) -> ParseOptions {
++    ParseOptions {
++        plain_markdown: is_plain_markdown_file(path),
++        wiki_links: markdown_wiki_links,
++        ..ParseOptions::default()
++    }
++}
++
+ /// Whether the file at `path` is opened as plain Markdown.
+ pub(crate) fn is_plain_markdown_file(path: &Path) -> bool {
+     let markdown = path
+diff --git a/crates/lsp/src/project_index.rs b/crates/lsp/src/project_index.rs
+index 12e435ce..a06dfbf8 100644
+--- a/crates/lsp/src/project_index.rs
++++ b/crates/lsp/src/project_index.rs
+@@ -9,17 +9,20 @@ use std::collections::BTreeMap;
+ use std::fs;
+ use std::path::{Path, PathBuf};
+ use std::rc::Rc;
++use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+ use std::thread;
+ 
+ use compmd::context::RenderContext;
+ use compmd::processor::Expanded;
+-use compmd::{Ambient, ParseOptions, Processor};
++use compmd::{Ambient, Processor};
+ use crossbeam_channel::Sender;
+ 
++use crate::files::OpenTexts;
+ use crate::links::document_links::{DocumentLink, document_links};
+ use crate::links::headings::{Heading, headings};
+-use crate::plain_markdown_file::is_plain_markdown_file;
++use crate::links::wiki_links::WikiLinks;
++use crate::plain_markdown_file::parse_options;
+ use crate::worker::Output;
+ 
+ /// How many files a root's index reads at most, so a root that is a home folder doesn't stall the editor.
+@@ -47,8 +50,8 @@ impl IndexedFile {
+     }
+ 
+     /// The file at `path` with `text`, processed alone (no packs, no project), as the index reads a file that isn't
+-    /// open: a `.md` file as plain Markdown unless it has an `md` key.
+-    pub(crate) fn read(path: &Path, text: &str) -> Self {
++    /// open: a `.md` file as plain Markdown unless it has an `md` key, with wiki links when `markdown_wiki_links`.
++    pub(crate) fn read(path: &Path, text: &str, markdown_wiki_links: bool) -> Self {
+         let context = RenderContext {
+             now: 0,
+             tz: "UTC".into(),
+@@ -59,10 +62,7 @@ impl IndexedFile {
+             .file_name()
+             .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+         let processor = Processor::new(name, text)
+-            .parse(&ParseOptions {
+-                plain_markdown: is_plain_markdown_file(path),
+-                ..ParseOptions::default()
+-            })
++            .parse(&parse_options(path, markdown_wiki_links))
+             .resolve((), (), &Ambient::default())
+             .validate(&[])
+             .load(context, (), ())
+@@ -78,15 +78,20 @@ impl IndexedFile {
+ #[derive(Debug)]
+ pub(crate) struct ProjectIndex {
+     root: PathBuf,
++    wiki_links: Mutex<WikiLinks>,
+     files: Mutex<BTreeMap<PathBuf, IndexedFile>>,
++    /// Whether it has read the root's files once.
++    read: AtomicBool,
+ }
+ 
+ impl ProjectIndex {
+-    /// An empty index of `root`.
++    /// An empty index of `root`, with the default wiki-link switches.
+     pub(crate) fn new(root: PathBuf) -> Arc<Self> {
+         Arc::new(Self {
+             root,
++            wiki_links: Mutex::default(),
+             files: Mutex::default(),
++            read: AtomicBool::new(false),
+         })
+     }
+ 
+@@ -95,9 +100,55 @@ impl ProjectIndex {
+         &self.root
+     }
+ 
++    /// Whether it has read the root's files once, so a file it hasn't is not in the project.
++    pub(crate) fn is_read(&self) -> bool {
++        self.read.load(Ordering::Acquire)
++    }
++
++    /// How the root's wiki links are read and followed.
++    pub(crate) fn wiki_links(&self) -> WikiLinks {
++        *self
++            .wiki_links
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++    }
++
++    /// Sets how the root's wiki links are read and followed; gives whether a `.md` file now parses otherwise, which
++    /// asks for its files to be read again.
++    pub(crate) fn set_wiki_links(&self, wiki_links: WikiLinks) -> bool {
++        let mut held = self
++            .wiki_links
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner);
++        let reparse = held.in_markdown_files != wiki_links.in_markdown_files;
++        *held = wiki_links;
++        reparse
++    }
++
+     /// Reads the root's Markdown files on a thread of its own, logging on `log` when it stops at its limit. A file
+     /// already in the index (an open document's) is kept as it is.
+     pub(crate) fn read_in_background(self: &Arc<Self>, log: Sender<Output>) {
++        self.read_files(log, |files, path, file| {
++            files.entry(path).or_insert(file);
++        });
++    }
++
++    /// Reads the root's Markdown files again on a thread of its own, as they now parse otherwise; the files open in
++    /// `open` are left to their workers.
++    pub(crate) fn read_again_in_background(self: &Arc<Self>, open: OpenTexts, log: Sender<Output>) {
++        self.read_files(log, move |files, path, file| {
++            if open.text(&path).is_none() {
++                files.insert(path, file);
++            }
++        });
++    }
++
++    /// Reads the root's Markdown files on a thread of its own, each kept as `keep` says.
++    fn read_files(
++        self: &Arc<Self>,
++        log: Sender<Output>,
++        keep: impl Fn(&mut BTreeMap<PathBuf, IndexedFile>, PathBuf, IndexedFile) + Send + 'static,
++    ) {
+         let index = Arc::clone(self);
+         thread::spawn(move || {
+             let (paths, stopped) = markdown_files(&index.root, MOST_FILES);
+@@ -111,9 +162,10 @@ impl ProjectIndex {
+                 let Ok(text) = fs::read_to_string(&path) else {
+                     continue;
+                 };
+-                let file = IndexedFile::read(&path, &text);
+-                index.files().entry(path).or_insert(file);
++                let file = IndexedFile::read(&path, &text, index.wiki_links().in_markdown_files);
++                keep(&mut index.files(), path, file);
+             }
++            index.read.store(true, Ordering::Release);
+         });
+     }
+ 
+@@ -125,7 +177,10 @@ impl ProjectIndex {
+     /// Reads the file at `path` again from the disk, or leaves it out when it is gone.
+     pub(crate) fn read_again(&self, path: &Path) {
+         match fs::read_to_string(path) {
+-            Ok(text) => self.set(path.to_path_buf(), IndexedFile::read(path, &text)),
++            Ok(text) => self.set(
++                path.to_path_buf(),
++                IndexedFile::read(path, &text, self.wiki_links().in_markdown_files),
++            ),
+             Err(_) => {
+                 self.files().remove(path);
+             }
+diff --git a/crates/lsp/src/project_index/tests.rs b/crates/lsp/src/project_index/tests.rs
+index 4b9feb29..70f40679 100644
+--- a/crates/lsp/src/project_index/tests.rs
++++ b/crates/lsp/src/project_index/tests.rs
+@@ -63,6 +63,7 @@ fn a_file_read_alone_gives_its_headings_and_links() {
+     let file = IndexedFile::read(
+         Path::new("/site/notes.md"),
+         "# Harbour notes\n\nSee [tides](tides.md#high).\n",
++        false,
+     );
+     assert_eq!(file.headings[0].anchor, "harbour-notes");
+     assert_eq!(
+@@ -74,11 +75,20 @@ fn a_file_read_alone_gives_its_headings_and_links() {
+     let compmd = IndexedFile::read(
+         Path::new("/site/notes.comp.md"),
+         "::: box\n## Boxed\n::: /box\n",
++        false,
+     );
+     assert_eq!(
+         compmd.headings[0].anchor, "boxed",
+         "a `.comp.md` file is CompMD"
+     );
++    let wiki = IndexedFile::read(Path::new("/site/notes.md"), "[[Tides]]\n", true);
++    assert_eq!(
++        wiki.links[0].kind,
++        LinkKind::Wiki {
++            target: "Tides".into()
++        },
++        "a `.md` file's wiki links when they are on"
++    );
+ }
+ 
+ #[test]
+@@ -86,12 +96,13 @@ fn the_index_reads_in_the_background_and_keeps_an_open_documents_entry() {
+     let root = project("background", &[("a.md", "# A\n"), ("b.md", "# B\n")]);
+     let index = ProjectIndex::new(root.clone());
+     assert_eq!(index.root(), root);
+-    let open = IndexedFile::read(&root.join("a.md"), "# Edited\n");
++    assert!(!index.is_read());
++    let open = IndexedFile::read(&root.join("a.md"), "# Edited\n", false);
+     index.set(root.join("a.md"), open.clone());
+     let (log, _) = unbounded();
+     index.read_in_background(log);
+     let started = Instant::now();
+-    while index.files().len() < 2 && started.elapsed() < Duration::from_secs(20) {
++    while !index.is_read() && started.elapsed() < Duration::from_secs(20) {
+         thread::sleep(Duration::from_millis(10));
+     }
+     assert_eq!(
+@@ -107,3 +118,44 @@ fn the_index_reads_in_the_background_and_keeps_an_open_documents_entry() {
+     index.read_again(&root.join("b.md"));
+     assert!(!index.files().contains_key(&root.join("b.md")), "gone");
+ }
++
++/// Waits until `done` holds of `index`, for at most 20 seconds.
++fn wait_for(index: &ProjectIndex, done: impl Fn(&BTreeMap<PathBuf, IndexedFile>) -> bool) {
++    let started = Instant::now();
++    while !done(&index.files()) && started.elapsed() < Duration::from_secs(20) {
++        thread::sleep(Duration::from_millis(10));
++    }
++}
++
++#[test]
++fn wiki_links_switched_on_in_markdown_files_read_them_again_but_the_open_ones() {
++    let root = project("wiki", &[("a.md", "[[B]]\n"), ("b.md", "[[A]]\n")]);
++    let index = ProjectIndex::new(root.clone());
++    assert_eq!(index.wiki_links(), WikiLinks::default());
++    let (log, _) = unbounded();
++    index.read_in_background(log.clone());
++    wait_for(&index, |files| files.len() == 2);
++    assert_eq!(index.files()[&root.join("b.md")].links, [], "brackets");
++    let on = WikiLinks {
++        in_markdown_files: true,
++        followed: true,
++    };
++    assert!(index.set_wiki_links(on), "parsed otherwise");
++    assert!(
++        !index.set_wiki_links(WikiLinks {
++            followed: false,
++            ..on
++        }),
++        "followed or not, parsed the same"
++    );
++    let open = OpenTexts::default();
++    open.set(root.join("a.md"), "[[B]]\n".into());
++    index.read_again_in_background(open, log);
++    wait_for(&index, |files| !files[&root.join("b.md")].links.is_empty());
++    assert!(index.wiki_links().in_markdown_files);
++    assert!(
++        index.files()[&root.join("a.md")].links.is_empty(),
++        "the open file is its worker's"
++    );
++    assert_eq!(index.files()[&root.join("b.md")].links.len(), 1);
++}
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 1b12203d..4388be47 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -53,6 +53,7 @@ use crate::features::{
+     workspace_symbols,
+ };
+ use crate::files::OpenTexts;
++use crate::links::wiki_links::WikiLinks;
+ use crate::own_packs::NPM;
+ use crate::plain_markdown_file::is_plain_markdown_file;
+ use crate::preview::PreviewFiles;
+@@ -332,11 +333,15 @@ impl Server {
+                 self.refresh_drawing();
+             }
+         }
++        let wiki_links = WikiLinks::of(&settings);
++        let wiki_switched = wiki_links != WikiLinks::of(&self.settings);
+         self.settings = settings;
+         if markdown_switched {
+             self.markdown_switched();
+         }
+-        if warnings_switched {
++        if wiki_switched {
++            self.wiki_links_switched(wiki_links);
++        } else if warnings_switched {
+             // Each document's diagnostics posted again, with its broken links or without.
+             self.reload_all();
+         }
+@@ -363,6 +368,21 @@ impl Server {
+         }
+     }
+ 
++    /// `markdown.wikiLinks`, `links.wiki` or `links.enabled` changed how wiki links are read or followed: each index
++    /// told, and read again where `.md` files now parse otherwise; every document processed again, and its drawing
++    /// asked for again.
++    fn wiki_links_switched(&mut self, wiki_links: WikiLinks) {
++        for index in self.indexes.values() {
++            if index.set_wiki_links(wiki_links) {
++                index.read_again_in_background(self.open.clone(), self.output.clone());
++            }
++        }
++        self.reload_all();
++        if !self.documents.is_empty() {
++            self.refresh_drawing();
++        }
++    }
++
+     /// Asks the client to ask for its documents' plans again, when it takes refreshes.
+     fn refresh_drawing(&mut self) {
+         if self.drawing.is_some_and(|drawing| drawing.refresh_support) {
+@@ -671,6 +691,7 @@ impl Server {
+             return Arc::clone(index);
+         }
+         let index = ProjectIndex::new(root.to_path_buf());
++        index.set_wiki_links(WikiLinks::of(&self.settings));
+         index.read_in_background(self.output.clone());
+         self.indexes.insert(root.to_path_buf(), Arc::clone(&index));
+         index
+diff --git a/crates/lsp/src/server/tests/links.rs b/crates/lsp/src/server/tests/links.rs
+index 23676c70..0cdd7a34 100644
+--- a/crates/lsp/src/server/tests/links.rs
++++ b/crates/lsp/src/server/tests/links.rs
+@@ -57,6 +57,49 @@ fn a_broken_link_is_warned_about_until_links_diagnostics_is_off() {
+     client.stop();
+ }
+ 
++#[test]
++fn a_markdown_files_wiki_links_are_followed_once_markdown_wiki_links_is_on_until_links_wiki_is_off()
++{
++    let dir = folder("wiki-links");
++    let harbour = dir.join("harbour.md");
++    let text = "# Harbour\n\n[[Gone]] and [[harbour#Harbour]]\n";
++    let (client, _) = Client::start(
++        json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }] }),
++    );
++    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(&harbour), "languageId": "markdown", "version": 1, "text": text } }));
++    assert_eq!(
++        client.diagnostics(),
++        ["broken-link", "broken-link"],
++        "off by default: references in brackets, their labels undefined"
++    );
++    assert_eq!(
++        symbols_until(&client, 100, "Harbour", &["Harbour"]),
++        ["Harbour"],
++        "indexed"
++    );
++    let switch = |settings: Value| {
++        client.notify(
++            "workspace/didChangeConfiguration",
++            json!({ "settings": { "compmd": settings } }),
++        );
++    };
++    switch(json!({ "markdown": { "wikiLinks": true } }));
++    assert_eq!(client.diagnostics(), ["broken-link"], "`Gone` isn't there");
++    let definition = client.ask(
++        3,
++        "textDocument/definition",
++        json!({ "textDocument": { "uri": uri_of(&harbour) }, "position": { "line": 2, "character": 16 } }),
++    );
++    assert_eq!(
++        definition.result.expect("an answer")["range"]["start"]["line"],
++        0,
++        "its own heading"
++    );
++    switch(json!({ "markdown": { "wikiLinks": true }, "links": { "wiki": false } }));
++    assert_eq!(client.diagnostics(), Vec::<String>::new(), "links.wiki off");
++    client.stop();
++}
++
+ #[test]
+ fn headings_labels_and_files_are_renamed_until_links_rename_is_off() {
+     let dir = folder("rename");
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index a714ab95..a435fbf7 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -59,15 +59,21 @@ pub(crate) struct PreviewSettings {
+ 
+ /// Markdown files' settings ([a document drawn in the editor], decision 13; read by the Markdown files' task).
+ #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+-#[serde(default)]
++#[serde(default, rename_all = "camelCase")]
+ pub(crate) struct MarkdownSettings {
+     /// Whether `.md` files are served at all.
+     pub(crate) enabled: bool,
++    /// Whether a `.md` file that isn't CompMD has wiki links (`[[Page]]`), which a CompMD document opts in to with
++    /// `md.syntax` (Q11).
++    pub(crate) wiki_links: bool,
+ }
+ 
+ impl Default for MarkdownSettings {
+     fn default() -> Self {
+-        Self { enabled: true }
++        Self {
++            enabled: true,
++            wiki_links: false,
++        }
+     }
+ }
+ 
+@@ -155,6 +161,16 @@ mod tests {
+         assert!(Settings::default().links.renames() && kept.links.warns() && !kept.links.renames());
+         let completion = Settings::from_value(&json!({ "links": { "completion": false } }));
+         assert!(completion.links.enabled && !completion.links.completes());
++        assert!(Settings::default().links.follows_wiki());
++        let wiki = Settings::from_value(&json!({ "links": { "wiki": false } }));
++        assert!(wiki.links.completes() && !wiki.links.follows_wiki());
++    }
++
++    #[test]
++    fn markdown_files_have_wiki_links_when_switched_on() {
++        assert!(!Settings::default().markdown.wiki_links);
++        let on = Settings::from_value(&json!({ "markdown": { "wikiLinks": true } }));
++        assert!(on.markdown.enabled && on.markdown.wiki_links);
+     }
+ 
+     #[test]
+diff --git a/crates/lsp/src/settings/links.rs b/crates/lsp/src/settings/links.rs
+index 2b101b2d..65901b7a 100644
+--- a/crates/lsp/src/settings/links.rs
++++ b/crates/lsp/src/settings/links.rs
+@@ -1,6 +1,6 @@
+ //! Links and headings' settings ([the language server], decision 15): `links.enabled` turns them off altogether, for a
+-//! writer who keeps Marksman's or VS Code's own, and `links.completion`, `links.diagnostics` and `links.rename` each
+-//! of those features.
++//! writer who keeps Marksman's or VS Code's own, `links.completion`, `links.diagnostics` and `links.rename` each of
++//! those features, and `links.wiki` wiki links in each of them.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
+ 
+@@ -12,6 +12,8 @@ use serde::Deserialize;
+ pub(crate) struct LinkSettings {
+     /// Whether links and headings are the server's at all: their definitions, references, hovers and symbols.
+     pub(crate) enabled: bool,
++    /// Whether wiki links are followed, where a document has them, while `enabled`.
++    pub(crate) wiki: bool,
+     /// Which of their features are on, while `enabled`.
+     #[serde(flatten)]
+     pub(crate) features: LinkFeatures,
+@@ -33,6 +35,7 @@ impl Default for LinkSettings {
+     fn default() -> Self {
+         Self {
+             enabled: true,
++            wiki: true,
+             features: LinkFeatures::default(),
+         }
+     }
+@@ -63,4 +66,9 @@ impl LinkSettings {
+     pub(crate) const fn renames(self) -> bool {
+         self.enabled && self.features.rename
+     }
++
++    /// Whether wiki links are followed: `enabled` and `wiki` both.
++    pub(crate) const fn follows_wiki(self) -> bool {
++        self.enabled && self.wiki
++    }
+ }
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 0fcf9d73..cfa0ac89 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
+ use compmd::context::RenderContext;
+ use compmd::expand::Options as ExpandOptions;
+ use compmd::processor::Expanded;
+-use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor, TextEdit};
++use compmd::{AllowedOrigins, Ambient, Processor, TextEdit};
+ use compmd_components::ComponentReader;
+ use compmd_host::ChainedPacks;
+ use compmd_host::pack::PackName;
+@@ -37,7 +37,7 @@ use crate::files::{EditorFiles, OpenTexts};
+ use crate::own_packs::Unregistered;
+ use crate::pack_components::{PackComponent, pack_components};
+ use crate::places::Places;
+-use crate::plain_markdown_file::is_plain_markdown_file;
++use crate::plain_markdown_file::{is_plain_markdown_file, parse_options};
+ use crate::preview::PageRequest;
+ use crate::processor_reads::{Reads, Recorded};
+ use crate::project::Project;
+@@ -161,13 +161,13 @@ struct Processed {
+ 
+ /// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
+ /// from registries (CompMD's own from `own` when the configuration names no registry for them), its components
+-/// analysed; or why the project can't be read.
++/// analysed, a `.md` file with wiki links when `markdown_wiki_links`; or why the project can't be read.
+ fn process(
+-    path: &Path,
+-    root: &Path,
++    (path, root): (&Path, &Path),
+     text: &str,
+     open: &OpenTexts,
+     (fetched, own): (&FetchedPacks, &str),
++    markdown_wiki_links: bool,
+ ) -> Result<Processed, String> {
+     let Project {
+         listed,
+@@ -209,10 +209,7 @@ fn process(
+         fetched.source(),
+     ]);
+     let processor = Processor::new(relative(path, root), text)
+-        .parse(&ParseOptions {
+-            plain_markdown,
+-            ..ParseOptions::default()
+-        })
++        .parse(&parse_options(path, markdown_wiki_links))
+         .analysing(ComponentReader)
+         .resolve_with(
+             Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
+@@ -278,11 +275,22 @@ impl Worker {
+     fn process_whole(&mut self) {
+         let processed = loop {
+             let Document {
+-                path, root, text, ..
++                path,
++                root,
++                text,
++                index,
++                ..
+             } = &self.document;
+             let own = self.registry.own();
++            let markdown_wiki_links = index.wiki_links().in_markdown_files;
+             let processed = catch_unwind(AssertUnwindSafe(|| {
+-                process(path, root, text, &self.open, (&self.fetched, own))
++                process(
++                    (path, root),
++                    text,
++                    &self.open,
++                    (&self.fetched, own),
++                    markdown_wiki_links,
++                )
+             }));
+             let Ok(Ok(Processed {
+                 processor,
+@@ -389,7 +397,8 @@ impl Worker {
+         diagnostics
+     }
+ 
+-    /// The document's broken links (decision 15), which the server drops while `links.diagnostics` is off.
++    /// The document's broken links (decision 15), which the server drops while `links.diagnostics` is off; its wiki
++    /// links' while they are followed.
+     fn broken_links(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
+         let asked = Asked {
+             processor: Some(processor),
+@@ -397,7 +406,10 @@ impl Worker {
+             plain_markdown_file: is_plain_markdown_file(&self.document.path),
+             path: &self.document.path,
+             index: Some(&self.document.index),
+-            links: LinkSettings::default(),
++            links: LinkSettings {
++                wiki: self.document.index.wiki_links().followed,
++                ..LinkSettings::default()
++            },
+             text: &self.document.text,
+             version: self.document.version,
+             encoding: self.encoding,
+diff --git a/crates/markdown-rs b/crates/markdown-rs
+index 37b69734..554df510 160000
+--- a/crates/markdown-rs
++++ b/crates/markdown-rs
+@@ -1 +1 @@
+-Subproject commit 37b697341470959995a41cd6c6fc570a6121fccb
++Subproject commit 554df5101e63fce288ae5e402c91f5542fbc243e
+diff --git a/crates/processor/src/parse.rs b/crates/processor/src/parse.rs
+index 93f35572..86769b98 100644
+--- a/crates/processor/src/parse.rs
++++ b/crates/processor/src/parse.rs
+@@ -44,6 +44,10 @@ pub struct ParseOptions {
+     /// media type): it is then CompMD only when its frontmatter, or the host's metadata, has an `md` key, and
+     /// otherwise CommonMark and GFM, which CompMD processing never applies to (spec §2).
+     pub plain_markdown: bool,
++    /// Whether a file opened as plain Markdown without an `md` key parses wiki links (`[[Page]]`, spec §2.3): the
++    /// host's choice for a file that isn't CompMD. A CompMD document opts in only with `md.syntax`, and this is
++    /// ignored for it.
++    pub wiki_links: bool,
+ }
+ 
+ /// The result of parsing a document.
+@@ -67,6 +71,12 @@ impl Parsed {
+         self.syntax.plain_markdown
+     }
+ 
++    /// Whether the document has wiki links: opted in by `md.syntax`, or by the host for a file opened as plain
++    /// Markdown.
++    pub(crate) fn wiki_links(&self) -> bool {
++        self.syntax.wiki_links
++    }
++
+     /// The references in `text`, the parsed text, whose label no definition of it defines, as the fork sees them
+     /// parsing it whole with the document's syntax. One in an inline component's fallback, which is parsed on its own,
+     /// isn't among them.
+@@ -135,20 +145,25 @@ pub(crate) fn parse(text: &str, options: &ParseOptions) -> Parsed {
+             settings = Settings::read(document, "");
+         }
+     }
+-    if options.plain_markdown
++    let opened_plain = options.plain_markdown
+         && metadata
+             .as_ref()
+             .and_then(|value| value.get("md"))
+-            .is_none()
+-    {
++            .is_none();
++    if opened_plain {
+         // Opened as plain Markdown, without an `md` key: nothing CompMD reads or reports applies to it.
+         plain_markdown = true;
+         settings = Settings::default();
+         diagnostics.clear();
+     }
++    let wiki_links = if plain_markdown {
++        opened_plain && options.wiki_links
++    } else {
++        metadata.as_ref().is_some_and(frontmatter::wiki_links)
++    };
+     let syntax = Syntax {
+         plain_markdown,
+-        wiki_links: metadata.as_ref().is_some_and(frontmatter::wiki_links),
++        wiki_links,
+     };
+     let (root, units) = Converter {
+         source: Source::new(text, START),
+@@ -175,7 +190,7 @@ struct Syntax {
+     /// Plain CommonMark and GFM, without CompMD's syntax: a file opened as plain Markdown without an `md` key, F001,
+     /// F033.
+     plain_markdown: bool,
+-    /// Wiki links (spec §2.3), opted in by `md.syntax`.
++    /// Wiki links (spec §2.3): opted in by `md.syntax`, or by the host for a file opened as plain Markdown.
+     wiki_links: bool,
+ }
+ 
+@@ -239,6 +254,7 @@ impl Syntax {
+     fn fork_options(self, frontmatter: bool) -> markdown::ParseOptions {
+         let constructs = if self.plain_markdown {
+             markdown::Constructs {
++                compmd_wiki_link: self.wiki_links,
+                 frontmatter,
+                 ..markdown::Constructs::gfm()
+             }
+@@ -435,6 +451,7 @@ mod tests {
+         let host = ParseOptions {
+             metadata: Some(serde_json::json!({ "md": {} })),
+             plain_markdown: true,
++            ..ParseOptions::default()
+         };
+         assert!(
+             !parse(box_, &host).plain_markdown(),
+@@ -443,6 +460,7 @@ mod tests {
+         let unknown = ParseOptions {
+             metadata: Some(serde_json::json!({ "title": "A" })),
+             plain_markdown: true,
++            ..ParseOptions::default()
+         };
+         assert!(parse(box_, &unknown).plain_markdown());
+         assert!(
+@@ -450,4 +468,40 @@ mod tests {
+             "a `.comp.md` file"
+         );
+     }
++
++    #[test]
++    fn the_host_turns_on_wiki_links_for_a_markdown_file_only() {
++        let first = |text: &str, options: &ParseOptions| {
++            let parsed = parse(text, options);
++            let paragraph = parsed.root.children.last().expect("a paragraph");
++            serde_json::to_value(paragraph).unwrap()["children"][0]["type"].clone()
++        };
++        let wiki = |plain_markdown| ParseOptions {
++            plain_markdown,
++            wiki_links: true,
++            ..ParseOptions::default()
++        };
++        assert_eq!(first("[[Home]]", &wiki(true)), "wikiLink");
++        assert_eq!(
++            first(
++                "[[Home]]",
++                &ParseOptions {
++                    plain_markdown: true,
++                    ..ParseOptions::default()
++                }
++            ),
++            "text",
++            "off by default"
++        );
++        assert_eq!(
++            first("[[Home]]", &wiki(false)),
++            "text",
++            "a CompMD document opts in with `md.syntax`"
++        );
++        assert_eq!(
++            first("---\nmd:\n  version: 1\n---\n[[Home]]", &wiki(true)),
++            "text",
++            "a `.md` file with an `md` key is CompMD"
++        );
++    }
+ }
+diff --git a/crates/processor/src/processor/outputs.rs b/crates/processor/src/processor/outputs.rs
+index e6681b10..34698be5 100644
+--- a/crates/processor/src/processor/outputs.rs
++++ b/crates/processor/src/processor/outputs.rs
+@@ -288,6 +288,35 @@ impl Processor<Expanded> {
+         self.state.validated.edit_context.parsed.plain_markdown()
+     }
+ 
++    /// Whether the document has wiki links (spec §2.3): a CompMD document that opts in with `md.syntax`, or a file
++    /// opened as plain Markdown whose host turns them on
++    /// ([`ParseOptions::wiki_links`](crate::ParseOptions::wiki_links)).
++    ///
++    /// ```
++    /// use compmd::context::RenderContext;
++    /// use compmd::{Ambient, ParseOptions, Processor};
++    /// use std::rc::Rc;
++    ///
++    /// let processed = |text: &str, options: &ParseOptions| {
++    ///     let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
++    ///     Processor::new("notes.md", text)
++    ///         .parse(options)
++    ///         .resolve((), (), &Ambient::default())
++    ///         .validate(&[])
++    ///         .load(context, (), ())
++    ///         .expand(&Default::default())
++    /// };
++    /// let opted = processed("---\nmd:\n  syntax: [wiki-links]\n---\n[[Tides]]\n", &ParseOptions::default());
++    /// assert!(opted.has_wiki_links());
++    /// let markdown = ParseOptions { plain_markdown: true, wiki_links: true, ..ParseOptions::default() };
++    /// assert!(processed("[[Tides]]\n", &markdown).has_wiki_links(), "the host's choice for a `.md` file");
++    /// assert!(!processed("[[Tides]]\n", &ParseOptions::default()).has_wiki_links());
++    /// ```
++    #[must_use]
++    pub fn has_wiki_links(&self) -> bool {
++        self.state.validated.edit_context.parsed.wiki_links()
++    }
++
+     /// Whether processing failed: in strict mode ([`expand::Options::mode`](crate::expand::Options::mode)), any `F`
+     /// diagnostic fails it (spec §10.1). The tree and the diagnostics are there either way.
+     ///
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 0765acad..ff5d12fe 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -160,7 +160,7 @@ Decision 15, in both kinds of file, as Marksman and VS Code's Markdown service h
+ - **Hover** on a link: the target's section, from its heading to the next of its level or higher, its first lines (at most 12) as Markdown; for a file, its first lines; for a reference, its definition's target.
+ - **Symbols**: document symbols as today (headings nest); **workspace symbols** (`workspace/symbol`): every indexed file's headings, matched by the query's characters in order, any case, as editors expect.
+ - **Passages** (`#:~:text=[prefix-,]start[,end][,-suffix]`, spec §2.3): percent-decoded, matched in the target's source text, the first match of `start` (to `end`) after `prefix` and before `suffix`, as the spec lets a tool.
+-- **Wiki links** (`links.wiki`, on in a document that opts in with `md.syntax`; `markdown.wikiLinks`, off by default, for plain `.md` files): a target is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first when two share one, and a heading after `#`, as Marksman and Obsidian resolve them. For a plain `.md` file the processor parses wiki links only when told: `ParseOptions` gains `wiki_links`, the host's opt-in for a file that isn't CompMD, which `md.syntax` gives a CompMD one (Q11).
++- **Wiki links** (`links.wiki`, on in a document that opts in with `md.syntax`; `markdown.wikiLinks`, off by default, for plain `.md` files): a target is a project file by its name without `.comp.md` or `.md`, any case, the nearest to the document first when two share one, and a heading after `#` by its text, any case, or its anchor, as Marksman and Obsidian resolve them. For a plain `.md` file the processor parses wiki links only when told: `ParseOptions` gains `wiki_links`, the host's opt-in for a file that isn't CompMD, which `md.syntax` gives a CompMD one (Q11).
+ - **Settings:** `links.enabled` (all of the above), `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki`, each `true` by default, and `markdown.wikiLinks` (`false`), applied live.
+ 
+ ## What IN-1 asked for

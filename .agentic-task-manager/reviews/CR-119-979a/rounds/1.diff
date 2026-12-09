@@ -1,0 +1,862 @@
+diff --git a/conformance/README.md b/conformance/README.md
+index d1d3f4d..163ca7a 100644
+--- a/conformance/README.md
++++ b/conformance/README.md
+@@ -16,13 +16,13 @@ Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md).
+ | `definitions/` | Component definitions and signature fences: types, `input<…>`, template slots, `headings`, `print`, `runtime`, and the fence's param list for the component's box, a signature fence's too (F011, F017) |
+ | `resolve/` | Names through local definitions, imports, a stubbed registry (`context.json` `registry`), ambient packs and `@compmd/core`: F002, F013 (a common param, `lang` or `dir` declared too), F019–F023, F026, F029, F035, F036 (a box styled by both fences), F037 (in signatures, inputs and schemas), W102 (also for a runtime the host doesn't run, `context.json` `policy.runtimes`), W104 (component analysis), W105, W112, W113, W117, W122 (a signature's `print`), W121 (a pack's `peerDependencies` against `policy.runtimes` and `policy.libraries`, and library packs: a second version of a `single` one, one that can't be had), and fonts of a document's own: their declarations (F009, F013, F026) and imports (F013, F021, F023, pending ones) |
+ | `validate/` | Params, common params and layout values (`object-fit` and `object-position` among them, `background`'s gradients and what a gradient refuses, and a signature fence's), slots, interpolation paths, inputs and data sources, and `display=contents`: F006, F008–F010, F013, F014, F018, F028, F030, F031, W103, W120 |
+-| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, `if`, `each` and its join modes, `value`, how values are written, URLs (W109), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034, W114, W118 for a React component that throws, and origins (the `origins` feature) |
++| `expand/` | Stages 4a and 4b: definitions with params and slots, relative headings, `if`, `each` and its join modes, `value`, how values are written, URLs (W109), a definition's relative destinations (a pack's place with `pack`, a file of the root folder seen from the document, the caller's paths; F026 past the root), template slots, layout boxes and breakpoints, the component's box (the fence's params with the caller's over them, `display=contents`, host-language components' fences, a signature fence's defaults, `object-fit` and `object-position`), host-language components' defaults, input-bound params and the root's inputs, the root's fonts (a document's own and a pack's, each one name in the tree; F009 for an expression naming none), data files, remote and `host:` data (F026, F027), inputs, expression errors (F024), F025, F034 (nodes, and work with `limits`), W114, W118 for a React component that throws, and origins (the `origins` feature) |
+ | `examples/` | The spec's own examples, and the complete example in `../spec/examples/complete/` |
+ 
+ The set covers stages 1 to 4b (§11): parsing, resolving, validating, loading and expanding.
+ 
+ **The tree schema.** [`compmd-tree.schema.json`](compmd-tree.schema.json) (JSON Schema 2020-12) defines the parse tree (`#/$defs/parseRoot`) and the expanded tree (`#/$defs/expandedRoot`) of §12.4. Every `parse.json` and `expanded.json` here fits it, and a runner SHOULD check that it does.
+ 
+-A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case) and `host` (a `host:` source to a file). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
++A processor case's `context.json` may hold `registry` (pack name to releases: `version`, `path` to its folder in the case, the `integrity` the registry publishes), `ambient` (pack name to folder, which replaces a `registry` pack of the same name, as the processor's own pack does: §6.3) with `reportAmbient`, `policy` (the host's policy for packs, §6.4 and §15: `packs` with their trust, `imports` as `any` or `listed`, `deny` with each pack's `version` range and `reason`, and `refused`, each pack the host left out with why), `allowedOrigins` (the origins remote data may come from, or `"any"` for every origin, §15), and for stage 4: `now` (the render time), `tz`, `inputs` (values given for this render), `urls` (remote URL to a file in the case), `host` (a `host:` source to a file) and `limits` (the host's limits, §8.5: `nodes` and `work`, the iterations and invocations; a case that sets one expects F034 where that limit, not the processor's own, is crossed). `pending` names what the host is still getting (§6.4, §8.6): `packs` by name, `remote` URLs and `host` sources.
+ 
+ Licensed [MIT](https://opensource.org/license/mit).
+diff --git a/conformance/expand/work-limit-F034/case.json b/conformance/expand/work-limit-F034/case.json
+new file mode 100644
+index 0000000..cf830d9
+--- /dev/null
++++ b/conformance/expand/work-limit-F034/case.json
+@@ -0,0 +1 @@
++{"requires":["processor"]}
+diff --git a/conformance/expand/work-limit-F034/context.json b/conformance/expand/work-limit-F034/context.json
+new file mode 100644
+index 0000000..aa1f846
+--- /dev/null
++++ b/conformance/expand/work-limit-F034/context.json
+@@ -0,0 +1 @@
++{"limits":{"work":1000}}
+diff --git a/conformance/expand/work-limit-F034/diagnostics.json b/conformance/expand/work-limit-F034/diagnostics.json
+new file mode 100644
+index 0000000..5f38b6c
+--- /dev/null
++++ b/conformance/expand/work-limit-F034/diagnostics.json
+@@ -0,0 +1,7 @@
++[
++  {
++    "code": "F034",
++    "line": 10,
++    "column": 1
++  }
++]
+diff --git a/conformance/expand/work-limit-F034/input.comp.md b/conformance/expand/work-limit-F034/input.comp.md
+new file mode 100644
+index 0000000..3ec97b1
+--- /dev/null
++++ b/conformance/expand/work-limit-F034/input.comp.md
+@@ -0,0 +1,16 @@
++---
++l: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
++---
++
++Loops that make nothing still count their work.
++
++::: each {in=(md.doc.l) as=a}
++::: each {in=(md.doc.l) as=b}
++::: each {in=(md.doc.l) as=c}
++::: each {in=(md.doc.l) as=d}
++::: /each
++::: /each
++::: /each
++::: /each
++
++After the loops.
+diff --git a/crates/processor/src/expand.rs b/crates/processor/src/expand.rs
+index d02dfd7..ae58ff4 100644
+--- a/crates/processor/src/expand.rs
++++ b/crates/processor/src/expand.rs
+@@ -14,6 +14,7 @@ mod flow;
+ mod fonts;
+ mod image_box;
+ mod layout;
++mod limits;
+ mod origins;
+ mod params;
+ mod text;
+@@ -21,7 +22,7 @@ mod text;
+ use crate::cel::{Error, Program, Value, Values};
+ use crate::context::RenderContext;
+ use crate::diagnostic::{Code, Diagnostic, Location, Mode, Stage};
+-use crate::expanded::{self, Content, Origin, Root};
++use crate::expanded::{self, Content, Root};
+ use crate::lines::Lines;
+ use crate::load::Loaded;
+ use crate::md::Md;
+@@ -33,6 +34,7 @@ use crate::validate::universal::Universal;
+ pub(crate) use blocks::splice;
+ use blocks::{Block, rooted};
+ use env::Env;
++pub(crate) use limits::Used;
+ use std::collections::HashMap;
+ use std::ops;
+ use std::rc::Rc;
+@@ -40,6 +42,9 @@ use std::rc::Rc;
+ /// The size of the expanded tree every processor renders (spec §8.5).
+ pub const LIMIT: usize = 100_000;
+ 
++/// The iterations and invocations every processor does in one expansion (spec §8.5).
++pub const WORK: usize = 1_000_000;
++
+ /// What expanding needs besides the document, its data and the render context.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Options {
+@@ -47,6 +52,9 @@ pub struct Options {
+     pub origins: bool,
+     /// The most nodes the expanded tree may have; beyond it, F034 (spec §8.5).
+     pub limit: usize,
++    /// The most iterations (of `each` and template slots) and invocations (of components, `each` and template
++    /// slots among them) expanding may do; beyond it, F034 (spec §8.5).
++    pub work: usize,
+     /// Whether errors fail the result (spec §10.1): [`Processor::failed`](crate::Processor#method.failed).
+     pub mode: Mode,
+ }
+@@ -56,6 +64,7 @@ impl Default for Options {
+         Self {
+             origins: false,
+             limit: LIMIT,
++            work: WORK,
+             mode: Mode::default(),
+         }
+     }
+@@ -73,6 +82,8 @@ pub(crate) struct Expanded {
+     pub(crate) blocks: Option<Vec<Block>>,
+     /// What the expansion replaced in the expanded tree before it: `None` when it replaced all of it.
+     pub(crate) replaced: Option<Replaced>,
++    /// What it spent of its limits.
++    pub(crate) used: Used,
+ }
+ 
+ /// The top-level nodes of an expanded tree that an edit replaced, how many replace them, and how far the nodes after
+@@ -109,7 +120,7 @@ pub(crate) fn expand(
+         children.extend(nodes);
+         blocks.push(given);
+     }
+-    rooted(resolved, children, blocks, loaded, None)
++    rooted(resolved, children, blocks, loaded, None, expander.used())
+ }
+ 
+ /// Expands one document.
+@@ -131,6 +142,8 @@ struct Expander<'r> {
+     heading_read: bool,
+     /// The nodes made so far, against the limit.
+     made: usize,
++    /// The iterations and invocations done so far, against the work limit.
++    worked: usize,
+     /// The expansions under way (`each`, template slots, invocations), innermost last, with where each is; and,
+     /// once the limit is crossed, how many were under way then.
+     expanding: Vec<(DocumentId, Location)>,
+@@ -175,6 +188,7 @@ impl<'r> Expander<'r> {
+             heading_kept: true,
+             heading_read: false,
+             made: 0,
++            worked: 0,
+             expanding: Vec::new(),
+             crossed: None,
+             reports: Vec::new(),
+@@ -461,56 +475,6 @@ impl<'r> Expander<'r> {
+             position: None,
+         }
+     }
+-
+-    /// A node made, counted against the limit (spec §8.5): the first that crosses it is reported at the expansion
+-    /// under way, F034.
+-    fn made(&mut self, content: Content, origin: Option<Origin>) -> expanded::Node {
+-        self.made += 1;
+-        if self.made > self.options.limit
+-            && self.crossed.is_none()
+-            && let Some((id, at)) = self.expanding.last().copied()
+-        {
+-            self.crossed = Some(self.expanding.len());
+-            self.reports.push(Report {
+-                once: None,
+-                diagnostic: Diagnostic::new(
+-                    Code::F034,
+-                    at,
+-                    format!(
+-                        "the expanded document would have more than {} nodes; this renders its fallback",
+-                        self.options.limit
+-                    ),
+-                )
+-                .in_stage(Stage::Evaluate)
+-                .in_file(self.resolved.file(id)),
+-            });
+-        }
+-        expanded::Node { content, origin }
+-    }
+-
+-    /// Whether the limit has been crossed.
+-    fn over_limit(&self) -> bool {
+-        self.crossed.is_some()
+-    }
+-
+-    /// Runs `expansion`, an `each`, a template slot or an invocation written at `at` in `env`'s document. `None`
+-    /// when it renders its fallback instead (spec §10.3): it crossed the limit itself, or starts once the limit is
+-    /// crossed. One under way when an inner one crossed it keeps what it made.
+-    fn expanding<T>(
+-        &mut self,
+-        env: &Env,
+-        at: Location,
+-        expansion: impl FnOnce(&mut Self) -> T,
+-    ) -> Option<T> {
+-        if self.over_limit() {
+-            return None;
+-        }
+-        self.expanding.push((env.document, at));
+-        let depth = self.expanding.len();
+-        let result = expansion(self);
+-        self.expanding.pop();
+-        (self.crossed != Some(depth)).then_some(result)
+-    }
+ }
+ 
+ /// A text-only node.
+diff --git a/crates/processor/src/expand/blocks.rs b/crates/processor/src/expand/blocks.rs
+index 3e5909a..b63bc4d 100644
+--- a/crates/processor/src/expand/blocks.rs
++++ b/crates/processor/src/expand/blocks.rs
+@@ -2,7 +2,9 @@
+ //! expands again only the blocks it changes, and the blocks after them that then give something else (spec §10.5).
+ 
+ use super::env::Env;
+-use super::{Expanded, Expander, Options, Replaced, Report, expand, fonts, layout, origins, text};
++use super::{
++    Expanded, Expander, Options, Replaced, Report, Used, expand, fonts, layout, origins, text,
++};
+ use crate::context::RenderContext;
+ use crate::diagnostic::Diagnostic;
+ use crate::direction;
+@@ -34,30 +36,35 @@ pub(crate) struct Block {
+ }
+ 
+ impl Block {
+-    /// How many nodes it made, against the limit.
+-    fn made(&self) -> usize {
+-        self.end.made - self.start.made
++    /// What it spent of the limits.
++    fn used(&self) -> Used {
++        Used {
++            made: self.end.used.made - self.start.used.made,
++            worked: self.end.used.worked - self.start.used.worked,
++        }
+     }
+ 
+-    /// Whether it gives the same when it starts at `state`: it doesn't cross the limit, and it doesn't read the depth of
++    /// Whether it gives the same when it starts at `state`: it doesn't cross a limit, and it doesn't read the depth of
+     /// the heading, or that is the same.
+-    fn gives_the_same(&self, state: State, limit: usize) -> bool {
++    fn gives_the_same(&self, state: State, options: &Options) -> bool {
++        let used = state.used + self.used();
+         state.crossed.is_none()
+             && self.end.crossed.is_none()
+-            && state.made + self.made() <= limit
++            && used.made <= options.limit
++            && used.worked <= options.work
+             && (!self.reads_heading || state.heading == self.start.heading)
+     }
+ 
+     /// It, starting at `state` and giving the same.
+     fn started_at(&mut self, state: State) {
+-        let made = self.made();
++        let used = self.used();
+         self.end = State {
+             heading: if self.keeps_heading {
+                 state.heading
+             } else {
+                 self.end.heading
+             },
+-            made: state.made + made,
++            used: state.used + used,
+             crossed: None,
+         };
+         self.start = state;
+@@ -84,16 +91,16 @@ impl Block {
+ struct State {
+     /// The depth of the last heading expanded.
+     heading: u8,
+-    /// The nodes made so far, against the limit.
+-    made: usize,
+-    /// Once the limit is crossed, how many expansions were under way then.
++    /// What expanding has spent so far, against the limits.
++    used: Used,
++    /// Once a limit is crossed, how many expansions were under way then.
+     crossed: Option<usize>,
+ }
+ 
+ impl State {
+     const START: Self = Self {
+         heading: 0,
+-        made: 0,
++        used: Used { made: 0, worked: 0 },
+         crossed: None,
+     };
+ }
+@@ -103,7 +110,7 @@ impl<'r> Expander<'r> {
+     fn state(&self) -> State {
+         State {
+             heading: self.last_heading,
+-            made: self.made,
++            used: self.used(),
+             crossed: self.crossed,
+         }
+     }
+@@ -111,7 +118,8 @@ impl<'r> Expander<'r> {
+     /// Goes on from `state`.
+     fn resume(&mut self, state: State) {
+         self.last_heading = state.heading;
+-        self.made = state.made;
++        self.made = state.used.made;
++        self.worked = state.used.worked;
+         self.crossed = state.crossed;
+     }
+ 
+@@ -143,17 +151,19 @@ impl<'r> Expander<'r> {
+ }
+ 
+ /// The expanded tree of `resolved`'s processed document, as [`finished`] makes it from `children`, with the document's
+-/// language and the fonts its params name.
++/// language, the fonts its params name, and what expanding it spent, `used`.
+ pub(super) fn rooted(
+     resolved: &Resolved,
+     children: Vec<expanded::Node>,
+     blocks: Vec<Block>,
+     loaded: &Loaded,
+     replaced: Option<Replaced>,
++    used: Used,
+ ) -> Expanded {
+     let language = direction::of_document(&resolved.document(resolved.main).settings);
+     let mut expanded = finished(children, blocks, loaded, language, replaced);
+     expanded.root.fonts = fonts::used(&expanded.root.children, resolved);
++    expanded.used = used;
+     expanded
+ }
+ 
+@@ -185,6 +195,7 @@ pub(super) fn finished(
+         diagnostics,
+         blocks: (!joined).then_some(blocks),
+         replaced: replaced.filter(|_| !joined),
++        used: Used::default(),
+     }
+ }
+ 
+@@ -241,7 +252,7 @@ pub(crate) fn splice(
+     let mut state = expander.state();
+     let mut at = end;
+     for (index, block) in blocks.iter_mut().enumerate().skip(start + spliced.inserted) {
+-        if block.gives_the_same(state, options.limit) {
++        if block.gives_the_same(state, options) {
+             block.started_at(state);
+         } else {
+             expander.resume(state);
+@@ -259,7 +270,14 @@ pub(crate) fn splice(
+         inserted: end - first,
+         by: moved.by,
+     };
+-    rooted(resolved, children, blocks, loaded, Some(replaced))
++    rooted(
++        resolved,
++        children,
++        blocks,
++        loaded,
++        Some(replaced),
++        state.used,
++    )
+ }
+ 
+ /// The diagnostics of stage 4b, from what the blocks gave: what evaluating reported, each once that is reported once,
+diff --git a/crates/processor/src/expand/components.rs b/crates/processor/src/expand/components.rs
+index b1a0bae..2f64946 100644
+--- a/crates/processor/src/expand/components.rs
++++ b/crates/processor/src/expand/components.rs
+@@ -381,18 +381,13 @@ impl<'r> Expander<'r> {
+             return (self.parts(content, env), None);
+         };
+         let instances = self.expanding(env, invocation.at(), |this| {
+-            let mut instances = Vec::new();
+-            for index in 0..template.items.len() {
+-                if this.over_limit() {
+-                    break;
+-                }
++            this.iterate(template.items.len(), |this, index| {
+                 let inner = env.iteration(&template.name, &template.items, index);
+-                instances.push(Instance {
++                Instance {
+                     value: template.items[index].to_json(),
+                     children: this.parts(content, &inner),
+-                });
+-            }
+-            instances
++                }
++            })
+         });
+         match instances {
+             Some(instances) => (Vec::new(), Some(instances)),
+diff --git a/crates/processor/src/expand/flow.rs b/crates/processor/src/expand/flow.rs
+index 9ddca12..969a33f 100644
+--- a/crates/processor/src/expand/flow.rs
++++ b/crates/processor/src/expand/flow.rs
+@@ -140,15 +140,10 @@ impl<'r> Expander<'r> {
+             .find(|param| key_of(param) == "in")
+             .map_or(env.document, |param| env.base_of(&param.value));
+         let iterations = self.expanding(env, invocation.at(), |this| {
+-            let mut iterations = Vec::new();
+-            for index in 0..items.len() {
+-                if this.over_limit() {
+-                    break;
+-                }
++            this.iterate(items.len(), |this, index| {
+                 let inner = env.iteration(&name, &items, index).based(&name, base);
+-                iterations.push(this.list(template, &inner));
+-            }
+-            iterations
++                this.list(template, &inner)
++            })
+         });
+         let Some(iterations) = iterations else {
+             return self.fallback_template(invocation, env, out);
+diff --git a/crates/processor/src/expand/limits.rs b/crates/processor/src/expand/limits.rs
+new file mode 100644
+index 0000000..0ab7b15
+--- /dev/null
++++ b/crates/processor/src/expand/limits.rs
+@@ -0,0 +1,134 @@
++//! What expanding may spend (spec §8.5): the nodes it makes, and the work it does, iterations of `each` and template
++//! slots and invocations, so an expansion that makes no nodes still ends. The first node or unit of work past a limit
++//! is reported at the expansion under way, F034, which then renders its fallback (spec §10.3).
++
++use super::env::Env;
++use super::{Expander, Options, Report};
++use crate::diagnostic::{Code, Diagnostic, Location, Stage};
++use crate::expanded::{self, Content, Origin};
++use std::ops;
++
++/// What an expansion spent of its limits (spec §8.5).
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub(crate) struct Used {
++    /// The nodes it made.
++    pub(crate) made: usize,
++    /// The iterations and invocations it did.
++    pub(crate) worked: usize,
++}
++
++impl ops::Add for Used {
++    type Output = Self;
++
++    fn add(self, other: Self) -> Self {
++        Self {
++            made: self.made + other.made,
++            worked: self.worked + other.worked,
++        }
++    }
++}
++
++impl Options {
++    /// These options with what `used` spent taken from their limits: for what expands after it and counts toward the
++    /// same limits, as a document after its examples (spec §8.5).
++    #[must_use]
++    pub(crate) fn after(&self, used: Used) -> Self {
++        Self {
++            limit: self.limit.saturating_sub(used.made),
++            work: self.work.saturating_sub(used.worked),
++            ..self.clone()
++        }
++    }
++}
++
++impl Expander<'_> {
++    /// What expanding has spent so far.
++    pub(super) fn used(&self) -> Used {
++        Used {
++            made: self.made,
++            worked: self.worked,
++        }
++    }
++
++    /// A node made, counted against the node limit.
++    pub(super) fn made(&mut self, content: Content, origin: Option<Origin>) -> expanded::Node {
++        self.made += 1;
++        if self.made > self.options.limit {
++            let limit = self.options.limit;
++            self.cross(format!(
++                "the expanded document would have more than {limit} nodes; this renders its fallback"
++            ));
++        }
++        expanded::Node { content, origin }
++    }
++
++    /// An iteration or an invocation done, counted against the work limit.
++    fn worked(&mut self) {
++        self.worked += 1;
++        if self.worked > self.options.work {
++            let work = self.options.work;
++            self.cross(format!(
++                "the expansion would take more than {work} iterations and invocations; this renders its fallback"
++            ));
++        }
++    }
++
++    /// The first crossing of a limit, reported at the expansion under way; outside one, nothing stops.
++    fn cross(&mut self, message: String) {
++        if self.crossed.is_some() {
++            return;
++        }
++        let Some((id, at)) = self.expanding.last().copied() else {
++            return;
++        };
++        self.crossed = Some(self.expanding.len());
++        self.reports.push(Report {
++            once: None,
++            diagnostic: Diagnostic::new(Code::F034, at, message)
++                .in_stage(Stage::Evaluate)
++                .in_file(self.resolved.file(id)),
++        });
++    }
++
++    /// Whether a limit has been crossed.
++    pub(super) fn over_limit(&self) -> bool {
++        self.crossed.is_some()
++    }
++
++    /// Runs `expansion`, an `each`, a template slot or an invocation written at `at` in `env`'s document, counted as
++    /// work. `None` when it renders its fallback instead (spec §10.3): it crossed a limit itself, or starts once one
++    /// is crossed. One under way when an inner one crossed it keeps what it made.
++    pub(super) fn expanding<T>(
++        &mut self,
++        env: &Env,
++        at: Location,
++        expansion: impl FnOnce(&mut Self) -> T,
++    ) -> Option<T> {
++        if self.over_limit() {
++            return None;
++        }
++        self.expanding.push((env.document, at));
++        let depth = self.expanding.len();
++        self.worked();
++        let result = (!self.over_limit()).then(|| expansion(self));
++        self.expanding.pop();
++        result.filter(|_| self.crossed != Some(depth))
++    }
++
++    /// `iteration` for each index below `count`, each counted as work, until a limit is crossed.
++    pub(super) fn iterate<T>(
++        &mut self,
++        count: usize,
++        mut iteration: impl FnMut(&mut Self, usize) -> T,
++    ) -> Vec<T> {
++        let mut done = Vec::new();
++        for index in 0..count {
++            self.worked();
++            if self.over_limit() {
++                break;
++            }
++            done.push(iteration(self, index));
++        }
++        done
++    }
++}
+diff --git a/crates/processor/src/expand/text.rs b/crates/processor/src/expand/text.rs
+index 2d8ba84..68d918d 100644
+--- a/crates/processor/src/expand/text.rs
++++ b/crates/processor/src/expand/text.rs
+@@ -126,23 +126,19 @@ impl<'r> Expander<'r> {
+                 .map(|slot| vec![slot.children.as_slice()])
+                 .unwrap_or_default()
+         };
+-        let mut placed = Vec::new();
+-        match slots
++        let mut placed = match slots
+             .templates
+             .iter()
+             .find(|template| names_slot(name, &template.slot))
+         {
+-            Some(template) => {
+-                for index in 0..template.items.len() {
+-                    if self.over_limit() {
+-                        break;
+-                    }
++            Some(template) => self
++                .iterate(template.items.len(), |this, index| {
+                     let inner = slots.env.iteration(&template.name, &template.items, index);
+-                    placed.extend(self.parts(&content, &inner));
+-                }
+-            }
+-            None => placed = self.parts(&content, &slots.env),
+-        }
++                    this.parts(&content, &inner)
++                })
++                .concat(),
++            None => self.parts(&content, &slots.env),
++        };
+         match placed.as_mut_slice() {
+             [single] if !block && matches!(single.content, Content::Paragraph(_)) => {
+                 out.extend(
+diff --git a/crates/processor/src/processor.rs b/crates/processor/src/processor.rs
+index 58a2e80..c9c1b4c 100644
+--- a/crates/processor/src/processor.rs
++++ b/crates/processor/src/processor.rs
+@@ -508,13 +508,14 @@ impl Processor<Loaded> {
+                  mut data,
+              },
+              diagnostics| {
+-                data.examples = validated.examples.expand(options, diagnostics);
++                let (examples, used) = validated.examples.expand(options, diagnostics);
++                data.examples = examples;
+                 let result = expand::expand(
+                     &validated.resolved,
+                     &validated.checks,
+                     &data,
+                     &render.context,
+-                    options,
++                    &options.after(used),
+                 );
+                 diagnostics.extend_from_slice(&result.diagnostics);
+                 let replaced = expand::Replaced {
+diff --git a/crates/processor/src/processor/examples.rs b/crates/processor/src/processor/examples.rs
+index 8c70888..bcf4edf 100644
+--- a/crates/processor/src/processor/examples.rs
++++ b/crates/processor/src/processor/examples.rs
+@@ -292,26 +292,30 @@ impl Examples {
+     }
+ 
+     /// Stage 4b for each example: its expanded root, by where its fence starts in the processed document, in code
+-    /// points, with its number and its origins in the processed document.
++    /// points, with its number and its origins in the processed document; and what they spent together. Examples
++    /// count toward their document's limits (spec §8.5): each gets what those before it left of `options`'.
+     pub(super) fn expand(
+         &mut self,
+         options: &expand::Options,
+         diagnostics: &mut Vec<Diagnostic>,
+-    ) -> HashMap<usize, Root> {
++    ) -> (HashMap<usize, Root>, expand::Used) {
+         let mut roots = HashMap::new();
++        let mut used = expand::Used::default();
+         for example in &mut self.0 {
+             if let Some(Stage::Loaded(processor)) = example.stage.take() {
+-                example.stage = Some(Stage::Expanded(Box::new(processor.expand(options))));
++                let expanded = processor.expand(&options.after(used));
++                example.stage = Some(Stage::Expanded(Box::new(expanded)));
+             }
+             example.report(diagnostics);
+             if let Some(Stage::Expanded(processor)) = &example.stage {
++                used = used + processor.state.result.used;
+                 let mut root = processor.expanded().clone();
+                 root.example = Some(example.number);
+                 example.place.origins(&mut root.children);
+                 roots.insert(example.fence.offset, root);
+             }
+         }
+-        roots
++        (roots, used)
+     }
+ 
+     /// Each example back to stage 3, its later diagnostics dropped, as the processed document goes back.
+diff --git a/crates/processor/tests/common.rs b/crates/processor/tests/common.rs
+index 87b61ae..73eff21 100644
+--- a/crates/processor/tests/common.rs
++++ b/crates/processor/tests/common.rs
+@@ -166,6 +166,13 @@ impl Time for Zones {
+     }
+ }
+ 
++/// The host's limit `kind` (`nodes` or `work`) in a case's `context.json` `limits` (spec §8.5), or `otherwise`.
++fn limit(context: &Value, kind: &str, otherwise: usize) -> usize {
++    context["limits"][kind]
++        .as_u64()
++        .map_or(otherwise, |limit| usize::try_from(limit).expect("a limit"))
++}
++
+ /// What a document of a folder is processed with: the folder's files, and the rest from its `context.json`.
+ pub(crate) struct Setup {
+     pub(crate) files: Rc<HashMap<String, String>>,
+@@ -238,6 +245,8 @@ impl Setup {
+                 origins: case["requires"]
+                     .as_array()
+                     .is_some_and(|features| features.contains(&json!("origins"))),
++                limit: limit(&context, "nodes", Options::default().limit),
++                work: limit(&context, "work", Options::default().work),
+                 ..Options::default()
+             },
+         }
+diff --git a/crates/processor/tests/expand/limits.rs b/crates/processor/tests/expand/limits.rs
+new file mode 100644
+index 0000000..d5e848c
+--- /dev/null
++++ b/crates/processor/tests/expand/limits.rs
+@@ -0,0 +1,123 @@
++//! What an expansion may spend (spec §8.5): the nodes it makes, the work it does, iterations and invocations, so one
++//! that makes nothing still ends, and examples counting toward their document's limits.
++
++use super::*;
++use crate::common::at;
++use std::fmt::Write as _;
++
++fn limited(input: &str, options: expand::Options) -> Rendered {
++    render(
++        input,
++        Setup {
++            options,
++            ..Setup::default()
++        },
++    )
++}
++
++#[test]
++fn the_node_limit_stops_templates_and_invocations() {
++    let input = "```compmd component=pair\n---\nA\n\nB\n```\n\n::: each {in=([1, 2, 3]) as=i}\n:: pair[P]\n::: /each\n\n```compmd component=wide\nparams:\n  rows: array\n  as: name\nslots:\n  default: {each: rows, as: as}\n---\n{{md.slot}}\n```\n\n::: wide {rows=([1, 2, 3]) as=r}\nRow {{r}}\n::: /wide\n";
++    let nodes = |limit| {
++        limited(
++            input,
++            expand::Options {
++                limit,
++                ..expand::Options::default()
++            },
++        )
++    };
++    let rendered = nodes(4);
++    assert_eq!(rendered.found, [at("F034", 9, 1)]);
++    assert_eq!(text(&rendered.tree), "P|Row {{r}}");
++    let unlimited = nodes(1000);
++    assert_eq!(unlimited.found, []);
++    assert_eq!(text(&unlimited.tree), "AB|AB|AB|Row 1Row 2Row 3");
++}
++
++#[test]
++fn nested_loops_that_make_nothing_end_at_the_work_limit() {
++    // Five `each` over 100 items, the innermost empty: 10^10 iterations, and not one node.
++    let items: Vec<String> = (0..100).map(|n| n.to_string()).collect();
++    let loops = ["a", "b", "c", "d", "e"]
++        .map(|name| format!("::: each {{in=(md.doc.l) as={name}}}\n"))
++        .concat();
++    let input = format!(
++        "---\nl: [{}]\n---\n\n{loops}{}After.\n",
++        items.join(", "),
++        "::: /each\n".repeat(5)
++    );
++    // A lower limit than the processor's keeps the test fast; the conformance case crosses the processor's.
++    let options = expand::Options {
++        work: 10_000,
++        ..expand::Options::default()
++    };
++    let rendered = limited(&input, options);
++    assert_eq!(
++        rendered.found,
++        [at("F034", 9, 1)],
++        "at the innermost `each`"
++    );
++    assert_eq!(text(&rendered.tree), "After.");
++}
++
++/// `levels` definitions with no box of their own, each invoking the next twice, so the last is invoked 2^`levels`
++/// times, making nothing; then the first invoked, and a paragraph.
++fn doubling(levels: usize) -> String {
++    let definitions = (0..levels).fold(String::new(), |mut text, n| {
++        let next = n + 1;
++        let _ = write!(
++            text,
++            "```compmd component=d{n} {{display=contents}}\n---\n:: d{next}[d]\n\n:: d{next}[d]\n```\n\n"
++        );
++        text
++    });
++    format!(
++        "{definitions}```compmd component=d{levels} {{display=contents}}\n---\n```\n\n:: d0[Start]\n\nAfter.\n"
++    )
++}
++
++#[test]
++fn a_doubling_chain_of_definitions_ends_at_the_work_limit() {
++    let options = expand::Options {
++        work: 10_000,
++        ..expand::Options::default()
++    };
++    let rendered = limited(&doubling(30), options.clone());
++    let codes: Vec<&str> = rendered
++        .found
++        .iter()
++        .map(|(code, ..)| code.as_str())
++        .collect();
++    assert_eq!(codes, ["F034"]);
++    // The invocation that crossed it, and each that would start after, renders its fallback, then the paragraph.
++    let text = text(&rendered.tree);
++    let (fallbacks, after) = text.rsplit_once('|').expect("blocks");
++    assert!(fallbacks.split('|').all(|block| block == "d"), "{text}");
++    assert_eq!(after, "After.");
++    // 2^12 - 1 invocations: under the limit, the chain expands to nothing, with nothing to report.
++    assert_eq!(limited(&doubling(11), options).found, []);
++}
++
++#[test]
++fn examples_count_toward_their_document_s_limits() {
++    // Each example's `each` is four units of work: the `each`, and its three iterations.
++    let example = "````compmd {render=output}\n::: each {in=([1, 2, 3]) as=i}\nRow {{i}}\n::: /each\n````\n\n";
++    let input = format!(
++        "{}::: each {{in=([1, 2]) as=i}}\nMine {{{{i}}}}\n::: /each\n",
++        example.repeat(3)
++    );
++    let work = |work| {
++        limited(
++            &input,
++            expand::Options {
++                work,
++                ..expand::Options::default()
++            },
++        )
++    };
++    // Twelve units for the examples and three for the document's own: with ten, the third example crosses the
++    // limit, and the document's `each` has nothing left.
++    assert_eq!(work(10).found, [at("F034", 14, 1), at("F034", 19, 1)]);
++    assert_eq!(work(15).found, []);
++}
+diff --git a/crates/processor/tests/expand/main.rs b/crates/processor/tests/expand/main.rs
+index 72a435b..35404cc 100644
+--- a/crates/processor/tests/expand/main.rs
++++ b/crates/processor/tests/expand/main.rs
+@@ -8,6 +8,7 @@ mod common;
+ mod components;
+ mod data;
+ mod host_components;
++mod limits;
+ mod tree;
+ 
+ use common::place;
+diff --git a/crates/processor/tests/expand/tree.rs b/crates/processor/tests/expand/tree.rs
+index c564228..512a857 100644
+--- a/crates/processor/tests/expand/tree.rs
++++ b/crates/processor/tests/expand/tree.rs
+@@ -1,4 +1,4 @@
+-//! The expanded tree: every mdast node, origins, URLs, paths that fail, and the expansion limit.
++//! The expanded tree: every mdast node, origins, URLs, and paths that fail.
+ 
+ use super::*;
+ use crate::common::at;
+@@ -127,26 +127,3 @@ fn paths_that_fail_when_evaluated_are_shown_as_written() {
+         "{{md.data.team.missing}} and {{md.slot}}.|Ana"
+     );
+ }
+-
+-#[test]
+-fn the_limit_stops_templates_and_invocations() {
+-    let input = "```compmd component=pair\n---\nA\n\nB\n```\n\n::: each {in=([1, 2, 3]) as=i}\n:: pair[P]\n::: /each\n\n```compmd component=wide\nparams:\n  rows: array\n  as: name\nslots:\n  default: {each: rows, as: as}\n---\n{{md.slot}}\n```\n\n::: wide {rows=([1, 2, 3]) as=r}\nRow {{r}}\n::: /wide\n";
+-    let limited = |limit| {
+-        render(
+-            input,
+-            Setup {
+-                options: expand::Options {
+-                    limit,
+-                    ..expand::Options::default()
+-                },
+-                ..Setup::default()
+-            },
+-        )
+-    };
+-    let rendered = limited(4);
+-    assert_eq!(rendered.found, [at("F034", 9, 1)]);
+-    assert_eq!(text(&rendered.tree), "P|Row {{r}}");
+-    let unlimited = limited(1000);
+-    assert_eq!(unlimited.found, []);
+-    assert_eq!(text(&unlimited.tree), "AB|AB|AB|Row 1Row 2Row 3");
+-}

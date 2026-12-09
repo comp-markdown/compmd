@@ -1,0 +1,1752 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a1072227..b2dda3d4 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -579,6 +579,7 @@ dependencies = [
+  "thiserror",
+  "tiny_http",
+  "unicode-width",
++ "ureq",
+  "url",
+ ]
+ 
+diff --git a/crates/lsp/Cargo.toml b/crates/lsp/Cargo.toml
+index 55b15e61..2eb5a8fe 100644
+--- a/crates/lsp/Cargo.toml
++++ b/crates/lsp/Cargo.toml
+@@ -36,6 +36,7 @@ serde_json.workspace = true
+ thiserror.workspace = true
+ tiny_http.workspace = true
+ unicode-width.workspace = true
++ureq.workspace = true
+ url.workspace = true
+ 
+ [dev-dependencies]
+diff --git a/crates/lsp/README.md b/crates/lsp/README.md
+index 960cae8c..1717510f 100644
+--- a/crates/lsp/README.md
++++ b/crates/lsp/README.md
+@@ -4,7 +4,7 @@ The [CompMD](https://compmd.dev/) language server ([its design](https://github.c
+ 
+ - Each open document has a worker of its own, which keeps the document's processor and applies the writer's edits to it incrementally; the diagnostics are published after each, with their code, severity, related places and a link to the spec's catalog.
+ - A document's root, configuration and packs are read as its hosts read them (`compmd-project`), so the editor shows what the site renders; its components are analysed too (W104, `compmd-components`).
+-- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
++- The settings are the editor's, under `compmd` (`workspace/configuration`, or `initializationOptions`): `packs.suggest`, `packs.network`, `packs.index`, `preview.browser`, `trace`, the drawing's `render` (below), values as inlay hints' `render.values`, `markdown.enabled`, and the tables' `tables.alignOnType` and `tables.alignOnFormat` (both `true`).
+ - A change to the configuration, a package, a lock file or an imported file reloads the open documents.
+ - An import of one of CompMD's own packs (`@comp-markdown`) that the site can't load is warned about on its line. The server asks once per project whether to add npm as their registry (`window/showMessageRequest`); **Add**, or the import's quick fix, the command `compmd.addRegistry` (the document's URI its argument), writes it into the configuration on the disk, or a new `compmd.config.json`, and says which file it wrote (`window/showMessage`).
+ - Completion, hover, signature help and go to definition, from the processor's hints (`hint_at`, `signature_at`, `definition_at`): components, params and their values, slots, frontmatter keys, types, `md.` paths, and functions with their documentation from the processor's catalog; a component of the project's folder or installed packs completes with the import that takes it, in the frontmatter's own syntax, and so does a code block's language one of their code renderers renders; on a code block whose language none the document names renders, the quick fix *Import `<pack>` to render this block*.
+@@ -152,7 +152,7 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
+ In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+ 
+ **Versions:**
+-- **0.15.0:** on the processor's 0.15.0, the spec's draft `1.0-draft.25`: every document gets `@compmd/basics` (`foldable`, `steps`, `tabs` and `tab`) without importing it, unless the configuration says `"basics": false`, with completion, hover and the preview drawing them; a pure expression names IANA time zones, the formatting functions take a locale, `md.parseDate` is new, and `optional.none()` is typed from its other branch. The preview offers **Host style**, the page's look chosen from the Developer Tools' host styles, which the server serves to its frames under `host-styles/` in place of its one stylesheet, the choice kept between runs; and it shows the sandbox's dialog asking the reader about a data origin.
++- **0.15.0:** on the processor's 0.15.0, the spec's draft `1.0-draft.25`: every document gets `@compmd/basics` (`foldable`, `steps`, `tabs` and `tab`) without importing it, unless the configuration says `"basics": false`, with completion, hover and the preview drawing them; a pure expression names IANA time zones, the formatting functions take a locale, `md.parseDate` is new, and `optional.none()` is typed from its other branch. The preview offers **Host style**, the page's look chosen from the Developer Tools' host styles, which the server serves to its frames under `host-styles/` in place of its one stylesheet, the choice kept between runs; and it shows the sandbox's dialog asking the reader about a data origin. Known packs from the pack index ([its design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md), decision 7): completion, auto-import and their quick fixes offer the components the index lists, each listed pack's newest version's, with their signatures and docs, read once for the server and kept in the user's cache (`packs.index`, CompMD's index by default, `""` for none; off with `packs.network: false` but for what was kept). `@comp-markdown` is no longer a suggested scope by default: the index lists CompMD's packs.
+ - **0.14.0:** a component's documentation, from its signature (spec §7.3): a hover on a component shows its `doc`, its params and slots with theirs, and its examples as ` ```compmd ` blocks; a hover on a slot shows its `doc`; completion items for components and slots, and signature help, carry their docs. The built-ins are documented, so a hover on `box` shows what one on a pack's `card` does. The preview draws each example of the document's own definitions under its definition. W127 for a `doc` or `examples` of the wrong type. A `preview.browser` that names no program, no file at its path and no name on `PATH`, is the preview request's error on every platform, where an emulated process start could take it for one that started.
+ - **0.13.0:** the drawing as render-markdown.nvim draws: a table's cells are padded to their columns' widths as they show, whether its text is aligned or not (after the text, before it in a column aligned right, around it centred, never at a pipe), its borders drawn only on a row as wide as the header, each row giving way on its own line; a client that hides Markdown's inline markup in a `.md` file says so (`concealsMarkdown`), and its cells are measured without it. A long line in a container is no longer laid out as a `block`: it wraps as the editor wraps it, its gutter an `insert`. A table wider than a window that wraps is still laid out as a `block`.
+ - **0.12.0:** the first version: documents and their diagnostics, settings, watched files, semantic tokens, completion, hover, signature help, go to definition, document symbols, folding and `compmd/blocks`. Packs: CompMD's own (`@comp-markdown`) with no configuration, known packs from registries that complete with their import (`packs.suggest`, `packs.network`), the question and the quick fix that write their registry into the configuration (`compmd.addRegistry`), and *generate* and *update signature* for a host-language component. Links and headings, in CompMD and Markdown files: go to definition, references, hover, completion, the `broken-link` warning, rename of headings, labels and files, and workspace symbols, from a project index, wiki links and passage links included (`links.enabled`, `links.completion`, `links.diagnostics`, `links.rename`, `links.wiki`, `markdown.wikiLinks`). Markdown files: a `.md` file without an `md` key is CommonMark and GFM, with Markdown's features and the code action *Read as CompMD* (`markdown.enabled`). The drawing plan, `compmd/drawing` and `compmd/drawing/refresh`, for an editor's renderer (`render`); tables aligned on formatting and as they are typed, with code actions on their rows and columns (`tables.alignOnType`, `tables.alignOnFormat`); values as inlay hints (`render.values`); and the preview in the browser, `compmd.preview` and *Open preview* (`preview.browser`).
+diff --git a/crates/lsp/src/lib.rs b/crates/lsp/src/lib.rs
+index 6c7229e1..8d41f583 100644
+--- a/crates/lsp/src/lib.rs
++++ b/crates/lsp/src/lib.rs
+@@ -21,6 +21,7 @@ mod json_object;
+ mod links;
+ mod own_packs;
+ mod pack_components;
++mod pack_index;
+ mod places;
+ mod plain_markdown_file;
+ mod preview;
+diff --git a/crates/lsp/src/pack_components.rs b/crates/lsp/src/pack_components.rs
+index 504970b2..fa062be1 100644
+--- a/crates/lsp/src/pack_components.rs
++++ b/crates/lsp/src/pack_components.rs
+@@ -5,6 +5,7 @@
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
+ 
++use std::collections::HashSet;
+ use std::path::Path;
+ use std::rc::Rc;
+ 
+@@ -32,6 +33,13 @@ pub(crate) struct PackComponent {
+ }
+ 
+ impl PackComponent {
++    /// Its pack's name, `@kit/notes`, from what an import writes to take it.
++    pub(crate) fn pack(&self) -> &str {
++        self.from
++            .rsplit_once('@')
++            .map_or(self.from.as_str(), |(pack, _)| pack)
++    }
++
+     /// The languages whose code blocks it renders (spec §7.7): none when it is no code renderer.
+     pub(crate) fn languages(&self) -> &[String] {
+         self.signature
+@@ -42,8 +50,13 @@ impl PackComponent {
+ }
+ 
+ /// The components the packs of the project at `root` export, then those of `suggested`, the packs suggested from
+-/// registries, which the project's hide; none when the project can't be read.
+-pub(crate) fn pack_components(root: &Path, suggested: Box<dyn Packs>) -> Vec<PackComponent> {
++/// registries, which the project's hide, then those of `indexed`, the pack index's, of the packs none of those have;
++/// none when the project can't be read.
++pub(crate) fn pack_components(
++    root: &Path,
++    suggested: Box<dyn Packs>,
++    indexed: &[PackComponent],
++) -> Vec<PackComponent> {
+     let Ok(Project {
+         listed, installed, ..
+     }) = Project::read(root, NPM)
+@@ -55,16 +68,27 @@ pub(crate) fn pack_components(root: &Path, suggested: Box<dyn Packs>) -> Vec<Pac
+         Box::new(installed),
+         suggested,
+     ]));
+-    packs
+-        .known()
++    let known = packs.known();
++    let mut components: Vec<PackComponent> = known
+         .iter()
+         .flat_map(|known| exported(known, &packs))
+-        .collect()
++        .collect();
++    let held: HashSet<String> = known
++        .iter()
++        .map(|known| known.release.pack.as_str().to_owned())
++        .collect();
++    components.extend(
++        indexed
++            .iter()
++            .filter(|component| !held.contains(component.pack()))
++            .cloned(),
++    );
++    components
+ }
+ 
+ /// What an import writes to take `release`: its major version, or its minor one below 1.0.0, as the spec's imports
+ /// write them.
+-fn from_of(release: &ReleaseId) -> String {
++pub(crate) fn from_of(release: &ReleaseId) -> String {
+     let version = &release.version;
+     if version.major == 0 {
+         format!("{}@0.{}", release.pack, version.minor)
+diff --git a/crates/lsp/src/pack_components/tests.rs b/crates/lsp/src/pack_components/tests.rs
+index 13ab4a49..50f8e92f 100644
+--- a/crates/lsp/src/pack_components/tests.rs
++++ b/crates/lsp/src/pack_components/tests.rs
+@@ -45,7 +45,7 @@ fn suggested() -> Box<dyn Packs> {
+ #[test]
+ fn a_packs_components_are_found_with_what_an_import_writes() {
+     let root = project_with_notes("found", "1.2.0");
+-    let [note] = pack_components(&root, Box::new(()))
++    let [note] = pack_components(&root, Box::new(()), &[])
+         .try_into()
+         .expect("one");
+     assert_eq!(
+@@ -58,12 +58,12 @@ fn a_packs_components_are_found_with_what_an_import_writes() {
+     );
+     let before_one = project_with_notes("zero", "0.3.1");
+     assert_eq!(
+-        pack_components(&before_one, Box::new(()))[0].from,
++        pack_components(&before_one, Box::new(()), &[])[0].from,
+         "@site/components@0.3"
+     );
+     fs::write(root.join("compmd.config.json"), r#"{"fetch": "proxy"}"#).expect("written");
+     assert_eq!(
+-        pack_components(&root, suggested()),
++        pack_components(&root, suggested(), &[]),
+         [],
+         "a project that can't be read"
+     );
+@@ -72,7 +72,7 @@ fn a_packs_components_are_found_with_what_an_import_writes() {
+ #[test]
+ fn the_suggested_packs_components_come_after_the_projects_with_their_signatures() {
+     let root = project_with_notes("suggested", "1.2.0");
+-    let found = pack_components(&root, suggested());
++    let found = pack_components(&root, suggested(), &[]);
+     let names: Vec<(&str, &str)> = found
+         .iter()
+         .map(|component| (component.name.as_str(), component.from.as_str()))
+@@ -88,3 +88,32 @@ fn the_suggested_packs_components_come_after_the_projects_with_their_signatures(
+     assert_eq!(signature.params[0].name, "label");
+     assert_eq!(found[1].description.as_deref(), Some("Badges."));
+ }
++
++#[test]
++fn the_pack_indexs_components_come_last_but_for_the_packs_held_already() {
++    let root = project_with_notes("indexed", "1.2.0");
++    let listed = |name: &str, from: &str| PackComponent {
++        name: name.into(),
++        from: from.into(),
++        ..PackComponent::default()
++    };
++    let indexed = [
++        listed("badge", "@comp-markdown/badge@0.3"),
++        listed("chart", "@comp-markdown/chart@0.1"),
++        listed("note", "@site/components@1"),
++    ];
++    let found = pack_components(&root, suggested(), &indexed);
++    let names: Vec<(&str, &str)> = found
++        .iter()
++        .map(|component| (component.name.as_str(), component.from.as_str()))
++        .collect();
++    assert_eq!(
++        names,
++        [
++            ("note", "@site/components@1"),
++            ("badge", "@comp-markdown/badge@1"),
++            ("chart", "@comp-markdown/chart@0.1")
++        ]
++    );
++    assert_eq!(indexed[1].pack(), "@comp-markdown/chart");
++}
+diff --git a/crates/lsp/src/pack_index.rs b/crates/lsp/src/pack_index.rs
+new file mode 100644
+index 00000000..bb3aefbb
+--- /dev/null
++++ b/crates/lsp/src/pack_index.rs
+@@ -0,0 +1,126 @@
++//! The packs a pack index lists, as known packs ([the language server], decision 7; [the pack index], decision 7): the
++//! components of each listed pack's newest version, from its entry (the registry companion, section 6.4), which
++//! completion, auto-import and quick fixes offer for a name nothing gives a document. The index only suggests: what
++//! a document imports is fetched from its registry as any pack is.
++//!
++//! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
++//! [the pack index]: https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md
++
++mod cache;
++mod client;
++
++pub(crate) use cache::IndexCache;
++pub(crate) use client::IndexClient;
++
++use std::time::Duration;
++
++use compmd::tree::Signature;
++use compmd_host::pack::ReleaseId;
++use serde::Deserialize;
++use serde_json::Value;
++
++use crate::pack_components::{PackComponent, from_of};
++
++/// CompMD's pack index, its root: the `compmd.packs.index` setting's default.
++pub(crate) const INDEX: &str = "https://index.compmd.dev/v1/";
++
++/// How long `packs.json` is used as read, before it is read again.
++pub(crate) const FRESH: Duration = Duration::from_hours(1);
++
++/// `packs.json`, as far as the server reads it (section 6.3).
++#[derive(Deserialize)]
++struct Lists {
++    packs: Vec<Listed>,
++}
++
++/// A listed pack: its name, whether it is built in, and its versions, newest first.
++#[derive(Deserialize)]
++struct Listed {
++    name: String,
++    #[serde(default, rename = "builtIn")]
++    built_in: bool,
++    versions: Vec<String>,
++}
++
++/// An entry, as far as the server reads it (section 6.4).
++#[derive(Deserialize)]
++struct Entry {
++    description: Option<String>,
++    components: Vec<EntryComponent>,
++}
++
++/// A component an entry describes: its name and its signature, as the parse tree writes it.
++#[derive(Deserialize)]
++struct EntryComponent {
++    name: String,
++    signature: Value,
++}
++
++/// What the index at `root` gives: the components it lists, and why some of it couldn't be read, for the log.
++#[derive(Debug, Default)]
++pub(crate) struct Indexed {
++    pub(crate) components: Vec<PackComponent>,
++    pub(crate) unread: Vec<String>,
++}
++
++/// The file at `path` under `root`: kept when it is, `fresh` enough or there is no `client`; read otherwise, and
++/// kept; the kept one, however old, when it can't be read. Gives why it couldn't, too.
++fn file(
++    (root, path): (&str, &str),
++    fresh: Duration,
++    client: Option<&IndexClient>,
++    cache: &IndexCache,
++) -> (Option<String>, Option<String>) {
++    let kept = cache.get(path);
++    let (Some(client), false) = (client, kept.as_ref().is_some_and(|kept| kept.age < fresh)) else {
++        return (kept.map(|kept| kept.text), None);
++    };
++    match client.text(&format!("{root}{path}")) {
++        Ok(text) => {
++            cache.put(path, &text);
++            (Some(text), None)
++        }
++        Err(why) => (kept.map(|kept| kept.text), Some(why)),
++    }
++}
++
++/// The components the index at `root` lists: each listed pack's newest version's, from its entry; not the built-ins',
++/// which the processor has. Read with `client`, or from `cache` alone without one (the `compmd.packs.network`
++/// setting off): `packs.json` when it is older than [`FRESH`], an entry once.
++pub(crate) fn indexed(root: &str, client: Option<&IndexClient>, cache: &IndexCache) -> Indexed {
++    let mut indexed = Indexed::default();
++    let (lists, why) = file((root, "packs.json"), FRESH, client, cache);
++    indexed.unread.extend(why);
++    let Some(lists) = lists.and_then(|text| serde_json::from_str::<Lists>(&text).ok()) else {
++        return indexed;
++    };
++    for listed in lists.packs.iter().filter(|listed| !listed.built_in) {
++        let Some(release) = listed.versions.first().and_then(|version| {
++            format!("{}@{version}", listed.name)
++                .parse::<ReleaseId>()
++                .ok()
++        }) else {
++            continue;
++        };
++        let path = format!("packs/{}/{}.json", listed.name, release.version);
++        // An entry never changes: once kept, it is never read again.
++        let (entry, why) = file((root, &path), Duration::MAX, client, cache);
++        indexed.unread.extend(why);
++        let Some(entry) = entry.and_then(|text| serde_json::from_str::<Entry>(&text).ok()) else {
++            continue;
++        };
++        let from = from_of(&release);
++        indexed
++            .components
++            .extend(entry.components.into_iter().map(|component| PackComponent {
++                name: component.name,
++                from: from.clone(),
++                description: entry.description.clone(),
++                signature: Signature::from_json(&component.signature),
++            }));
++    }
++    indexed
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lsp/src/pack_index/cache.rs b/crates/lsp/src/pack_index/cache.rs
+new file mode 100644
+index 00000000..d2d919fd
+--- /dev/null
++++ b/crates/lsp/src/pack_index/cache.rs
+@@ -0,0 +1,70 @@
++//! The pack index's files as the server last read them, kept on disk: an entry never changes (the registry companion,
++//! section 6.6), so it is read once; `packs.json` changes, so it is read again once it is old, and used old when the
++//! index can't be reached (section 6.8, *Unreachable*).
++
++use std::fs;
++use std::path::{Path, PathBuf};
++use std::time::{Duration, SystemTime};
++
++/// The index's files the server read, in a folder of the user's cache, a folder for each index's root.
++#[derive(Clone, Debug)]
++pub(crate) struct IndexCache {
++    folder: PathBuf,
++}
++
++/// A file the cache holds: its text, and how long ago it was read.
++pub(crate) struct Kept {
++    pub(crate) text: String,
++    pub(crate) age: Duration,
++}
++
++impl IndexCache {
++    /// The files of the index at `root`, kept in `cache`.
++    pub(crate) fn new(cache: &Path, root: &str) -> Self {
++        let name: String = root
++            .chars()
++            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
++            .collect();
++        Self {
++            folder: cache.join(name),
++        }
++    }
++
++    /// The file at `path` under the index's root, when it was kept.
++    pub(crate) fn get(&self, path: &str) -> Option<Kept> {
++        let file = self.file(path)?;
++        let text = fs::read_to_string(&file).ok()?;
++        let modified = fs::metadata(&file).and_then(|meta| meta.modified()).ok()?;
++        let age = SystemTime::now()
++            .duration_since(modified)
++            .unwrap_or_default();
++        Some(Kept { text, age })
++    }
++
++    /// Keeps `text` as the file at `path`; a file that can't be written is read again next time.
++    pub(crate) fn put(&self, path: &str, text: &str) {
++        let Some(file) = self.file(path) else {
++            return;
++        };
++        if let Some(parent) = file.parent() {
++            let _ = fs::create_dir_all(parent);
++        }
++        let _ = fs::write(file, text);
++    }
++
++    /// Where the file at `path` is kept: none for a path that would leave the folder.
++    fn file(&self, path: &str) -> Option<PathBuf> {
++        let segments: Vec<&str> = path.split('/').collect();
++        if segments
++            .iter()
++            .any(|segment| segment.is_empty() || *segment == "." || *segment == "..")
++        {
++            return None;
++        }
++        Some(
++            segments
++                .iter()
++                .fold(self.folder.clone(), |at, segment| at.join(segment)),
++        )
++    }
++}
+diff --git a/crates/lsp/src/pack_index/client.rs b/crates/lsp/src/pack_index/client.rs
+new file mode 100644
+index 00000000..6f195d24
+--- /dev/null
++++ b/crates/lsp/src/pack_index/client.rs
+@@ -0,0 +1,45 @@
++//! The pack index's files over HTTPS, with `ureq` (the registry companion, section 6).
++
++use std::time::Duration;
++
++use ureq::Agent;
++
++/// A client of a pack index: blocking, so the server runs it on its fetch thread.
++#[derive(Clone, Debug)]
++pub(crate) struct IndexClient {
++    agent: Agent,
++}
++
++impl IndexClient {
++    /// A client whose every request, its body read whole, takes at most `timeout`.
++    pub(crate) fn new(timeout: Duration) -> Self {
++        let config = Agent::config_builder()
++            .timeout_global(Some(timeout))
++            .http_status_as_error(false)
++            .build();
++        Self {
++            agent: config.into(),
++        }
++    }
++
++    /// The text at `url`.
++    ///
++    /// # Errors
++    ///
++    /// When it gives no answer, answers other than 2xx, or its body can't be read.
++    pub(crate) fn text(&self, url: &str) -> Result<String, String> {
++        let mut response = self
++            .agent
++            .get(url)
++            .call()
++            .map_err(|error| format!("{url}: {error}"))?;
++        let status = response.status().as_u16();
++        if !(200..=299).contains(&status) {
++            return Err(format!("{url} answered {status}"));
++        }
++        response
++            .body_mut()
++            .read_to_string()
++            .map_err(|error| format!("{url}: {error}"))
++    }
++}
+diff --git a/crates/lsp/src/pack_index/tests.rs b/crates/lsp/src/pack_index/tests.rs
+new file mode 100644
+index 00000000..ed304f2e
+--- /dev/null
++++ b/crates/lsp/src/pack_index/tests.rs
+@@ -0,0 +1,170 @@
++use std::collections::HashMap;
++use std::path::PathBuf;
++use std::sync::{Arc, Mutex};
++use std::thread;
++use std::time::Duration;
++
++use serde_json::json;
++
++use super::{FRESH, IndexCache, IndexClient, indexed};
++
++/// An index served on a port of its own, its files by path, and the paths asked, in order.
++struct Served {
++    root: String,
++    asked: Arc<Mutex<Vec<String>>>,
++}
++
++fn serve(files: HashMap<String, String>) -> Served {
++    let server = tiny_http::Server::http("127.0.0.1:0").expect("a port");
++    let root = format!("http://{}/v1/", server.server_addr());
++    let asked = Arc::new(Mutex::new(Vec::new()));
++    let log = Arc::clone(&asked);
++    thread::spawn(move || {
++        for request in server.incoming_requests() {
++            let path = request.url().trim_start_matches("/v1/").to_owned();
++            log.lock().expect("the log").push(path.clone());
++            let response = match files.get(&path) {
++                Some(text) => tiny_http::Response::from_string(text.clone()),
++                None => tiny_http::Response::from_string("").with_status_code(404),
++            };
++            let _ = request.respond(response);
++        }
++    });
++    Served { root, asked }
++}
++
++/// An index of a built-in and of `@kit/charts`, two versions, the newest with a `chart` and a `spark`.
++fn files() -> HashMap<String, String> {
++    let signature = json!({ "params": [{ "name": "rows", "type": "array", "optional": false, "default": null, "doc": "The rows." }], "slots": null, "headings": "relative", "doc": "A chart." });
++    HashMap::from([
++        (
++            "packs.json".into(),
++            json!({ "format": 1, "packs": [
++                { "name": "@compmd/core", "builtIn": true, "versions": ["0.15.0"] },
++                { "name": "@kit/charts", "versions": ["1.2.0", "1.1.0"] },
++            ] })
++            .to_string(),
++        ),
++        (
++            "packs/@kit/charts/1.2.0.json".into(),
++            json!({ "format": 1, "name": "@kit/charts", "version": "1.2.0", "description": "Charts.", "components": [
++                { "name": "chart", "kind": "code", "signature": signature },
++                { "name": "spark", "kind": "code", "signature": { "params": [] } },
++            ] })
++            .to_string(),
++        ),
++    ])
++}
++
++/// A cache folder of its own.
++fn cache(name: &str) -> PathBuf {
++    let folder =
++        std::env::temp_dir().join(format!("compmd-lsp-index-{name}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&folder);
++    folder
++}
++
++fn client() -> IndexClient {
++    IndexClient::new(Duration::from_secs(5))
++}
++
++#[test]
++fn lists_each_packs_newest_versions_components_but_the_built_ins() {
++    let served = serve(files());
++    let cache = IndexCache::new(&cache("lists"), &served.root);
++    let read = indexed(&served.root, Some(&client()), &cache);
++    assert_eq!(read.unread, Vec::<String>::new());
++    let names: Vec<_> = read
++        .components
++        .iter()
++        .map(|c| (c.name.as_str(), c.from.as_str()))
++        .collect();
++    assert_eq!(
++        names,
++        [("chart", "@kit/charts@1"), ("spark", "@kit/charts@1")]
++    );
++    let chart = &read.components[0];
++    assert_eq!(chart.description.as_deref(), Some("Charts."));
++    let signature = chart.signature.as_ref().expect("its signature");
++    assert_eq!(signature.doc(), Some("A chart."));
++    assert_eq!(signature.params[0].doc.as_deref(), Some("The rows."));
++    assert_eq!(
++        *served.asked.lock().expect("the log"),
++        ["packs.json", "packs/@kit/charts/1.2.0.json"]
++    );
++}
++
++#[test]
++fn keeps_what_it_read_and_reads_only_a_list_grown_old() {
++    let served = serve(files());
++    let cache = IndexCache::new(&cache("keeps"), &served.root);
++    indexed(&served.root, Some(&client()), &cache);
++    // Read again at once: the list is fresh and the entry kept, so nothing is asked.
++    let again = indexed(&served.root, Some(&client()), &cache);
++    assert_eq!(again.components.len(), 2);
++    assert_eq!(served.asked.lock().expect("the log").len(), 2);
++    // Without the network, from what was kept.
++    let offline = indexed(&served.root, None, &cache);
++    assert_eq!(offline.components.len(), 2);
++    assert!(FRESH > Duration::ZERO);
++}
++
++#[test]
++fn says_why_it_couldnt_read_and_uses_what_it_kept() {
++    let served = serve(files());
++    let folder = cache("unread");
++    let kept = IndexCache::new(&folder, &served.root);
++    indexed(&served.root, Some(&client()), &kept);
++    // A root that answers nothing: nothing kept for it, and why.
++    let gone = "http://127.0.0.1:9/v1/";
++    let read = indexed(gone, Some(&client()), &IndexCache::new(&folder, gone));
++    assert_eq!(read.components, Vec::new());
++    assert_eq!(read.unread.len(), 1, "{:?}", read.unread);
++    // An entry the index doesn't serve is left out, and said.
++    let mut missing = files();
++    missing.remove("packs/@kit/charts/1.2.0.json");
++    let served = serve(missing);
++    let read = indexed(
++        &served.root,
++        Some(&client()),
++        &IndexCache::new(&cache("missing"), &served.root),
++    );
++    assert_eq!(read.components, Vec::new());
++    assert_eq!(read.unread.len(), 1);
++    assert!(read.unread[0].contains("answered 404"), "{:?}", read.unread);
++}
++
++#[test]
++fn skips_what_isnt_an_index() {
++    let served = serve(HashMap::from([
++        ("packs.json".into(), json!({ "format": 1, "packs": [{ "name": "@kit/charts", "versions": [] }, { "name": "@kit/maps", "versions": ["x"] }, { "name": "@kit/notes", "versions": ["1.0.0"] }] }).to_string()),
++        ("packs/@kit/notes/1.0.0.json".into(), "not JSON".into()),
++    ]));
++    let read = indexed(
++        &served.root,
++        Some(&client()),
++        &IndexCache::new(&cache("skips"), &served.root),
++    );
++    assert_eq!(read.components, Vec::new());
++    let served = serve(HashMap::from([("packs.json".into(), "[]".into())]));
++    let read = indexed(
++        &served.root,
++        Some(&client()),
++        &IndexCache::new(&cache("not-lists"), &served.root),
++    );
++    assert_eq!(read.components, Vec::new());
++}
++
++#[test]
++fn keeps_no_file_outside_its_folder() {
++    let cache = IndexCache::new(&cache("outside"), "http://index/v1/");
++    cache.put("../escape.json", "{}");
++    cache.put("packs//x.json", "{}");
++    assert!(cache.get("../escape.json").is_none());
++    assert!(cache.get("packs//x.json").is_none());
++    cache.put("packs.json", "{}");
++    assert_eq!(
++        cache.get("packs.json").map(|kept| kept.text),
++        Some("{}".into())
++    );
++}
+diff --git a/crates/lsp/src/registry_packs.rs b/crates/lsp/src/registry_packs.rs
+index cb7f5829..12386750 100644
+--- a/crates/lsp/src/registry_packs.rs
++++ b/crates/lsp/src/registry_packs.rs
+@@ -10,12 +10,14 @@ use std::path::PathBuf;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::{Arc, Mutex, PoisonError};
+ use std::thread;
+-use std::time::Duration;
++use std::time::{Duration, Instant};
+ 
+ use compmd_host::pack::PackName;
+ use compmd_host::registry::{Client, FolderCache, Needed, Options, Resolved, resolve};
+ use crossbeam_channel::{Sender, unbounded};
+ 
++use crate::pack_components::PackComponent;
++use crate::pack_index::{FRESH, IndexCache, IndexClient, Indexed, indexed};
+ use crate::worker::Job;
+ 
+ /// How long one request to a registry may take, its body read whole.
+@@ -38,6 +40,33 @@ enum Asked {
+         scopes: Vec<String>,
+         reply: Sender<Job>,
+     },
++    /// The packs the pack index at `root` lists.
++    Index { root: String, reply: Sender<Job> },
++}
++
++/// What the thread read of each pack index this session, by its root, and when: read again once it is older than
++/// [`FRESH`], so an index is read once however many documents ask.
++type IndexesRead = HashMap<String, (Instant, Arc<Vec<PackComponent>>)>;
++
++/// The components the index at `root` lists: as read this session when that was within [`FRESH`]; read otherwise,
++/// with `client` (none when the network is off) and its files kept in `cache`. Gives why some of it couldn't be read.
++fn index_read(
++    root: &str,
++    read: &mut IndexesRead,
++    client: Option<&IndexClient>,
++    cache: &std::path::Path,
++) -> (Arc<Vec<PackComponent>>, Vec<String>) {
++    if let Some((at, components)) = read.get(root)
++        && at.elapsed() < FRESH
++    {
++        return (Arc::clone(components), Vec::new());
++    }
++    let Indexed { components, unread } = indexed(root, client, &IndexCache::new(cache, root));
++    let components = Arc::new(components);
++    if unread.is_empty() {
++        read.insert(root.to_owned(), (Instant::now(), Arc::clone(&components)));
++    }
++    (components, unread)
+ }
+ 
+ /// The fetch thread, as the server and its workers reach it.
+@@ -51,6 +80,10 @@ pub(crate) struct RegistryPacks {
+     /// The registry of CompMD's own packs when a configuration names none for them, and of a suggested scope it names
+     /// none for: npm's.
+     own: Arc<str>,
++    /// The pack index's root when the `compmd.packs.index` setting names none: CompMD's.
++    default_index: Arc<str>,
++    /// The pack index's root the known packs come from, from the `compmd.packs.index` setting; empty for none.
++    index: Arc<Mutex<String>>,
+ }
+ 
+ /// The user's cache folder for packs: `compmd/packs` in the platform's cache directory, from its environment
+@@ -121,18 +154,23 @@ fn suggested(
+ 
+ impl RegistryPacks {
+     /// Starts the thread, its cache in `cache`, CompMD's own packs from `own` when a configuration names no registry
+-    /// for them.
+-    pub(crate) fn start(cache: PathBuf, own: &str) -> Self {
++    /// for them, and the known packs from the pack index at `index` when the settings name none. It reads no index
++    /// until the settings say which ([`RegistryPacks::set_index`]).
++    pub(crate) fn start(cache: PathBuf, own: &str, index: &str) -> Self {
+         let (asked, received) = unbounded::<Asked>();
+         let network = Arc::new(AtomicBool::new(true));
+         let online = Arc::clone(&network);
+         let npm: Arc<str> = own.into();
+         let registry = Arc::clone(&npm);
++        let index_cache = cache.with_file_name("index");
+         thread::spawn(move || {
+             let (client, cache) = (Client::new(TIMEOUT), FolderCache::new(cache));
++            let index_client = IndexClient::new(TIMEOUT);
+             let mut searched = Searched::new();
++            let mut indexes = IndexesRead::new();
+             for asked in received {
+-                let reachable = online.load(Ordering::Relaxed).then_some(&client);
++                let online_now = online.load(Ordering::Relaxed);
++                let reachable = online_now.then_some(&client);
+                 match asked {
+                     Asked::Packs {
+                         options,
+@@ -166,6 +204,15 @@ impl RegistryPacks {
+                             unsearched,
+                         });
+                     }
++                    Asked::Index { root, reply } => {
++                        let (components, unread) = index_read(
++                            &root,
++                            &mut indexes,
++                            online_now.then_some(&index_client),
++                            &index_cache,
++                        );
++                        let _ = reply.send(Job::Indexed { components, unread });
++                    }
+                 }
+             }
+         });
+@@ -174,9 +221,34 @@ impl RegistryPacks {
+             network,
+             suggest: Arc::default(),
+             own: npm,
++            default_index: index.into(),
++            index: Arc::default(),
+         }
+     }
+ 
++    /// Asks for the packs the pack index lists; what was got comes to `reply` as [`Job::Indexed`]. Nothing is asked
++    /// while the settings name no index.
++    pub(crate) fn index(&self, reply: Sender<Job>) {
++        let root = self
++            .index
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .clone();
++        if !root.is_empty() {
++            let _ = self.asked.send(Asked::Index { root, reply });
++        }
++    }
++
++    /// The pack index the `compmd.packs.index` setting names, in place of the one before: its default when it names
++    /// none, none when it is empty. Gives whether it changed.
++    pub(crate) fn set_index(&self, setting: Option<String>) -> bool {
++        let root = setting.unwrap_or_else(|| self.default_index.to_string());
++        let mut held = self.index.lock().unwrap_or_else(PoisonError::into_inner);
++        let changed = *held != root;
++        *held = root;
++        changed
++    }
++
+     /// The registry of CompMD's own packs when a configuration names none for them.
+     pub(crate) fn own(&self) -> &str {
+         &self.own
+@@ -237,6 +309,7 @@ mod tests {
+         let registry = RegistryPacks::start(
+             std::env::temp_dir().join("compmd-lsp-scopes-cache"),
+             "http://127.0.0.1:9/",
++            "http://127.0.0.1:9/v1/",
+         );
+         assert_eq!(registry.writer_scopes(), Vec::<String>::new());
+         assert!(registry.set_writer_scopes(vec!["@acme".into()]));
+diff --git a/crates/lsp/src/server.rs b/crates/lsp/src/server.rs
+index 57884113..549f5928 100644
+--- a/crates/lsp/src/server.rs
++++ b/crates/lsp/src/server.rs
+@@ -55,6 +55,7 @@ use crate::features::{
+ use crate::files::OpenTexts;
+ use crate::links::wiki_links::WikiLinks;
+ use crate::own_packs::NPM;
++use crate::pack_index::INDEX;
+ use crate::plain_markdown_file::is_plain_markdown_file;
+ use crate::preview::PreviewFiles;
+ use crate::project_index::ProjectIndex;
+@@ -339,9 +340,11 @@ impl Server {
+         let markdown_switched = settings.markdown.enabled != self.settings.markdown.enabled;
+         let warnings_switched = settings.links.warns() != self.settings.links.warns();
+         self.registry.set_network(settings.packs.network);
++        let index_switched = self.registry.set_index(settings.packs.index.clone());
+         if self
+             .registry
+             .set_writer_scopes(settings.packs.suggest.clone())
++            || index_switched
+         {
+             self.reload_all();
+         }
+@@ -759,18 +762,19 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
+     serve_with(
+         connection,
+         user_cache(),
+-        NPM,
++        (NPM, INDEX),
+         Box::new(open_in_browser),
+         PreviewFiles::embedded,
+     )
+ }
+ 
+ /// [`serve`], registry packs kept in `cache`, CompMD's own packs from `own` when a configuration names no registry for
+-/// them, pages opened with `open_page`, and previews' pages from `previews`.
++/// them and the known packs from the pack index at `index` when the settings name none, pages opened with
++/// `open_page`, and previews' pages from `previews`.
+ fn serve_with(
+     connection: &Connection,
+     cache: PathBuf,
+-    own: &str,
++    (own, index): (&str, &str),
+     open_page: Opener,
+     previews: PreviewSource,
+ ) -> Result<(), ServerError> {
+@@ -814,7 +818,7 @@ fn serve_with(
+         open: OpenTexts::default(),
+         documents: HashMap::new(),
+         output,
+-        registry: RegistryPacks::start(cache, own),
++        registry: RegistryPacks::start(cache, own, index),
+         questioned: HashSet::new(),
+         questions: HashMap::new(),
+         open_page,
+diff --git a/crates/lsp/src/server/tests.rs b/crates/lsp/src/server/tests.rs
+index c2470e5f..39b4572d 100644
+--- a/crates/lsp/src/server/tests.rs
++++ b/crates/lsp/src/server/tests.rs
+@@ -72,7 +72,13 @@ impl Client {
+                     .push((url.to_owned(), browser.map(str::to_owned)));
+                 Ok(())
+             });
+-            serve_with(&server_side, cache, &own, open, previews)
++            serve_with(
++                &server_side,
++                cache,
++                (&own, "http://127.0.0.1:9/v1/"),
++                open,
++                previews,
++            )
+         });
+         let client = Self {
+             connection,
+diff --git a/crates/lsp/src/server/tests/suggested.rs b/crates/lsp/src/server/tests/suggested.rs
+index 1d975ea8..59d73e92 100644
+--- a/crates/lsp/src/server/tests/suggested.rs
++++ b/crates/lsp/src/server/tests/suggested.rs
+@@ -1,13 +1,50 @@
+-//! The known packs from registries (decision 7, Q2): the packs the suggested scopes' search lists, here on a registry
+-//! served on the machine, offered by completion with their import, in the scopes' order, and from the cache with the
+-//! network off.
++//! The known packs (decision 7, Q2): the packs the pack index lists, and those the suggested scopes' search lists, here
++//! on an index and a registry served on the machine, offered by completion with their import, in the scopes' order,
++//! and from the cache with the network off.
+ 
++use std::collections::HashMap;
+ use std::path::Path;
++use std::sync::Mutex;
+ 
+ use compmd_host::registry::{LocalRegistry, ServedPack};
+ 
+ use super::*;
+ 
++/// A pack index served on the machine, listing `@comp-markdown/badge` 1.0.0, and the paths it was asked, in order.
++struct ServedIndex {
++    root: String,
++    asked: Arc<Mutex<Vec<String>>>,
++}
++
++fn serve_index() -> ServedIndex {
++    let entry = json!({ "format": 1, "name": "@comp-markdown/badge", "version": "1.0.0", "description": "The badge.", "components": [
++        { "name": "badge", "kind": "compmd", "signature": { "params": [{ "name": "tone", "type": { "enum": ["subtle", "strong"] }, "optional": true, "default": null, "doc": null }], "slots": null, "headings": "relative" } },
++    ] });
++    let files = HashMap::from([
++        (
++            "packs.json".to_owned(),
++            json!({ "format": 1, "packs": [{ "name": "@comp-markdown/badge", "versions": ["1.0.0"] }] }).to_string(),
++        ),
++        ("packs/@comp-markdown/badge/1.0.0.json".to_owned(), entry.to_string()),
++    ]);
++    let server = tiny_http::Server::http("127.0.0.1:0").expect("a port");
++    let root = format!("http://{}/v1/", server.server_addr());
++    let asked = Arc::new(Mutex::new(Vec::new()));
++    let log = Arc::clone(&asked);
++    thread::spawn(move || {
++        for request in server.incoming_requests() {
++            let path = request.url().trim_start_matches("/v1/").to_owned();
++            log.lock().expect("the log").push(path.clone());
++            let response = match files.get(&path) {
++                Some(text) => tiny_http::Response::from_string(text.clone()),
++                None => tiny_http::Response::from_string("").with_status_code(404),
++            };
++            let _ = request.respond(response);
++        }
++    });
++    ServedIndex { root, asked }
++}
++
+ /// The pack `name`, a pack by its keyword, at 1.0.0, exporting `component`.
+ fn pack(name: &str, component: &str) -> ServedPack {
+     let manifest = json!({ "name": name, "version": "1.0.0", "keywords": ["compmd-pack"], "description": format!("The {component}.") });
+@@ -60,10 +97,15 @@ fn labels(items: &[Value]) -> Vec<&str> {
+ }
+ 
+ #[test]
+-fn compmds_own_packs_are_offered_with_their_import_and_no_configuration() {
+-    let dir = folder("suggested-own");
+-    let registry = LocalRegistry::serve(&[pack("@comp-markdown/badge", "badge")]).expect("served");
+-    let client = client(&dir, &registry, &json!({}));
++fn the_pack_indexs_packs_are_offered_with_their_import_and_no_configuration() {
++    let dir = folder("suggested-index");
++    let index = serve_index();
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let client = client(
++        &dir,
++        &registry,
++        &json!({ "packs": { "index": index.root } }),
++    );
+     let uri = open(&client, &dir);
+     let items = offered(&client, &uri, "badge");
+     let badge = items
+@@ -71,9 +113,10 @@ fn compmds_own_packs_are_offered_with_their_import_and_no_configuration() {
+         .find(|item| item["label"] == "badge")
+         .expect("`badge`");
+     assert_eq!(badge["detail"], "imports it from `@comp-markdown/badge@1`");
++    // Its params from its signature in the entry, as the processor reads a fetched pack's.
+     assert_eq!(
+         badge["documentation"]["value"],
+-        "**`badge`**, from `@comp-markdown/badge@1`\n\nThe badge."
++        "**`badge`**, from `@comp-markdown/badge@1`\n\nThe badge.\n\nParams:\n- `tone`: one of subtle, strong"
+     );
+     assert!(
+         badge["additionalTextEdits"][0]["newText"]
+@@ -84,25 +127,63 @@ fn compmds_own_packs_are_offered_with_their_import_and_no_configuration() {
+     let other = uri_of(&dir.join("b.comp.md"));
+     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": other, "languageId": "compmd", "version": 1, "text": "::: no\n" } }));
+     offered(&client, &other, "badge");
+-    let searches = registry
+-        .asked()
+-        .into_iter()
+-        .filter(|path| {
+-            path == "/-/v1/search?text=scope:comp-markdown%20keywords:compmd-pack&size=250"
+-        })
+-        .count();
+-    assert_eq!(searches, 1, "once a session, however many documents");
++    assert_eq!(
++        *index.asked.lock().expect("the log"),
++        ["packs.json", "packs/@comp-markdown/badge/1.0.0.json"],
++        "once a session, however many documents"
++    );
++    assert!(
++        registry
++            .asked()
++            .iter()
++            .all(|path| !path.contains("comp-markdown")),
++        "no registry is searched for CompMD's packs"
++    );
+     client.stop();
+ }
+ 
+ #[test]
+-fn the_scopes_come_compmds_then_the_projects_then_the_writers() {
++fn with_the_network_off_the_pack_index_kept_is_offered_and_an_index_switched_off_offers_nothing() {
++    let dir = folder("suggested-index-offline");
++    let index = serve_index();
++    let registry = LocalRegistry::serve(&[]).expect("served");
++    let online = client(
++        &dir,
++        &registry,
++        &json!({ "packs": { "index": index.root } }),
++    );
++    let uri = open(&online, &dir);
++    offered(&online, &uri, "badge");
++    online.stop();
++    let asked = index.asked.lock().expect("the log").len();
++    let offline = client(
++        &dir,
++        &registry,
++        &json!({ "packs": { "index": index.root, "network": false } }),
++    );
++    let uri = open(&offline, &dir);
++    offered(&offline, &uri, "badge");
++    assert_eq!(
++        index.asked.lock().expect("the log").len(),
++        asked,
++        "from the cache alone"
++    );
++    offline.stop();
++    let none = client(&dir, &registry, &json!({ "packs": { "index": "" } }));
++    let uri = open(&none, &dir);
++    let at = json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 6 } });
++    let items = none
++        .ask(3, "textDocument/completion", at)
++        .result
++        .unwrap_or_default();
++    assert!(!items.to_string().contains("badge"), "{items}");
++    none.stop();
++}
++
++#[test]
++fn the_scopes_come_the_projects_then_the_writers() {
+     let dir = folder("suggested-order");
+-    let served = [
+-        pack("@comp-markdown/badge", "badge"),
+-        pack("@acme/map", "map"),
+-        pack("@zine/zebra", "zebra"),
+-    ];
++    let served = [pack("@acme/map", "map"), pack("@zine/zebra", "zebra")];
+     let registry = LocalRegistry::serve(&served).expect("served");
+     let config =
+         json!({ "registries": { "@acme": registry.url() }, "editor": { "suggest": ["@acme"] } });
+@@ -116,24 +197,25 @@ fn the_scopes_come_compmds_then_the_projects_then_the_writers() {
+     let items = offered(&client, &uri, "zebra");
+     let suggested: Vec<&str> = labels(&items)
+         .into_iter()
+-        .filter(|label| ["badge", "map", "zebra"].contains(label))
++        .filter(|label| ["map", "zebra"].contains(label))
+         .collect();
+-    assert_eq!(suggested, ["badge", "map", "zebra"]);
++    assert_eq!(suggested, ["map", "zebra"]);
+     client.stop();
+ }
+ 
+ #[test]
+ fn with_the_network_off_the_packs_kept_are_offered_and_no_registry_is_asked() {
+     let dir = folder("suggested-offline");
+-    let registry = LocalRegistry::serve(&[pack("@comp-markdown/badge", "badge")]).expect("served");
+-    let online = client(&dir, &registry, &json!({}));
++    let registry = LocalRegistry::serve(&[pack("@zine/zebra", "zebra")]).expect("served");
++    let suggest = |network: bool| json!({ "packs": { "suggest": ["@zine"], "network": network } });
++    let online = client(&dir, &registry, &suggest(true));
+     let uri = open(&online, &dir);
+-    offered(&online, &uri, "badge");
++    offered(&online, &uri, "zebra");
+     online.stop();
+     let asked = registry.asked().len();
+-    let offline = client(&dir, &registry, &json!({ "packs": { "network": false } }));
++    let offline = client(&dir, &registry, &suggest(false));
+     let uri = open(&offline, &dir);
+-    offered(&offline, &uri, "badge");
++    offered(&offline, &uri, "zebra");
+     assert_eq!(registry.asked().len(), asked, "from the cache alone");
+     offline.stop();
+ }
+diff --git a/crates/lsp/src/settings.rs b/crates/lsp/src/settings.rs
+index a435fbf7..3b0818b5 100644
+--- a/crates/lsp/src/settings.rs
++++ b/crates/lsp/src/settings.rs
+@@ -36,8 +36,11 @@ pub(crate) enum Trace {
+ pub(crate) struct PackSettings {
+     /// The writer's own suggested scopes, besides CompMD's and the project's.
+     pub(crate) suggest: Vec<String>,
+-    /// Whether the server may reach registries at all.
++    /// Whether the server may reach registries, and the pack index, at all.
+     pub(crate) network: bool,
++    /// The root of the pack index the known packs come from (`https://index.compmd.dev/v1/`, CompMD's, when absent);
++    /// an empty one for none.
++    pub(crate) index: Option<String>,
+ }
+ 
+ impl Default for PackSettings {
+@@ -45,6 +48,7 @@ impl Default for PackSettings {
+         Self {
+             suggest: Vec::new(),
+             network: true,
++            index: None,
+         }
+     }
+ }
+@@ -110,15 +114,21 @@ mod tests {
+     fn settings_have_defaults_and_come_under_compmd_or_alone() {
+         assert_eq!(Settings::from_value(&json!(null)), Settings::default());
+         assert!(Settings::default().packs.network);
+-        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
++        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false, "index": "" }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
+         let settings = Settings::from_value(&given);
+         assert_eq!(
+             settings.packs,
+             PackSettings {
+                 suggest: vec!["@acme".into()],
+-                network: false
++                network: false,
++                index: Some(String::new()),
+             }
+         );
++        assert_eq!(
++            Settings::default().packs.index,
++            None,
++            "CompMD's, by default"
++        );
+         assert_eq!(settings.preview.browser.as_deref(), Some("firefox"));
+         assert_eq!(settings.trace, Trace::Verbose);
+         assert_eq!(
+diff --git a/crates/lsp/src/suggested_packs.rs b/crates/lsp/src/suggested_packs.rs
+index 8816bcb0..9f2ff225 100644
+--- a/crates/lsp/src/suggested_packs.rs
++++ b/crates/lsp/src/suggested_packs.rs
+@@ -1,6 +1,6 @@
+ //! The packs the editor suggests from registries ([the language server], decision 7, Q2): the latest release of each
+-//! pack its suggested scopes list, CompMD's own first, then the project's (`editor.suggest`), then the writer's (the
+-//! `compmd.packs.suggest` setting). They only suggest: completion and auto-import offer them, and nothing the
++//! pack its suggested scopes list, the project's (`editor.suggest`), then the writer's (the `compmd.packs.suggest`
++//! setting), for a team's own or private packs; listed packs come from the pack index (`pack_index`). They only suggest: completion and auto-import offer them, and nothing the
+ //! document is processed with comes from them.
+ //!
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+@@ -13,7 +13,6 @@ use compmd_host::pack::{PackName, Place};
+ use compmd_host::registry::Resolved;
+ 
+ use crate::fetched_packs::loaded;
+-use crate::own_packs::SCOPE;
+ 
+ /// The releases fetched for suggesting, by pack.
+ type Held = HashMap<String, Vec<LoadedRelease>>;
+@@ -54,9 +53,12 @@ impl Packs for InScopeOrder {
+ }
+ 
+ /// The scopes suggested for a project whose configuration suggests `project`'s and whose writer suggests `writer`'s:
+-/// CompMD's own, then the project's, then the writer's, each once.
++/// the project's, then the writer's, each once. CompMD's own packs aren't a suggested scope: the pack index lists
++/// them ([the pack index], decision 7).
++///
++/// [the pack index]: https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md
+ pub(crate) fn scopes_of(project: &[String], writer: &[String]) -> Vec<String> {
+-    let mut scopes = vec![SCOPE.to_owned()];
++    let mut scopes = Vec::new();
+     for scope in project.iter().chain(writer) {
+         if !scopes.contains(scope) {
+             scopes.push(scope.clone());
+diff --git a/crates/lsp/src/suggested_packs/tests.rs b/crates/lsp/src/suggested_packs/tests.rs
+index e53568fb..52a6176a 100644
+--- a/crates/lsp/src/suggested_packs/tests.rs
++++ b/crates/lsp/src/suggested_packs/tests.rs
+@@ -35,14 +35,18 @@ fn known(suggested: &SuggestedPacks) -> Vec<String> {
+ }
+ 
+ #[test]
+-fn the_scopes_are_compmds_then_the_projects_then_the_writers_each_once() {
++fn the_scopes_are_the_projects_then_the_writers_each_once_and_not_compmds() {
+     let project = ["@acme".to_owned(), "@comp-markdown".to_owned()];
+     let writer = ["@zine".to_owned(), "@acme".to_owned()];
+     assert_eq!(
+         scopes_of(&project, &writer),
+-        ["@comp-markdown", "@acme", "@zine"]
++        ["@acme", "@comp-markdown", "@zine"]
++    );
++    assert_eq!(
++        scopes_of(&[], &[]),
++        Vec::<String>::new(),
++        "the pack index lists CompMD's"
+     );
+-    assert_eq!(scopes_of(&[], &[]), ["@comp-markdown"]);
+ }
+ 
+ #[test]
+diff --git a/crates/lsp/src/worker.rs b/crates/lsp/src/worker.rs
+index 6a9315ef..c4175937 100644
+--- a/crates/lsp/src/worker.rs
++++ b/crates/lsp/src/worker.rs
+@@ -73,6 +73,12 @@ pub(crate) enum Job {
+         resolved: Resolved,
+         unsearched: Vec<String>,
+     },
++    /// The fetch thread read the pack index: the components it lists, which completion and auto-import offer, and why
++    /// some of it couldn't be read.
++    Indexed {
++        components: Arc<Vec<PackComponent>>,
++        unread: Vec<String>,
++    },
+     /// The writer asks for the document's preview (`compmd.preview`), as its request `id`: it opens if it isn't.
+     Preview { id: RequestId },
+     /// The document closed.
+@@ -250,6 +256,8 @@ struct Worker {
+     fetched: FetchedPacks,
+     /// The packs the suggested scopes list, which completion and auto-import offer.
+     suggested: SuggestedPacks,
++    /// The components the pack index lists, which they offer after those.
++    indexed: Arc<Vec<PackComponent>>,
+     /// How the editor resolves the document's project's packs from registries, as it was last read.
+     registries: Option<Options>,
+     /// The document's imports of CompMD's own packs its site can't load, when its configuration names no registry
+@@ -354,6 +362,17 @@ impl Worker {
+         self.pack_components = None;
+     }
+ 
++    /// What the fetch thread read of the pack index: held for completion, and why some of it couldn't be read, logged.
++    fn pack_index_read(&mut self, components: Arc<Vec<PackComponent>>, unread: Vec<String>) {
++        for message in unread {
++            let _ = self
++                .output
++                .send(Output::Log(format!("The pack index: {message}")));
++        }
++        self.indexed = components;
++        self.pack_components = None;
++    }
++
+     /// Asks the registries for the packs `processor`'s document imports that nothing holds and weren't asked yet, of
+     /// those a registry is set for; gives whether it asked any, which are now pending.
+     fn ask_missing(&mut self, processor: &Processor<Expanded>) -> bool {
+@@ -611,6 +630,7 @@ pub(crate) fn run(
+         pack_components: None,
+         fetched: FetchedPacks::default(),
+         suggested: SuggestedPacks::default(),
++        indexed: Arc::default(),
+         registries: None,
+         unregistered: None,
+         questioned: false,
+@@ -621,6 +641,7 @@ pub(crate) fn run(
+         values: Vec::new(),
+     };
+     worker.process_whole();
++    worker.registry.index(worker.jobs.clone());
+     worker.indexed();
+     worker.layout = worker.current_layout();
+     worker.values = worker.current_values();
+@@ -631,6 +652,7 @@ pub(crate) fn run(
+                 worker.fetched.ask_again();
+                 worker.suggested.ask_again();
+                 worker.process_whole();
++                worker.registry.index(worker.jobs.clone());
+                 worker.relaid();
+             }
+             Job::Fetched { packs, resolved } => worker.fetched(&packs, resolved),
+@@ -638,6 +660,7 @@ pub(crate) fn run(
+                 resolved,
+                 unsearched,
+             } => worker.suggested(resolved, unsearched),
++            Job::Indexed { components, unread } => worker.pack_index_read(components, unread),
+             Job::Preview { id } => worker.open_preview(id),
+             Job::Request { id, request, links } => {
+                 if matches!(
+@@ -648,6 +671,7 @@ pub(crate) fn run(
+                     worker.pack_components = Some(pack_components(
+                         &worker.document.root,
+                         worker.suggested.source(),
++                        &worker.indexed,
+                     ));
+                 }
+                 let asked = Asked {
+diff --git a/crates/lsp/src/worker/tests.rs b/crates/lsp/src/worker/tests.rs
+index 6b052f43..ad10337d 100644
+--- a/crates/lsp/src/worker/tests.rs
++++ b/crates/lsp/src/worker/tests.rs
+@@ -40,7 +40,11 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+     let (output, posted) = unbounded();
+     let (sender, registry) = (
+         jobs.clone(),
+-        RegistryPacks::start(root.join("cache"), "http://127.0.0.1:9/"),
++        RegistryPacks::start(
++            root.join("cache"),
++            "http://127.0.0.1:9/",
++            "http://127.0.0.1:9/v1/",
++        ),
+     );
+     thread::spawn(move || {
+         let queue = Queue {
+diff --git a/crates/processor/README.md b/crates/processor/README.md
+index 13024903..785c9591 100644
+--- a/crates/processor/README.md
++++ b/crates/processor/README.md
+@@ -7,7 +7,7 @@ The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and e
+ **Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+ 
+ **Versions:**
+-- **0.15.0:** the spec's draft `1.0-draft.25` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), draft 25), which `SPEC_VERSION` names: `@compmd/basics`, the components a sandbox ships (`foldable`, `steps`, `tabs` and `tab`), built into the processor and served when the host lists it as ambient (`compmd::BASICS`), its components ones the host implements, trusted; importing it, or any `@compmd/` pack but `@compmd/core`, when the host doesn't list it is F026. A component the host implements gets the defaults of the params its use doesn't give, as a host-language component does (`@compmd/core`'s own excepted). A pure expression's timestamp getter may name an IANA zone (`t.getHours("Europe/Istanbul")`, ASCII case ignored), read from the copy of the tzdb the processor carries, whose release `compmd::tzdb_version()` gives and a render reads as `md.tzdb` (new); a name it lacks is F024 when evaluated. Each formatting function takes a locale as its last argument (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) and is pure then, `md.parseNumber(text, locale)` reads a number as the locale writes it, and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short style, each an optional; a locale that isn't a BCP 47 tag is F024 when a literal is checked. The checker types `optional.none()` from what it is joined with, the other branch of a conditional or a list's other elements, and `optional(dyn)` on its own. Breaking, for documents: an expression whose branch gives an optional of the wrong type beside `optional.none()` is F024 when checked, where it failed only when it ran.
++- **0.15.0:** the spec's draft `1.0-draft.25` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), draft 25), which `SPEC_VERSION` names: `@compmd/basics`, the components a sandbox ships (`foldable`, `steps`, `tabs` and `tab`), built into the processor and served when the host lists it as ambient (`compmd::BASICS`), its components ones the host implements, trusted; importing it, or any `@compmd/` pack but `@compmd/core`, when the host doesn't list it is F026. A component the host implements gets the defaults of the params its use doesn't give, as a host-language component does (`@compmd/core`'s own excepted). A pure expression's timestamp getter may name an IANA zone (`t.getHours("Europe/Istanbul")`, ASCII case ignored), read from the copy of the tzdb the processor carries, whose release `compmd::tzdb_version()` gives and a render reads as `md.tzdb` (new); a name it lacks is F024 when evaluated. Each formatting function takes a locale as its last argument (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) and is pure then, `md.parseNumber(text, locale)` reads a number as the locale writes it, and `md.parseDate(text, locale)` (new) a `date` in ISO or in the locale's short style, each an optional; a locale that isn't a BCP 47 tag is F024 when a literal is checked. The checker types `optional.none()` from what it is joined with, the other branch of a conditional or a list's other elements, and `optional(dyn)` on its own. Breaking, for documents: an expression whose branch gives an optional of the wrong type beside `optional.none()` is F024 when checked, where it failed only when it ran. `tree::Signature::from_json`, a signature read back from the JSON the parse tree writes, as a pack index's entry holds it.
+ - **0.14.0:** the spec's draft `1.0-draft.24` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 23 and 24), which `SPEC_VERSION` names: a component's documentation in its signature, `doc` on the signature, a long-form param and a slot (with `slots` as a mapping), Markdown kept as written, and `examples`, CompMD sources each processed as an example with the document that holds the signature, its components named as they are there, its diagnostics the document's, at their line and column in a literal block scalar; W127 (new) for a `doc` or `examples` of the wrong type, the key ignored (`tree::Signature::doc` and `examples`, `tree::Documentation`, `tree::SignatureExample`, `tree::SlotDeclaration::doc`). The built-ins document themselves: each of `@compmd/core`'s components has a `doc`, its params' and slots' docs, and an example. For a tool, two expansion options: `expand::Options::definition_examples`, each example of the document's own definitions an example node where the definition is written (`render: "both"`), and `component_examples`, the examples of each component the document uses that another document defines, by the name it uses, on the root (`expanded::Root::component_examples`, `expanded::ComponentExample`); an edit of a document that lists them expands it whole. `cel::Program::paths(root)`, each path an expression reads under a root, as deep as written, through comprehension variables and `filter`'s results (`cel::ReadPath`, `cel::Segment`, `cel::FieldBy`), for a host that renames, reads or types only what an expression reads. Completion items for components carry the component's `doc` (`hints::Completion::doc`), and so does signature help (`hints::SignatureHelp::Params`'s `doc`). Breaking, for Rust code: `tree::SlotDeclaration` is a struct, its `name`, its `template` (a `tree::SlotTemplate`, `each` and `binding`, for a template slot) and its `doc`, in place of the enum of `Name` and `Template`, with `SlotDeclaration::named` for a plain slot; `expand::Options` (`definition_examples`, `component_examples`), `expanded::Root` (`component_examples`), `tree::Signature` (`documentation`), `hints::Completion` (`doc`) and `hints::SignatureHelp::Params` (`doc`) have new public fields, so code that builds them with struct literals adds them; `diagnostic::Code` has `W127`.
+ - **0.13.0:** the release's version, on the same spec draft, `1.0-draft.22`; nothing else changed.
+ - **0.12.0:** the spec's draft `1.0-draft.22` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 21 and 22), which `SPEC_VERSION` names: the CEL profile takes optional values (`optional.of`, `x.?field`, `orValue`, `optMap`, …), `matches` and `captures` with RE2 patterns, `md.parseNumber` and `format`, and bounds each evaluation, F024 at the expression's first column one past it; a name two ambient packs give is F023 where it is used, naming both packs, whatever order the processor has them in, and a local definition or an explicit import resolves it; every heading of the expanded tree has its `anchor`, by GitHub's rule, an example's in its own root (`expanded::Heading`); a pack's `compmd` field may be an object, naming its document by `document`. For editors and tools, from the expanded state: `rendered_blocks`, each code block a code renderer renders with its language, its renderer, its pack and its text's range; `signature_at` and `definition_at`, lookups as `hint_at` is (`hints::SignatureHelp`, `hints::Defined`), and a hint for a code block's language; `tokens`, each span of CompMD's syntax by the token names the grammars share (`tokens::SyntaxToken`); `path_references` and `rename_key`, every read of a metadata path and the `TextEdit`s that rename its key (`path_references::KeyRename`), with `cel::Program::indexings`; `evaluations`, what the render evaluated of each interpolation and expression param (`evaluations::Evaluation`); `unresolved_references`, the `[label]` references no definition defines; `imported_packs`, the release each import took. Plain Markdown files: `ParseOptions::plain_markdown` opens a `.md` file, CompMD only with an `md` key (`is_plain_markdown`), and `ParseOptions::wiki_links` turns on its wiki links (`has_wiki_links`). Component analysis (W104): `Processor::analysing` takes a host's reader of a component's props (`analysis::ComponentProps`), and each host-language component with a signature fence is checked against them, at each edit too. `functions::all()`, the catalog of the functions an expression can call, with signatures, descriptions and examples, and `functions::of_type`, the methods of a value's type; the hints read them. `cel::Pure`, a host's pure expression compiled once and evaluated for each value. `frontmatter::Written`, a frontmatter as written with each key's line, and `frontmatter::md_keys`; `Packs::known` and `host::KnownPack`, the releases a pack source offers an editor; a `policy::Policy` serializes as it is read. Breaking, for documents: a use of a name two ambient packs give now renders its fallback, with F023, until the document imports the name; an expression past the evaluation's bound is F024 at its first column. Breaking, for Rust code: `expanded::Content::Heading` holds an `expanded::Heading` (with `anchor`), no longer a `tree::Heading`; `ParseOptions` has new public fields (`plain_markdown`, `wiki_links`), so code that builds it with a struct literal adds them; `hints::Subject` has `Language`, and its `Function` has `function` (`functions::Function`) in place of `hint`, `hints::FunctionHint` gone; `diagnostic::Code` has `W104`.
+diff --git a/crates/processor/src/tree.rs b/crates/processor/src/tree.rs
+index 511d55d3..0aa4d2fc 100644
+--- a/crates/processor/src/tree.rs
++++ b/crates/processor/src/tree.rs
+@@ -7,6 +7,7 @@ mod components;
+ mod definitions;
+ mod print;
+ mod shift;
++mod signature_json;
+ 
+ pub use components::{Container, Interpolation, Leaf, Param, ParamValue, Slot, StringPart};
+ pub use definitions::{
+diff --git a/crates/processor/src/tree/signature_json.rs b/crates/processor/src/tree/signature_json.rs
+new file mode 100644
+index 00000000..b116966b
+--- /dev/null
++++ b/crates/processor/src/tree/signature_json.rs
+@@ -0,0 +1,210 @@
++//! A signature read back from its JSON (spec §12.1), as a tool gets it from elsewhere than a document: a pack index's
++//! entry gives each component's signature as the parse tree writes it (the registry companion, section 6.4).
++
++use serde_json::Value;
++
++use super::{
++    Declaration, DeclaredType, DefaultValue, Documentation, Headings, Interpolation, Literal,
++    ParamValue, Print, Signature, SignatureExample, SlotDeclaration, SlotTemplate, StringPart,
++};
++
++impl Signature {
++    /// The signature `json` writes, as `serde_json::to_value` writes one; `None` when it isn't one.
++    ///
++    /// Only what the JSON holds comes back: where the signature was written, and the warnings its document gave, are
++    /// the document's.
++    ///
++    /// # Examples
++    ///
++    /// ```
++    /// let json = serde_json::json!({
++    ///     "params": [{ "name": "title", "type": "string", "optional": false, "default": null, "doc": "The heading." }],
++    ///     "slots": null,
++    ///     "headings": "relative",
++    ///     "doc": "A card.",
++    /// });
++    /// let signature = compmd::tree::Signature::from_json(&json).unwrap();
++    /// assert_eq!(signature.params[0].name, "title");
++    /// assert_eq!(signature.doc(), Some("A card."));
++    /// assert_eq!(serde_json::to_value(&signature).unwrap(), json);
++    /// ```
++    #[must_use]
++    pub fn from_json(json: &Value) -> Option<Self> {
++        let params = json
++            .get("params")?
++            .as_array()?
++            .iter()
++            .map(declaration)
++            .collect::<Option<Vec<_>>>()?;
++        let slots = match json.get("slots") {
++            None | Some(Value::Null) => None,
++            Some(slots) => Some(
++                slots
++                    .as_array()?
++                    .iter()
++                    .map(slot)
++                    .collect::<Option<Vec<_>>>()?,
++            ),
++        };
++        let headings = match json.get("headings").map(Value::as_str) {
++            None | Some(Some("relative")) => Headings::Relative,
++            Some(Some("absolute")) => Headings::Absolute,
++            Some(_) => return None,
++        };
++        let renders = match json.get("renders") {
++            None => None,
++            Some(renders) => Some(strings(renders)?),
++        };
++        let print = match json.get("print").map(Value::as_str) {
++            None => Print::Drawn,
++            Some(name) => Print::from_name(name?)?,
++        };
++        Some(Self {
++            params,
++            slots,
++            headings,
++            renders,
++            print,
++            print_written: None,
++            documentation: documentation(json).ok()?,
++        })
++    }
++}
++
++/// The strings of the list `json`.
++fn strings(json: &Value) -> Option<Vec<String>> {
++    json.as_array()?
++        .iter()
++        .map(|each| each.as_str().map(str::to_owned))
++        .collect()
++}
++
++/// A key whose value isn't what a signature's JSON has there: the JSON is no signature.
++struct Malformed;
++
++/// A `doc` key's value: none when absent or null.
++fn doc_of(json: &Value) -> Result<Option<String>, Malformed> {
++    match json.get("doc") {
++        None | Some(Value::Null) => Ok(None),
++        Some(doc) => Ok(Some(doc.as_str().ok_or(Malformed)?.to_owned())),
++    }
++}
++
++/// The signature's `doc` and `examples`, when it has either.
++fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> {
++    let doc = doc_of(json)?;
++    let examples = match json.get("examples") {
++        None => Vec::new(),
++        Some(examples) => strings(examples)
++            .ok_or(Malformed)?
++            .into_iter()
++            .map(|source| SignatureExample {
++                source,
++                lines: None,
++                at: None,
++            })
++            .collect(),
++    };
++    Ok((doc.is_some() || !examples.is_empty()).then(|| {
++        Box::new(Documentation {
++            doc,
++            examples,
++            misdocumented: Vec::new(),
++        })
++    }))
++}
++
++/// A declared param, `{name, type, optional, default, doc}`.
++fn declaration(json: &Value) -> Option<Declaration> {
++    let default = match json.get("default") {
++        None | Some(Value::Null) => None,
++        Some(default) => Some(default_value(default)?),
++    };
++    Some(Declaration {
++        name: json.get("name")?.as_str()?.to_owned(),
++        declared: declared_type(json.get("type")?)?,
++        optional: json.get("optional")?.as_bool()?,
++        default,
++        doc: doc_of(json).ok()?,
++        unknown_at: None,
++        type_at: None,
++        unquoted: None,
++    })
++}
++
++/// A declared type: a name, `{enum}` or `{input}`.
++fn declared_type(json: &Value) -> Option<DeclaredType> {
++    if let Some(name) = json.as_str() {
++        return Some(DeclaredType::named(name));
++    }
++    if let Some(members) = json.get("enum") {
++        return Some(DeclaredType::Enum {
++            members: strings(members)?,
++        });
++    }
++    Some(DeclaredType::Input {
++        input: Box::new(declared_type(json.get("input")?)?),
++    })
++}
++
++/// A declared default, `{kind, value}`.
++fn default_value(json: &Value) -> Option<DefaultValue> {
++    let value = json.get("value")?;
++    let text = || value.as_str().map(str::to_owned);
++    Some(match json.get("kind")?.as_str()? {
++        "yaml" => DefaultValue::Yaml(value.clone()),
++        "bare" => DefaultValue::Param(ParamValue::Bare(text()?)),
++        "json" => DefaultValue::Param(ParamValue::Json(text()?)),
++        "expr" => DefaultValue::Param(ParamValue::Expr(text()?)),
++        "class" => DefaultValue::Param(ParamValue::Class(text()?)),
++        "id" => DefaultValue::Param(ParamValue::Id(text()?)),
++        "flag" => DefaultValue::Param(ParamValue::Flag),
++        "string" => DefaultValue::Param(ParamValue::String(
++            value
++                .as_array()?
++                .iter()
++                .map(string_part)
++                .collect::<Option<Vec<_>>>()?,
++        )),
++        _ => return None,
++    })
++}
++
++/// A part of a quoted default: text, or an interpolation.
++fn string_part(json: &Value) -> Option<StringPart> {
++    Some(match json.get("type")?.as_str()? {
++        "text" => StringPart::Text(Literal {
++            value: json.get("value")?.as_str()?.to_owned(),
++            position: None,
++        }),
++        "interpolation" => StringPart::Interpolation(Interpolation {
++            path: json.get("path")?.as_str()?.to_owned(),
++            block: json.get("block")?.as_bool()?,
++            position: None,
++        }),
++        _ => return None,
++    })
++}
++
++/// A slot: its name alone, or `{name, each, as, doc}`.
++fn slot(json: &Value) -> Option<SlotDeclaration> {
++    if let Some(name) = json.as_str() {
++        return Some(SlotDeclaration::named(name));
++    }
++    let template = match (json.get("each"), json.get("as")) {
++        (Some(each), Some(binding)) => Some(SlotTemplate {
++            each: each.as_str()?.to_owned(),
++            binding: binding.as_str()?.to_owned(),
++        }),
++        (None, None) => None,
++        _ => return None,
++    };
++    Some(SlotDeclaration {
++        name: json.get("name")?.as_str()?.to_owned(),
++        template,
++        doc: doc_of(json).ok()?,
++    })
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/processor/src/tree/signature_json/tests.rs b/crates/processor/src/tree/signature_json/tests.rs
+new file mode 100644
+index 00000000..069a5742
+--- /dev/null
++++ b/crates/processor/src/tree/signature_json/tests.rs
+@@ -0,0 +1,167 @@
++use serde_json::{Value, json};
++
++use super::super::{DeclaredType, DefaultValue, Headings, ParamValue, Print, Signature, TypeName};
++use crate::{ParseOptions, Processor};
++
++/// A document whose definitions and signature fences use every part of a signature's JSON.
++const DOCUMENT: &str = r#"
++```compmd component=card
++params:
++  title: string
++  tone: subtle | strong = subtle
++  count: number = (size(md.data.rows))
++  label: string = "Step {{md.doc.n}}"
++  open: boolean = true
++  width: length?
++  picked: input<string>
++  level: input<L | M>
++  pattern: grid = .wide
++  anchor: name = #intro
++  rows: array = ["a"]
++  size:
++    type: number
++    default: 3
++    doc: How big, in rem.
++slots:
++  default:
++  footer:
++    doc: What goes under it.
++  row: {each: rows, as: item}
++headings: absolute
++doc: A card.
++examples:
++  - ":: card[A card] {title=Hi}"
++---
++A card.
++```
++
++```jsx component=chart
++export default () => null;
++```
++
++```compmd component=chart signature
++params:
++  code: string
++renders: [chart]
++print: fallback
++```
++"#;
++
++/// Every `signature` object in `tree`.
++fn signatures(tree: &Value, found: &mut Vec<Value>) {
++    match tree {
++        Value::Object(map) => {
++            for (key, value) in map {
++                if key == "signature" && value.is_object() {
++                    found.push(value.clone());
++                }
++                signatures(value, found);
++            }
++        }
++        Value::Array(items) => items.iter().for_each(|item| signatures(item, found)),
++        _ => {}
++    }
++}
++
++/// The signatures `DOCUMENT` parses to, as JSON.
++fn parsed() -> Vec<Value> {
++    let processor = Processor::new("card.comp.md", DOCUMENT).parse(&ParseOptions::default());
++    let tree = serde_json::to_value(processor.tree()).expect("a tree is JSON");
++    let mut found = Vec::new();
++    signatures(&tree, &mut found);
++    found
++}
++
++#[test]
++fn reads_back_what_the_parse_tree_writes() {
++    let written = parsed();
++    assert_eq!(
++        written.len(),
++        2,
++        "the definition's and the fence's: {written:#?}"
++    );
++    for json in written {
++        let signature = Signature::from_json(&json).expect("a signature's JSON");
++        assert_eq!(serde_json::to_value(&signature).ok(), Some(json));
++    }
++}
++
++#[test]
++fn gives_each_part_its_type() {
++    let written = parsed();
++    let card = Signature::from_json(&written[0]).expect("the card's");
++    assert_eq!(card.headings, Headings::Absolute);
++    assert_eq!(card.doc(), Some("A card."));
++    assert_eq!(card.examples()[0].source, ":: card[A card] {title=Hi}");
++    let title = &card.params[0];
++    assert_eq!(title.declared, DeclaredType::Name(TypeName::String));
++    assert!(!title.optional);
++    assert!(matches!(
++        &card.params[2].default,
++        Some(DefaultValue::Param(ParamValue::Expr(expression))) if expression == "size(md.data.rows)"
++    ));
++    assert_eq!(card.params[11].doc.as_deref(), Some("How big, in rem."));
++    let slots = card.slots.as_ref().expect("its slots");
++    assert_eq!(slots[1].doc.as_deref(), Some("What goes under it."));
++    assert_eq!(
++        slots[2].template.as_ref().map(|t| t.each.as_str()),
++        Some("rows")
++    );
++    let chart = Signature::from_json(&written[1]).expect("the chart's");
++    assert_eq!(chart.renders, Some(vec!["chart".to_owned()]));
++    assert_eq!(chart.print, Print::Fallback);
++    assert_eq!(chart.slots, None);
++    assert_eq!(chart.doc(), None);
++}
++
++#[test]
++fn reads_a_signature_with_only_what_it_needs() {
++    let signature = Signature::from_json(&json!({ "params": [] })).expect("a signature");
++    assert_eq!(signature, Signature::default());
++}
++
++#[test]
++fn refuses_what_isnt_a_signature() {
++    let declaration = |declaration: Value| json!({ "params": [declaration] });
++    let param = json!({ "name": "n", "type": "string", "optional": false });
++    for json in [
++        json!(null),
++        json!({}),
++        json!({ "params": {} }),
++        json!({ "params": [], "slots": "default" }),
++        json!({ "params": [], "slots": [{ "name": "row", "each": "rows" }] }),
++        json!({ "params": [], "slots": [7] }),
++        json!({ "params": [], "headings": "sideways" }),
++        json!({ "params": [], "headings": 1 }),
++        json!({ "params": [], "renders": "chart" }),
++        json!({ "params": [], "renders": [1] }),
++        json!({ "params": [], "print": "hidden" }),
++        json!({ "params": [], "print": 1 }),
++        json!({ "params": [], "doc": 1 }),
++        json!({ "params": [], "examples": "one" }),
++        declaration(json!({ "type": "string", "optional": false })),
++        declaration(json!({ "name": "n", "optional": false })),
++        declaration(json!({ "name": "n", "type": 1, "optional": false })),
++        declaration(json!({ "name": "n", "type": { "enum": "a" }, "optional": false })),
++        declaration(json!({ "name": "n", "type": "string" })),
++        declaration(json!({ "name": "n", "type": "string", "optional": false, "doc": 2 })),
++        declaration(
++            json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "other", "value": 1 } }),
++        ),
++        declaration(
++            json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "bare" } }),
++        ),
++        declaration(
++            json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "bare", "value": 1 } }),
++        ),
++        declaration(
++            json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "string", "value": [{ "type": "other" }] } }),
++        ),
++        declaration(
++            json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "string", "value": "text" } }),
++        ),
++    ] {
++        assert_eq!(Signature::from_json(&json), None, "{json}");
++    }
++    assert!(Signature::from_json(&declaration(param)).is_some());
++}
+diff --git a/docs/language-server.md b/docs/language-server.md
+index 8045667b..f49f9c7a 100644
+--- a/docs/language-server.md
++++ b/docs/language-server.md
+@@ -50,10 +50,11 @@
+ 
+ 7. **What the editor offers beyond the document's configuration: the known packs, set by the writer.** Completion and auto-import can offer a pack the document doesn't import yet, for a component's name or a code block's language (the code renderer a known pack exports that renders it, spec §7.7), from a list of **known packs**:
+    - the installed and folder packs (no network);
+-   - the packs of the **suggested scopes**: `@comp-markdown` by default, CompMD's own packs, with others the writer adds. The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports. A scope is searched once a session, however many documents suggest it; a scope the configuration names no registry for is searched on npm;
+-   - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine.
++   - the packs a **pack index** lists ([the pack index](pack-index.md), decision 7; changed 2026-12-01, CMD-510): CompMD's, `https://index.compmd.dev/v1/`, unless the `compmd.packs.index` setting names another (`""` for none). The server reads its `packs.json`, then each listed pack's newest entry, and offers the components each entry describes, with their signatures, as the parse tree writes them (`Signature::from_json`), and the pack's description; the built-ins aren't offered, since the processor has them. It reads the index once for the server, again after an hour, and keeps its files in the user's cache: `packs.json` used as it was when the index can't be reached, an entry for good, since an entry never changes. What it couldn't read is in the editor's log. An index's packs come after the others, and a pack the project or a suggested scope already offers isn't offered again. Choosing one imports it, and the pack is then fetched from its registry as any is (decision 6): the index only suggests;
++   - the packs of the **suggested scopes**, a team's own or private ones, which the project and the writer add (before 2026-12-01, `@comp-markdown` by default, whose packs the index now lists). The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports. A scope is searched once a session, however many documents suggest it; a scope the configuration names no registry for is searched on npm;
++   - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine, the index's files it kept included.
+ 
+-   The writer adds scopes in the editor's settings (decision 12), and a project adds its own for everyone who opens it, in `compmd.config.json`'s `editor.suggest` (Q2): what is offered is CompMD's, then the project's, then the writer's. Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, asks to add its registry to `compmd.config.json` (Q4). For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
++   The writer adds scopes in the editor's settings (decision 12), and a project adds its own for everyone who opens it, in `compmd.config.json`'s `editor.suggest` (Q2): what is offered is the project's scopes', then the writer's, then the index's. Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, asks to add its registry to `compmd.config.json` (Q4). For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
+ 
+ 8. **One processor per open document, edited as the writer types.** A document's worker keeps its expanded processor, applies each change as a `TextEdit` (the processor's incremental processing, [incremental.md](../crates/processor/docs/incremental.md)), and publishes the diagnostics after each. A change to a file the document imports, to the configuration or to `node_modules` reloads the documents that use it (`workspace/didChangeWatchedFiles`, which the server registers for). Hints, completions and hovers are lookups in the processor's state ([positional hints](../crates/processor/docs/positional-hints.md)), never another run.
+ 
+@@ -63,7 +64,7 @@
+ 
+ 11. **A host-language component's signature is written from its code by a component reader in Rust.** Generating or updating a `signature` block (IN-1) reads a component's props: `.jsx`, `.tsx`, `.js` and `.ts` with `oxc` (a Rust parser for JavaScript and TypeScript), a `.svelte` file's `<script>` with the same parser (Svelte 5's `let { … }: Props = $props()`). It reads what the source states, as `@compmd/vite`'s analysis does (W104): a prop's name, a TypeScript type it can map, its default. A prop it can't read is left for the writer, with a comment, never guessed. The reader is a crate of its own, `compmd-components`, which also gives the processor W104 for a document's own components and replaces `@compmd/vite`'s analysis (Q5).
+ 
+-12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
++12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes, the pack index and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
+ 
+ 13. **The preview is the server's, as `editor-support.md` decision 8 says**, on `127.0.0.1` with a token: `compmd.preview` opens it, and an editor package's *toggle* (IN-1) opens it or brings its tab forward. Closing a browser tab is the browser's, so *toggle* in an editor without a browser of its own opens or focuses, and VS Code's webview closes it.
+ 
+@@ -75,7 +76,7 @@
+ 
+ - **Root:** the folder a document's relative paths resolve in, and whose configuration it has (decision 3).
+ - **Known packs:** the packs completion and auto-import offer, beyond what the document imports (decision 7).
+-- **Suggested scopes:** the scopes whose packs are known packs, `@comp-markdown` by default.
++- **Suggested scopes:** the scopes whose packs are known packs, the project's and the writer's; CompMD's own packs come from the pack index.
+ - **Worker:** the thread that owns one open document's processor (decision 2).
+ 
+ ## The executable: Rust, Node or both
+@@ -171,7 +172,7 @@ Decision 15, in both kinds of file, as Marksman and VS Code's Markdown service h
+ | organize imports | `source.organizeImports` |
+ | organize the frontmatter, and add common properties | `source.organizeFrontmatter.compmd`; which keys are common is Q7 |
+ | frontmatter to and from YAML and TOML | `refactor.rewrite` |
+-| auto-import a known pack (all of `comp-markdown`) | completion's auto-import, from the known packs; `@comp-markdown` a suggested scope by default (decision 7) |
++| auto-import a known pack (all of `comp-markdown`) | completion's auto-import, from the known packs; CompMD's from the pack index (decision 7) |
+ | completion of CEL, with documentation | completion from the function catalog and the per-type listing (CMD-408, CMD-409) |
+ | extract an inline component from a selection | `refactor.extract` |
+ | extract an external component from a selection or an inline component | `refactor.extract`, into a file of its own, imported |
+diff --git a/guides/developers/24-the-language-server.md b/guides/developers/24-the-language-server.md
+index bc4a6c82..3ba8c929 100644
+--- a/guides/developers/24-the-language-server.md
++++ b/guides/developers/24-the-language-server.md
+@@ -20,8 +20,9 @@ The settings are the editor's, under `compmd`, sent as the protocol's `workspace
+ 
+ | Setting | Default | What it is |
+ | --- | --- | --- |
+-| `packs.suggest` | `[]` | your own scopes to suggest packs from, besides CompMD's and the project's |
+-| `packs.network` | `true` | whether the server may reach registries at all |
++| `packs.suggest` | `[]` | your own scopes to suggest packs from, besides the project's: a team's own or private packs |
++| `packs.index` | CompMD's | the pack index whose packs completion and auto-import offer, its root (`https://index.compmd.dev/v1/`); `""` for none |
++| `packs.network` | `true` | whether the server may reach registries and the pack index at all |
+ | `preview.browser` | the system's | the command the preview opens the page with |
+ | `render.enabled` | `true` | the drawing at all |
+ | `render.heading`, `code`, `table`, `list`, `checkbox`, `quote`, `callout`, `rule`, `container`, `component`, `param`, `frontmatter` | `true` | each element drawn: `true`, `false` or its options (`heading.marker`, `heading.fill`, `code.language`, `code.fence`, `table.borders`, `container.gutter`, `frontmatter.rules`, `frontmatter.dim`) |

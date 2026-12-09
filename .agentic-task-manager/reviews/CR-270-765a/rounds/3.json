@@ -1,0 +1,22 @@
+{
+  "number": 3,
+  "kind": {
+    "kind": "range",
+    "base": "6ad2fcb392e98e1f482b3b85bc2e06c187f03069",
+    "head": "c56e5efbad18c1401dbee6a8d81364d026622d30"
+  },
+  "files": [
+    {
+      "path": "CLA.md",
+      "status": "modified",
+      "binary": false
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "status": "modified",
+      "binary": false
+    }
+  ],
+  "by": "claude:b9a31f8c",
+  "at": "2026-12-01T21:44:39Z"
+}

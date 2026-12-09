@@ -1,0 +1,735 @@
+diff --git a/compmd-packs/chart/README.md b/compmd-packs/chart/README.md
+index 8abc9495..0e05ce53 100644
+--- a/compmd-packs/chart/README.md
++++ b/compmd-packs/chart/README.md
+@@ -32,7 +32,10 @@ md:
+ | `xlabel`, `ylabel` | the axes' titles; the fields' names otherwise |
+ | `legend` | `auto` (the default) or `none` |
+ | `description` | a longer text alternative than the label |
++| `palette` | a scheme of Observable Plot's for the series and a pie's slices (`observable10` unless set, `tableau10`, `set2`, …), or one CSS colour for a chart without `series` |
++| `plain` | Observable Plot's own look: flat, bars as wide as Plot draws them, and one series in the text's colour |
+ 
++- **In colour, unless `plain`:** a chart without `series` is in the palette's first colour, as a first series is; bars are slimmer than Plot's, with a shine from the top, and bars, lines, dots and slices have a soft shadow.
+ - **The text in `[…]`** is the chart's title for a screen reader, and what a reader without the component sees.
+ - **Categories keep the data's order:** months come Jan, Feb, Mar, as the rows give them.
+ - **Its box** is the column's width and 20rem tall unless a use says otherwise (`height`, `aspect-ratio`); the chart fills it, and draws again when it changes size.
+@@ -40,7 +43,7 @@ md:
+ - **A use that leaves out a field its kind needs** (a bar chart's `y`) shows its text, and the host reports what is missing.
+ - **In a plain Markdown reader,** and on GitHub, a chart is its text.
+ 
+-The series param is `series`, not `color`: `color` is a common param, the box's text colour, which a component never gets.
++The series param is `series`, and the colours' `palette`, not `color`: `color` is a common param, the box's text colour, which a component never gets.
+ 
+ ## Try it
+ 
+diff --git a/compmd-packs/chart/demo.comp.md b/compmd-packs/chart/demo.comp.md
+index ea85a3e8..47bac116 100644
+--- a/compmd-packs/chart/demo.comp.md
++++ b/compmd-packs/chart/demo.comp.md
+@@ -29,7 +29,7 @@ md:
+ 
+ # Bars
+ 
+-One series: a bar for each row.
++One series: a bar for each row, in the palette's first colour, with a shine and a soft shadow.
+ 
+ ````compmd {render=both}
+ ---
+@@ -250,3 +250,46 @@ md:
+ 
+ :: chart[Books read by month] {type=bar x=month y=books height=12rem rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
+ ````
++
++# Your own colours
++
++`palette` names one of Observable Plot's schemes for the series, or gives one colour to a chart without them.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++    - from: ./data/commutes.csv
++      as: commutes
++      schema: {mode: string, minutes: number}
++---
++
++:: chart[Sales by month and region, in set2] {type=bar rows=(md.data.sales) x=month y=amount series=region palette=set2 height=14rem}
++
++:: chart[How long commutes take, in teal] {type=histogram rows=(md.data.commutes) x=minutes palette="#2a9d8f" height=14rem}
++````
++
++# Plain
++
++`plain` is Observable Plot's own look: flat, bars as wide as Plot draws them, and one series in the text's colour.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/chart@0"
++      names: [chart]
++  data:
++    - from: ./data/sales.csv
++      as: sales
++      schema: {month: string, region: string, amount: number}
++---
++
++:: chart[Sales by month, plain] {type=bar rows=(md.data.sales) x=month y=amount plain height=14rem}
++````
+diff --git a/compmd-packs/chart/index.comp.md b/compmd-packs/chart/index.comp.md
+index 9745887f..8d963218 100644
+--- a/compmd-packs/chart/index.comp.md
++++ b/compmd-packs/chart/index.comp.md
+@@ -5,7 +5,7 @@ md:
+       names: [chart]
+   export:
+     pack: "@comp-markdown/chart"
+-    version: "0.1.2"
++    version: "0.2.0"
+     names: [chart]
+ ---
+ 
+@@ -21,6 +21,8 @@ md:
+ 
+ The chart fills its box: the column's width, 20rem tall unless a use says otherwise (`height`, `aspect-ratio`). It prints as drawn, and its text follows the page's colours.
+ 
++Its marks are in colour, a series' or the palette's first, with a shine and a soft shadow; `palette` picks other colours, and `plain` gives Observable Plot's own flat look.
++
+ ```compmd component=chart signature {height=20rem}
+ doc: |
+   A chart of data rows, drawn as SVG: `bar`, `line`, `area`, `scatter`, `histogram`, `heatmap`, `box`, `pie` or
+@@ -69,6 +71,17 @@ params:
+   description:
+     type: string?
+     doc: A longer text alternative than the label, for a screen reader.
++  palette:
++    type: string?
++    doc: >-
++      The colours: a scheme of Observable Plot's for the series and a pie's slices (`observable10` unless set,
++      `tableau10`, `set2`, `pastel1`, …), or one CSS colour for a chart without `series` (`palette=tomato`).
++  plain:
++    type: boolean
++    default: false
++    doc: >-
++      Plot's own look: flat, without the shine and the shadow, bars as wide as Plot draws them, and a chart without
++      `series` in the text's colour unless `palette` gives one.
+ examples:
+   - |
+     :: chart[Books read by month] {type=bar x=month y=books rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
+diff --git a/compmd-packs/chart/package.json b/compmd-packs/chart/package.json
+index 9bbdb61f..4b9248d1 100644
+--- a/compmd-packs/chart/package.json
++++ b/compmd-packs/chart/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@comp-markdown/chart",
+-  "version": "0.1.2",
++  "version": "0.2.0",
+   "description": "A CompMD pack: chart, bar, line, area, scatter, histogram, heatmap, box, pie and donut charts over data rows, drawn as SVG by Observable Plot in the host's strict sandbox.",
+   "keywords": ["compmd", "compmd-pack", "chart", "observable-plot"],
+   "homepage": "https://compmd.dev/",
+diff --git a/compmd-packs/chart/preview.png b/compmd-packs/chart/preview.png
+index 008e0874..f9c3f5c8 100644
+Binary files a/compmd-packs/chart/preview.png and b/compmd-packs/chart/preview.png differ
+diff --git a/compmd-packs/chart/src/chart.test.ts b/compmd-packs/chart/src/chart.test.ts
+index f24d98d5..f6cce1e6 100644
+--- a/compmd-packs/chart/src/chart.test.ts
++++ b/compmd-packs/chart/src/chart.test.ts
+@@ -10,16 +10,19 @@ const SALES = [
+ ];
+ 
+ /** A use's params, with the signature's defaults for what it leaves out, as the host contract gives them. */
+-const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", ...params });
++const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", plain: false, ...params });
+ 
+ /** The chart's box: its role and label, as a screen reader finds them. */
+ const boxOf = (target: Element) => target.querySelector('[role="img"]');
+ 
++/** A mark's fill: its own, or the nearest it inherits, where Plot puts a fill its marks share. */
++const fillOf = (mark: Element | null | undefined) => mark?.closest("[fill]")?.getAttribute("fill");
++
+ describe("chart", () => {
+   it("draws a bar for each row in a box labelled by its fallback, and goes when destroyed", () => {
+     const shown = mountForTest(mount, { params: use({ x: "month", y: "amount" }), fallback: "Sales by month" });
+     expect(boxOf(shown.target)?.getAttribute("aria-label")).toBe("Sales by month");
+-    expect(shown.target.querySelectorAll("svg g[aria-label='bar'] rect")).toHaveLength(SALES.length);
++    expect(shown.target.querySelectorAll("svg g[aria-label='bar']:not([aria-hidden]) rect")).toHaveLength(SALES.length);
+     expect(shown.failures).toEqual([]);
+     shown.destroy();
+     expect(shown.target.childElementCount).toBe(0);
+@@ -65,6 +68,50 @@ describe("chart", () => {
+     shown.destroy();
+   });
+ 
++  it.each<[Params["type"], Partial<Params>, string]>([
++    ["bar", { x: "month", y: "amount" }, "g[aria-label='bar'] rect"],
++    ["line", { x: "month", y: "amount" }, "g[aria-label='line'] path"],
++    ["area", { x: "month", y: "amount" }, "g[aria-label='line'] path"],
++    ["scatter", { x: "amount", y: "amount" }, "g[aria-label='dot'] circle"],
++    ["histogram", { x: "amount" }, "g[aria-label='rect'] rect"],
++  ])("draws a %s chart without series in the palette's first colour, shaded", (type, fields, marks) => {
++    const shown = mountForTest(mount, { params: use({ type, ...fields }) });
++    const mark = shown.target.querySelector(marks);
++    const group = mark?.closest("g[aria-label]");
++    expect([mark?.getAttribute("fill"), mark?.getAttribute("stroke"), group?.getAttribute("fill"), group?.getAttribute("stroke")]).toContain("#4269d0");
++    expect(group?.getAttribute("filter")).toMatch(/^drop-shadow/);
++    shown.destroy();
++  });
++
++  it("puts a shine over the bars, hidden from a screen reader, and none when plain", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount" }) });
++    const shine = () => shown.target.querySelector("g[aria-label='bar'][aria-hidden='true']");
++    expect(shine()?.querySelectorAll("rect")).toHaveLength(SALES.length);
++    expect(fillOf(shine()?.querySelector("rect"))).toMatch(/^url\(#compmd-chart-\d+-shine\)$/);
++    expect(shown.target.querySelector("linearGradient")).not.toBeNull();
++    shown.update(use({ x: "month", y: "amount", plain: true }));
++    expect(shine()).toBeNull();
++    shown.destroy();
++  });
++
++  it("draws Plot's own flat look when plain, in the text's colour, or the palette's colour", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", plain: true }) });
++    const bars = () => shown.target.querySelector("g[aria-label='bar']");
++    expect(fillOf(bars()?.querySelector("rect"))).toBe("currentColor");
++    expect(bars()?.hasAttribute("filter")).toBe(false);
++    shown.update(use({ x: "month", y: "amount", plain: true, palette: "tomato" }));
++    expect(fillOf(bars()?.querySelector("rect"))).toBe("tomato");
++    shown.destroy();
++  });
++
++  it("colours the series from the palette's scheme, and fails for one colour given to several series", () => {
++    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", series: "region", palette: "set2" }) });
++    expect(shown.target.querySelector("g[aria-label='bar'] rect")?.getAttribute("fill")).toBe("#66c2a5");
++    shown.update(use({ x: "month", y: "amount", series: "region", palette: "tomato" }));
++    expect(shown.failures).toEqual(["`palette` is a colour, but the chart's `series` need one each: name a scheme, such as tableau10 or set2."]);
++    shown.destroy();
++  });
++
+   it("leaves no style element in what it draws", () => {
+     const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", series: "region" }) });
+     expect(boxOf(shown.target)?.querySelector("style")).toBeNull();
+diff --git a/compmd-packs/chart/src/look.test.ts b/compmd-packs/chart/src/look.test.ts
+new file mode 100644
+index 00000000..516f0afe
+--- /dev/null
++++ b/compmd-packs/chart/src/look.test.ts
+@@ -0,0 +1,34 @@
++import { describe, expect, it } from "vitest";
++import { lookOf } from "./look.ts";
++
++describe("lookOf", () => {
++  it("colours a chart without series in the palette's first colour, with a shine, a shadow and slimmer bars", () => {
++    const look = lookOf({ plain: false });
++    expect(look.colour).toBe("#4269d0");
++    expect(look.shadow).toMatch(/^drop-shadow/);
++    expect(look.shine).toMatch(/^url\(#compmd-chart-\d+-shine\)$/);
++    expect(look.barGap).toBeGreaterThan(0.1);
++    expect(look.defs).toHaveLength(1);
++  });
++
++  it("takes a scheme's first colour, and the scheme for the series", () => {
++    expect(lookOf({ plain: false, palette: "set2", series: "region" })).toMatchObject({ colour: "#66c2a5", scheme: "set2" });
++  });
++
++  it("takes a CSS colour for a chart without series", () => {
++    expect(lookOf({ plain: false, palette: "tomato" })).toMatchObject({ colour: "tomato", scheme: undefined });
++  });
++
++  it("refuses a single colour for a chart with series, which need one each", () => {
++    expect(() => lookOf({ plain: false, palette: "tomato", series: "region" })).toThrow("`palette` is a colour");
++  });
++
++  it("is Plot's own look when plain: the text's colour, flat, unless the palette gives a colour", () => {
++    expect(lookOf({ plain: true })).toEqual({ colour: "currentColor", scheme: undefined, defs: [] });
++    expect(lookOf({ plain: true, palette: "tomato" })).toEqual({ colour: "tomato", scheme: undefined, defs: [] });
++  });
++
++  it("names each chart's gradients apart, so two charts on a page don't share them", () => {
++    expect(lookOf({ plain: false }).shine).not.toBe(lookOf({ plain: false }).shine);
++  });
++});
+diff --git a/compmd-packs/chart/src/look.ts b/compmd-packs/chart/src/look.ts
+new file mode 100644
+index 00000000..7529e152
+--- /dev/null
++++ b/compmd-packs/chart/src/look.ts
+@@ -0,0 +1,94 @@
++// How a chart looks unless its use says `plain`: its marks in a palette's colours, bars slimmer than Plot's, with a
++// shine from the top and a soft shadow under them. `plain` is Plot's own look: one series in the text's colour, flat.
++import * as Plot from "@observablehq/plot";
++import { ChartError, type Params } from "./params.ts";
++
++const SVG = "http://www.w3.org/2000/svg";
++/** The colour of one series without `palette`: the first of Plot's own scheme for series, as a first series is. */
++const DEFAULT_COLOUR = String(Plot.scale({ color: { type: "categorical", domain: ["first"] } }).apply("first"));
++/** A soft shadow under a mark, as an SVG `filter` attribute: a strict frame refuses CSS, not attributes. */
++const SHADOW = "drop-shadow(0 1px 2px rgb(0 0 0 / 0.25))";
++/** The gap between two bars, as a share of a bar's band: Plot's is 0.1. */
++const BAR_GAP = 0.3;
++
++/** What a chart's marks are drawn with. */
++export interface Look {
++  /** The colour of a chart without `series`. */
++  colour: string;
++  /** The scheme its series' colours come from, when the use names one. */
++  scheme?: Plot.ColorScheme;
++  /** The `filter` its bars, lines, dots and slices take; none when plain. */
++  shadow?: string;
++  /** The share of a band between two bars, when it isn't Plot's. */
++  barGap?: number;
++  /** The width of a line, when it isn't Plot's. */
++  lineWidth?: number;
++  /** The marks that define the gradients the others use: none when plain. */
++  defs: Plot.Markish[];
++  /** The fill of a bar's shine, a white gradient over its colour, from the top; none when plain. */
++  shine?: string;
++  /** The fill of a single area, its colour fading to the bottom; none when plain. */
++  fade?: string;
++}
++
++/** A scheme and its first colour, when `name` is one of Plot's schemes, categorical or sequential. */
++function schemeOf(name: string): { scheme: Plot.ColorScheme; first: string } | undefined {
++  // Plot knows its schemes' names, and throws for any other: the cast is checked as Plot reads it.
++  const scheme = name as Plot.ColorScheme;
++  try {
++    return { scheme, first: String(Plot.scale({ color: { type: "categorical", scheme, domain: ["first"] } }).apply("first")) };
++  } catch {
++    return undefined;
++  }
++}
++
++let drawn = 0;
++
++/** A `<linearGradient>` from top to bottom with `stops`, each an offset, a colour and an opacity. */
++function gradient(id: string, stops: [offset: string, colour: string, opacity: string][]): SVGElement {
++  const made = document.createElementNS(SVG, "linearGradient");
++  for (const [key, value] of Object.entries({ id, x1: "0", y1: "0", x2: "0", y2: "1" })) made.setAttribute(key, value);
++  for (const [offset, colour, opacity] of stops) {
++    const stop = document.createElementNS(SVG, "stop");
++    stop.setAttribute("offset", offset);
++    stop.setAttribute("stop-color", colour);
++    stop.setAttribute("stop-opacity", opacity);
++    made.append(stop);
++  }
++  return made;
++}
++
++/** A mark of nothing but `<defs>` holding a shine and a fade of `colour`, named after `id`. */
++function definitions(id: string, colour: string): Plot.Markish {
++  return () => {
++    const defs = document.createElementNS(SVG, "defs");
++    defs.append(
++      gradient(`${id}-shine`, [
++        ["0", "white", "0.3"],
++        ["0.12", "white", "0.12"],
++        ["0.5", "white", "0"],
++      ]),
++      gradient(`${id}-fade`, [
++        ["0", colour, "0.55"],
++        ["1", colour, "0.05"],
++      ]),
++    );
++    return defs;
++  };
++}
++
++/**
++ * How `params` asks its chart to look. `palette` is a scheme of Plot's (`tableau10`, `observable10`, `set2`, …) or a
++ * CSS colour, which only a chart without `series` can take: its series need a colour each.
++ */
++export function lookOf({ palette, plain, series }: Pick<Params, "palette" | "plain" | "series">): Look {
++  const named = palette === undefined ? undefined : schemeOf(palette);
++  if (palette !== undefined && named === undefined && series !== undefined) {
++    throw new ChartError(`\`palette\` is a colour, but the chart's \`series\` need one each: name a scheme, such as tableau10 or set2.`);
++  }
++  const scheme = named?.scheme;
++  const colour = palette === undefined ? (plain ? "currentColor" : DEFAULT_COLOUR) : (named?.first ?? palette);
++  if (plain) return { colour, scheme, defs: [] };
++  const id = `compmd-chart-${String((drawn += 1))}`;
++  return { colour, scheme, shadow: SHADOW, barGap: BAR_GAP, lineWidth: 2.5, defs: [definitions(id, colour)], shine: `url(#${id}-shine)`, fade: `url(#${id}-fade)` };
++}
+diff --git a/compmd-packs/chart/src/params.ts b/compmd-packs/chart/src/params.ts
+index 62696724..c57fa5b2 100644
+--- a/compmd-packs/chart/src/params.ts
++++ b/compmd-packs/chart/src/params.ts
+@@ -21,6 +21,10 @@ export interface Params {
+   ylabel?: string;
+   legend: "auto" | "none";
+   description?: string;
++  /** A scheme of Plot's for the series, or a CSS colour for a chart without them. Not `color`, a common param. */
++  palette?: string;
++  /** Plot's own look: flat, and one series in the text's colour unless `palette` gives one. */
++  plain: boolean;
+ }
+ 
+ /** A chart its params can't draw, with what is missing: the host reports the message, and the reader sees the fallback. */
+diff --git a/compmd-packs/chart/src/pie.test.ts b/compmd-packs/chart/src/pie.test.ts
+index 0c835213..14ed2d9a 100644
+--- a/compmd-packs/chart/src/pie.test.ts
++++ b/compmd-packs/chart/src/pie.test.ts
+@@ -9,7 +9,7 @@ const ROWS = [
+   { region: "West", amount: "none" },
+ ];
+ 
+-const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", ...params });
++const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
+ 
+ describe("slicesOf", () => {
+   it("sums each category's values, in the order the categories first come, and counts what isn't a number as nothing", () => {
+@@ -42,4 +42,14 @@ describe("drawPie", () => {
+     // An arc with a hole goes out and back: its path has two arcs per slice.
+     expect(drawn.querySelector("path")?.getAttribute("d")?.match(/A/g)).toHaveLength(2);
+   });
++
++  it("colours the slices from the palette, under a shadow unless plain", () => {
++    const fills = (drawn: Element) => Array.from(drawn.querySelectorAll("path"), (path) => path.getAttribute("fill"));
++    const shaded = drawPie(use({ series: "region", value: "amount", legend: "none" }), 400, 300);
++    expect(fills(shaded)[0]).toBe("#4269d0");
++    expect(shaded.querySelector("g")?.getAttribute("filter")).toMatch(/^drop-shadow/);
++    const plain = drawPie(use({ series: "region", value: "amount", legend: "none", palette: "set2", plain: true }), 400, 300);
++    expect(fills(plain)[0]).toBe("#66c2a5");
++    expect(plain.querySelector("g")?.hasAttribute("filter")).toBe(false);
++  });
+ });
+diff --git a/compmd-packs/chart/src/pie.ts b/compmd-packs/chart/src/pie.ts
+index 8c669edb..d96b38e4 100644
+--- a/compmd-packs/chart/src/pie.ts
++++ b/compmd-packs/chart/src/pie.ts
+@@ -2,6 +2,7 @@
+ // categorical scale so a pie's colours and legend match the other charts'.
+ import * as Plot from "@observablehq/plot";
+ import { arc, pie } from "d3-shape";
++import { lookOf } from "./look.ts";
+ import { needed, type Params, type Row } from "./params.ts";
+ 
+ const SVG = "http://www.w3.org/2000/svg";
+@@ -53,26 +54,31 @@ export function drawPie(params: Params, width: number, boxHeight: number): Eleme
+   const slices = slicesOf(params.rows, category, value);
+   const legended = params.legend === "auto" && slices.length > 0;
+   const height = Math.max(0, legended ? boxHeight - LEGEND : boxHeight);
+-  const colour = Plot.scale({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
++  const look = lookOf({ palette: params.palette, plain: params.plain, series: category });
++  const colours: Plot.ScaleOptions = { type: "categorical", domain: slices.map(([name]) => name), ...(look.scheme === undefined ? {} : { scheme: look.scheme }) };
++  const colour = Plot.scale({ color: colours });
+   const radius = Math.max(0, Math.min(width, height) / 2 - 4);
+   const path = arc<{ startAngle: number; endAngle: number; padAngle: number }>()
+     .innerRadius(params.type === "donut" ? radius / 2 : 0)
+     .outerRadius(radius);
+   const drawing = element("svg", { viewBox: `${String(-width / 2)} ${String(-height / 2)} ${String(width)} ${String(height)}`, width: String(width), height: String(height) });
++  // The slices in a group of their own, which takes the shadow: each slice's would fall on its neighbours.
++  const group = element("g", look.shadow === undefined ? {} : { filter: look.shadow });
++  drawing.append(group);
+   for (const slice of pie<Slice>().value(([, total]) => total).sort(null)(slices)) {
+     const [name, total] = slice.data;
+     const shape = element("path", { d: path(slice) ?? "", fill: String(colour.apply(name)), stroke: "var(--plot-background, white)", "stroke-width": "1" });
+     const title = element("title", {});
+     title.textContent = `${name}: ${String(total)}`;
+     shape.append(title);
+-    drawing.append(shape);
++    group.append(shape);
+   }
+   if (!legended) return drawing;
+   // The legend takes the lines it needs, which a narrow box wraps it onto, and the pie scales into what is left.
+   const figure = document.createElement("div");
+   figure.style.cssText = "display: flex; flex-direction: column; height: 100%;";
+   drawing.style.cssText = "flex: 1 1 0; min-height: 0; width: 100%;";
+-  const legend = Plot.legend({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
++  const legend = Plot.legend({ color: colours });
+   figure.append(legend, drawing);
+   return figure;
+ }
+diff --git a/compmd-packs/chart/src/plot-options.test.ts b/compmd-packs/chart/src/plot-options.test.ts
+index 567c083b..aeb5256d 100644
+--- a/compmd-packs/chart/src/plot-options.test.ts
++++ b/compmd-packs/chart/src/plot-options.test.ts
+@@ -8,7 +8,7 @@ const ROWS = [
+   { month: "Mar", region: "South", amount: 3 },
+ ];
+ 
+-const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", ...params });
++const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
+ 
+ describe("inOrder", () => {
+   it("gives a field's values once each, in the order the rows first give them", () => {
+@@ -19,20 +19,21 @@ describe("inOrder", () => {
+ describe("drawnBy", () => {
+   it("keeps a bar chart's categories and series in the data's order, titled by the fields", () => {
+     const drawn = drawnBy(use({ x: "month", y: "amount", series: "region" }));
+-    expect(drawn.x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
++    // The bars slimmer than Plot's, apart by 30% of their band.
++    expect(drawn.x).toEqual({ label: "month", domain: ["Mar", "Jan"], padding: 0.3 });
+     expect(drawn.y).toEqual({ label: "amount" });
+     expect(drawn.color).toEqual({ legend: true, domain: ["North", "South"], label: "region" });
+   });
+ 
+   it("puts the categories down the side when horizontal, with the labels the use gives", () => {
+     const drawn = drawnBy(use({ x: "month", y: "amount", horizontal: true, xlabel: "Month", ylabel: "Sales" }));
+-    expect(drawn.y).toEqual({ label: "Month", domain: ["Mar", "Jan"] });
++    expect(drawn.y).toEqual({ label: "Month", domain: ["Mar", "Jan"], padding: 0.3 });
+     expect(drawn.x).toEqual({ label: "Sales" });
+   });
+ 
+   it("facets grouped bars by category, the series side by side", () => {
+     const drawn = drawnBy(use({ x: "month", y: "amount", series: "region", stack: "grouped" }));
+-    expect(drawn.fx).toEqual({ label: "month", domain: ["Mar", "Jan"] });
++    expect(drawn.fx).toEqual({ label: "month", domain: ["Mar", "Jan"], padding: 0.3 });
+     expect(drawn.x).toEqual({ axis: null, domain: ["North", "South"] });
+   });
+ 
+@@ -47,6 +48,11 @@ describe("drawnBy", () => {
+     expect(drawn.color).toMatchObject({ legend: false });
+   });
+ 
++  it("keeps Plot's own bar widths when plain, and colours the series from the palette's scheme", () => {
++    expect(drawnBy(use({ x: "month", y: "amount", plain: true })).x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
++    expect(drawnBy(use({ x: "month", y: "amount", series: "region", palette: "set2" })).color).toMatchObject({ scheme: "set2" });
++  });
++
+   it.each<[Partial<Params>, string]>([
+     [{ type: "bar", x: "month" }, "A bar chart needs `y`"],
+     [{ type: "heatmap", x: "month", y: "region" }, "A heatmap chart needs `value`"],
+diff --git a/compmd-packs/chart/src/plot-options.ts b/compmd-packs/chart/src/plot-options.ts
+index 1938941a..3b198e9a 100644
+--- a/compmd-packs/chart/src/plot-options.ts
++++ b/compmd-packs/chart/src/plot-options.ts
+@@ -1,6 +1,8 @@
+ // A chart's params as Observable Plot's options: each param is a Plot channel or option almost one to one (`fill` for
+-// `series`, `r` for `size`, the stack transform for `stack`, `bin`, `cell`, `box`). Pie and donut are `pie.ts`'s.
++// `series`, `r` for `size`, the stack transform for `stack`, `bin`, `cell`, `box`), drawn in the look `look.ts` gives.
++// Pie and donut are `pie.ts`'s.
+ import * as Plot from "@observablehq/plot";
++import { lookOf, type Look } from "./look.ts";
+ import { needed, type Params, type Row } from "./params.ts";
+ 
+ /** What a chart of a kind Plot draws needs from Plot: its marks, its scales' options. */
+@@ -11,8 +13,9 @@ export function inOrder(rows: Row[], field: string): unknown[] {
+   return [...new Set(rows.map((row) => row[field]))];
+ }
+ 
+-/** A category axis titled `label`, its values in the data's order. */
+-const categories = (rows: Row[], field: string, label: string | undefined): Plot.ScaleOptions => ({ label, domain: inOrder(rows, field) });
++/** A category axis titled `label`, its values in the data's order, with `padding` between its bands when given. */
++const categories = (rows: Row[], field: string, label: string | undefined, padding?: number): Plot.ScaleOptions =>
++  padding === undefined ? { label, domain: inOrder(rows, field) } : { label, domain: inOrder(rows, field), padding };
+ 
+ /** An axis along a line or an area: a field of text as points in the data's order; numbers and dates as Plot scales them. */
+ const along = (rows: Row[], field: string, label: string | undefined): Plot.ScaleOptions =>
+@@ -24,7 +27,18 @@ const stackOf = ({ series, stack }: Params): Params["stack"] => (series === unde
+ /** The axes' titles: `xlabel` and `ylabel`, or the fields' names. */
+ const titles = (params: Params, x: string | undefined, y: string | undefined) => ({ x: params.xlabel ?? x, y: params.ylabel ?? y });
+ 
+-function bar(params: Params): Drawn {
++/**
++ * Bars drawn by `draw` from `channels` (its fill a series or a colour), with their shadow, and their shine over them:
++ * the same bars again, filled with the shine, in the same stacking order (`z`).
++ */
++function shiny(look: Look, series: string | undefined, draw: (channels: Record<string, unknown>) => Plot.Markish, channels: Record<string, unknown>): Plot.Markish[] {
++  const bars = draw({ ...channels, imageFilter: look.shadow });
++  if (look.shine === undefined) return [bars];
++  // Only a sheen: a screen reader reads the bars once.
++  return [bars, draw({ ...channels, fill: look.shine, z: series, ariaLabel: "shine", ariaHidden: true })];
++}
++
++function bar(params: Params, look: Look): Drawn {
+   const x = needed(params.x, "x", "bar");
+   const y = needed(params.y, "y", "bar");
+   const { series, horizontal, rows } = params;
+@@ -35,54 +49,67 @@ function bar(params: Params): Drawn {
+   const zero = horizontal ? Plot.ruleX([0]) : Plot.ruleY([0]);
+   if (series !== undefined && stackOf(params) === "grouped") {
+     // Side by side: a facet per category, a bar per series in it.
++    const channels = { [facet]: x, [category]: series, [amount]: y, fill: series };
+     return {
+-      marks: [mark(rows, { [facet]: x, [category]: series, [amount]: y, fill: series }), zero],
+-      [facet]: categories(rows, x, title.x),
++      marks: [...look.defs, ...shiny(look, series, (options) => mark(rows, options), channels), zero],
++      [facet]: categories(rows, x, title.x, look.barGap),
+       [category]: { axis: null, domain: inOrder(rows, series) },
+       [amount]: { label: title.y },
+     };
+   }
+-  const channels = { [category]: x, [amount]: y, fill: series ?? "currentColor" };
+   const normalized = stackOf(params) === "normalized";
+-  const stacked = !normalized ? channels : horizontal ? Plot.stackX({ offset: "normalize" }, channels) : Plot.stackY({ offset: "normalize" }, channels);
+-  return { marks: [mark(rows, stacked), zero], [category]: categories(rows, x, title.x), [amount]: { label: title.y } };
++  const stack = horizontal ? Plot.stackX : Plot.stackY;
++  const draw = (options: Record<string, unknown>) => mark(rows, normalized ? stack({ offset: "normalize" }, options) : options);
++  return {
++    marks: [...look.defs, ...shiny(look, series, draw, { [category]: x, [amount]: y, fill: series ?? look.colour }), zero],
++    [category]: categories(rows, x, title.x, look.barGap),
++    [amount]: { label: title.y },
++  };
+ }
+ 
+-function line(params: Params): Drawn {
++function line(params: Params, look: Look): Drawn {
+   const x = needed(params.x, "x", "line");
+   const y = needed(params.y, "y", "line");
+   const title = titles(params, x, y);
+-  return { marks: [Plot.lineY(params.rows, { x, y, stroke: params.series ?? "currentColor" })], x: along(params.rows, x, title.x), y: { label: title.y } };
++  const lines = Plot.lineY(params.rows, { x, y, stroke: params.series ?? look.colour, strokeWidth: look.lineWidth, imageFilter: look.shadow });
++  return { marks: [lines], x: along(params.rows, x, title.x), y: { label: title.y } };
+ }
+ 
+-function area(params: Params): Drawn {
++function area(params: Params, look: Look): Drawn {
+   const x = needed(params.x, "x", "area");
+   const y = needed(params.y, "y", "area");
+   const { series, rows } = params;
+   const title = titles(params, x, y);
+-  const fill = series ?? "currentColor";
+   const scales = { x: along(rows, x, title.x), y: { label: title.y } };
++  // One area: its colour fading to the bottom, under a line along its top.
++  if (series === undefined) {
++    const top = look.fade === undefined ? [] : [Plot.lineY(rows, { x, y, stroke: look.colour, strokeWidth: look.lineWidth, imageFilter: look.shadow })];
++    return { marks: [...look.defs, Plot.areaY(rows, { x, y, fill: look.fade ?? look.colour }), ...top, Plot.ruleY([0])], ...scales };
++  }
+   // Grouped, each series from zero, seen through the others.
+-  if (stackOf(params) === "grouped") return { marks: [Plot.areaY(rows, { x, y1: 0, y2: y, fill, fillOpacity: 0.4 }), Plot.ruleY([0])], ...scales };
+-  const channels = { x, y, fill };
++  if (stackOf(params) === "grouped") return { marks: [Plot.areaY(rows, { x, y1: 0, y2: y, fill: series, fillOpacity: 0.4 }), Plot.ruleY([0])], ...scales };
++  const channels = { x, y, fill: series, imageFilter: look.shadow };
+   const stacked = stackOf(params) === "normalized" ? Plot.stackY({ offset: "normalize" }, channels) : channels;
+   return { marks: [Plot.areaY(rows, stacked), Plot.ruleY([0])], ...scales };
+ }
+ 
+-function scatter(params: Params): Drawn {
++function scatter(params: Params, look: Look): Drawn {
+   const x = needed(params.x, "x", "scatter");
+   const y = needed(params.y, "y", "scatter");
+   const { series, size } = params;
+   const title = titles(params, x, y);
+-  const dots = Plot.dot(params.rows, { x, y, r: size, fill: series ?? "currentColor", fillOpacity: size === undefined ? 1 : 0.6 });
++  const dots = Plot.dot(params.rows, { x, y, r: size, fill: series ?? look.colour, fillOpacity: size === undefined ? 1 : 0.6, imageFilter: look.shadow });
+   return { marks: [dots], x: { label: title.x }, y: { label: title.y } };
+ }
+ 
+-function histogram(params: Params): Drawn {
++function histogram(params: Params, look: Look): Drawn {
+   const x = needed(params.x, "x", "histogram");
+-  const fill = params.series ?? "currentColor";
++  const { series, rows } = params;
++  // Bars apart, as a bar chart's are: Plot's histogram bars touch.
++  const inset = look.barGap === undefined ? undefined : 1.5;
++  const draw = (options: Record<string, unknown>) => Plot.rectY(rows, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x, inset, ...options }));
+   return {
+-    marks: [Plot.rectY(params.rows, Plot.binX<Plot.RectYOptions>({ y: "count" }, { x, fill })), Plot.ruleY([0])],
++    marks: [...look.defs, ...shiny(look, series, draw, { fill: series ?? look.colour }), Plot.ruleY([0])],
+     x: { label: params.xlabel ?? x },
+     y: { label: params.ylabel ?? "Count" },
+   };
+@@ -102,28 +129,32 @@ function heatmap(params: Params): Drawn {
+   };
+ }
+ 
+-function box(params: Params): Drawn {
++function box(params: Params, look: Look): Drawn {
+   const y = needed(params.y, "y", "box");
+   const { x, horizontal, rows } = params;
+   const title = titles(params, x, y);
+   const grouping = x === undefined ? { label: title.x } : categories(rows, x, title.x);
+-  if (horizontal) return { marks: [Plot.boxX(rows, { x: y, y: x })], x: { label: title.y }, y: grouping };
+-  return { marks: [Plot.boxY(rows, { x, y })], x: grouping, y: { label: title.y } };
++  // Plot's box is grey: plain keeps it; otherwise in the chart's colour.
++  const fill = params.plain && params.palette === undefined ? undefined : look.colour;
++  if (horizontal) return { marks: [Plot.boxX(rows, { x: y, y: x, fill })], x: { label: title.y }, y: grouping };
++  return { marks: [Plot.boxY(rows, { x, y, fill })], x: grouping, y: { label: title.y } };
+ }
+ 
+-const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Partial<Record<Params["type"], (params: Params) => Drawn>>;
++const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Partial<Record<Params["type"], (params: Params, look: Look) => Drawn>>;
+ 
+ /**
+- * Plot's options for a chart of any kind but `pie` and `donut`: its marks, and its scales, titled, categories in the
+- * data's order, with the legend `series` asks for. Throws a `ChartError` naming a field the kind needs and the use
+- * doesn't give.
++ * Plot's options for a chart of any kind but `pie` and `donut`: its marks, in the look its use asks for (`look.ts`),
++ * and its scales, titled, categories in the data's order, with the legend `series` asks for. Throws a `ChartError`
++ * naming a field the kind needs and the use doesn't give, or a `palette` it can't take.
+  *
+  * @example
+  * Plot.plot({ ...drawnBy({ type: "bar", rows, x: "month", y: "amount", horizontal: false, legend: "auto" }), width, height });
+  */
+ export function drawnBy(params: Params): Drawn {
+-  const drawn = KINDS[params.type as keyof typeof KINDS](params);
++  const look = lookOf(params);
++  const drawn = KINDS[params.type as keyof typeof KINDS](params, look);
+   const { series } = params;
+   if (series === undefined || params.type === "heatmap") return drawn;
+-  return { ...drawn, color: { legend: params.legend === "auto", domain: inOrder(params.rows, series), label: series } };
++  const scheme = look.scheme === undefined ? {} : { scheme: look.scheme };
++  return { ...drawn, color: { legend: params.legend === "auto", domain: inOrder(params.rows, series), label: series, ...scheme } };
+ }
+diff --git a/compmd-packs/chart/test/page.test.ts b/compmd-packs/chart/test/page.test.ts
+index 3df11f74..42730063 100644
+--- a/compmd-packs/chart/test/page.test.ts
++++ b/compmd-packs/chart/test/page.test.ts
+@@ -106,7 +106,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+ 
+   it("draws a bar per row, and a legend naming the series in the data's order", async () => {
+     const bars = await frameWith(page, "Sales by month");
+-    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"] rect`).count()).toBe(8);
++    // Not counting their shine, the same bars again, hidden from a screen reader.
++    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"]:not([aria-hidden]) rect`).count()).toBe(8);
+     const legend = await frameWith(page, "Sales by month and region");
+     expect(await legend.locator(chart("Sales by month and region")).innerText()).toMatch(/North[\s\S]*South/);
+     const heatmap = await frameWith(page, "Visits by day and time");
+@@ -127,6 +128,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+     }
+   }, 60_000);
+ 
++  it("draws a chart without series in colour, with its shine and shadow, in the strict frame", async () => {
++    const frame = await frameWith(page, "Books read by month");
++    const look = await frame.locator(chart("Books read by month")).evaluate((element) => {
++      const bar = element.querySelector('g[aria-label="bar"]:not([aria-hidden]) rect');
++      const shine = element.querySelector('g[aria-label="bar"][aria-hidden] rect');
++      return {
++        fill: bar ? getComputedStyle(bar).fill : "",
++        filter: bar ? getComputedStyle(bar.parentElement ?? bar).filter : "",
++        shine: shine ? getComputedStyle(shine).fill : "",
++      };
++    });
++    expect(look.fill).toBe("rgb(66, 105, 208)");
++    expect(look.filter).toMatch(/drop-shadow/);
++    expect(look.shine).toMatch(/url\(.*#compmd-chart-\d+-shine/);
++  }, 60_000);
++
+   it("prints its charts as drawn", async () => {
+     await page.emulateMedia({ media: "print" });
+     try {
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index 16471002..ca25aeca 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -2,7 +2,7 @@
+   "badge": "0.3.0",
+   "calendar": "0.1.0",
+   "card": "0.3.0",
+-  "chart": "0.1.2",
++  "chart": "0.2.0",
+   "columns": "0.3.0",
+   "data-table": "0.1.0",
+   "figure": "0.3.0",
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 06a8d724..7de77627 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -35,7 +35,11 @@ pages have, and what CompMD covers already, with the list, each component's pack
+    as the renderer is, so a document reads the same in both modes.
+ 7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `series` over
+    `md.data` rows, drawn by Observable Plot. The series param is `series`, not `color` (decided 2026-11-30, CMD-321):
+-   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013).
++   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013). **A chart
++   is in colour with the fewest params** (decided 2026-12-03, CMD-538, after the libraries most authors know: Vega-Lite,
++   ECharts, Highcharts, Plotly, matplotlib): one series in the palette's first colour, as a first series is, with bars
++   slimmer than Plot's, a shine from the top and a soft shadow; `palette` names a Plot scheme or gives one colour, and
++   `plain` is Plot's own flat look, one series in the text's colour.
+ 8. **One package per kind,** by licence (MIT, BSD, ISC, Apache-2.0, or MPL-2.0 bundled unmodified), size, and whether
+    it draws without the network and prints. A GPL package is not used.
+ 9. **A host makes the packs it wants built in once, in its configuration, and no document imports them.** A pack the

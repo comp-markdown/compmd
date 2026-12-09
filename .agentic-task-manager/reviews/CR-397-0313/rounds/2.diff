@@ -1,0 +1,1869 @@
+diff --git a/crates/lsp/src/preview.rs b/crates/lsp/src/preview.rs
+index 4d71e982..6a838b63 100644
+--- a/crates/lsp/src/preview.rs
++++ b/crates/lsp/src/preview.rs
+@@ -9,6 +9,8 @@
+ //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+ 
+ mod events;
++mod file_stamp;
++mod file_watch;
+ mod files;
+ mod page_request;
+ mod page_route;
+@@ -20,8 +22,9 @@ mod token;
+ 
+ use std::io::{self, Cursor};
+ use std::path::Path;
+-use std::sync::{Arc, Mutex, PoisonError};
++use std::sync::{Arc, Mutex, PoisonError, Weak};
+ use std::thread;
++use std::time::{Duration, Instant};
+ 
+ use compmd_host::registry::Proxy;
+ use compmd_host::{Store, content_type, respond};
+@@ -37,6 +40,9 @@ use events::Events;
+ use page_route::{PageRoute, page_route, with_origin};
+ use token::token;
+ 
++/// How often the files the page was served are looked at for a change.
++const FILES_LOOKED_AT_EVERY: Duration = Duration::from_millis(250);
++
+ /// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
+ /// origin, as a host's stylesheets are.
+ const HOST_STYLES: &str = "/host-styles/";
+@@ -266,6 +272,8 @@ impl Preview {
+                 frames_served.frames(request);
+             }
+         });
++        let watched = Arc::downgrade(&served);
++        thread::spawn(move || tell_changed_files(&watched));
+         Ok(Self {
+             served,
+             page,
+@@ -304,6 +312,20 @@ impl Preview {
+     }
+ }
+ 
++/// Tells the pages of the project files they were served that changed, until the preview is gone.
++fn tell_changed_files(watched: &Weak<PreviewContent>) {
++    loop {
++        thread::sleep(FILES_LOOKED_AT_EVERY);
++        let Some(served) = watched.upgrade() else {
++            return;
++        };
++        let changed = served.project.changed(Instant::now());
++        if !changed.is_empty() {
++            served.events.files(&changed);
++        }
++    }
++}
++
+ /// Stops serving: both ports close.
+ impl Drop for Preview {
+     fn drop(&mut self) {
+diff --git a/crates/lsp/src/preview/events.rs b/crates/lsp/src/preview/events.rs
+index e9336641..fa118af2 100644
+--- a/crates/lsp/src/preview/events.rs
++++ b/crates/lsp/src/preview/events.rs
+@@ -1,5 +1,6 @@
+ //! The preview's server-sent events (docs/editor-support.md, decision 8): `change`, the document's text and the line
+-//! being edited, and `reload`, when what it reads changed. Every page listening gets each one; a page that starts
++//! being edited; `reload`, when what it reads changed; and `files`, the project files it was served that changed
++//! (docs/component-files.md, decision 14). Every page listening gets each one; a page that starts
+ //! listening gets the last change first, so it shows the document as it is.
+ 
+ use std::io::Write;
+@@ -67,6 +68,14 @@ impl Events {
+         Self::send(&mut self.lock(), &event("reload", &json!({})));
+     }
+ 
++    /// Project files the page was served changed: their `paths` under the project's root, with `/` between their parts.
++    pub(crate) fn files(&self, paths: &[String]) {
++        Self::send(
++            &mut self.lock(),
++            &event("files", &json!({ "paths": paths })),
++        );
++    }
++
+     /// How many pages listen.
+     #[cfg(test)]
+     pub(crate) fn listening(&self) -> usize {
+@@ -129,18 +138,20 @@ mod tests {
+         let late = KeptStream::default();
+         events.listen(Box::new(late.clone()));
+         events.reload();
++        events.files(&["songs/tune.gp".to_owned()]);
+         let change = "event: change\ndata: {\"text\":\"# AB\",\"line\":1}\n\n";
++        let files = "event: files\ndata: {\"paths\":[\"songs/tune.gp\"]}\n\n";
+         assert!(first.text().starts_with(HEAD));
+         assert!(
+             first
+                 .text()
+-                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n")),
++                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n{files}")),
+             "{}",
+             first.text()
+         );
+         assert_eq!(
+             late.text(),
+-            format!("{HEAD}{change}event: reload\ndata: {{}}\n\n")
++            format!("{HEAD}{change}event: reload\ndata: {{}}\n\n{files}")
+         );
+     }
+ 
+diff --git a/crates/lsp/src/preview/file_stamp.rs b/crates/lsp/src/preview/file_stamp.rs
+new file mode 100644
+index 00000000..01cb4bef
+--- /dev/null
++++ b/crates/lsp/src/preview/file_stamp.rs
+@@ -0,0 +1,52 @@
++//! What tells a file's versions apart without reading it: its size and the time it was last modified.
++
++use std::fs;
++use std::path::Path;
++use std::time::SystemTime;
++
++/// A file's size and modification time, as its folder lists them: two stamps that differ are two versions.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct FileStamp {
++    size: u64,
++    modified: Option<SystemTime>,
++}
++
++impl FileStamp {
++    /// The stamp of the file at `path`; `None` when there is no file there.
++    pub(crate) fn of(path: &Path) -> Option<Self> {
++        let metadata = fs::metadata(path).ok()?;
++        metadata.is_file().then(|| Self {
++            size: metadata.len(),
++            modified: metadata.modified().ok(),
++        })
++    }
++
++    /// A stamp of a file `size` bytes long, with no modification time, for a test.
++    #[cfg(test)]
++    pub(crate) fn sized(size: u64) -> Self {
++        Self {
++            size,
++            modified: None,
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_file_has_a_stamp_that_its_change_changes_and_a_folder_or_nothing_has_none() {
++        let dir =
++            std::env::temp_dir().join(format!("compmd-lsp-file-stamp-{}", std::process::id()));
++        fs::create_dir_all(&dir).expect("a folder");
++        let file = dir.join("tune.gp");
++        fs::write(&file, b"one").expect("written");
++        let before = FileStamp::of(&file).expect("a stamp");
++        fs::write(&file, b"three").expect("written");
++        assert_ne!(FileStamp::of(&file), Some(before), "its size changed");
++        assert_eq!(FileStamp::of(&dir), None, "a folder");
++        assert_eq!(FileStamp::of(&dir.join("none.gp")), None);
++        fs::remove_dir_all(dir).expect("removed");
++    }
++}
+diff --git a/crates/lsp/src/preview/file_watch.rs b/crates/lsp/src/preview/file_watch.rs
+new file mode 100644
+index 00000000..b7f9a631
+--- /dev/null
++++ b/crates/lsp/src/preview/file_watch.rs
+@@ -0,0 +1,176 @@
++//! The project files the preview's page was served, watched so the page can fetch one again when it changes
++//! (docs/component-files.md, decision 14). A change is told once the file has been still for `SETTLED`: a file written
++//! in pieces, by an export or a save that takes a while, is told once, whole.
++
++use std::collections::HashMap;
++use std::path::{Path, PathBuf};
++use std::time::{Duration, Instant};
++
++use super::file_stamp::FileStamp;
++
++/// How long a file's stamp must stay the same after a change before the change is told.
++pub(crate) const SETTLED: Duration = Duration::from_millis(500);
++
++/// A served file: its path in the project, the stamp the page has, and a new one seen since, with when it was first seen.
++struct WatchedFile {
++    relative: String,
++    told: Option<FileStamp>,
++    seen: Option<(Option<FileStamp>, Instant)>,
++}
++
++/// The files served, by their path on disk.
++#[derive(Default)]
++pub(crate) struct FileWatch {
++    files: HashMap<PathBuf, WatchedFile>,
++}
++
++impl FileWatch {
++    /// The page was served the file at `path`, `relative` its path under the project's root with `/` between its parts,
++    /// as it was then, `stamp`. A file served again keeps what was seen of it.
++    pub(crate) fn served(&mut self, path: &Path, relative: &str, stamp: Option<FileStamp>) {
++        self.files
++            .entry(path.to_owned())
++            .or_insert_with(|| WatchedFile {
++                relative: relative.to_owned(),
++                told: stamp,
++                seen: None,
++            });
++    }
++
++    /// The paths under the root, in order, of the files whose change has settled by `now`, each stamp read by
++    /// `stamp_of`: changed (or gone, or back) and still for `SETTLED` since. Each change is told once.
++    pub(crate) fn changed(
++        &mut self,
++        now: Instant,
++        stamp_of: impl Fn(&Path) -> Option<FileStamp>,
++    ) -> Vec<String> {
++        let mut changed: Vec<String> = self
++            .files
++            .iter_mut()
++            .filter_map(|(path, file)| {
++                file.settled(stamp_of(path), now)
++                    .then(|| file.relative.clone())
++            })
++            .collect();
++        changed.sort();
++        changed
++    }
++}
++
++impl WatchedFile {
++    /// Takes the stamp it has `now`; whether a change has settled, which the page is now told of.
++    fn settled(&mut self, stamp: Option<FileStamp>, now: Instant) -> bool {
++        if stamp == self.told {
++            self.seen = None;
++            return false;
++        }
++        match self.seen {
++            Some((seen, since)) if seen == stamp => {
++                if now.duration_since(since) < SETTLED {
++                    return false;
++                }
++                self.told = stamp;
++                self.seen = None;
++                true
++            }
++            _ => {
++                self.seen = Some((stamp, now));
++                false
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::cell::RefCell;
++
++    use super::*;
++
++    /// A watch of one file, `songs/tune.gp`, served at size 1, whose stamp the test sets.
++    fn watching() -> (FileWatch, RefCell<Option<FileStamp>>) {
++        let mut watch = FileWatch::default();
++        watch.served(
++            Path::new("/site/songs/tune.gp"),
++            "songs/tune.gp",
++            Some(FileStamp::sized(1)),
++        );
++        (watch, RefCell::new(Some(FileStamp::sized(1))))
++    }
++
++    #[test]
++    fn a_change_is_told_once_it_has_been_still_for_the_settling_time() {
++        let (mut watch, stamp) = watching();
++        let start = Instant::now();
++        let read = |_: &Path| *stamp.borrow();
++        assert_eq!(
++            watch.changed(start, read),
++            Vec::<String>::new(),
++            "unchanged"
++        );
++        *stamp.borrow_mut() = Some(FileStamp::sized(2));
++        assert_eq!(
++            watch.changed(start, read),
++            Vec::<String>::new(),
++            "just changed"
++        );
++        *stamp.borrow_mut() = Some(FileStamp::sized(3));
++        let later = start + SETTLED;
++        assert_eq!(
++            watch.changed(later, read),
++            Vec::<String>::new(),
++            "still being written"
++        );
++        assert_eq!(
++            watch.changed(later + SETTLED / 2, read),
++            Vec::<String>::new()
++        );
++        assert_eq!(watch.changed(later + SETTLED, read), ["songs/tune.gp"]);
++        assert_eq!(
++            watch.changed(later + SETTLED * 4, read),
++            Vec::<String>::new(),
++            "told once"
++        );
++    }
++
++    #[test]
++    fn a_file_gone_and_one_back_are_changes_and_one_put_back_as_it_was_is_none() {
++        let (mut watch, stamp) = watching();
++        let start = Instant::now();
++        let read = |_: &Path| *stamp.borrow();
++        *stamp.borrow_mut() = None;
++        watch.changed(start, read);
++        assert_eq!(
++            watch.changed(start + SETTLED, read),
++            ["songs/tune.gp"],
++            "gone"
++        );
++        *stamp.borrow_mut() = Some(FileStamp::sized(1));
++        watch.changed(start + SETTLED * 2, read);
++        assert_eq!(
++            watch.changed(start + SETTLED * 3, read),
++            ["songs/tune.gp"],
++            "back"
++        );
++        *stamp.borrow_mut() = Some(FileStamp::sized(5));
++        watch.changed(start + SETTLED * 4, read);
++        *stamp.borrow_mut() = Some(FileStamp::sized(1));
++        assert_eq!(
++            watch.changed(start + SETTLED * 6, read),
++            Vec::<String>::new(),
++            "as the page has it"
++        );
++    }
++
++    #[test]
++    fn a_file_served_again_keeps_what_was_seen_of_it_and_changes_are_told_in_order() {
++        let mut watch = FileWatch::default();
++        watch.served(Path::new("/site/b.png"), "b.png", Some(FileStamp::sized(1)));
++        watch.served(Path::new("/site/a.png"), "a.png", Some(FileStamp::sized(1)));
++        watch.served(Path::new("/site/b.png"), "b.png", Some(FileStamp::sized(9)));
++        let start = Instant::now();
++        let read = |_: &Path| Some(FileStamp::sized(2));
++        watch.changed(start, read);
++        assert_eq!(watch.changed(start + SETTLED, read), ["a.png", "b.png"]);
++    }
++}
+diff --git a/crates/lsp/src/preview/project_files.rs b/crates/lsp/src/preview/project_files.rs
+index 4e14179c..6af1806f 100644
+--- a/crates/lsp/src/preview/project_files.rs
++++ b/crates/lsp/src/preview/project_files.rs
+@@ -1,15 +1,22 @@
+ //! The project's files as the preview's page loads them by URL (docs/editor-support.md, decision 8): what a site serves
+ //! beside its documents, images, fonts and the rest, from the project's folder, under `files/`. A path never leads out
+-//! of the folder, by `..` or by a link.
++//! of the folder, by `..` or by a link. Each file served is watched, so the page can be told when it changes
++//! (docs/component-files.md, decision 14).
+ 
+ use std::fs;
+ use std::path::{Path, PathBuf};
++use std::sync::{Mutex, PoisonError};
++use std::time::Instant;
+ 
+ use percent_encoding::percent_decode_str;
+ 
+-/// The files under a project's root.
++use super::file_stamp::FileStamp;
++use super::file_watch::FileWatch;
++
++/// The files under a project's root, and those of them served.
+ pub(crate) struct ProjectFiles {
+     root: PathBuf,
++    watch: Mutex<FileWatch>,
+ }
+ 
+ /// The path `url_path` names under a folder, its parts decoded; `None` when a part is empty, `.`, `..`, or holds a
+@@ -31,17 +38,37 @@ impl ProjectFiles {
+     pub(crate) fn new(root: &Path) -> Self {
+         Self {
+             root: root.to_owned(),
++            watch: Mutex::default(),
+         }
+     }
+ 
+-    /// The file at `url_path` (its URL's path under `files/`), when it is a file inside the root.
++    /// The file at `url_path` (its URL's path under `files/`), when it is a file inside the root; it is watched from now.
+     pub(crate) fn file(&self, url_path: &str) -> Option<Vec<u8>> {
+         let root = fs::canonicalize(&self.root).ok()?;
+         let path = fs::canonicalize(root.join(relative_path(url_path)?)).ok()?;
+         if !path.starts_with(&root) || !path.is_file() {
+             return None;
+         }
+-        fs::read(path).ok()
++        let stamp = FileStamp::of(&path);
++        let bytes = fs::read(&path).ok()?;
++        let relative = path
++            .strip_prefix(&root)
++            .ok()?
++            .iter()
++            .map(|part| part.to_string_lossy())
++            .collect::<Vec<_>>()
++            .join("/");
++        self.lock().served(&path, &relative, stamp);
++        Some(bytes)
++    }
++
++    /// The paths under the root of the files served whose change has settled by `now` (`FileWatch::changed`).
++    pub(crate) fn changed(&self, now: Instant) -> Vec<String> {
++        self.lock().changed(now, FileStamp::of)
++    }
++
++    fn lock(&self) -> std::sync::MutexGuard<'_, FileWatch> {
++        self.watch.lock().unwrap_or_else(PoisonError::into_inner)
+     }
+ }
+ 
+@@ -90,4 +117,24 @@ mod tests {
+         }
+         fs::remove_dir_all(dir).expect("removed");
+     }
++
++    #[test]
++    fn a_file_served_is_told_once_its_change_settles_and_one_never_served_isnt() {
++        let root =
++            std::env::temp_dir().join(format!("compmd-lsp-project-watch-{}", std::process::id()));
++        fs::create_dir_all(root.join("songs")).expect("a folder");
++        fs::write(root.join("songs/tune.gp"), b"one").expect("written");
++        fs::write(root.join("other.png"), b"png").expect("written");
++        let files = ProjectFiles::new(&root);
++        assert!(files.file("songs/tune.gp").is_some());
++        fs::write(root.join("songs/tune.gp"), b"three").expect("written");
++        fs::write(root.join("other.png"), b"a new png").expect("written");
++        let now = Instant::now();
++        assert_eq!(files.changed(now), Vec::<String>::new(), "just changed");
++        assert_eq!(
++            files.changed(now + super::super::file_watch::SETTLED),
++            ["songs/tune.gp"]
++        );
++        fs::remove_dir_all(root).expect("removed");
++    }
+ }
+diff --git a/crates/lsp/src/preview/tests.rs b/crates/lsp/src/preview/tests.rs
+index 1a6393fa..31a6060d 100644
+--- a/crates/lsp/src/preview/tests.rs
++++ b/crates/lsp/src/preview/tests.rs
+@@ -213,6 +213,24 @@ fn the_projects_files_are_served_under_files() {
+     fs::remove_dir_all(project).expect("removed");
+ }
+ 
++#[test]
++fn a_page_is_told_when_a_file_it_was_served_changes() {
++    let project =
++        std::env::temp_dir().join(format!("compmd-lsp-preview-watch-{}", std::process::id()));
++    fs::create_dir_all(project.join("songs")).expect("a folder");
++    fs::write(project.join("songs/tune.gp"), b"one").expect("written");
++    let preview = preview_of(None, &project);
++    let (port, token) = page_of(&preview);
++    let mut page = listen(port, &token);
++    assert_eq!(get(port, &format!("{token}files/songs/tune.gp")).0, 200);
++    fs::write(project.join("songs/tune.gp"), b"three").expect("written");
++    assert_eq!(
++        next_event(&mut page),
++        ("files".to_owned(), json!({ "paths": ["songs/tune.gp"] }))
++    );
++    fs::remove_dir_all(project).expect("removed");
++}
++
+ #[test]
+ fn the_registries_are_passed_on_under_registry() {
+     let without = preview(None);
+diff --git a/docs/component-files.md b/docs/component-files.md
+index 5803fcb9..565a8d3a 100644
+--- a/docs/component-files.md
++++ b/docs/component-files.md
+@@ -82,6 +82,11 @@ the frame its file, under the reader's consent for a remote site. This note give
+     files as it copies images (§12.3), so the page reads them from its own folder.
+ 14. **Editors resolve them as images.** The preview gets a file param's file from the document folder it uses for
+     images; a change to the file draws the use again. Completion offers paths after `src=` for a file param.
++    *Built (2026-12-07, CMD-635):* the preview's server watches the files it served the page. Once a file's size and
++    time have been still for half a second, it sends the page a `files` event with the file's path. The page passes it
++    to `View.filesChanged`, and the images and uses that read the file ask for it again, in both page modes, keeping
++    what they show until the new file is there. A file that changes without the page having asked for it isn't
++    watched: nothing shows it.
+ 15. **A page param shares 2, 3 and 5, not 4.** A `url` param is resolved, marked and consented to as a file param,
+     but never fetched into the component: the component shows the address in a frame of its own, after the reader
+     allowed its site. The type comes with this spec change, so the model is one change; how that frame is made and
+diff --git a/docs/editor-support.md b/docs/editor-support.md
+index 6ef46aa2..6b34203b 100644
+--- a/docs/editor-support.md
++++ b/docs/editor-support.md
+@@ -148,6 +148,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
+      (2026-11-26):* the page's `files/` serves the project's files, as a site serves what is beside its documents
+      (images, fonts, data files, components' files, pack folders), never a file outside the project's folder; the
+      page's base is the document's folder under it, so the document's relative addresses load as they would on a site.
++     *Settled with the user (2026-12-07, CMD-635):* the server watches the files it served under `files/`, and once a
++     file's size and time have been still for half a second it sends `files` with their paths, so the page shows an
++     image or a component's file as the writer saved it ([a component's files](component-files.md), decision 14).
+    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
+      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
+      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
+diff --git a/docs/sandbox-protocol.md b/docs/sandbox-protocol.md
+index 21cb6c75..e0bfe9ba 100644
+--- a/docs/sandbox-protocol.md
++++ b/docs/sandbox-protocol.md
+@@ -52,6 +52,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
+ | `observe {on}` | record what passes in you and report it, asking your own frames too; or stop ([observing](#observing)) | P, U |
+ | `fetched {url, image?, refused?}` | the answer to `image` for the same `url`: the image's file as a `Blob`, or none when H can't or won't give it, or `refused` with its origin when the reader hasn't allowed that origin (spec §15) | P, from H |
+ | `images-allowed {origin}` | the reader allowed `origin`: the frame's images and uses refused for it ask again; a U gets it after a `part` with its files answered anew | P, U, from H |
++| `files-changed {files, images}` | files the frame shows changed, as H learned ([a component's files](component-files.md), decision 14): its uses with a file param among `files` (by its file key) and its images whose `src` is among `images` ask for them again; a U gets it after a `part` with its files answered anew | P, U, from H |
+ | `file-given {id, answer}` | the answer to `file` with the same `id`: a `File`, a file's details, a page's address, `{refused}` with its origin, or `{unavailable}` with why (W133) | P, from H |
+ | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
+ | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
+@@ -223,7 +224,7 @@ sequenceDiagram
+ The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
+ 
+ - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
+-- **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, and the error reason `file` (W133).
++- **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, `files-changed` (CMD-635), and the error reason `file` (W133).
+ - **Version 6** (2026-12-02, CMD-535) adds `uncaught {message}`: a use frame says its component threw after it drew, which was W118 nowhere before but the browser's console (spec §7.4).
+ - **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
+ - **Version 4** (2026-11-24, decisions 6 and 7) gives `compile`, `compiled` and `failed` an `id`, and `code`'s components their `pack`.
+diff --git a/npm-packages/devtools/README.md b/npm-packages/devtools/README.md
+index dad5b5f3..a6437fba 100644
+--- a/npm-packages/devtools/README.md
++++ b/npm-packages/devtools/README.md
+@@ -5,6 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
+ **Status: in development,** as the processor is; first released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
+ 
+ **Versions:**
++- **0.18.0:** the preview shows a file as the writer saved it: given `files`, where the server serves the project's files, it passes each `files` event's paths to the sandbox's `view.filesChanged`, and the images and components' files that read them load again (`projectFileUrl` writes a path's URL). On the sandbox's 0.18.0.
+ - **0.17.0:** a document's own files (a data file, a document it imports) are edited beside its text, and the page follows: a `SupportingFile` with a `path` in the request's `files` is editable (`Editor.editFile`, `fileText`), the others read-only as before. On the processor's, the renderer's and the sandbox's 0.17.0. Breaking, for code that imports its types: `Fetched` is `PackFetchReport` (also from `@compmd/devtools/testing`). The host styles give a box's controls a look of their own (`--compmd-control-background`, `-color` and `-border`), but for Unstyled, which keeps the renderer's.
+ - **0.16.0:** the Console lists what a framed component threw after it drew (W118, its drawing kept). The hint line explains an operator or a literal at the caret: how it is written, what it does, an example with its result. CompMD and Markdown are highlighted by CompMD's own grammar, as the editors colour them, in the editor and the page. On the sandbox's 0.16.0.
+ - **0.15.0:** under the Apache License 2.0 from this version (MIT before). Host styles: given `hostStyles`, the URL of the package's `host-styles/` folder, the preview's bar offers **Host style**, the page's look chosen from stylesheets a host might give it (`HOST_STYLES`, `hostStyleOf`, `hostStyleUrl`: Reference, GitHub-like, Documentation, Fancy, Terminal, Magazine, Hand-drawn and Unstyled), which its uses' frames follow, the choice kept in a cookie for the next run; `hostStyles(path)` of `@compmd/devtools/vite` serves the folder on a site's dev server and writes it in its build (`@compmd/devtools/host-styles/<id>.css`). `stylesheets` apply in host mode too, linked in the preview's shadow root, and once they load the uses read their boxes' type again. `compmd-pack dev` is this preview, in host mode. The preview shows the sandbox's dialog asking the reader about a data origin: give `mountPreview` an element of its own, not `document.body`, where the dialog goes and a shadow root would hide it. In the editor, an input in a rendered example sets that example's own input, the document's unchanged. A built module the request holds empty is one the host's frames load themselves, and isn't given as code. Given `packIndex`, a pack index's root and how the host opens a pack's demo, the editor has a third tab, **Packs**: the index's packs by category with a filter, each with its picture, **Open demo** and **Copy import**. On the sandbox's 0.15.0.
+@@ -66,7 +67,9 @@ import { mountPreview } from "@compmd/devtools";
+ 
+ const preview = mountPreview(document.getElementById("preview"), {   // not the body: an origin's dialog goes there
+   sandbox,                              // as the editor's
+-  events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
++  events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed;
++                                        // `files` ({ paths }) when files it was served changed on disk
++  files: new URL("/<token>/files/", location.href).href,   // where the project's files are, which `files`' paths name
+   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
+   registries: { registries: { "*": "/<token>/registry/" }, fetch: "host" },
+   hostStyles: "http://127.0.0.1:<frames' port>/host-styles/",   // the host styles to choose the page's look from
+diff --git a/npm-packages/devtools/preview/src/main.ts b/npm-packages/devtools/preview/src/main.ts
+index e5c5e533..ab1dc024 100644
+--- a/npm-packages/devtools/preview/src/main.ts
++++ b/npm-packages/devtools/preview/src/main.ts
+@@ -1,10 +1,10 @@
+ // The language server's preview page (docs/editor-support.md, decision 8): `@compmd/devtools`'s preview, full window,
+ // on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
+-// writer's editor; `request.json`, the document's request but its text, with the files and packs it reads;
++// writer's editor and in the files the page was served; `request.json`, the document's request but its text, with the files and packs it reads;
+ // `registry/`, the proxy of the registries its configuration names; `files/`, the project's files, which the
+ // document's relative addresses (its images, its fonts) are read against, as on a site.
+ 
+-import { mountPreview } from "@compmd/devtools";
++import { mountPreview, projectFileUrl } from "@compmd/devtools";
+ import type { Request } from "@compmd/processor";
+ import { sandbox } from "virtual:compmd";
+ 
+@@ -24,9 +24,8 @@ async function request(): Promise<Request> {
+  * a site. The page's own routes are read against its address, not its base, so they stay where they are.
+  */
+ function baseAtFolderOf(path: string): void {
+-  const folders = path.split("/").slice(0, -1);
+   const base = document.createElement("base");
+-  base.href = route(`files/${folders.map((folder) => `${encodeURIComponent(folder)}/`).join("")}`);
++  base.href = projectFileUrl(path.slice(0, path.lastIndexOf("/") + 1), route("files/"));
+   document.head.prepend(base);
+ }
+ 
+@@ -46,6 +45,7 @@ mountPreview(element, {
+   // The host styles the writer tries, from the frames' origin, as a frame loads a host's stylesheet.
+   hostStyles: `${frames}/host-styles/`,
+   events: route("events"),
++  files: route("files/"),
+   request,
+   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
+   registries: { registries: { "*": route("registry/") }, fetch: "host" },
+diff --git a/npm-packages/devtools/src/Preview.svelte b/npm-packages/devtools/src/Preview.svelte
+index d94f5521..5598424c 100644
+--- a/npm-packages/devtools/src/Preview.svelte
++++ b/npm-packages/devtools/src/Preview.svelte
+@@ -11,18 +11,20 @@
+   import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
+   import { HOST_STYLES, hostStyleUrl, type HostStyle } from "./host-styles.ts";
+   import Inspector from "./Inspector.svelte";
++  import { projectFileUrl } from "./project-file-url.ts";
+   import type { Registries, RegistryConfig } from "./protocol.ts";
+ 
+   interface Props {
+     sandbox: SandboxOptions;
+     events: string;
++    files?: string;
+     request: () => Promise<Request>;
+     registries?: Registries;
+     stylesheets?: readonly string[];
+     hostStyles?: string;
+   }
+ 
+-  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [], hostStyles }: Props = $props();
++  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles }: Props = $props();
+ 
+   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
+   const hostMode = untrack(() => sandboxOptions.page === "host");
+@@ -88,6 +90,12 @@
+     source.addEventListener("reload", () => {
+       follower.reload();
+     });
++    // Files the page was served changed on disk: its images and uses that read them ask for them again.
++    source.addEventListener("files", ({ data }: MessageEvent<string>) => {
++      if (files === undefined) return;
++      const { paths } = JSON.parse(data) as { paths: string[] };
++      view.filesChanged(paths.map((path) => projectFileUrl(path, files)));
++    });
+     return () => {
+       source.close();
+       view.destroy();
+diff --git a/npm-packages/devtools/src/index.ts b/npm-packages/devtools/src/index.ts
+index 1bd8b395..aa1cd172 100644
+--- a/npm-packages/devtools/src/index.ts
++++ b/npm-packages/devtools/src/index.ts
+@@ -21,6 +21,7 @@ export type { EditorState } from "./editor.ts";
+ export type { WriterChange } from "./follow.ts";
+ export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
+ export type { PackIndex } from "./pack-index.ts";
++export { projectFileUrl } from "./project-file-url.ts";
+ export type { Registries } from "./protocol.ts";
+ export type { Timings } from "./timings.ts";
+ 
+@@ -88,10 +89,16 @@ export interface PreviewOptions {
+   sandbox: SandboxOptions;
+   /**
+    * The URL of the server's events (`EventSource`): `change`, whose data is the JSON `{ "text", "line" }`, the
+-   * document's text and the line being edited (from 1), for each change in the writer's editor; and `reload`, when
+-   * what the document reads changed.
++   * document's text and the line being edited (from 1), for each change in the writer's editor; `reload`, when what
++   * the document reads changed; and `files`, whose data is the JSON `{ "paths" }`, the project's files the page was
++   * served that changed on disk, by their path in the project (`/` between folders), which the page asks for again.
+    */
+   events: string;
++  /**
++   * The URL of the folder the server serves the project's files at (`files/`, ending in `/`), which a `files` event's
++   * paths are read against ({@link projectFileUrl}); without it, `files` events are ignored.
++   */
++  files?: string;
+   /**
+    * The document's request but its text, from the server: its path, the files it reads, its policy and allowed
+    * origins. Asked when the first change comes, and again at each `reload`.
+@@ -126,6 +133,7 @@ export interface PreviewHandle {
+  * const preview = mountPreview(document.getElementById("preview"), {
+  *   sandbox,
+  *   events: new URL("events", base).href,
++ *   files: new URL("files/", base).href,
+  *   request: async () => (await fetch(new URL("request.json", base))).json(),
+  *   hostStyles: new URL("host-styles/", base).href,
+  * });
+diff --git a/npm-packages/devtools/src/project-file-url.test.ts b/npm-packages/devtools/src/project-file-url.test.ts
+new file mode 100644
+index 00000000..91c4b4e7
+--- /dev/null
++++ b/npm-packages/devtools/src/project-file-url.test.ts
+@@ -0,0 +1,16 @@
++import { describe, expect, it } from "vitest";
++import { projectFileUrl } from "./project-file-url.ts";
++
++const FILES = "http://127.0.0.1:4000/t/files/";
++
++describe("projectFileUrl", () => {
++  it("encodes each name of a file's path, and keeps a folder's trailing slash", () => {
++    expect(projectFileUrl("songs/my tune#2.gp", FILES)).toBe("http://127.0.0.1:4000/t/files/songs/my%20tune%232.gp");
++    expect(projectFileUrl("notes/", FILES)).toBe("http://127.0.0.1:4000/t/files/notes/");
++    expect(projectFileUrl("", FILES)).toBe(FILES);
++  });
++
++  it("writes a file's URL as an image's address read against the base of its folder", () => {
++    expect(projectFileUrl("songs/my tune.gp", FILES)).toBe(new URL("./my%20tune.gp", projectFileUrl("songs/", FILES)).href);
++  });
++});
+diff --git a/npm-packages/devtools/src/project-file-url.ts b/npm-packages/devtools/src/project-file-url.ts
+new file mode 100644
+index 00000000..da56e0e5
+--- /dev/null
++++ b/npm-packages/devtools/src/project-file-url.ts
+@@ -0,0 +1,10 @@
++/**
++ * The URL of the project's file at `path` (relative to the project, `/` between folders; a folder's ends in `/`) where
++ * the preview's server serves the project's files, `files`: each name encoded, so a page's base and a changed file's
++ * URL are written alike.
++ *
++ * @example
++ * projectFileUrl("songs/my tune.gp", "http://127.0.0.1:4000/t/files/"); // "http://127.0.0.1:4000/t/files/songs/my%20tune.gp"
++ * projectFileUrl("notes/", "http://127.0.0.1:4000/t/files/"); // "http://127.0.0.1:4000/t/files/notes/"
++ */
++export const projectFileUrl = (path: string, files: string): string => new URL(path.split("/").map(encodeURIComponent).join("/"), files).href;
+diff --git a/npm-packages/render/README.md b/npm-packages/render/README.md
+index d3664f74..6c30c3e7 100644
+--- a/npm-packages/render/README.md
++++ b/npm-packages/render/README.md
+@@ -19,7 +19,7 @@ It implements version **1.0-draft.28** of the [CompMD specification](https://com
+ 
+ **Versions:**
+ 
+-- **0.18.0:** a box's view starts fitted (spec §9.2, unreleased): with the `zoom` control and no `zoom`, what it holds is scaled down to the box's width, never enlarged; `zoom=natural` starts it at its natural size, the box scrolling it. `NATURAL_WIDTH` and `NATURAL_HEIGHT`, custom properties by which an element in a box's inside declares the drawing's natural size (a framed drawing's sizer does), which the view takes instead of measuring what the element holds: a frame as wide as its column once no longer keeps its box that wide. A use's files (spec §7.4, unreleased): `SurfaceOptions.files`, a `FileSource` the use's `file` and `url` params ask (`FileParam`, `FileAnswer`, `fileSources`); the use shows its fallback until they are answered, with *Show files from …* for a refused origin (`allowOrigin`, then `imagesAllowed`, which a `Region` has too), and W133 for one that can't be had (`ComponentError` reason `file`, worded by `fallbackMessage`); `MountContext.open(param)` offers a file param's file through `openFile`. Breaking, for TypeScript code that builds a `MountContext`: it has `open`.
++- **0.18.0:** a box's view starts fitted (spec §9.2, unreleased): with the `zoom` control and no `zoom`, what it holds is scaled down to the box's width, never enlarged; `zoom=natural` starts it at its natural size, the box scrolling it. `NATURAL_WIDTH` and `NATURAL_HEIGHT`, custom properties by which an element in a box's inside declares the drawing's natural size (a framed drawing's sizer does), which the view takes instead of measuring what the element holds: a frame as wide as its column once no longer keeps its box that wide. A use's files (spec §7.4, unreleased): `SurfaceOptions.files`, a `FileSource` the use's `file` and `url` params ask (`FileParam`, `FileAnswer`, `fileSources`); the use shows its fallback until they are answered, with *Show files from …* for a refused origin (`allowOrigin`, then `imagesAllowed`, which a `Region` has too), and W133 for one that can't be had (`ComponentError` reason `file`, worded by `fallbackMessage`); `MountContext.open(param)` offers a file param's file through `openFile`. `filesChanged(changes)` on a `Page` and a `Region` (`FileChanges`): the images and uses that read a file the host says changed ask for it again, an image's source told to give it fresh (`ImageSource`'s `fresh`), each keeping what it shows until the new file is there. Breaking, for TypeScript code that builds a `MountContext`: it has `open`.
+ - **0.17.0:** the spec's draft `1.0-draft.28`. Controls on a box (spec §9.2): a box with `controls` has a toolbar in its top end corner, shown while the pointer is over it or focus is in it: *Zoom in*, *Zoom out* and *Fit*, which scale the drawing from fitting the box's width to 4 times its natural size, the view scrolling it; a hand tool that pans it by dragging; and *Expand*, which shows the box over the whole window as a popover and back. A rendered code block and an image box have them by default; `zoom=fit` starts the view fitted. The keyboard's `+`, `-` and `0` zoom, the arrow keys scroll, and a live region says the scale. On paper the controls never print and the drawing prints whole. Their look is a host style's (`--compmd-control-background`, `-color` and `-border`); `VIEW_SCALE`, the view's scale, which a framed drawing is scaled by from outside its frame. `fitOf`, a use's `fit`. The host contract's `fit` has `sized` (spec §7.4), whether the author sized the component's box (`width`, `height`, `aspect-ratio` or `fill`), so a drawing in a box they didn't size keeps its natural size rather than shrinking to the column. `resolve(destination, kind)`, for a host showing several documents in one page, a review's two revisions side by side: each view resolves its document's relative links, images and font files (`kind`: `link`, `image`, `font`), in Markdown, raw HTML and examples, against its own document's base, where they resolved against the page's URL; without it they stay as written. `imageSources` and `fontSources` take it too, and `resolveDestination` is the rule. An image is never wider than its column, its proportions kept and never enlarged (a base rule at no specificity, so an image box's rules and a host's own win), so a large screenshot fits the page in every host and the editors' preview. Breaking: types are named for what their data is: `Mounted` is `MountedComponent`, `NodesMounted` `MountedNodes`, `Refused` `RefusedImage`, `Keyed` `BlockKeys`.
+ - **0.16.0:** the spec's draft `1.0-draft.27`; nothing else changed.
+ - **0.15.0:** the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before): a component's box's language (spec §7.4), `MountContext.lang`, a BCP 47 tag, the nearest `lang` around the box (`languageOf`, `DEFAULT_LANG` when none says), read with the box's type, at mount, after an update of its params and at `page.restyle()`, a change coming with an `update`. A page rendered in a shadow root works as in the document: its rules are adopted in the root (`styleRootOf`, `StyleRoot`, which `Stylesheet` takes), a code frame's buttons work, and an input keeps what the reader types. `applySplices(page, splices, change, replace)` applies a frame's `splices` to a page anywhere, a reopened document replacing the page. `nodesMountOf` is exported, for a wrapper of mounts. A code block whose view is gone (its page or region destroyed, the block removed) isn't highlighted, and the `CodeHighlighter` gets a `signal`, aborted then. An example's components are read at each mount, so a component a host gives once its registry pack is fetched draws in a rendered example. Breaking, for TypeScript code that builds a `MountContext`: it has `lang`.
+diff --git a/npm-packages/render/src/component-views.ts b/npm-packages/render/src/component-views.ts
+index ad138a2a..c062249a 100644
+--- a/npm-packages/render/src/component-views.ts
++++ b/npm-packages/render/src/component-views.ts
+@@ -116,11 +116,12 @@ const DRAWING_PARAMS: ReadonlySet<string> = new Set(["controls", "zoom"]);
+  * What every component of the surface is mounted with: its scheme, the caller's callbacks, `host`, the stylesheet, and
+  * where its files come from.
+  */
+-function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "open"> {
++function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "readers" | "open"> {
+   return {
+     files: surface.files,
+     allowOrigin: surface.allowOrigin,
+     refused: surface.refused,
++    readers: surface.readers,
+     open: surface.openFile,
+     scheme: surface.schemes.current,
+     onSet: surface.onSet,
+diff --git a/npm-packages/render/src/component.ts b/npm-packages/render/src/component.ts
+index da60f128..cbefed67 100644
+--- a/npm-packages/render/src/component.ts
++++ b/npm-packages/render/src/component.ts
+@@ -10,6 +10,7 @@ import { COMPONENT_INSIDE } from "./control-rules.ts";
+ import { DrawingViewer } from "./drawing-viewer.ts";
+ import { fileParamsOf, type FileParam, type FileSource } from "./file-params.ts";
+ import { filesRefusedButton } from "./files-refused.ts";
++import type { FileReader, FileReaders } from "./file-readers.ts";
+ import type { RefusedImages } from "./refused-images.ts";
+ import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
+ import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
+@@ -59,6 +60,8 @@ export interface ComponentOptions {
+   allowOrigin?: ((origin: string) => void) | undefined;
+   /** The page's refused images and uses, by origin: a use whose file was refused asks again once it is allowed. */
+   refused?: RefusedImages | undefined;
++  /** The page's views that read files: the use asks for its files again when the host says one of them changed. */
++  readers?: FileReaders | undefined;
+   /** Offers the reader the file of a `file` param of the use (`context.open`); without it, `open` does nothing. */
+   open?: ((param: FileParam) => void) | undefined;
+ }
+@@ -262,6 +265,14 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+       if (askFiles() && placed) draw();
+     },
+   };
++  /** What asks for the use's files again when one changed; what the component drew stays until they come. */
++  const reader: FileReader = {
++    reads: (changes) => fileParamsOf(current.params).some((param) => changes.file(param)),
++    reread: () => {
++      retry.retry();
++    },
++  };
++  options.readers?.add(reader);
+   /** The component draws with its files as they are now: it mounts, or updates. */
+   const draw = () => {
+     if (failed) return;
+@@ -362,6 +373,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
+     destroy() {
+       destroyed = true;
+       options.refused?.remove(retry);
++      options.readers?.remove(reader);
+       try {
+         mounted?.destroy?.();
+       } catch (error) {
+diff --git a/npm-packages/render/src/file-readers.test.ts b/npm-packages/render/src/file-readers.test.ts
+new file mode 100644
+index 00000000..89acac38
+--- /dev/null
++++ b/npm-packages/render/src/file-readers.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from "vitest";
++import { FileReaders, type FileChanges, type FileReader } from "./file-readers.ts";
++
++/** A reader of the image `src`, which counts its rereads and may stop reading as it rereads. */
++function readerOf(src: string, onReread: () => void = () => undefined) {
++  const reader = {
++    rereads: 0,
++    reads: (changes: FileChanges) => changes.image(src),
++    reread: () => {
++      reader.rereads += 1;
++      onReread();
++    },
++  } satisfies FileReader & { rereads: number };
++  return reader;
++}
++
++const images = (...changed: string[]): FileChanges => ({ file: () => false, image: (src) => changed.includes(src) });
++
++describe("FileReaders", () => {
++  it("has the readers of what changed read again, and no others, until removed", () => {
++    const readers = new FileReaders();
++    const beds = readerOf("./beds.jpg");
++    const shed = readerOf("./shed.jpg");
++    readers.add(beds);
++    readers.add(shed);
++    readers.changed(images("./beds.jpg"));
++    expect([beds.rereads, shed.rereads]).toEqual([1, 0]);
++    readers.remove(beds);
++    readers.changed(images("./beds.jpg", "./shed.jpg"));
++    expect([beds.rereads, shed.rereads]).toEqual([1, 1]);
++  });
++
++  it("goes through every reader when one removes itself as it reads again", () => {
++    const readers = new FileReaders();
++    const first: FileReader = readerOf("./a.png", () => {
++      readers.remove(first);
++    });
++    const second = readerOf("./a.png");
++    readers.add(first);
++    readers.add(second);
++    readers.changed(images("./a.png"));
++    expect(second.rereads).toBe(1);
++  });
++});
+diff --git a/npm-packages/render/src/file-readers.ts b/npm-packages/render/src/file-readers.ts
+new file mode 100644
+index 00000000..ab9ba976
+--- /dev/null
++++ b/npm-packages/render/src/file-readers.ts
+@@ -0,0 +1,47 @@
++// What a page shows from files that may change while it is open: its images and its uses' files. A host that learns a
++// file changed (an editor's preview, docs/component-files.md, decision 14) tells the page, and each view that read it
++// reads it again, keeping what it shows until the new file is there.
++
++import type { FileParam } from "./file-params.ts";
++
++/**
++ * The files that changed, as the host knows them: by a use's file param, and by an image's `src` as the page's image
++ * source is given it.
++ */
++export interface FileChanges {
++  file(param: FileParam): boolean;
++  image(src: string): boolean;
++}
++
++/** A view showing something read from files: an image, or a use with file params. */
++export interface FileReader {
++  /** Whether it read a file of `changes`. */
++  reads(changes: FileChanges): boolean;
++  /** Reads its files again, showing what it shows until they are there. */
++  reread(): void;
++}
++
++/**
++ * The page's views that read files, while they show what they read.
++ *
++ * @example
++ * readers.add(view);
++ * readers.changed({ file: () => false, image: (src) => src === "map.png" }); // the map reads its file again
++ */
++export class FileReaders {
++  readonly #readers = new Set<FileReader>();
++
++  add(reader: FileReader): void {
++    this.#readers.add(reader);
++  }
++
++  /** `reader` shows something else now, or is gone. */
++  remove(reader: FileReader): void {
++    this.#readers.delete(reader);
++  }
++
++  /** Files changed: each view that read one reads it again. */
++  changed(changes: FileChanges): void {
++    for (const reader of [...this.#readers]) if (reader.reads(changes)) reader.reread();
++  }
++}
+diff --git a/npm-packages/render/src/files-changed.test.ts b/npm-packages/render/src/files-changed.test.ts
+new file mode 100644
+index 00000000..1cb8e053
+--- /dev/null
++++ b/npm-packages/render/src/files-changed.test.ts
+@@ -0,0 +1,103 @@
++import { afterEach, describe, expect, it } from "vitest";
++import type { Mount, Params } from "./contract.ts";
++import type { FileAnswer, FileParam, FileSource } from "./file-params.ts";
++import type { ImageSource } from "./images.ts";
++import { createPage } from "./page.ts";
++import type { ExpandedNode, ExpandedRoot } from "./tree.ts";
++
++const image = (url: string, alt: string): ExpandedNode => ({ type: "image", url, alt });
++const tab = (src: string): ExpandedNode => ({
++  type: "componentLeaf",
++  name: "tab",
++  params: [{ key: "src", breakpoint: null, value: src, destination: "file" }],
++  fallback: [{ type: "text", value: "A tab" }],
++});
++const tree = (...children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [{ type: "paragraph", children: children.filter((node) => node.type === "image") }, ...children.filter((node) => node.type !== "image")] });
++const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
++
++let root = document.createElement("main");
++afterEach(() => {
++  root.remove();
++});
++
++/**
++ * A page whose images and files come in versions, each ask giving the version as it is now, and whose `tab`
++ * component records the params it mounts and updates with; what each source was asked, with `fresh`.
++ */
++function page() {
++  root = document.body.appendChild(document.createElement("main"));
++  let version = 1;
++  const askedImages: [string, boolean][] = [];
++  const askedFiles: string[] = [];
++  const images: ImageSource = (src, fresh = false) => {
++    askedImages.push([src, fresh]);
++    return Promise.resolve(`blob:${src}#${String(version)}`);
++  };
++  const files: FileSource = (param: FileParam) => {
++    askedFiles.push(param.url);
++    return Promise.resolve<FileAnswer>(new File([String(version)], param.url));
++  };
++  const drawn: Params[] = [];
++  const mount: Mount = (target, context) => {
++    drawn.push(context.params);
++    target.textContent = "drawn";
++    return {
++      update: (params) => {
++        drawn.push(params);
++      },
++    };
++  };
++  const shown = createPage(root, { images, files, components: { tab: mount } });
++  return {
++    shown,
++    askedImages,
++    askedFiles,
++    drawn,
++    change: () => {
++      version += 1;
++    },
++  };
++}
++
++describe("files that changed", () => {
++  it("are asked for again, fresh, by the images that show them, which keep their image meanwhile", async () => {
++    const { shown, askedImages, change } = page();
++    shown.render(tree(image("./beds.jpg", "The beds"), image("./shed.jpg", "The shed")));
++    await settle();
++    change();
++    shown.filesChanged({ file: () => false, image: (src) => src === "./beds.jpg" });
++    expect(root.querySelector("img")?.getAttribute("src")).toBe("blob:./beds.jpg#1");
++    await settle();
++    expect([...root.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["blob:./beds.jpg#2", "blob:./shed.jpg#1"]);
++    expect(askedImages).toEqual([
++      ["./beds.jpg", false],
++      ["./shed.jpg", false],
++      ["./beds.jpg", true],
++    ]);
++  });
++
++  it("are asked for again by the uses that read them, which update with the new file", async () => {
++    const { shown, askedFiles, drawn, change } = page();
++    shown.render(tree(tab("./intro.gp"), tab("./solo.gp")));
++    await shown.drawn();
++    change();
++    shown.filesChanged({ file: (param) => param.url === "./intro.gp", image: () => false });
++    // What it drew stays until the new file is there.
++    expect(root.textContent).toBe("drawndrawn");
++    await settle();
++    expect(askedFiles).toEqual(["./intro.gp", "./solo.gp", "./intro.gp"]);
++    const latest = drawn.at(-1)?.["src"];
++    expect(latest instanceof File ? await latest.text() : latest).toBe("2");
++  });
++
++  it("aren't asked for by a page that no longer shows them", async () => {
++    const { shown, askedImages, askedFiles } = page();
++    shown.render(tree(image("./beds.jpg", "The beds"), tab("./intro.gp")));
++    await shown.drawn();
++    shown.render(tree());
++    shown.filesChanged({ file: () => true, image: () => true });
++    await settle();
++    expect(askedImages).toHaveLength(1);
++    expect(askedFiles).toHaveLength(1);
++  });
++});
+diff --git a/npm-packages/render/src/images.ts b/npm-packages/render/src/images.ts
+index b03ce078..dedee1b8 100644
+--- a/npm-packages/render/src/images.ts
++++ b/npm-packages/render/src/images.ts
+@@ -8,8 +8,10 @@ import { textOf, walk, type ExpandedCode, type ExpandedNode } from "./tree.ts";
+  * Where a page's images come from: the URL to show for an image's `src`, as the document has it, or `undefined` when
+  * it can't be had, or `{ refused: origin }` when the reader hasn't allowed its origin (spec §15). Its alt text shows
+  * until then, and stays when it can't; a refused one has a way to allow its origin (`SurfaceOptions.allowOrigin`).
++ * `fresh` is `true` when the host said the image's file changed (`Page.filesChanged`): what the source kept of it
++ * won't do, and the URL it gives must load the file as it is now, not as the browser loaded that URL before.
+  */
+-export type ImageSource = (src: string) => Promise<string | undefined | RefusedImage>;
++export type ImageSource = (src: string, fresh?: boolean) => Promise<string | undefined | RefusedImage>;
+ 
+ /** An image whose origin the reader hasn't allowed (spec §15). */
+ export interface RefusedImage {
+diff --git a/npm-packages/render/src/index.ts b/npm-packages/render/src/index.ts
+index c4452ded..88af323b 100644
+--- a/npm-packages/render/src/index.ts
++++ b/npm-packages/render/src/index.ts
+@@ -24,6 +24,7 @@ export { nextTask } from "./next-task.ts";
+ export { imageSources, type ImageSource, type RefusedImage } from "./images.ts";
+ export { fallbackMessage } from "./fallback-message.ts";
+ export { fileParamsOf, fileSources, isFileDetails, type FileAnswer, type FileDetails, type FileParam, type FileProblem, type FileSource, type UnavailableFile } from "./file-params.ts";
++export type { FileChanges } from "./file-readers.ts";
+ export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
+ export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
+ export { ownSchemes, safeUrl, urlScheme } from "./html.ts";
+diff --git a/npm-packages/render/src/markdown-views.ts b/npm-packages/render/src/markdown-views.ts
+index 8751bc37..a1619b96 100644
+--- a/npm-packages/render/src/markdown-views.ts
++++ b/npm-packages/render/src/markdown-views.ts
+@@ -4,6 +4,7 @@ import { CodeFrame } from "./code-frame.ts";
+ import { drawCodeLines } from "./code-lines.ts";
+ import { dropHighlight, highlightCode } from "./highlight-queue.ts";
+ import { resolveDestination, type DestinationKind } from "./destination.ts";
++import type { FileChanges, FileReader } from "./file-readers.ts";
+ import type { ImageSource } from "./images.ts";
+ import { safeUrl } from "./html.ts";
+ import { lookup } from "./lookup.ts";
+@@ -309,9 +310,10 @@ export function isImage(node: MarkdownNode): boolean {
+ /**
+  * An image whose file the caller gives (`SurfaceOptions.images`): its alt text shows until the file comes, and stays
+  * when it can't be had. One the reader hasn't allowed the origin of shows its alt text with a button that asks to
+- * (spec §15), and asks for its file again once the origin is allowed.
++ * (spec §15), and asks for its file again once the origin is allowed. One whose file the host says changed asks for it
++ * again, fresh, and keeps showing the image it has until the new one is there.
+  */
+-export class ImageView implements View {
++export class ImageView implements View, FileReader {
+   readonly shape: string;
+   readonly key: string | undefined;
+   readonly #surface: Surface;
+@@ -352,6 +354,17 @@ export class ImageView implements View {
+   destroy(): void {
+     this.#destroyed = true;
+     this.#surface.refused.remove(this);
++    this.#surface.readers.remove(this);
++  }
++
++  reads(changes: FileChanges): boolean {
++    return this.#src !== undefined && changes.image(this.#src);
++  }
++
++  /** Its file changed: asks for it again, fresh, showing the image it has meanwhile. */
++  reread(): void {
++    if (this.#destroyed || this.#src === undefined) return;
++    this.#load(this.#src, true);
+   }
+ 
+   /** Its origin was allowed: asks for its file again. */
+@@ -370,8 +383,8 @@ export class ImageView implements View {
+     return span;
+   }
+ 
+-  #load(src: string): void {
+-    this.#images(src).then(
++  #load(src: string, fresh = false): void {
++    this.#images(src, fresh).then(
+       (shown) => {
+         if (this.#destroyed || this.#src !== src || shown === undefined) return;
+         if (typeof shown !== "string") {
+@@ -382,6 +395,7 @@ export class ImageView implements View {
+         image.src = shown;
+         this.#show(image);
+         this.#describe();
++        this.#surface.readers.add(this);
+       },
+       () => undefined,
+     );
+diff --git a/npm-packages/render/src/page.ts b/npm-packages/render/src/page.ts
+index ec840609..f2993122 100644
+--- a/npm-packages/render/src/page.ts
++++ b/npm-packages/render/src/page.ts
+@@ -5,6 +5,7 @@
+ import { scrollToLine } from "./block-lines.ts";
+ import { Blocks } from "./blocks.ts";
+ import { LineHeights } from "./code-lines.ts";
++import type { FileChanges } from "./file-readers.ts";
+ import { FontFaces } from "./fonts.ts";
+ import { diff, editOf, type Edit } from "./keys.ts";
+ import { setLanguage } from "./language.ts";
+@@ -138,6 +139,15 @@ export interface Page {
+    * gate.onAllowed((origin) => page.imagesAllowed(origin));
+    */
+   imagesAllowed(origin: string): void;
++  /**
++   * Files the page shows changed, as the host learned (an editor's preview, docs/component-files.md, decision 14): each
++   * image whose `src` and each use with a file param `changes` names reads it again from its source, showing what it
++   * shows until the new file is there. The host forgets what it kept of them first.
++   *
++   * @example
++   * events.addEventListener("files", () => page.filesChanged({ file: (param) => param.url === "./tune.gp", image: () => false }));
++   */
++  filesChanged(changes: FileChanges): void;
+ }
+ 
+ /**
+@@ -226,6 +236,9 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
+     imagesAllowed: (origin) => {
+       surface.refused.allowed(origin);
+     },
++    filesChanged: (changes) => {
++      surface.readers.changed(changes);
++    },
+     destroy() {
+       layout?.destroy();
+       schemes.destroy();
+diff --git a/npm-packages/render/src/region.ts b/npm-packages/render/src/region.ts
+index 2e52d360..d9e4c4d4 100644
+--- a/npm-packages/render/src/region.ts
++++ b/npm-packages/render/src/region.ts
+@@ -8,6 +8,7 @@ import type { FileParam, FileSource } from "./file-params.ts";
+ import type { FontSource } from "./fonts.ts";
+ import type { CodeHighlighter } from "./highlight.ts";
+ import { ownSchemes } from "./html.ts";
++import { FileReaders, type FileChanges } from "./file-readers.ts";
+ import { RefusedImages } from "./refused-images.ts";
+ import type { ImageSource } from "./images.ts";
+ import type { KeyOf } from "./keys.ts";
+@@ -154,6 +155,8 @@ export interface Region {
+   drawn(): Promise<void>;
+   /** The reader allowed `origin`: the region's images and uses refused for it ask again, as a page's `imagesAllowed`. */
+   imagesAllowed(origin: string): void;
++  /** Files the region shows changed: its images and uses that read them read them again, as a page's `filesChanged`. */
++  filesChanged(changes: FileChanges): void;
+   destroy(): void;
+   readonly stylesheet: Stylesheet;
+ }
+@@ -186,6 +189,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
+     files: options.files,
+     openFile: options.openFile?.bind(options),
+     refused: new RefusedImages(),
++    readers: new FileReaders(),
+     drawn: new Drawn(),
+     busy: new Busy(),
+   };
+@@ -266,6 +270,9 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}):
+     imagesAllowed: (origin) => {
+       surface.refused.allowed(origin);
+     },
++    filesChanged: (changes) => {
++      surface.readers.changed(changes);
++    },
+     destroy() {
+       layout?.destroy();
+       schemes.destroy();
+diff --git a/npm-packages/render/src/render.ts b/npm-packages/render/src/render.ts
+index 5b6d54fa..49844c13 100644
+--- a/npm-packages/render/src/render.ts
++++ b/npm-packages/render/src/render.ts
+@@ -10,6 +10,7 @@ import type { DestinationResolver } from "./destination.ts";
+ import type { LinkDefinition } from "./document.ts";
+ import { ExampleView } from "./example-view.ts";
+ import type { FileParam, FileSource } from "./file-params.ts";
++import type { FileReaders } from "./file-readers.ts";
+ import type { FontSource } from "./fonts.ts";
+ import type { CodeHighlighter } from "./highlight.ts";
+ import { withHtml } from "./html.ts";
+@@ -100,6 +101,8 @@ export interface Surface {
+   openFile?: ((param: FileParam) => void) | undefined;
+   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
+   refused: RefusedImages;
++  /** The images shown and the uses with files, which read their files again when the host says they changed. */
++  readers: FileReaders;
+   /** The views drawn for each node with an origin. */
+   drawn: Drawn;
+   /** What the components are still drawing (`context.busy`). */
+diff --git a/npm-packages/sandbox/README.md b/npm-packages/sandbox/README.md
+index b8b266f5..d8e65bf3 100644
+--- a/npm-packages/sandbox/README.md
++++ b/npm-packages/sandbox/README.md
+@@ -16,7 +16,7 @@ npm install @compmd/sandbox @compmd/render @compmd/processor
+ It implements version **1.0-draft.28** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+ 
+ **Versions:**
+-- **0.18.0:** `open()` takes, per view, `resolve(destination, kind)`, `@compmd/render`'s resolver, and `files(url, kind)`, the file of a relative image or font by the address it resolved to, for a host showing several documents in one page or a document whose folder isn't where the page is (a review's revision, an app with no server). Both page modes: the host's page renders with it, and a page frame's images, fonts and links, which it names as the document has them, are resolved in the host's page, so a link the reader follows in the frame comes as `link` resolved. The frames' protocol is unchanged. A framed drawing's sizer declares its natural size to the box's view (`@compmd/render`'s `NATURAL_WIDTH` and `NATURAL_HEIGHT`), so a drawing whose column narrowed keeps its own width in its box, where it kept the column's widest; with `@compmd/render` 0.18.0, it starts fitted to its box unless the box says `zoom=natural`. A use's files (spec §7.4, [files in the sandbox](https://github.com/comp-markdown/compmd/blob/main/docs/files-in-the-sandbox.md)): the host's page gets each one in both modes (`HostFiles`), from the host's schemes, a registry pack, the view's `files` or a fetch under the image gate, typed, checked against the param's `accept` and capped (`fileCap`, `FILE_CAP` 25 MB by default); a page frame asks for them, a use frame gets them with its part; a refused origin shows the use's fallback with *Show files from …*; a file that can't be had is W133; `open` offers a file only after a reader's click, through the host's `openFile` or as a download. Breaking: the frames speak the sandbox protocol's version 7 (`file`, `file-given`, `open`, `part`'s `files`), so a host's page and the frame documents it serves are upgraded together.
++- **0.18.0:** `open()` takes, per view, `resolve(destination, kind)`, `@compmd/render`'s resolver, and `files(url, kind)`, the file of a relative image or font by the address it resolved to, for a host showing several documents in one page or a document whose folder isn't where the page is (a review's revision, an app with no server). Both page modes: the host's page renders with it, and a page frame's images, fonts and links, which it names as the document has them, are resolved in the host's page, so a link the reader follows in the frame comes as `link` resolved. The frames' protocol is unchanged. A framed drawing's sizer declares its natural size to the box's view (`@compmd/render`'s `NATURAL_WIDTH` and `NATURAL_HEIGHT`), so a drawing whose column narrowed keeps its own width in its box, where it kept the column's widest; with `@compmd/render` 0.18.0, it starts fitted to its box unless the box says `zoom=natural`. A use's files (spec §7.4, [files in the sandbox](https://github.com/comp-markdown/compmd/blob/main/docs/files-in-the-sandbox.md)): the host's page gets each one in both modes (`HostFiles`), from the host's schemes, a registry pack, the view's `files` or a fetch under the image gate, typed, checked against the param's `accept` and capped (`fileCap`, `FILE_CAP` 25 MB by default); a page frame asks for them, a use frame gets them with its part; a refused origin shows the use's fallback with *Show files from …*; a file that can't be had is W133; `open` offers a file only after a reader's click, through the host's `openFile` or as a download; `view.filesChanged(urls)`, for a host that learns a file changed (an editor's preview), has the images and uses that read it ask for it again. Breaking: the frames speak the sandbox protocol's version 7 (`file`, `file-given`, `open`, `part`'s `files`, `files-changed`), so a host's page and the frame documents it serves are upgraded together.
+ - **0.17.0:** on the spec's draft `1.0-draft.28`. A framed drawing in a box with controls is zoomed and panned from outside its frame (a transform on the frame, which takes its size from the page's observer of its box), so the frame's document is told nothing and keeps its pixel ratio; on paper, a framed drawing wider than its box prints whole, scaled to the box's width by CSS alone. A frame told its box was sized by the author (`fit.sized`) fits its drawing to the box; one not sized keeps the drawing's natural size. The frames' policy allows WebAssembly compiled from bytes (`'wasm-unsafe-eval'`), for the packs that are WebAssembly (graphviz, jq), which reaches only what the frame's scripts reach. A function fence (`compmd function=…`) is highlighted, its name as a function's, its signature as YAML and its body as CEL (`@compmd/textmate` 0.5.0). Breaking: types are named for what their data is: `Observed` is `ObserverEntry`, `Compiled` `CompiledModule` (also from `@compmd/sandbox/build`).
+ - **0.16.0:** on the spec's draft `1.0-draft.27`. A framed component that throws after its `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 with what it threw, its drawing kept, once for each message until it updates: the view's `uncaught` event. A component in the host's page, or in a page frame with others, isn't told apart, and its errors reach only the browser's console. Markdown and CompMD blocks are highlighted by CompMD's own TextMate grammar, as the editors colour them, its frontmatter, params and expressions in their languages (`@compmd/textmate` 0.4.0, a dependency); `@compmd/sandbox/grammar` gives it to a host's own Shiki: `COMPMD`, the grammars it embeds (`EMBEDDED`), GitHub's themes with its interpolation coloured (`githubThemes`, `withInterpolation`), and a definition's inside as written (`asWritten`). Breaking: the protocol's version is 6 (`uncaught`), so a host's page and its frames are upgraded together; `highlightWith` takes one Shiki, which loads each language's grammar as a block needs it, in place of two (`Shikis` is gone), and `@compmd/sandbox/grammar`'s `splitYaml` is gone.
+ - **0.15.0:** on the spec's draft `1.0-draft.26`, under the Apache License 2.0 from this version (MIT before). The basics, `@compmd/basics` (`BASICS`, `basics`), the sandbox's own components, which the processor serves when the host lists the pack as ambient: `foldable`, a section the reader folds and unfolds; `steps`, an ordered list drawn as numbered steps; and `tabs` and `tab`, one tab shown at a time, a code group among them, `selected` binding the chosen label to an input. They run wherever a use of them is, in the host's page and in every frame. Which component calls through `host` (spec §7.4): a host gives `host` as a function of a `Caller` (the component, its pack and version, its level and the use's `element`), and each caller gets the API it returns (`HostSource`). A component's box's language reaches its frame, whose root takes it, and the component gets `context.lang`, with an update when it changes. In host mode, `view.scheme()` also has each use read its box's type again, for a host that switches its theme with a stylesheet, and a document opened again replaces the page, as in frame mode. A view destroyed meanwhile highlights nothing more, and Shiki doesn't tokenize a block once its grammar loads. In frame mode, a registry pack's component draws in a rendered example, and a module given as code is imported once per place in a pack in a frame, so an example's uses share it with the document's. Breaking: the protocol's version is 5 (`lang`), so a host's page and its frames are upgraded together.
+@@ -253,6 +253,7 @@ The table is in the port's own time zone, summer time included.
+ - **`pointed`** gives the range of the text that made what the reader clicked (`{start, end}`, in code points, `Source`): an editor moves its caret there. A page reports its reader's clicks only to a host that listens: the first `pointed` listener asks for them. The click goes on as usual, so a link still comes as `link`.
+ - **`view.lines(from?)`** is an async generator of each line of the text that draws something, from line `from`, with the boxes it shows in, `{line, rects}`, each rect `{x, y, width, height}` in CSS pixels from the view's container's top left corner, by `@compmd/render`'s rules ([where each line is](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/README.md#where-each-line-is)), for a gutter of line numbers. Each line is measured as the loop reaches it, so a gutter that stops at the bottom of what shows measures no more; in frame mode the frame measures a batch at a time and the view adds where the frame is in the container. A use in a frame of its own (host mode) is placed as a whole, on its first line. **`layout`** says when to ask again: after a render or splice is painted, when the page or a frame in it changes size, when fonts load. In frame mode the page scrolls inside its frame, which the host doesn't see: its places are of the frame's page as if it weren't scrolled.
+ - **`view.lineHeights(heights)`** makes the code blocks' lines `heights` names, a map from their line in the text to CSS pixels, at least that tall, through later renders and splices, until the next call; an empty map gives each line its own height back. For example, a host that shows a diff's two sides in two views keeps their lines level: `lines()` of each, then each line as tall as the taller of its two. In frame mode the frame sizes them. Lines that aren't a code block's are left as they are. How a block's lines are drawn is `@compmd/render`'s own, so a host sizes them through this call, not through their markup.
++- **`view.filesChanged(urls)`** says the files at `urls`, absolute as the page resolves the document's destinations, changed: the view forgets what it kept of them, and each image and use with a file param that loads from one asks for it again, in both modes and in the frames' uses, keeping what it shows until the new file comes. An editor's preview calls it when a file it served is saved.
+ 
+ Offsets are of the text of the last render or splice, and the calls come after the renders and splices sent before them. In frame mode the frame's code may be untrusted: what it sends as a source or a box is checked to be numbers, but a frame's code could still report a click that wasn't, so a host only moves a caret with it. A click inside a use's own frame (a strict or permissive use in host mode, a nested use) isn't seen by the page around it, and gives nothing.
+ 
+diff --git a/npm-packages/sandbox/protocol.schema.json b/npm-packages/sandbox/protocol.schema.json
+index 8541de47..92172758 100644
+--- a/npm-packages/sandbox/protocol.schema.json
++++ b/npm-packages/sandbox/protocol.schema.json
+@@ -21,6 +21,7 @@
+         { "$ref": "#/$defs/observe" },
+         { "$ref": "#/$defs/fetched" },
+         { "$ref": "#/$defs/imagesAllowed" },
++        { "$ref": "#/$defs/filesChanged" },
+         { "$ref": "#/$defs/fileGiven" },
+         { "$ref": "#/$defs/highlighted" },
+         { "$ref": "#/$defs/box" }
+@@ -408,6 +409,17 @@
+       "required": ["type", "origin"],
+       "additionalProperties": false
+     },
++    "filesChanged": {
++      "description": "Files the frame shows changed, as the host learned: its uses with a file param among `files` (by its file key) and its images with a `src` among `images` ask for them again.",
++      "type": "object",
++      "properties": {
++        "type": { "const": "files-changed" },
++        "files": { "type": "array", "items": { "type": "string" } },
++        "images": { "type": "array", "items": { "type": "string" } }
++      },
++      "required": ["type", "files", "images"],
++      "additionalProperties": false
++    },
+     "fileParam": {
+       "description": "A use's `file` or `url` param, as the expanded tree marks it (spec §12.3): its key, its destination as written, whether it is a pack's file, the types it takes, and whether its component reads it.",
+       "type": "object",
+diff --git a/npm-packages/sandbox/src/changed-images.test.ts b/npm-packages/sandbox/src/changed-images.test.ts
+new file mode 100644
+index 00000000..ef958b2e
+--- /dev/null
++++ b/npm-packages/sandbox/src/changed-images.test.ts
+@@ -0,0 +1,74 @@
++import type { ExpandedNode } from "@compmd/render";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { ImageGate } from "./image-gate.ts";
++import { hostImages, PageImages } from "./images.ts";
++import { localAnswers } from "./origins.ts";
++
++const image = (url: string): ExpandedNode => ({ type: "paragraph", children: [{ type: "image", url, alt: "" }] });
++
++const BASE = "https://docs.example.com/notes/";
++
++/** A gate that lets the CDN's images through, as a host that configured it does. */
++const cdnGate = () => new ImageGate({ configured: ["https://cdn.example.com"], ask: () => Promise.resolve("deny"), answers: localAnswers(undefined), base: BASE });
++
++/** A fetch that answers every URL with an image, recording each request's URL and cache mode. */
++function fetcher() {
++  const requests: [string, RequestCache | undefined][] = [];
++  const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
++    requests.push([input instanceof Request ? input.url : input.toString(), init?.cache]);
++    return Promise.resolve(new Response(new Blob(["x"], { type: "image/png" })));
++  };
++  return { fetch, requests };
++}
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++});
++
++describe("a page frame's images whose files changed", () => {
++  it("are the frame's images at the URLs that changed, fetched past the browser's cache once", async () => {
++    const { fetch, requests } = fetcher();
++    const images = new PageImages(fetch, BASE, { schemes: [] }, cdnGate());
++    images.rendered({ type: "root", children: [image("./beds.jpg"), image("./shed.jpg"), image("https://cdn.example.com/a.png")] });
++    expect(images.changed(new Set([`${BASE}beds.jpg`, "https://cdn.example.com/a.png", `${BASE}gone.jpg`]))).toEqual(["./beds.jpg", "https://cdn.example.com/a.png"]);
++    await images.file("./beds.jpg");
++    await images.file("./beds.jpg");
++    await images.file("./shed.jpg");
++    expect(requests).toEqual([
++      [`${BASE}beds.jpg`, "reload"],
++      [`${BASE}beds.jpg`, undefined],
++      [`${BASE}shed.jpg`, undefined],
++    ]);
++  });
++});
++
++describe("host mode's images whose files changed", () => {
++  it("ask the host for an image of its own schemes again, and give a new blob: URL", async () => {
++    let calls = 0;
++    const images = hostImages(
++      ["app"],
++      () => {
++        calls += 1;
++        return Promise.resolve(new Blob([String(calls)], { type: "image/png" }));
++      },
++      cdnGate(),
++    );
++    const first = await images("app:file/3");
++    expect(await images("app:file/3")).toBe(first);
++    const fresh = await images("app:file/3", true);
++    expect(fresh).not.toBe(first);
++    expect(calls).toBe(2);
++  });
++
++  it("fetch a remote image past the browser's cache, shown from a blob: URL, and from its src when that fails", async () => {
++    const { fetch, requests } = fetcher();
++    vi.stubGlobal("fetch", fetch);
++    const images = hostImages([], undefined, cdnGate());
++    expect(await images("https://cdn.example.com/a.png")).toBe("https://cdn.example.com/a.png");
++    const fresh = await images("https://cdn.example.com/a.png", true);
++    expect(typeof fresh === "string" && fresh.startsWith("blob:")).toBe(true);
++    expect(requests).toEqual([["https://cdn.example.com/a.png", "reload"]]);
++    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("offline")));
++    expect(await images("https://cdn.example.com/b.png", true)).toBe("https://cdn.example.com/b.png");
++  });
++});
+diff --git a/npm-packages/sandbox/src/frame/runtime.ts b/npm-packages/sandbox/src/frame/runtime.ts
+index 9fd43a87..90706eda 100644
+--- a/npm-packages/sandbox/src/frame/runtime.ts
++++ b/npm-packages/sandbox/src/frame/runtime.ts
+@@ -174,11 +174,18 @@ function recordingFallbacks(port: MessagePort, observer: Observer): RenderPort {
+ /**
+  * A page frame's images: it has no network, so its parent gives each image's file, and the page shows it from a
+  * `blob:` URL, which the frame's policy allows. One the parent gave is asked for once; one it didn't, again when the
+- * page shows it again, since it may have been fixed.
++ * page shows it again, since it may have been fixed; one whose file changed (`fresh`), again.
+  */
+ function imagesFrom(parent: FrameEnd): ImageSource {
+   const shown = new Map<string, ReturnType<ImageSource>>();
+-  return (src) => {
++  return (src, fresh = false) => {
++    if (fresh) {
++      const kept = shown.get(src);
++      shown.delete(src);
++      void kept?.then((url) => {
++        if (typeof url === "string") URL.revokeObjectURL(url);
++      });
++    }
+     let url = shown.get(src);
+     if (!url) {
+       url = parent.image(src).then((file) => {
+@@ -473,6 +480,11 @@ function start(port: MessagePort): void {
+       page?.imagesAllowed(origin);
+       region?.imagesAllowed(origin);
+     },
++    filesChanged: (files, images) => {
++      const changes = { file: (param: FileParam) => files.has(fileKeyOf(param)), image: (src: string) => images.has(src) };
++      page?.filesChanged(changes);
++      region?.filesChanged(changes);
++    },
+     box: (width) => {
+       sizeNow(width);
+     },
+diff --git a/npm-packages/sandbox/src/host-files.test.ts b/npm-packages/sandbox/src/host-files.test.ts
+index 8fd6ce5d..39231cc8 100644
+--- a/npm-packages/sandbox/src/host-files.test.ts
++++ b/npm-packages/sandbox/src/host-files.test.ts
+@@ -89,6 +89,24 @@ describe("HostFiles", () => {
+     expect(await files("", {}, 404).files.offered(param("./gone.gp5"))).toBeUndefined();
+   });
+ 
++  it("fetches a file again once it changed, and keeps the answers for the others", async () => {
++    const { files: host, requests } = files();
++    const tune = param("./songs/tune.gp");
++    await host.answer(tune);
++    await host.answer(param("./songs/other.gp"));
++    expect(host.urlOf(tune)).toBe("https://docs.example.com/notes/songs/tune.gp");
++    expect(host.urlOf(param("app:file/7"))).toBeUndefined();
++    const told: string[][] = [];
++    const stop = host.onChanged((urls) => told.push([...urls]));
++    host.changed(new Set(["https://docs.example.com/notes/songs/tune.gp"]));
++    stop();
++    host.changed(new Set());
++    expect(told).toEqual([["https://docs.example.com/notes/songs/tune.gp"]]);
++    await host.answer(tune);
++    await host.answer(param("./songs/other.gp"));
++    expect(requests.map((request) => request.url)).toEqual(["https://docs.example.com/notes/songs/tune.gp", "https://docs.example.com/notes/songs/other.gp", "https://docs.example.com/notes/songs/tune.gp"]);
++  });
++
+   it("names the origin a file asks about, none for the host's own scheme", () => {
+     const { files: host } = files();
+     expect(host.originOf(param("https://tabs.example.org/a.gp5"))).toBe("https://tabs.example.org");
+diff --git a/npm-packages/sandbox/src/host-files.ts b/npm-packages/sandbox/src/host-files.ts
+index bbbe8d05..221001cc 100644
+--- a/npm-packages/sandbox/src/host-files.ts
++++ b/npm-packages/sandbox/src/host-files.ts
+@@ -8,8 +8,9 @@ import { DocumentFolder } from "./document-folder.ts";
+ import { accepts, fileNameOf, fileTypeOf } from "./file-types.ts";
+ import { ImageGate } from "./image-gate.ts";
+ import { heldFile, isOwn, type OwnImages, type PackFiles } from "./images.ts";
+-import { fileKeyOf } from "./protocol/messages.ts";
++import { fileKeyOf, fileParamOfKey } from "./protocol/messages.ts";
+ import { remoteOrigin } from "./remote-origin.ts";
++import { urlIn } from "./url-in.ts";
+ 
+ /** How a remote file is asked for: never with the reader's credentials, never telling the server which page asked. */
+ const PRIVATE: RequestInit = { credentials: "omit", referrerPolicy: "no-referrer" };
+@@ -32,6 +33,7 @@ export class HostFiles {
+   readonly #cap: number;
+   /** The answers given, by what was asked: a file asked for again, by another use or a frame, is fetched once. */
+   readonly #answers = new Map<string, Promise<FileAnswer>>();
++  readonly #listeners = new Set<(urls: ReadonlySet<string>) => void>();
+ 
+   /**
+    * Fetches with `fetcher`, a relative address against `base`, once `gate` lets it; one of the host's own schemes comes
+@@ -72,6 +74,32 @@ export class HostFiles {
+     return this.#folder.address(param.url, param.destination === "url" ? "link" : "file");
+   }
+ 
++  /** The URL `param`'s file loads from, `address` read against the base; `undefined` for one of the host's own schemes. */
++  urlOf(param: FileParam): string | undefined {
++    return isOwn(param.url, this.#own.schemes) ? undefined : urlIn(this.address(param), this.#base);
++  }
++
++  /**
++   * The files at `urls` changed (`View.filesChanged`): the answers kept for them go, so the next ask gets each file as
++   * it is now, and the pages and frames listening (`onChanged`) ask again for what they show of them.
++   */
++  changed(urls: ReadonlySet<string>): void {
++    for (const key of [...this.#answers.keys()]) if (this.isAt(fileParamOfKey(key), urls)) this.#answers.delete(key);
++    for (const listener of [...this.#listeners]) listener(urls);
++  }
++
++  /** Whether `param`'s file loads from one of `urls`. */
++  isAt(param: FileParam, urls: ReadonlySet<string>): boolean {
++    const url = this.urlOf(param);
++    return url !== undefined && urls.has(url);
++  }
++
++  /** Calls `listener` with the URLs of each change of files (`changed`); the function it returns stops it. */
++  onChanged(listener: (urls: ReadonlySet<string>) => void): () => void {
++    this.#listeners.add(listener);
++    return () => this.#listeners.delete(listener);
++  }
++
+   /** The origin the reader is asked about for `param`, as for an image's; `undefined` for none, such as the page's own. */
+   originOf(param: FileParam): string | undefined {
+     return isOwn(param.url, this.#own.schemes) ? undefined : remoteOrigin(this.address(param), this.#base);
+diff --git a/npm-packages/sandbox/src/host/runtime.ts b/npm-packages/sandbox/src/host/runtime.ts
+index d476adfd..e826ea16 100644
+--- a/npm-packages/sandbox/src/host/runtime.ts
++++ b/npm-packages/sandbox/src/host/runtime.ts
+@@ -582,12 +582,16 @@ export class HostRuntime {
+     const unfollowAllowed = this.gate.onAllowed((origin) => {
+       frame.allowed(origin);
+     });
++    const unfollowChanged = this.files.onChanged((urls) => {
++      frame.filesChanged((param) => this.files.isAt(param, urls));
++    });
+     return {
+       update: (next: ExpandedUse, nextInputs: Readonly<Record<string, ExpandedInput>>) => {
+         frame.update(next, nextInputs);
+       },
+       destroy: () => {
+         unfollowAllowed();
++        unfollowChanged();
+         unserve();
+         frame.destroy();
+       },
+diff --git a/npm-packages/sandbox/src/images.ts b/npm-packages/sandbox/src/images.ts
+index 46b6cac6..98ddccd4 100644
+--- a/npm-packages/sandbox/src/images.ts
++++ b/npm-packages/sandbox/src/images.ts
+@@ -12,6 +12,7 @@ import { OriginRequests } from "./origin-requests.ts";
+ import { remoteOrigin } from "./remote-origin.ts";
+ import { SentFonts } from "./sent-fonts.ts";
+ import { SentNodes } from "./sent-nodes.ts";
++import { urlIn } from "./url-in.ts";
+ 
+ /** The host's own URL schemes, checked, and the file of an image of one of them (`ownImages`), when it gives them. */
+ export interface OwnImages {
+@@ -62,6 +63,8 @@ export class PageImages {
+   readonly #requests: OriginRequests;
+   /** Whether the frame was sent something else of an origin, which it may ask about too: a use's file. */
+   #alsoSent: (origin: string) => boolean = () => false;
++  /** The images' `src` whose files changed, fetched past the browser's cache the next time the frame asks. */
++  readonly #changed = new Set<string>();
+ 
+   /**
+    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
+@@ -104,6 +107,7 @@ export class PageImages {
+   async file(src: string): Promise<Blob | RefusedImage | undefined> {
+     if (this.#fonts.has(src)) return this.#fontFile(src);
+     if (!this.#sources.has(src)) return undefined;
++    const fresh = this.#changed.delete(src);
+     try {
+       if (isOwn(src, this.#own.schemes)) return imageOnly(await this.#own.file?.(src));
+       const held = heldFile(src, this.#packs);
+@@ -115,12 +119,22 @@ export class PageImages {
+       const url = new URL(address, this.#base);
+       const decision = await this.#gate.decide(url.href);
+       if ("refused" in decision) return decision;
+-      return imageOnly(await this.#fetched(url));
++      return imageOnly(await this.#fetched(url, fresh));
+     } catch {
+       return undefined;
+     }
+   }
+ 
++  /**
++   * The files at `urls` changed (`HostFiles.changed`): the `src` of the frame's images that load from them, which the
++   * frame asks for again (`files-changed`), and which are fetched past the browser's cache then.
++   */
++  changed(urls: ReadonlySet<string>): string[] {
++    const sources = this.#sources.filter((src) => urls.has(urlIn(this.#folder.address(src, "image"), this.#base) ?? ""));
++    for (const src of sources) this.#changed.add(src);
++    return sources;
++  }
++
+   /**
+    * The frame asks for the reader to be asked about `origin`, from the button beside a refused image. Code in the
+    * frame may have asked instead, so the reader is asked only about the origin an image of the frame's loads from (its
+@@ -159,8 +173,8 @@ export class PageImages {
+     }
+   }
+ 
+-  async #fetched(url: URL): Promise<Blob | undefined> {
+-    const response = await this.#fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
++  async #fetched(url: URL, fresh = false): Promise<Blob | undefined> {
++    const response = await this.#fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", ...(fresh ? { cache: "reload" as const } : {}) });
+     return response.ok ? response.blob() : undefined;
+   }
+ }
+@@ -219,16 +233,38 @@ export function hostImages(schemes: readonly string[], file: ((src: string) => P
+     }
+     return url;
+   };
+-  return async (src) => {
++  return async (src, fresh = false) => {
++    if (fresh) forget(shown, src);
+     const held = imageOnly(heldFile(src, packs));
+     if (held) return fromBlob(src, () => Promise.resolve(held));
+     const given = await fromBlob(src, async () => imageOnly(await folder.file(src, "image")));
+     if (given) return given;
+     if (!isOwn(src, schemes)) {
+       const decision = await gate.decide(src);
+-      return "refused" in decision ? decision : src;
++      if ("refused" in decision) return decision;
++      // The browser shows the image it loaded from a URL again for that URL: the file as it is now comes as a Blob.
++      return fresh ? ((await fromBlob(src, () => freshImage(src))) ?? src) : src;
+     }
+     if (!file) return src;
+     return fromBlob(src, () => file(src));
+   };
+ }
++
++/** Lets go of what `shown` kept for `src`, a `blob:` URL once it has come. */
++function forget(shown: Map<string, Promise<string | undefined>>, src: string): void {
++  const kept = shown.get(src);
++  shown.delete(src);
++  void kept?.then((url) => {
++    if (url !== undefined) URL.revokeObjectURL(url);
++  });
++}
++
++/** The image at `src` as it is now, past the browser's cache; `undefined` when it can't be fetched or isn't an image. */
++async function freshImage(src: string): Promise<Blob | undefined> {
++  try {
++    const response = await fetch(src, { cache: "reload" });
++    return response.ok ? imageOnly(await response.blob()) : undefined;
++  } catch {
++    return undefined;
++  }
++}
+diff --git a/npm-packages/sandbox/src/pages.ts b/npm-packages/sandbox/src/pages.ts
+index c3adc438..f0f211c4 100644
+--- a/npm-packages/sandbox/src/pages.ts
++++ b/npm-packages/sandbox/src/pages.ts
+@@ -17,6 +17,7 @@ import type { Observer } from "./observer.ts";
+ import { diagnosticOf, fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
+ import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
+ import { sentFiles } from "./sent-files.ts";
++import { urlIn } from "./url-in.ts";
+ import type { FoundOptions, ViewEvents, ViewSpliceOptions } from "./sandbox.ts";
+ 
+ /** The `error` event for `component`, with its diagnostic, and its use when it has one. */
+@@ -108,6 +109,9 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
+     page.imagesAllowed(origin);
+   });
++  const unfollowChanged = runtime.files.onChanged((urls) => {
++    page.filesChanged({ file: (param) => runtime.files.isAt(param, urls), image: (src) => urls.has(urlIn(folder.address(src, "image"), document.baseURI) ?? "") });
++  });
+   // Captured, so a component that stops a click's propagation still has it reported, as in a page's frame.
+   const pointed = (event: Event) => {
+     const source = page.sourceOf(event.target as Node);
+@@ -170,6 +174,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options:
+     frames: () => runtime.frames(),
+     destroy: () => {
+       unfollowAllowed();
++      unfollowChanged();
+       container.removeEventListener("click", pointed, { capture: true });
+       page.destroy();
+     },
+@@ -211,6 +216,11 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
+     child.imagesAllowed(origin);
+   });
++  const unfollowChanged = runtime.files.onChanged((urls) => {
++    const changed = files.filter((key) => runtime.files.isAt(fileParamOfKey(key), urls));
++    const shown = images.changed(urls);
++    if (changed.length > 0 || shown.length > 0) child.filesChanged(changed, shown);
++  });
+   observer.connected(id, child);
+   child.on("refused", ({ input }) => {
+     observer.refused(id, input);
+@@ -330,6 +340,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
+     frames: () => [child],
+     destroy: () => {
+       unfollowAllowed();
++      unfollowChanged();
+       loads.stop();
+       frame.close();
+       child.close();
+diff --git a/npm-packages/sandbox/src/protocol/frame-end.ts b/npm-packages/sandbox/src/protocol/frame-end.ts
+index 6686fbcf..49979695 100644
+--- a/npm-packages/sandbox/src/protocol/frame-end.ts
++++ b/npm-packages/sandbox/src/protocol/frame-end.ts
+@@ -10,6 +10,8 @@ import { frameFontsIn, typeStyleIn } from "./type-style.ts";
+ /** A BCP 47 tag's characters, as the protocol's schema has them. */
+ const LANG_TAG = /^[A-Za-z0-9-]{1,35}$/;
+ 
++const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === "string");
++
+ /** What the frame does with each message; the frame runtime implements it. */
+ export interface FrameHandlers {
+   /**
+@@ -36,6 +38,8 @@ export interface FrameHandlers {
+   observe?(on: boolean): void;
+   /** The reader allowed `origin`: the page's images refused for it ask again (spec §15). */
+   imagesAllowed?(origin: string): void;
++  /** Files the frame shows changed: its uses with a file param keyed in `files`, and its images in `images`, ask again. */
++  filesChanged?(files: ReadonlySet<string>, images: ReadonlySet<string>): void;
+   /**
+    * The use's box changed size, or the frame loaded: a use frame reports its component's natural size again, its
+    * height at `width`, the box's inside.
+@@ -186,6 +190,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+       case "images-allowed":
+         if (typeof data.origin === "string") handlers.imagesAllowed?.(data.origin);
+         break;
++      case "files-changed":
++        if (isStrings(data.files) && isStrings(data.images)) handlers.filesChanged?.(new Set(data.files), new Set(data.images));
++        break;
+       case "file-given": {
+         const answered = files.get(data.id);
+         files.delete(data.id);
+diff --git a/npm-packages/sandbox/src/protocol/messages.ts b/npm-packages/sandbox/src/protocol/messages.ts
+index f651ab7c..1d80900d 100644
+--- a/npm-packages/sandbox/src/protocol/messages.ts
++++ b/npm-packages/sandbox/src/protocol/messages.ts
+@@ -157,6 +157,12 @@ export type ToFrame =
+   | { type: "fetched"; url: string; image?: Blob; refused?: string }
+   /** The reader allowed the origin `origin`: the frame's images, and its uses' files, refused for it ask again (spec §15). */
+   | { type: "images-allowed"; origin: string }
++  /**
++   * Files the frame shows changed, as the host learned (docs/component-files.md, decision 14): its uses with a file
++   * param among `files` (by `fileKeyOf`) and its images with a `src` among `images` ask for them again. A use frame
++   * gets it after a `part` with its files answered anew.
++   */
++  | { type: "files-changed"; files: string[]; images: string[] }
+   /** The answer to the page frame's `file` with the same `id` (spec §7.4). */
+   | { type: "file-given"; id: number; answer: FileAnswer }
+   /**
+@@ -252,7 +258,7 @@ export type FromFrame =
+   | { type: "settled"; seen: number };
+ 
+ /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
+-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "file-given", "highlighted", "box"];
++export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box"];
+ export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "settled"];
+ 
+ /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
+diff --git a/npm-packages/sandbox/src/protocol/parent-end.ts b/npm-packages/sandbox/src/protocol/parent-end.ts
+index 414ea4cd..a90554b4 100644
+--- a/npm-packages/sandbox/src/protocol/parent-end.ts
++++ b/npm-packages/sandbox/src/protocol/parent-end.ts
+@@ -145,6 +145,8 @@ export interface ChildEnd {
+   observe(on: boolean): void;
+   /** Tells the frame the reader allowed `origin`: its images refused for it ask again. */
+   imagesAllowed(origin: string): void;
++  /** Tells the frame files it shows changed: its uses with a file param keyed in `files`, and its images in `images`. */
++  filesChanged(files: readonly string[], images: readonly string[]): void;
+   /** Tells a use frame its box changed size, with its inside's `width`: it reports its component's natural size again (`size`). */
+   box(width: number): void;
+   /**
+@@ -433,6 +435,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
+     imagesAllowed: (origin) => {
+       post({ type: "images-allowed", origin } satisfies ToFrame);
+     },
++    filesChanged: (files, images) => {
++      post({ type: "files-changed", files: [...files], images: [...images] } satisfies ToFrame);
++    },
+     box: (width) => {
+       post({ type: "box", width } satisfies ToFrame);
+     },
+diff --git a/npm-packages/sandbox/src/protocol/schema.test.ts b/npm-packages/sandbox/src/protocol/schema.test.ts
+index 068e7236..80d63bd7 100644
+--- a/npm-packages/sandbox/src/protocol/schema.test.ts
++++ b/npm-packages/sandbox/src/protocol/schema.test.ts
+@@ -65,6 +65,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
+   { type: "observe", on: true },
+   { type: "fetched", url: "./logo.png", image: new Blob([], { type: "image/png" }) },
+   { type: "images-allowed", origin: "https://photos.example.com" },
++  { type: "files-changed", files: ["src\u0000./tune.gp\u0000file\u0000false\u0000\u0000true"], images: ["./photo.png"] },
+   { type: "file-given", id: 4, answer: { unavailable: "too-large" } },
+   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
+   { type: "box", width: 464 },
+diff --git a/npm-packages/sandbox/src/sandbox.ts b/npm-packages/sandbox/src/sandbox.ts
+index f61a6ede..73df5e63 100644
+--- a/npm-packages/sandbox/src/sandbox.ts
++++ b/npm-packages/sandbox/src/sandbox.ts
+@@ -175,6 +175,16 @@ export interface View {
+    * rightView.lineHeights(tallest);
+    */
+   lineHeights(heights: ReadonlyMap<number, number>): void;
++  /**
++   * The files at `urls` changed, as the host learned (an editor's preview watching them, docs/component-files.md,
++   * decision 14): what the view kept of them goes, and each image and each use with a file param that loads from one
++   * of them asks for it again, in both modes, its frames' uses too, showing what it shows until the new file comes.
++   * A URL is absolute, as a relative destination resolves (`resolve`) against the page.
++   *
++   * @example
++   * events.addEventListener("files", ({ data }) => view.filesChanged(JSON.parse(data).paths.map((path) => new URL(path, base).href)));
++   */
++  filesChanged(urls: readonly string[]): void;
+   /**
+    * Resolves the next time the page has settled, at once when it has: after the latest render or splice, every use in
+    * the host's page and in every frame at any depth mounted or showing its fallback, every drawing a component gave
+@@ -416,6 +426,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
+             page.lineHeights(kept);
+           });
+         },
++        filesChanged: (urls) => {
++          runtime.files.changed(new Set(urls));
++        },
+         settled: () => settling.whenSettled(),
+         print: () =>
+           printLight(
+diff --git a/npm-packages/sandbox/src/sent-nodes.test.ts b/npm-packages/sandbox/src/sent-nodes.test.ts
+index 561d6e80..c6a7175d 100644
+--- a/npm-packages/sandbox/src/sent-nodes.test.ts
++++ b/npm-packages/sandbox/src/sent-nodes.test.ts
+@@ -25,6 +25,7 @@ describe("SentNodes", () => {
+     expect(sent.has("c")).toBe(true);
+     expect(sent.some((key) => key.startsWith("c"))).toBe(true);
+     expect(sent.some((key) => key === "d")).toBe(false);
++    expect(sent.filter((key) => key !== "a").sort()).toEqual(["b", "c"]);
+   });
+ 
+   it("drops splices not yet read when a new tree comes", () => {
+diff --git a/npm-packages/sandbox/src/sent-nodes.ts b/npm-packages/sandbox/src/sent-nodes.ts
+index 62c45d95..b389cb1c 100644
+--- a/npm-packages/sandbox/src/sent-nodes.ts
++++ b/npm-packages/sandbox/src/sent-nodes.ts
+@@ -49,6 +49,12 @@ export class SentNodes<K> {
+     return [...this.#keys].some(matches);
+   }
+ 
++  /** The keys of what was sent that `matches` takes. */
++  filter(matches: (key: K) => boolean): K[] {
++    this.#readSplices();
++    return [...this.#keys].filter(matches);
++  }
++
+   #readSplices(): void {
+     for (const splice of this.#unread) this.#add((JSON.parse(splice) as Splice).nodes);
+     this.#unread = [];
+diff --git a/npm-packages/sandbox/src/url-in.ts b/npm-packages/sandbox/src/url-in.ts
+new file mode 100644
+index 00000000..04457a4e
+--- /dev/null
++++ b/npm-packages/sandbox/src/url-in.ts
+@@ -0,0 +1,13 @@
++/**
++ * The URL `address` loads from, read against `base`; `undefined` when it isn't one.
++ *
++ * @example
++ * urlIn("./songs/tune.gp", "https://docs.example.com/notes/"); // "https://docs.example.com/notes/songs/tune.gp"
++ */
++export function urlIn(address: string, base: string): string | undefined {
++  try {
++    return new URL(address, base).href;
++  } catch {
++    return undefined;
++  }
++}
+diff --git a/npm-packages/sandbox/src/use.ts b/npm-packages/sandbox/src/use.ts
+index f2f4b338..185d1a0e 100644
+--- a/npm-packages/sandbox/src/use.ts
++++ b/npm-packages/sandbox/src/use.ts
+@@ -12,7 +12,7 @@ import { networkPolicy } from "./frame/narrow.ts";
+ import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
+ import type { Observer } from "./observer.ts";
+ import { boundInputs } from "./protocol/inputs.ts";
+-import { fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
++import { fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
+ import { connectChild, type ChildEnd, type ChildEvents } from "./protocol/parent-end.ts";
+ import { sentFiles } from "./sent-files.ts";
+ import { sizerIn } from "./sizer.ts";
+@@ -76,6 +76,11 @@ export interface UseFrame {
+    * answered anew, and the frame asks them again (`images-allowed`).
+    */
+   allowed(origin: string): void;
++  /**
++   * Files changed, those whose params `changed` takes: when the use or its slots' uses have one, the part goes again
++   * with its files answered anew, and the frame's uses that read them ask again (`files-changed`).
++   */
++  filesChanged(changed: (param: FileParam) => boolean): void;
+   destroy(): void;
+ }
+ 
+@@ -329,6 +334,15 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
+         end.imagesAllowed(origin);
+       });
+     },
++    filesChanged: (changed) => {
++      const end = child;
++      const keys = files.filter((key) => changed(fileParamOfKey(key)));
++      if (!end || keys.length === 0) return;
++      sendPart(end);
++      void partSent.then(() => {
++        end.filesChanged(keys, []);
++      });
++    },
+     destroy: () => {
+       loads.stop();
+       drawn();
+diff --git a/npm-packages/sandbox/test/files.test.ts b/npm-packages/sandbox/test/files.test.ts
+index 042dac57..322e9c13 100644
+--- a/npm-packages/sandbox/test/files.test.ts
++++ b/npm-packages/sandbox/test/files.test.ts
+@@ -1,6 +1,7 @@
+ // A use's files (spec §7.4, docs/files-in-the-sandbox.md), in both page modes, in Chrome and WebKit: the host's page
+ // gets each one and gives it to the use's frame; one it can't have shows the fallback with W133; a remote one is asked
+-// about, refused shows a button, allowed draws; and `open` offers the file after a reader's click.
++// about, refused shows a button, allowed draws; one that changed is given again; and `open` offers the file after a
++// reader's click.
+ 
+ import type { HostComponent } from "@compmd/processor";
+ import type { ExpandedComponent, ExpandedParam, ExpandedRoot } from "@compmd/render";
+@@ -26,8 +27,14 @@ const MODES = ["frame", "host"] as const;
+ const FOLDER = new URL("/test/fixtures/", location.href).href;
+ const resolve = (destination: string) => new URL(destination, FOLDER).href;
+ 
++/** The text of the host's tab as it is now, which a test changes as a writer saving it would. */
++let storedTab = "tab";
++afterEach(() => {
++  storedTab = "tab";
++});
++
+ /** The host's own files, under `stored/`: a tab of three bytes, which nothing serves. */
+-const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("stored/tab.gp5") ? new Blob(["tab"]) : undefined);
++const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("stored/tab.gp5") ? new Blob([storedTab]) : undefined);
+ 
+ /**
+  * `reader`, a strict component that sets its result to what its `src` is (a `File` by its name, type and text, or the
+@@ -130,6 +137,19 @@ describe("a use's files", () => {
+     });
+   }
+ 
++  for (const mode of MODES) {
++    it(`gives a use its file again once the host says it changed, and leaves a use of another file as it is (${mode} mode)`, async () => {
++      const { view, values } = open(mode);
++      view.render(doc(reading("stored/tab.gp5"), reading("square.svg", { accept: ["image/*"] })));
++      await expect.poll(() => values.length, { timeout: 10_000 }).toBe(2);
++      storedTab = "tab, saved again";
++      view.filesChanged([resolve("stored/tab.gp5")]);
++      await expect.poll(() => values.at(-1), { timeout: 10_000 }).toEqual({ name: "tab.gp5", type: "application/x-guitar-pro", text: "tab, saved again" });
++      // In host mode the use's box in the host's page asks again too, and updates its frame: the same file, reported again.
++      expect(values.filter((value) => (value as { name: string }).name === "square.svg")).toHaveLength(1);
++    });
++  }
++
+   for (const mode of MODES) {
+     it(`offers the file through the host's openFile on a reader's click (${mode} mode)`, async () => {
+       const opened: [string, string][] = [];

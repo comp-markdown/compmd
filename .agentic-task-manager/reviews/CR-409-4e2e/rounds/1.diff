@@ -1,0 +1,911 @@
+diff --git a/compmd-packs/before-after/.gitignore b/compmd-packs/before-after/.gitignore
+new file mode 100644
+index 00000000..f06235c4
+--- /dev/null
++++ b/compmd-packs/before-after/.gitignore
+@@ -0,0 +1,2 @@
++node_modules
++dist
+diff --git a/compmd-packs/before-after/LICENSE b/compmd-packs/before-after/LICENSE
+new file mode 100644
+index 00000000..d6456956
+--- /dev/null
++++ b/compmd-packs/before-after/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/compmd-packs/before-after/README.md b/compmd-packs/before-after/README.md
+new file mode 100644
+index 00000000..69156429
+--- /dev/null
++++ b/compmd-packs/before-after/README.md
+@@ -0,0 +1,48 @@
++# @comp-markdown/before-after
++
++A [CompMD](https://compmd.dev/) pack: `before-after`, two images of one scene compared with a divider the reader drags. The image before shows on the divider's left, the image after on its right: a garden through the seasons, a room repainted, a photo retouched. It runs in the host's strict sandbox, with nothing fetched but the two images the document names.
++
++## Use it in a document
++
++```md
++---
++md:
++  import:
++    - from: "@comp-markdown/before-after@0"
++      names: [before-after]
++---
++
++:: before-after[The harbour wall before the repairs, cracked, and after, rebuilt] {before=./images/wall-before.jpg after=./images/wall-after.jpg}
++```
++
++- **`before` and `after`** are image files, written as a link's address: in the document's folder, or on another site, which loads only once the reader allows it, as an image does. The before image gives the box its shape; the after image is drawn over it at the same size, so the two should be of one scene and shape.
++- **The divider** starts halfway, or where `start` says, in percent of the width from the left (`start=20`). A reader drags it, clicks where it should go, or focuses it and presses the arrow keys.
++- **Its fallback** is what a screen reader reads and what a reader without the pack gets: say what changed.
++- **A file that can't be had** (missing, or not an image) shows the fallback, and the host reports it.
++- **On paper** the two images print side by side, without the divider.
++
++## Size
++
++`dist/before-after.js` is 6 KB minified (measured 2026-12-08): the component alone, with no library. A host fetches it once per version, and only for documents that import it.
++
++## Licences
++
++The pack is Apache 2.0. It bundles nothing from npm.
++
++## Try it
++
++From the repository (`pnpm install` at its root first):
++
++```sh
++pnpm --dir compmd-packs/before-after dev     # the test page, demo.comp.md in host mode, each comparison in a strict frame
++pnpm --dir compmd-packs/before-after test    # the build, the component in happy-dom, and the test page in Chrome and WebKit
++pnpm --dir compmd-packs/before-after lint    # the type check
++```
++
++The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its one component in code (`src/before-after.ts`, on `draw`), its signature, `demo.comp.md` and its tests.
++
++## Releases
++
++The pack has its own version, for its component's params. `cargo make release-packs` tags it `before-after-v<version>` and publishes it from CI (`RELEASING.md`).
++
++- **0.1.0:** the first version.
+diff --git a/compmd-packs/before-after/demo.comp.md b/compmd-packs/before-after/demo.comp.md
+new file mode 100644
+index 00000000..22cbb9eb
+--- /dev/null
++++ b/compmd-packs/before-after/demo.comp.md
+@@ -0,0 +1,53 @@
++---
++md:
++  import:
++    - from: "@comp-markdown/before-after@0"
++      names: [before-after]
++---
++
++Each example of `before-after` shows its source, then what it draws.
++
++# Before and after
++
++A `before-after` leaf lays its `after` image over its `before` image, the divider halfway. Drag it, or focus it and press the arrow keys: the image before shows on its left, the image after on its right. Its fallback is what a screen reader reads, and what shows without the pack.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/before-after@0"
++      names: [before-after]
++---
++
++:: before-after[The harbour wall before the repairs, cracked, and after, rebuilt with a railing] {before=./images/wall-before.svg after=./images/wall-after.svg}
++````
++
++# Where the divider starts
++
++`start` puts the divider elsewhere at first, in percent of the width from the left: here most of the picture is the wall after.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/before-after@0"
++      names: [before-after]
++---
++
++:: before-after[The harbour wall, mostly after the repairs] {before=./images/wall-before.svg after=./images/wall-after.svg start=20}
++````
++
++# A file that isn't there
++
++The fallback shows instead, and the host reports the missing file.
++
++````compmd {render=both}
++---
++md:
++  import:
++    - from: "@comp-markdown/before-after@0"
++      names: [before-after]
++---
++
++:: before-after[The pier, before and after] {before=./images/pier-before.jpg after=./images/pier-after.jpg}
++````
+diff --git a/compmd-packs/before-after/eslint.config.js b/compmd-packs/before-after/eslint.config.js
+new file mode 100644
+index 00000000..b9cb20f8
+--- /dev/null
++++ b/compmd-packs/before-after/eslint.config.js
+@@ -0,0 +1,3 @@
++import { lintConfig } from "../../eslint.shared.js";
++
++export default lintConfig(import.meta.dirname);
+diff --git a/compmd-packs/before-after/images/wall-after.svg b/compmd-packs/before-after/images/wall-after.svg
+new file mode 100644
+index 00000000..fed37176
+--- /dev/null
++++ b/compmd-packs/before-after/images/wall-after.svg
+@@ -0,0 +1,18 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
++  <rect width="800" height="450" fill="#b9d7ea"/>
++  <circle cx="660" cy="90" r="42" fill="#f5e6a8"/>
++  <rect y="300" width="800" height="150" fill="#4f7d96"/>
++  <path d="M0 330 Q100 315 200 330 T400 330 T600 330 T800 330 V450 H0Z" fill="#3f6c85"/>
++  <g fill="#c2b8a3" stroke="#7a7062" stroke-width="3">
++    <rect x="60" y="180" width="120" height="60"/><rect x="180" y="180" width="120" height="60"/>
++    <rect x="300" y="180" width="120" height="60"/><rect x="420" y="180" width="120" height="60"/>
++    <rect x="540" y="180" width="120" height="60"/><rect x="660" y="180" width="120" height="60"/>
++    <rect x="60" y="240" width="180" height="65"/><rect x="240" y="240" width="180" height="65"/>
++    <rect x="420" y="240" width="180" height="65"/><rect x="600" y="240" width="180" height="65"/>
++  </g>
++  <rect x="56" y="168" width="728" height="14" fill="#a39985" stroke="#7a7062" stroke-width="3"/>
++  <g fill="#3d3a35">
++    <rect x="200" y="140" width="6" height="30"/><rect x="420" y="140" width="6" height="30"/><rect x="640" y="140" width="6" height="30"/>
++  </g>
++  <path d="M200 146 H646" stroke="#3d3a35" stroke-width="4"/>
++</svg>
+diff --git a/compmd-packs/before-after/images/wall-before.svg b/compmd-packs/before-after/images/wall-before.svg
+new file mode 100644
+index 00000000..7e02895d
+--- /dev/null
++++ b/compmd-packs/before-after/images/wall-before.svg
+@@ -0,0 +1,20 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
++  <rect width="800" height="450" fill="#b9d7ea"/>
++  <circle cx="660" cy="90" r="42" fill="#f5e6a8"/>
++  <rect y="300" width="800" height="150" fill="#4f7d96"/>
++  <path d="M0 330 Q100 315 200 330 T400 330 T600 330 T800 330 V450 H0Z" fill="#3f6c85"/>
++  <g fill="#8c8273" stroke="#5f584e" stroke-width="3">
++    <rect x="60" y="180" width="110" height="60"/><rect x="170" y="180" width="110" height="60"/>
++    <rect x="280" y="190" width="110" height="50"/><rect x="390" y="205" width="90" height="35"/>
++    <rect x="560" y="180" width="110" height="60"/><rect x="670" y="180" width="110" height="60"/>
++    <rect x="60" y="240" width="160" height="65"/><rect x="220" y="240" width="160" height="65"/>
++    <rect x="380" y="250" width="70" height="55"/><rect x="520" y="240" width="100" height="65"/>
++    <rect x="620" y="240" width="160" height="65"/>
++  </g>
++  <g fill="#9a9080" stroke="#5f584e" stroke-width="3">
++    <polygon points="470,300 500,282 540,296 528,310 482,312"/>
++    <polygon points="430,312 455,298 470,315 445,322"/>
++  </g>
++  <path d="M300 182 L318 214 L306 240 L330 272 L322 304" fill="none" stroke="#2f2b26" stroke-width="4"/>
++  <path d="M650 238 L640 262 L658 284" fill="none" stroke="#2f2b26" stroke-width="3"/>
++</svg>
+diff --git a/compmd-packs/before-after/index.comp.md b/compmd-packs/before-after/index.comp.md
+new file mode 100644
+index 00000000..a3d44ace
+--- /dev/null
++++ b/compmd-packs/before-after/index.comp.md
+@@ -0,0 +1,37 @@
++---
++md:
++  import:
++    - from: ./dist/before-after.js
++      names: [before-after]
++  export:
++    pack: "@comp-markdown/before-after"
++    version: "0.1.0"
++    names: [before-after]
++---
++
++# @comp-markdown/before-after
++
++`before-after` shows two images of one scene, one over the other, with a divider the reader drags, or moves with the arrow keys, to show more of either: the image before on the divider's left, the image after on its right. Both are files the document names, in its folder or allowed as remote images are, and the before image gives the box its shape. On paper the two print side by side.
++
++```compmd component=before-after signature
++keywords: [before and after, compare, comparison, slider, image, photo]
++doc: |
++  Two images of one scene, compared with a divider the reader moves: the before on its left, the after on its right.
++  Its fallback should say what changed, for a reader without the pack, and is what a screen reader reads.
++params:
++  before:
++    type: file
++    accept: [image/*]
++    doc: The image before, which gives the box its shape.
++  after:
++    type: file
++    accept: [image/*]
++    doc: The image after, of the same scene and shape.
++  start:
++    type: number
++    default: 50
++    doc: Where the divider starts, in percent of the width from the left.
++examples:
++  - |
++    :: before-after[The harbour wall before the repairs, cracked, and after, rebuilt] {before=./images/wall-before.svg after=./images/wall-after.svg}
++```
+diff --git a/compmd-packs/before-after/package.json b/compmd-packs/before-after/package.json
+new file mode 100644
+index 00000000..507377d6
+--- /dev/null
++++ b/compmd-packs/before-after/package.json
+@@ -0,0 +1,40 @@
++{
++  "name": "@comp-markdown/before-after",
++  "version": "0.1.0",
++  "description": "A CompMD pack: before-after, two images of one scene compared with a divider the reader drags, in the host's strict sandbox; side by side on paper.",
++  "keywords": ["compmd", "compmd-pack", "before-after", "compare", "image", "slider"],
++  "homepage": "https://compmd.dev/",
++  "bugs": "https://github.com/comp-markdown/compmd/issues",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/comp-markdown/compmd.git",
++    "directory": "compmd-packs/before-after"
++  },
++  "author": "Hakan Serce",
++  "license": "Apache-2.0",
++  "type": "module",
++  "compmd": {
++    "document": "./index.comp.md",
++    "category": "media",
++    "demo": "./demo.comp.md",
++    "preview": "./preview.png"
++  },
++  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "images"],
++  "scripts": {
++    "build": "compmd-pack build",
++    "dev": "compmd-pack dev",
++    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
++    "lint": "eslint . && tsc --noEmit",
++    "prepublishOnly": "compmd-pack build && compmd-pack test"
++  },
++  "devDependencies": {
++    "@compmd/pack": "workspace:*",
++    "@compmd/processor": "workspace:*",
++    "@types/node": "26.6.5",
++    "happy-dom": "21.0.3",
++    "playwright": "1.64.1",
++    "typescript": "6.0.3",
++    "vite": "8.3.4",
++    "vitest": "5.0.5"
++  }
++}
+diff --git a/compmd-packs/before-after/preview.png b/compmd-packs/before-after/preview.png
+new file mode 100644
+index 00000000..d8ce7aa5
+Binary files /dev/null and b/compmd-packs/before-after/preview.png differ
+diff --git a/compmd-packs/before-after/src/before-after.test.ts b/compmd-packs/before-after/src/before-after.test.ts
+new file mode 100644
+index 00000000..62b2a3a7
+--- /dev/null
++++ b/compmd-packs/before-after/src/before-after.test.ts
+@@ -0,0 +1,73 @@
++// The component in happy-dom: the two images from `blob:` URLs, the after one clipped at the divider, the range that
++// moves it, the URLs revoked when the drawing goes, and a file the browser can't show. The browser tests draw it in
++// the strict sandbox, with real images.
++import { mountForTest } from "@compmd/pack/testing";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import component, { clamped, CLASSES, clipAt } from "./before-after.ts";
++
++const image = (name: string) => new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], name, { type: "image/svg+xml" });
++
++/** The component comparing two images, the divider at `start`. */
++const drawing = (start = 50) => mountForTest(component, { params: { before: image("before.svg"), after: image("after.svg"), start }, fallback: "The wall, before and after" });
++
++afterEach(() => {
++  vi.restoreAllMocks();
++});
++
++describe("clamped and clipAt", () => {
++  it("holds the divider between the edges, halfway for a value that isn't a number", () => {
++    expect([clamped(-5), clamped(30), clamped(140), clamped(Number.NaN)]).toEqual([0, 30, 100, 50]);
++  });
++
++  it("clips the after image to what lies right of the divider", () => {
++    expect(clipAt(30)).toBe("inset(0 0 0 30%)");
++    expect(clipAt(120)).toBe("inset(0 0 0 100%)");
++  });
++});
++
++describe("before-after", () => {
++  it("lays the after image over the before image, clipped at the start, in a group labelled by the fallback", async () => {
++    const shown = drawing(30);
++    await shown.settled();
++    const root = shown.target.querySelector(`.${CLASSES.root}`);
++    expect(root?.getAttribute("role")).toBe("group");
++    expect(root?.getAttribute("aria-label")).toBe("The wall, before and after");
++    const [before, after] = Array.from(shown.target.querySelectorAll("img"));
++    expect([before?.alt, after?.alt]).toEqual(["Before", "After"]);
++    expect(before?.src).toMatch(/^blob:/);
++    expect(after?.style.clipPath).toBe("inset(0 0 0 30%)");
++    expect(shown.target.querySelector<HTMLInputElement>(`.${CLASSES.handle}`)?.value).toBe("30");
++    shown.destroy();
++  });
++
++  it("moves the divider with the range: a pointer on it, or the arrow keys", async () => {
++    const shown = drawing();
++    await shown.settled();
++    const handle = shown.target.querySelector<HTMLInputElement>(`.${CLASSES.handle}`);
++    if (handle === null) throw new Error("no range");
++    expect(handle.getAttribute("aria-label")).toContain("before on its left");
++    handle.value = "75";
++    handle.dispatchEvent(new Event("input"));
++    expect(shown.target.querySelector<HTMLImageElement>(`.${CLASSES.after}`)?.style.clipPath).toBe("inset(0 0 0 75%)");
++    expect(shown.target.querySelector<HTMLElement>(`.${CLASSES.divider}`)?.style.left).toBe("75%");
++    shown.destroy();
++  });
++
++  it("revokes its images' URLs when the drawing goes", async () => {
++    const revoked = vi.spyOn(URL, "revokeObjectURL");
++    const shown = drawing();
++    await shown.settled();
++    const urls = Array.from(shown.target.querySelectorAll("img"), (img) => img.src);
++    shown.destroy();
++    expect(revoked.mock.calls.map(([url]) => url)).toEqual(urls);
++  });
++
++  it("fails on a file the browser can't show, naming it, and shows the fallback", async () => {
++    vi.spyOn(HTMLImageElement.prototype, "decode").mockRejectedValue(new Error("EncodingError"));
++    const shown = drawing();
++    await shown.settled();
++    expect(shown.failures).toEqual([expect.stringMatching(/before\.svg isn't an image the browser can show|after\.svg isn't an image the browser can show/)]);
++    expect(shown.target.textContent).toBe("The wall, before and after");
++    shown.destroy();
++  });
++});
+diff --git a/compmd-packs/before-after/src/before-after.ts b/compmd-packs/before-after/src/before-after.ts
+new file mode 100644
+index 00000000..317253e6
+--- /dev/null
++++ b/compmd-packs/before-after/src/before-after.ts
+@@ -0,0 +1,101 @@
++// `before-after`: two images of one scene, one over the other, and a divider the reader drags (or moves with the arrow
++// keys) to show more of either: the "before" on the divider's left, the "after" on its right. The images are file
++// params, which reach the strict frame as files (docs/component-files.md, *Images in a component written in code*),
++// shown from `blob:` URLs, which its policy allows. On paper, the two side by side.
++import { draw, DrawingSheet } from "@compmd/pack/component";
++
++/** The params, as the signature in `index.comp.md` declares them. */
++export interface Params {
++  /** The image before. */
++  before: File;
++  /** The image after, of the same scene and shape. */
++  after: File;
++  /** Where the divider starts, in percent of the width from the left. */
++  start: number;
++}
++
++/** The classes the pack's stylesheet styles. */
++export const CLASSES = { root: "before-after", after: "before-after-after", divider: "before-after-divider", handle: "before-after-handle" } as const;
++
++/** The pack's stylesheet: on paper, the two images side by side, with no divider or handle. */
++const CSS = `@media print {
++  .${CLASSES.root} { display: flex !important; gap: 0.5em; }
++  .${CLASSES.root} > img { position: static !important; width: 50% !important; height: auto !important; clip-path: none !important; }
++  .${CLASSES.divider}, .${CLASSES.handle} { display: none !important; }
++}`;
++
++/** `percent` held between 0 and 100, a value that isn't a number 50. */
++export function clamped(percent: number): number {
++  return Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 50;
++}
++
++/**
++ * The after image's clip with the divider at `percent` from the left: what lies right of it shows.
++ *
++ * @example
++ * clipAt(30); // "inset(0 0 0 30%)"
++ */
++export function clipAt(percent: number): string {
++  return `inset(0 0 0 ${String(clamped(percent))}%)`;
++}
++
++/** An `img` of `file`, from a `blob:` URL revoked when `signal` aborts, once it has decoded. */
++async function imageOf(file: File, alt: string, signal: AbortSignal): Promise<HTMLImageElement> {
++  const url = URL.createObjectURL(file);
++  signal.addEventListener("abort", () => { URL.revokeObjectURL(url); }, { once: true });
++  const image = globalThis.document.createElement("img");
++  image.alt = alt;
++  image.src = url;
++  try {
++    await image.decode();
++  } catch {
++    throw new Error(`${file.name} isn't an image the browser can show`);
++  }
++  return image;
++}
++
++/** The pack's stylesheet, adopted by the frame once. */
++let sheet: DrawingSheet | undefined;
++
++export default draw<Params>(async ({ before, after, start }, { fallback, signal }) => {
++  const document = globalThis.document;
++  const [first, second] = await Promise.all([imageOf(before, "Before", signal), imageOf(after, "After", signal)]);
++  const root = document.createElement("div");
++  root.className = CLASSES.root;
++  root.setAttribute("role", "group");
++  root.setAttribute("aria-label", fallback);
++  // The before image gives the box its shape; the after image lies over it, the same size.
++  root.style.cssText = "position: relative; width: 100%; line-height: 0; overflow: hidden; touch-action: pan-y;";
++  first.style.cssText = "display: block; width: 100%; height: auto;";
++  second.className = CLASSES.after;
++  second.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;";
++  const divider = document.createElement("div");
++  divider.className = CLASSES.divider;
++  divider.style.cssText = "position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffffff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); pointer-events: none;";
++  // A range over the whole picture, unseen: a pointer anywhere on it moves the divider, the arrow keys too, and a
++  // screen reader names it.
++  const handle = document.createElement("input");
++  handle.type = "range";
++  handle.className = CLASSES.handle;
++  handle.min = "0";
++  handle.max = "100";
++  handle.step = "1";
++  handle.setAttribute("aria-label", "Divider: the image before on its left, after on its right");
++  handle.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; appearance: none; -webkit-appearance: none;";
++  const moveTo = (percent: number) => {
++    const at = clamped(percent);
++    handle.value = String(at);
++    second.style.clipPath = clipAt(at);
++    divider.style.left = `${String(at)}%`;
++  };
++  handle.addEventListener("input", () => {
++    moveTo(Number(handle.value));
++  });
++  moveTo(start);
++  root.append(first, second, divider, handle);
++  if (sheet === undefined) {
++    sheet = new DrawingSheet(document.documentElement);
++    sheet.replace(CSS, document.head);
++  }
++  return root;
++});
+diff --git a/compmd-packs/before-after/test/page.test.ts b/compmd-packs/before-after/test/page.test.ts
+new file mode 100644
+index 00000000..4b8ee3fa
+--- /dev/null
++++ b/compmd-packs/before-after/test/page.test.ts
+@@ -0,0 +1,117 @@
++// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
++// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Both images come from the files the
++// host's page gives, with nothing refused; the divider starts where `start` says and moves with the arrow keys; the
++// missing file shows the fallback in the page and is reported as W133; and on paper the two print side by side.
++import { join } from "node:path";
++import { readPack, servePack } from "@compmd/pack";
++import { problemsOn, reported } from "@compmd/pack/test-page";
++import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
++import type { ViteDevServer } from "vite";
++import { afterAll, beforeAll, describe, expect, it } from "vitest";
++
++const ROOT = join(import.meta.dirname, "..");
++const PORT = 4259;
++
++const BROWSERS: [string, BrowserType, LaunchOptions][] = [
++  ["Chrome", chromium, { channel: "chrome" }],
++  ["WebKit", webkit, {}],
++];
++
++const LABELS = {
++  halfway: "The harbour wall before the repairs, cracked, and after, rebuilt with a railing",
++  mostlyAfter: "The harbour wall, mostly after the repairs",
++};
++
++let server: ViteDevServer;
++
++beforeAll(async () => {
++  server = await servePack(await readPack(ROOT), { port: PORT });
++}, 120_000);
++
++afterAll(async () => {
++  await server.close();
++});
++
++/** The comparison labelled `label`, once both its images have decoded. */
++const comparison = (label: string) => `[role="group"][aria-label="${label}"]`;
++
++/**
++ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
++ * only in a test: `beforeAll` waits with it for the page's comparisons.
++ */
++async function frameWith(page: Page, selector: string): Promise<Frame> {
++  const deadline = Date.now() + 8_000;
++  while (Date.now() < deadline) {
++    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
++    await page.waitForTimeout(50);
++  }
++  throw new Error(`No frame has ${selector} after 8 s`);
++}
++
++describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
++  let browser: Browser;
++  let page: Page;
++  let problems: string[];
++
++  // One page, loaded once and every comparison drawn: a test that changes it (print) puts it back, and waits until it
++  // is, even when it fails.
++  beforeAll(async () => {
++    browser = await type.launch({ headless: true, ...options });
++    page = await browser.newPage({ colorScheme: "light" });
++    problems = problemsOn(page);
++    await page.goto(`http://localhost:${String(PORT)}/`);
++    for (const label of Object.values(LABELS)) await frameWith(page, comparison(label));
++  });
++
++  afterAll(async () => {
++    await browser.close();
++  });
++
++  /** The after image's clip in the comparison labelled `label`. */
++  const clipOf = async (label: string) => (await frameWith(page, comparison(label))).locator(`${comparison(label)} img`).nth(1).evaluate((img) => getComputedStyle(img).clipPath);
++
++  it("shows both images from the host's files, the divider where `start` says, with nothing refused", async () => {
++    const frame = await frameWith(page, comparison(LABELS.halfway));
++    const sizes = await frame.locator(`${comparison(LABELS.halfway)} img`).evaluateAll((images) => images.map((img) => [(img as HTMLImageElement).naturalWidth, img.getBoundingClientRect().height > 0]));
++    expect(sizes).toEqual([[800, true], [800, true]]);
++    expect(await clipOf(LABELS.halfway)).toBe("inset(0px 0px 0px 50%)");
++    expect(await clipOf(LABELS.mostlyAfter)).toBe("inset(0px 0px 0px 20%)");
++    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W133 /)]);
++    // The missing pier's two files are the browser's only complaint: their 404s.
++    expect(problems.filter((problem) => !problem.includes("404 (Not Found)"))).toEqual([]);
++  });
++
++  it("moves the divider with the arrow keys", async () => {
++    const frame = await frameWith(page, comparison(LABELS.halfway));
++    const handle = frame.locator(`${comparison(LABELS.halfway)} input[type=range]`);
++    try {
++      await handle.focus();
++      await handle.press("ArrowRight");
++      await handle.press("ArrowRight");
++      expect(await clipOf(LABELS.halfway)).toBe("inset(0px 0px 0px 52%)");
++    } finally {
++      await handle.fill("50");
++      await handle.dispatchEvent("input");
++    }
++  });
++
++  it("shows the fallback, in the page, for the file that isn't there", async () => {
++    // A use whose files can't all be had never mounts: its fallback stays in the page, with no frame.
++    await expect.poll(() => page.getByText("The pier, before and after", { exact: true }).isVisible(), { timeout: 4_000 }).toBe(true);
++  });
++
++  it("prints the two images side by side, with no divider", async () => {
++    const frame = await frameWith(page, comparison(LABELS.halfway));
++    const printing = () => page.evaluate(() => matchMedia("print").matches);
++    try {
++      await page.emulateMedia({ media: "print" });
++      await expect.poll(printing).toBe(true);
++      const tops = await frame.locator(`${comparison(LABELS.halfway)} img`).evaluateAll((images) => images.map((img) => Math.round(img.getBoundingClientRect().top)));
++      expect(new Set(tops).size).toBe(1);
++      expect(await frame.locator(`${comparison(LABELS.halfway)} input`).isVisible()).toBe(false);
++    } finally {
++      await page.emulateMedia({ media: "screen" });
++      await expect.poll(printing).toBe(false);
++    }
++  });
++});
+diff --git a/compmd-packs/before-after/tsconfig.json b/compmd-packs/before-after/tsconfig.json
+new file mode 100644
+index 00000000..69d3b358
+--- /dev/null
++++ b/compmd-packs/before-after/tsconfig.json
+@@ -0,0 +1,5 @@
++{
++  "extends": "@compmd/pack/tsconfig.json",
++  "compilerOptions": { "types": ["node"] },
++  "include": ["src", "test"]
++}
+diff --git a/compmd-packs/unreleased.json b/compmd-packs/unreleased.json
+index fe51488c..296ab83f 100644
+--- a/compmd-packs/unreleased.json
++++ b/compmd-packs/unreleased.json
+@@ -1 +1 @@
+-[]
++["before-after"]
+diff --git a/compmd-packs/versions.json b/compmd-packs/versions.json
+index e41941fb..4d5f97bc 100644
+--- a/compmd-packs/versions.json
++++ b/compmd-packs/versions.json
+@@ -1,5 +1,6 @@
+ {
+   "badge": "0.3.0",
++  "before-after": "0.1.0",
+   "calendar": "0.1.0",
+   "card": "0.3.0",
+   "chart": "0.2.0",
+diff --git a/docs/component-files.md b/docs/component-files.md
+index 565a8d3a..8c4bf3fd 100644
+--- a/docs/component-files.md
++++ b/docs/component-files.md
+@@ -115,6 +115,22 @@ the frame its file, under the reader's consent for a remote site. This note give
+ | `embed-pdf` (CMD-629) | `src: file`, `accept: [application/pdf]` | `arrayBuffer()` into pdf.js, drawn in its strict frame |
+ | `embed-file` (CMD-628) | `src: {type: file, read: false}` | its details; `open("src")` from its button |
+ | `embed-page` (CMD-630) | `src: url` | the address, in CMD-332's frame |
++| `before-after` (CMD-266) | `before: file`, `after: file`, `accept: [image/*]` | each as a `blob:` URL in an `img` |
++
++### Images in a component written in code
++
++Decided 2026-12-08 (CMD-266), with the maintainer: a component written in code gets an image as a file param with
++`accept: [image/*]`, with no rule of its own. A strict frame's policy loads images from `blob:` (spec §15, rule 2), so
++the component makes the `File` a `blob:` URL (`URL.createObjectURL`) and shows it in an `img`, revoking the URL when
++the drawing goes. What that gives:
++
++- **The images the writer named, and no others.** The frame gets the use's files only (decision 5): a component can't
++  read another image of the document, another post's, or one it guesses the address of.
++- **The images' rules, unchanged.** The document's folder, the pack's files and the host's schemes, and a remote
++  image only once the reader allows its site (§15, *Privacy*); until then the use shows its fallback with the way to
++  allow it, as an image does. Both page modes deliver the file the same way.
++- **Not a slot's images.** A `compmd` definition (`figure`, the card gallery) draws the document's own images, in the
++  page; a component in a frame gets only its params' files. Handing a slot's images to the frame is left out.
+ 
+ ## Gaps, listed up front
+ 
+diff --git a/docs/first-components.md b/docs/first-components.md
+index 53afdfab..956cbc42 100644
+--- a/docs/first-components.md
++++ b/docs/first-components.md
+@@ -278,7 +278,9 @@ does both. Vimeo's, Spotify's and SoundCloud's terms on facades are to read befo
+ ## Gaps
+ 
+ - **G1. A component and the document's images.** A strict frame loads images only from `data:` and `blob:`, so a
+-  component written in code can't show an image the document links. CMD-266 designs how the host hands them in.
++  component written in code can't show an image the document links. *Closed (2026-12-08, CMD-266):* an image is a
++  file param with `accept: [image/*]`, shown from a `blob:` URL ([a component's files](component-files.md), *Images
++  in a component written in code*); `@comp-markdown/before-after` is the first component built on it.
+ - **G2. Embeds in a permissive frame.** A permissive frame's second policy allows frames from `strict.html` only
+   (`npm-packages/sandbox/src/frame/narrow.ts`), so the embeds pack needs it to add the pack's configured origins to
+   `frame-src`; and the host's frame for the pack has to delegate the players' features (`allow="autoplay;
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index af2645d9..81a21f00 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -200,6 +200,33 @@ importers:
+         specifier: 5.0.5
+         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+ 
++  compmd-packs/before-after:
++    devDependencies:
++      '@compmd/pack':
++        specifier: workspace:*
++        version: link:../../npm-packages/pack
++      '@compmd/processor':
++        specifier: workspace:*
++        version: link:../../npm-packages/wasm
++      '@types/node':
++        specifier: 26.6.5
++        version: 26.6.5
++      happy-dom:
++        specifier: 21.0.3
++        version: 21.0.3
++      playwright:
++        specifier: 1.64.1
++        version: 1.64.1
++      typescript:
++        specifier: 6.0.3
++        version: 6.0.3
++      vite:
++        specifier: 8.3.4
++        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
++      vitest:
++        specifier: 5.0.5
++        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
++
+   compmd-packs/calendar:
+     devDependencies:
+       '@compmd/pack':
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index a93834bf..05f10935 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -14,6 +14,7 @@ packages:
+   - npm-packages/lsp
+   - npm-packages/wasm
+   - compmd-packs/badge
++  - compmd-packs/before-after
+   - compmd-packs/calendar
+   - compmd-packs/card
+   - compmd-packs/chord
